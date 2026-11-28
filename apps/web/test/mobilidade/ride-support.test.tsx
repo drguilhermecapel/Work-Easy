@@ -23,6 +23,7 @@ vi.mock('../../services/rideAftercare', () => ({ openRideHelp: vi.fn() }));
 const baseItem: SupportQueueItem = {
   protocol: 'protocolo-123',
   leg: 'trecho-456',
+  trip: null,
   kind: 'ride_help',
   reason: 'payment',
   environment: 'simulation',
@@ -110,5 +111,35 @@ describe('atendimento da rede de transporte', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Assumir atendimento' })).not.toBeInTheDocument());
     expect(screen.queryByRole('button', { name: 'Encerrar atendimento' })).not.toBeInTheDocument();
     expect(resolveSupportRequest).not.toHaveBeenCalled();
+  });
+
+  it('mostra a parada segura do veículo autônomo na fila geral e encerra só com resultado de suporte remoto', async () => {
+    const stop: SupportQueueItem = {
+      ...baseItem,
+      protocol: 'protocolo-av',
+      leg: null,
+      trip: 'viagem-av-1',
+      kind: 'ride_av_remote_support',
+      reason: 'safe_stop',
+      claimed_by: 'admin-1',
+      claimed_by_me: true,
+      can_claim: false,
+      can_resolve: true,
+    };
+    vi.mocked(listSupportQueue)
+      .mockResolvedValueOnce([stop])
+      .mockResolvedValue([{ ...stop, can_resolve: false, resolved_at: '2026-11-27T14:30:00Z', code: 'assisted' }]);
+    vi.mocked(resolveSupportRequest).mockResolvedValue(stop.protocol);
+    render(<RideSupportQueue />);
+    expect(await screen.findByText('Parada segura do veículo autônomo · suporte remoto · Ensaio')).toBeInTheDocument();
+    expect(screen.getByText(/Protocolo protocolo-av · Viagem viagem-av-1/)).toBeInTheDocument();
+    expect(screen.queryByText(/Trecho/)).not.toBeInTheDocument();
+    expect(screen.getByText(/· Parada segura/)).toBeInTheDocument();
+    const options = Array.from(screen.getByLabelText('Resultado do atendimento').querySelectorAll('option')).map((o) => o.getAttribute('value'));
+    expect(options).toEqual(['', 'assisted', 'rebooked', 'escalated']);
+    fireEvent.change(screen.getByLabelText('Resultado do atendimento'), { target: { value: 'assisted' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Encerrar atendimento' }));
+    expect(await screen.findByText(/Encerrado em.*Orientação prestada/)).toBeInTheDocument();
+    expect(resolveSupportRequest).toHaveBeenCalledExactlyOnceWith('protocolo-av', 'assisted');
   });
 });

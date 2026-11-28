@@ -9,7 +9,8 @@ import { rideAutonomous, type AvEventKind, type AvSupportCode, type AvTrip } fro
 
 // Partner autonomous vehicle (PAR-609), rehearsal console. In simulation the administrator plays the
 // partner (the same event rules as the service integration) and answers the remote human support
-// cases opened by a safe stop. They have no ride leg, so this is their queue. Nothing here moves a
+// cases opened by a safe stop. They have no ride leg; they also appear in the general ride support
+// queue (/operacao), with the same take and close flow. Nothing here moves a
 // real vehicle or money.
 
 const EVENTS: AvEventKind[] = ['accepted', 'arriving', 'in_trip', 'safe_stop', 'assisted_recovery', 'completed'];

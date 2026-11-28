@@ -6,6 +6,7 @@ import {
   getSupportContact,
   helpReasons,
   listSupportQueue,
+  remoteSupportOutcomes,
   resolveSupportRequest,
   supportOutcomes,
   type HelpReason,
@@ -127,8 +128,12 @@ const kindLabels: Record<SupportQueueItem['kind'], string> = {
   ride_help: 'Pedido de ajuda',
   ride_receipt_incomplete: 'Recibo incompleto',
   ride_deletion_review: 'Revisão de exclusão de conta',
+  ride_av_remote_support: 'Parada segura do veículo autônomo · suporte remoto',
 };
 function SupportRow({ item, refresh }: { item: SupportQueueItem; refresh: () => void }) {
+  // A safe-stop case of an autonomous vehicle closes with the remote support outcomes only.
+  const outcomes =
+    item.kind === 'ride_av_remote_support' ? remoteSupportOutcomes : (Object.keys(supportOutcomes) as SupportOutcome[]);
   const [code, setCode] = useState<SupportOutcome | ''>('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -161,9 +166,11 @@ function SupportRow({ item, refresh }: { item: SupportQueueItem; refresh: () => 
       <p className="break-words">
         Protocolo {item.protocol}
         {item.leg && ' · Trecho ' + item.leg}
+        {item.trip && ' · Viagem ' + item.trip}
       </p>
       <p>
-        {formatDateTime(item.created_at)} (São Paulo){item.reason && ' · ' + reasonLabel(item.reason)}
+        {formatDateTime(item.created_at)} (São Paulo)
+        {item.kind === 'ride_av_remote_support' ? ' · Parada segura' : item.reason && ' · ' + reasonLabel(item.reason)}
       </p>
       {item.resolved_at ? (
         <p>
@@ -184,9 +191,9 @@ function SupportRow({ item, refresh }: { item: SupportQueueItem; refresh: () => 
                 Resultado do atendimento
                 <select className={inputClass} value={code} onChange={(e) => setCode(e.target.value as SupportOutcome)}>
                   <option value="">Selecione o resultado</option>
-                  {Object.entries(supportOutcomes).map(([key, label]) => (
+                  {outcomes.map((key) => (
                     <option key={key} value={key}>
-                      {label}
+                      {supportOutcomes[key]}
                     </option>
                   ))}
                 </select>

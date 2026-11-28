@@ -19,6 +19,8 @@ export const supportOutcomes = {
 
 export type HelpReason = keyof typeof helpReasons;
 export type SupportOutcome = keyof typeof supportOutcomes;
+/** Outcomes a remote support case of an autonomous safe stop accepts. */
+export const remoteSupportOutcomes: SupportOutcome[] = ['assisted', 'rebooked', 'escalated'];
 export interface SupportRequest {
   protocol: string;
   reason: string | null;
@@ -28,7 +30,9 @@ export interface SupportRequest {
 }
 export interface SupportQueueItem extends SupportRequest {
   leg: string | null;
-  kind: 'ride_help' | 'ride_receipt_incomplete' | 'ride_deletion_review';
+  /** The autonomous trip of a safe-stop case (kind ride_av_remote_support); null for leg cases. */
+  trip: string | null;
+  kind: 'ride_help' | 'ride_receipt_incomplete' | 'ride_deletion_review' | 'ride_av_remote_support';
   environment: 'live' | 'simulation';
   claimed_by: string | null;
   claimed_by_me: boolean;
