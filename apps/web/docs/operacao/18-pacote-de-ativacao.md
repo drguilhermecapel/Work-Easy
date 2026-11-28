@@ -329,12 +329,14 @@ Como interromper: Finanças marca a pausa do piloto, e Financeiro desliga a libe
 
 ## 5. Registro no placar O17
 
-O17 define três resultados lado a lado ([placar](17-paridade-funcional-de-mobilidade.md#placar-e-evidência-por-praça)). A tela `/admin/corridas/placar` chega com o PR do placar, que outra equipe está construindo. As funções abaixo são as previstas para esse PR. Os parâmetros exatos ficam definidos nele.
+O17 define três resultados lado a lado ([placar](17-paridade-funcional-de-mobilidade.md#placar-e-evidência-por-praça)). O registro é feito na tela `/admin/corridas/placar`, que entra com o PR #68 (migração `20261128100601`, decisão DD126). Cada função exige o admin financeiro, usa uma chave de idempotência e grava auditoria. O placar começa em 0/47.
 
-| Função prevista | Uso |
+| Função | Uso |
 |---|---|
 | `public.admin_o17_scoreboard()` | Ler os três resultados e o denominador |
-| `public.admin_o17_freeze_criteria(...)` | Congelar os 25 critérios locais por jornada antes do ensaio |
+| `public.admin_o17_save_criterion(...)` | Incluir ou alterar um critério local antes do congelamento |
+| `public.admin_o17_remove_criterion(...)` | Remover um critério antes do congelamento |
+| `public.admin_o17_freeze_criteria(...)` | Congelar os critérios de uma jornada (país, cidade, mercado) antes do ensaio |
 | `public.admin_o17_exclude_criterion(...)` | Excluir um critério por inaplicabilidade, com motivo |
 | `public.admin_o17_record_acceptance(...)` | Registrar aceite técnico |
 | `public.admin_o17_record_proof(...)` | Registrar prova externa |
@@ -358,3 +360,6 @@ O17 define três resultados lado a lado ([placar](17-paridade-funcional-de-mobil
 - Uma prova de praça ou plataforma vale só para o recorte comprovado. A prova no Android não credita o iOS.
 - As provas que dependem da primeira viagem ou da liquidação real (por exemplo, o primeiro ciclo de PAR-408 e a primeira transação de PAR-402) entram depois da abertura e condicionam a ampliação.
 - A data da primeira viagem real só é registrada depois da conciliação da seção 4.
+- O servidor só credita um PAR com pelo menos um aceite técnico, com todas as subcapacidades exigidas da linha (no PAR-603, táxi e moto) e com prova ao vivo em cada critério não excluído.
+- Uma prova com data anterior ao congelamento da jornada é recusada. Uma prova ao vivo só é aceita no ambiente real e não pode usar referência fictícia ou de ensaio.
+- A disponibilidade comercial só é aceita para um critério que já tem prova ao vivo.
