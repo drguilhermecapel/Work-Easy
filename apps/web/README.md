@@ -1,6 +1,6 @@
 # WorkEasy
 
-O módulo de corridas e a transição comercial de 10% têm controles separados no servidor. Consulte o [roadmap da rede de motoristas](docs/operacao/16-rede-propria-de-motoristas.md) para o estado da engenharia e as condições da primeira viagem.
+O módulo de corridas e a transição comercial de 10% têm controles separados no servidor. Consulte o [roadmap da rede de motoristas](docs/operacao/16-rede-propria-de-motoristas.md) para o estado da engenharia e as condições da primeira viagem. O [pacote de ativação](docs/operacao/18-pacote-de-ativacao.md) lista os atos externos do primeiro turno.
 
 
 Plataforma para encontrar e contratar serviços e profissionais liberais de todas as áreas e categorias, de reformas e limpeza a aulas, beleza, tecnologia, cuidados e saúde.
