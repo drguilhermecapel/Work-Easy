@@ -1506,6 +1506,30 @@ isOneToOne: true
 "admin_mark_shuttle_departed":
 { Args: { "p_departure": string }; Returns: Json
                            },
+"admin_o17_exclude_criterion":
+{ Args: { "p_criterion": string,"p_key": string,"p_reason": string }; Returns: Json
+                           },
+"admin_o17_freeze_criteria":
+{ Args: { "p_city": string,"p_country": string,"p_key": string,"p_market": string,"p_reference": string }; Returns: Json
+                           },
+"admin_o17_record_acceptance":
+{ Args: { "p_git_sha": string,"p_key": string,"p_observed": string,"p_par": string,"p_platform": string,"p_test_ref": string }; Returns: Json
+                           },
+"admin_o17_record_availability":
+{ Args: { "p_authorized_from": string,"p_authorized_until": string,"p_criterion": string,"p_first_real_trip_on": string,"p_key": string,"p_support_hours": string }; Returns: Json
+                           },
+"admin_o17_record_proof":
+{ Args: { "p_criterion": string,"p_document_ref": string,"p_document_sha256": string,"p_environment": string,"p_key": string,"p_proved_on": string,"p_responsible_role": string }; Returns: Json
+                           },
+"admin_o17_remove_criterion":
+{ Args: { "p_criterion": string,"p_key": string }; Returns: Json
+                           },
+"admin_o17_save_criterion":
+{ Args: { "p_city": string,"p_country": string,"p_criterion": string,"p_key": string,"p_market": string,"p_modality": string,"p_par": string,"p_platform": string,"p_subcapability": string }; Returns: Json
+                           },
+"admin_o17_scoreboard":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "admin_publish_service_commission":
 { Args: { "p_occupation": string,"p_starts_at": string,"p_terms_url": string,"p_version": string }; Returns: undefined
                            },
