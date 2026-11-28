@@ -139,6 +139,17 @@ export const DATABASE_ERROR_CODES = [
   'ride_registry_frozen',
   'ride_registry_duplicate',
   'ride_departure_not_ready',
+  // O17 scoreboard (DD126)
+  'o17_criteria_frozen',
+  'o17_criterion_not_frozen',
+  'o17_criterion_excluded',
+  'o17_criterion_duplicate',
+  'o17_exclusion_reason_required',
+  'o17_live_proof_required',
+  'o17_live_reference_required',
+  'o17_record_immutable',
+  'o17_proof_before_freeze',
+  'o17_live_deployment_required',
 ] as const;
 
 export type DatabaseErrorCode = (typeof DATABASE_ERROR_CODES)[number];
@@ -313,6 +324,19 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   ride_registry_duplicate: 'Já existe um cadastro com estes dados. Atualize a lista e altere o cadastro existente.',
   ride_departure_not_ready:
     'A partida só é marcada como realizada com um motorista designado e em dia, depois de chegado o horário marcado.',
+  o17_criteria_frozen:
+    'O denominador desta jornada já foi congelado: nenhum critério entra, muda ou sai. Só a exclusão por inaplicabilidade, com motivo, continua possível.',
+  o17_criterion_not_frozen: 'Congele o denominador da jornada antes de registrar a prova externa deste critério.',
+  o17_criterion_excluded: 'Este critério foi excluído por inaplicabilidade e não recebe nova exclusão, prova ou disponibilidade.',
+  o17_criterion_duplicate: 'Já existe um critério com este ID, subcapacidade e recorte. Altere o critério existente.',
+  o17_exclusion_reason_required: 'Informe o motivo da inaplicabilidade, com 4 a 300 caracteres, para excluir o critério.',
+  o17_live_proof_required: 'A disponibilidade comercial só é registrada depois de uma prova do ambiente real para este critério.',
+  o17_live_reference_required: 'Uma prova do ambiente real precisa da referência de um documento que não seja de ensaio.',
+  o17_record_immutable: 'Este registro do placar não pode ser alterado nem apagado.',
+  o17_proof_before_freeze:
+    'A data da prova não pode ser anterior ao congelamento do denominador da jornada. Confira a data do documento.',
+  o17_live_deployment_required:
+    'Esta implantação é de ensaio: a prova do ambiente real só é registrada na implantação real.',
   invalid_ride_transition: 'Esta ação não se aplica ao estado atual do trecho. Atualize as corridas.',
   outside_waiting_area: 'A posição informada está fora da área autorizada de espera do terminal.',
   offer_unavailable: 'A oferta de viagem já foi atendida ou está indisponível. Atualize as ofertas.',

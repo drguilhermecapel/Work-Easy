@@ -80,6 +80,10 @@
 // Screen code only, loaded by who opens those pages. Budget for the group: 157.7 kB plus about 15%,
 // rounded up to 185 kB. The per-page limit of 15 kB and every other budget stay as they were.
 //
+// Revision of 2026-11-28 (O17 scoreboard, DD126). The group gained the operator page of the scoreboard and
+// its three lazy panels with two shared pieces: six chunks, 9.1 kB together on the demo build, the largest
+// (RideScoreboard) with 2.6 kB. Mobility measured 144.8 kB on the demo build. Every budget stays as it was.
+//
 // No dependencies. Exit code 0 = within budget, 1 = over budget, 2 = no build to read.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -164,7 +168,10 @@ export const summarize = ({ files, initial }) => {
     // O17 E6, modalities: the catalog page, its panels (seat van, hourly block, intercity), the reserve and
     // extension panels of a leg, the assistance options of the quote form, the driver inbox and the operator page
     'Modalidades', 'ShuttleSeats', 'HourlyBlock', 'Intercity', 'ModeQuoteCard', 'ReservePanel', 'ExtensionPanel',
-    'AccessOptions', 'DriverModeTasks', 'RideModes', 'modeState', 'rideMarket', 'rideModes']);
+    'AccessOptions', 'DriverModeTasks', 'RideModes', 'modeState', 'rideMarket', 'rideModes',
+    // O17 scoreboard (DD126): the operator page, its three lazy panels, their shared pieces and the service
+    'RideScoreboard', 'RideScoreboardJourneys', 'RideScoreboardCriteria', 'RideScoreboardEvidence',
+    'rideScoreboardFormat', 'rideScoreboardUi', 'o17Scoreboard']);
   const mobilityAssets = new Set([...files.keys()].filter(file =>
     !initial.has(file) && file.endsWith('.js') && mobilityNames.has(chunkName(file))));
   const lazy = [...files.keys()].filter(file => file.endsWith('.js') && !initial.has(file) && !isData(file) && !mapAssets.has(file));
