@@ -328,8 +328,24 @@ await withRaceDatabase({ prefix: 'ride_mode_test_', fixture: './fixtures/206_rid
   );
   first.f = vans[0].id === vanA.id ? 'client_a' : 'client_b';
 
+  // (g) One open request per kind (PAR-607): the same passenger asks a bike in two areas with two keys at
+  // once. They lock different inventory rows, so only the per-passenger lock keeps the second one out.
+  const bike = (area, operation) =>
+    `public.ride_transit_request(${key(operation)},'bike',md5('206-race-transit-op')::uuid,'${area}')->>'area'`;
+  const servedBike = onlyOne(
+    await race(['client_b', bike('Saúde', 'bike-g-1')], ['client_b', bike('Jabaquara', 'bike-g-2'), BEHIND]),
+    'ride_transit_request_open',
+  );
+  assert.equal(
+    await query(
+      `select string_agg(area||':'||status,',') from private.ride_transit_requests where passenger_id='${clientB}' and kind='bike';`,
+    ),
+    servedBike.value + ':pending',
+  );
+  first.g = servedBike.value;
+
   console.log(
     `${gates} corridas concorrentes de modalidades verificadas: últimos assentos, cancelamento da partida, remarcação, ` +
-      `extensão de bloco, mudança de horário da reserva, última van da classe. Quem chegou primeiro: ${JSON.stringify(first)}`,
+      `extensão de bloco, mudança de horário da reserva, última van da classe, um pedido aberto de bicicleta. Quem chegou primeiro: ${JSON.stringify(first)}`,
   );
 });

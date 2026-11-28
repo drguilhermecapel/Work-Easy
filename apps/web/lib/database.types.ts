@@ -1466,6 +1466,9 @@ isOneToOne: true
 "admin_accept_provider_refund":
 { Args: { "p_cumulative": number,"p_extras": number,"p_order": string,"p_reference": string }; Returns: string
                            },
+"admin_advance_ride_rental":
+{ Args: { "p_action": string,"p_booking": string,"p_cents"?: number,"p_key": string,"p_licence_checked"?: boolean,"p_note"?: string }; Returns: Json
+                           },
 "admin_cancel_shuttle_departure":
 { Args: { "p_departure": string,"p_key": string,"p_reason": string }; Returns: Json
                            },
@@ -1542,11 +1545,17 @@ isOneToOne: true
 "admin_record_ride_cost_disbursement":
 { Args: { "p_amount_cents": number,"p_leg": string,"p_operation": string,"p_reference": string }; Returns: Json
                            },
+"admin_record_ride_transit_interruption":
+{ Args: { "p_from": string,"p_id": string,"p_line": string,"p_note": string,"p_reason": string,"p_until": string }; Returns: Json
+                           },
 "admin_resolve_dispute":
 { Args: { "p_booking": string,"p_reason": string,"p_to": Database["public"]['Enums']["booking_status"] }; Returns: Database["public"]['Enums']["booking_status"]
                            },
 "admin_resolve_report":
 { Args: { "p_note"?: string,"p_report": string,"p_status": string }; Returns: undefined
+                           },
+"admin_resolve_ride_av_support":
+{ Args: { "p_code": string,"p_trip": string }; Returns: Json
                            },
 "admin_resolve_ride_issuer":
 { Args: { "p_amount": number,"p_extras": number,"p_lost": boolean,"p_order": string,"p_reference": string }; Returns: string
@@ -1571,6 +1580,12 @@ isOneToOne: true
                            },
 "admin_ride_appeals":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_ride_av_registry":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_ride_av_rehearse_event":
+{ Args: { "p_event_id": string,"p_kind": string,"p_note"?: string,"p_trip": string }; Returns: Json
                            },
 "admin_ride_block_tariffs":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -1602,8 +1617,14 @@ isOneToOne: true
 "admin_ride_party_queue":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"admin_ride_pool_registry":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "admin_ride_psp_reviews":
 { Args: { "p_leg": string }; Returns: Json
+                           },
+"admin_ride_rentals":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "admin_ride_reserve_policies":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -1629,11 +1650,41 @@ isOneToOne: true
 "admin_ride_support_queue":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"admin_ride_taxi_moto_registry":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_ride_transit_registry":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_save_ride_av_partner":
+{ Args: { "p_authorization_ref": string,"p_contract_ref": string,"p_enabled": boolean,"p_id": string,"p_insurance_ref": string,"p_name": string,"p_support_channel": string,"p_technology_partner": string,"p_valid_until": string }; Returns: Json
+                           },
+"admin_save_ride_av_zone":
+{ Args: { "p_areas": (string)[],"p_conditions": string,"p_enabled": boolean,"p_fare_cents": number,"p_id": string,"p_name": string,"p_open_from": string,"p_open_until": string,"p_partner": string,"p_paused_reason": string }; Returns: Json
+                           },
 "admin_save_ride_block_tariff":
 { Args: { "p_area": string,"p_block_cents": number,"p_code": string,"p_evidence_ref": string,"p_extra_15min_cents": number,"p_extra_km_cents": number,"p_id": string,"p_included_km": number,"p_minutes": number,"p_valid_until": string }; Returns: Json
                            },
 "admin_save_ride_intercity_corridor":
 { Args: { "p_authority_ref": string,"p_coverage_ref": string,"p_destination": string,"p_destination_jurisdiction": string,"p_empty_return_cents": number,"p_enabled": boolean,"p_origin": string,"p_origin_jurisdiction": string,"p_return_minutes": number,"p_valid_until": string }; Returns: Json
+                           },
+"admin_save_ride_moto_clearance":
+{ Args: { "p_areas": (string)[],"p_driver": string,"p_helmets": number,"p_insurance_ref": string,"p_insurance_until": string,"p_licence_ref": string,"p_roads": (string)[],"p_training_ref": string,"p_valid_until": string,"p_vehicle_ref": string,"p_vehicle_regular": boolean }; Returns: Json
+                           },
+"admin_save_ride_pool_corridor":
+{ Args: { "p_destination": string,"p_enabled": boolean,"p_evidence_ref": string,"p_id": string,"p_label": string,"p_minutes": number,"p_seat_cents": number,"p_seats_total": number,"p_stops": Json,"p_valid_until": string,"p_window_minutes": number }; Returns: Json
+                           },
+"admin_save_ride_pool_departure":
+{ Args: { "p_corridor": string,"p_departs_at": string,"p_id": string }; Returns: Json
+                           },
+"admin_save_ride_pool_policy":
+{ Args: { "p_destination": string,"p_enabled": boolean,"p_evidence_ref": string,"p_extra_seat_bps": number,"p_seats_total": number,"p_share_bps": number,"p_valid_until": string,"p_window_minutes": number }; Returns: Json
+                           },
+"admin_save_ride_rental_offer":
+{ Args: { "p_coverage": string,"p_deposit_cents": number,"p_enabled": boolean,"p_ends_at": string,"p_fuel_rule": string,"p_id": string,"p_min_licence_years": number,"p_partner": string,"p_pickup": string,"p_price_cents": number,"p_return": string,"p_starts_at": string,"p_units": number,"p_vehicle_class": string }; Returns: Json
+                           },
+"admin_save_ride_rental_partner":
+{ Args: { "p_commission_bps": number,"p_contract_ref": string,"p_coverage_ref": string,"p_damage_channel": string,"p_enabled": boolean,"p_id": string,"p_name": string,"p_valid_until": string }; Returns: Json
                            },
 "admin_save_ride_reserve_policy":
 { Args: { "p_area": string,"p_confirm_lead_minutes": number,"p_enabled": boolean,"p_evidence_ref": string,"p_max_shift_minutes": number,"p_min_lead_minutes": number,"p_valid_until": string }; Returns: Json
@@ -1643,6 +1694,24 @@ isOneToOne: true
                            },
 "admin_save_ride_shuttle_line":
 { Args: { "p_destination": string,"p_enabled": boolean,"p_evidence_ref": string,"p_id": string,"p_minutes": number,"p_operator_ref": string,"p_origin": string,"p_seat_cents": number,"p_valid_until": string }; Returns: Json
+                           },
+"admin_save_ride_taxi_fare_rule":
+{ Args: { "p_area": string,"p_entries": Json,"p_flag_cents": number,"p_id": string,"p_kind": string,"p_km_cents": number,"p_minute_cents": number,"p_reference": string,"p_reviewed_ref": string,"p_valid_until": string }; Returns: Json
+                           },
+"admin_save_ride_taxi_permit":
+{ Args: { "p_driver": string,"p_municipality": string,"p_permit_ref": string,"p_valid_until": string }; Returns: Json
+                           },
+"admin_save_ride_transit_connection":
+{ Args: { "p_from_line": string,"p_from_seq": number,"p_note": string,"p_step_free": boolean,"p_to_line": string,"p_to_seq": number,"p_walk_minutes": number }; Returns: Json
+                           },
+"admin_save_ride_transit_inventory":
+{ Args: { "p_area": string,"p_evidence_ref": string,"p_kind": string,"p_operator": string,"p_units": number,"p_valid_until": string }; Returns: Json
+                           },
+"admin_save_ride_transit_line":
+{ Args: { "p_code": string,"p_enabled": boolean,"p_id": string,"p_kind": string,"p_licence_ref": string,"p_licence_until": string,"p_name": string,"p_operator": string,"p_stops": Json }; Returns: Json
+                           },
+"admin_save_ride_transit_operator":
+{ Args: { "p_contract_ref": string,"p_enabled": boolean,"p_id": string,"p_kinds": (string)[],"p_name": string,"p_valid_until": string }; Returns: Json
                            },
 "admin_save_ride_voucher_program":
 { Args: { "p_account": string,"p_areas": (string)[],"p_budget": number,"p_classes": (string)[],"p_enabled": boolean,"p_evidence_ref": string,"p_excess_payer": string,"p_from": string,"p_funding_ref": string,"p_group": string,"p_id": string,"p_label": string,"p_member_limit": number,"p_requires_approval": boolean,"p_ride_value": number,"p_until": string }; Returns: string
@@ -1810,6 +1879,9 @@ isOneToOne: true
 "driver_reach_waypoint":
 { Args: { "p_index": number,"p_leg": string }; Returns: number
                            },
+"driver_refuse_taxi_route":
+{ Args: { "p_key": string,"p_leg": string,"p_note": string,"p_reason": string }; Returns: Json
+                           },
 "driver_release_reservation":
 { Args: { "p_key": string,"p_leg": string,"p_no_show"?: boolean }; Returns: undefined
                            },
@@ -1925,6 +1997,27 @@ isOneToOne: true
 "ride_attach_incident":
 { Args: { "p_content": string,"p_key": string,"p_mime": string,"p_protocol": string }; Returns: string
                            },
+"ride_av_confirm":
+{ Args: { "p_key": string,"p_no_driver_ack": boolean,"p_trip": string }; Returns: Json
+                           },
+"ride_av_decline":
+{ Args: { "p_key": string,"p_reason": string,"p_trip": string }; Returns: Json
+                           },
+"ride_av_my_trips":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"ride_av_partner_event":
+{ Args: { "p_event_id": string,"p_kind": string,"p_note"?: string,"p_occurred_at": string,"p_partner": string,"p_trip": string }; Returns: Json
+                           },
+"ride_av_request":
+{ Args: { "p_destination": string,"p_key": string,"p_origin": string,"p_pickup_at": string }; Returns: Json
+                           },
+"ride_av_trip":
+{ Args: { "p_trip": string }; Returns: Json
+                           },
+"ride_av_zones":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "ride_begin_dossier":
 { Args: { "p_model": string,"p_name": string,"p_number": string,"p_plate": string,"p_version": string }; Returns: string
                            },
@@ -1936,6 +2029,9 @@ isOneToOne: true
                            },
 "ride_block_state":
 { Args: { "p_leg": string }; Returns: Json
+                           },
+"ride_book_rental":
+{ Args: { "p_key": string,"p_licence_years": number,"p_offer": string }; Returns: Json
                            },
 "ride_book_shuttle_seat":
 { Args: { "p_cents": number,"p_departure": string,"p_key": string,"p_seats": number }; Returns: Json
@@ -2002,6 +2098,9 @@ isOneToOne: true
                            },
 "ride_consent":
 { Args: { "p_accept": boolean,"p_quote": string }; Returns: Json
+                           },
+"ride_contest_rental_damage":
+{ Args: { "p_booking": string,"p_key": string,"p_reason": string }; Returns: Json
                            },
 "ride_create_family":
 { Args: { "p_key": string,"p_method": string,"p_monthly_limit": number,"p_name": string }; Returns: string
@@ -2194,6 +2293,9 @@ isOneToOne: true
 "ride_my_places":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"ride_my_rentals":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "ride_my_rider_invites":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -2239,6 +2341,24 @@ isOneToOne: true
 "ride_pilot_report":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"ride_pool_answer":
+{ Args: { "p_accept": boolean,"p_key": string,"p_request": string }; Returns: Json
+                           },
+"ride_pool_board":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"ride_pool_estimate":
+{ Args: { "p_destination": string,"p_kind": string,"p_origin": string,"p_pickup_at": string,"p_seats": number }; Returns: Json
+                           },
+"ride_pool_receipt":
+{ Args: { "p_request": string }; Returns: Json
+                           },
+"ride_pool_request":
+{ Args: { "p_destination": string,"p_key": string,"p_kind": string,"p_max_detour_minutes": number,"p_max_walk_minutes": number,"p_origin": string,"p_pickup_at": string,"p_price_cap_cents": number,"p_seats": number }; Returns: Json
+                           },
+"ride_pool_withdraw":
+{ Args: { "p_key": string,"p_request": string }; Returns: Json
+                           },
 "ride_prepare_order_payment":
 { Args: { "p_environment": string,"p_order": string,"p_payer": string }; Returns: Json
                            },
@@ -2281,11 +2401,17 @@ isOneToOne: true
 "ride_quote_intercity":
 { Args: { "p_key": string,"p_legs": Json,"p_scheduled_at": string }; Returns: Json
                            },
+"ride_quote_moto":
+{ Args: { "p_destination": string,"p_key": string,"p_origin": string,"p_roads": (string)[],"p_route"?: string,"p_scheduled_at": string }; Returns: Json
+                           },
 "ride_quote_payment_terms":
 { Args: { "p_quote": string }; Returns: Json
                            },
 "ride_quote_sponsored":
 { Args: { "p_key": string,"p_legs": Json,"p_mandate": string,"p_scheduled_at": string }; Returns: Json
+                           },
+"ride_quote_taxi":
+{ Args: { "p_destination": string,"p_key": string,"p_origin": string,"p_route"?: string,"p_scheduled_at": string }; Returns: Json
                            },
 "ride_quote_with_access":
 { Args: { "p_assistance": string,"p_booking": string,"p_key": string,"p_legs": Json,"p_scheduled_at": string }; Returns: Json
@@ -2328,6 +2454,12 @@ isOneToOne: true
                            },
 "ride_remove_shift":
 { Args: { "p_shift": string }; Returns: Json
+                           },
+"ride_rental_offers":
+{ Args: { "p_pickup"?: string }; Returns: Json
+                           },
+"ride_rental_receipt":
+{ Args: { "p_booking": string }; Returns: Json
                            },
 "ride_report_eta":
 { Args: { "p_leg": string,"p_minutes": number }; Returns: undefined
@@ -2461,8 +2593,41 @@ isOneToOne: true
 "ride_support_contact":
 { Args: { "p_leg": string }; Returns: Json
                            },
+"ride_taxi_moto_options":
+{ Args: { "p_at"?: string,"p_destination": string,"p_origin": string }; Returns: Json
+                           },
+"ride_taxi_moto_state":
+{ Args: { "p_leg": string }; Returns: Json
+                           },
 "ride_transfer_account":
 { Args: { "p_account": string,"p_key": string,"p_new_owner": string }; Returns: Json
+                           },
+"ride_transit_cancel":
+{ Args: { "p_request": string }; Returns: Json
+                           },
+"ride_transit_end_use":
+{ Args: { "p_request": string }; Returns: Json
+                           },
+"ride_transit_info":
+{ Args: { "p_accessible_only"?: boolean,"p_at"?: string,"p_destination": string,"p_origin": string }; Returns: Json
+                           },
+"ride_transit_operator_confirm":
+{ Args: { "p_confirmation_ref": string,"p_operator": string,"p_request": string,"p_stated_cents": number }; Returns: Json
+                           },
+"ride_transit_operator_decline":
+{ Args: { "p_operator": string,"p_reason": string,"p_request": string }; Returns: Json
+                           },
+"ride_transit_operator_end":
+{ Args: { "p_operator": string,"p_request": string,"p_stated_cents"?: number }; Returns: Json
+                           },
+"ride_transit_options":
+{ Args: { "p_area": string }; Returns: Json
+                           },
+"ride_transit_request":
+{ Args: { "p_area": string,"p_key": string,"p_kind": string,"p_line"?: string,"p_operator": string }; Returns: Json
+                           },
+"ride_transit_requests":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "ride_transition":
 { Args: { "p_key": string,"p_leg": string,"p_to": string }; Returns: Json

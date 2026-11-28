@@ -11,7 +11,8 @@ insert into private.ride_markets(environment,code,country,city,language,currency
   values('simulation','ensaio','BR','Cidade de ensaio','pt-BR','BRL',2,'America/Sao_Paulo');
 insert into private.ride_market_areas(environment,market,area) select 'simulation','ensaio',a from unnest(array['Saúde','Jabaquara']) a;
 insert into private.ride_modalities(code,par,label,operational,flow,position) values('reserve','PAR-604','Reserva',true,'reserve',4),
-  ('van','PAR-604','Van individual',true,'class',6),('shuttle_seat','PAR-604','Assento em linha de van',true,'shuttle',7),('hourly','PAR-606','Por hora',true,'block',8);
+  ('van','PAR-604','Van individual',true,'class',6),('shuttle_seat','PAR-604','Assento em linha de van',true,'shuttle',7),('hourly','PAR-606','Por hora',true,'block',8),
+  ('bike','PAR-607','Bicicleta',true,'micro',9);
 insert into private.ride_market_modalities(environment,market,modality,status,source_url,consulted_on,note,authorization_ref,valid_until)
   select 'simulation','ensaio',code,'pilot','https://example.invalid/206-races','2026-11-27','Ensaio de concorrência com dados fictícios.','ficticio-206-races','infinity'
   from private.ride_modalities;
@@ -96,3 +97,10 @@ select tests.authenticate_as('provider_e');
 select public.ride_configure_shift('Jabaquara',now(),now()+interval '8 hours');
 select public.ride_set_online(true);
 select tests.clear_authentication();
+
+-- Transit G (PAR-607): one operator with bikes in Saúde and Jabaquara. The script races two bike requests of
+-- the same passenger, with two keys, one per area: only one may stay open.
+insert into private.ride_transit_operators(id,environment,name,contract_ref,kinds,valid_until,enabled)
+  values(md5('206-race-transit-op')::uuid,'simulation','Operadora de ensaio','ficticio-206-races',array['bike'],'infinity',true);
+insert into private.ride_transit_inventory(operator_id,area,kind,units,evidence_ref,valid_until,environment)
+  select md5('206-race-transit-op')::uuid,a,'bike',5,'ficticio-206-races','infinity','simulation' from unnest(array['Saúde','Jabaquara']) a;

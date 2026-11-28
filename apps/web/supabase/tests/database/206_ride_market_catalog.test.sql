@@ -4,7 +4,8 @@ begin;
 select no_plan();
 select tests.setup_fixture();
 create function pg_temp.key(k text) returns uuid language sql immutable as $$select md5('206'||k)::uuid$$;
-create function pg_temp.nonop() returns text[] language sql immutable as
+-- 20261128100501..05: the eleven former catalog-only codes are rehearsal flows (simulation only).
+create function pg_temp.rehearsal() returns text[] language sql immutable as
  $$select array['taxi','moto','shared','route_share','transit_info','transit_ticket','bike','scooter','boat','rental','autonomous']$$;
 create function pg_temp.stage6() returns text[] language sql immutable as
  $$select array['assist','wav','reserve','airport','van','shuttle_seat','hourly','intercity']$$;
@@ -14,23 +15,29 @@ grant all on t206 to authenticated;
 -- Sementes: inventário nos dois ambientes, piloto fictício só no ensaio, nada habilitado ao vivo.
 select is((select count(*)::int from private.ride_modalities),20,'vinte modalidades no catálogo');
 select is((select array_agg(code order by position) from private.ride_modalities where operational),
- array['car','assist','wav','reserve','airport','van','shuttle_seat','hourly','intercity'],'nove modalidades têm fluxo operacional');
-select is((select array_agg(code order by position) from private.ride_modalities where not operational),pg_temp.nonop(),
- 'onze modalidades existem somente como catálogo');
+ array['car']||pg_temp.stage6()||pg_temp.rehearsal(),'as vinte modalidades têm fluxo: nove operadas e onze de ensaio');
+select is((select count(*)::int from private.ride_modalities where not operational),0,
+ 'nenhuma modalidade fica somente como catálogo depois dos fluxos de ensaio');
+select is((select jsonb_object_agg(code,flow) from private.ride_modalities where code=any(pg_temp.rehearsal())),
+ '{"taxi":"taxi","moto":"moto","shared":"pool","route_share":"route_pool","transit_info":"transit_info","transit_ticket":"transit_ticket","bike":"micro","scooter":"micro","boat":"boat","rental":"rental","autonomous":"av"}'::jsonb,
+ 'cada modalidade de ensaio tem o próprio fluxo');
 select is((select count(*)::int from private.ride_market_modalities where source_url ~ '^https://' and consulted_on=date '2026-11-27'),40,
  'cada modalidade tem fonte pública e data de consulta 27/11/2026 nos dois ambientes');
 select is((select count(*)::int from private.ride_market_modalities where environment='live' and (status<>'inventory' or authorization_ref is not null or valid_until is not null)),0,
  'ao vivo não há linha de piloto nem de autorização');
 select is((select array_agg(a.modality order by m.position) from private.ride_market_modalities a join private.ride_modalities m on m.code=a.modality
    where a.environment='simulation' and a.status<>'inventory'),
- array['car','assist','wav','reserve','airport','van','shuttle_seat','hourly','intercity'],'no ensaio só as modalidades operacionais têm piloto');
-select is((select count(*)::int from private.ride_market_modalities where status<>'inventory' and authorization_ref is distinct from 'ficticio-o17-e6'),0,
- 'todo piloto semeado usa a referência fictícia ficticio-o17-e6');
+ array['car']||pg_temp.stage6()||pg_temp.rehearsal(),'no ensaio as vinte modalidades têm piloto');
+select is((select count(*)::int from private.ride_market_modalities where status<>'inventory'
+   and authorization_ref is distinct from case when modality=any(pg_temp.rehearsal()) then 'ficticio-o17-e6c' else 'ficticio-o17-e6' end),0,
+ 'todo piloto semeado usa a referência fictícia: ficticio-o17-e6, e ficticio-o17-e6c nos fluxos de ensaio');
 select is((select count(*)::int from private.ride_markets where language='pt-BR' and currency='BRL' and minor_unit=2 and timezone='America/Sao_Paulo' and city='São Paulo'),2,
  'a praça de São Paulo existe no ensaio e ao vivo');
 select is((select count(*)::int from private.ride_market_areas where environment='live'),0,'nenhuma área ao vivo foi semeada');
-select throws_ok($$update private.ride_modalities set operational=true,flow='taxi' where code='taxi'$$,'23514',null,
- 'uma edição de dados não dá fluxo operacional ao táxi');
+select throws_ok($$insert into private.ride_modalities values('helicoptero','PAR-609','Helicóptero',true,'heli',99)$$,'23514',null,
+ 'uma edição de dados não dá fluxo operacional a um código fora da lista revisada');
+select throws_ok($$update private.ride_modalities set flow=null where code='taxi'$$,'23514',null,
+ 'modalidade operacional não fica sem fluxo');
 select throws_ok($$update private.ride_market_modalities set status='pilot' where environment='live' and modality='reserve'$$,'23514',null,
  'piloto ou autorização exige referência e validade');
 select throws_ok($$insert into private.ride_markets values('simulation','teste','BR','Teste','pt-BR','BRL',2,'America/Cidade_Inexistente')$$,'P0001','invalid_input',
@@ -83,7 +90,7 @@ select is((select count(*)::int from jsonb_array_elements(public.ride_market_cat
  'ao vivo, sem corredor informado, nenhuma modalidade da etapa 6 está disponível');
 -- C1.3 · A porta recusa cada código sem fluxo operacional (ao vivo).
 select throws_ok(format($$select public.ride_request_modality(%L,'Saúde','Jabaquara')$$,c),'P0001','ride_modality_unavailable',
- 'ao vivo: a porta recusa '||c) from unnest(pg_temp.nonop()) c;
+ 'ao vivo: sem autorização a porta recusa o ensaio de '||c) from unnest(pg_temp.rehearsal()) c;
 select throws_ok(format($$select public.ride_request_modality(%L,'Saúde','Jabaquara')$$,c),'P0001','ride_modality_unavailable',
  'ao vivo: sem autorização a porta recusa '||c) from unnest(pg_temp.stage6()) c;
 select is(public.ride_request_modality('car','Saúde','Jabaquara')->>'flow','quote','ao vivo o carro base não passa por segundo portão');
@@ -97,9 +104,10 @@ select is(private.ride_modality_allowed('live','reserve','Saúde','Jabaquara',no
 select is(private.ride_modality_allowed('live','reserve','Saúde','Jabaquara',now()+interval '3 days'),false,
  'ao vivo a autorização que vence antes do fim do trecho fecha o portão');
 select is(private.ride_modality_allowed('live','airport','Saúde','Jabaquara',now()+interval '1 hour'),false,'autorizar a reserva não habilita aeroporto');
+select is(private.ride_modality_allowed('live','moto','Saúde','Jabaquara',now()+interval '1 hour'),false,'ao vivo autorizar o táxi não habilita moto');
 select tests.authenticate_as('client_a');
-select throws_ok($$select public.ride_request_modality('taxi','Saúde','Jabaquara')$$,'P0001','ride_modality_unavailable',
- 'ao vivo: táxi marcado como autorizado continua recusado, pois não tem fluxo operacional');
+select throws_ok($$select public.ride_request_modality('moto','Saúde','Jabaquara')$$,'P0001','ride_modality_unavailable',
+ 'ao vivo: a moto sem autorização própria continua recusada ao lado de um táxi autorizado');
 select tests.clear_authentication();
 update private.ride_deployment set environment='simulation';
 
@@ -143,13 +151,14 @@ select is((select count(*)::int from t206,jsonb_array_elements(data->'modalities
  'cada modalidade traz código, PAR, estado, disponibilidade, motivo, fonte e data de consulta');
 -- 110609: entre municípios o portão confere o corredor (C1), e Saúde → Jabaquara não é corredor.
 select is((select array_agg(m->>'code' order by ord) from t206,jsonb_array_elements(data->'modalities') with ordinality e(m,ord) where k='sim' and (m->>'available')::boolean),
- array['car','assist','wav','reserve','airport','van','shuttle_seat','hourly'],'no ensaio as modalidades operacionais ficam disponíveis; entre municípios só no corredor');
+ array['car','assist','wav','reserve','airport','van','shuttle_seat','hourly']||pg_temp.rehearsal(),
+ 'no ensaio as modalidades com fluxo ficam disponíveis, as de ensaio incluídas; entre municípios só no corredor');
 select is((select m->>'reason' from t206,jsonb_array_elements(data->'modalities') m where k='sim' and m->>'code'='intercity'),'corridor_unavailable',
  'sem corredor o catálogo diz o motivo de entre municípios');
 select is((select m->>'available' from jsonb_array_elements(public.ride_market_catalog('Saúde','Cidade vizinha de ensaio',null)->'modalities') m where m->>'code'='intercity'),
  'true','no corredor de ensaio entre municípios fica disponível');
-select is((select count(*)::int from t206,jsonb_array_elements(data->'modalities') m where k='sim' and m->>'code'=any(pg_temp.nonop())
-   and not (m->>'available')::boolean and m->>'status'='inventory'),11,'no ensaio as onze modalidades só de catálogo ficam indisponíveis');
+select is((select count(*)::int from t206,jsonb_array_elements(data->'modalities') m where k='sim' and m->>'code'=any(pg_temp.rehearsal())
+   and (m->>'available')::boolean and m->>'status'='pilot' and m->>'reason' is null),11,'no ensaio as onze modalidades de ensaio ficam disponíveis como piloto');
 select ok((select data::text !~ 'infinity' from t206 where k='sim'),'validade sem fim não vaza como texto "infinity"');
 -- C1.8 · O catálogo não grava nada nem guarda localização.
 select ok((select data::text !~* '"(lat|lng|latitude|longitude|point|origin_point)"' from t206 where k='sim'),'a resposta não contém coordenadas');
@@ -169,10 +178,11 @@ select is((select array_agg(provolatile::text order by proname) from pg_proc whe
 select is(pg_get_function_identity_arguments('public.ride_market_catalog(text,text,timestamptz)'::regprocedure),
  'p_origin text, p_destination text, p_at timestamp with time zone','o catálogo recebe rótulos de área e horário, nunca uma posição');
 
--- C1.3 · A porta recusa cada código sem fluxo operacional (ensaio) e devolve o fluxo dos operacionais.
+-- C1.3 · A porta devolve o fluxo de cada modalidade, as de ensaio incluídas (20261128100501..05).
 select tests.authenticate_as('client_a');
-select throws_ok(format($$select public.ride_request_modality(%L,'Saúde','Jabaquara')$$,c),'P0001','ride_modality_unavailable',
- 'ensaio: a porta recusa '||c) from unnest(pg_temp.nonop()) c;
+select is((select jsonb_object_agg(c,public.ride_request_modality(c,'Saúde','Jabaquara')->>'flow') from unnest(pg_temp.rehearsal()) c),
+ '{"taxi":"taxi","moto":"moto","shared":"pool","route_share":"route_pool","transit_info":"transit_info","transit_ticket":"transit_ticket","bike":"micro","scooter":"micro","boat":"boat","rental":"rental","autonomous":"av"}'::jsonb,
+ 'ensaio: a porta devolve o fluxo de cada modalidade de ensaio');
 select is((select jsonb_object_agg(c,public.ride_request_modality(c,'Saúde',case when c='intercity' then 'Cidade vizinha de ensaio' else 'Jabaquara' end)->>'flow')
    from unnest(array['car']||pg_temp.stage6()) c),
  '{"car":"quote","assist":"access","wav":"access","reserve":"reserve","airport":"airport","van":"class","shuttle_seat":"shuttle","hourly":"block","intercity":"intercity"}'::jsonb,
@@ -194,23 +204,27 @@ select throws_ok($$select public.ride_market_catalog()$$,'P0001','not_allowed','
 select throws_ok($$select public.ride_request_modality('car','Saúde','Jabaquara')$$,'P0001','not_allowed','conta encerrada não passa pela porta');
 select tests.clear_authentication();
 
--- C1.4 · Placar por praça: a prova de táxi não habilita moto do mesmo PAR-603.
+-- C1.4 · Placar por praça: a prova de táxi não habilita moto do mesmo PAR-603. A moto volta a
+-- inventário (sem linha de autorização) e o táxi recebe uma autorização própria.
+update private.ride_market_modalities set status='inventory',authorization_ref=null,valid_until=null where environment='simulation' and modality='moto';
 update private.ride_market_modalities set status='authorized',authorization_ref='TEST-206-TAXI',valid_until=now()+interval '1 day'
  where environment='simulation' and modality='taxi';
 select is((select status from private.ride_market_modalities where environment='simulation' and modality='moto'),'inventory','autorizar o táxi deixa a moto em inventário');
 select is(private.ride_modality_allowed('simulation','moto','Saúde','Jabaquara',now()),false,'o portão da moto segue fechado');
-select is(private.ride_modality_allowed('simulation','taxi','Saúde','Jabaquara',now()),false,'o portão do táxi segue fechado: não há fluxo operacional');
+select is(private.ride_modality_allowed('simulation','taxi','Saúde','Jabaquara',now()),true,'o portão do táxi abre pela autorização do próprio táxi');
 select tests.authenticate_as('client_a');
-select throws_ok($$select public.ride_request_modality('taxi','Saúde','Jabaquara')$$,'P0001','ride_modality_unavailable','táxi autorizado no cadastro continua recusado pela porta');
+select is(public.ride_request_modality('taxi','Saúde','Jabaquara')->>'flow','taxi','táxi autorizado passa pela porta para o fluxo de ensaio do táxi');
 select throws_ok($$select public.ride_request_modality('moto','Saúde','Jabaquara')$$,'P0001','ride_modality_unavailable','moto continua recusada');
 insert into t206(k,data) values('taxi',public.ride_market_catalog('Saúde','Jabaquara',null));
 select is((select jsonb_object_agg(m->>'code',jsonb_build_array(m->>'status',m->'available',m->>'reason')) from t206,jsonb_array_elements(data->'modalities') m
    where k='taxi' and m->>'code' in ('taxi','moto')),
- '{"taxi":["authorized",false,"no_operational_flow"],"moto":["inventory",false,"not_authorized"]}'::jsonb,
- 'o catálogo distingue os motivos: táxi sem fluxo operacional, moto sem autorização');
+ '{"taxi":["authorized",true,null],"moto":["inventory",false,"not_authorized"]}'::jsonb,
+ 'o catálogo distingue: táxi autorizado e aberto, moto sem autorização');
 select tests.clear_authentication();
 
--- C1.5 · PAR-607: consultar informação de linhas não habilita a venda de bilhete.
+-- C1.5 · PAR-607: consultar informação de linhas não habilita a venda de bilhete. O bilhete volta a
+-- inventário e só a informação recebe autorização.
+update private.ride_market_modalities set status='inventory',authorization_ref=null,valid_until=null where environment='simulation' and modality='transit_ticket';
 update private.ride_market_modalities set status='authorized',authorization_ref='TEST-206-LINHAS',valid_until=now()+interval '1 day'
  where environment='simulation' and modality='transit_info';
 select is((select status from private.ride_market_modalities where environment='simulation' and modality='transit_ticket'),'inventory','o bilhete continua em inventário');
@@ -218,10 +232,10 @@ select is(private.ride_modality_allowed('simulation','transit_ticket','Saúde','
 select tests.authenticate_as('client_a');
 select is((select jsonb_object_agg(m->>'code',jsonb_build_array(m->>'status',m->'available',m->>'reason')) from jsonb_array_elements(public.ride_market_catalog()->'modalities') m
    where m->>'code' in ('transit_info','transit_ticket')),
- '{"transit_info":["authorized",false,"no_operational_flow"],"transit_ticket":["inventory",false,"not_authorized"]}'::jsonb,
+ '{"transit_info":["authorized",true,null],"transit_ticket":["inventory",false,"not_authorized"]}'::jsonb,
  'informação consultável não vira bilhete disponível');
 select throws_ok($$select public.ride_request_modality('transit_ticket','Saúde','Jabaquara')$$,'P0001','ride_modality_unavailable','a venda de bilhete é recusada');
-select throws_ok($$select public.ride_request_modality('transit_info','Saúde','Jabaquara')$$,'P0001','ride_modality_unavailable','a informação de linhas também não abre fluxo de corrida');
+select is(public.ride_request_modality('transit_info','Saúde','Jabaquara')->>'flow','transit_info','a informação de linhas abre só o próprio fluxo de consulta');
 select tests.clear_authentication();
 
 -- C1.6 · Validade vencida ou embarque fora do horário recusam modalidade operacional.
@@ -252,9 +266,10 @@ update private.ride_market_modalities set open_from=null,open_until=null where e
 select tests.authenticate_as('client_a');
 insert into t206(k,id) values('quote',(public.ride_quote(pg_temp.key('q1'),null,null,'[{"origin":"Saúde","destination":"Jabaquara","payer":"passenger"}]')->>'id')::uuid);
 select tests.clear_authentication();
-select throws_ok($$select private.ride_attach_quote_mode((select id from t206 where k='quote'),'taxi')$$,'P0001','ride_modality_unavailable',
- 'táxi autorizado no cadastro não pode ser anexado a uma cotação');
-select throws_ok($$select private.ride_attach_quote_mode((select id from t206 where k='quote'),'moto')$$,'P0001','ride_modality_unavailable','moto não pode ser anexada a uma cotação');
+select throws_ok($$select private.ride_attach_quote_mode((select id from t206 where k='quote'),'moto')$$,'P0001','ride_modality_unavailable',
+ 'moto sem autorização não pode ser anexada a uma cotação');
+select throws_ok($$select private.ride_attach_quote_mode((select id from t206 where k='quote'),'transit_ticket')$$,'P0001','ride_modality_unavailable',
+ 'bilhete sem autorização não pode ser anexado a uma cotação');
 select throws_ok($$select private.ride_attach_quote_mode((select id from t206 where k='quote'),'reserve',3)$$,'P0001','invalid_input','trecho inexistente na cotação é entrada inválida');
 select lives_ok($$select private.ride_attach_quote_mode((select id from t206 where k='quote'),'reserve')$$,'a reserva é anexada à cotação');
 select lives_ok($$select private.ride_attach_quote_mode((select id from t206 where k='quote'),'reserve')$$,'repetir a anexação não falha');
@@ -347,7 +362,8 @@ select is(private.ride_modality_issue('simulation','van','Saúde','Jabaquara',no
 update private.ride_market_modalities set roles='{passenger,driver}' where environment='simulation' and modality='van';
 select is(private.ride_modality_issue('simulation','van','Saúde','Jabaquara',now()),null,'com o papel de passageiro a van volta a ser aceita');
 select lives_ok($$select private.require_ride_modality('shuttle_seat','Saúde','Jabaquara',now()+interval '1 hour')$$,'fluxo sem cotação confere a modalidade pelo auxiliar');
-select throws_ok($$select private.require_ride_modality('boat','Saúde','Jabaquara',now()+interval '1 hour')$$,'P0001','ride_modality_unavailable','o auxiliar recusa modalidade sem fluxo');
+select throws_ok($$select private.require_ride_modality('helicoptero','Saúde','Jabaquara',now()+interval '1 hour')$$,'P0001','ride_modality_unavailable','o auxiliar recusa código sem fluxo');
+select throws_ok($$select private.require_ride_modality('moto','Saúde','Jabaquara',now()+interval '1 hour')$$,'P0001','ride_modality_unavailable','o auxiliar recusa modalidade sem autorização');
 update private.ride_network set quote_enabled=false where environment='simulation';
 select tests.authenticate_as('client_a');
 select throws_ok($$select public.ride_request_modality('car','Saúde','Jabaquara')$$,'P0001','ride_modality_unavailable','com a cotação desligada a porta recusa até o carro base');

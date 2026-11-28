@@ -10,6 +10,7 @@ const labels: Record<string, string> = {
   reminder: 'Lembrete de embarque com motorista confirmado',
   cancelled: 'Trecho cancelado. Você pode consultar uma nova cotação.',
   unknown: 'O plantão está confirmando a situação do trecho.',
+  taxi_route_refused: 'O taxista recusou o trajeto. O pedido voltou para outros taxistas com permissão (ensaio com dados fictícios).',
   no_supply:
     'O prazo para encontrar motorista acabou. Escolha outro horário ou combine outra forma de deslocamento.',
   reserve_unconfirmed:
