@@ -6,6 +6,7 @@ const RidePilot = lazy(() => import('./RidePilot'));
 const RideParties = lazy(() => import('./RideParties'));
 const RideModes = lazy(() => import('./RideModes'));
 const RideScoreboard = lazy(() => import('./RideScoreboard'));
+const RideActivation = lazy(() => import('./RideActivation'));
 const OperacaoCorridas = lazy(() => import('../mobilidade/Operacao'));
 const AdminLayout = lazy(() => import('./AdminLayout'));
 const Painel = lazy(() => import('./Painel'));
@@ -26,6 +27,7 @@ export const adminRoutes = (
     <Route path="corridas/contas" element={<RideParties />} />
     <Route path="corridas/modalidades" element={<RideModes />} />
     <Route path="corridas/placar" element={<RideScoreboard />} />
+    <Route path="corridas/liberacao" element={<RideActivation />} />
     <Route path="corridas" element={<OperacaoCorridas />} />
     <Route path="prestadores" element={<Prestadores />} />
     <Route path="prestadores/:id" element={<PrestadorDetalhe />} />

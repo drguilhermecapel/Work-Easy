@@ -1578,6 +1578,21 @@ isOneToOne: true
 "admin_revoke_ride_guest_invite":
 { Args: { "p_id": string,"p_reason": string }; Returns: Json
                            },
+"admin_ride_activation_decide":
+{ Args: { "p_approve": boolean,"p_key": string,"p_note": string,"p_proposal": string }; Returns: Json
+                           },
+"admin_ride_activation_disable":
+{ Args: { "p_domain": string,"p_key": string,"p_reason": string,"p_target": Json }; Returns: Json
+                           },
+"admin_ride_activation_overview":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_ride_activation_propose":
+{ Args: { "p_domain": string,"p_evidence_ref": string,"p_key": string,"p_payload": Json,"p_target": Json,"p_valid_until": string }; Returns: Json
+                           },
+"admin_ride_activation_withdraw":
+{ Args: { "p_key": string,"p_proposal": string }; Returns: Json
+                           },
 "admin_ride_appeals":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -1634,6 +1649,9 @@ isOneToOne: true
                            },
 "admin_ride_safety_cases":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_ride_safety_simulation":
+{ Args: { "p_approval_ref": string,"p_key": string,"p_payload": Json,"p_target": Json,"p_until": string }; Returns: Json
                            },
 "admin_ride_settlement":
 { Args: { "p_leg": string }; Returns: Json
