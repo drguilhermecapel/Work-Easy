@@ -29,6 +29,7 @@ import { DRIVER_VEHICLES, mobilityLabel, type Vehicle } from './driverLabels';
 // Stage 6 panels load only when a driver has something of these modes to see.
 const DriverModeTasks = lazy(() => import('../../components/mobility/modes/DriverModeTasks'));
 const ExtensionPanel = lazy(() => import('../../components/mobility/modes/ExtensionPanel'));
+const TaxiRefusalSlot = lazy(() => import('../../components/mobility/modes/par603/TaxiRefusalSlot'));
 const BLOCK_ACTIVE = ['accepted', 'arriving', 'boarded'];
 
 const NEXT_STEP = {
@@ -171,6 +172,7 @@ function DriverPanel(actions: ConsoleActions) {
                       {leg.driver_cents !== null && ` · Sua parte ${formatCents(leg.driver_cents)}`}
                     </p>
                     {step && dashboard.dispatch_waves && <DriverNavigation key={leg.id+leg.status} leg={leg.id} phase={leg.status}/>}
+                    {leg.status==='accepted' && <Suspense fallback={null}><TaxiRefusalSlot key={leg.id} legId={leg.id} onDone={reload}/></Suspense>}
                     {leg.status==='accepted' && dashboard.dispatch_waves && dashboard.rides.some(r=>r.scheduled_at && r.legs.some(l=>l.id===leg.id)) && (
                       <button type="button" className={secondaryButton} disabled={busy} onClick={()=>void run('release:'+leg.id,key=>releaseReservation(leg.id,key))}>
                         Devolver reserva para substituição

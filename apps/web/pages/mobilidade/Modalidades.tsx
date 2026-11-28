@@ -18,6 +18,30 @@ import Ensaio from './Ensaio';
 const ShuttleSeats = lazy(() => import('../../components/mobility/modes/ShuttleSeats'));
 const HourlyBlock = lazy(() => import('../../components/mobility/modes/HourlyBlock'));
 const Intercity = lazy(() => import('../../components/mobility/modes/Intercity'));
+const TaxiMotoPanel = lazy(() => import('../../components/mobility/modes/TaxiMotoPanel'));
+const SharedPanel = lazy(() => import('../../components/mobility/modes/SharedPanel'));
+const TransitPanel = lazy(() => import('../../components/mobility/modes/TransitPanel'));
+const RentalPanel = lazy(() => import('../../components/mobility/modes/RentalPanel'));
+const AutonomousPanel = lazy(() => import('../../components/mobility/modes/AutonomousPanel'));
+
+// The page already renders RideDisplayMode, so no panel is standalone here. One element per code:
+// the catalog mounts only the panel of the card that the server door opened.
+const PANELS = {
+  shuttle_seat: <ShuttleSeats />,
+  hourly: <HourlyBlock />,
+  intercity: <Intercity />,
+  taxi: <TaxiMotoPanel initial="taxi" />,
+  moto: <TaxiMotoPanel initial="moto" />,
+  shared: <SharedPanel initial="shared" />,
+  route_share: <SharedPanel initial="route_share" />,
+  transit_info: <TransitPanel />,
+  transit_ticket: <TransitPanel />,
+  bike: <TransitPanel />,
+  scooter: <TransitPanel />,
+  boat: <TransitPanel />,
+  rental: <RentalPanel />,
+  autonomous: <AutonomousPanel />,
+};
 
 const card = 'space-y-3 rounded-2xl border border-gray-200 bg-white p-5';
 const field = 'block w-full mt-1 rounded-xl border border-gray-300 bg-white p-2.5 text-gray-900';
@@ -281,7 +305,7 @@ function Catalog() {
           <ModalityCatalog
             modalities={catalog.modalities}
             trip={answered}
-            panels={{ shuttle_seat: <ShuttleSeats />, hourly: <HourlyBlock />, intercity: <Intercity /> }}
+            panels={PANELS}
           />
           <button type="button" onClick={reload} disabled={result.loading} className={secondary}>
             Atualizar catálogo

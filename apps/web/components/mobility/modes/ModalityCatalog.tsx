@@ -23,6 +23,18 @@ const PANELS: Record<string, string> = {
   shuttle_seat: 'Ver partidas e assentos',
   hourly: 'Ver blocos de horas',
   intercity: 'Ver corredores entre municípios',
+  // Stage 6 rehearsal flows: open in simulation only, with fictitious data (live keeps them in inventory).
+  taxi: 'Ensaiar táxi',
+  moto: 'Ensaiar moto',
+  shared: 'Ensaiar viagem compartilhada',
+  route_share: 'Ensaiar corredor compartilhado',
+  transit_info: 'Consultar linhas de ensaio',
+  transit_ticket: 'Ensaiar bilhete',
+  bike: 'Ensaiar desbloqueio de bicicleta',
+  scooter: 'Ensaiar desbloqueio de patinete',
+  boat: 'Ensaiar bilhete de barco',
+  rental: 'Ensaiar locação sem motorista',
+  autonomous: 'Ensaiar veículo autônomo',
 };
 const NAMES: Record<string, string> = {
   car: 'Carro',

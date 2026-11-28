@@ -16,6 +16,9 @@ vi.mock('../../services/rideMarket', async (importOriginal) => {
 vi.mock('../../components/mobility/modes/ShuttleSeats', () => ({ default: () => <p>Painel de assentos de teste</p> }));
 vi.mock('../../components/mobility/modes/HourlyBlock', () => ({ default: () => <p>Painel por hora de teste</p> }));
 vi.mock('../../components/mobility/modes/Intercity', () => ({ default: () => <p>Painel entre municípios de teste</p> }));
+vi.mock('../../components/mobility/modes/TaxiMotoPanel', () => ({
+  default: ({ initial }: { initial?: string }) => <p>Painel de ensaio de {initial} de teste</p>,
+}));
 
 const session = { mode: 'backend', authUser: { id: 'passageira' }, loading: false, isAuthenticated: true };
 const row = (code: string, label: string, extra: Partial<MarketModality> = {}): MarketModality => ({
@@ -147,18 +150,40 @@ describe('catálogo de modalidades', () => {
     expect(rideMarket.request).not.toHaveBeenCalled();
   });
 
-  it('uma autorização registrada para táxi não cria pedido nem habilita moto, e os motivos são diferentes', async () => {
+  it('o ensaio de táxi abre pela porta do servidor e não habilita moto, que segue com o próprio motivo', async () => {
     vi.mocked(rideMarket.catalog).mockResolvedValue(
       catalog([
-        // Even a row that claims to be open stays a record: this product has no flow for it.
-        row('taxi', 'Táxi', { status: 'authorized', operational: true, available: true, reason: 'no_operational_flow' }),
+        open('taxi', 'Táxi', { note: 'Ensaio com dados fictícios, sem operação real.' }),
+        // Taxi and moto have separate rows: the taxi pilot leaves moto as it was.
+        row('moto', 'Moto', { operational: true }),
+      ]),
+    );
+    vi.mocked(rideMarket.request).mockResolvedValue({ modality: 'taxi', flow: 'taxi' });
+    show();
+    const moto = await waitFor(() => card('Moto'));
+    expect(moto).toHaveTextContent('Indisponível agora');
+    expect(moto).toHaveTextContent('Sem autorização vigente nesta praça.');
+    expect(within(moto).queryAllByRole('button')).toHaveLength(0);
+    await consult();
+    fireEvent.click(await screen.findByRole('button', { name: 'Ensaiar táxi' }));
+    expect(await screen.findByText('Painel de ensaio de taxi de teste')).toBeVisible();
+    expect(rideMarket.request).toHaveBeenCalledTimes(1);
+    expect(rideMarket.request).toHaveBeenCalledWith('taxi', 'Saúde', 'Jabaquara', null);
+    expect(screen.queryByText('Painel de ensaio de moto de teste')).toBeNull();
+  });
+
+  it('um código sem fluxo neste produto fica como registro mesmo que a linha diga que está aberto', async () => {
+    vi.mocked(rideMarket.catalog).mockResolvedValue(
+      catalog([
+        // The two lists of the catalog are fixed in the app: no row turns an unknown code into a request.
+        row('helicopter', 'Helicóptero', { status: 'authorized', operational: true, available: true, reason: 'no_operational_flow' }),
         row('moto', 'Moto'),
       ]),
     );
     show();
-    const taxi = await waitFor(() => card('Táxi'));
-    expect(taxi).toHaveTextContent('Não disponível');
-    expect(taxi).toHaveTextContent('a WorkEasy não opera esta modalidade');
+    const helicopter = await waitFor(() => card('Helicóptero'));
+    expect(helicopter).toHaveTextContent('Não disponível');
+    expect(helicopter).toHaveTextContent('a WorkEasy não opera esta modalidade');
     expect(card('Moto')).toHaveTextContent('Sem autorização nesta praça e sem operação pela WorkEasy.');
     expect(screen.queryAllByRole('link', { name: /Cotar/ })).toHaveLength(0);
     expect(within(screen.getByRole('region', { name: 'Não disponíveis na WorkEasy' })).queryAllByRole('button')).toHaveLength(0);
