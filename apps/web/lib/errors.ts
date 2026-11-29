@@ -180,6 +180,30 @@ export const DATABASE_ERROR_CODES = [
   'o17_record_immutable',
   'o17_proof_before_freeze',
   'o17_live_deployment_required',
+  // Release console of the live shift (20261128100701)
+  'ride_activation_domain_unknown',
+  'ride_activation_evidence_required',
+  'ride_activation_switch_order',
+  'ride_activation_needs_area',
+  'ride_activation_needs_modality',
+  'ride_activation_needs_finance',
+  'ride_activation_not_operational',
+  'ride_activation_not_found',
+  'ride_activation_no_change',
+  'ride_activation_pending_exists',
+  'ride_activation_not_pending',
+  'ride_activation_expired',
+  'ride_activation_own_proposal',
+  'ride_activation_stale',
+  'ride_activation_proposer_inactive',
+  'ride_activation_needs_safety',
+  // Safety, staffing, PSP and methods domains (20261128100702, 20261128100703)
+  'ride_activation_overlap',
+  'ride_activation_staff_invalid',
+  'ride_activation_needs_pilot',
+  'ride_activation_method_unsupported',
+  'ride_activation_needs_corridor',
+  'ride_activation_wallet_conflict',
 ] as const;
 
 export type DatabaseErrorCode = (typeof DATABASE_ERROR_CODES)[number];
@@ -396,6 +420,45 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
     'A data da prova não pode ser anterior ao congelamento do denominador da jornada. Confira a data do documento.',
   o17_live_deployment_required:
     'Esta implantação é de ensaio: a prova do ambiente real só é registrada na implantação real.',
+  ride_activation_domain_unknown:
+    'Este tipo de registro não faz parte da liberação do turno.',
+  ride_activation_evidence_required:
+    'No ambiente real, a proposta precisa da referência de uma evidência arquivada que não seja de ensaio, fictícia ou de teste, e de uma validade futura de no máximo 24 meses.',
+  ride_activation_switch_order:
+    'As chaves ligam em ordem: módulo, cotação, despacho e cobrança. Despacho e cobrança da área só ligam com a cotação.',
+  ride_activation_needs_area:
+    'Falta uma área real com validade em dia e com a mesma chave ligada.',
+  ride_activation_needs_modality:
+    'Falta autorizar o carro econômico na praça antes de ligar a cotação real.',
+  ride_activation_needs_finance:
+    'Falta a liberação financeira ligada e em dia antes de ligar a cobrança real.',
+  ride_activation_not_operational:
+    'Esta modalidade não tem fluxo operacional e não pode ser autorizada.',
+  ride_activation_not_found:
+    'Registro não encontrado. Atualize a página.',
+  ride_activation_no_change:
+    'A proposta é igual à situação atual. Nada muda.',
+  ride_activation_pending_exists:
+    'Já existe uma proposta pendente para este registro. Decida ou retire a proposta antes de enviar outra.',
+  ride_activation_not_pending:
+    'Esta proposta já foi decidida, retirada ou venceu. Atualize a página.',
+  ride_activation_expired:
+    'Esta proposta venceu depois de 72 horas e não pode mais ser aprovada. Envie uma nova proposta.',
+  ride_activation_own_proposal:
+    'Quem fez a proposta não pode decidi-la. Outro administrador financeiro ativo precisa aprovar ou rejeitar.',
+  ride_activation_stale:
+    'A situação mudou desde a proposta. Rejeite esta proposta e envie uma nova sobre a situação atual.',
+  ride_activation_proposer_inactive:
+    'Quem fez a proposta deixou de ser administrador financeiro ativo. A proposta foi retirada; envie uma nova se ainda for preciso.',
+  ride_activation_needs_safety:
+    'Falta uma apólice real em vigor nos dois sentidos entre áreas reais com cotação antes de ligar a cotação real.',
+  ride_activation_overlap: 'Já existe outra apólice nesse sentido do corredor com período sobreposto.',
+  ride_activation_staff_invalid: 'Titular e suplente precisam ser dois administradores diferentes, com perfil ativo.',
+  ride_activation_needs_pilot: 'A escala precisa de um piloto aprovado, não congelado, que cubra o período.',
+  ride_activation_method_unsupported:
+    'Só o Pix pode ser liberado no ambiente real por este console. Cartão e os demais meios seguem desligados.',
+  ride_activation_needs_corridor: 'O sentido do corredor precisa estar em vigor no PSP durante toda a validade proposta.',
+  ride_activation_wallet_conflict: 'A carteira da plataforma não pode ser a carteira de um motorista.',
   invalid_ride_transition: 'Esta ação não se aplica ao estado atual do trecho. Atualize as corridas.',
   outside_waiting_area: 'A posição informada está fora da área autorizada de espera do terminal.',
   offer_unavailable: 'A oferta de viagem já foi atendida ou está indisponível. Atualize as ofertas.',
