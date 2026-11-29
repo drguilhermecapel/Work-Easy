@@ -5,9 +5,9 @@ O módulo de corridas e a transição comercial de 10% têm controles separados 
 
 Plataforma para encontrar e contratar serviços e profissionais liberais de todas as áreas e categorias, de reformas e limpeza a aulas, beleza, tecnologia, cuidados e saúde.
 
-> **Situação em 27/11/2026.** O backend Supabase foi implantado em 25/11. A pré-release `v0.1.1` teve ensaios de instalação da PWA e de consulta ao catálogo de produção. Publicação HTTPS, login por código no domínio final e validação com usuários reais seguem pendentes. Sem projeto Supabase configurado, o app usa dados de demonstração. Cadastro, pedidos, propostas, agenda, orçamentos, administração e cuidado têm testes com banco local. Comissão, pagamento retido e abertura da linha de cuidado permanecem desligados. A cobrança exige configuração Asaas e os portões financeiros aplicáveis. Verificação de identidade, vídeo, teleconsulta e prontuário estão fora do escopo implementado. [Evidências por canal](docs/operacao/14-entrega-multiplataforma.md)
+> **Situação em 29/11/2026.** O Supabase de serviços foi implantado em 25/11 e a PWA foi publicada no domínio final em 27/11 (`a8223ee`). A verificação de 28/11 confirmou o mesmo release no domínio principal e em `www`. A atualização Supabase mais recente foi simulada. O OTP em caixas reais e a jornada autenticada aguardam aceite. A rede própria já tem código integrado com liberação comercial condicionada aos atos de O18. Comissão, pagamento retido e abertura pública do Cuidado têm aceites próprios. [Evidências por canal](docs/operacao/14-entrega-multiplataforma.md)
 
-A proposta de mobilidade opcional acompanha o serviço contratado. A implementação, o contrato de transporte e a validação com viagens reais são etapas futuras. [Roadmap de mobilidade](docs/operacao/15-mobilidade-de-prestadores.md)
+A mobilidade opcional acompanha o serviço contratado. Consulte as [jornadas e critérios O17](docs/operacao/17-paridade-funcional-de-mobilidade.md) e o [primeiro turno O18](docs/operacao/18-pacote-de-ativacao.md).
 
 ## O que existe hoje
 
