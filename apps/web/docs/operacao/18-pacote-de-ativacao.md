@@ -1,5 +1,7 @@
 # O18 · Pacote de ativação do primeiro turno
 
+**Acompanhamento de 29/11/2026:** [O19](19-fechamento-de-engenharia.md) registra a entrega de engenharia e a distinção entre código publicado, aceite técnico e ativação comercial. As referências de versão e placar do parágrafo seguinte são a linha de base desta v1; os atos externos abaixo continuam exigindo evidência própria.
+
 **Versão 1 de 28/11/2026.** Este pacote reúne os atos externos que faltam para o primeiro turno autorizado da rede direta de motoristas do WorkEasy. O código está na `main` (`8982a87`). Tudo continua desligado no ambiente `live`. O placar O17 está em **0/47** critérios técnicos e em **0/25** critérios locais por jornada. O orçamento autorizado é R$ 0. Nenhum item deste pacote autoriza viagem, cobrança ou despesa. [O17 · Piloto em São Paulo](17-paridade-funcional-de-mobilidade.md#piloto-em-são-paulo-e-abertura-de-outra-praça) · [D14](../DECISOES.md#d14-rede-direta-de-motoristas-e-comissão-recorrente-de-10) · [Próximos atos externos de O16](16-rede-propria-de-motoristas.md#próximos-atos-externos)
 
 [Resumo](#1-resumo-dos-atos-externos) · [Atos](#2-checklist-por-ato) · [Ensaio em aparelhos](#3-roteiro-do-ensaio-em-aparelhos-físicos) · [Primeira corrida](#4-runbook-da-primeira-corrida-real) · [Placar](#5-registro-no-placar-o17)

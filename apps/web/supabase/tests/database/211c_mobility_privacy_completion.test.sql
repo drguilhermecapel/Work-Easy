@@ -214,5 +214,36 @@ select lives_ok($$select public.admin_advance_ride_rental(pg_temp.id('rental_clo
 select throws_ok($$select public.admin_advance_ride_rental(pg_temp.id('rental_closed'),'return_deposit',pg_temp.key('rental_closed_deposit'),0,'texto diferente')$$,
  'P0001','idempotency_conflict','rental replay continues to reject a changed payload');
 select tests.clear_authentication();
+
+-- Deterministic regression for cleanup between the wrapper's event read and a legacy
+-- second read. Install a transaction-local test hook in the actual legacy body: entering
+-- it performs the real cleanup before its own read. A replay must use its single event
+-- snapshot, so neither this boundary nor an actual concurrent purge changes the answer.
+select tests.authenticate_as('client_b');
+select public.ride_av_confirm(pg_temp.id('av_b'),true,pg_temp.key('av_b_confirm'));
+select tests.authenticate_service();
+select public.ride_av_partner_event(pg_temp.av_partner(),'211c-race',pg_temp.id('av_b'),'completed',now(),'nota antes da limpeza 211c');
+select tests.clear_authentication();
+update private.ride_av_trips set erasure_requested_at=now() where id=pg_temp.id('av_b');
+select ok((select note is not null and note_digest is null from private.ride_av_events where event_id='211c-race'),
+ 'the replay starts before its note has been scrubbed');
+do $$ declare source text:=pg_get_functiondef('private.ride_av_apply_event_before_erasure(uuid,text,uuid,text,timestamptz,text,text)'::regprocedure);
+begin
+ if position(E'\nbegin\n' in source)=0 then raise exception 'test hook could not find the legacy entry point'; end if;
+ execute replace(source,E'\nbegin\n',E'\nbegin\n perform private.purge_ride_modality_erasure();\n');
+end $$;
+select tests.authenticate_service();
+select is((public.ride_av_partner_event(pg_temp.av_partner(),'211c-race',pg_temp.id('av_b'),'completed',now(),'nota antes da limpeza 211c')->>'replay')::boolean,
+ true,'original partner replay survives cleanup at the legacy reread boundary');
+select throws_ok($$select public.ride_av_partner_event(pg_temp.av_partner(),'211c-race',pg_temp.id('av_b'),'completed',now(),'alterada')$$,
+ 'P0001','idempotency_conflict','the same boundary still rejects a changed replay');
+select tests.clear_authentication();
+select throws_ok($$select private.ride_av_apply_event_before_erasure(pg_temp.av_partner(),'211c-race',pg_temp.id('av_b'),'completed',now(),'nota antes da limpeza 211c','partner')$$,
+ 'P0001','idempotency_conflict','the test boundary reproduces the stale-note failure of a second read');
+select private.purge_ride_modality_erasure();
+select tests.authenticate_service();
+select is((public.ride_av_partner_event(pg_temp.av_partner(),'211c-race',pg_temp.id('av_b'),'completed',now(),'nota antes da limpeza 211c')->>'replay')::boolean,
+ true,'original replay also succeeds after cleanup has committed its digest');
+select tests.clear_authentication();
 select finish();
 rollback;

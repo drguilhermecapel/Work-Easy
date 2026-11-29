@@ -67,9 +67,13 @@ begin
    raise exception 'invalid_input'; end if;
  perform pg_advisory_xact_lock(hashtextextended('ride_av_event:'||p_partner::text||':'||p_event_id,0));
  select * into e from private.ride_av_events where partner_id=p_partner and event_id=p_event_id;
- if found and e.note_digest is not null then
+ -- Decide every replay from this one event snapshot. Delegating a pre-erasure
+ -- event would read it twice, and cleanup can remove its note between those reads.
+ -- No event-row lock is needed, so the trip -> events order of cleanup is kept.
+ if found then
    if e.trip_id<>p_trip or e.kind<>p_kind or e.via<>p_via or (p_via='partner' and e.occurred_at<>p_occurred_at)
-     or e.note_digest<>extensions.digest(coalesce(v_note,''),'sha256') then raise exception 'idempotency_conflict'; end if;
+     or coalesce(e.note_digest,extensions.digest(coalesce(e.note,''),'sha256'))
+       <>extensions.digest(coalesce(v_note,''),'sha256') then raise exception 'idempotency_conflict'; end if;
    return jsonb_build_object('event_id',e.event_id,'outcome',e.outcome,'applied',e.outcome='applied','replay',true,
      'state',(select t.state from private.ride_av_trips t where t.id=e.trip_id));
  end if;

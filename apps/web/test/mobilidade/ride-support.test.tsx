@@ -1,11 +1,13 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
 import { RideHelp, RideSupportQueue } from '../../components/mobility/RideSupport';
 import { openRideHelp } from '../../services/rideAftercare';
 import {
   claimSupportRequest,
   getSupportContact,
   listSupportQueue,
+  reconcileModalityErasure,
   resolveSupportRequest,
   type RideSupportContact,
   type SupportQueueItem,
@@ -16,6 +18,7 @@ vi.mock('../../services/rideSupport', async (original) => ({
   claimSupportRequest: vi.fn(),
   resolveSupportRequest: vi.fn(),
   listSupportQueue: vi.fn(),
+  reconcileModalityErasure: vi.fn(),
   getSupportContact: vi.fn(),
 }));
 vi.mock('../../services/rideAftercare', () => ({ openRideHelp: vi.fn() }));
@@ -141,5 +144,46 @@ describe('atendimento da rede de transporte', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Encerrar atendimento' }));
     expect(await screen.findByText(/Encerrado em.*Orientação prestada/)).toBeInTheDocument();
     expect(resolveSupportRequest).toHaveBeenCalledExactlyOnceWith('protocolo-av', 'assisted');
+  });
+
+  it('encaminha a obrigação da locadora e confere a exclusão sem oferecer encerramento manual', async () => {
+    const pending: SupportQueueItem = {
+      ...baseItem, leg: null, kind: 'ride_modality_deletion_review', reason: null,
+      claimed_by_me: true, claimed_by: 'admin-1', can_claim: false, can_reconcile: true,
+      // The UI also refuses a generic close if a stale response advertised one.
+      can_resolve: true,
+      erasure: { modality: 'rental', record_id: 'reserva-123', state: 'returned', obligation: 'deposit_pending' },
+    };
+    vi.mocked(listSupportQueue).mockResolvedValue([pending]);
+    vi.mocked(reconcileModalityErasure).mockResolvedValue(pending.protocol);
+    render(<MemoryRouter><RideSupportQueue /></MemoryRouter>);
+    expect(await screen.findByText(/Locação sem motorista · Registro reserva-123/)).toBeVisible();
+    expect(screen.getByText('Situação: Veículo devolvido.')).toBeVisible();
+    expect(screen.getByText(/Aguarda a conciliação da caução/)).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Abrir conciliação da modalidade' })).toHaveAttribute('href', '/admin/corridas/modalidades?cadastro=locacao&registro=reserva-123');
+    expect(screen.queryByLabelText('Resultado do atendimento')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Encerrar atendimento' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Conferir encerramento da obrigação' }));
+    await waitFor(() => expect(reconcileModalityErasure).toHaveBeenCalledExactlyOnceWith(pending.protocol));
+    expect(await screen.findByText(/A revisão segue aberta enquanto houver obrigação pendente/)).toBeVisible();
+    expect(resolveSupportRequest).not.toHaveBeenCalled();
+  });
+
+  it('distingue a conciliação do operador do cadastro e mostra a revisão já concluída sem ações', async () => {
+    const item: SupportQueueItem = {
+      ...baseItem, leg: null, kind: 'ride_modality_deletion_review', reason: null, can_claim: false,
+      erasure: { modality: 'transit', record_id: 'solicitacao-1', state: 'in_use', obligation: 'operator_pending' },
+    };
+    vi.mocked(listSupportQueue)
+      .mockResolvedValueOnce([item])
+      .mockResolvedValue([{ ...item, resolved_at: '2026-11-27T14:30:00Z', erasure: { ...item.erasure!, state: 'ended', obligation: 'erased' } }]);
+    render(<MemoryRouter><RideSupportQueue /></MemoryRouter>);
+    expect(await screen.findByText(/A conciliação chega pela integração do operador/)).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Consultar cadastro do operador' })).toHaveAttribute('href', '/admin/corridas/modalidades?cadastro=transito&registro=solicitacao-1');
+    fireEvent.click(screen.getByRole('button', { name: 'Atualizar fila' }));
+    expect(await screen.findByText(/Dados operacionais da pessoa removidos/)).toBeVisible();
+    expect(screen.getByText(/Encerrado em/)).toBeVisible();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Conferir encerramento da obrigação' })).not.toBeInTheDocument();
   });
 });
