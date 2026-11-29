@@ -207,7 +207,7 @@ function fakeApis() {
           : {
               intro: 'Olá! Segue a proposta para a pintura da sala.',
               sections: { scope: 'Pintura da sala', materials: '', exclusions: '', conditions: '', questions: ['A tinta já está disponível?'] },
-                      items: [{ description: 'Pintura de parede, duas demãos', quantity: 40, unit: 'm2', price_ref: 'nenhum' }],
+                      items: [{ description: 'Pintura de parede, duas demãos', quantity: 40, unit: body?.output_config?.format?.schema?.properties?.items?.items?.properties?.unit?.enum?.includes('m2') ? 'm2' : 'unidade', price_ref: 'nenhum' }],
             }),
       }),
     }],
@@ -344,6 +344,7 @@ function fixtures(stack) {
     ok(await admin.client.rpc('admin_set_occupation_approval', { p_provider: user.id, p_occupation: policy.occupation_slug, p_approved: true }), 'aprovação da ocupação');
     ok(await admin.client.rpc('admin_set_provider_status', { p_provider: user.id, p_status: 'approved' }), 'aprovação do prestador');
     user.occupation = policy.occupation_slug;
+    user.neighborhood = neighborhood.id;
     return user;
   }
 
@@ -518,7 +519,7 @@ async function flows(stack, fx, fake) {
   const setPilot = async (key, value) => ok(await service.from('platform_settings').upsert({ key, value, internal: true }), 'controle do piloto');
   const vendorCalls = () => fake.calls.filter(call => call.host === 'api.anthropic.com').length;
   try {
-    await setPilot('ai_pilot_daily_usd_micros', 33_000);
+    await setPilot('ai_pilot_daily_usd_micros', 44_000);
     await setPilot('request_assist_enabled', true);
     await setPilot('quote_assist_enabled', true);
     psql(stack.dbUrl, `insert into private.ai_pilot_accounts values
@@ -545,19 +546,52 @@ async function flows(stack, fx, fake) {
     check('metadados de uso registram tokens e edição sem texto', psql(stack.dbUrl, `select input_tokens=10 and output_tokens=10 and cost_usd_micros=6 and edited
         from private.ai_pilot_calls where id='${attemptId}'`) === 't');
 
+    const published = ok(await client.client.from('requests').insert({
+      occupation_slug: assistedRequest.body.data.occupation_slug,
+      neighborhood_id: provider.neighborhood,
+      description: assistedRequest.body.data.summary,
+    }).select('id').single(), 'publicar pedido revisto');
+    const open = ok(await provider.client.rpc('open_requests_for_me'), 'pedidos autorizados ao prestador').find(row => row.id === published.id);
+    must(open?.description === description, 'prestador não recebeu a descrição autorizada');
+    const offerDraft = await callFunction(stack, 'quote-assist', {
+      jwt: provider.jwt, body: { description: open.description, occupation_slug: open.occupation_slug },
+    });
+    must(offerDraft.status === 200, 'não gerou rascunho do pedido: ' + brief(offerDraft));
+    const proposal = ok(await provider.client.from('proposals').insert({
+      request_id: published.id, price_cents: 18000, message: offerDraft.body.data.intro + ' Escopo revisado pelo prestador.',
+    }).select('id').single(), 'enviar proposta revista');
+    const receivedOffer = ok(await client.client.from('proposals').select('id,message,price_cents').eq('id', proposal.id).single(), 'abrir proposta autenticada');
+    check('pedido assistido chega à proposta compartilhada no pedido original', receivedOffer.price_cents === 18000 && receivedOffer.message.includes('Escopo revisado'));
+
     const assist = await callFunction(stack, 'quote-assist', {
       jwt: provider.jwt, body: { description: 'Pintar a sala, uns 40 m² de parede, com duas demãos e material incluso' },
     });
     check('orçamento assistido entrega itens e dúvidas com o fornecedor simulado', assist.status === 200 &&
       assist.body.data?.items?.[0]?.unit_price_cents === null && assist.body.data?.sections?.questions?.length === 1, brief(assist));
 
+    const suggestedItem = assist.body.data.items[0];
+    const ownDraft = ok(await provider.client.from('quotes').insert({
+      title: 'Pintura de carteira própria',
+      provider_client_id: crm.id,
+      client_name: 'Cliente do ensaio',
+      items: [{ description: suggestedItem.description, quantity: suggestedItem.quantity, unit_price_cents: 3500 }],
+      notes: assist.body.data.intro,
+      status: 'draft',
+    }).select('id,public_token').single(), 'salvar orçamento próprio revisado');
+    const asVisitor = newClient(stack.url, stack.anonKey);
+    check('link próprio fica fechado enquanto o orçamento é rascunho',
+      ok(await asVisitor.rpc('get_quote_by_token', { p_token: ownDraft.public_token }), 'link em rascunho') === null);
+    ok(await provider.client.from('quotes').update({ status: 'sent' }).eq('id', ownDraft.id), 'confirmar envio');
+    const sharedQuote = ok(await asVisitor.rpc('get_quote_by_token', { p_token: ownDraft.public_token }), 'abrir link próprio');
+    check('cliente próprio recebe o orçamento por link com total calculado no banco', sharedQuote?.total_cents === 140000);
+
     const burst = await Promise.all([callFunction(stack, 'request-assist', draftArgs), callFunction(stack, 'request-assist', draftArgs)]);
     check('concorrência consome apenas a última reserva do teto', burst.map(result => result.status).sort().join(',') === '200,429' &&
-      vendorCalls() === callsBefore + 3);
+      vendorCalls() === callsBefore + 4);
 
     await setPilot('request_assist_enabled', false);
     const afterPause = await callFunction(stack, 'request-assist', draftArgs);
-    check('desligamento do pedido impede nova chamada', afterPause.status === 503 && vendorCalls() === callsBefore + 3, brief(afterPause));
+    check('desligamento do pedido impede nova chamada', afterPause.status === 503 && vendorCalls() === callsBefore + 4, brief(afterPause));
     check('conta sem coorte não vê orçamento com IA', ok(await client.client.rpc('ai_pilot_available', { p_feature: 'quote_assist' }), 'coorte') === false);
   } finally {
     ok(await service.from('platform_settings').delete().in('key', pilotKeys), 'restaurar controles do piloto');
