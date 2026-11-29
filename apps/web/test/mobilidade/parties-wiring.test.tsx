@@ -237,7 +237,7 @@ describe('formulário de cotação · quem viaja e quem paga', () => {
 });
 
 describe('página de corridas · quem viaja e quem paga', () => {
-  it('oferece pedir para outra pessoa só na cotação própria, avulsa, por área e sem pagador', async () => {
+  it('oferece pedir para outra pessoa na cotação própria avulsa, inclusive com rota medida, sem outro pagador', async () => {
     world.answers.ride_dashboard = {
       ...dashboard,
       quotes: [
@@ -249,7 +249,7 @@ describe('página de corridas · quem viaja e quem paga', () => {
     };
     openRides();
     expect(await screen.findAllByRole('heading', { level: 3, name: /Proposta de transporte/ })).toHaveLength(4);
-    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Pedir para outra pessoa' })).toHaveLength(1));
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Pedir para outra pessoa' })).toHaveLength(2));
     // The rider of a ride somebody else pays reads who pays and never the price
     expect(screen.getByRole('heading', { level: 3, name: 'Proposta de transporte · Restrito ao pagador' })).toBeVisible();
     expect(screen.getByText(/Quem paga: o grupo familiar Família Teste\. O preço fica com quem paga/)).toBeVisible();

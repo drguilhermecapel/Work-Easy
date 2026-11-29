@@ -87,9 +87,9 @@ function QuoteCard({ quote, now, servicePrice, canRequest, onChange }: { quote: 
   const sending = useRef(false);
   const expired = Date.parse(quote.expires_at) <= now;
   const funding = fundingLabel(quote.funding);
-  // Only a plain, untouched quote of the caller's own standalone ride by area can become an invite.
+  // Untouched standalone quotes may delegate their verified route; the server copies it for the recipient.
   const canInvite = !quote.booking_id && !quote.funding && quote.status === 'awaiting_consent' && !expired && quote.required_from_me &&
-    !quote.accepted_by_me && typeof quote.total_cents === 'number' && !quote.legs.some(leg => leg.route_id || leg.replaces || leg.next_booking_id);
+    !quote.accepted_by_me && typeof quote.total_cents === 'number' && !quote.legs.some(leg => leg.replaces || leg.next_booking_id);
   async function decide(accept: boolean) {
     if (sending.current) return;
     sending.current = true;

@@ -260,7 +260,7 @@ select tests.clear_authentication();
 select is((select count(*) from public.rides where passenger_id=tests.uid('client_b')),1::bigint,'expirado, revogado e vencido não criam corrida');
 select is((select count(*) from private.ride_payer_mandates where rider_id=tests.uid('client_b')),1::bigint,'as tentativas recusadas não deixam mandato para trás');
 
--- Cotação com trajeto medido guarda os endereços de quem pediu: não vira convite.
+-- Cotação com trajeto medido pode ser oferecida ao destinatário confirmado (PAR-501).
 select tests.authenticate_as('client_a');
 insert into t select 'route1',public.ride_prepare_route(gen_random_uuid(),null,'Saúde','Jabaquara',
  pg_temp.point(-23.60,-46.64,'Embarque de ensaio'),pg_temp.point(-23.61,-46.65,'Destino de ensaio'),null)->>'id';
@@ -270,7 +270,8 @@ select public.ride_verify_route(pg_temp.u('route1'),2000,12,'ensaio/205-1');
 select tests.authenticate_as('client_a');
 insert into t select 'q5',public.ride_quote(gen_random_uuid(),null,null,
  jsonb_build_array(jsonb_build_object('origin','Saúde','destination','Jabaquara','route_id',pg_temp.g('route1'),'payer','passenger')))->>'id';
-select throws_ok($$select public.ride_invite_rider(pg_temp.u('q5'),'client_b@test.local',30,null,gen_random_uuid())$$,'P0001','invalid_input','cotação com endereço exato não é repassada');
+select lives_ok($$select public.ride_invite_rider(pg_temp.u('q5'),'client_b@test.local',30,null,gen_random_uuid())$$,
+ 'a rota medida vira convite sem conceder acesso à futura corrida de quem viaja');
 
 -- Retenção: convites vencidos são marcados e as instruções somem 24 h depois do encerramento.
 select tests.clear_authentication();

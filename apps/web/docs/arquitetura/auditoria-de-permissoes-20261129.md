@@ -1,0 +1,50 @@
+# Auditoria de permissões · 29/11/2026
+
+Escopo: [issue #61](https://github.com/drguilhermecapel/Work-Easy/issues/61), banco WorkEasy de produção e candidato de engenharia O17. A inspeção do ambiente real foi somente leitura. As mudanças propostas são migrações aditivas no repositório, com regressões no CI; esta nota não registra implantação nem homologação de operação.
+
+## Evidência consultada
+
+O projeto estava `ACTIVE_HEALTHY`, PostgreSQL 17.12, com 109 migrações aplicadas, até `20261124100010`. Em 29/11 às 16:22 UTC, o Security Advisor informou 8 funções `SECURITY DEFINER` executáveis por visitante e 44 por usuário autenticado. As 8 públicas fazem parte das 44; não são 52 funções diferentes. Também informou cinco tabelas com RLS sem política e a proteção de senhas vazadas desabilitada.
+
+A consulta dos catálogos confirmou:
+
+- zero tabelas do esquema público sem RLS;
+- zero views públicas com direitos do proprietário;
+- zero funções `SECURITY DEFINER` em `public`/`private` sem `search_path` fixado;
+- as 13 funções administrativas públicas consultadas chamam `private.require_admin()` antes de acessar os dados administrativos.
+
+## Superfície pública intencional
+
+| Função | Finalidade e limite inspecionado |
+|---|---|
+| `search_providers` | Busca pública limitada a prestadores aprovados, perfis ativos e ocupações autorizadas; bloqueios respeitados. |
+| `get_provider_page` | Página pública do prestador aprovado e dados publicados de suas ocupações. |
+| `slug_available` | Disponibilidade do endereço público do perfil. |
+| `is_provider_approved` | Predicado booleano sobre o estado público do prestador. |
+| `available_slots` | Disponibilidade pública; tratamento específico da privacidade dos plantões de cuidado. |
+| `get_quote_by_token` | Consulta por token de orçamento compartilhado, excluindo rascunhos. |
+| `respond_quote` | Resposta ao orçamento por token; trava a linha e valida prazo, estado, titular e total esperado. |
+| `is_admin` | Predicado do papel da própria sessão, usado pelas políticas; não lista administradores. |
+
+O acesso por token é a capacidade prevista para orçamento sem conta. A auditoria não substituiu esse contrato por autenticação obrigatória. A lista pública já é fiscalizada por `12_rls_matrix.test.sql`, e os fluxos de orçamento têm testes próprios.
+
+## Ajuste de autorização administrativa
+
+Antes, `is_admin()` consultava apenas a existência da associação em `admins`. Um perfil encerrado com associação retida ou restaurada poderia continuar satisfazendo o predicado enquanto seu JWT fosse aceito. A migração `20261129162415_active_administrator_authorization.sql` exige também `profiles.deleted_at is null`.
+
+O teste `211d_active_administrator.test.sql` cobre visitante, tentativa de elevação por metadados editáveis, administrador ativo, associação restaurada de perfil excluído, tentativa de alterar configuração e leitura de perfil alheio com o JWT anterior. A remoção de associações na exclusão continua existindo; a autorização deixa de depender exclusivamente desse efeito do gatilho.
+
+## Tabelas com RLS sem política
+
+`assist_usage`, `assist_usage_events`, `trial_claims` e `user_blocks` são tabelas com bloqueio intencional de acesso direto do cliente. São usadas pelas funções controladas de quota, teste gratuito e bloqueio entre contas. `private.notification_daily_counts` é um contador interno. Não criar política permissiva para eliminar um aviso: isso ampliaria o acesso.
+
+As regras e permissões são cobertas por `12_rls_matrix.test.sql`, `126_helper_execute_grants.test.sql` e pelos testes dos respectivos domínios. O aviso do Advisor permanece informativo enquanto esse contrato for o desejado.
+
+## Pendências e verificação de entrega
+
+- Executar o CI da revisão integrada, incluindo os novos testes e a matriz entre contas.
+- Aplicar as migrações pelo workflow de produção e repetir a leitura dos catálogos e do Advisor.
+- Conferir a proteção de senhas vazadas no plano contratado, sem adquirir plano ou mudar o método de autenticação automaticamente. O produto usa login por código; os testes locais também usam senha.
+- Os 44 avisos de função privilegiada não equivalem a 44 vulnerabilidades, nem esta inspeção é um teste de penetração. A evidência de cada domínio continua nos testes de autorização e nos fluxos reais ainda a homologar.
+
+Referências: [funções e privilégios](https://supabase.com/docs/guides/database/functions), [aviso de função anônima](https://supabase.com/docs/guides/database/database-linter?lint=0028_anon_security_definer_function_executable), [aviso de função autenticada](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable), [RLS sem política](https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy), [proteção de senhas](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection).

@@ -344,8 +344,68 @@ await withRaceDatabase({ prefix: 'ride_mode_test_', fixture: './fixtures/206_rid
   );
   first.g = servedBike.value;
 
+  // (h) A van designation and a ride/service commitment share one driver's calendar.
+  // Exercise both arrival orders, and two overlapping departures, in independent sessions.
+  await query(`
+    select tests.create_user('shuttle_calendar','Motorista de ensaio da agenda');
+    update public.profiles set role='provider' where id=tests.uid('shuttle_calendar');
+    insert into public.providers(id,display_name,slug,status)
+      values(tests.uid('shuttle_calendar'),'Motorista de ensaio da agenda','t-shuttle-calendar','approved');
+    insert into public.provider_occupations(provider_id,occupation_slug,is_primary,approved)
+      values(tests.uid('shuttle_calendar'),'t-reparo',true,true);
+    insert into public.ride_drivers(id,environment,vehicle,status,valid_until,reviewed_by)
+      values(tests.uid('shuttle_calendar'),'simulation','van','approved',private.sp_date(now())+60,tests.uid('admin'));
+    insert into private.ride_vehicle_capacity(driver_id,vehicle,document_ref,seats,valid_until)
+      values(tests.uid('shuttle_calendar'),'van','ficticio-211b-race',12,now()+interval '60 days');
+    insert into private.ride_shuttle_lines(id,environment,origin_area,destination_area,operator_ref,seat_cents,minutes,evidence_ref,valid_until,enabled)
+      values(${key('calendar-line')},'simulation','Saúde','Jabaquara','ficticio-211b-race',1500,40,'ficticio-211b-race',now()+interval '60 days',true);
+    create function tests.shuttle_calendar_ride(p_at timestamptz) returns uuid language plpgsql as $$
+    declare q private.ride_quotes; r uuid; l uuid;
+    begin
+      insert into private.ride_quotes(environment,actor_id,request_key,passenger_id,request_legs,legs,required_users,tariff_id,expires_at,status,total_cents)
+        select 'simulation',tests.uid('client_b'),gen_random_uuid(),tests.uid('client_b'),'[]','[]',array[tests.uid('client_b')],x.id,
+          now()+interval '10 minutes','requested',3000 from private.ride_tariffs x where x.environment='simulation' limit 1 returning * into q;
+      insert into public.rides(quote_id,environment,passenger_id) values(q.id,'simulation',tests.uid('client_b')) returning id into r;
+      insert into public.ride_legs(ride_id,seq,origin,destination,pickup_at,duration_minutes,slot,fare_cents,fee_cents,extras_cents,driver_cents,
+        payer_id,driver_id,tariff_id,status,environment)
+      values(r,1,'Saúde','Jabaquara',p_at,20,tstzrange(p_at,p_at+interval '20 minutes','[)'),3000,300,0,2700,
+        tests.uid('client_b'),tests.uid('shuttle_calendar'),q.tariff_id,'accepted','simulation') returning id into l;
+      return l;
+    end $$;
+  `);
+  first.calendar = [];
+  let calendarDay = 10;
+  for (const kind of ['service', 'ride', 'van']) {
+    for (const vanBehind of [0, BEHIND]) {
+      const calendarKey = `calendar-${kind}-${calendarDay}`;
+      const at = await query(`select now()+make_interval(days=>${calendarDay++});`);
+      await query(`insert into private.ride_shuttle_departures(id,line_id,departs_at,seats_total)
+        values(${key(calendarKey)},${key('calendar-line')},'${at}',10),
+          (${key(calendarKey + '-other')},${key('calendar-line')},'${at}'::timestamptz+interval '5 minutes',10);`);
+      const designate = (name) => `public.admin_designate_shuttle_driver(${key(name)},tests.uid('shuttle_calendar'))`;
+      const competitor = kind === 'service'
+        ? `tests.make_booking('shuttle_calendar','client_a','t-reparo',tstzrange('${at}'::timestamptz,'${at}'::timestamptz+interval '20 minutes','[)'))`
+        : kind === 'ride' ? `tests.shuttle_calendar_ride('${at}')` : designate(calendarKey + '-other');
+      const results = await race(
+        ['admin', designate(calendarKey), vanBehind],
+        [kind === 'van' ? 'admin' : null, competitor, vanBehind ? 0 : BEHIND],
+      );
+      assert.deepEqual(results.map((result) => result.ok).sort(), [false, true], JSON.stringify(results));
+      assert.ok(['driver_unavailable', 'slot_unavailable'].includes(results.find((result) => !result.ok).error), JSON.stringify(results));
+      const held = await query(`select
+        (select count(*) from private.ride_shuttle_departures where driver_id=tests.uid('shuttle_calendar')
+          and driver_slot && tstzrange('${at}'::timestamptz,'${at}'::timestamptz+interval '40 minutes','[)'))
+        +(select count(*) from public.bookings where provider_id=tests.uid('shuttle_calendar') and status='accepted'
+          and period && tstzrange('${at}'::timestamptz,'${at}'::timestamptz+interval '40 minutes','[)'))
+        +(select count(*) from public.ride_legs where driver_id=tests.uid('shuttle_calendar') and status='accepted'
+          and slot && tstzrange('${at}'::timestamptz,'${at}'::timestamptz+interval '40 minutes','[)'));`);
+      assert.equal(held, '1', 'the driver must keep exactly one overlapping commitment');
+      first.calendar.push(`${kind}:${results[0].ok ? 'van' : 'competitor'}`);
+    }
+  }
+
   console.log(
     `${gates} corridas concorrentes de modalidades verificadas: últimos assentos, cancelamento da partida, remarcação, ` +
-      `extensão de bloco, mudança de horário da reserva, última van da classe, um pedido aberto de bicicleta. Quem chegou primeiro: ${JSON.stringify(first)}`,
+      `extensão de bloco, mudança de horário da reserva, última van da classe, um pedido aberto de bicicleta e agenda de van. Quem chegou primeiro: ${JSON.stringify(first)}`,
   );
 });

@@ -7,12 +7,14 @@ import HourlyBlock from '../../components/mobility/modes/HourlyBlock';
 import Intercity from '../../components/mobility/modes/Intercity';
 import { rideBlocks, rideIntercity, type BlockState, type ModeQuote } from '../../services/rideModes';
 import { consentToRide, getRideDashboard, type RideDashboard } from '../../services/rides';
+import { listRideRouteCases, type RideRouteCase } from '../../services/rideRoutes';
 
 vi.mock('../../lib/supabase', () => ({ backendEnabled: true, supabase: null }));
 vi.mock('../../contexts/AuthContext', () => ({
   useAuth: () => ({ mode: 'backend', authUser: { id: 'passageira' }, loading: false, isAuthenticated: true }),
 }));
 vi.mock('../../services/rides', () => ({ getRideDashboard: vi.fn(), consentToRide: vi.fn() }));
+vi.mock('../../services/rideRoutes', () => ({ listRideRouteCases: vi.fn() }));
 vi.mock('../../services/rideModes', () => ({
   rideBlocks: { options: vi.fn(), quote: vi.fn(), state: vi.fn(), propose: vi.fn(), decide: vi.fn() },
   rideIntercity: { corridors: vi.fn(), quote: vi.fn() },
@@ -85,6 +87,7 @@ async function chooseBlock() {
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(getRideDashboard).mockResolvedValue(dashboard());
+  vi.mocked(listRideRouteCases).mockResolvedValue([]);
 });
 
 describe('carro com motorista por hora', () => {
@@ -109,6 +112,7 @@ describe('carro com motorista por hora', () => {
         'Saúde',
         'Jabaquara',
         'h3',
+        undefined,
       ),
     );
     expect(await screen.findByText(/Bloco de 3 horas \(180 min\) com 60 km incluídos: R\$\s240,00/)).toBeVisible();
@@ -119,6 +123,37 @@ describe('carro com motorista por hora', () => {
     await waitFor(() => expect(consentToRide).toHaveBeenCalledWith('cotacao-1', true));
     expect(await screen.findByText(/Solicitação registrada/)).toBeVisible();
     expect(screen.getByRole('link', { name: 'Acompanhar em Corridas' })).toHaveAttribute('href', '/corridas');
+  });
+
+  it('exige trajeto medido fora do ensaio e envia só uma medição válida do mesmo itinerário', async () => {
+    vi.mocked(getRideDashboard).mockResolvedValue(dashboard({ simulation: false }));
+    vi.mocked(rideBlocks.options).mockResolvedValue([block]);
+    vi.mocked(rideBlocks.quote).mockResolvedValue(quote({ duration_minutes: 180 }));
+    const measured: RideRouteCase = {
+      id: 'trajeto-medido', booking_id: null, status: 'verified', origin_area: 'Saúde', destination_area: 'Jabaquara',
+      service_endpoint: null, origin: { label: 'Entrada A', lat: -23.61, lng: -46.63 },
+      destination: { label: 'Entrada B', lat: -23.62, lng: -46.64 }, can_complete: false, can_claim: false,
+      can_verify: false, can_quote: true, meters: 8000, minutes: 25, valid_until: '2090-01-11T12:00:00Z',
+    };
+    vi.mocked(listRideRouteCases).mockResolvedValue([
+      measured,
+      { ...measured, id: 'vencido', valid_until: '2000-01-01T00:00:00Z' },
+      { ...measured, id: 'outro-destino', destination_area: 'Saúde' },
+      { ...measured, id: 'atendimento', booking_id: 'servico-1' },
+      { ...measured, id: 'sem-permissao', can_quote: false },
+    ]);
+    open(<HourlyBlock />);
+    await chooseBlock();
+    fireEvent.click(screen.getByRole('button', { name: 'Consultar preço do bloco' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Escolha um trajeto medido e válido');
+    expect(rideBlocks.quote).not.toHaveBeenCalled();
+    const selector = screen.getByLabelText('Trajeto medido para o bloco');
+    expect(selector.querySelectorAll('option')).toHaveLength(2);
+    fireEvent.change(selector, { target: { value: 'trajeto-medido' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Consultar preço do bloco' }));
+    await waitFor(() => expect(rideBlocks.quote).toHaveBeenCalledWith(
+      expect.stringMatching(UUID), '2090-01-10T12:00:00.000Z', 'Saúde', 'Jabaquara', 'h3', 'trajeto-medido',
+    ));
   });
 
   it('repete a chave da cotação após uma falha e não aceita sem despacho aberto', async () => {

@@ -1,12 +1,15 @@
-import { useState, type FormEvent } from 'react';
+import { lazy, Suspense, useState, type FormEvent } from 'react';
 import { Clock } from 'lucide-react';
 import ErrorAlert from '../../ErrorAlert';
 import { formatCents } from '../../../lib/money';
 import { useAsync } from '../../../lib/useAsync';
 import { getRideDashboard } from '../../../services/rides';
+import { listRideRouteCases } from '../../../services/rideRoutes';
 import { rideBlocks, type BlockOption, type ModeQuote } from '../../../services/rideModes';
 import { ModeQuoteCard } from './ModeQuoteCard';
 import { SIMULATION, banner, card, failureAlert, field, hours, isFuture, primary, secondary, toInstant, useModeAction, whenSP } from './modeState';
+
+const RouteCases = lazy(() => import('../RouteCases').then((module) => ({ default: module.RouteCases })));
 
 interface Quoted {
   quote: ModeQuote;
@@ -27,6 +30,8 @@ export default function HourlyBlock() {
   const [destination, setDestination] = useState('');
   const [start, setStart] = useState('');
   const [block, setBlock] = useState('');
+  const [routeId, setRouteId] = useState('');
+  const [preparingRoute, setPreparingRoute] = useState(false);
   const [validation, setValidation] = useState('');
   const [quoted, setQuoted] = useState<Quoted | null>(null);
   const instant = start ? toInstant(start) : null;
@@ -36,6 +41,13 @@ export default function HourlyBlock() {
   );
   const action = useModeAction();
   const dashboard = base.data;
+  const routes = useAsync(
+    async () => {
+      if (!dashboard?.enabled || !dashboard.quote_enabled) return [];
+      return (await listRideRouteCases()).filter((route) => isFuture(route.valid_until));
+    },
+    JSON.stringify(['hourly-routes', dashboard?.enabled, dashboard?.quote_enabled]),
+  );
   const heading = (
     <h2 id="bloco-por-hora" className="flex items-center gap-2 text-lg font-semibold">
       <Clock aria-hidden="true" />
@@ -57,6 +69,11 @@ export default function HourlyBlock() {
   }
   const list = options.data ?? [];
   const selected = list.find((o) => o.code === block);
+  const matchingRoutes = (routes.data ?? []).filter(
+    (route) => route.booking_id === null && route.origin_area === area && route.destination_area === destination &&
+      route.status === 'verified' && route.can_quote,
+  );
+  const selectedRoute = matchingRoutes.find((route) => route.id === routeId);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -68,10 +85,15 @@ export default function HourlyBlock() {
       setValidation('Escolha um bloco de horas.');
       return;
     }
+    if ((routeId && (!selectedRoute || !isFuture(selectedRoute.valid_until))) ||
+      (!dashboard?.simulation && !selectedRoute)) {
+      setValidation('Escolha um trajeto medido e válido para este embarque e desembarque.');
+      return;
+    }
     setValidation('');
     const option = selected;
-    void action.run('quote:' + JSON.stringify([instant, area, destination, option.code]), async (key) => {
-      const quote = await rideBlocks.quote(key, instant, area, destination, option.code);
+    void action.run('quote:' + JSON.stringify([instant, area, destination, option.code, selectedRoute?.id]), async (key) => {
+      const quote = await rideBlocks.quote(key, instant, area, destination, option.code, selectedRoute?.id);
       setQuoted({ quote, option, origin: area, destination, start: instant });
       return ''; // the quote card is the answer
     });
@@ -110,6 +132,7 @@ export default function HourlyBlock() {
                   onChange={(e) => {
                     setArea(e.target.value);
                     setBlock('');
+                    setRouteId('');
                   }}
                 >
                   <option value="">Selecione</option>
@@ -118,11 +141,35 @@ export default function HourlyBlock() {
               </label>
               <label className="block">
                 Área do desembarque final
-                <select className={field} required value={destination} onChange={(e) => setDestination(e.target.value)}>
+                <select className={field} required value={destination} onChange={(e) => { setDestination(e.target.value); setRouteId(''); }}>
                   <option value="">Selecione</option>
                   {areas}
                 </select>
               </label>
+            </div>
+            <label className="block">
+              Trajeto medido para o bloco
+              <select className={field} value={routeId} onChange={(event) => setRouteId(event.target.value)}>
+                <option value="">{dashboard.simulation ? 'Usar percurso fictício do ensaio' : 'Selecione um trajeto medido'}</option>
+                {matchingRoutes.map((route) => (
+                  <option key={route.id} value={route.id}>
+                    {route.origin?.label ?? route.origin_area} → {route.destination?.label ?? route.destination_area}
+                    {' · '}{route.meters} m · {route.minutes} min
+                  </option>
+                ))}
+              </select>
+            </label>
+            {routes.loading && <p role="status">Consultando trajetos medidos…</p>}
+            {failureAlert(routes.error)}
+            <p className="text-sm text-gray-700">
+              Confirme os pontos de embarque e desembarque para usar uma medição válida. O percurso deve caber no tempo
+              e nos quilômetros do bloco escolhido.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={secondary} onClick={() => setPreparingRoute((open) => !open)}>
+                {preparingRoute ? 'Fechar preparação de trajeto' : 'Preparar ou revisar um trajeto'}
+              </button>
+              <button type="button" className="underline" onClick={routes.reload}>Atualizar trajetos</button>
             </div>
             <label className="block">
               Início do bloco (São Paulo)
@@ -175,6 +222,11 @@ export default function HourlyBlock() {
             </button>
           </fieldset>
         </form>
+      )}
+      {!quoted && preparingRoute && (
+        <Suspense fallback={<p role="status">Carregando os pontos do percurso…</p>}>
+          <RouteCases bookingId={null} areas={dashboard.areas} onChange={routes.reload} />
+        </Suspense>
       )}
       {quoted && (
         <ModeQuoteCard

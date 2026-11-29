@@ -235,7 +235,7 @@ export const rideBlocks = {
     );
     return Array.isArray(answer) ? answer : answer.blocks;
   },
-  quote: async (key: string, scheduledAt: string | null, origin: string, destination: string, block: string) =>
+  quote: async (key: string, scheduledAt: string | null, origin: string, destination: string, block: string, route?: string) =>
     unwrap<ModeQuote>(
       await db().rpc('ride_quote_block', {
         p_key: key,
@@ -243,6 +243,7 @@ export const rideBlocks = {
         p_origin: origin,
         p_destination: destination,
         p_block: block,
+        ...(route ? { p_route: route } : {}),
       }),
     ),
   /** Null for a leg that is not an hourly block. */

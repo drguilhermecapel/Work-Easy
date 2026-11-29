@@ -548,6 +548,12 @@ describe('the stage 6 modalities keep the accessibility contract', () => {
   });
 
   it('the hourly block and the intercity trip, before and after the quote', async () => {
+    world.answers.ride_dashboard = { ...dashboard, simulation: false };
+    world.answers.ride_route_cases = [{
+      id: 'trajeto-bloco', booking_id: null, status: 'verified', origin_area: 'Saúde', destination_area: 'Jabaquara',
+      can_quote: true, valid_until: '2090-12-02T00:00:00Z', meters: 8000, minutes: 25,
+      origin: { label: 'Entrada A', lat: -23.61, lng: -46.63 }, destination: { label: 'Entrada B', lat: -23.62, lng: -46.64 },
+    }];
     world.answers.ride_block_options = [{ code: '3h', minutes: 180, included_km: 60, block_cents: 24000, extra_15min_cents: 1500, extra_km_cents: 200 }];
     world.answers.ride_quote_block = {
       id: 'bloco', booking_id: null, expires_at: '2090-12-01T14:00:00Z', scheduled_at: '2090-12-01T15:00:00Z', total_cents: 24000, status: 'awaiting_consent',
@@ -559,9 +565,11 @@ describe('the stage 6 modalities keep the accessibility contract', () => {
     fireEvent.change(screen.getByLabelText('Área do desembarque final'), { target: { value: 'Jabaquara' } });
     fireEvent.change(screen.getByLabelText('Início do bloco (São Paulo)'), { target: { value: '2090-12-01T12:00' } });
     fireEvent.click(await screen.findByRole('radio', { name: /3 horas · 60 km incluídos/ }));
+    fireEvent.change(screen.getByLabelText('Trajeto medido para o bloco'), { target: { value: 'trajeto-bloco' } });
     expectAccessibleScreen();
     fireEvent.click(screen.getByRole('button', { name: 'Consultar preço do bloco' }));
     expect(await screen.findByRole('heading', { level: 3, name: /Bloco de 3 horas/ })).toBeInTheDocument();
+    expect(called('ride_quote_block')[0][1]).toMatchObject({ p_route: 'trajeto-bloco', p_origin: 'Saúde', p_destination: 'Jabaquara' });
     expectAccessibleScreen();
     hourly.unmount();
 

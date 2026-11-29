@@ -3,6 +3,7 @@ import type { Json } from '../lib/database.types';
 import { db, nullable, unwrap, unwrapMaybe } from './client';
 import { quoteRide, type RideLegInput, type RideQuote } from './rides';
 import type { SafetyStatus } from './rideSafety';
+import type { RidePoint } from './rideRoutes';
 
 // PAR-501..504: who rides and who pays. The passenger is always the signed-in account;
 // a payer mandate (sponsor, family, companion) or a dependent flag is applied by the server.
@@ -151,8 +152,17 @@ export interface RiderInviteView {
   id: string;
   /** 'reprice': the price went above what the sponsor authorized when the rider accepted; the invite closed. */
   status: 'pending' | 'accepted' | 'declined' | 'expired' | 'revoked' | 'reprice';
-  /** Areas only; empty once the invite is closed. */
-  legs: { seq: number; origin: string; destination: string; pickup_at: string | null }[];
+  /** Precise points are available only to the confirmed recipient of a pending invite. */
+  legs: {
+    seq: number;
+    origin: string;
+    destination: string;
+    pickup_at: string | null;
+    requires_route?: boolean;
+    route?: { origin: RidePoint; destination: RidePoint; stops: RidePoint[]; instruction: string | null } | null;
+  }[];
+  assistance?: 'boarding' | 'folding_equipment' | 'wheelchair_vehicle' | null;
+  companion?: boolean;
   scheduled_at: string | null;
   instructions: string | null;
   expires_at: string;
