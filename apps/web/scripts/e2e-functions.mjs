@@ -198,8 +198,17 @@ function fakeApis() {
     content: [{
       type: 'text',
       text: JSON.stringify({
-        intro: 'Olá! Segue a proposta para a pintura da sala.',
-        items: [{ description: 'Pintura de parede, duas demãos', quantity: 40, unit: 'm2', price_ref: 'nenhum' }],
+        ...(body?.output_config?.format?.schema?.properties?.occupation_slug
+          ? {
+              occupation_slug: body.output_config.format.schema.properties.occupation_slug.enum.find(slug => slug !== 'nenhuma') ?? 'nenhuma',
+              urgent: false,
+              summary: 'Informação inventada pela API simulada.',
+            }
+          : {
+              intro: 'Olá! Segue a proposta para a pintura da sala.',
+              sections: { scope: 'Pintura da sala', materials: '', exclusions: '', conditions: '', questions: ['A tinta já está disponível?'] },
+                      items: [{ description: 'Pintura de parede, duas demãos', quantity: 40, unit: 'm2', price_ref: 'nenhum' }],
+            }),
       }),
     }],
   });
@@ -345,6 +354,7 @@ function fixtures(stack) {
     if (ids.length === 0) return problems;
     const list = ids.map(id => `'${id}'`).join(',');
     const steps = [
+      `delete from private.ai_pilot_calls where account_id in (${list})`,
       `delete from public.payment_events where asaas_event_id like 'evt_e2e_${RUN}%'`,
       `delete from public.payments where provider_id in (${list}) or payer_id in (${list})`,
       `delete from public.bookings where provider_id in (${list}) or client_id in (${list})`,
@@ -502,13 +512,57 @@ async function flows(stack, fx, fake) {
   check('dry_run não escreveu webhook no Asaas', writesAfter === writesBefore && asaasCalls(call => call.path === '/v3/webhooks').length > 0);
   check('a resposta do sync não traz chave nem token', !JSON.stringify(dry.body).includes(subKey) && !JSON.stringify(dry.body).includes(subaccountToken(provider.id)));
 
-  // quote-assist: consent of the provider, answer of the fake Anthropic
-  ok(await provider.client.from('consents').insert({ purpose: 'ai_assist', version: 'e2e', granted: true }), 'consentimento');
-  const assist = await callFunction(stack, 'quote-assist', {
-    jwt: provider.jwt, body: { description: 'Pintar a sala, uns 40 m² de parede, com duas demãos e material incluso' },
-  });
-  check('quote-assist responde com o modelo falso', assist.status === 200 && Array.isArray(assist.body.data?.items), brief(assist));
-  check('a API da Anthropic falsa recebeu a chamada', fake.calls.some(call => call.host === 'api.anthropic.com'));
+  // Restricted Phase A with JWT sessions, real local database/Edge, and a fake Anthropic vendor.
+  const pilotKeys = ['request_assist_enabled', 'quote_assist_enabled', 'ai_pilot_daily_usd_micros'];
+  const oldPilotSettings = ok(await service.from('platform_settings').select('key,value,internal').in('key', pilotKeys), 'controles do piloto');
+  const setPilot = async (key, value) => ok(await service.from('platform_settings').upsert({ key, value, internal: true }), 'controle do piloto');
+  const vendorCalls = () => fake.calls.filter(call => call.host === 'api.anthropic.com').length;
+  try {
+    await setPilot('ai_pilot_daily_usd_micros', 33_000);
+    await setPilot('request_assist_enabled', true);
+    await setPilot('quote_assist_enabled', true);
+    psql(stack.dbUrl, `insert into private.ai_pilot_accounts values
+      ('${client.id}', 'request_assist', now() + interval '1 hour'),
+      ('${provider.id}', 'quote_assist', now() + interval '1 hour')`);
+    const label = ok(await service.from('occupations').select('name').eq('slug', provider.occupation).single(), 'ocupação').name;
+    const description = `Preciso de ${label} para organizar um apartamento de dois quartos.`;
+    const draftArgs = { jwt: client.jwt, body: { text: description } };
+    const callsBefore = vendorCalls();
+    const withoutConsent = await callFunction(stack, 'request-assist', draftArgs);
+    check('pedido sem consentimento não chama o fornecedor', withoutConsent.status === 403 && vendorCalls() === callsBefore, brief(withoutConsent));
+    await Promise.all([client, provider].map(async actor => ok(
+      await actor.client.from('consents').insert({ purpose: 'ai_assist', version: 'e2e', granted: true }), 'consentimento',
+    )));
+    const assistedRequest = await callFunction(stack, 'request-assist', draftArgs);
+    check('pedido assistido usa catálogo e preserva a fonte', assistedRequest.status === 200 &&
+      assistedRequest.body.data?.occupation_slug === provider.occupation &&
+      assistedRequest.body.data?.summary === description, brief(assistedRequest));
+    const attemptId = assistedRequest.body.data?.suggestion_id;
+    must(/^[0-9a-f-]{36}$/.test(attemptId ?? ''), 'assistência sem identificador de uso');
+    ok(await provider.client.rpc('record_ai_pilot_event', { p_id: attemptId, p_event: 'edited' }), 'isolamento do evento');
+    check('outra conta não altera a tentativa', psql(stack.dbUrl, `select edited from private.ai_pilot_calls where id='${attemptId}'`) === 'f');
+    ok(await client.client.rpc('record_ai_pilot_event', { p_id: attemptId, p_event: 'edited' }), 'edição do pedido');
+    check('metadados de uso registram tokens e edição sem texto', psql(stack.dbUrl, `select input_tokens=10 and output_tokens=10 and cost_usd_micros=6 and edited
+        from private.ai_pilot_calls where id='${attemptId}'`) === 't');
+
+    const assist = await callFunction(stack, 'quote-assist', {
+      jwt: provider.jwt, body: { description: 'Pintar a sala, uns 40 m² de parede, com duas demãos e material incluso' },
+    });
+    check('orçamento assistido entrega itens e dúvidas com o fornecedor simulado', assist.status === 200 &&
+      assist.body.data?.items?.[0]?.unit_price_cents === null && assist.body.data?.sections?.questions?.length === 1, brief(assist));
+
+    const burst = await Promise.all([callFunction(stack, 'request-assist', draftArgs), callFunction(stack, 'request-assist', draftArgs)]);
+    check('concorrência consome apenas a última reserva do teto', burst.map(result => result.status).sort().join(',') === '200,429' &&
+      vendorCalls() === callsBefore + 3);
+
+    await setPilot('request_assist_enabled', false);
+    const afterPause = await callFunction(stack, 'request-assist', draftArgs);
+    check('desligamento do pedido impede nova chamada', afterPause.status === 503 && vendorCalls() === callsBefore + 3, brief(afterPause));
+    check('conta sem coorte não vê orçamento com IA', ok(await client.client.rpc('ai_pilot_available', { p_feature: 'quote_assist' }), 'coorte') === false);
+  } finally {
+    ok(await service.from('platform_settings').delete().in('key', pilotKeys), 'restaurar controles do piloto');
+    if (oldPilotSettings.length) ok(await service.from('platform_settings').upsert(oldPilotSettings), 'restaurar controles anteriores');
+  }
 
   // notify-dispatch: only when every due row in the queue is from this run
   const mine = fx.users.map(user => user.id);

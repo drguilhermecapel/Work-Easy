@@ -13,10 +13,11 @@ export interface ModelRequest {
   schema: Record<string, unknown>;
 }
 
-export type ModelResult =
+export type ModelResult = (
   | { kind: 'ok'; text: string }
   | { kind: 'refusal'; category?: string }
-  | { kind: 'incomplete'; reason: string };
+  | { kind: 'incomplete'; reason: string }
+) & { usage?: { input: number; output: number; cached: boolean } };
 
 export interface AiUsage {
   /**
@@ -79,7 +80,7 @@ export function interpretResponse(response: ModelResponseLike): ModelResult {
  * account must have agreed to the AI assistants (403 assist_consent_required).
  */
 export async function takeQuota(
-  deps: { hourlyLimit: number; usage: AiUsage },
+  deps: { hourlyLimit: number; usage: AiUsage; pilot?: unknown },
   userId: string,
   rateLimitedMessage: string,
 ): Promise<void> {
@@ -87,7 +88,7 @@ export async function takeQuota(
   if (deps.hourlyLimit >= 1 && !(await deps.usage.consented(userId))) {
     throw new HttpError(403, 'assist_consent_required', AI_CONSENT_REQUIRED_MESSAGE);
   }
-  if (deps.hourlyLimit < 1 || !(await deps.usage.take(userId, deps.hourlyLimit))) {
+  if (deps.hourlyLimit < 1 || (!deps.pilot && !(await deps.usage.take(userId, deps.hourlyLimit)))) {
     throw errors.tooMany('assist_rate_limited', rateLimitedMessage);
   }
 }

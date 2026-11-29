@@ -86,6 +86,7 @@ beforeEach(() => {
     services: () => ok(services),
     quotes: (call: TableCall) => (call.op === 'select' ? ok(quotes) : ok(quotes[0] ?? quoteRow())),
   };
+  fake.rpcs.ai_pilot_available = () => ok(true);
   fake.functionsHandlers['quote-assist'] = () => functionData(SUGGESTION);
 });
 
@@ -178,6 +179,7 @@ describe('/pro/orcamentos: Sugerir itens com IA', () => {
         name: 'quote-assist',
         body: {
           description: DESCRIPTION,
+          task_id: expect.any(String),
           occupation_slug: 'pintor',
           reference_prices: [{ label: 'Pintura de parede', unit_price_cents: 3500, unit: 'm2' }],
         },
@@ -201,6 +203,7 @@ describe('/pro/orcamentos: Sugerir itens com IA', () => {
         name: 'quote-assist',
         body: {
           description: DESCRIPTION,
+          task_id: expect.any(String),
           occupation_slug: 'pintor',
           reference_prices: [{ label: 'Pintura de parede', unit_price_cents: 3500, unit: 'm2' }],
         },
@@ -246,7 +249,7 @@ describe('/pro/orcamentos: Sugerir itens com IA', () => {
     expect(screen.getByLabelText(/Visita técnica · R\$ 80,00 a R\$ 120,00 por visita/)).not.toBeChecked();
     await ask(user);
     await screen.findByText(/Sugestão aplicada/);
-    expect(fake.functionCalls[0].body).toEqual({ description: DESCRIPTION, occupation_slug: 'pintor' });
+    expect(fake.functionCalls[0].body).toEqual({ description: DESCRIPTION, task_id: expect.any(String), occupation_slug: 'pintor' });
 
     await user.click(screen.getByLabelText(/Visita técnica/));
     await user.click(screen.getByRole('button', { name: 'Gerar sugestão' }));
@@ -272,7 +275,7 @@ describe('/pro/orcamentos: Sugerir itens com IA', () => {
     expect(screen.queryByText('Preços de referência (opcional)')).not.toBeInTheDocument();
     await ask(user);
     await screen.findByText(/Sugestão aplicada/);
-    expect(fake.functionCalls[0].body).toEqual({ description: DESCRIPTION });
+    expect(fake.functionCalls[0].body).toEqual({ description: DESCRIPTION, task_id: expect.any(String) });
   });
 
   it('keeps what the provider already typed: items stay, the intro goes in front of the notes', async () => {

@@ -1,7 +1,7 @@
 import { PRICE_UNIT_LABELS } from '../catalog/labels';
 import type { PriceUnit } from '../catalog/types';
 import { AppError, toAppErrorAsync } from '../lib/errors';
-import { invokeFunction } from './client';
+import { db, invokeFunction, unwrap } from './client';
 import { serverCodeOf } from './proErrors';
 import { centsToInput } from './proFormat';
 
@@ -14,6 +14,7 @@ import { centsToInput } from './proFormat';
 
 // The sentence of each code the assists answer; the screen adds what the person can do instead.
 const ASSIST_MESSAGES: Record<string, string> = {
+  feature_disabled: 'A ajuda com IA está desligada.',
   assist_not_configured: 'A IA ainda não está ativada neste ambiente.',
   assist_rate_limited: 'Você atingiu o limite de pedidos de IA nos últimos 60 minutos. Tente de novo mais tarde.',
   assist_declined: 'A IA não conseguiu usar este texto.',
@@ -31,6 +32,44 @@ const assistError = async (err: unknown, instead: string): Promise<AppError> => 
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+
+export type PilotFeature = 'request_assist' | 'quote_assist';
+type SuggestionEvent = 'shown' | 'applied' | 'edited' | 'rejected';
+
+export const aiPilotAvailable = async (feature: PilotFeature): Promise<boolean> =>
+  unwrap<boolean>(await db().rpc('ai_pilot_available', { p_feature: feature })) === true;
+
+export async function trackSuggestion(suggestionId: string | undefined, event: SuggestionEvent): Promise<void> {
+  if (!suggestionId) return;
+  try {
+    await db().rpc('record_ai_pilot_event', { p_id: suggestionId, p_event: event });
+  } catch {
+    // A reporting failure never affects the draft or publication.
+  }
+}
+
+export interface RequestSuggestion {
+  occupation_slug: string | null;
+  summary: string;
+  urgent: boolean;
+  suggestion_id?: string;
+}
+
+export const REQUEST_ASSIST_LIMITS = { min: 10, max: 2000 } as const;
+
+export async function suggestRequest(text: string, taskId: string): Promise<RequestSuggestion> {
+  try {
+    const answer = await invokeFunction<unknown>('request-assist', { text: text.trim(), task_id: taskId });
+    if (!isRecord(answer) || (answer.occupation_slug !== null && typeof answer.occupation_slug !== 'string') ||
+        typeof answer.summary !== 'string' || typeof answer.urgent !== 'boolean') throw new AppError('server_error');
+    return {
+      occupation_slug: answer.occupation_slug, summary: answer.summary, urgent: answer.urgent,
+      suggestion_id: typeof answer.suggestion_id === 'string' ? answer.suggestion_id : undefined,
+    };
+  } catch (err) {
+    throw await assistError(err, 'Continue o pedido manualmente.');
+  }
+}
 
 // ---- Quote items (provider) -------------------------------------------------------------------
 
@@ -50,6 +89,8 @@ export interface QuoteSuggestion {
   intro: string;
   items: QuoteSuggestionItem[];
   notice: string;
+  suggestion_id?: string;
+  sections?: { scope: string; materials: string; exclusions: string; conditions: string; questions: string[] };
 }
 
 export interface ReferencePrice {
@@ -62,6 +103,7 @@ export interface QuoteAssistInput {
   description: string;
   occupationSlug?: string | null;
   referencePrices?: ReferencePrice[];
+  taskId?: string;
 }
 
 /**
@@ -80,9 +122,14 @@ export const QUOTE_ASSIST_LIMITS = {
 const NOTES_MAX = 4000;
 const MANUAL_QUOTE = 'Monte os itens manualmente.';
 
+const isQuoteSections = (value: unknown): value is NonNullable<QuoteSuggestion['sections']> =>
+  isRecord(value) && ['scope', 'materials', 'exclusions', 'conditions'].every(key => typeof value[key] === 'string') &&
+  Array.isArray(value.questions) && value.questions.every(question => typeof question === 'string');
+
 const isQuoteSuggestion = (value: unknown): value is QuoteSuggestion =>
   isRecord(value) &&
   typeof value.intro === 'string' &&
+  (value.sections === undefined || isQuoteSections(value.sections)) &&
   Array.isArray(value.items) &&
   value.items.every(
     item =>
@@ -113,6 +160,7 @@ export const suggestQuote = async (input: QuoteAssistInput): Promise<QuoteSugges
   try {
     const answer = await invokeFunction<unknown>('quote-assist', {
       description,
+      ...(input.taskId ? { task_id: input.taskId } : {}),
       ...(input.occupationSlug ? { occupation_slug: input.occupationSlug } : {}),
       ...(references.length > 0 ? { reference_prices: references } : {}),
     });
@@ -141,6 +189,18 @@ export const suggestionDrafts = (suggestion: QuoteSuggestion): SuggestedDraft[] 
     quantity: String(item.quantity).replace('.', ','),
     price: item.unit_price_cents === null ? '' : centsToInput(item.unit_price_cents),
   }));
+
+export function quoteSuggestionNotes(suggestion: QuoteSuggestion): string {
+  const sections = suggestion.sections;
+  if (!sections) return suggestion.intro;
+  return [
+    suggestion.intro,
+    sections.scope && 'Escopo: ' + sections.scope,
+    sections.materials && 'Materiais: ' + sections.materials,
+    sections.exclusions && 'Exclusões: ' + sections.exclusions,
+    sections.conditions && 'Condições: ' + sections.conditions,
+  ].filter(Boolean).join('\n');
+}
 
 /**
  * The notes with the intro in front of what the provider already wrote. The same intro is not

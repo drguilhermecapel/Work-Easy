@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ExternalLink, MessageCircle, Plus, Printer, Trash2 } from 'lucide-react';
 import { AppError } from '../../lib/errors';
@@ -6,7 +6,7 @@ import { formatCents } from '../../lib/money';
 import { formatPhoneBR } from '../../lib/phone';
 import { formatDateBR, todayInSaoPaulo } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
-import { suggestionDrafts, withIntro, type QuoteSuggestion } from '../../services/aiAssist';
+import { quoteSuggestionNotes, suggestionDrafts, trackSuggestion, withIntro, type QuoteSuggestion } from '../../services/aiAssist';
 import { listClients, type ClientRow } from '../../services/proClients';
 import { centsToInput, parseReaisToCents } from '../../services/proFormat';
 import {
@@ -127,6 +127,11 @@ const Editor: React.FC<{
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState<unknown>(null);
+  const appliedSuggestion = useRef<string | undefined>(undefined);
+  const editedSuggestion = () => {
+    void trackSuggestion(appliedSuggestion.current, 'edited');
+    appliedSuggestion.current = undefined;
+  };
 
   const shown = (quote: QuoteRow) => effectiveQuoteStatus(quote, today);
   const locked = saved !== null && saved.status !== 'draft' && saved.status !== 'sent';
@@ -140,14 +145,17 @@ const Editor: React.FC<{
     }
   };
 
-  const setItem = (key: number, patch: Partial<ItemDraft>) =>
+  const setItem = (key: number, patch: Partial<ItemDraft>) => {
+    editedSuggestion();
     setItems(current => current.map(item => (item.key === key ? { ...item, ...patch } : item)));
+  };
 
   // The AI draft only fills the form: blank placeholder items give way, what was typed stays, nothing is saved
   const applySuggestion = (suggestion: QuoteSuggestion) => {
     const drafts = suggestionDrafts(suggestion).map(draft => ({ key: nextKey++, ...draft }));
     setItems(current => [...current.filter(item => item.description.trim() || item.price.trim()), ...drafts]);
-    setNotes(current => withIntro(current, suggestion.intro));
+    setNotes(current => withIntro(current, quoteSuggestionNotes(suggestion)));
+    appliedSuggestion.current = suggestion.suggestion_id;
   };
 
   const persist = async (send: boolean) => {
@@ -281,7 +289,7 @@ const Editor: React.FC<{
               </Field>
             </div>
             <Field id="orc-notas" label="Observações (opcional)" hint="Prazo, forma de pagamento, o que não está incluso.">
-              <textarea id="orc-notas" className={inputClass} rows={3} maxLength={4000} value={notes} onChange={e => setNotes(e.target.value)} />
+              <textarea id="orc-notas" className={inputClass} rows={3} maxLength={4000} value={notes} onChange={e => { editedSuggestion(); setNotes(e.target.value); }} />
             </Field>
             {saved?.status === 'sent' && (
               <p className="text-xs text-gray-500">Este orçamento já foi enviado: ao salvar, o cliente passa a ver a versão nova pelo mesmo link.</p>

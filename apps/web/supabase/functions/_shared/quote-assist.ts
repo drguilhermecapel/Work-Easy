@@ -8,7 +8,7 @@
 import {
   AiOutputError, arrayOf, cleanModelText, containsMoney, dataBlock, prepareUserText, slug, truncate, unsafeReason,
 } from './ai-guard.ts';
-import { int, object, oneOf, optional, string, type Check } from './validate.ts';
+import { int, object, oneOf, optional, string, uuid, type Check } from './validate.ts';
 
 export const DESCRIPTION_MIN = 10;
 export const DESCRIPTION_MAX = 2000;
@@ -58,6 +58,7 @@ const referencePrice: Check<ReferencePrice> = object({
 
 export const QuoteAssistBody = object({
   description: string({ min: DESCRIPTION_MIN, max: DESCRIPTION_MAX }),
+  task_id: optional(uuid()),
   occupation_slug: optional(slug()),
   reference_prices: optional(arrayOf(referencePrice, { max: MAX_REFERENCE_PRICES })),
 });
@@ -74,6 +75,7 @@ export const QUOTE_ASSIST_SYSTEM_PROMPT = `Você ajuda profissionais e prestador
 
 Receba a descrição do trabalho escrita pelo prestador e devolva:
 - intro: um texto curto (no máximo 3 frases) em português do Brasil, cordial e neutro, para abrir o orçamento. Comece com "Olá!". Não cite valores, prazos, garantias, descontos, formas de pagamento nem nomes de pessoas: o prestador acrescenta o que quiser.
+- sections: scope, materials, exclusions e conditions. Use textos curtos e vazios quando faltar informação. Preencha apenas com o que a descrição confirma. Em questions, use até três perguntas sobre informações necessárias para fechar o orçamento.
 - items: de 1 a 12 itens do orçamento, na ordem em que o trabalho acontece. Cada item tem:
   - description: o que será feito ou fornecido, em até 120 caracteres, sem preço.
   - quantity: número maior que zero, com até 3 casas decimais. Use a quantidade que a descrição informar; se ela não informar, use 1.
@@ -119,6 +121,15 @@ export function quoteSchema(references: ReferencePrice[], units: readonly string
     type: 'object',
     properties: {
       intro: { type: 'string' },
+      sections: {
+        type: 'object',
+        properties: {
+          scope: { type: 'string' }, materials: { type: 'string' }, exclusions: { type: 'string' },
+          conditions: { type: 'string' }, questions: { type: 'array', items: { type: 'string' } },
+        },
+        required: ['scope', 'materials', 'exclusions', 'conditions', 'questions'],
+        additionalProperties: false,
+      },
       items: {
         type: 'array',
         items: {
@@ -134,7 +145,7 @@ export function quoteSchema(references: ReferencePrice[], units: readonly string
         },
       },
     },
-    required: ['intro', 'items'],
+    required: ['intro', 'sections', 'items'],
     additionalProperties: false,
   };
 }
@@ -149,6 +160,7 @@ export interface QuoteSuggestionItem {
 
 export interface QuoteSuggestion {
   intro: string;
+  sections?: { scope: string; materials: string; exclusions: string; conditions: string; questions: string[] };
   items: QuoteSuggestionItem[];
 }
 
@@ -219,5 +231,17 @@ export function parseQuoteOutput(raw: string, context: { references: ReferencePr
 
   const total = items.reduce((sum, item) => sum + (item.unit_price_cents === null ? 0 : lineCents(item.quantity, item.unit_price_cents)), 0);
   if (total > MAX_TOTAL_CENTS) throw new AiOutputError('total is above the limit of the quotes table');
-  return { intro, items };
+  if (value.sections === undefined) return { intro, items };
+  const sections = value.sections;
+  if (!isRecord(sections) || !Array.isArray(sections.questions) || sections.questions.length > 3) {
+    throw new AiOutputError('sections is invalid');
+  }
+  const text = (field: string) => sections[field] === '' ? '' : checkedText(sections[field], field, { max: 220 });
+  return {
+    intro, items,
+    sections: {
+      scope: text('scope'), materials: text('materials'), exclusions: text('exclusions'), conditions: text('conditions'),
+      questions: sections.questions.map(question => checkedText(question, 'question', { max: 160 })),
+    },
+  };
 }

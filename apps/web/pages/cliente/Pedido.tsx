@@ -17,6 +17,8 @@ import { updateProfile } from '../../services/account';
 import BackendNotice from '../../components/BackendNotice';
 import ErrorAlert from '../../components/ErrorAlert';
 import TermsGate from '../../components/TermsGate';
+import RequestAssist from '../../components/cliente/RequestAssist';
+import { trackSuggestion } from '../../services/aiAssist';
 import PilotWaitlist from '../../components/cliente/PilotWaitlist';
 import { externalLinkProps } from '../../platform/external';
 import { buildConciergeMessage, conciergeLink } from './concierge';
@@ -94,6 +96,7 @@ const Pedido: React.FC = () => {
   const [error, setError] = useState<unknown>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const submitting = useRef(false);
+  const appliedSuggestion = useRef<string | undefined>(undefined);
   const attempt = useRef<{ clientId: string; id: string } | null>(null);
 
   const remote = useAsync(() => (online ? listNeighborhoods() : Promise.resolve([])), online ? 'remote' : 'local');
@@ -136,7 +139,13 @@ const Pedido: React.FC = () => {
   const occupation = findOccupation(draft.occupationSlug);
   const neighborhood = options.find(o => o.value === draft.neighborhood);
   const matches = searchOccupations(OCCUPATIONS, query, 8);
-  const update = (changes: Partial<Draft>) => setDraft(d => ({ ...d, ...changes }));
+  const update = (changes: Partial<Draft>) => {
+    if ('description' in changes || 'occupationSlug' in changes || 'when' in changes || 'urgent' in changes) {
+      void trackSuggestion(appliedSuggestion.current, 'edited');
+      appliedSuggestion.current = undefined;
+    }
+    setDraft(d => ({ ...d, ...changes }));
+  };
   const descriptionLength = draft.description.trim().length;
 
   const name = contactName ?? auth.profile?.full_name ?? '';
@@ -266,6 +275,22 @@ const Pedido: React.FC = () => {
         <h2 ref={headingRef} tabIndex={-1} className="font-bold text-gray-800 mb-4 outline-hidden">
           Etapa {step + 1} de {STEPS.length}: {STEPS[step]}
         </h2>
+
+        {step === 0 && online && auth.authUser && (
+          <div className="mb-4">
+            <RequestAssist key={auth.authUser.id} accountId={auth.authUser.id} initial={draft.description} onApply={value => {
+              appliedSuggestion.current = value.suggestionId;
+              setDraft(current => ({
+                ...current,
+                occupationSlug: value.occupationSlug ?? current.occupationSlug,
+                description: value.description,
+                when: value.when || current.when,
+                urgent: value.urgent || current.urgent,
+              }));
+              setStepError(null);
+            }} />
+          </div>
+        )}
 
         {step === 0 && (
           <form onSubmit={goNext} className="space-y-4" noValidate>

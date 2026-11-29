@@ -124,6 +124,36 @@ describe('/pedido with a backend (simulated Supabase client)', () => {
     });
   });
 
+  it('reviews an assisted draft before publishing through the usual form', async () => {
+    fake.session = { access_token: 't', user: { id: USER_ID, email: 'maria@example.com' } };
+    fake.rpcs.ai_pilot_available = () => ({ data: true, error: null });
+    fake.functionsHandlers['request-assist'] = () => ({
+      data: { ok: true, data: {
+        occupation_slug: 'diarista', summary: REQUEST.description, urgent: true, suggestion_id: 'suggestion-1',
+      } },
+      error: null,
+    });
+    const user = userEvent.setup();
+    renderAt('/pedido');
+    await user.click(await screen.findByRole('button', { name: 'Organizar descrição com IA' }));
+    await user.click(await screen.findByRole('button', { name: 'Concordo e quero usar' }));
+    await user.type(await screen.findByLabelText('O que você precisa resolver?'), REQUEST.description);
+    await user.click(screen.getByRole('button', { name: 'Gerar rascunho' }));
+    fireEvent.change(await screen.findByLabelText('Resumo sugerido'), { target: { value: 'Faxina de apartamento com 3 quartos' } });
+    await user.click(screen.getByRole('button', { name: 'Usar rascunho no pedido' }));
+    expect(fake.tableCalls.some(call => call.table === 'requests' && call.op === 'insert')).toBe(false);
+    expect(fake.rpcCalls.filter(call => call.name === 'record_ai_pilot_event').map(call => call.args?.p_event)).toEqual(['shown', 'edited']);
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    await user.selectOptions(await screen.findByLabelText(/Bairro onde/), 'Pinheiros');
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(screen.getByLabelText('Descreva o que você precisa')).toHaveValue('Faxina de apartamento com 3 quartos');
+    expect(screen.getByLabelText('É urgente')).not.toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    await user.click(screen.getByRole('button', { name: /Enviar pedido/ }));
+    await waitFor(() => expect(fake.tableCalls.find(call => call.table === 'requests' && call.op === 'insert')?.payload)
+      .toMatchObject({ occupation_slug: 'diarista', description: 'Faxina de apartamento com 3 quartos', urgent: false }));
+  });
+
   it('creates the request, opens it and accepts a proposal with the chosen period', async () => {
     fake.session = { access_token: 't', user: { id: USER_ID, email: 'maria@example.com' } };
     const user = userEvent.setup();

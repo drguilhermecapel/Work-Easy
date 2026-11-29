@@ -148,3 +148,17 @@ Próximas cinco tarefas, na ordem de início:
 3. **IA-01.1** · ligar `/pedido` ao assistente, com perguntas limitadas, revisão e alternativa manual.
 4. **IA-02.1** · evoluir o rascunho e ensaiar revisão e compartilhamento de propostas para marketplace e cliente próprio.
 5. **IA-00.3** · comprovar controles de coorte e pausa e executar, com **IA-01.2**, o aceite integrado e o portão técnico de O08.
+
+## Entrega técnica da fase A
+
+A implementação proposta cobre o rascunho editável em `/pedido`, a proposta assistida no pedido do marketplace e o orçamento para cliente próprio. O marketplace continua com proposta e aceite autenticados, vinculados ao pedido original. O link compartilhável leva o cliente ao próprio pedido. Na carteira própria, o prestador usa o orçamento por link já existente. A IA só preenche campos editáveis. Cada envio continua dependendo da ação do profissional ou do cliente.
+
+| Tarefa | Evidência e pendência |
+|---|---|
+| IA-00.1 | Inventário de código e publicação em O14. O GitHub lista somente o ambiente `production` e a conexão Supabase mostra apenas esse projeto ativo do WorkEasy. A configuração e a homologação com a Anthropic real aguardam ambiente de teste, credencial provisionada e teto de consumo autorizado. |
+| IA-00.2 | O servidor reserva cada tentativa antes de enviar, mede latência, tokens e desfecho, estima custo e acompanha exibição, aplicação, rejeição e edição sem registrar texto. A conciliação com fatura e o uso dos eventos de negócio de O08 em campo exigem homologação e observação próprias. |
+| IA-01.1/01.2 | O formulário pede consentimento, recebe categoria do catálogo e trecho verificável da descrição, permite revisão e exige confirmação no fluxo habitual. Os ensaios usam dados fictícios. A sessão com OTP no ambiente hospedado ainda exige evidência de GUI-116. |
+| IA-02.1 | A jornada do prestador reaproveita preços escolhidos, dá destaque às dúvidas que precisam de resposta e preserva a cobrança e o aceite de cada origem. O roteiro de testes cobre a jornada do marketplace e o orçamento existente para carteira. |
+| IA-00.3/00.4 | A migração mantém as duas assistências fora do piloto sem habilitação e coorte vigente. O desligamento é independente por função. O ensaio automatizado usa fornecedor substituto. Oferta, usabilidade com usuários reais, autorização de publicação e exposição permanecem abertas. |
+
+O registro de aceite desta revisão deve indicar o resultado do CI e o ambiente. A implantação histórica de O14 se refere ao código anterior. O papel responsável deve preencher os registros de homologação, implantação e ativação a partir das respectivas provas.
