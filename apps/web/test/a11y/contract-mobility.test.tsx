@@ -576,10 +576,25 @@ describe('the stage 6 modalities keep the accessibility contract', () => {
     world.answers.ride_intercity_options = [
       { origin: 'Saúde', destination: 'Município vizinho (ensaio)', origin_jurisdiction: 'São Paulo', destination_jurisdiction: 'Município vizinho', empty_return_cents: 3000, return_minutes: 40, valid_until: null },
     ];
+    world.answers.ride_route_cases = [{
+      id: 'trajeto-corredor', booking_id: null, status: 'verified', origin_area: 'Saúde', destination_area: 'Município vizinho (ensaio)',
+      can_quote: true, valid_until: '2090-12-02T00:00:00Z', meters: 18000, minutes: 40,
+      origin: { label: 'Embarque', lat: -23.61, lng: -46.63 }, destination: { label: 'Destino', lat: -23.66, lng: -46.54 },
+    }];
+    world.answers.ride_quote_intercity = {
+      id: 'corredor', booking_id: null, expires_at: '2090-12-01T14:00:00Z', scheduled_at: '2090-12-01T15:00:00Z', total_cents: 12000, status: 'awaiting_consent',
+      legs: [{ seq: 1, origin: 'Saúde', destination: 'Município vizinho (ensaio)', fare_cents: 12000, empty_return_cents: 3000, limit_cents: 12000 }],
+    };
     render(<MemoryRouter><RideDisplayMode /><Intercity /></MemoryRouter>);
     fireEvent.change(await screen.findByLabelText('Área de origem'), { target: { value: 'Saúde' } });
     fireEvent.change(screen.getByLabelText('Área de destino'), { target: { value: 'Município vizinho (ensaio)' } });
     expect(screen.getByText(/esse retorno custa/)).toBeInTheDocument();
+    expectAccessibleScreen();
+    fireEvent.change(screen.getByLabelText('Trajeto medido entre municípios'), { target: { value: 'trajeto-corredor' } });
+    fireEvent.change(screen.getByLabelText('Data e hora da saída (São Paulo)'), { target: { value: '2090-12-01T12:00' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Consultar preço da viagem' }));
+    expect(await screen.findByRole('heading', { level: 3, name: /Viagem entre municípios/ })).toBeInTheDocument();
+    expect(called('ride_quote_intercity')[0][1]).toMatchObject({ p_legs: [{ origin: 'Saúde', destination: 'Município vizinho (ensaio)', payer: 'passenger', pickup_at: '2090-12-01T15:00:00.000Z', route_id: 'trajeto-corredor' }] });
     expectAccessibleScreen();
   });
 

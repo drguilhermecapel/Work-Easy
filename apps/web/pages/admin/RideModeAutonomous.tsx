@@ -87,11 +87,14 @@ function Trip({ trip, busy, run }: { trip: AvTrip; busy: boolean; run: ReturnTyp
 /** Registry panel of /admin/corridas/modalidades: rehearsal events and the remote support queue. */
 export default function RideModeAutonomous() {
   const result = usePoll(rideAutonomous.registry, 'admin-ride-av-registry', 20_000);
-  const action = useModeAction(result.reload);
   const data = result.data;
   const [params, setParams] = useSearchParams();
   const reviewId = params.get('registro');
-  const trips = (data?.trips ?? []).filter((t) => !reviewId || t.id === reviewId);
+  const review = usePoll(() => reviewId ? rideAutonomous.adminTrip(reviewId) : Promise.resolve(null),
+    'admin-ride-av-review:' + reviewId, 20_000, !!reviewId);
+  const reload = () => { result.reload(); review.reload(); };
+  const action = useModeAction(reload);
+  const trips = reviewId ? (review.data && !review.error ? [review.data] : []) : (data?.trips ?? []);
   const cases = trips.filter(openCase);
   const live = trips.filter((t) => ACTIVE.has(t.state) && !openCase(t));
   return (
@@ -111,7 +114,8 @@ export default function RideModeAutonomous() {
           {reviewId && <div className="space-y-2 text-sm">
             <p>Viagem encaminhada para revisão: <span className="break-all">{reviewId}</span>.</p>
             <button type="button" className={secondaryButton} onClick={() => { const next = new URLSearchParams(params); next.delete('registro'); setParams(next, { replace: true }); }}>Mostrar todas as viagens</button>
-            {trips.length === 0 && <p>O registro encaminhado não está na lista atual. Atualize a consulta ou confira a referência na fila de revisão.</p>}
+            {review.loading && <p role="status">Consultando a viagem encaminhada…</p>}
+            <ErrorAlert error={review.error} />
           </div>}
           <h4 className="font-medium text-gray-900">Suporte remoto aberto ({cases.length})</h4>
           {cases.length === 0 ? (
@@ -137,7 +141,7 @@ export default function RideModeAutonomous() {
             <h4 className="font-medium text-gray-900">Registro encaminhado</h4>
             <ul>{trips.filter((t) => !openCase(t) && !ACTIVE.has(t.state)).map((trip) => <Trip key={trip.id} trip={trip} busy={action.busy} run={action.run} />)}</ul>
           </>}
-          <AvRegistryForms data={data} reload={result.reload} />
+          <AvRegistryForms data={data} reload={reload} />
         </>
       )}
       {action.message}

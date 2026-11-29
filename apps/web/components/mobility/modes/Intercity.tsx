@@ -1,13 +1,16 @@
-import { useState, type FormEvent } from 'react';
+import { lazy, Suspense, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { Route as RouteIcon } from 'lucide-react';
 import ErrorAlert from '../../ErrorAlert';
 import { formatCents } from '../../../lib/money';
 import { useAsync } from '../../../lib/useAsync';
 import { getRideDashboard } from '../../../services/rides';
+import { listRideRouteCases } from '../../../services/rideRoutes';
 import { rideIntercity, type Corridor, type ModeQuote } from '../../../services/rideModes';
 import { ModeQuoteCard } from './ModeQuoteCard';
-import { SIMULATION, banner, card, field, isFuture, primary, secondary, toInstant, useModeAction, whenSP } from './modeState';
+import { SIMULATION, banner, card, failureAlert, field, isFuture, primary, secondary, toInstant, useModeAction, whenSP } from './modeState';
+
+const RouteCases = lazy(() => import('../RouteCases').then((module) => ({ default: module.RouteCases })));
 
 interface Quoted {
   quote: ModeQuote;
@@ -30,16 +33,23 @@ export default function Intercity() {
   const [origin, setOrigin] = useState('');
   const [destination, setDestination] = useState('');
   const [start, setStart] = useState('');
+  const [routeId, setRouteId] = useState('');
+  const [preparingRoute, setPreparingRoute] = useState(false);
   const [validation, setValidation] = useState('');
   const [quoted, setQuoted] = useState<Quoted | null>(null);
   const action = useModeAction();
+  const dashboard = base.data?.dashboard;
+  const routes = useAsync(async () => {
+    if (!dashboard?.enabled || !dashboard.quote_enabled) return [];
+    return (await listRideRouteCases()).filter((route) => isFuture(route.valid_until));
+  }, JSON.stringify(['intercity-routes', dashboard?.enabled, dashboard?.quote_enabled]));
   const heading = (
     <h2 id="entre-municipios" className="flex items-center gap-2 text-lg font-semibold">
       <RouteIcon aria-hidden="true" />
       Viagem entre municípios
     </h2>
   );
-  if (!base.data) {
+  if (!base.data || !dashboard) {
     return (
       <section className={card} aria-labelledby="entre-municipios">
         {heading}
@@ -52,13 +62,16 @@ export default function Intercity() {
       </section>
     );
   }
-  const { dashboard, corridors } = base.data;
+  const { corridors } = base.data;
   const origins = corridors ? [...new Set(corridors.map((c) => c.origin))] : dashboard.areas;
   const destinations = corridors
     ? corridors.filter((c) => c.origin === origin).map((c) => c.destination)
     : dashboard.areas.filter((a) => a !== origin);
   const corridor = corridors?.find((c) => c.origin === origin && c.destination === destination);
   const quoting = dashboard.enabled && dashboard.quote_enabled;
+  const matchingRoutes = (routes.data ?? []).filter((route) => route.booking_id === null && route.origin_area === origin &&
+    route.destination_area === destination && route.status === 'verified' && route.can_quote);
+  const selectedRoute = matchingRoutes.find((route) => route.id === routeId);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -67,10 +80,14 @@ export default function Intercity() {
       setValidation('Escolha uma saída futura, no horário de São Paulo.');
       return;
     }
+    if ((routeId && (!selectedRoute || !isFuture(selectedRoute.valid_until))) || (!dashboard?.simulation && !selectedRoute)) {
+      setValidation('Escolha um trajeto medido e válido para as áreas deste corredor.');
+      return;
+    }
     setValidation('');
-    void action.run('quote:' + JSON.stringify([instant, origin, destination]), async (key) => {
+    void action.run('quote:' + JSON.stringify([instant, origin, destination, selectedRoute?.id]), async (key) => {
       const quote = await rideIntercity.quote(key, instant, [
-        { origin, destination, payer: 'passenger', pickup_at: instant },
+        { origin, destination, payer: 'passenger', pickup_at: instant, ...(selectedRoute ? { route_id: selectedRoute.id } : {}) },
       ]);
       setQuoted({ quote, origin, destination, start: instant, corridor });
       return ''; // the quote card is the answer
@@ -118,6 +135,7 @@ export default function Intercity() {
                   onChange={(e) => {
                     setOrigin(e.target.value);
                     setDestination('');
+                    setRouteId('');
                   }}
                 >
                   <option value="">Selecione</option>
@@ -135,7 +153,7 @@ export default function Intercity() {
                   required
                   disabled={!origin}
                   value={destination}
-                  onChange={(e) => setDestination(e.target.value)}
+                  onChange={(e) => { setDestination(e.target.value); setRouteId(''); }}
                 >
                   <option value="">{origin ? 'Selecione' : 'Escolha a origem primeiro'}</option>
                   {destinations.map((a) => (
@@ -145,6 +163,25 @@ export default function Intercity() {
                   ))}
                 </select>
               </label>
+            </div>
+            <label className="block">
+              Trajeto medido entre municípios
+              <select className={field} value={routeId} onChange={(event) => setRouteId(event.target.value)}>
+                <option value="">{dashboard.simulation ? 'Usar percurso fictício do ensaio' : 'Selecione um trajeto medido'}</option>
+                {matchingRoutes.map((route) => <option key={route.id} value={route.id}>
+                  {route.origin?.label ?? route.origin_area} → {route.destination?.label ?? route.destination_area}
+                  {' · '}{route.meters} m · {route.minutes} min
+                </option>)}
+              </select>
+            </label>
+            {routes.loading && <p role="status">Consultando trajetos medidos…</p>}
+            {failureAlert(routes.error)}
+            <p className="text-sm text-gray-700">Confirme os pontos de embarque e desembarque do corredor antes de consultar o preço.</p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={secondary} onClick={() => setPreparingRoute((open) => !open)}>
+                {preparingRoute ? 'Fechar preparação de trajeto' : 'Preparar ou revisar um trajeto'}
+              </button>
+              <button type="button" className="underline" onClick={routes.reload}>Atualizar trajetos</button>
             </div>
             {corridor && (
               <p className="text-sm text-gray-700">
@@ -174,6 +211,9 @@ export default function Intercity() {
           </fieldset>
         </form>
       )}
+      {quoting && !quoted && preparingRoute && <Suspense fallback={<p role="status">Carregando os pontos do percurso…</p>}>
+        <RouteCases bookingId={null} areas={[...new Set([...dashboard.areas, ...(corridors ?? []).flatMap((c) => [c.origin, c.destination])])]} onChange={routes.reload} />
+      </Suspense>}
       {quoted && (
         <ModeQuoteCard
           quote={quoted.quote}

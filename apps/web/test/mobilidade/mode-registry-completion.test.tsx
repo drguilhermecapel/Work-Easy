@@ -10,18 +10,20 @@ import type { AvRegistry, AvTrip } from '../../services/rideAutonomous';
 import { expectAccessibleScreen } from '../a11y/contract';
 
 // Real service wrappers and error handling: only the RPC transport is replaced.
-const world = vi.hoisted(() => ({ answers: {} as Record<string, unknown>, calls: [] as [string, Record<string, unknown> | undefined][], denied: false, failNext: '' }));
+const world = vi.hoisted(() => ({ answers: {} as Record<string, unknown>, calls: [] as [string, Record<string, unknown> | undefined][], denied: false, failNext: '', errors: {} as Record<string, string> }));
 vi.mock('../../lib/supabase', () => ({ backendEnabled: true, supabase: null }));
 vi.mock('../../services/client', async (original) => ({
   ...(await original<typeof import('../../services/client')>()),
   db: () => ({ rpc: async (name: string, args?: Record<string, unknown>) => {
     world.calls.push([name, args]);
     if (world.denied) return { data: null, error: { code: 'P0001', message: 'not_allowed' } };
+    if (world.errors[name]) return { data: null, error: { code: 'P0001', message: world.errors[name] } };
     if (world.failNext === name) { world.failNext = ''; throw new TypeError('Failed to fetch'); }
     return { data: world.answers[name] ?? {}, error: null };
   } }),
 }));
 const DAY = lastBookableDayInSaoPaulo(new Date(), 60), END = validityEnd(DAY)!.toISOString();
+const PRECISE_END = DAY + 'T12:34:56.789Z';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const areas = ['Saúde', 'Jabaquara', 'Vila Mariana'];
 const pool: AdminPoolRegistry = {
@@ -51,7 +53,7 @@ const av: AvRegistry = { simulation: true, areas,
   partners: [{ id: 'av-partner', name: 'Parceiro de ensaio', technology_partner: 'Tecnologia de ensaio', contract_ref: 'ficticio-contrato', insurance_ref: 'ficticio-seguro',
     authorization_ref: 'ficticio-autorizacao', support_channel: 'Central remota', valid_until: END, enabled: false }],
   zones: [{ id: 'zone', partner_id: 'av-partner', partner_name: 'Parceiro de ensaio', name: 'Zona piloto', areas: ['Saúde'], open_from: '06:00', open_until: '22:00',
-    conditions: 'Tempo seco', paused_reason: null, fare_cents: 2500, enabled: false, support_channel: 'Central remota' }], trips: [],
+    conditions: 'Tempo seco', paused_reason: null, fare_cents: 2500, enabled: false, configured_enabled: false, support_channel: 'Central remota' }], trips: [],
 };
 const rentalBooking = (id: string): RentalBooking => ({
   id, offer_id: 'rental-offer', partner_name: 'Locadora de ensaio', state: 'deposit_returned', vehicle_class: 'sedan', pickup_area: 'Saúde', return_area: 'Jabaquara',
@@ -71,7 +73,7 @@ const form = (label: string) => within(screen.getByRole('form', { name: label })
 const called = (name: string) => world.calls.filter(([n]) => n === name).map(([, args]) => args!);
 
 beforeEach(() => {
-  world.calls = []; world.denied = false; world.failNext = '';
+  world.calls = []; world.denied = false; world.failNext = ''; world.errors = {};
   world.answers = { admin_shuttle_departures: { simulation: true, departures: [] }, admin_ride_pool_registry: pool, admin_ride_transit_registry: transit,
     admin_ride_rentals: rentals, admin_ride_av_registry: av };
 });
@@ -155,6 +157,29 @@ describe('cadastros restantes de modalidades · transporte real das RPCs', () =>
     expect(await screen.findByText('Conexão entre linhas salva.')).toBeVisible();
     expect(called('admin_save_ride_transit_connection')[0]).toEqual({ p_from_line: 'line-a', p_from_seq: 2, p_to_line: 'line-b', p_to_seq: 1, p_walk_minutes: 5, p_step_free: true, p_note: null });
   });
+  it('confirma as paradas antes de remover conexão pela RPC auditada', async () => {
+    world.answers.admin_ride_transit_registry = { ...transit, connections: [{ from_line: 'line-a', from_seq: 2, to_line: 'line-b', to_seq: 1, walk_minutes: 4, step_free: true, note: null }] };
+    world.answers.admin_remove_ride_transit_connection = true;
+    open('transito');
+    fireEvent.click(await screen.findByRole('button', { name: 'Remover conexão' }));
+    const f = form('Remover conexão entre linhas');
+    expect(f.getByText(/Terminal \(A1 · Linha A\) e Estação \(B1 · Linha B\)/)).toBeVisible();
+    expect(called('admin_remove_ride_transit_connection')).toHaveLength(0);
+    expectAccessibleScreen();
+    fireEvent.click(f.getByRole('button', { name: 'Confirmar remoção da conexão' }));
+    expect(await screen.findByText('Conexão removida.')).toBeVisible();
+    expect(called('admin_remove_ride_transit_connection')[0]).toEqual({ p_from_line: 'line-a', p_from_seq: 2, p_to_line: 'line-b', p_to_seq: 1 });
+  });
+  it('explica a recusa do servidor ao mudar a identidade de uma parada conectada', async () => {
+    world.errors.admin_save_ride_transit_line = 'ride_transit_connection_in_use';
+    open('transito');
+    fireEvent.click(await screen.findByRole('button', { name: 'Alterar A1 · Linha A' }));
+    const f = form('Cadastro de linha e paradas');
+    change(f, 'Nome da parada 2', 'Outro terminal');
+    fireEvent.click(f.getByRole('button', { name: 'Salvar linha e paradas' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Remova a conexão no cadastro antes de mudar a área, o nome ou a ordem da parada.');
+    expect(screen.queryByText('Linha e paradas salvas.')).toBeNull();
+  });
   it('registra interrupção com intervalo local convertido e aviso', async () => {
     open('transito');
     fireEvent.click(await screen.findByRole('button', { name: 'Registrar interrupção' }));
@@ -213,6 +238,7 @@ describe('cadastros restantes de modalidades · transporte real das RPCs', () =>
   });
   it('encaminha à reserva indicada e usa a operação existente para encerrar o contrato', async () => {
     world.answers.admin_ride_rentals = { ...rentals, bookings: [rentalBooking('reserva-alvo'), rentalBooking('reserva-outra')] };
+    world.answers.admin_ride_rental_booking = rentalBooking('reserva-alvo');
     open('locacao&registro=reserva-alvo');
     const booking = within(await screen.findByRole('listitem', { name: 'Reserva reserva-alvo' }));
     expect(screen.queryByRole('listitem', { name: 'Reserva reserva-outra' })).toBeNull();
@@ -250,11 +276,125 @@ describe('cadastros restantes de modalidades · transporte real das RPCs', () =>
   });
   it('mostra o registro AV encaminhado mesmo após o término e não oferece eventos de ensaio fora da simulação', async () => {
     world.answers.admin_ride_av_registry = { ...av, simulation: false, trips: [avTrip('viagem-alvo'), { ...avTrip('viagem-outra'), simulation: false, state: 'in_trip' }] };
+    world.answers.admin_ride_av_trip = { ...avTrip('viagem-alvo'), simulation: false };
     open('autonomo&registro=viagem-alvo');
     expect(await screen.findByRole('listitem', { name: 'Viagem viagem-alvo' })).toBeVisible();
     expect(screen.queryByRole('listitem', { name: 'Viagem viagem-outra' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Mostrar todas as viagens' }));
     expect(await screen.findByRole('listitem', { name: 'Viagem viagem-outra' })).toBeVisible();
     expect(screen.queryByRole('group', { name: /Evento de ensaio do parceiro/ })).toBeNull();
+  });
+
+  it('preserva a configuração da zona quando o parceiro desligado torna a disponibilidade efetiva falsa', async () => {
+    world.answers.admin_ride_av_registry = { ...av, zones: [{ ...av.zones[0], configured_enabled: true, enabled: false }] };
+    open('autonomo');
+    fireEvent.click(await screen.findByRole('button', { name: 'Alterar Parceiro de ensaio · Zona piloto' }));
+    const f = form('Cadastro de zona de veículo autônomo');
+    expect(f.getByLabelText('Zona habilitada no catálogo')).toBeChecked();
+    expect(screen.getByText(/Habilitada · parceiro desabilitado/)).toBeVisible();
+    change(f, 'Preço da viagem na zona (R$)', '27,50');
+    fireEvent.click(f.getByRole('button', { name: 'Salvar zona autônoma' }));
+    expect(await screen.findByText('Zona de veículo autônomo salva.')).toBeVisible();
+    expect(called('admin_save_ride_av_zone')[0]).toMatchObject({ p_id: 'zone', p_enabled: true, p_fare_cents: 2750 });
+    fireEvent.click(f.getByLabelText('Zona habilitada no catálogo'));
+    fireEvent.click(f.getByRole('button', { name: 'Salvar zona autônoma' }));
+    await waitFor(() => expect(called('admin_save_ride_av_zone')).toHaveLength(2));
+    expect(called('admin_save_ride_av_zone')[1]).toMatchObject({ p_id: 'zone', p_enabled: false });
+  });
+
+  it('busca contrato antigo pelo ID da revisão e recarrega seu estado após a conciliação', async () => {
+    world.answers.admin_ride_rentals = { ...rentals, bookings: [rentalBooking('reserva-recente')] };
+    world.answers.admin_ride_rental_booking = rentalBooking('reserva-antiga');
+    open('locacao&registro=reserva-antiga');
+    const b = within(await screen.findByRole('listitem', { name: 'Reserva reserva-antiga' }));
+    expect(called('admin_ride_rental_booking')[0]).toEqual({ p_booking: 'reserva-antiga' });
+    expect(screen.queryByRole('listitem', { name: 'Reserva reserva-recente' })).toBeNull();
+    world.answers.admin_ride_rental_booking = { ...rentalBooking('reserva-antiga'), state: 'closed' };
+    fireEvent.click(b.getByRole('button', { name: 'Encerrar contrato' }));
+    await waitFor(() => expect(called('admin_ride_rental_booking').length).toBeGreaterThan(1));
+    expect(await b.findByText(/Encerrada/)).toBeVisible();
+    expect(called('admin_advance_ride_rental')[0]).toMatchObject({ p_booking: 'reserva-antiga', p_action: 'close' });
+    expect(b.queryByRole('button', { name: 'Encerrar contrato' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar todos os contratos' }));
+    expect(await screen.findByRole('listitem', { name: 'Reserva reserva-recente' })).toBeVisible();
+  });
+
+  it('busca viagem antiga com suporte pelo ID e atualiza o caso sem eventos de ensaio no ambiente real', async () => {
+    const stopped: AvTrip = { ...avTrip('viagem-antiga'), simulation: false, state: 'safe_stop',
+      support: { opened_at: END, resolved_at: null, code: null, channel: 'Central remota' } };
+    world.answers.admin_ride_av_registry = { ...av, simulation: false, trips: [avTrip('viagem-recente')] };
+    world.answers.admin_ride_av_trip = stopped;
+    open('autonomo&registro=viagem-antiga');
+    const t = within(await screen.findByRole('listitem', { name: 'Viagem viagem-antiga' }));
+    expect(called('admin_ride_av_trip')[0]).toEqual({ p_trip: 'viagem-antiga' });
+    expect(screen.queryByRole('listitem', { name: 'Viagem viagem-recente' })).toBeNull();
+    expect(t.queryByRole('group', { name: /Evento de ensaio do parceiro/ })).toBeNull();
+    world.answers.admin_ride_av_trip = { ...stopped, state: 'completed', support: { ...stopped.support, resolved_at: END, code: 'assisted' } };
+    fireEvent.click(t.getByRole('button', { name: 'Encerrar: atendido pela central remota' }));
+    await waitFor(() => expect(called('admin_ride_av_trip').length).toBeGreaterThan(1));
+    expect(await screen.findByRole('heading', { name: 'Registro encaminhado' })).toBeVisible();
+    expect(called('admin_resolve_ride_av_support')[0]).toEqual({ p_trip: 'viagem-antiga', p_code: 'assisted' });
+    expect(screen.queryByRole('group', { name: /Encerrar suporte remoto/ })).toBeNull();
+  });
+
+  it.each([
+    ['locacao', 'admin_ride_rental_booking', 'admin_ride_rentals', { ...rentals, bookings: [rentalBooking('registro-negado')] }, 'Reserva registro-negado'],
+    ['autonomo', 'admin_ride_av_trip', 'admin_ride_av_registry', { ...av, trips: [avTrip('registro-negado')] }, 'Viagem registro-negado'],
+  ] as const)('respeita a recusa da consulta exata em %s sem usar o registro da lista como alternativa', async (panel, rpc, registry, data, label) => {
+    world.answers[registry] = data;
+    world.errors[rpc] = 'not_allowed';
+    open(panel + '&registro=registro-negado');
+    expect(await screen.findByRole('alert')).toBeVisible();
+    expect(called(rpc)).toHaveLength(1);
+    expect(screen.queryByRole('listitem', { name: label })).toBeNull();
+  });
+
+  it.each([
+    { panel: 'compartilhadas', registry: 'admin_ride_pool_registry',
+      data: { ...pool, policies: [{ destination_area: 'Jabaquara', seats_total: 3, share_bps: 7000, extra_seat_bps: 3000,
+        window_minutes: 15, evidence_ref: 'EVIDENCIA-POLITICA', valid_until: PRECISE_END, enabled: false }] },
+      edit: 'Alterar política de Jabaquara', form: 'Política de viagem compartilhada', field: 'Lugares por viagem', value: '4',
+      save: 'Salvar política compartilhada', rpc: 'admin_save_ride_pool_policy', arg: 'p_valid_until' },
+    { panel: 'compartilhadas', registry: 'admin_ride_pool_registry', data: { ...pool, corridors: [{ ...pool.corridors[0], valid_until: PRECISE_END }] },
+      edit: 'Alterar Corredor de ensaio', form: 'Cadastro de corredor compartilhado', field: 'Preço por assento (R$)', value: '12,00',
+      save: 'Salvar corredor compartilhado', rpc: 'admin_save_ride_pool_corridor', arg: 'p_valid_until' },
+    { panel: 'transito', registry: 'admin_ride_transit_registry', data: { ...transit, operators: [{ ...transit.operators[0], valid_until: PRECISE_END }] },
+      edit: 'Alterar Operador de ensaio', form: 'Cadastro de operador de transporte', field: 'Nome do operador', value: 'Operador revisado',
+      save: 'Salvar operador', rpc: 'admin_save_ride_transit_operator', arg: 'p_valid_until' },
+    { panel: 'transito', registry: 'admin_ride_transit_registry', data: { ...transit, lines: [{ ...transit.lines[0], licence_until: PRECISE_END }] },
+      edit: 'Alterar A1 · Linha A', form: 'Cadastro de linha e paradas', field: 'Nome da linha', value: 'Linha revisada',
+      save: 'Salvar linha e paradas', rpc: 'admin_save_ride_transit_line', arg: 'p_licence_until' },
+    { panel: 'transito', registry: 'admin_ride_transit_registry', data: { ...transit, inventory: [{ operator_id: 'operator', area: 'Saúde', kind: 'bike', units: 3,
+        taken: 1, evidence_ref: 'EVIDENCIA-INVENTARIO', valid_until: PRECISE_END }] },
+      edit: 'Alterar Operador de ensaio · Bicicletas · Saúde', form: 'Disponibilidade por operador e área', field: 'Unidades simultâneas', value: '4',
+      save: 'Salvar disponibilidade', rpc: 'admin_save_ride_transit_inventory', arg: 'p_valid_until' },
+    { panel: 'locacao', registry: 'admin_ride_rentals', data: { ...rentals, partners: [{ ...rentals.partners[0], valid_until: PRECISE_END }] },
+      edit: 'Alterar Locadora de ensaio', form: 'Cadastro de locadora', field: 'Comissão contratada (%)', value: '12,50',
+      save: 'Salvar locadora', rpc: 'admin_save_ride_rental_partner', arg: 'p_valid_until' },
+    { panel: 'autonomo', registry: 'admin_ride_av_registry', data: { ...av, partners: [{ ...av.partners[0], valid_until: PRECISE_END }] },
+      edit: 'Alterar Parceiro de ensaio', form: 'Cadastro de parceiro de veículo autônomo', field: 'Canal de suporte remoto do parceiro', value: 'Central revisada',
+      save: 'Salvar parceiro autônomo', rpc: 'admin_save_ride_av_partner', arg: 'p_valid_until' },
+  ])('conserva a validade exata ao editar outro campo de $form', async (scenario) => {
+    world.answers[scenario.registry] = scenario.data;
+    open(scenario.panel);
+    fireEvent.click(await screen.findByRole('button', { name: scenario.edit }));
+    const f = form(scenario.form);
+    expect(f.getByLabelText('Válido até (São Paulo)')).toHaveValue(DAY);
+    change(f, scenario.field, scenario.value);
+    fireEvent.click(f.getByRole('button', { name: scenario.save }));
+    await waitFor(() => expect(called(scenario.rpc)).toHaveLength(1));
+    expect(called(scenario.rpc)[0][scenario.arg]).toBe(PRECISE_END);
+  });
+
+  it('converte uma nova data escolhida para o fim desse dia em São Paulo', async () => {
+    world.answers.admin_ride_rentals = { ...rentals, partners: [{ ...rentals.partners[0], valid_until: PRECISE_END }] };
+    open('locacao');
+    fireEvent.click(await screen.findByRole('button', { name: 'Alterar Locadora de ensaio' }));
+    const f = form('Cadastro de locadora');
+    const nextDay = lastBookableDayInSaoPaulo(new Date(), 61);
+    change(f, 'Válido até (São Paulo)', nextDay);
+    fireEvent.click(f.getByRole('button', { name: 'Salvar locadora' }));
+    await waitFor(() => expect(called('admin_save_ride_rental_partner')).toHaveLength(1));
+    expect(called('admin_save_ride_rental_partner')[0].p_valid_until).toBe(validityEnd(nextDay)!.toISOString());
   });
 });

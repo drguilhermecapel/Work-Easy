@@ -3,7 +3,7 @@ import { secondaryButton } from '../../components/admin/styles';
 import { useModeAction } from '../../components/mobility/modes/modeState';
 import { rideTransit, type TransitLineInput, type TransitLineKind, type TransitRegistry } from '../../services/rideTransit';
 import { Enabled, FormButtons, Pick, Problem, Text, Until } from './rideRegistryUi';
-import { untilDay, untilInstant } from './rideRegistryFormat';
+import { untilDay, validityForSave } from './rideRegistryFormat';
 import { Choice, Note } from './rideModeRegistryUi';
 import { LINE_KINDS, TRANSIT_KINDS } from './rideTransitRegistryFormat';
 
@@ -22,7 +22,7 @@ export function OperatorForm({ item, reload, close }: Props<Operator>) {
   const [problem, setProblem] = useState('');
   function submit(event: FormEvent) {
     event.preventDefault();
-    const validUntil = untilInstant(until);
+    const validUntil = validityForSave(until, item?.valid_until);
     if (!kinds.length || !validUntil) return setProblem('Marque ao menos uma atividade e informe a validade do contrato.');
     setProblem('');
     void action.run('transit-operator:' + JSON.stringify([item?.id, name, reference, kinds, validUntil, enabled]), async (key) => {
@@ -62,7 +62,7 @@ export function LineForm({ item, data, reload, close }: Props<Line>) {
   const stop = (index: number, patch: Partial<TransitLineInput['stops'][number]>) => setStops(stops.map((s, i) => i === index ? { ...s, ...patch } : s));
   function submit(event: FormEvent) {
     event.preventDefault();
-    const validUntil = untilInstant(until);
+    const validUntil = validityForSave(until, item?.licence_until);
     if (!operator || !validUntil || stops.length < 2 || stops.some((s) => !s.area || !s.name.trim()))
       return setProblem('Escolha o operador, a validade e ao menos duas paradas com área e nome.');
     const input = { operator, code: code.trim(), name: name.trim(), kind, licence_ref: reference.trim(), licence_until: validUntil, enabled,
@@ -79,7 +79,7 @@ export function LineForm({ item, data, reload, close }: Props<Line>) {
     setStops(next);
   }
   return <form aria-label="Cadastro de linha e paradas" className="space-y-3" onSubmit={submit}>
-    <p className="text-sm">A ordem das paradas define o trajeto. Confira as conexões ao mudar uma parada.</p>
+    <p className="text-sm">A ordem das paradas define o trajeto. Para mudar área, nome ou ordem de uma parada conectada a outra linha, remova primeiro a conexão. Depois confira e cadastre a conexão novamente. Acessibilidade e notas podem ser atualizadas sem remover a ligação.</p>
     <fieldset disabled={action.busy} className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <Choice label="Operador da linha" value={operator} onChange={setOperator} disabled={!!savedId}

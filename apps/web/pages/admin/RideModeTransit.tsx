@@ -1,10 +1,11 @@
 import { useId, useState, type FormEvent } from 'react';
 import ErrorAlert from '../../components/ErrorAlert';
+import { ActionButton } from '../../components/admin/ConfirmAction';
 import { useModeAction, whenSP } from '../../components/mobility/modes/modeState';
 import { useAsync } from '../../lib/useAsync';
 import { rideTransit, type TransitInterruptionReason, type TransitRegistry, type TransitRequestKind } from '../../services/rideTransit';
 import { Enabled, FormButtons, Num, Pick, Problem, Text, Until } from './rideRegistryUi';
-import { LIVE_RULE, localTime, untilDay, untilInstant, untilText, validPeriod } from './rideRegistryFormat';
+import { LIVE_RULE, localTime, untilDay, untilText, validPeriod, validityForSave } from './rideRegistryFormat';
 import { Choice, LocalTime, Note, RegistryList } from './rideModeRegistryUi';
 import { LineForm, OperatorForm } from './rideTransitRegistryForms';
 import { LINE_KINDS, lineChoices, lineName, TRANSIT_KINDS } from './rideTransitRegistryFormat';
@@ -15,6 +16,23 @@ type Inventory = TransitRegistry['inventory'][number];
 type Props<T> = { item?: T; data: TransitRegistry; reload: () => void; close: () => void };
 const REASONS: Record<TransitInterruptionReason, string> = { works: 'Obras', incident: 'Incidente', strike: 'Greve', weather: 'Condições do tempo', other: 'Outro motivo' };
 const connectionKey = (c: Connection) => `${c.from_line}:${c.from_seq}:${c.to_line}:${c.to_seq}`;
+
+function ConnectionSummary({ item, data, reload }: { item: Connection; data: TransitRegistry; reload: () => void }) {
+  const [message, setMessage] = useState('');
+  const stopName = (line: string, seq: number) => data.lines.find((l) => l.id === line)?.stops.find((s) => s.seq === seq)?.name ?? `Parada ${seq}`;
+  const from = `${stopName(item.from_line, item.from_seq)} (${lineName(data, item.from_line)})`;
+  const to = `${stopName(item.to_line, item.to_seq)} (${lineName(data, item.to_line)})`;
+  return <div className="space-y-2">
+    <p className="text-sm">{from} ↔ {to} · caminhada de {item.walk_minutes} min · {item.step_free ? 'sem degraus' : 'com barreiras ou acesso não confirmado'}{item.note ? ` · ${item.note}` : ''}</p>
+    <ActionButton label="Remover conexão" title="Remover conexão entre linhas" reason="none" tone="danger" confirmLabel="Confirmar remoção da conexão"
+      description={<p>A caminhada entre {from} e {to} deixará de ser sugerida nos dois sentidos. A remoção fica na auditoria. Confira as paradas antes de cadastrar novamente a ligação.</p>}
+      onConfirm={async () => {
+        const removed = await rideTransit.removeConnection(item.from_line, item.from_seq, item.to_line, item.to_seq);
+        setMessage(removed ? 'Conexão removida.' : 'Esta conexão já estava removida.');
+      }} onDone={reload} />
+    {message && <p role="status">{message}</p>}
+  </div>;
+}
 
 function ConnectionForm({ item, data, reload, close }: Props<Connection>) {
   const id = useId(), action = useModeAction(reload);
@@ -86,7 +104,7 @@ function InventoryForm({ item, data, reload, close }: Props<Inventory>) {
   const kinds = data.operators.find((o) => o.id === operator)?.kinds.filter((k) => k !== 'transit_info') ?? [];
   function submit(event: FormEvent) {
     event.preventDefault();
-    const validUntil = untilInstant(until);
+    const validUntil = validityForSave(until, item?.valid_until);
     if (!operator || !area || !kind || !kinds.includes(kind) || !validUntil) return setProblem('Escolha operador, atividade, área e validade.');
     setProblem('');
     void action.run('transit-inventory:' + JSON.stringify([operator, area, kind, units, reference, validUntil]), async () => {
@@ -123,7 +141,7 @@ export default function RideModeTransit() {
           <ol className="list-inside list-decimal text-sm">{l.stops.map((s) => <li key={s.seq}>{s.name} · {s.area} · {s.accessible ? 'sem degraus' : 'acessibilidade não confirmada'}{s.access_note ? ` · ${s.access_note}` : ''}</li>)}</ol></>}
         form={(item, close) => <LineForm item={item} data={data} reload={reload} close={close} />} />
       <RegistryList title="Conexões entre linhas" add="Cadastrar conexão" items={data.connections} identify={connectionKey} label={(c) => `conexão ${lineName(data, c.from_line)} / ${lineName(data, c.to_line)}`}
-        summary={(c) => <p className="text-sm">Paradas {c.from_seq} e {c.to_seq} · caminhada de {c.walk_minutes} min · {c.step_free ? 'sem degraus' : 'com barreiras ou acesso não confirmado'}{c.note ? ` · ${c.note}` : ''}</p>}
+        summary={(item) => <ConnectionSummary item={item} data={data} reload={reload} />}
         form={(item, close) => <ConnectionForm item={item} data={data} reload={reload} close={close} />} />
       <RegistryList title="Interrupções de linhas" add="Registrar interrupção" items={data.interruptions} identify={(i) => i.id} label={(i) => `interrupção ${lineName(data, i.line_id)} · ${whenSP(i.from)}`}
         summary={(i) => <p className="text-sm">{REASONS[i.reason]} · até {whenSP(i.until)} · {i.note}</p>}

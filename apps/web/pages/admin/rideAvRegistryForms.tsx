@@ -3,9 +3,9 @@ import { inputClass } from '../../components/admin/styles';
 import { Field } from '../../components/admin/ui';
 import { useModeAction } from '../../components/mobility/modes/modeState';
 import { formatCents } from '../../lib/money';
-import { rideAutonomous, type AvPartner, type AvRegistry, type AvZone } from '../../services/rideAutonomous';
+import { rideAutonomous, type AvPartner, type AvRegistry, type AdminAvZone } from '../../services/rideAutonomous';
 import { Enabled, FormButtons, Money, Problem, Text, Until } from './rideRegistryUi';
-import { centsToInput, LIVE_RULE, parseReaisToCents, untilDay, untilInstant, untilText } from './rideRegistryFormat';
+import { centsToInput, LIVE_RULE, parseReaisToCents, untilDay, untilText, validityForSave } from './rideRegistryFormat';
 import { Choice, Note, RegistryList } from './rideModeRegistryUi';
 
 type Props<T> = { item?: T; data: AvRegistry; reload: () => void; close: () => void };
@@ -19,7 +19,7 @@ function PartnerForm({ item, reload, close }: Props<AvPartner>) {
   const [problem, setProblem] = useState('');
   function submit(event: FormEvent) {
     event.preventDefault();
-    const validUntil = untilInstant(until);
+    const validUntil = validityForSave(until, item?.valid_until);
     if (!validUntil) return setProblem('Informe a validade dos documentos do parceiro.');
     const input = { name: name.trim(), technology_partner: technology.trim(), contract_ref: contract.trim(), insurance_ref: insurance.trim(),
       authorization_ref: authorization.trim(), support_channel: support.trim(), valid_until: validUntil, enabled };
@@ -41,14 +41,14 @@ function PartnerForm({ item, reload, close }: Props<AvPartner>) {
   </form>;
 }
 
-function ZoneForm({ item, data, reload, close }: Props<AvZone>) {
+function ZoneForm({ item, data, reload, close }: Props<AdminAvZone>) {
   const id = useId(), action = useModeAction(reload);
   const [savedId, setSavedId] = useState(item?.id);
   const [partner, setPartner] = useState(item?.partner_id ?? ''), [name, setName] = useState(item?.name ?? '');
   const [areas, setAreas] = useState(item?.areas ?? []), [limited, setLimited] = useState(!!item?.open_from);
   const [from, setFrom] = useState(item?.open_from?.slice(0, 5) ?? ''), [until, setUntil] = useState(item?.open_until?.slice(0, 5) ?? '');
   const [conditions, setConditions] = useState(item?.conditions ?? ''), [pause, setPause] = useState(item?.paused_reason ?? '');
-  const [price, setPrice] = useState(centsToInput(item?.fare_cents ?? 0)), [enabled, setEnabled] = useState(item?.enabled ?? false);
+  const [price, setPrice] = useState(centsToInput(item?.fare_cents ?? 0)), [enabled, setEnabled] = useState(item?.configured_enabled ?? false);
   const [problem, setProblem] = useState('');
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -92,7 +92,7 @@ export function AvRegistryForms({ data, reload }: { data: AvRegistry; reload: ()
       summary={(p) => <p className="text-sm">{p.enabled ? 'Habilitado' : 'Desabilitado'} · tecnologia {p.technology_partner} · contrato {p.contract_ref} · seguro {p.insurance_ref} · autorização {p.authorization_ref} · {untilText(p.valid_until)}</p>}
       form={(item, close) => <PartnerForm item={item} data={data} reload={reload} close={close} />} />
     <RegistryList title="Zonas autorizadas do parceiro" add="Cadastrar zona autônoma" items={data.zones} identify={(z) => z.id} label={(z) => `${z.partner_name} · ${z.name}`}
-      summary={(z) => <p className="text-sm">{z.enabled ? 'Habilitada' : 'Desabilitada'} · {z.areas.join(', ')} · {z.open_from ? `${z.open_from} a ${z.open_until} (São Paulo)` : 'Sem limite diário de horário'} · {formatCents(z.fare_cents)} · {z.conditions}{z.paused_reason ? ` · suspensa: ${z.paused_reason}` : ''}</p>}
+      summary={(z) => <p className="text-sm">{z.configured_enabled ? 'Habilitada' : 'Desabilitada'}{z.configured_enabled && !z.enabled ? ' · parceiro desabilitado' : ''} · {z.areas.join(', ')} · {z.open_from ? `${z.open_from} a ${z.open_until} (São Paulo)` : 'Sem limite diário de horário'} · {formatCents(z.fare_cents)} · {z.conditions}{z.paused_reason ? ` · suspensa: ${z.paused_reason}` : ''}</p>}
       form={(item, close) => <ZoneForm item={item} data={data} reload={reload} close={close} />} />
   </div>;
 }

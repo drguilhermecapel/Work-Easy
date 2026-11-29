@@ -20,6 +20,10 @@ export const untilDay = (until: string | null) => {
 /** The date field as the instant the server stores: the end of that São Paulo day. */
 export const untilInstant = (day: string) => (day ? (validityEnd(day)?.toISOString() ?? null) : null);
 
+/** Editing another field must not round an existing document's expiry to midnight. */
+export const validityForSave = (day: string, original?: string | null) =>
+  original && day === untilDay(original) ? original : untilInstant(day);
+
 /** Format the wall time in the operating timezone, independent of the browser timezone. */
 export function localTime(instant: string | null | undefined) {
   if (!instant) return '';

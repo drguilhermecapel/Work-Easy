@@ -88,7 +88,9 @@ function BookingSteps({ booking, busy, run }: { booking: RentalBooking; busy: bo
 }
 
 /** The existing contract actions, also used by the operation's registry and review links. */
-export function RentalContracts({ bookings, reload, reviewId }: { bookings: RentalBooking[]; reload: () => void; reviewId?: string | null }) {
+export function RentalContracts({ bookings, reload, reviewId, reviewLoading = false }: {
+  bookings: RentalBooking[]; reload: () => void; reviewId?: string | null; reviewLoading?: boolean;
+}) {
   const action = useModeAction(reload);
   const [showAll, setShowAll] = useState(false);
   const listed = reviewId && !showAll ? bookings.filter((b) => b.id === reviewId) : bookings;
@@ -100,7 +102,7 @@ export function RentalContracts({ bookings, reload, reviewId }: { bookings: Rent
     <h3 className="font-semibold">Contratos de locação</h3>
     {reviewId && !showAll && <><p className="text-sm">Reserva encaminhada para revisão: <span className="break-all">{reviewId}</span>.</p>
       <button type="button" className={secondary} onClick={() => setShowAll(true)}>Mostrar todos os contratos</button></>}
-    {listed.length === 0 && <p>{reviewId && !showAll ? 'A reserva encaminhada não está na lista atual. Atualize a consulta ou confira a referência na fila de revisão.' : 'Nenhuma reserva no ensaio.'}</p>}
+    {listed.length === 0 && !reviewLoading && <p>{reviewId && !showAll ? 'Não foi possível apresentar a reserva encaminhada. Confira a referência e a permissão de acesso.' : 'Nenhuma reserva no ensaio.'}</p>}
     <ul className="space-y-3">{listed.map((b) => <BookingSteps key={b.id} booking={b} busy={action.busy} run={run} />)}</ul>
     {refusal ? <p role="alert" className="text-sm text-red-700">{refusal}</p> : action.message}
   </section>;

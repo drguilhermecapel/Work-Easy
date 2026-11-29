@@ -138,6 +138,7 @@ export const DATABASE_ERROR_CODES = [
   'ride_registry_evidence_required',
   'ride_registry_frozen',
   'ride_registry_duplicate',
+  'ride_transit_connection_in_use',
   'ride_departure_not_ready',
   // O17 stage 6 rehearsal flows (PAR-603, 605, 607, 608, 609)
   'ride_taxi_fare_unavailable',
@@ -376,6 +377,8 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   ride_registry_frozen:
     'Este cadastro já está em uso e não muda de área nem de código. Desligue este e crie um novo cadastro com os dados novos.',
   ride_registry_duplicate: 'Já existe um cadastro com estes dados. Atualize a lista e altere o cadastro existente.',
+  ride_transit_connection_in_use:
+    'Esta parada faz parte de uma conexão entre linhas. Remova a conexão no cadastro antes de mudar a área, o nome ou a ordem da parada. Depois confira e cadastre novamente a conexão.',
   ride_departure_not_ready:
     'A partida só é marcada como realizada com um motorista designado e em dia, depois de chegado o horário marcado.',
   ride_taxi_fare_unavailable: 'Não há regra tarifária de táxi admitida para este embarque e destino.',

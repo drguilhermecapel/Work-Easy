@@ -6,7 +6,7 @@ import { formatCents } from '../../lib/money';
 import { useAsync } from '../../lib/useAsync';
 import { rideSharedAdmin, type AdminPoolCorridor, type PoolPolicy, type PoolStop } from '../../services/rideShared';
 import { Enabled, FormButtons, Money, Num, Pick, Problem, Text, Until } from './rideRegistryUi';
-import { centsToInput, LIVE_RULE, localTime, parseReaisToCents, untilDay, untilInstant, untilText } from './rideRegistryFormat';
+import { centsToInput, LIVE_RULE, localTime, parseReaisToCents, untilDay, untilText, validityForSave } from './rideRegistryFormat';
 import { LocalTime, Percent, RegistryList } from './rideModeRegistryUi';
 
 function PolicyForm({ policy, areas, reload, close }: { policy?: PoolPolicy; areas: string[]; reload: () => void; close: () => void }) {
@@ -22,7 +22,7 @@ function PolicyForm({ policy, areas, reload, close }: { policy?: PoolPolicy; are
   const [problem, setProblem] = useState('');
   function submit(event: FormEvent) {
     event.preventDefault();
-    const shareBps = parseReaisToCents(share), extraBps = parseReaisToCents(extra), validUntil = untilInstant(until);
+    const shareBps = parseReaisToCents(share), extraBps = parseReaisToCents(extra), validUntil = validityForSave(until, policy?.valid_until);
     if (!destination || !validUntil || shareBps == null || shareBps < 1000 || shareBps > 10000 || extraBps == null || extraBps < 0 || extraBps > 10000)
       return setProblem('Informe destino e validade; a parcela principal vai de 10% a 100%, e a adicional de 0% a 100%.');
     const input = { destination_area: destination, seats_total: Number(seats), share_bps: shareBps, extra_seat_bps: extraBps,
@@ -62,7 +62,7 @@ function CorridorForm({ corridor, areas, reload, close }: { corridor?: AdminPool
   const stop = (index: number, patch: Partial<PoolStop>) => setStops(stops.map((s, i) => i === index ? { ...s, ...patch } : s));
   function submit(event: FormEvent) {
     event.preventDefault();
-    const cents = parseReaisToCents(price), validUntil = untilInstant(until);
+    const cents = parseReaisToCents(price), validUntil = validityForSave(until, corridor?.valid_until);
     if (!validUntil || cents == null || cents <= 0 || !destination || stops.some((s, i) => !s.area || !s.label.trim() || s.area === destination ||
       s.offset_minutes >= Number(minutes) || (i === 0 ? s.offset_minutes !== 0 : s.offset_minutes <= stops[i - 1].offset_minutes)) ||
       new Set(stops.map((s) => s.area)).size !== stops.length)
