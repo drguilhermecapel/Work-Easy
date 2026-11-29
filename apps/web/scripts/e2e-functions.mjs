@@ -416,19 +416,21 @@ async function verifyLocalEmailOtp(stack, fx) {
   fx.ok(await auth.signInWithOtp({
     email: account.email, options: { shouldCreateUser: false, emailRedirectTo: 'http://localhost:3000/conta' },
   }), 'solicitar código por e-mail');
-  const query = new URLSearchParams({ query: 'to:' + account.email });
-  let messageId;
-  for (let attempt = 0; attempt < 20 && !messageId; attempt++) {
-    const response = await fetch(stack.mailpitUrl + '/api/v1/search?' + query, { signal: AbortSignal.timeout(5_000) });
+  let received;
+  let visibleCount = 0;
+  for (let attempt = 0; attempt < 30 && !received; attempt++) {
+    const response = await fetch(stack.mailpitUrl + '/api/v1/messages?limit=50', { signal: AbortSignal.timeout(5_000) });
     must(response.ok, 'Mailpit não retornou a caixa local.');
-    const payload = await response.json();
-    messageId = payload.messages?.find(message => message.Subject === 'Seu código de acesso ao WorkEasy')?.ID;
-    if (!messageId) await sleep(250);
+    const { messages = [] } = await response.json();
+    visibleCount = messages.length;
+    received = messages.find(message => message.To?.some(to => to.Address === account.email));
+    if (!received) await sleep(500);
   }
-  must(messageId, 'Mailpit não recebeu o modelo de login.');
-  const response = await fetch(stack.mailpitUrl + '/api/v1/message/' + encodeURIComponent(messageId), { signal: AbortSignal.timeout(5_000) });
-  must(response.ok, 'Mailpit não retornou o modelo de login.');
+  must(received?.ID, `Mailpit não recebeu e-mail para a conta de teste (mensagens na caixa local: ${visibleCount}).`);
+  const response = await fetch(stack.mailpitUrl + '/api/v1/message/' + encodeURIComponent(received.ID), { signal: AbortSignal.timeout(5_000) });
+  must(response.ok, 'Mailpit não retornou a mensagem da conta de teste.');
   const message = await response.json();
+  check('Auth local usa o assunto de login do WorkEasy', message.Subject === 'Seu código de acesso ao WorkEasy');
   const code = /letter-spacing:\s*4px;[^>]*>\s*(\d{6})\s*</.exec(message.HTML ?? '')?.[1];
   must(code, 'O modelo de login não exibiu um código de seis dígitos.');
   const wrong = code === '000000' ? '111111' : '000000';
@@ -738,7 +740,14 @@ async function main() {
   try {
     log('subindo supabase functions serve');
     serve = await startServe(dir, envFile, certificates.bundle);
-    await verifyLocalEmailOtp(stack, fx);
+    try {
+      await verifyLocalEmailOtp(stack, fx);
+    } catch (error) {
+      if (process.env.GITHUB_ACTIONS === 'true' && error instanceof Error) {
+        console.error('::error title=OTP local::' + error.message.split('\n')[0].replace(/%/g, '%25'));
+      }
+      throw error;
+    }
     await flows(stack, fx, fake);
   } catch (error) {
     failure = error;
