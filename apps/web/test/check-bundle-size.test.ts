@@ -53,18 +53,20 @@ describe('check-bundle-size', () => {
     expect(result.stderr).toContain('orçamento(s) estourado(s)');
   });
 
-  it('budgets only the optional map distribution separately, including its worker', () => {
-    const dist = makeDist(Buffer.from('0'));
-    const name = 'maplibre-gl-csp-AbC123xY.js';
-    writeFileSync(join(dist, 'assets', name), randomBytes(220_000));
-    expect(runGate(dist).status).toBe(0);
-    writeFileSync(join(dist, 'assets', 'maplibre-gl-csp-worker-AbC123xY.js'), randomBytes(220_000));
-    expect(runGate(dist).stdout).toMatch(/ACIMA mapa opcional/);
-    writeFileSync(join(dist, 'index.html'), '<script src="/assets/' + name + '"></script>');
-    expect(runGate(dist).stdout).toMatch(/ACIMA carga inicial/);
-    writeFileSync(join(dist, 'assets', 'OutraPagina-AbC123xY.js'), randomBytes(19_000));
-    expect(runGate(dist).stdout).toMatch(/ACIMA maior página/);
-  });
+  it.each(['maplibre-gl-csp', 'maplibre-gl'])(
+    'budgets the optional %s distribution separately, including its worker', (renderer) => {
+      const dist = makeDist(Buffer.from('0'));
+      const name = renderer + '-AbC123xY.js';
+      writeFileSync(join(dist, 'assets', name), randomBytes(220_000));
+      expect(runGate(dist).status).toBe(0);
+      writeFileSync(join(dist, 'assets', renderer + '-worker-AbC123xY.js'), randomBytes(220_000));
+      expect(runGate(dist).stdout).toMatch(/ACIMA mapa opcional/);
+      writeFileSync(join(dist, 'index.html'), '<script src="/assets/' + name + '"></script>');
+      expect(runGate(dist).stdout).toMatch(/ACIMA carga inicial/);
+      writeFileSync(join(dist, 'assets', 'OutraPagina-AbC123xY.js'), randomBytes(19_000));
+      expect(runGate(dist).stdout).toMatch(/ACIMA maior página/);
+    },
+  );
 
   it('keeps the per-page limit on optional mobility routes and adds their combined cost', () => {
     const dist = makeDist(Buffer.from('0'));
