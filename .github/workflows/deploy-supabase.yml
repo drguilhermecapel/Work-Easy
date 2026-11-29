@@ -262,6 +262,13 @@ jobs:
         if: ${{ !inputs.dry_run && inputs.ref == '' }}
         run: supabase db push --remote --skip-vault --yes
 
+      # New mobility schemas start in simulation for local development. A production
+      # deployment explicitly selects live, while retaining every activation gate.
+      # Refuses an active rehearsal or existing rehearsal journeys instead of deleting them.
+      - name: Confirmar ambiente real da mobilidade sem ativar corridas
+        if: ${{ !inputs.dry_run && inputs.ref == '' }}
+        run: supabase db query --remote --yes -f supabase/ops/prepare-live-mobility.sql
+
       # One transaction, idempotent (insert ... on conflict do update). Catalog rows are
       # overwritten with the repository's values: change them only in the repository.
       - name: Aplicar o catálogo
