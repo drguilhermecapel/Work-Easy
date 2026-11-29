@@ -518,6 +518,7 @@ async function flows(stack, fx, fake) {
   const oldPilotSettings = ok(await service.from('platform_settings').select('key,value,internal').in('key', pilotKeys), 'controles do piloto');
   const setPilot = async (key, value) => ok(await service.from('platform_settings').upsert({ key, value, internal: true }), 'controle do piloto');
   const vendorCalls = () => fake.calls.filter(call => call.host === 'api.anthropic.com').length;
+  const pilotCheckStart = results.length;
   try {
     await setPilot('ai_pilot_daily_usd_micros', 44_000);
     await setPilot('request_assist_enabled', true);
@@ -539,7 +540,7 @@ async function flows(stack, fx, fake) {
       assistedRequest.body.data?.occupation_slug === provider.occupation &&
       assistedRequest.body.data?.summary === description, brief(assistedRequest));
     const attemptId = assistedRequest.body.data?.suggestion_id;
-    must(/^[0-9a-f-]{36}$/.test(attemptId ?? ''), 'assistência sem identificador de uso');
+    must(/^[0-9a-f-]{36}$/.test(attemptId ?? ''), 'assistência sem identificador de uso: ' + brief(assistedRequest));
     ok(await provider.client.rpc('record_ai_pilot_event', { p_id: attemptId, p_event: 'edited' }), 'isolamento do evento');
     check('outra conta não altera a tentativa', psql(stack.dbUrl, `select edited from private.ai_pilot_calls where id='${attemptId}'`) === 'f');
     ok(await client.client.rpc('record_ai_pilot_event', { p_id: attemptId, p_event: 'edited' }), 'edição do pedido');
@@ -593,6 +594,14 @@ async function flows(stack, fx, fake) {
     const afterPause = await callFunction(stack, 'request-assist', draftArgs);
     check('desligamento do pedido impede nova chamada', afterPause.status === 503 && vendorCalls() === callsBefore + 4, brief(afterPause));
     check('conta sem coorte não vê orçamento com IA', ok(await client.client.rpc('ai_pilot_available', { p_feature: 'quote_assist' }), 'coorte') === false);
+    const failedPilotChecks = results.slice(pilotCheckStart).filter(result => !result.ok);
+    must(failedPilotChecks.length === 0, failedPilotChecks.map(result => result.name).join('; '));
+  } catch (error) {
+    if (process.env.GITHUB_ACTIONS === 'true' && error instanceof Error) {
+      const message = error.message.split('\n')[0].replace(/(?:https?|postgres(?:ql)?):\/\/\S+/gi, '[URL]').replace(/%/g, '%25').slice(0, 450);
+      console.error('::error title=Ensaio O20::' + message);
+    }
+    throw error;
   } finally {
     ok(await service.from('platform_settings').delete().in('key', pilotKeys), 'restaurar controles do piloto');
     if (oldPilotSettings.length) ok(await service.from('platform_settings').upsert(oldPilotSettings), 'restaurar controles anteriores');
