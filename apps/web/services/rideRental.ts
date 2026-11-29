@@ -147,6 +147,7 @@ export const rideRental = {
     unwrap<RentalBooking>(await db().rpc('ride_contest_rental_damage', { p_booking: booking, p_reason: reason, p_key: key })),
   receipt: async (booking: string) => unwrap<RentalReceipt>(await db().rpc('ride_rental_receipt', { p_booking: booking })),
   registry: async () => unwrap<RentalRegistry>(await db().rpc('admin_ride_rentals')),
+  adminBooking: async (booking: string) => unwrap<RentalBooking>(await db().rpc('admin_ride_rental_booking', { p_booking: booking })),
   savePartner: async (p: RentalPartnerInput) =>
     unwrap<RentalPartner>(
       await db().rpc('admin_save_ride_rental_partner', {

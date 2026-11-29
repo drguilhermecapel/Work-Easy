@@ -23,10 +23,11 @@ function BookingSteps({ booking, busy, run }: { booking: RentalBooking; busy: bo
   const id = booking.id;
   const s = booking.state;
   return (
-    <li className={inset}>
+    <li className={inset} aria-label={'Reserva ' + id}>
       <p className="font-semibold">
         {VEHICLE_CLASS[booking.vehicle_class] ?? booking.vehicle_class} · {booking.partner_name} · {RENTAL_STATE[s] ?? s}
       </p>
+      <p className="break-all text-xs text-gray-600">Reserva {id}</p>
       <p className="text-sm text-gray-700">
         {booking.pickup_area}, {whenSP(booking.starts_at)} → {booking.return_area} · caução {formatCents(booking.deposit_cents)}
         {booking.contest_reason && ' · contestação: ' + booking.contest_reason}
@@ -86,6 +87,27 @@ function BookingSteps({ booking, busy, run }: { booking: RentalBooking; busy: bo
   );
 }
 
+/** The existing contract actions, also used by the operation's registry and review links. */
+export function RentalContracts({ bookings, reload, reviewId, reviewLoading = false }: {
+  bookings: RentalBooking[]; reload: () => void; reviewId?: string | null; reviewLoading?: boolean;
+}) {
+  const action = useModeAction(reload);
+  const [showAll, setShowAll] = useState(false);
+  const listed = reviewId && !showAll ? bookings.filter((b) => b.id === reviewId) : bookings;
+  const refusal = action.failed ? RENTAL_REFUSALS[action.failed] : undefined;
+  const run: Run = (intent, booking, step, extra) => void action.run(intent, async (key) => {
+    await rideRental.advance(booking, step, key, extra); return 'Etapa registrada no ensaio.';
+  });
+  return <section className={card} aria-label="Contratos de locação">
+    <h3 className="font-semibold">Contratos de locação</h3>
+    {reviewId && !showAll && <><p className="text-sm">Reserva encaminhada para revisão: <span className="break-all">{reviewId}</span>.</p>
+      <button type="button" className={secondary} onClick={() => setShowAll(true)}>Mostrar todos os contratos</button></>}
+    {listed.length === 0 && !reviewLoading && <p>{reviewId && !showAll ? 'Não foi possível apresentar a reserva encaminhada. Confira a referência e a permissão de acesso.' : 'Nenhuma reserva no ensaio.'}</p>}
+    <ul className="space-y-3">{listed.map((b) => <BookingSteps key={b.id} booking={b} busy={action.busy} run={run} />)}</ul>
+    {refusal ? <p role="alert" className="text-sm text-red-700">{refusal}</p> : action.message}
+  </section>;
+}
+
 /**
  * The operation acting for the rental partner in the rehearsal: offers of a registered partner
  * and each step of the contract. For the finance administrator; amounts are only recorded.
@@ -110,11 +132,6 @@ export default function RentalOperator() {
   const [invalid, setInvalid] = useState('');
   const data = registry.data;
   const set = (k: keyof typeof offer) => (e: { target: { value: string } }) => setOffer({ ...offer, [k]: e.target.value });
-  const run: Run = (intent, booking, step, extra) =>
-    void action.run(intent, async (key) => {
-      await rideRental.advance(booking, step, key, extra);
-      return 'Etapa registrada no ensaio.';
-    });
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -275,15 +292,7 @@ export default function RentalOperator() {
           </p>
         )}
       </form>
-      <div className={card}>
-        <h3 className="font-semibold">Contratos de locação</h3>
-        {data.bookings.length === 0 && <p>Nenhuma reserva no ensaio.</p>}
-        <ul className="space-y-3">
-          {data.bookings.map((b) => (
-            <BookingSteps key={b.id} booking={b} busy={action.busy} run={run} />
-          ))}
-        </ul>
-      </div>
+      <RentalContracts bookings={data.bookings} reload={registry.reload} />
       {refusal ? (
         <p role="alert" className="rounded-lg border border-red-100 bg-red-50 p-3 text-sm text-red-700">
           {refusal}

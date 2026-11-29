@@ -74,6 +74,35 @@ const openShuttle = () =>
 beforeEach(() => vi.resetAllMocks());
 
 describe('reserva agendada', () => {
+  it('o passageiro edita e remove a referência do voo pelo formulário já disponível', async () => {
+    vi.mocked(rideReserve.state).mockResolvedValue(terms());
+    vi.mocked(rideReserve.flight).mockResolvedValue({ flight_ref: 'WE456', terminal: 'Terminal 2' });
+    const changed = vi.fn();
+    render(<ReservePanel leg={leg} onChanged={changed} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Alterar o número do voo' }));
+    const input = screen.getByLabelText('Número do voo (opcional)');
+    expect(input).toHaveValue('WE1234');
+    expect(input).toHaveAttribute('maxlength', '16');
+    fireEvent.change(input, { target: { value: ' WE456 ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar voo' }));
+    await waitFor(() => expect(rideReserve.flight).toHaveBeenCalledWith('trecho-reserva', 'WE456'));
+    expect(await screen.findByText('Número do voo registrado.')).toBeVisible();
+    await waitFor(() => expect(changed).toHaveBeenCalled());
+    fireEvent.click(await screen.findByRole('button', { name: 'Alterar o número do voo' }));
+    fireEvent.change(screen.getByLabelText('Número do voo (opcional)'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar voo' }));
+    await waitFor(() => expect(rideReserve.flight).toHaveBeenLastCalledWith('trecho-reserva', ''));
+    expect(await screen.findByText('Número do voo removido.')).toBeVisible();
+  });
+
+  it('a visão do motorista não oferece alteração da referência do voo', async () => {
+    vi.mocked(rideReserve.state).mockResolvedValue(terms());
+    render(<ReservePanel leg={leg} passenger={false} />);
+    await screen.findByText(/Reserva agendada ·/);
+    expect(screen.queryByRole('button', { name: /número do voo/ })).toBeNull();
+    expect(rideReserve.flight).not.toHaveBeenCalled();
+  });
+
   it('mostra o prazo de confirmação e o voo, e repete a mesma chave ao reenviar o atraso', async () => {
     vi.mocked(rideReserve.state).mockResolvedValue(terms());
     vi.mocked(rideReserve.shift)

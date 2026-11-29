@@ -89,8 +89,8 @@ export default function InviteRider({
       <h4 className="font-semibold">Pedir para outra pessoa</h4>
       <p className="text-sm">
         A pessoa convidada viaja e você paga até {formatCents(totalCents)}. Esta cotação dá lugar ao convite: o preço é
-        conferido de novo no aceite e, se passar desse valor, nada é cobrado e a viagem não é pedida. O convite leva só as
-        áreas de origem e destino e o horário.
+        conferido de novo no aceite e, se passar desse valor, nada é cobrado e a viagem não é pedida. A pessoa confere
+        os pontos, as paradas e o horário antes de aceitar. Compartilhe apenas os endereços necessários para essa viagem.
       </p>
       <label className="block">
         E-mail de quem vai viajar

@@ -110,7 +110,7 @@ describe('pedido de viagem para outro adulto', () => {
     expect(screen.getByText(/Espere na portaria\./)).toBeVisible();
     expect(screen.getByText(/Plantão de ensaio por e-mail: plantao@exemplo\.test · plantão em atendimento agora/)).toBeVisible();
     expect(screen.getByText(/O preço é conferido de novo no aceite/)).toBeVisible();
-    expect(screen.getByText(/quem paga recebe o recibo e não vê o seu trajeto/)).toBeVisible();
+    expect(screen.getByText(/quem paga recebe o recibo e não acompanha sua localização/)).toBeVisible();
     expectAccessibleScreen();
     fireEvent.click(screen.getByRole('button', { name: 'Aceitar e pedir a viagem' }));
     expect(await screen.findByRole('alert')).toBeVisible();
@@ -133,6 +133,46 @@ describe('pedido de viagem para outro adulto', () => {
     expect(screen.getByText(/Nada foi cobrado e a viagem não foi pedida/)).toBeVisible();
     expect(screen.queryByRole('link', { name: 'Abrir minhas corridas' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Aceitar e pedir a viagem' })).toBeNull();
+  });
+
+  it('mostra os pontos medidos e a assistência e pede sua conferência antes de aceitar', async () => {
+    vi.mocked(parties.riderInvite).mockResolvedValue({
+      ...view,
+      simulation: false,
+      assistance: 'wheelchair_vehicle',
+      companion: true,
+      legs: [{ ...view.legs[0], requires_route: true, route: {
+        origin: { label: 'Rua do embarque, 21', lat: -23.6, lng: -46.64 },
+        destination: { label: 'Rua do destino, 35', lat: -23.61, lng: -46.65 },
+        stops: [{ label: 'Portaria da parada', lat: -23.605, lng: -46.645 }],
+        instruction: 'Entrada lateral acessível',
+      } }],
+    });
+    vi.mocked(parties.answerRiderInvite).mockResolvedValue({ status: 'accepted', quote_id: 'cotacao', ride_id: 'viagem' });
+    at('/corridas/convite', <RiderInvite token={token} />);
+    expect(await screen.findByText('Embarque: Rua do embarque, 21')).toBeVisible();
+    expect(screen.getByText('Parada 1: Portaria da parada')).toBeVisible();
+    expect(screen.getByText('Destino: Rua do destino, 35')).toBeVisible();
+    expect(screen.getByText(/Entrada lateral acessível/)).toBeVisible();
+    expect(screen.getByText(/Veículo adaptado para viajar na cadeira · com assento para acompanhante/)).toBeVisible();
+    const accept = screen.getByRole('button', { name: 'Aceitar e pedir a viagem' });
+    expect(accept).toBeDisabled();
+    expectAccessibleScreen();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Conferi os endereços, as paradas e a assistência desta viagem.' }));
+    expect(accept).toBeEnabled();
+    fireEvent.click(accept);
+    await waitFor(() => expect(parties.answerRiderInvite).toHaveBeenCalledWith(token, true, expect.any(String)));
+  });
+
+  it('não aceita uma rota medida cujos pontos já não estão disponíveis', async () => {
+    vi.mocked(parties.riderInvite).mockResolvedValue({
+      ...view, legs: [{ ...view.legs[0], requires_route: true, route: null }],
+    });
+    at('/corridas/convite', <RiderInvite token={token} />);
+    expect(await screen.findByText(/A medição deste trajeto não está mais disponível/)).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Aceitar e pedir a viagem' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Recusar convite' })).toBeEnabled();
+    expect(parties.answerRiderInvite).not.toHaveBeenCalled();
   });
 
   it('não mostra trajeto nem ações quando o convite não pertence a esta conta', async () => {

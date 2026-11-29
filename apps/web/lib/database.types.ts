@@ -1551,6 +1551,9 @@ isOneToOne: true
 "admin_record_ride_transit_interruption":
 { Args: { "p_from": string,"p_id": string,"p_line": string,"p_note": string,"p_reason": string,"p_until": string }; Returns: Json
                            },
+"admin_remove_ride_transit_connection":
+{ Args: { "p_from_line": string,"p_from_seq": number,"p_to_line": string,"p_to_seq": number }; Returns: boolean
+                           },
 "admin_resolve_dispute":
 { Args: { "p_booking": string,"p_reason": string,"p_to": Database["public"]['Enums']["booking_status"] }; Returns: Database["public"]['Enums']["booking_status"]
                            },
@@ -1605,6 +1608,9 @@ isOneToOne: true
 "admin_ride_av_rehearse_event":
 { Args: { "p_event_id": string,"p_kind": string,"p_note"?: string,"p_trip": string }; Returns: Json
                            },
+"admin_ride_av_trip":
+{ Args: { "p_trip": string }; Returns: Json
+                           },
 "admin_ride_block_tariffs":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -1643,6 +1649,9 @@ isOneToOne: true
                            },
 "admin_ride_psp_reviews":
 { Args: { "p_leg": string }; Returns: Json
+                           },
+"admin_ride_rental_booking":
+{ Args: { "p_booking": string }; Returns: Json
                            },
 "admin_ride_rentals":
 { Args: Record<PropertyKey, never>; Returns: Json

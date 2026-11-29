@@ -82,7 +82,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(rideShuttle.adminDepartures).mockResolvedValue({ simulation: true, departures: [] });
   vi.mocked(rideTaxiMoto.registry).mockResolvedValue(registry);
-  vi.mocked(rideSharedAdmin.registry).mockResolvedValue({ simulation: true, areas: AREAS, corridors: [corridor], open_trips: 0, waiting_requests: 0 });
+  vi.mocked(rideSharedAdmin.registry).mockResolvedValue({ simulation: true, areas: AREAS, policies: [], corridors: [corridor], open_trips: 0, waiting_requests: 0 });
   vi.mocked(rideSharedAdmin.schedule).mockResolvedValue(schedule);
 });
 

@@ -40,6 +40,10 @@ export interface AvZones {
   available: boolean;
   zones: AvZone[];
 }
+/** Administrative configuration, independent of the partner's current availability. */
+export interface AdminAvZone extends AvZone {
+  configured_enabled: boolean;
+}
 export interface AvTrip {
   id: string;
   simulation: boolean;
@@ -91,7 +95,7 @@ export interface AvRegistry {
   simulation: boolean;
   areas: string[];
   partners: AvPartner[];
-  zones: AvZone[];
+  zones: AdminAvZone[];
   trips: AvTrip[];
 }
 export interface AvPartnerInput {
@@ -137,6 +141,7 @@ export const rideAutonomous = {
   trip: async (trip: string) => unwrap<AvTrip>(await db().rpc('ride_av_trip', { p_trip: trip })),
   mine: async () => unwrap<AvTrip[]>(await db().rpc('ride_av_my_trips')),
   registry: async () => unwrap<AvRegistry>(await db().rpc('admin_ride_av_registry')),
+  adminTrip: async (trip: string) => unwrap<AvTrip>(await db().rpc('admin_ride_av_trip', { p_trip: trip })),
   savePartner: async (p: AvPartnerInput) =>
     unwrap<AvPartner>(
       await db().rpc('admin_save_ride_av_partner', {
@@ -152,7 +157,7 @@ export const rideAutonomous = {
       }),
     ),
   saveZone: async (z: AvZoneInput) =>
-    unwrap<AvZone>(
+    unwrap<AdminAvZone>(
       await db().rpc('admin_save_ride_av_zone', {
         p_id: z.id,
         p_partner: z.partner,

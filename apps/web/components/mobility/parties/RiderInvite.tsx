@@ -16,6 +16,11 @@ const CLOSED: Record<string, string> = {
   reprice: 'O preço desta viagem passou do valor que quem convidou autorizou. Nada foi cobrado e a viagem não foi pedida. Peça a quem convidou uma nova cotação e um novo convite.',
 };
 const CHANNELS = { email: 'e-mail', phone: 'telefone' };
+const ASSISTANCE = {
+  boarding: 'Ajuda para embarcar',
+  folding_equipment: 'Equipamento portátil ou dobrável',
+  wheelchair_vehicle: 'Veículo adaptado para viajar na cadeira',
+};
 
 /**
  * The rider's view of a ride someone else offered to pay (fragment `#viagem=`). The same fragment
@@ -29,9 +34,15 @@ export default function RiderInvite({ token, fallback }: { token: string; fallba
     (authUser?.id ?? '') + ':' + token,
   );
   const [answer, setAnswer] = useState<'accepted' | 'declined' | 'reprice' | ''>('');
+  const [confirmedRoute, setConfirmedRoute] = useState('');
   const action = useAction(result.reload);
   const invite = result.data;
   const pending = invite?.status === 'pending' && !answer;
+  const measured = invite?.legs.some((leg) => leg.requires_route) ?? false;
+  const missingRoute = invite?.legs.some((leg) => leg.requires_route && !leg.route) ?? false;
+  // A refreshed or different itinerary needs its own confirmation. No points persist in storage.
+  const routeReview = JSON.stringify([authUser?.id, token, invite?.legs, invite?.assistance, invite?.companion]);
+  const canAccept = !missingRoute && (!measured || confirmedRoute === routeReview);
 
   const decide = (accept: boolean) =>
     action.run(accept ? 'accept' : 'decline', async (key) => {
@@ -55,7 +66,7 @@ export default function RiderInvite({ token, fallback }: { token: string; fallba
         <>
           <p>
             Outra pessoa pediu esta viagem para você e paga por ela. Só você consulta o embarque, o código de
-            confirmação e a ajuda do plantão; quem paga recebe o recibo e não vê o seu trajeto.
+            confirmação e a ajuda do plantão; quem paga recebe o recibo e não acompanha sua localização ou alterações do trajeto.
           </p>
           <ol className="space-y-2">
             {invite.legs.map((leg) => (
@@ -63,6 +74,14 @@ export default function RiderInvite({ token, fallback }: { token: string; fallba
                 <p>
                   {leg.origin} → {leg.destination}
                 </p>
+                {leg.route && (
+                  <div className="space-y-1 text-sm">
+                    <p>Embarque: {leg.route.origin.label}</p>
+                    {leg.route.stops.map((stop, index) => <p key={index}>Parada {index + 1}: {stop.label}</p>)}
+                    <p>Destino: {leg.route.destination.label}</p>
+                    {leg.route.instruction && <p>Orientação de embarque: {leg.route.instruction}</p>}
+                  </div>
+                )}
                 <p className="text-sm text-gray-600">
                   {leg.pickup_at ?? invite.scheduled_at
                     ? 'Saída ' + until((leg.pickup_at ?? invite.scheduled_at)!)
@@ -71,6 +90,7 @@ export default function RiderInvite({ token, fallback }: { token: string; fallba
               </li>
             ))}
           </ol>
+          {invite.assistance && <p>Assistência: {ASSISTANCE[invite.assistance]}{invite.companion ? ' · com assento para acompanhante' : ''}.</p>}
           {invite.instructions && (
             <p className="rounded-xl bg-gray-50 p-3">
               <span className="font-semibold">Instruções de quem convidou:</span> {invite.instructions}
@@ -90,8 +110,17 @@ export default function RiderInvite({ token, fallback }: { token: string; fallba
                 Convite válido até {until(invite.expires_at)}. O preço é conferido de novo no aceite: se passar do valor
                 autorizado por quem convidou, a viagem não é pedida e nada é cobrado.
               </p>
+              {missingRoute ? (
+                <p role="status">A medição deste trajeto não está mais disponível. Peça uma nova cotação a quem convidou.</p>
+              ) : measured && (
+                <label className="flex items-start gap-2">
+                  <input type="checkbox" checked={confirmedRoute === routeReview}
+                    onChange={(event) => setConfirmedRoute(event.target.checked ? routeReview : '')} />
+                  Conferi os endereços, as paradas e a assistência desta viagem.
+                </label>
+              )}
               <div className="flex flex-wrap items-center gap-4">
-                <button type="button" className={primary} disabled={action.busy} onClick={() => void decide(true)}>
+                <button type="button" className={primary} disabled={action.busy || !canAccept} onClick={() => void decide(true)}>
                   Aceitar e pedir a viagem
                 </button>
                 <ConfirmAction

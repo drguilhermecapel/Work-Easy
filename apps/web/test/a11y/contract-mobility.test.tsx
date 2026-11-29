@@ -548,6 +548,12 @@ describe('the stage 6 modalities keep the accessibility contract', () => {
   });
 
   it('the hourly block and the intercity trip, before and after the quote', async () => {
+    world.answers.ride_dashboard = { ...dashboard, simulation: false };
+    world.answers.ride_route_cases = [{
+      id: 'trajeto-bloco', booking_id: null, status: 'verified', origin_area: 'Saúde', destination_area: 'Jabaquara',
+      can_quote: true, valid_until: '2090-12-02T00:00:00Z', meters: 8000, minutes: 25,
+      origin: { label: 'Entrada A', lat: -23.61, lng: -46.63 }, destination: { label: 'Entrada B', lat: -23.62, lng: -46.64 },
+    }];
     world.answers.ride_block_options = [{ code: '3h', minutes: 180, included_km: 60, block_cents: 24000, extra_15min_cents: 1500, extra_km_cents: 200 }];
     world.answers.ride_quote_block = {
       id: 'bloco', booking_id: null, expires_at: '2090-12-01T14:00:00Z', scheduled_at: '2090-12-01T15:00:00Z', total_cents: 24000, status: 'awaiting_consent',
@@ -559,19 +565,36 @@ describe('the stage 6 modalities keep the accessibility contract', () => {
     fireEvent.change(screen.getByLabelText('Área do desembarque final'), { target: { value: 'Jabaquara' } });
     fireEvent.change(screen.getByLabelText('Início do bloco (São Paulo)'), { target: { value: '2090-12-01T12:00' } });
     fireEvent.click(await screen.findByRole('radio', { name: /3 horas · 60 km incluídos/ }));
+    fireEvent.change(screen.getByLabelText('Trajeto medido para o bloco'), { target: { value: 'trajeto-bloco' } });
     expectAccessibleScreen();
     fireEvent.click(screen.getByRole('button', { name: 'Consultar preço do bloco' }));
     expect(await screen.findByRole('heading', { level: 3, name: /Bloco de 3 horas/ })).toBeInTheDocument();
+    expect(called('ride_quote_block')[0][1]).toMatchObject({ p_route: 'trajeto-bloco', p_origin: 'Saúde', p_destination: 'Jabaquara' });
     expectAccessibleScreen();
     hourly.unmount();
 
     world.answers.ride_intercity_options = [
       { origin: 'Saúde', destination: 'Município vizinho (ensaio)', origin_jurisdiction: 'São Paulo', destination_jurisdiction: 'Município vizinho', empty_return_cents: 3000, return_minutes: 40, valid_until: null },
     ];
+    world.answers.ride_route_cases = [{
+      id: 'trajeto-corredor', booking_id: null, status: 'verified', origin_area: 'Saúde', destination_area: 'Município vizinho (ensaio)',
+      can_quote: true, valid_until: '2090-12-02T00:00:00Z', meters: 18000, minutes: 40,
+      origin: { label: 'Embarque', lat: -23.61, lng: -46.63 }, destination: { label: 'Destino', lat: -23.66, lng: -46.54 },
+    }];
+    world.answers.ride_quote_intercity = {
+      id: 'corredor', booking_id: null, expires_at: '2090-12-01T14:00:00Z', scheduled_at: '2090-12-01T15:00:00Z', total_cents: 12000, status: 'awaiting_consent',
+      legs: [{ seq: 1, origin: 'Saúde', destination: 'Município vizinho (ensaio)', fare_cents: 12000, empty_return_cents: 3000, limit_cents: 12000 }],
+    };
     render(<MemoryRouter><RideDisplayMode /><Intercity /></MemoryRouter>);
     fireEvent.change(await screen.findByLabelText('Área de origem'), { target: { value: 'Saúde' } });
     fireEvent.change(screen.getByLabelText('Área de destino'), { target: { value: 'Município vizinho (ensaio)' } });
     expect(screen.getByText(/esse retorno custa/)).toBeInTheDocument();
+    expectAccessibleScreen();
+    fireEvent.change(screen.getByLabelText('Trajeto medido entre municípios'), { target: { value: 'trajeto-corredor' } });
+    fireEvent.change(screen.getByLabelText('Data e hora da saída (São Paulo)'), { target: { value: '2090-12-01T12:00' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Consultar preço da viagem' }));
+    expect(await screen.findByRole('heading', { level: 3, name: /Viagem entre municípios/ })).toBeInTheDocument();
+    expect(called('ride_quote_intercity')[0][1]).toMatchObject({ p_legs: [{ origin: 'Saúde', destination: 'Município vizinho (ensaio)', payer: 'passenger', pickup_at: '2090-12-01T15:00:00.000Z', route_id: 'trajeto-corredor' }] });
     expectAccessibleScreen();
   });
 

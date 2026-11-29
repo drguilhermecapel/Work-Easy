@@ -272,7 +272,7 @@ const evalIf = (expression: string | undefined, inputs: Inputs): boolean => {
   return Boolean(new Function('inputs', `return (${js});`)(inputs));
 };
 
-/** Passos que mudam produção: aplicar migrations, aplicar o catálogo ou publicar função. */
+/** Passos que mudam produção, inclusive a seleção do ambiente da mobilidade. */
 const publishes = (step: Step): boolean => {
   const run = step.run ?? '';
   return /supabase functions deploy/.test(run) || /supabase db query/.test(run) || (/supabase db push/.test(run) && !/--dry-run/.test(run));
@@ -291,7 +291,12 @@ describe('deploy-supabase.yml: dry_run não publica nada', () => {
   };
 
   it('há passos que publicam, e todos são reconhecidos', () => {
-    expect(steps.filter(publishes).map(s => s.name)).toEqual(['Aplicar migrations pendentes', 'Aplicar o catálogo', 'Publicar Edge Functions']);
+    expect(steps.filter(publishes).map(s => s.name)).toEqual([
+      'Aplicar migrations pendentes',
+      'Confirmar ambiente real da mobilidade sem ativar corridas',
+      'Aplicar o catálogo',
+      'Publicar Edge Functions',
+    ]);
   });
 
   it.each(COMBOS)('dry_run=$dry_run deploy_functions=$deploy_functions ref=$ref', inputs => {
@@ -306,6 +311,7 @@ describe('deploy-supabase.yml: dry_run não publica nada', () => {
     } else {
       expect(published).toEqual([
         'Aplicar migrations pendentes',
+        'Confirmar ambiente real da mobilidade sem ativar corridas',
         'Aplicar o catálogo',
         ...(inputs.deploy_functions ? ['Publicar Edge Functions'] : []),
       ]);

@@ -1,5 +1,7 @@
 # O17 · Paridade funcional de mobilidade no WorkEasy
 
+**Revisão de engenharia de 29/11/2026:** as correções, testes e dependências restantes estão em [O19 · Entrega de engenharia](19-fechamento-de-engenharia.md). A matriz v1 e seu denominador de 47 critérios são preservados abaixo; o estado inicial do placar é histórico e não deve ser usado como percentual de código publicado.
+
 **Versão 1 de 27/11/2026.** A meta é poder fazer no WorkEasy as jornadas de mobilidade que a Uber oferece mundialmente. O primeiro recorte de campo é o automóvel de passeio em um corredor de São Paulo. A mesma conta terá as entradas **Pedir corrida**, **Dirigir** e **Mobilidade do meu atendimento**. O plantão e as empresas terão interfaces web com acesso por papel. A matriz orienta a implementação futura e indica o que precisa ser demonstrado para colocar cada recurso em operação. [Decisão D15](../DECISOES.md#d15-paridade-funcional-de-mobilidade-no-aplicativo-workeasy)
 
 [Passageiro](#1-passageiro-escolhe-contrata-e-altera-a-viagem) · [Motorista](#2-motorista-escolhe-a-oferta-dirige-e-acompanha-os-ganhos) · [Segurança e acesso](#3-segurança-acessibilidade-e-suporte) · [Pagamentos](#4-pagamento-e-pós-viagem) · [Família e empresas](#5-família-terceiros-empresas-e-frotistas) · [Modalidades](#6-modalidades-brasileiras-e-internacionais) · [Placar](#placar-e-evidência-por-praça) · [Abertura do piloto](#piloto-em-são-paulo-e-abertura-de-outra-praça)

@@ -32,12 +32,20 @@ export interface SupportQueueItem extends SupportRequest {
   leg: string | null;
   /** The autonomous trip of a safe-stop case (kind ride_av_remote_support); null for leg cases. */
   trip: string | null;
-  kind: 'ride_help' | 'ride_receipt_incomplete' | 'ride_deletion_review' | 'ride_av_remote_support';
+  kind: 'ride_help' | 'ride_receipt_incomplete' | 'ride_deletion_review' | 'ride_av_remote_support' | 'ride_modality_deletion_review';
   environment: 'live' | 'simulation';
   claimed_by: string | null;
   claimed_by_me: boolean;
   can_claim: boolean;
   can_resolve: boolean;
+  can_reconcile?: boolean;
+  /** Operational references only; the erased person's identity, route and free text are excluded. */
+  erasure?: {
+    modality: 'transit' | 'rental' | 'autonomous';
+    record_id: string;
+    state: string;
+    obligation: 'operator_pending' | 'rental_pending' | 'deposit_pending' | 'remote_support_pending' | 'trip_pending' | 'ready' | 'erased';
+  };
 }
 export interface RideSupportContact {
   environment: 'live' | 'simulation';
@@ -56,3 +64,5 @@ export const claimSupportRequest = async (protocol: string) =>
   unwrap<string>(await db().rpc('admin_ride_support_action', { p_protocol: protocol, p_action: 'claim', p_code: nullable(null)! }));
 export const resolveSupportRequest = async (protocol: string, code: SupportOutcome) =>
   unwrap<string>(await db().rpc('admin_ride_support_action', { p_protocol: protocol, p_action: 'resolve', p_code: code }));
+export const reconcileModalityErasure = async (protocol: string) =>
+  unwrap<string>(await db().rpc('admin_ride_support_action', { p_protocol: protocol, p_action: 'reconcile', p_code: nullable(null)! }));

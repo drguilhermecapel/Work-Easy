@@ -206,6 +206,11 @@ export const rideTransit = {
         p_note: nullable(note)!,
       }),
     ),
+  /** Explicit, audited removal; false when the same connection was already removed. */
+  removeConnection: async (fromLine: string, fromSeq: number, toLine: string, toSeq: number) =>
+    unwrap<boolean>(await db().rpc('admin_remove_ride_transit_connection', {
+      p_from_line: fromLine, p_from_seq: fromSeq, p_to_line: toLine, p_to_seq: toSeq,
+    })),
   recordInterruption: async (
     id: string,
     line: string,
