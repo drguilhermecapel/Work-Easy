@@ -309,8 +309,8 @@ describe('/pro/plantoes (caregiver)', () => {
       renderCare('/pro/plantoes');
       expect(await screen.findByText(/O registro abre às 06:00/)).toBeInTheDocument();
       await act(async () => {
-        vi.setSystemTime(new Date('2030-01-15T10:00:00Z')); // 07:00
-        vi.advanceTimersByTime(31_000);
+        // Let the interval callbacks follow the simulated passage from 05:00 to 07:00.
+        await vi.advanceTimersByTimeAsync(2 * 60 * 60_000);
       });
       expect(await screen.findByText(/Registro aberto até as 10:00/)).toBeInTheDocument();
       expect(screen.queryByText(/O registro abre/)).not.toBeInTheDocument();

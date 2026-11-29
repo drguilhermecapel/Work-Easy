@@ -306,6 +306,7 @@ const newClient = (url, key) => createClient(url, key, { auth: { persistSession:
 function fixtures(stack) {
   const service = newClient(stack.url, stack.serviceKey);
   const users = [];
+  const aiCallIds = [];
   /** data_requests of deleted accounts keep no user_id (anonymized): tracked by id. */
   const dataRequests = [];
   const ok = (response, what) => {
@@ -355,7 +356,9 @@ function fixtures(stack) {
     if (ids.length === 0) return problems;
     const list = ids.map(id => `'${id}'`).join(',');
     const steps = [
-      `delete from private.ai_pilot_calls where account_id in (${list})`,
+      `delete from private.ai_pilot_calls where account_id in (${list})${aiCallIds.length ? ` or id in (${aiCallIds.map(id => `'${id}'`).join(',')})` : ''}`,
+      `delete from public.consent_proofs where proof_owner in (select proof_owner from public.consent_proof_links where user_id in (${list}))`,
+      `delete from public.consent_proof_links where user_id in (${list})`,
       `delete from public.payment_events where asaas_event_id like 'evt_e2e_${RUN}%'`,
       `delete from public.payments where provider_id in (${list}) or payer_id in (${list})`,
       `delete from public.bookings where provider_id in (${list}) or client_id in (${list})`,
@@ -396,7 +399,7 @@ function fixtures(stack) {
     return problems;
   }
 
-  return { service, users, dataRequests, createUser, approvedProvider, cleanup, ok };
+  return { service, users, aiCallIds, dataRequests, createUser, approvedProvider, cleanup, ok };
 }
 
 // ---- flows ------------------------------------------------------------------------------------------
@@ -605,6 +608,9 @@ async function flows(stack, fx, fake) {
   } finally {
     ok(await service.from('platform_settings').delete().in('key', pilotKeys), 'restaurar controles do piloto');
     if (oldPilotSettings.length) ok(await service.from('platform_settings').upsert(oldPilotSettings), 'restaurar controles anteriores');
+    // Capture IDs before account deletion clears the owner on these short-lived reservations.
+    fx.aiCallIds.push(...psql(stack.dbUrl, `select id from private.ai_pilot_calls where account_id in ('${client.id}','${provider.id}')`)
+      .split('\n').filter(id => /^[0-9a-f-]{36}$/.test(id)));
   }
 
   // notify-dispatch: only when every due row in the queue is from this run
