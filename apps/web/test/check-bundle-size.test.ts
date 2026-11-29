@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { afterEach, describe, expect, it } from 'vitest';
 
 // The gate is a plain Node script: run it the way `npm run check:size` does, on a throwaway dist.
@@ -24,8 +25,8 @@ const makeDist = (entry: Buffer): string => {
   return dist;
 };
 
-const runGate = (dist: string) =>
-  spawnSync(process.execPath, [SCRIPT, '--dist', dist], { encoding: 'utf8' });
+const runGate = (dist: string, json = false) =>
+  spawnSync(process.execPath, [SCRIPT, '--dist', dist, ...(json ? ['--json'] : [])], { encoding: 'utf8' });
 
 afterEach(() => {
   for (const dir of made.splice(0)) rmSync(dir, { recursive: true, force: true });
@@ -37,6 +38,10 @@ describe('check-bundle-size', () => {
     expect(result.status).toBe(0);
     expect(result.stdout).toContain('carga inicial');
     expect(result.stdout).not.toContain('ACIMA');
+    expect(result.stdout).toContain('inventário: todos os scripts');
+    const { results } = JSON.parse(runGate(makeDist(Buffer.from('0')), true).stdout);
+    expect(Object.fromEntries(results.map(({ key, budget }: { key: string; budget: number }) => [key, budget / 1024])))
+      .toEqual({ initial: 190, home: 325, route: 15, catalog: 135, policies: 10, css: 16, maps: 415, mobility: 300, total: 600 });
   });
 
   it('fails when the first load grows past its budget, and names the line that is over', () => {
@@ -64,15 +69,16 @@ describe('check-bundle-size', () => {
   it('keeps the per-page limit on optional mobility routes and adds their combined cost', () => {
     const dist = makeDist(Buffer.from('0'));
     const chunk = (name: string, bytes = 14_000) => writeFileSync(join(dist, 'assets', name + '-AbC123xY.js'), randomBytes(bytes));
-    // Six rider, driver and operation chunks at 14 kB: 84 kB, inside the 185 kB of the group
+    // Six rider, driver and operation chunks at 14 kB: 84 kB, inside the 300 kB of the group
     for (const name of ['Corridas', 'Motorista', 'Operacao', 'RideDriverIdentity', 'RideAftercare', 'RideCheckout']) chunk(name);
     expect(runGate(dist).status).toBe(0);
     // The pages of groups, company and fleet, the invite views and the operator console belong to the same group
     for (const name of ['Grupos', 'Empresa', 'Frota', 'FleetPanel', 'RideParties', 'AccountInvite']) chunk(name);
     // Twelve chunks at 14 kB: about 164 kB, still inside the group
     expect(runGate(dist).stdout).not.toMatch(/ACIMA jornadas opcionais/);
-    // The stage 6 modalities (catalog page and its panels) belong to it too, and push it over
-    for (const name of ['Modalidades', 'ShuttleSeats']) chunk(name);
+    // The complete modality journeys and operating registries belong to it too, and push it over 300 kB
+    for (const name of ['Modalidades', 'ShuttleSeats', 'HourlyBlock', 'Intercity', 'RideModeTransit', 'RideModeRental',
+      'RideModePoolRegistry', 'RideModeAutonomous', 'TransitPanel', 'RentalPanel', 'AutonomousPanel']) chunk(name);
     const over = runGate(dist);
     expect(over.stdout).toMatch(/ACIMA jornadas opcionais/);
     expect(over.stdout).not.toMatch(/ACIMA JavaScript do app/);
@@ -80,14 +86,37 @@ describe('check-bundle-size', () => {
     expect(runGate(dist).stdout).toMatch(/ACIMA maior página/);
   });
 
-  it('charges a mobility chunk that index.html loads to the first load, not to the optional group', () => {
+  it('attributes completion panels while keeping ambiguous names and every byte in the inventory', () => {
+    const entry = Buffer.from('0');
+    const dist = makeDist(entry);
+    let mobility = 0;
+    let total = gzipSync(entry).length;
+    for (const name of ['RideModeTransit', 'RideModeRental', 'RideModePoolRegistry', 'RideModeAutonomous', 'RouteCases', 'RideActivation']) {
+      const content = randomBytes(10_000);
+      writeFileSync(join(dist, 'assets', name + '-AbC123xY.js'), content);
+      mobility += gzipSync(content).length;
+    }
+    for (const name of ['labels', 'ui', 'AnotherFeature']) {
+      const content = randomBytes(10_000);
+      writeFileSync(join(dist, 'assets', name + '-AbC123xY.js'), content);
+      total += gzipSync(content).length;
+    }
+    const result = runGate(dist, true);
+    expect(result.status).toBe(0);
+    expect(JSON.parse(result.stdout).summary).toMatchObject({ mobility, total, allScripts: mobility + total });
+  });
+
+  it.each(['Grupos', 'RideModeTransit'])('charges an eager %s chunk to the first load and total, not to the optional group', (chunk) => {
     const dist = makeDist(Buffer.from('0'));
-    const name = 'Grupos-AbC123xY.js';
+    const name = chunk + '-AbC123xY.js';
     writeFileSync(join(dist, 'assets', name), randomBytes(200_000));
     writeFileSync(join(dist, 'index.html'), '<script src="/assets/' + name + '"></script>');
     const result = runGate(dist);
     expect(result.stdout).toMatch(/ACIMA carga inicial/);
     expect(result.stdout).not.toMatch(/ACIMA jornadas opcionais/);
+    const { summary } = JSON.parse(runGate(dist, true).stdout);
+    expect(summary.mobility).toBe(0);
+    expect(summary.total).toBeGreaterThanOrEqual(summary.initial);
   });
 
   it('exits with 2 when there is no build to read', () => {

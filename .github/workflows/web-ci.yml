@@ -41,7 +41,18 @@ jobs:
       - run: npm test
       - name: Testar a configuração de origem do Supabase
         run: python3 -m unittest discover -s test/ops -p test_supabase_site_origin.py
-      - run: npm run build
+      - name: Build com backend habilitado
+        # Keep the same code paths as production. Empty values tree-shake the
+        # Supabase client and make the demo bundle about 80 kB smaller.
+        # These are inert fixtures, not credentials; no live project is contacted.
+        env:
+          VITE_SUPABASE_URL: https://workeasy-ci.invalid
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_build_only_not_a_credential
+          VITE_ROUTER: browser
+          VITE_SITE_URL: https://workeasy.ia.br
+          VITE_LOGIN_METHODS: email
+          VITE_APP_VERSION: ${{ github.sha }}
+        run: npm run build
       # Budgets of the initial load (scripts/check-bundle-size.mjs): a regression fails here, not in production
       - run: npm run check:size
       # The site build is not a store build (VITE_STORE_BUILD unset): the Pro sale and the care line stay.
