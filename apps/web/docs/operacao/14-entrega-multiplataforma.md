@@ -1,6 +1,15 @@
 # Entrega multiplataforma do WorkEasy
 
-## Rede própria em revisão
+## Linha de base de 29/11/2026
+
+| Evidência | Resultado |
+|---|---|
+| CI da `main` | Os quatro jobs passaram na revisão `5632d0d`. [Execução](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46275650095) |
+| PWA em produção | A revisão `a8223ee` foi publicada em 27/11. Em 28/11, HTTPS e a mesma revisão foram verificados no domínio principal e em `www`. O aceite de OTP em caixas reais, de `/pedido` em 4G e da jornada autenticada exige evidência própria. [Publicação](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46063440495) · [Verificação de www](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46097223571) |
+| Supabase | A implantação de 25/11 é a última aplicação comprovada neste registro. A execução de 28/11 foi uma simulação com os passos de gravação pulados. [Simulação](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46177251804) |
+| Operação | O concierge de serviços tem prioridade e segue os portões de O01. A primeira corrida depende de O18. O [projeto Work Easy no Linear](https://linear.app/guilherme-capel/project/work-easy-2d28a9e1a492) concentra cartões e dependências. O registro de evidências e o funil no Drive estão vinculados ao projeto. |
+
+## Registro histórico da revisão da rede própria
 
 O [PR #47](https://github.com/drguilhermecapel/Work-Easy/pull/47) passa a incluir localização por trecho e alertas de oferta para motoristas. Consultar os resultados de integração e builds da revisão exata na aba de verificações. Para habilitar o canal móvel, faltam ensaios em aparelhos físicos bloqueados com as credenciais do projeto, retenção/expurgo, aprovação de distribuição e verificação autenticada da configuração final. A pré-release v0.1.1 continua sendo evidência do produto anterior. [Roadmap e portões](16-rede-propria-de-motoristas.md)
 
