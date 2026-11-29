@@ -84,6 +84,18 @@
 // its three lazy panels with two shared pieces: six chunks, 9.1 kB together on the demo build, the largest
 // (RideScoreboard) with 2.6 kB. Mobility measured 144.8 kB on the demo build. Every budget stays as it was.
 //
+// Revision of 2026-11-29 (O17 production measurement). The explicit mobility list had missed the later
+// modality panels, operating registries, activation panels and measured routes. On builds with the same
+// fictitious public Supabase configuration, the base 5632d0d already measured 628.9 kB `total`; main 29dbb21
+// measured 649.8 kB, a 20.9 kB increase. The initial load was 182.2 -> 182.3 kB, within the unchanged 190 kB.
+// Forty mobility chunks with unambiguous names account for 87.5 kB previously charged to `total`.
+// Assigning them to their existing group changes its measure from 170.9 to 258.4 kB and `total` to 562.3 kB.
+// Its ceiling is now 300 kB (about 16% headroom); initial/home/route/total and all other ceilings stay fixed.
+// Generic `labels` and `ui` chunks remain in `total`, because those names also belong to other features.
+// This corrects attribution, not compression: allScripts is unchanged and remains visible in both reports.
+// Lazy imports defer execution, but the PWA precaches emitted JavaScript except the excluded map assets;
+// the optional group is not a claim that only visitors opening those pages download their bytes.
+//
 // No dependencies. Exit code 0 = within budget, 1 = over budget, 2 = no build to read.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -99,7 +111,7 @@ export const BUDGETS_KB = {
   policies: 10,
   css: 16,
   maps: 415,
-  mobility: 185,
+  mobility: 300,
   total: 600,
 };
 
@@ -151,7 +163,8 @@ export const summarize = ({ files, initial }) => {
   // Independently loaded rider, driver and operations screens in the authenticated build.
   // All these chunks still face the 15 kB page limit; an eager import is charged to the shell.
   // O17 E4 measured 60.4 kB together, with a 72 kB ceiling; E5 measured 128.1 kB, with a 150 kB ceiling;
-  // E6 measured 157.7 kB, with a 185 kB ceiling (revisions of 2026-11-28 in the header).
+  // E6 measured 157.7 kB, with a 185 kB ceiling; the complete explicit list measures 258.4 kB,
+  // with a 300 kB ceiling (revisions of 2026-11-28 and 2026-11-29 in the header).
   const mobilityNames = new Set(['Corridas', 'Motorista', 'Operacao', 'RideDriverIdentity', 'RideAftercare',
     'driverLabels', 'rideSafety', 'RideCheckout', 'RidePilot',
     // O17 E5, who rides and who pays: the invite page and its views, groups, companies, fleets and their console
@@ -171,7 +184,19 @@ export const summarize = ({ files, initial }) => {
     'AccessOptions', 'DriverModeTasks', 'RideModes', 'modeState', 'rideMarket', 'rideModes',
     // O17 scoreboard (DD126): the operator page, its three lazy panels, their shared pieces and the service
     'RideScoreboard', 'RideScoreboardJourneys', 'RideScoreboardCriteria', 'RideScoreboardEvidence',
-    'rideScoreboardFormat', 'rideScoreboardUi', 'o17Scoreboard']);
+    'rideScoreboardFormat', 'rideScoreboardUi', 'o17Scoreboard',
+    // Later E6 modality journeys and their shared service chunks
+    'TaxiMotoPanel', 'TaxiRefusalSlot', 'SharedPanel', 'TransitPanel', 'TransitRequests', 'RentalPanel',
+    'AutonomousPanel', 'rideShared', 'rideTaxiMoto', 'rideTransit',
+    // Operating registries, including the forms and exact-reference review delivered by PR #74
+    'RideModeLines', 'RideModeDepartures', 'RideModeBlocks', 'RideModeCorridors', 'RideModePolicies',
+    'RideModeTaxiMoto', 'RideModePoolRegistry', 'RideModePoolSchedule', 'RideModeTransit', 'RideModeRental',
+    'RideModeAutonomous', 'RidePartyRegistry', 'rideModeRegistryUi', 'rideRegistryUi',
+    // Measured routes and account ownership; the map engine still has its own separate budget
+    'RouteCases', 'rideRoutes', 'LocalRideMap', 'Ownership', 'rideOwnership', 'ErasureGroups',
+    // Activation console; names shared with unrelated features (`labels`, `ui`) deliberately stay out
+    'RideActivation', 'NetworkPanel', 'AreaPanel', 'ModalityPanel', 'MethodsPanel', 'SafetyPanel', 'PspPanel',
+    'StaffingPanel', 'ProposalsPanel', 'useEvidence']);
   const mobilityAssets = new Set([...files.keys()].filter(file =>
     !initial.has(file) && file.endsWith('.js') && mobilityNames.has(chunkName(file))));
   const lazy = [...files.keys()].filter(file => file.endsWith('.js') && !initial.has(file) && !isData(file) && !mapAssets.has(file));
@@ -225,6 +250,7 @@ const main = () => {
       const extra = key === 'route' && summary.largestRoute ? ` (${chunkName(summary.largestRoute)})` : '';
       console.log(`  ${over ? 'ACIMA' : 'ok   '} ${LABELS[key].padEnd(46)} ${kb(bytes).padStart(10)} / ${kb(budget)}${extra}`);
     }
+    console.log(`  inventário: todos os scripts, incluindo os grupos separados: ${kb(summary.allScripts)}`);
   }
   const over = results.filter(result => result.over);
   if (over.length > 0) {

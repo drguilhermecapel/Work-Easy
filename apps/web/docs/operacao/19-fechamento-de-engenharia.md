@@ -28,6 +28,14 @@ A [primeira revisão integrada](https://github.com/drguilhermecapel/Work-Easy/co
 
 O resultado final deve ser lido nos checks do último SHA da PR #74. A publicação usa os workflows existentes de [Supabase](https://github.com/drguilhermecapel/Work-Easy/actions/workflows/deploy-supabase.yml) e [site](https://github.com/drguilhermecapel/Work-Easy/actions/workflows/deploy-web.yml), com o modo de ensaio desligado para uma publicação efetiva. Um workflow concluído em `dry_run` não conta como implantação.
 
+### Tamanho do build com o backend configurado
+
+A conferência após a PR #74 reproduziu o build com URL e chave publicável fictícias do Supabase, sem credenciais reais. Com a mesma configuração, a base `5632d0d` já media **628,9 kB gzip** na categoria `total`, acima do teto de 600; `29dbb21` mediu **649,8 kB**, um aumento de **20,9 kB**. O build sem essas variáveis elimina código do cliente e não substitui essa medição. A carga inicial passou de 182,2 para 182,3 kB e permaneceu dentro de 190; a maior página em `29dbb21` mediu 11,6 kB, dentro de 15.
+
+A lista explícita de mobilidade não incluía 40 chunks de modalidades, cadastros, ativação e trajetos, que juntos mediram **87,5 kB**. Sua atribuição ao grupo existente muda `mobility` de 170,9 para **258,4 kB**, com teto de **300 kB** — cerca de 16% de folga — e `total` para **562,3 kB**, conservando o teto de **600 kB**. Os demais limites permanecem iguais. Nomes genéricos como `labels` e `ui` continuam em `total` para não excluir código de outras áreas. O script apresenta também `allScripts`, com todos os scripts, e os testes verificam que uma importação na carga inicial continua cobrada nessa carga e em `total`.
+
+Essa mudança corrige a classificação do orçamento; não reduz bytes do build. O carregamento dinâmico adia a execução das telas, mas o service worker inclui o JavaScript emitido no precache, exceto os arquivos de mapa expressamente excluídos. Portanto, a classificação separada não significa que esses arquivos só sejam baixados quando alguém abre cada tela. As medidas podem variar ligeiramente com os valores públicos injetados no build; a publicação deve passar novamente por `npm run check:size`.
+
 ## O que ainda condiciona o encerramento integral de O17
 
 | Dependência | Evidência necessária | Efeito sobre a entrega |
