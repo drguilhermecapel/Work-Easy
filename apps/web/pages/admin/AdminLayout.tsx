@@ -10,6 +10,7 @@ const LINKS = [
   { to: '/admin/corridas/contas', label: 'Contas de corridas', end: false },
   { to: '/admin/corridas/modalidades', label: 'Modalidades de corrida', end: false },
   { to: '/admin/corridas/placar', label: 'Placar de corridas', end: false },
+  { to: '/admin/corridas/liberacao', label: 'Liberação do turno', end: false },
   { to: '/admin/disputas', label: 'Disputas', end: false },
   { to: '/admin/denuncias', label: 'Denúncias', end: false },
   { to: '/admin/pagamentos', label: 'Pagamentos', end: false },

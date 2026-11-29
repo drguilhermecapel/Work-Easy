@@ -1367,6 +1367,8 @@ Em caso de duplicidade financeira, incidente crítico de privacidade ou critéri
 
 Na abertura do turno, o titular e o suplente verificam escalas de ida e retorno, motorista/veículo válidos, limites ainda disponíveis, pontos de encontro, canal humano, filas de suporte e conexão. Consultar O16 para os responsáveis externos. Autorizar apenas a capacidade que passou pela homologação. O telefone do plantão e o contato alternativo precisam estar visíveis aos participantes do corredor antes de abrir a oferta.
 
+Os registros do ambiente real que a abertura confere (áreas do corredor, modalidades, chaves da rede, apólice, escala e canal do plantão, sentido do corredor no PSP, liberação financeira e Pix) ficam em `/admin/corridas/liberacao` (**Liberação do turno**, DD132). Ligar ou ampliar é uma proposta que só vale quando outro administrador financeiro ativo aprova, vendo o antes e o depois; a proposta vence em 72 horas. Antes de abrir a oferta, conferir na tela que não há proposta pendente para a janela e que as validades cobrem o último retorno. Para parar, usar **Desligar** ou **Encerrar** na mesma tela: vale na hora, por um administrador, com motivo.
+
 | Sinal | Ação da operação e registro |
 |---|---|
 | Falta de veículo, desistência, atraso ou ausência | Consultar estado e último evento. Avisar passageiro e pagador. Combinar substituto elegível, deslocamento próprio ou reagendamento. Registrar causa, ator, custo e impacto no serviço. A previsão de chegada deve indicar quando foi atualizada. |

@@ -24,7 +24,7 @@ A ordem sugerida é A1, A2 e A3 em paralelo, depois A4 e A5, depois A6 e A7, e p
 
 ## 2. Checklist por ato
 
-As tabelas de liberação ficam no banco, no esquema `private`. Elas não têm tela de administração. A equipe responsável grava cada registro pelo backend, com acesso restrito, como descrevem os documentos de arquitetura. Toda referência gravada (`*_ref`) aponta para o documento arquivado no repositório restrito. Não gravar dados pessoais nesses campos. [Minutas, guarda e referências](../juridico/14-minutas-rede-direta.md)
+As tabelas de liberação ficam no banco, no esquema `private`, e são gravadas pela tela **Liberação do turno**, em `/admin/corridas/liberacao` (migrações `20261128100701` a `20261128100703`, decisão DD132). A tela cobre áreas do corredor, modalidades da praça, chaves da rede, seguro do corredor, plantão titular e suplente, PSP com a liberação financeira e meios de pagamento. A regra é de quatro olhos: ligar ou ampliar algo no ambiente real é uma proposta de um administrador financeiro, que só vale quando outro administrador financeiro ativo aprova, vendo o antes e o depois. Quem propõe não aprova. A proposta vence em 72 horas, e a aprovação confere de novo todas as regras. Desligar, encurtar ou revogar vale na hora, por um administrador, com motivo e auditoria; dá para desligar só o despacho ou só a cobrança de uma área ou da rede, e encurtar a validade sem desligar. Se quem propôs deixar de ser administrador financeiro ativo, a proposta é retirada e não pode ser aprovada. Toda proposta leva a referência da evidência arquivada e uma validade de no máximo 24 meses. Referência que começa com ficticio, fictício, ensaio, test ou teste é recusada, sem diferença de acento ou maiúscula. Pelo backend fica só o que a tela não cobre: `private.ride_deployment`, as rotas e áreas da praça em `live`, e os pagadores e carteiras de motorista gravados pelo cadastro no Asaas. Toda referência gravada (`*_ref`) aponta para o documento arquivado no repositório restrito. Não gravar dados pessoais nesses campos. [Minutas, guarda e referências](../juridico/14-minutas-rede-direta.md)
 
 ### A1 · Credenciamento e enquadramento municipal (CMUV)
 
@@ -47,8 +47,8 @@ As tabelas de liberação ficam no banco, no esquema `private`. Elas não têm t
 **O que conferir no produto.**
 
 - Em `/admin/corridas`, seção **Revisão de motoristas**: aprovar o motorista com validade (`ride_review_driver`) e decidir o dossiê (`ride_decide_dossier`). Motorista pendente ou veículo vencido não recebe oferta. [Dossiê](../arquitetura/dossie-de-motoristas.md)
-- No backend, `private.ride_area_authorizations`: uma linha por área do corredor com `legal_ref`, `privacy_ref`, `ops_ref` e `until_at`. As chaves `quote_enabled`, `dispatch_enabled` e `monetization_enabled` só mudam no ato de liberação do turno (A9).
-- No backend, `private.ride_market_modalities`: a modalidade econômica passa a `authorized` só com `authorization_ref` e `valid_until`.
+- Em `/admin/corridas/liberacao`, painel **Áreas do corredor** (`private.ride_area_authorizations`): uma linha por área do corredor com `legal_ref`, `privacy_ref`, `ops_ref` e `until_at`. As chaves `quote_enabled`, `dispatch_enabled` e `monetization_enabled` só mudam no ato de liberação do turno (A9), por proposta aprovada por outro administrador.
+- No mesmo console, painel **Modalidades da praça** (`private.ride_market_modalities`): a modalidade econômica passa a `authorized` só por proposta aprovada, com `authorization_ref` e `valid_until`.
 
 **Regra de parada.** Sem publicação do deferimento, nada avança para `live`. Indeferimento, exigência nova ou dúvida sobre a redação vigente suspendem o recrutamento para viagens pagas. Jurídico registra o motivo e a data.
 
@@ -74,7 +74,7 @@ Coberturas, capitais e custos não constam do repositório. A seguradora informa
 
 **O que conferir no produto.**
 
-- No backend, `private.ride_safety_policies` para o ambiente `live` e o sentido do corredor: `insurer`, `coverage`, `exclusions`, `territory`, `claim_channel`, `approval_ref`, `period`, `reply_minutes` e `emergency_number`.
+- Em `/admin/corridas/liberacao`, painel **Seguro do corredor** (`private.ride_safety_policies`, ambiente `live`, por sentido do corredor), por proposta aprovada por outro administrador; encerrar ou encurtar a apólice vale na hora. A referência da evidência vira `approval_ref`, e a validade fecha o `period`. Campos: `insurer`, `coverage`, `exclusions`, `territory`, `claim_channel`, `approval_ref`, `period`, `reply_minutes` e `emergency_number`.
 - Em `/admin/corridas`, seção **Ocorrências do plantão**: o caso de treinamento aparece e pode ser encerrado.
 
 **Regra de parada.** Sem apólice vigente para o motorista, o veículo e o corredor, o motorista não entra na escala. Apólice vencida ou suspensa no turno interrompe novas ofertas daquele motorista.
@@ -124,11 +124,11 @@ Tarifas, prazos de liquidação e regras de chargeback do Asaas para esta conta 
 
 **O que conferir no produto.**
 
-- No backend: `private.ride_live_psp_corridors` (contrato, carteira da plataforma, validade), `private.ride_live_psp_customers`, `private.ride_live_psp_wallets` e `private.ride_live_finance_release` (`enabled`, `evidence_ref`, `until_at`).
-- No backend, `private.ride_method_releases`: uma linha `pix` para o sentido do corredor no ambiente `live`, com `evidence_ref` e `validity`.
+- Em `/admin/corridas/liberacao`, painel **PSP e liberação financeira**: `private.ride_live_psp_corridors` (contrato, carteira da plataforma, validade) e `private.ride_live_finance_release` (`enabled`, `evidence_ref`, `until_at`), por proposta aprovada por outro administrador. O console nunca grava chave de API nem segredo do PSP. `private.ride_live_psp_customers` e `private.ride_live_psp_wallets` seguem gravados pelo cadastro no Asaas.
+- No mesmo console, painel **Meios de pagamento** (`private.ride_method_releases`): uma linha `pix` para o sentido do corredor no ambiente `live`, com `evidence_ref` e `validity`, que não pode passar da validade do sentido no PSP. Cartão e os demais meios seguem desligados neste console.
 - Em **Corridas**, no trecho concluído: **Emitir fatura Pix** e **Consultar situação no Asaas**. Na visão da operação: **Ocorrências da cobrança** (`admin_ride_psp_reviews`).
 
-**Regra de parada.** Cliente ou split divergente, duas cobranças na mesma referência ou situação desconhecida retiram o link de pagamento. Financeiro desliga a liberação financeira ou o sentido do corredor para interromper novas emissões. Chave ou token comprometidos seguem o passo 5 da [conciliação](../arquitetura/asaas-producao-corridas.md#conciliação-e-recuperação).
+**Regra de parada.** Cliente ou split divergente, duas cobranças na mesma referência ou situação desconhecida retiram o link de pagamento. Financeiro desliga a liberação financeira ou o sentido do corredor em `/admin/corridas/liberacao` para interromper novas emissões; o desligamento vale na hora, sem segunda aprovação. Chave ou token comprometidos seguem o passo 5 da [conciliação](../arquitetura/asaas-producao-corridas.md#conciliação-e-recuperação).
 
 ### A5 · Testes em aparelhos físicos
 
@@ -154,7 +154,7 @@ Tarifas, prazos de liquidação e regras de chargeback do Asaas para esta conta 
 1. Operações nomeia titular e suplente com perfil de operação ativo. As duas pessoas são diferentes.
 2. A escala cobre toda a janela, até o último retorno previsto.
 3. A equipe testa o telefone ou e-mail de trabalho e guarda a referência do teste.
-4. Operações grava a escala e o canal no backend, com nome público da equipe e horas em São Paulo.
+4. Com os dados de Operações, um administrador financeiro propõe a escala e o canal em `/admin/corridas/liberacao`, painel **Plantão titular e suplente**, com nome público da equipe e horas em São Paulo. A referência do teste do canal é a evidência da proposta, e outro administrador financeiro ativo aprova.
 5. Ensaiar acidente urgente, objeto perdido, dupla tentativa de assumir, troca de turno, falta de resposta e canal indisponível (aceite de PAR-307).
 6. Ensaiar a assistência durante uma pausa de novas viagens (marco de O17).
 
@@ -168,7 +168,7 @@ Tarifas, prazos de liquidação e regras de chargeback do Asaas para esta conta 
 
 **O que conferir no produto.**
 
-- No backend: `private.ride_coverage` (`lead_id`, `backup_id`, `period`) e `private.ride_support_channels` (`channel`, `address`, `team`, `verified_ref`). A visão `private.ride_staffed_channels` só lista a escala com dois administradores ativos.
+- Em `/admin/corridas/liberacao`, painel **Plantão titular e suplente**: `private.ride_coverage` (`lead_id`, `backup_id`, `period`) e `private.ride_support_channels` (`channel`, `address`, `team`, `verified_ref`). A visão `private.ride_staffed_channels` só lista a escala com dois administradores ativos.
 - No trecho, **Pedir ajuda com o trecho** mostra equipe, contato e horário. Em `/admin/corridas`, a **Fila de ajuda das corridas** mostra os protocolos.
 
 **Regra de parada.** Sem dois perfis ativos, janela que cubra a corrida e canal conferido, o servidor bloqueia a contratação real e a atribuição ([plantão](../RUNBOOKS.md#plantão-humano-e-protocolos-da-rede-direta)). Sem pessoal para o retorno, suspender novos despachos (PAR-307).
@@ -221,7 +221,7 @@ Só duas decisões estão marcadas "segue a confirmação do financeiro" em [DEC
 
 **Evidência a arquivar.** Ato de liberação assinado, com período. Relatório da corrida com conciliação em centavos e recibo. O ato vale só para a janela que publica.
 
-**O que conferir no produto.** No backend: `private.ride_deployment` em `live` e, em `private.ride_network` para `live`, as chaves `module_enabled`, `quote_enabled`, `dispatch_enabled` e `monetization_enabled`. Cada chave tem dono e só liga com o ato assinado.
+**O que conferir no produto.** No backend: `private.ride_deployment` em `live`. Em `/admin/corridas/liberacao`, painel **Chaves da rede**: em `private.ride_network` para `live`, as chaves `module_enabled`, `quote_enabled`, `dispatch_enabled` e `monetization_enabled`, nessa ordem. Cada chave tem dono e só liga com o ato assinado, por proposta que leva a referência do ato e aprovada por outro administrador financeiro ativo. A cotação só é proposta com a área real, o carro econômico autorizado e a apólice real em vigor nos dois sentidos. O ato vale só até a validade gravada: depois dela, as chaves contam como desligadas. Com a rede liberada pelo console, cada viagem precisa do carro econômico autorizado na praça durante a viagem e, para o despacho, da apólice real em vigor no sentido da viagem; desligar o carro ou encerrar a apólice para novas viagens. Desligar as chaves, só parte delas ou encurtar o ato vale na hora.
 
 **Regra de parada.** Ver a [regra de interrupção](#regra-de-interrupção).
 
@@ -325,7 +325,7 @@ Interromper novas corridas quando houver qualquer um destes sinais ([portões](0
 - cobrança ambígua, duplicada ou com recebedor divergente;
 - apólice, habilitação, autorização de área ou liberação do PSP vencida.
 
-Como interromper: Finanças marca a pausa do piloto, e Financeiro desliga a liberação financeira ou o sentido do corredor. A pausa preserva o atendimento de quem já está em trânsito. A recepção de eventos do PSP continua para conciliar valores devidos. Em incidente de localização ou segurança, seguir a linha correspondente do [runbook](../RUNBOOKS.md#rede-direta-de-motoristas). Retomar só depois de registrar alcance, responsável e conferência da correção.
+Como interromper: Finanças marca a pausa do piloto, e Financeiro desliga a liberação financeira ou o sentido do corredor em `/admin/corridas/liberacao`. Desligar vale na hora, por um administrador, com motivo; não espera segunda aprovação. A pausa preserva o atendimento de quem já está em trânsito. A recepção de eventos do PSP continua para conciliar valores devidos. Em incidente de localização ou segurança, seguir a linha correspondente do [runbook](../RUNBOOKS.md#rede-direta-de-motoristas). Retomar só depois de registrar alcance, responsável e conferência da correção.
 
 ## 5. Registro no placar O17
 
