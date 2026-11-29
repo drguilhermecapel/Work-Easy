@@ -17,6 +17,13 @@ insert into private.ride_shuttle_lines(id,environment,origin_area,destination_ar
 update private.ride_approach_routes set minutes=18,meters=9000 where environment='simulation'
  and (origin_area,destination_area) in (('Saúde','Jabaquara'),('Jabaquara','Saúde'));
 update private.ride_approach_routes set minutes=5,meters=1200 where environment='simulation' and origin_area=destination_area;
+-- A complete simulation route backs every ride fixture below. Its measured trip is
+-- twenty minutes; the separate area-to-area approach samples stay eighteen/five.
+update private.ride_routes set minutes=20,meters=5000,
+ origin_point='{"label":"Embarque fictício 212a Saúde","lat":-23.60,"lng":-46.63}',
+ destination_point='{"label":"Desembarque fictício 212a Jabaquara","lat":-23.61,"lng":-46.64}',
+ verified_ref='ficticio-212a-pontos',verified_until=pg_temp.at(180)
+ where environment='simulation' and origin='Saúde' and destination='Jabaquara';
 
 create function pg_temp.driver(k text) returns uuid language plpgsql as $$
 declare d uuid;
@@ -45,16 +52,30 @@ begin
 end $$;
 create function pg_temp.leg(k text,d uuid,t timestamptz,p_origin text default 'Saúde',p_destination text default 'Jabaquara')
 returns uuid language plpgsql as $$
-declare q private.ride_quotes;r uuid;
+declare q private.ride_quotes;r uuid;rt private.ride_routes;tar private.ride_tariffs;
+ request_leg jsonb;quoted_leg jsonb;fare int;fee int;
 begin
+ select * into strict rt from private.ride_routes where environment='simulation' and origin=p_origin and destination=p_destination;
+ select * into strict tar from private.ride_tariffs where environment='simulation' and valid_from<=now() order by valid_from desc limit 1;
+ fare:=greatest(tar.minimum_cents,tar.base_cents+round(rt.meters::numeric*tar.km_cents/1000)::int+rt.minutes*tar.minute_cents);
+ fee:=(fare::bigint*tar.commission_bps/10000)::int;
+ request_leg:=jsonb_build_object('origin',rt.origin,'destination',rt.destination,'pickup_at',t,'payer','passenger','extras','[]'::jsonb);
+ quoted_leg:=jsonb_build_object('seq',1,'origin',rt.origin,'destination',rt.destination,'pickup_at',t,
+  'duration_minutes',rt.minutes,'meters',rt.meters,'route_id',null,'service_endpoint',null,'next_booking_id',null,
+  'payer','passenger','payer_id',tests.uid('client_b'),'fare_cents',fare,'limit_cents',fare,'extras','[]'::jsonb,
+  'extras_cents',0,'replaces',null,'fee_cents',fee,'driver_cents',fare-fee);
  insert into private.ride_quotes(environment,actor_id,request_key,passenger_id,request_legs,legs,required_users,tariff_id,expires_at,status,total_cents,scheduled_at)
- select 'simulation',tests.uid('client_b'),gen_random_uuid(),tests.uid('client_b'),'[]','[{"meters":5000}]',array[tests.uid('client_b')],x.id,
-  now()+interval '10 minutes','requested',3000,t from private.ride_tariffs x where x.environment='simulation' limit 1 returning * into q;
+ values('simulation',tests.uid('client_b'),gen_random_uuid(),tests.uid('client_b'),jsonb_build_array(request_leg),jsonb_build_array(quoted_leg),
+  array[tests.uid('client_b')],tar.id,now()+interval '10 minutes','requested',fare,t) returning * into q;
+ insert into private.ride_consents(quote_id,actor_id,accepted) values(q.id,tests.uid('client_b'),true);
+ quoted_leg:=q.legs->0;
  insert into public.rides(quote_id,environment,passenger_id,scheduled_at) values(q.id,'simulation',tests.uid('client_b'),t) returning id into r;
  insert into public.ride_legs(id,ride_id,seq,origin,destination,pickup_at,duration_minutes,slot,fare_cents,fee_cents,extras_cents,driver_cents,
   payer_id,driver_id,tariff_id,status,environment,source_quote_id,quote_seq)
- values(pg_temp.id(k),r,1,p_origin,p_destination,t,20,tstzrange(t,t+interval '20 minutes','[)'),3000,300,0,2700,
-  tests.uid('client_b'),d,q.tariff_id,case when d is null then 'requested' else 'accepted' end,'simulation',q.id,1);
+ values(pg_temp.id(k),r,1,rt.origin,rt.destination,t,(quoted_leg->>'duration_minutes')::int,
+  tstzrange(t,t+make_interval(mins=>(quoted_leg->>'duration_minutes')::int),'[)'),
+  (quoted_leg->>'fare_cents')::int,(quoted_leg->>'fee_cents')::int,(quoted_leg->>'extras_cents')::int,(quoted_leg->>'driver_cents')::int,
+  (quoted_leg->>'payer_id')::uuid,d,q.tariff_id,case when d is null then 'requested' else 'accepted' end,'simulation',q.id,1);
  return pg_temp.id(k);
 end $$;
 create function pg_temp.work(k text,p_kind text,d uuid,t timestamptz,p_house uuid default pg_temp.id('house')) returns uuid
@@ -80,6 +101,14 @@ select ok(not exists(select from pg_proc p where p.pronamespace='private'::regna
   or has_function_privilege('service_role',p.oid,'execute'))), 'calendar locations and planning helpers are unavailable to API roles');
 select ok(not has_table_privilege('authenticated','private.ride_work_calendar_locations','select')
  and not has_table_privilege('service_role','private.ride_work_calendar_locations','select'), 'the frozen work area has no direct API access');
+
+select pg_temp.driver('quote-fixture');
+select lives_ok($$select pg_temp.leg('quote-fixture-leg',tests.uid('van212a_quote-fixture'),pg_temp.at())$$,
+ 'the ride fixture traverses quote, consent, meeting-point and leg triggers with complete terms');
+select is(private.ride_receipt_endpoints(pg_temp.id('quote-fixture-leg'))#>>'{origin,label}',
+ 'Embarque fictício 212a Saúde','the fixture quote freezes the valid origin used by receipts');
+select is(private.ride_receipt_endpoints(pg_temp.id('quote-fixture-leg'))#>>'{destination,label}',
+ 'Desembarque fictício 212a Jabaquara','the fixture quote freezes the valid destination used by receipts');
 
 -- A service can predate the provider's driver registration. Its first active
 -- transition after registration must acquire/freeze the area instead of skipping it.

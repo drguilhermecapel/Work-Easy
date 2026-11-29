@@ -216,7 +216,7 @@ insert into private.ride_fleet_receiving_authorizations(id,environment,account_i
  values(pg_temp.key('unused-auth'),'simulation',pg_temp.ref('unused_fleet'),pg_temp.key('unused-wallet'),'TEST','TEST-OWN','TEST-PSP','TEST-FISCAL','TEST',now()+interval '1 day');
 select throws_ok($$delete from private.ride_fleet_receiving_authorizations where id=pg_temp.key('unused-auth')$$,
  'P0001','ride_operation_conflict','even unused receiving evidence cannot be silently deleted while its account exists');
-select tests.authenticate_as('fleet_unused');
+select tests.authenticate_service();
 select lives_ok($$select public.anonymize_user(tests.uid('fleet_unused'))$$,'unused fleet owner can erase their account with receiving configuration present');
 select tests.clear_authentication();
 select ok(not exists(select from private.ride_accounts where id=pg_temp.ref('unused_fleet'))

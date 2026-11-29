@@ -50,6 +50,23 @@ end $$;
 update private.ride_deployment set environment='live' where singleton;
 insert into public.ride_drivers(id,environment,vehicle,status,valid_until,reviewed_by,online)
  values(tests.uid('provider_d'),'live','sedan','approved',current_date+90,tests.uid('admin'),true);
+-- The financial fixture retains the same live receipt and staffed pilot guards
+-- as 152_ride_live_checkout. Their validity covers this leg's full eight-hour lead time.
+insert into private.ride_receipt_policy values('live','TEST-212B2-RECEIPT',7,true,now()+interval '1 day');
+update private.ride_signal_settings set location_enabled=true;
+insert into private.ride_driver_credentials(driver_id,vehicle_identifier,vehicle_category,driver_document_ref,vehicle_document_ref,insurance_ref,
+ driver_until,vehicle_until,insurance_until,inspected_by,public_driver_name,public_driver_number,vehicle_plate,vehicle_model)
+ values(tests.uid('provider_d'),'LIVE-212B','sedan','TEST-212B2-DOC','TEST-212B2-VEH','TEST-212B2-INS',current_date+90,current_date+90,current_date+90,
+ tests.uid('admin'),'Fixture 212B2','TEST-212B2','XXX0A00','Fixture');
+with pilot as (
+ insert into private.ride_pilot(period,approved_ref,budget_cents)
+ values(tstzrange(now()-interval '1 hour',now()+interval '24 hours'),'TEST-212B2-PILOT',3309) returning id,period
+), coverage as (
+ insert into private.ride_coverage(pilot,period,lead_id,backup_id)
+ select id,period,tests.uid('admin'),tests.uid('fleet_finance_b') from pilot returning id
+)
+insert into private.ride_support_channels(coverage_id,channel,address,team,verified_ref)
+ select id,'email','plantao@example.test','Equipe de ensaio','TEST-212B2-CHANNEL' from coverage;
 update private.ride_network set module_enabled=true,monetization_enabled=true where environment='live';
 update private.ride_live_finance_release set enabled=true,until_at=now()+interval '1 day',evidence_ref='TEST-212B';
 insert into private.ride_tariffs(environment,valid_from,base_cents,km_cents,minute_cents,minimum_cents,commission_bps)
