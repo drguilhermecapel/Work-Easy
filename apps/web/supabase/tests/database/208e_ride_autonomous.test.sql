@@ -255,6 +255,17 @@ select tests.authenticate_as('client_a');
 select is((select string_agg(e->>'kind',',') from jsonb_array_elements(public.ride_av_trip(pg_temp.id('stop'))->'events') e),
  'accepted,in_trip,safe_stop,assisted_recovery,completed','a linha do tempo mostra só os eventos aplicados, em ordem');
 select throws_ok(format($$select public.ride_av_decline(%L,null,gen_random_uuid())$$,pg_temp.id('stop')),'P0001','ride_av_state_invalid','viagem encerrada não é recusada');
+select tests.clear_authentication();
+-- Encerrar pelo painel dedicado segue a regra da fila geral: só quem está de plantão (DD131).
+select tests.create_user('support_backup_208e');
+insert into public.admins(user_id) values(tests.uid('support_backup_208e'));
+insert into private.ride_pilot(id,period,approved_ref,budget_cents) values(md5('208e:pilot')::uuid,tstzrange(now()-interval '3 hours',now()+interval '1 day'),'fixture-208e',10000);
+select tests.authenticate_as('admin');
+select throws_ok(format($$select public.admin_resolve_ride_av_support(%L,'assisted')$$,pg_temp.id('stop')),'P0001','ride_support_off_duty','fora do plantão o admin não encerra a parada segura');
+select tests.clear_authentication();
+insert into private.ride_coverage(id,pilot,period,lead_id,backup_id) values(md5('208e:coverage')::uuid,md5('208e:pilot')::uuid,
+ tstzrange(now()-interval '2 hours',now()+interval '2 hours'),tests.uid('admin'),tests.uid('support_backup_208e'));
+insert into private.ride_support_channels values(md5('208e:coverage')::uuid,'email','plantao@example.test','Equipe de ensaio','TEST-208e');
 select tests.authenticate_as('admin');
 select throws_ok(format($$select public.admin_resolve_ride_av_support(%L,'fixed')$$,pg_temp.id('stop')),'P0001','invalid_input','código de atendimento desconhecido é recusado');
 select is(public.admin_resolve_ride_av_support(pg_temp.id('stop'),'assisted')->'support'->>'code','assisted','o atendimento remoto é encerrado como assistido');
