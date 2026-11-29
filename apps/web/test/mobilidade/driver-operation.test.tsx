@@ -7,6 +7,10 @@ import Operacao from '../../pages/mobilidade/Operacao';
 import * as rides from '../../services/rides';
 import type { RideDashboard, RideLeg } from '../../services/rides';
 
+// Rendering WebGL is covered by the map acceptance check; exercise the surrounding form here.
+vi.mock('../../components/mobility/LocalRideMap', () => ({
+  LocalRideMap: ({label}: {label?:string}) => <div aria-label={label} />,
+}));
 vi.mock('../../contexts/AuthContext', () => ({
   useAuth: () => ({ authUser: { id: 'driver-a' }, isAuthenticated: true, loading: false, mode: 'backend' }),
 }));
@@ -14,6 +18,8 @@ vi.mock('../../components/mobility/DriverSignals', () => ({
   default: () => <span>Localização do trecho</span>,
   DriverAlerts: () => <span>Ativar alertas do motorista</span>,
 }));
+// The stage 6 inbox has its own tests (reserva-shuttle); here it would add a second alert.
+vi.mock('../../components/mobility/modes/DriverModeTasks', () => ({ default: () => null }));
 vi.mock('../../services/rides', () => ({
   getRideDashboard: vi.fn(),
   applyDriver: vi.fn(),
@@ -101,6 +107,20 @@ describe('rede de motoristas', () => {
     expect(screen.queryByRole('button', { name: 'Aceitar trecho' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Parar de receber ofertas' }));
     expect(rides.setDriverOnline).toHaveBeenCalledWith(false);
+  });
+
+  it('retoma a mesma ação após reabrir o painel e perder a resposta do aceite', async () => {
+    dashboard.driver = { status: 'approved', vehicle: 'compact', valid_until: '2099-12-31', online: true };
+    dashboard.offers = [{ leg_id: 'retomada', origin: 'A', destination: 'B', pickup_at: null, driver_cents: 1800 }];
+    vi.mocked(rides.acceptRideOffer).mockRejectedValueOnce(new Error('offline'));
+    const original = renderDriver();
+    await userEvent.click(await screen.findByRole('button', {name:'Aceitar trecho'}));
+    await screen.findByRole('alert');
+    const first = vi.mocked(rides.acceptRideOffer).mock.calls[0][1];
+    original.unmount();
+    renderDriver();
+    await userEvent.click(await screen.findByRole('button', {name:'Aceitar trecho'}));
+    expect(rides.acceptRideOffer).toHaveBeenLastCalledWith('retomada',first);
   });
 
   it('repete a mesma chave ao recusar uma oferta após perder a resposta', async () => {

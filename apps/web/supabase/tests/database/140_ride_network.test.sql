@@ -100,7 +100,10 @@ select tests.authenticate_as('provider_b');
 select throws_ok($$select public.ride_accept_offer((select v from ride_case where k='overlap_leg'),gen_random_uuid())$$,
   'P0001','offer_unavailable','scheduled and immediate assignments share the same driver calendar');
 select is(public.ride_transition((select v from ride_case where k='leg1'),'arriving',gen_random_uuid())->>'status','arriving','driver is on the way');
-select is(public.ride_transition((select v from ride_case where k='leg1'),'boarded',gen_random_uuid())->>'status','boarded','driver confirms boarding');
+select tests.authenticate_as('client_a');
+select set_config('tests.pin140',public.ride_issue_pin((select v from ride_case where k='leg1'))->>'pin',true);
+select tests.authenticate_as('provider_b');
+select is(public.ride_verify_boarding((select v from ride_case where k='leg1'),current_setting('tests.pin140'),gen_random_uuid())->>'status','boarded','driver confirms boarding with the passenger PIN');
 select tests.authenticate_as('client_a');
 select is(public.ride_transition((select v from ride_case where k='leg1'),'cancelled',gen_random_uuid())->>'status','unknown','cancellation after boarding opens reconciliation');
 select throws_ok($$select public.ride_resolve((select v from ride_case where k='leg1'),'cancelled',gen_random_uuid())$$,'P0001','not_allowed','rider cannot resolve an uncertain cost');
@@ -145,7 +148,7 @@ select is((select seq from public.ride_legs where replaces_id=(select v from rid
 select is((select extras_cents from public.ride_legs where replaces_id=(select v from ride_case where k='leg2')),400,'server-priced baggage only after new consent');
 select is((select fee_cents from public.ride_legs where replaces_id=(select v from ride_case where k='leg2')),294,'10% excludes pass-through baggage');
 select is((select status from public.ride_legs where id=(select v from ride_case where k='leg2')),'cancelled','original leg retained for reconciliation');
-update public.ride_drivers set valid_until=current_date-1 where id=tests.uid('provider_b');
+update public.ride_drivers set valid_until=private.sp_date(now())-1 where id=tests.uid('provider_b');
 select tests.authenticate_as('provider_b');
 select throws_ok($$select public.ride_set_online(true)$$,'P0001','driver_ineligible','expired review blocks online status');
 select is((select jsonb_array_length(public.ride_dashboard()->'offers')),0,'expired driver cannot receive offers');

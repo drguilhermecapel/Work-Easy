@@ -1,12 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
+import { PassengerCue } from '../../components/mobility/safety/PickupCue';
+import { RideSafety } from '../../components/mobility/safety/RideSafety';
+import { RideDisplayMode } from '../../components/mobility/safety/common';
+import {PassengerRideUpdates} from '../../components/mobility/PassengerRideUpdates';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { CarFront } from 'lucide-react';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import RequireSession from '../../components/RequireSession';
 import { TripProgress } from '../../components/mobility/TripProgress';
+import { RideAmendmentPanel } from '../../components/mobility/RideAmendmentPanel';
 import { RouteCases } from '../../components/mobility/RouteCases';
 import { listRideRouteCases } from '../../services/rideRoutes';
+import { QuotePaymentRules, RideOrderPayments } from '../../components/mobility/RideOrderPayments';
 import { RideCheckout } from '../../components/mobility/RideCheckout';
 import { RideAftercare } from '../../components/mobility/RideAftercare';
 import { useAuth } from '../../contexts/AuthContext';
@@ -15,13 +21,54 @@ import { backendEnabled } from '../../lib/supabase';
 import { APP_TIME_ZONE } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
 import { getBooking, listMyBookings } from '../../services/bookings';
-import { consentToRide, getRideDashboard, transitionRide, type RideLeg, type RidePayer, type RideQuote } from '../../services/rides';
+import { parties } from '../../services/rideParties';
+import { consentToRide, getRideDashboard, transitionRide, type RideFunding, type RideLeg, type RidePayerLabel, type RideQuote } from '../../services/rides';
 import Ensaio from './Ensaio';
 import QuoteForm from './QuoteForm';
 import RideDriverIdentity from './RideDriverIdentity';
 
+// Stage 5 (who rides and who pays): each piece loads only for the quote or leg that needs it.
+const invites = () => import('../../components/mobility/parties/InviteRider');
+const InviteRider = lazy(invites);
+const SentRiderInvites = lazy(() => invites().then(m => ({ default: m.SentRiderInvites })));
+const UseVoucher = lazy(() => import('../../components/mobility/business/UseVoucher'));
+const GuardianWatch = lazy(() => import('../../components/mobility/parties/DependentPanel').then(m => ({ default: m.GuardianWatch })));
+// Stage 6 (modalities): the reserve terms of a scheduled leg and the hourly block of a leg, read by their own panels.
+const ReservePanel = lazy(() => import('../../components/mobility/modes/ReservePanel'));
+const ExtensionPanel = lazy(() => import('../../components/mobility/modes/ExtensionPanel'));
+const reserveOpen = ['requested', 'accepted'];
+const blockReadable = ['requested', 'accepted', 'arriving', 'boarded'];
+/** The stage 6 modality of a quote leg, as the quote states it; empty for an ordinary ride. */
+function modeLabel(leg: { block?: string; block_minutes?: number; intercity?: boolean; empty_return_cents?: number | null }) {
+  if (leg.block) return `Por hora · bloco de ${leg.block_minutes ? leg.block_minutes + ' min' : leg.block} · excedente só com extensão aceita`;
+  if (leg.intercity) return 'Entre municípios' + (typeof leg.empty_return_cents === 'number' ? ` · retorno do motorista sem passageiro ${formatCents(leg.empty_return_cents)}, incluído no preço` : '');
+  return '';
+}
+
 const fare = (value: number | null | undefined) => typeof value === 'number' ? formatCents(value) : 'Restrito ao pagador';
-const payers: Record<RidePayer, string> = { passenger: 'Passageiro', client: 'Cliente', provider: 'Profissional' };
+const payers: Record<RidePayerLabel, string> = {
+  passenger: 'Passageiro', client: 'Cliente', provider: 'Profissional',
+  sponsor: 'Quem pediu a viagem', family: 'Grupo familiar', companion: 'Acompanhante',
+};
+const mandates = { sponsor: 'quem pediu esta viagem', family: 'o grupo familiar', companion: 'o acompanhante' };
+/** The route as the viewer may read it: who pays for somebody else's ride does not see it. */
+const path = (leg: { origin: string; destination: string }, funding?: RideFunding | null) =>
+  leg.origin === 'Reservado ao passageiro' ? (funding ? 'Trajeto reservado a quem viaja' : 'Trajeto reservado ao profissional') : `${leg.origin} → ${leg.destination}`;
+/** Who a funded quote or leg is to the viewer, in one sentence; empty for a plain one. */
+function fundingLabel(funding?: RideFunding | null) {
+  if (!funding) return '';
+  const account = funding.account_name ? ' ' + funding.account_name : '';
+  if (funding.kind === 'voucher') {
+    const cents = typeof funding.voucher_cents === 'number'
+      ? ` · voucher de ${formatCents(funding.voucher_cents)} · ${funding.excess_cents ? `diferença de ${formatCents(funding.excess_cents)} por conta de quem viaja` : 'sem diferença para quem viaja'}`
+      : '';
+    return `Viagem a trabalho pela empresa${account}${cents}.`;
+  }
+  const who = (funding.mandate_kind ? mandates[funding.mandate_kind] : 'outra pessoa') + (funding.mandate_kind === 'family' ? account : '');
+  if (funding.role === 'rider') return `Quem paga: ${who}. O preço fica com quem paga; o embarque e a ajuda do plantão ficam com você.`;
+  if (funding.role === 'payer') return `Você paga esta viagem (${payers[funding.mandate_kind ?? 'passenger'].toLowerCase()}). O trajeto fica reservado a quem viaja.`;
+  return `Viagem paga por ${who}.`;
+}
 const formatTime = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: APP_TIME_ZONE });
 const when = (iso: string) => formatTime.format(new Date(iso));
 const statusNames: Record<string, string> = {
@@ -39,6 +86,10 @@ function QuoteCard({ quote, now, servicePrice, canRequest, onChange }: { quote: 
   const [notice, setNotice] = useState('');
   const sending = useRef(false);
   const expired = Date.parse(quote.expires_at) <= now;
+  const funding = fundingLabel(quote.funding);
+  // Untouched standalone quotes may delegate their verified route; the server copies it for the recipient.
+  const canInvite = !quote.booking_id && !quote.funding && quote.status === 'awaiting_consent' && !expired && quote.required_from_me &&
+    !quote.accepted_by_me && typeof quote.total_cents === 'number' && !quote.legs.some(leg => leg.replaces || leg.next_booking_id);
   async function decide(accept: boolean) {
     if (sending.current) return;
     sending.current = true;
@@ -58,15 +109,20 @@ function QuoteCard({ quote, now, servicePrice, canRequest, onChange }: { quote: 
   }
   return <article className="space-y-3 rounded-2xl border border-gray-200 bg-white p-5">
     <h3 className="font-semibold">Proposta de transporte · {fare(quote.total_cents)}</h3>
+    <QuotePaymentRules quote={quote.id} />
     <p className="text-sm text-gray-600">Válida até {when(quote.expires_at)} (São Paulo). {expired && quote.status === 'awaiting_consent' ? 'Expirada. Solicite outra cotação.' : statusNames[quote.status] ?? quote.status}</p>
-    {servicePrice !== undefined && <p className="text-sm">Serviço {fare(servicePrice)} · Mobilidade {fare(quote.total_cents)} · Total dos componentes {fare(servicePrice + quote.total_cents)}</p>}
+    {funding && <p className="text-sm">{funding}</p>}
+    {servicePrice !== undefined && quote.total_cents !== null && <p className="text-sm">Serviço {fare(servicePrice)} · Mobilidade {fare(quote.total_cents)} · Total dos componentes {fare(servicePrice + quote.total_cents)}</p>}
     <ol className="space-y-3">{quote.legs.map(leg => <li key={leg.seq} className="border-l-2 border-primary/30 pl-3">
-      <p>{leg.origin === 'Reservado ao passageiro' ? 'Trajeto reservado ao profissional' : `${leg.origin} → ${leg.destination}`}</p>
+      <p>{path(leg, quote.funding)}</p>
+      {modeLabel(leg) && <p className="text-sm font-medium">{modeLabel(leg)}</p>}
       <p className="text-sm text-gray-600">{leg.pickup_at ? when(leg.pickup_at) : 'Saída imediata'} · Pagador: {payers[leg.payer]}</p>
       {typeof leg.duration_minutes === 'number' && <p className="text-sm">
         Rede direta WorkEasy · {leg.duration_minutes} min{typeof leg.meters === 'number' && ` · ${(leg.meters / 1000).toLocaleString('pt-BR')} km`}
       </p>}
+      {leg.ride_class && <p className="text-sm">{leg.ride_class}{leg.approach_minutes != null && ' · '+leg.approach_minutes+' min estimados até o embarque'}</p>}
       <p className="text-sm">Preço {fare(leg.fare_cents)} · Extras incluídos {fare(leg.extras_cents)} · Limite {fare(leg.limit_cents)}</p>
+      {typeof leg.voucher_cents === 'number' && <p className="text-sm">Voucher da empresa {fare(leg.voucher_cents)} · Diferença por sua conta {fare(leg.excess_cents ?? 0)}</p>}
     </li>)}</ol>
     {quote.required_from_me && quote.status === 'awaiting_consent' && !expired &&
       <div className="flex flex-wrap gap-3">
@@ -74,17 +130,19 @@ function QuoteCard({ quote, now, servicePrice, canRequest, onChange }: { quote: 
         <button className={secondary} disabled={busy} onClick={() => void decide(false)}>{quote.accepted_by_me ? 'Retirar meu aceite' : 'Recusar transporte'}</button>
       </div>}
     {quote.accepted_by_me && quote.status === 'awaiting_consent' && <p>Seu aceite já foi registrado.</p>}
+    {canInvite && <Suspense fallback={null}><InviteRider quoteId={quote.id} totalCents={quote.total_cents ?? 0} onIssued={onChange} /></Suspense>}
     {notice && <p role="status">{notice}</p>}
     <ErrorAlert error={error} />
   </article>;
 }
 
-function JourneyLeg({ leg, onChange, canCancel, simulation }: { leg: RideLeg; onChange: () => void; canCancel: boolean; simulation: boolean }) {
+function JourneyLeg({ leg, onChange, canCancel, simulation, areas, passenger, dependent, scheduled }: { areas:string[]; passenger:boolean; leg: RideLeg; onChange: () => void; canCancel: boolean; simulation: boolean; dependent?: string; scheduled?: boolean }) {
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<unknown>(null);
   const cancelKey = useRef<string | null>(null);
   const active = !['completed', 'cancelled', 'unknown'].includes(leg.status);
+  const funding = fundingLabel(leg.funding);
   async function cancel() {
     setBusy(true);
     setFailure(null);
@@ -100,17 +158,33 @@ function JourneyLeg({ leg, onChange, canCancel, simulation }: { leg: RideLeg; on
     }
   }
   return <li className="space-y-2 border-l-2 border-primary/30 pl-3">
-    <p className="font-medium">{leg.origin === 'Reservado ao passageiro' ? 'Trajeto reservado ao profissional' : `${leg.origin} → ${leg.destination}`}</p>
+    <p className="font-medium">{path(leg, leg.funding)}</p>
     <p>{statusNames[leg.status] ?? leg.status} · {leg.pickup_at ? when(leg.pickup_at) : 'Saída imediata'}</p>
     <p className="text-sm">Pagador: {payers[leg.payer]} · Preço: {fare(leg.fare_cents)}</p>
+    {funding && <p className="text-sm">{funding}</p>}
+    {dependent !== undefined && <Suspense fallback={null}><GuardianWatch leg={leg.id} label={dependent} /></Suspense>}
     {leg.next_booking_id && <Link className="text-sm text-primary underline" to={`/atendimentos/${leg.next_booking_id}`}>Abrir meu atendimento seguinte</Link>}
     {leg.can_view_driver_identity && <RideDriverIdentity legId={leg.id} />}
+    {leg.dispatch_state==='no_driver' && <p role="status">A busca terminou sem motorista disponível. Consulte o plantão para reagendar ou cancelar.</p>}
+    {leg.pickup_estimate && <p>Previsão de embarque deste trecho: {when(leg.pickup_estimate)}.</p>}
     {leg.status === 'unknown' && <p className="rounded-xl bg-amber-50 p-3 text-sm">A operação está conferindo este trecho e os valores devidos. Aguarde a conciliação antes de solicitar outra viagem.</p>}
     <TripProgress legId={leg.id} />
+    {leg.status === 'completed' && leg.funding?.kind === 'voucher' && leg.funding.role === 'rider' &&
+      <Suspense fallback={null}><UseVoucher legId={leg.id} onChange={onChange} /></Suspense>}
+    <RideOrderPayments legId={leg.id} completed={leg.status === 'completed'} />
+    <RideAmendmentPanel legId={leg.id} legStatus={leg.status} areas={areas} onChanged={onChange} />
+    {scheduled && reserveOpen.includes(leg.status) && <Suspense fallback={null}><ReservePanel leg={leg} passenger={passenger} onChanged={onChange} /></Suspense>}
+    {blockReadable.includes(leg.status) && <Suspense fallback={null}><ExtensionPanel legId={leg.id} legStatus={leg.status} onChanged={onChange} /></Suspense>}
     {leg.status === 'completed' && <RideCheckout legId={leg.id} simulation={simulation} />}
+    {passenger && leg.status==='arriving' && <PassengerCue leg={leg.id}/>}
+    {passenger && <RideSafety status={leg.status} leg={leg.id} onChange={onChange}/>}
     <RideAftercare legId={leg.id} completed={leg.status === 'completed'} />
     {active && canCancel && (confirm ? <div className="space-y-2">
-      <p>Solicitar cancelamento deste trecho? A operação apura os custos devidos. O atendimento tem regras próprias.</p>
+      <p>O cancelamento afeta este trecho. A reserva do serviço segue suas próprias regras.</p>
+      <p>Pagador previsto · {payers[leg.payer]}. Preço vigente · {fare(leg.fare_cents)}. A taxa de cancelamento cobrada automaticamente do pagador é {fare(0)}.</p>
+      {leg.status !== 'requested'
+        ? <p>O plantão apura à parte qualquer despesa de mobilização, espera ou viagem já iniciada. Após embarque, aguarde a confirmação do resultado antes de reservar outro transporte.</p>
+        : <p>O pedido ainda está sem motorista atribuído. Você pode revisar a rota ou escolher outro horário antes de cancelar.</p>}
       <button type="button" className={secondary} disabled={busy} onClick={() => void cancel()}>Confirmar cancelamento do trecho</button>{' '}
       <button type="button" className="underline" disabled={busy} onClick={() => setConfirm(false)}>Voltar</button>
     </div> : <button type="button" className="text-sm underline" onClick={() => setConfirm(true)}>Cancelar trecho</button>)}
@@ -135,9 +209,14 @@ function PassengerArea({ id, userId }: { id: string | null; userId: string }) {
       .map(b => ({ id: b.id, label: b.when!.start.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }) + ' · ' + b.occupation_slug }));
   }, JSON.stringify([provider, id, userId]));
   const [notice, setNotice] = useState('');
-  const caseAccess = !!result.data?.dashboard.quote_enabled && !result.data.dashboard.simulation;
+  const caseAccess = !!result.data?.dashboard.quote_enabled;
   const cases = useAsync(() => caseAccess ? listRideRouteCases() : Promise.resolve([]), JSON.stringify([id, userId, caseAccess]));
   const [replacement, setReplacement] = useState<string | null>(null);
+  // Which of the caller's open standalone legs carry a dependent: read again only when that set changes.
+  // A failure here hides the watch on this page; it stays available in Grupos.
+  const openLegs = (result.data?.dashboard.rides ?? []).filter(ride => ride.passenger_id === userId && !ride.booking_id)
+    .flatMap(ride => ride.legs).filter(leg => !['completed', 'cancelled'].includes(leg.status)).map(leg => leg.id).join();
+  const carried = useAsync(() => openLegs ? parties.dependentLegs() : Promise.resolve<Record<string, string>>({}), userId + ':' + openLegs);
   const reload = result.reload;
   const enabled = result.data?.dashboard.enabled;
   useEffect(() => {
@@ -166,32 +245,41 @@ function PassengerArea({ id, userId }: { id: string | null; userId: string }) {
     <header className="space-y-2">
       <h1 className="flex items-center gap-2 text-2xl font-bold"><CarFront aria-hidden="true" />{linked ? 'Transporte do profissional' : 'Corridas'}</h1>
       {linked && <p>A mobilidade é opcional. Se houver outra forma de chegar, o atendimento pode seguir com o trajeto combinado.</p>}
-      {dashboard.enabled && dashboard.simulation && <p role="status" className="rounded-xl bg-amber-50 p-3 font-semibold text-amber-900">Ambiente de ensaio. Os pontos, valores e viagens são fictícios. Use apenas contas de teste.</p>}
+      {dashboard.enabled && dashboard.simulation && <p role="status" className="rounded-xl bg-amber-50 p-3 font-semibold text-amber-900">Ambiente de ensaio. Reservas e valores são simulados. Use pontos públicos e contas de teste.</p>}
     </header>
     <ErrorAlert error={result.error} />
+    <RideOrderPayments mode="inbox" />
     {caseAccess && (canQuote || rides.some(ride => ride.legs.some(leg => leg.can_requote))) && <>
       <RouteCases bookingId={id} areas={dashboard.areas} isServiceClient={booking?.role === 'client'} onChange={cases.reload} />
       <ErrorAlert error={cases.error} />
     </>}
-    {dashboard.enabled && dashboard.quote_enabled && canQuote && <QuoteForm requiresRoute={!dashboard.simulation} areas={dashboard.areas} bookingId={id} nextBookings={laterBookings.data} routes={routesFor(id)} extras={dashboard.extra_options} onQuoted={() => { setNotice('Cotação registrada. Confira os trechos e os pagadores abaixo.'); result.reload(); }} />}
+    {dashboard.enabled && dashboard.quote_enabled && canQuote && <QuoteForm passengerCanRequestAccess={!id || booking?.role === 'provider'} requiresRoute={!dashboard.simulation} areas={dashboard.areas} bookingId={id} nextBookings={laterBookings.data} routes={routesFor(id)} extras={dashboard.extra_options} onQuoted={() => { setNotice('Cotação registrada. Confira os trechos e os pagadores abaixo.'); result.reload(); }} />}
     {(!dashboard.enabled || !dashboard.quote_enabled) && <p>Novas cotações estão indisponíveis neste ambiente.</p>}
     {dashboard.enabled && !dashboard.dispatch_enabled && <p>Reservas e chamadas de motoristas estão desativadas.</p>}
     {dashboard.enabled && !canQuote && <p>Este atendimento não permite uma nova solicitação de transporte.</p>}
     {notice && <p role="status">{notice}</p>}
+    {dashboard.enabled && <PassengerRideUpdates revision={loaded} />}
     {quotes.length > 0 && <section className="space-y-3"><h2 className="text-lg font-semibold">Cotações</h2>{quotes.map(quote => <QuoteCard key={quote.id} quote={quote} now={loaded} servicePrice={booking?.price_cents} canRequest={dashboard.enabled && dashboard.dispatch_enabled} onChange={result.reload} />)}</section>}
+    {!linked && dashboard.enabled && <Suspense fallback={null}><SentRiderInvites level={2} /></Suspense>}
     {rides.length > 0 && <section className="space-y-3"><h2 className="text-lg font-semibold">Viagens</h2>{rides.map(ride => <article key={ride.id} className="space-y-3 rounded-2xl border border-gray-200 bg-white p-5">
       <h3 className="font-semibold">{ride.booking_id ? 'Viagem vinculada ao atendimento' : 'Corrida avulsa'}</h3>
       {ride.booking_id && <Link className="text-sm text-primary underline" to={`/atendimentos/${ride.booking_id}`}>Ver atendimento</Link>}
-      <ol className="space-y-4">{ride.legs.map(leg => <JourneyLeg key={leg.id} leg={leg} canCancel={leg.can_cancel} simulation={dashboard.simulation} onChange={result.reload} />)}</ol>
+      <ol className="space-y-4">{ride.legs.map(leg => <JourneyLeg key={leg.id} leg={leg} scheduled={!!ride.scheduled_at} passenger={ride.passenger_id===userId} dependent={carried.data?.[leg.id]} areas={dashboard.areas} canCancel={leg.can_cancel} simulation={dashboard.simulation} onChange={result.reload} />)}</ol>
       {dashboard.quote_enabled && ride.legs.filter(leg => leg.status === 'cancelled' && leg.can_requote).map(leg => <div key={leg.id}>
         {replacement === leg.id ? <>
-          <QuoteForm requiresRoute={!dashboard.simulation} areas={dashboard.areas} bookingId={ride.booking_id} nextBookings={ride.booking_id === id ? laterBookings.data : undefined} routes={routesFor(ride.booking_id)} extras={dashboard.extra_options} replaces={leg.id} onQuoted={() => { setReplacement(null); setNotice('Nova cotação registrada. Confira o preço e autorize o novo trecho.'); reload(); }} />
+          <QuoteForm passengerCanRequestAccess={!id || booking?.role === 'provider'} requiresRoute={!dashboard.simulation} areas={dashboard.areas} bookingId={ride.booking_id} nextBookings={ride.booking_id === id ? laterBookings.data : undefined} routes={routesFor(ride.booking_id)} extras={dashboard.extra_options} replaces={leg.id} onQuoted={() => { setReplacement(null); setNotice('Nova cotação registrada. Confira o preço e autorize o novo trecho.'); reload(); }} />
           <button className="mt-2 underline" onClick={() => setReplacement(null)}>Fechar nova cotação</button>
         </> : <button className={secondary} onClick={() => setReplacement(leg.id)}>Recotar trecho cancelado {leg.seq}</button>}
       </div>)}
     </article>)}</section>}
     <div className="flex flex-wrap items-center gap-4"><button type="button" onClick={result.reload} disabled={result.loading} className={secondary}>Atualizar corridas</button>
-    <Link className="text-primary underline" to="/corridas/motorista">Área do motorista</Link></div>
+    <Link className="text-primary underline" to="/corridas/motorista">Área do motorista</Link>
+    <Link className="text-primary underline" to="/corridas/modalidades">Modalidades e disponibilidade</Link></div>
+    <nav aria-label="Quem viaja e quem paga" className="flex flex-wrap gap-4">
+      <Link className="text-primary underline" to="/corridas/grupos">Família, acompanhante e dependentes</Link>
+      <Link className="text-primary underline" to="/corridas/empresa">Empresa</Link>
+      <Link className="text-primary underline" to="/corridas/frota">Frota</Link>
+    </nav>
   </section>;
 }
 
@@ -199,5 +287,5 @@ export default function Corridas() {
   const auth = useAuth();
   const { id } = useParams();
   if (!backendEnabled || auth.mode !== 'backend') return <Ensaio />;
-  return <RequireSession><PassengerArea key={JSON.stringify([auth.authUser?.id, id])} id={id ?? null} userId={auth.authUser?.id ?? ''} /></RequireSession>;
+  return <RequireSession><RideDisplayMode/><PassengerArea key={JSON.stringify([auth.authUser?.id, id])} id={id ?? null} userId={auth.authUser?.id ?? ''} /></RequireSession>;
 }

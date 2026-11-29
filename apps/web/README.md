@@ -1,13 +1,13 @@
 # WorkEasy
 
-O módulo de corridas e a transição comercial de 10% têm controles separados no servidor. Consulte o [roadmap da rede de motoristas](docs/operacao/16-rede-propria-de-motoristas.md) para o estado da engenharia e as condições da primeira viagem.
+O módulo de corridas e a transição comercial de 10% têm controles separados no servidor. Consulte o [roadmap da rede de motoristas](docs/operacao/16-rede-propria-de-motoristas.md) para o estado da engenharia e as condições da primeira viagem. O [pacote de ativação](docs/operacao/18-pacote-de-ativacao.md) lista os atos externos do primeiro turno.
 
 
 Plataforma para encontrar e contratar serviços e profissionais liberais de todas as áreas e categorias, de reformas e limpeza a aulas, beleza, tecnologia, cuidados e saúde.
 
-> **Situação em 27/11/2026.** O backend Supabase foi implantado em 25/11. A pré-release `v0.1.1` teve ensaios de instalação da PWA e de consulta ao catálogo de produção. Publicação HTTPS, login por código no domínio final e validação com usuários reais seguem pendentes. Sem projeto Supabase configurado, o app usa dados de demonstração. Cadastro, pedidos, propostas, agenda, orçamentos, administração e cuidado têm testes com banco local. Comissão, pagamento retido e abertura da linha de cuidado permanecem desligados. A cobrança exige configuração Asaas e os portões financeiros aplicáveis. Verificação de identidade, vídeo, teleconsulta e prontuário estão fora do escopo implementado. [Evidências por canal](docs/operacao/14-entrega-multiplataforma.md)
+> **Situação em 29/11/2026.** O Supabase de serviços foi implantado em 25/11 e a PWA foi publicada no domínio final em 27/11 (`a8223ee`). A verificação de 28/11 confirmou o mesmo release no domínio principal e em `www`. A atualização Supabase mais recente foi simulada. O OTP em caixas reais e a jornada autenticada aguardam aceite. A rede própria já tem código integrado com liberação comercial condicionada aos atos de O18. Comissão, pagamento retido e abertura pública do Cuidado têm aceites próprios. [Evidências por canal](docs/operacao/14-entrega-multiplataforma.md)
 
-A proposta de mobilidade opcional acompanha o serviço contratado. A implementação, o contrato de transporte e a validação com viagens reais são etapas futuras. [Roadmap de mobilidade](docs/operacao/15-mobilidade-de-prestadores.md)
+A mobilidade opcional acompanha o serviço contratado. Consulte as [jornadas e critérios O17](docs/operacao/17-paridade-funcional-de-mobilidade.md) e o [primeiro turno O18](docs/operacao/18-pacote-de-ativacao.md).
 
 ## O que existe hoje
 
@@ -44,6 +44,7 @@ npm run dev     # http://localhost:3000
 | `npm run check:store-bundle -- --store android\|ios\|none` | Diz para qual loja o bundle de `dist/` foi gerado e falha se não for o esperado |
 | `npm run check:app-links` | Coerência dos arquivos de deep link (App Links e Universal Links); com `-- --strict`, falha enquanto houver host de exemplo, impressão digital ou Team ID `TODO` |
 | `npm run db:test` | pgTAP: RLS, triggers e funções do banco (`supabase test db`) |
+| `npm run test:races` | Corridas concorrentes em sessões PostgreSQL reais, cada script num banco descartável: pagamentos (`scripts/test-ride-payment-races.mjs`), contas (`scripts/test-ride-party-races.mjs`) e modalidades (`scripts/test-ride-mode-races.mjs`). Exige a stack local e o pgTAP já rodado; variáveis em `docs/arquitetura/ordens-e-carteira-de-corridas.md` |
 | `npm run db:types` | Regenera `lib/database.types.ts` a partir do banco local |
 | `npm run db:seed` | Regenera `supabase/seed.sql` e `supabase/catalog.sql` a partir de `catalog/*.json` e `data/neighborhoods.json` |
 
@@ -53,12 +54,13 @@ npm run dev     # http://localhost:3000
 |---|---|---|
 | Unitários e telas (Vitest, jsdom) | `npm test` | só Node |
 | Banco (pgTAP) | `npm run db:test` | stack local de pé |
+| Corridas concorrentes (sessões PostgreSQL reais) | `npm run test:races` | stack local de pé, depois de `npm run db:test` |
 | Integração (Vitest, node, API real) | `npm run test:integration` | stack local de pé |
 | Edge Functions (tipos e lint) | `deno check --frozen --config supabase/functions/deno.json supabase/functions/*/index.ts` e `deno lint --config supabase/functions/deno.json supabase/functions` | Deno 2.9.6 |
 | Edge Functions no Deno | `npm run test:deno` | Deno 2.9.6 |
 | Edge Functions ponta a ponta | `npm run test:e2e-functions` | stack local de pé (com o edge-runtime), Docker, `psql`, `openssl` e a porta 443 livre (no CI, `setcap` no node) |
 
-Em 25/11/2026 o Vitest tem 147 arquivos e 4.111 testes; o banco tem 109 migrações em `supabase/migrations/` e 89 arquivos pgTAP em `supabase/tests/database/`.
+Em 25/11/2026 o Vitest tem 147 arquivos e 4.111 testes; o banco tem 109 migrações em `supabase/migrations/` e 89 arquivos pgTAP em `supabase/tests/database/`. Em 28/11/2026, com as etapas 4 a 6 do O17, o banco tem 156 migrações e 127 arquivos pgTAP, com 5.859 testes; o Vitest tem 186 arquivos e 4.487 testes.
 
 Stack local (Docker): `npx supabase start -x studio,imgproxy,logflare,vector,supavisor,realtime,edge-runtime` aplica as migrations e o `supabase/seed.sql`. Para recomeçar do zero: `npx supabase db reset`. `npx supabase` usa a CLI 3.4.0 fixada no `package.json` (a mesma dos workflows). Na CLI 3 os comandos de banco são locais por padrão; para o projeto vinculado use `--remote` (`--linked` é obsoleto).
 
@@ -69,7 +71,7 @@ Stack local (Docker): `npx supabase start -x studio,imgproxy,logflare,vector,sup
 - O Auth local limita os logins a 30 a cada 5 minutos por IP; uma execução usa cerca de 10. Se o limite for atingido, o teste espera e tenta de novo.
 - `npm test` não executa esses arquivos.
 
-**CI.** `.github/workflows/web-ci.yml` tem quatro jobs, todos com os mesmos filtros de caminho: `web` (lint, typecheck, testes, build, `npm run check:size`, `scripts/check-bundle-secrets.mjs`, que recusa chave de servidor no bundle, inclusive JWT com papel `service_role`, `npm run check:store-bundle -- --store none`, que confirma que o site não é build de loja, e `npm run check:app-links`, que acusa contradição entre os arquivos de deep link e só lista as pendências do dono), `database` (Supabase CLI 3, a mesma versão do `package.json`; stack local, `supabase test db`, `npm run test:integration` e a conferência de que `lib/database.types.ts` está igual ao gerado), `functions` (`deno check`, `deno lint` e `deno test`, o mesmo que `npm run test:deno`) e `functions-e2e`, que sobe a stack local com o edge-runtime e roda `npm run test:e2e-functions` (Asaas, Resend, WhatsApp e Anthropic falsos em HTTPS local; nada sai para a internet). As actions de terceiros ficam fixadas por SHA de commit, e os workflows são lidos com parser de YAML em `test/ops/workflows.test.ts`. Mudou algo no banco: crie uma migration nova (migration aplicada ou mesclada não se edita; `docs/ARQUITETURA.md`, "Testes e CI"), rode `npx supabase db reset`, `npm run db:test` e `npm run db:types`, e faça o commit do arquivo gerado.
+**CI.** `.github/workflows/web-ci.yml` tem quatro jobs, todos com os mesmos filtros de caminho: `web` (lint, typecheck, testes, build, `npm run check:size`, `scripts/check-bundle-secrets.mjs`, que recusa chave de servidor no bundle, inclusive JWT com papel `service_role`, `npm run check:store-bundle -- --store none`, que confirma que o site não é build de loja, e `npm run check:app-links`, que acusa contradição entre os arquivos de deep link e só lista as pendências do dono), `database` (Supabase CLI 3, a mesma versão do `package.json`; stack local, `supabase test db`, `npm run test:races` com as corridas concorrentes de pagamentos, contas e modalidades, `npm run test:integration` e a conferência de que `lib/database.types.ts` está igual ao gerado), `functions` (`deno check`, `deno lint` e `deno test`, o mesmo que `npm run test:deno`) e `functions-e2e`, que sobe a stack local com o edge-runtime e roda `npm run test:e2e-functions` (Asaas, Resend, WhatsApp e Anthropic falsos em HTTPS local; nada sai para a internet). As actions de terceiros ficam fixadas por SHA de commit, e os workflows são lidos com parser de YAML em `test/ops/workflows.test.ts`. Mudou algo no banco: crie uma migration nova (migration aplicada ou mesclada não se edita; `docs/ARQUITETURA.md`, "Testes e CI"), rode `npx supabase db reset`, `npm run db:test` e `npm run db:types`, e faça o commit do arquivo gerado.
 
 ## Backend e variáveis de ambiente
 

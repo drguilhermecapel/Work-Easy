@@ -262,6 +262,13 @@ jobs:
         if: ${{ !inputs.dry_run && inputs.ref == '' }}
         run: supabase db push --remote --skip-vault --yes
 
+      # New mobility schemas start in simulation for local development. A production
+      # deployment explicitly selects live, while retaining every activation gate.
+      # Refuses an active rehearsal or existing rehearsal journeys instead of deleting them.
+      - name: Confirmar ambiente real da mobilidade sem ativar corridas
+        if: ${{ !inputs.dry_run && inputs.ref == '' }}
+        run: supabase db query --remote --yes -f supabase/ops/prepare-live-mobility.sql
+
       # One transaction, idempotent (insert ... on conflict do update). Catalog rows are
       # overwritten with the repository's values: change them only in the repository.
       - name: Aplicar o catálogo
@@ -281,7 +288,7 @@ jobs:
         run: |
           list="$RUNNER_TEMP/functions.txt"
           : > "$list"
-          for fn in asaas-webhook notify-dispatch background-check-purge ride-alerts ride-dossier-purge ride-live-webhook; do
+          for fn in asaas-webhook notify-dispatch background-check-purge ride-alerts ride-dossier-purge ride-live-webhook ride-order-webhook ride-wallet-webhook; do
             if [ ! -d "supabase/functions/$fn" ]; then
               # An older commit (rollback) may predate a function: nothing to publish.
               echo "::warning::$fn não existe neste commit; nada a publicar."
@@ -292,7 +299,7 @@ jobs:
           for dir in supabase/functions/*/; do
             fn="$(basename "$dir")"
             case "$fn" in
-              _*|asaas-webhook|notify-dispatch|background-check-purge|ride-alerts|ride-dossier-purge|ride-live-webhook|ride-sandbox-checkout|ride-sandbox-webhook) continue ;;
+              _*|asaas-webhook|notify-dispatch|background-check-purge|ride-alerts|ride-dossier-purge|ride-live-webhook|ride-order-webhook|ride-wallet-webhook|ride-sandbox-checkout|ride-sandbox-webhook) continue ;;
             esac
             echo "$fn jwt" >> "$list"
           done

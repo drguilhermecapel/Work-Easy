@@ -1,8 +1,19 @@
-import { useRef, useState, type FormEvent } from 'react';
+import {RideClassChoices} from '../../components/mobility/RideClassChoices';
+import {chooseRideClass} from '../../services/rideLocalMap';
+import { lazy, Suspense, useRef, useState, type FormEvent } from 'react';
 import ErrorAlert from '../../components/ErrorAlert';
 import { formatCents } from '../../lib/money';
 import { saoPauloDateTime } from '../../lib/timezone';
+import { fundingProblem, quoteRideFor, SELF_FUNDING, type Funding } from '../../services/rideParties';
+import { isRideRefusal, rideMarket, type Assistance } from '../../services/rideMarket';
 import { quoteRide, type RideLegInput, type RidePayer } from '../../services/rides';
+
+// "Quem viaja e quem paga" (O17 stage 5): loaded apart, and it draws nothing for an account that
+// has no group, companion, company program or dependent.
+const FundingChoice = lazy(() => import('../../components/mobility/parties/FundingChoice'));
+// Assistance on a measured route (O17 stage 6, PAR-602): what is available in the window, from the server.
+const AccessOptions = lazy(() => import('../../components/mobility/modes/AccessOptions').then(m => ({ default: m.AccessOptions })));
+const NO_VEHICLE = 'Não há veículo e motorista compatíveis com esta assistência neste trajeto e horário. Nenhuma cotação foi criada.';
 
 const field = 'block w-full mt-1 rounded-xl border border-gray-300 bg-white p-2.5 text-gray-900';
 
@@ -20,13 +31,14 @@ function ExtraChoices({ options, selected, onChange, label }: {
 function RouteChoice({ routes, value, onChange, label, required }: {
   routes: RouteOption[]; value: string; onChange: (v: string) => void; label: string; required: boolean;
 }) {
-  if (!routes.length) return required ? <p>Cadastre os pontos e aguarde a medição da operação para cotar este trecho.</p> : null;
+  if (!routes.length) return required ? <p>Confirme os pontos e calcule o percurso para cotar este trecho. A operação também pode medir o trajeto.</p> : null;
   return <label className="block">{label}<select className={field} value={value} required={required} onChange={e => onChange(e.target.value)}>
-    <option value="">{required ? 'Selecione uma medição da operação' : 'Usar pontos de encontro do catálogo'}</option>
+    <option value="">{required ? 'Selecione um trajeto medido' : 'Usar pontos de encontro do catálogo'}</option>
     {routes.map(r => <option key={r.id} value={r.id}>{r.origin_area} → {r.destination_area} · {r.id.slice(-8)}</option>)}
   </select></label>;
 }
 interface Props {
+  passengerCanRequestAccess?: boolean;
   areas: string[];
   bookingId: string | null;
   replaces?: string;
@@ -42,7 +54,15 @@ function toInstant(value: string): string | null {
   return saoPauloDateTime(day, time)?.toISOString() ?? null;
 }
 
-export default function QuoteForm({ areas, bookingId, replaces, routes = [], nextBookings = [], extras = [], requiresRoute = false, onQuoted }: Props) {
+export default function QuoteForm({ areas, bookingId, passengerCanRequestAccess = !bookingId, replaces, routes = [], nextBookings = [], extras = [], requiresRoute = false, onQuoted }: Props) {
+  const [assistance,setAssistance]=useState<'none' | Assistance>('none');
+  const [companion, setCompanion] = useState(false);
+  // The server refused the assistance for lack of a compatible vehicle: say so, never promise one.
+  const [refused, setRefused] = useState(false);
+  // Another payer, a company program or a dependent only apply to a standalone ride of the caller.
+  const fundable = !bookingId && !replaces;
+  const [funding, setFunding] = useState<Funding>(SELF_FUNDING);
+  const funded = fundable && funding.kind !== 'self';
   const [origin, setOrigin] = useState('');
   const [destination, setDestination] = useState('');
   const [scheduled, setScheduled] = useState(Boolean(bookingId));
@@ -55,6 +75,7 @@ export default function QuoteForm({ areas, bookingId, replaces, routes = [], nex
   const [routeId, setRouteId] = useState('');
   const [nextRouteId, setNextRouteId] = useState('');
   const [nextBooking, setNextBooking] = useState('');
+  const [classes,setClasses]=useState<Record<string,string>>({});
   const [firstExtras, setFirstExtras] = useState<string[]>([]);
   const [nextExtras, setNextExtras] = useState<string[]>([]);
   const measured = routes.find(r => r.id === routeId);
@@ -97,6 +118,11 @@ export default function QuoteForm({ areas, bookingId, replaces, routes = [], nex
       setValidation('Para seguir a outro atendimento, selecione a medição que parte do endereço do atendimento atual.');
       return;
     }
+    const blocked = funded ? fundingProblem(funding) : null;
+    if (blocked) {
+      setValidation(blocked);
+      return;
+    }
     const legs: RideLegInput[] = [{ origin: from, destination: to, payer: firstPayer }];
     if (measured) legs[0].route_id = measured.id;
     if (firstExtras.length) legs[0].extras = firstExtras;
@@ -109,17 +135,32 @@ export default function QuoteForm({ areas, bookingId, replaces, routes = [], nex
       legs.push(second);
     }
     if (nextBooking && nextBookings.some(b => b.id === nextBooking)) legs[legs.length - 1].next_booking_id = nextBooking;
-    const payload = JSON.stringify([bookingId, first, legs]);
+    const assisted = passengerCanRequestAccess && !funded && assistance !== 'none' ? assistance : null;
+    const payload = JSON.stringify([bookingId, first, legs, assisted, assisted && companion, classes[routeId], classes[nextRouteId], funded ? funding : null]);
     if (request.current?.payload !== payload) request.current = { payload, key: crypto.randomUUID() };
     sending.current = true;
     setBusy(true);
     setValidation('');
+    setRefused(false);
     try {
-      const quote = await quoteRide(request.current.key, bookingId, first, legs);
+      for (const [route,instant] of [[routeId, first],[nextRouteId,next]] as const) {
+        if(route && classes[route]) await chooseRideClass(route,classes[route],instant);
+      }
+      // The funded wrappers take neither a booking nor an assistance request, so they are offered only without them.
+      // An assistance goes through the server door, which refuses without an equipped vehicle and keeps no quote.
+      const quote = funded
+        ? await quoteRideFor(funding, request.current.key, first, legs)
+        : assisted
+          ? await rideMarket.quoteAccessible(request.current.key, bookingId, first, legs, assisted, companion)
+          : await quoteRide(request.current.key, bookingId, first, legs);
       request.current = null;
       onQuoted(quote.id);
     } catch (error) {
-      setFailure(error);
+      if (isRideRefusal(error, 'ride_assistance_unavailable')) {
+        // Nothing was created: a new attempt is a new request.
+        request.current = null;
+        setRefused(true);
+      } else setFailure(error);
     } finally {
       sending.current = false;
       setBusy(false);
@@ -130,13 +171,28 @@ export default function QuoteForm({ areas, bookingId, replaces, routes = [], nex
   const payers = <><option value="client">Cliente</option><option value="provider">Profissional</option></>;
   return (
     <form onSubmit={submit} className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5">
+      {passengerCanRequestAccess && !funded && (routeId
+        ? <Suspense fallback={<p role="status">Consultando a assistência disponível…</p>}>
+            <AccessOptions routeId={routeId} departure={scheduled && departure ? toInstant(departure) : null} value={assistance} companion={companion} refused={refused}
+              onChange={(a, c) => { setAssistance(a); setCompanion(c); setRefused(false); }} />
+          </Suspense>
+        : <>
+            <label className="block">Assistência no transporte <select className={field} value={assistance} onChange={e => { setAssistance(e.target.value as 'none' | Assistance); setCompanion(false); setRefused(false); }}>
+              <option value="none">Sem assistência especial</option><option value="boarding">Ajuda para embarcar</option><option value="folding_equipment">Equipamento portátil ou dobrável</option>
+              <option value="wheelchair_vehicle">Veículo adaptado para viajar na cadeira</option></select> Sem adicional. A cotação só sai com veículo e motorista compatíveis.</label>
+            {refused && <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 p-3">{NO_VEHICLE} Para combinar outra janela, fale com o plantão da WorkEasy. Com um trajeto medido, esta tela mostra o canal do plantão.</p>}
+          </>)}
+
       <h2 className="text-lg font-semibold">{bookingId ? 'Trajeto do profissional' : 'Cotar corrida'}</h2>
+      {fundable && <Suspense fallback={null}><FundingChoice value={funding} onChange={setFunding} disabled={busy} /></Suspense>}
+      {funded && passengerCanRequestAccess && <p className="text-sm">A assistência no transporte ainda não acompanha corridas pagas por outra pessoa, pela empresa ou de um dependente. Se você precisa dela, cote no seu nome, em “Eu viajo e eu pago”.</p>}
       <fieldset disabled={busy} className="space-y-4">
         <label className="block">Saída
           <select className={field} value={scheduled ? 'scheduled' : 'now'} onChange={e => setScheduled(e.target.value === 'scheduled')}>
             <option value="now">Agora</option><option value="scheduled">Agendar</option>
           </select>
         </label>
+        <p className="text-sm">Após o aceite, o pedido aguarda um motorista. Sem confirmação até dez minutos após a saída prevista, você poderá escolher outra janela.</p>
         {scheduled && <label className="block">Data e hora da ida (São Paulo)
           <input required className={field} type="datetime-local" value={departure} onChange={e => setDeparture(e.target.value)} />
         </label>}
@@ -145,12 +201,16 @@ export default function QuoteForm({ areas, bookingId, replaces, routes = [], nex
           <label>Ponto de origem<select className={field} required value={origin} onChange={e => setOrigin(e.target.value)}><option value="">Selecione</option>{options}</select></label>
           <label>Ponto de destino<select className={field} required value={destination} onChange={e => setDestination(e.target.value)}><option value="">Selecione</option>{options}</select></label>
         </div>}
+        {routeId && <RideClassChoices routeId={routeId} departure={scheduled && departure?toInstant(departure):null}
+          selected={classes[routeId]??''} onSelect={v=>setClasses({...classes,[routeId]:v})}/>}
         <ExtraChoices options={extras} selected={firstExtras} onChange={setFirstExtras} label="Adicionais da ida" />
         {bookingId && <label className="block">Quem paga a ida?<select className={field} value={firstPayer} onChange={e => setFirstPayer(e.target.value as RidePayer)}>{payers}</select></label>}
         {!replaces && <label className="flex items-center gap-2"><input type="checkbox" checked={anotherLeg} onChange={e => { setAnotherLeg(e.target.checked); if (e.target.checked) setNextPlace(measured?.origin_area ?? origin); }} /> Incluir retorno ou continuação</label>}
         {anotherLeg && <div className="space-y-4">
           <RouteChoice required={requiresRoute} routes={routes.filter(r => r.origin_area === (measured?.destination_area ?? destination))} value={nextRouteId} onChange={setNextRouteId} label="Medição para o próximo trecho" />
           {!requiresRoute && !measuredNext && <label className="block">Destino do próximo trecho<select className={field} required value={nextPlace} onChange={e => setNextPlace(e.target.value)}><option value="">Selecione</option>{options}</select></label>}
+          {nextRouteId && <RideClassChoices routeId={nextRouteId} departure={nextTime?toInstant(nextTime):null}
+            selected={classes[nextRouteId]??''} onSelect={v=>setClasses({...classes,[nextRouteId]:v})}/>}
           <ExtraChoices options={extras} selected={nextExtras} onChange={setNextExtras} label="Adicionais do próximo trecho" />
           <label className="block">Data e hora do próximo trecho (São Paulo)<input className={field} required type="datetime-local" value={nextTime} onChange={e => setNextTime(e.target.value)} /></label>
           {bookingId && <label className="block">Quem paga o próximo trecho?<select className={field} value={nextPayer} onChange={e => setNextPayer(e.target.value as RidePayer)}>{payers}</select></label>}

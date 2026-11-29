@@ -1,7 +1,25 @@
 import type { Json } from '../lib/database.types';
 import { db, unwrap } from './client';
 
+/** Who a request may name as payer of a leg. */
 export type RidePayer = 'passenger' | 'client' | 'provider';
+/** A leg paid under a mandate reads the mandate kind instead: who asked the ride, the family group or the companion. */
+export type RideMandateKind = 'sponsor' | 'family' | 'companion';
+export type RidePayerLabel = RidePayer | RideMandateKind;
+/**
+ * Who a funded quote or leg is to the viewer (O17 stage 5). `payer`: another person pays under a
+ * mandate; `voucher`: a company funds part of it and the rider stays the payer. The planned
+ * cents come only to who sees the price.
+ */
+export interface RideFunding {
+  kind: 'payer' | 'voucher';
+  mandate_kind: RideMandateKind | null;
+  role: 'rider' | 'payer' | 'operator';
+  account_id: string | null;
+  account_name: string | null;
+  voucher_cents?: number;
+  excess_cents?: number;
+}
 export type DriverAction = 'arriving' | 'boarded' | 'completed' | 'cancelled' | 'unknown';
 
 export interface RideLegInput {
@@ -15,15 +33,28 @@ export interface RideLegInput {
   extras?: string[];
 }
 
-export interface PricedLeg extends RideLegInput {
+export interface PricedLeg extends Omit<RideLegInput, 'payer'> {
+  payer: RidePayerLabel;
   seq: number;
   duration_minutes?: number;
+  approach_minutes?: number;
+  eta_observed_at?: string;
+  ride_class?: string;
   meters?: number;
   fare_cents: number | null;
   fee_cents: number | null;
   driver_cents: number | null;
   extras_cents: number | null;
   limit_cents: number | null;
+  /** Company share and rider share of a voucher-funded leg, for who sees the price. */
+  voucher_cents?: number;
+  excess_cents?: number;
+  /** Stage 6, on quote legs only: the hourly block of the quote (code and minutes). */
+  block?: string;
+  block_minutes?: number;
+  /** Stage 6, on quote legs only: a trip between municipalities, with the driver's empty return inside the fare. */
+  intercity?: boolean;
+  empty_return_cents?: number | null;
 }
 
 export interface RideLeg extends PricedLeg {
@@ -31,23 +62,30 @@ export interface RideLeg extends PricedLeg {
   status: string;
   driver_id: string | null;
   can_cancel: boolean;
+  dispatch_state?: string;
+  can_review_no_show?: boolean;
+  pickup_estimate?: string | null;
   can_requote?: boolean;
   can_view_driver_identity?: boolean;
+  funding?: RideFunding;
 }
 
 export interface RideQuote {
   id: string;
   booking_id: string | null;
   expires_at: string;
-  total_cents: number;
+  /** Null for a rider whose ride somebody else pays: the price stays with the payer. */
+  total_cents: number | null;
   status: string;
   legs: PricedLeg[];
   accepted_by_me: boolean;
   required_from_me: boolean;
+  funding?: RideFunding | null;
 }
 
 export interface Ride {
   id: string;
+  passenger_id?: string;
   in_my_journeys?: boolean;
   kind: string;
   status: string;
@@ -75,6 +113,8 @@ export interface RideDashboard {
   enabled: boolean;
   quote_enabled: boolean;
   dispatch_enabled: boolean;
+  dispatch_waves?: boolean;
+  external_navigation?: boolean;
   simulation: boolean;
   areas: string[];
   extra_options?: { code: string; label: string; cents: number }[];
@@ -82,7 +122,7 @@ export interface RideDashboard {
   rides: Ride[];
   quotes: RideQuote[];
   reviews: { driver_id: string; vehicle: string; status: string; valid_until: string | null }[];
-  offers: { leg_id: string; origin: string; destination: string; pickup_at: string | null; driver_cents: number; approach_minutes?: number | null }[];
+  offers: { leg_id: string; origin: string; destination: string; pickup_at: string | null; driver_cents: number; approach_minutes?: number | null; approach_meters?: number; expires_at?: string; trip_minutes?: number; trip_meters?: number; cost_cents?: number | null; scheduled?: boolean }[];
 }
 
 export const getRideDashboard = async () => unwrap<RideDashboard>(await db().rpc('ride_dashboard'));

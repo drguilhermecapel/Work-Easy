@@ -45,15 +45,29 @@ export const DATABASE_ERROR_CODES = [
   'ride_scope_expired',
   'ride_service_changed',
   'ride_driver_expired',
+  'ride_pin_required',
+  'ride_pin_unavailable',
+  'ride_pin_wait',
+  'ride_identity_verification_required',
+  'ride_recording_notice_required',
+  'ride_media_disabled',
+  'ride_assistance_requote',
+  'ride_already_rated',
+  'ride_pair_unavailable',
+  'ride_urgent_support_overdue',
   'ride_support_closed',
   'ride_support_off_duty',
   'ride_support_claimed',
   'ride_support_not_owner',
   'ride_support_unstaffed',
   'ride_resolution_proof_required',
+  'benefit_unavailable',
+  'share_code_unavailable',
+  'ride_order_reapproval_required',
   'ride_psp_review',
   'ride_psp_unknown',
   'previous_leg_open',
+  'outside_waiting_area',
   'offer_unavailable',
   'invalid_ride_transition',
   'ride_feature_disabled',
@@ -84,6 +98,113 @@ export const DATABASE_ERROR_CODES = [
   'dispatch_unavailable',
   'quote_unavailable',
   'requote_required',
+  // O17 stage 5: who rides and who pays (invites, family, companies, vouchers, invoices, fleets)
+  'ride_invite_unavailable',
+  'ride_invite_reprice',
+  'ride_limit_exceeded',
+  'ride_mandate_revoked',
+  'ride_account_role_required',
+  'ride_voucher_unavailable',
+  'ride_approval_required',
+  'ride_invoice_closed',
+  'ride_minor_unavailable',
+  'ride_fleet_review_required',
+  // O17 follow-up (DD118): account ownership transfer
+  'ride_account_owner_required',
+  'ride_transfer_target_invalid',
+  'ride_transfer_dependents_open',
+  // O17 stage 6: modalities (market catalog, assistance, reserve, shuttle seats, hourly blocks, intercity)
+  'ride_modality_unavailable',
+  'ride_assistance_unavailable',
+  'ride_reserve_window',
+  'ride_terminal_unavailable',
+  'ride_seat_unavailable',
+  'ride_block_unavailable',
+  'ride_extension_unavailable',
+  'ride_corridor_unavailable',
+  'ride_class_required',
+  'ride_capacity_changed',
+  'route_measurement_locked',
+  'ride_mode_frozen',
+  'ride_seat_frozen',
+  'ride_rebook_limit',
+  'driver_unavailable',
+  'ride_voucher_pending',
+  'ride_dependent_in_trip',
+  // O17 voucher release hold (DD124)
+  'ride_voucher_on_hold',
+  'ride_voucher_returned',
+  // O17 operations registry (DD125)
+  'ride_registry_evidence_required',
+  'ride_registry_frozen',
+  'ride_registry_duplicate',
+  'ride_transit_connection_in_use',
+  'ride_departure_not_ready',
+  // O17 stage 6 rehearsal flows (PAR-603, 605, 607, 608, 609)
+  'ride_taxi_fare_unavailable',
+  'ride_taxi_permit_required',
+  'ride_taxi_permit_expired',
+  'ride_moto_clearance_missing',
+  'ride_moto_clearance_expired',
+  'ride_moto_vehicle_irregular',
+  'ride_moto_helmet_missing',
+  'ride_moto_area_not_permitted',
+  'ride_moto_road_not_permitted',
+  'ride_moto_roads_required',
+  'ride_pool_unavailable',
+  'ride_pool_price_above_cap',
+  'ride_pool_walk_above_limit',
+  'ride_pool_seats_full',
+  'ride_pool_closed',
+  'ride_pool_frozen',
+  'ride_transit_unit_unavailable',
+  'ride_transit_request_open',
+  'ride_transit_request_closed',
+  'ride_transit_request_expired',
+  'ride_rental_requirement_unmet',
+  'ride_rental_state_invalid',
+  'ride_rental_deposit_invalid',
+  'ride_rental_outside_pickup_window',
+  'ride_av_outside_zone',
+  'ride_av_outside_hours',
+  'ride_av_conditions_unmet',
+  'ride_av_confirmation_required',
+  'ride_av_state_invalid',
+  // O17 scoreboard (DD126)
+  'o17_criteria_frozen',
+  'o17_criterion_not_frozen',
+  'o17_criterion_excluded',
+  'o17_criterion_duplicate',
+  'o17_exclusion_reason_required',
+  'o17_live_proof_required',
+  'o17_live_reference_required',
+  'o17_record_immutable',
+  'o17_proof_before_freeze',
+  'o17_live_deployment_required',
+  // Release console of the live shift (20261128100701)
+  'ride_activation_domain_unknown',
+  'ride_activation_evidence_required',
+  'ride_activation_switch_order',
+  'ride_activation_needs_area',
+  'ride_activation_needs_modality',
+  'ride_activation_needs_finance',
+  'ride_activation_not_operational',
+  'ride_activation_not_found',
+  'ride_activation_no_change',
+  'ride_activation_pending_exists',
+  'ride_activation_not_pending',
+  'ride_activation_expired',
+  'ride_activation_own_proposal',
+  'ride_activation_stale',
+  'ride_activation_proposer_inactive',
+  'ride_activation_needs_safety',
+  // Safety, staffing, PSP and methods domains (20261128100702, 20261128100703)
+  'ride_activation_overlap',
+  'ride_activation_staff_invalid',
+  'ride_activation_needs_pilot',
+  'ride_activation_method_unsupported',
+  'ride_activation_needs_corridor',
+  'ride_activation_wallet_conflict',
 ] as const;
 
 export type DatabaseErrorCode = (typeof DATABASE_ERROR_CODES)[number];
@@ -191,16 +312,180 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   dispatch_unavailable: 'A operação não está recebendo reservas para este trajeto.',
   quote_unavailable: 'Esta cotação perdeu a validade ou já foi decidida. Atualize suas cotações.',
   requote_required: 'As condições desta cotação mudaram. Solicite um novo preço antes de aceitar.',
+  ride_invite_unavailable:
+    'Este convite não está disponível para a sua conta: pode ter expirado, sido revogado ou respondido, ou ser de outro e-mail. Confira com qual e-mail você entrou ou peça um novo convite a quem enviou.',
+  ride_invite_reprice:
+    'O preço desta viagem passou do valor que quem convidou autorizou. Nada foi cobrado e a viagem não foi pedida. Peça a quem convidou uma nova cotação e um novo convite.',
+  ride_limit_exceeded:
+    'Esta corrida passa do limite combinado com quem paga: o limite do mês, o seu limite individual ou o valor máximo por corrida. Peça a quem paga para aumentar o limite ou cote no seu nome, em “Eu viajo e eu pago”.',
+  ride_mandate_revoked:
+    'Quem pagava suas corridas retirou a autorização, ou você saiu do grupo. Atualize a página e cote de novo no seu nome ou com outro pagador.',
+  ride_account_role_required:
+    'Seu papel nesta conta não permite esta ação, ou a conta não é sua. Peça a quem administra a conta para fazer isso ou para ajustar o seu papel.',
+  ride_voucher_unavailable:
+    'O voucher da empresa não cobre esta viagem: o programa pode estar pausado, fora da validade, sem saldo, ou não aceitar esta área, esta categoria ou este valor. Fale com quem gere o programa na empresa ou cote no seu nome.',
+  ride_approval_required:
+    'Esta viagem pela empresa precisa de uma autorização aprovada para este programa, este centro de custo e este horário. Peça a autorização em Empresa e cote de novo depois da aprovação.',
+  ride_invoice_closed:
+    'Esta fatura já foi fechada e não pode ser alterada. Para corrigir um valor, conteste o item: se aceito, o crédito entra na fatura seguinte.',
+  ride_minor_unavailable:
+    'A viagem de adolescente não está liberada para este trajeto: confira se o cadastro do dependente foi conferido e está na validade e se a origem e o destino aceitam a faixa etária. Se estiver tudo certo, escolha outro horário ou fale com o plantão.',
+  ride_fleet_review_required:
+    'Você dirige por uma frota e a cessão do veículo ainda não foi aprovada pela operação, ou os documentos venceram. Confira a situação em Frota e peça à frota que regularize a cessão.',
+  ride_account_owner_required:
+    'Só quem é titular desta conta pode fazer isso. Peça a quem é titular para transferir a conta ou para mudar a administração.',
+  ride_transfer_target_invalid:
+    'A conta só pode ir para outra pessoa que esteja na administração e com o perfil ativo. Nomeie a pessoa para a administração e tente de novo.',
+  ride_transfer_dependents_open:
+    'Você é responsável por dependentes cadastrados neste grupo familiar, e essa responsabilidade não passa para outra pessoa. Retire os dependentes do grupo e tente transferir de novo.',
+  ride_modality_unavailable:
+    'Esta modalidade não está liberada para este trajeto e horário. Nada foi solicitado. Veja em Modalidades o que está aberto agora ou escolha outro horário.',
+  ride_assistance_unavailable:
+    'Não há veículo e motorista compatíveis com esta assistência neste trajeto e horário. Nenhuma cotação foi criada. Escolha outra janela ou fale com o plantão.',
+  ride_reserve_window:
+    'O horário pedido está fora da janela aceita para esta reserva. Escolha outro horário dentro do limite mostrado na reserva.',
+  ride_terminal_unavailable:
+    'Este terminal não tem ponto de embarque autorizado para esta reserva. Mantenha o terminal atual ou cancele e faça uma nova reserva.',
+  ride_seat_unavailable:
+    'Não há assentos suficientes nesta partida, ou a reserva do assento não pode mais mudar. Atualize a lista e escolha outra partida ou menos assentos.',
+  ride_block_unavailable:
+    'Este bloco de horas não está disponível para a área e o horário escolhidos. Escolha outro bloco, outra área ou outro início.',
+  ride_extension_unavailable:
+    'A extensão não pode ser aplicada agora: ela venceu, o trecho mudou ou não cabe na agenda do motorista. O bloco contratado continua valendo; proponha outra extensão se precisar.',
+  ride_corridor_unavailable:
+    'Não há corredor entre municípios autorizado para este trajeto e horário. Nenhuma cotação foi criada. Escolha outro corredor ou outro horário.',
+  ride_class_required: 'Este trajeto medido pede uma classe de veículo. Escolha a classe antes de consultar o preço.',
+  ride_capacity_changed:
+    'A classe ou o veículo deixou de atender o que foi cotado. Atualize as corridas e peça uma nova cotação.',
+  route_measurement_locked:
+    'Este trajeto já tem uma cotação em andamento com outra classe. Decida essa cotação ou espere ela vencer antes de trocar a classe.',
+  ride_mode_frozen: 'A modalidade desta cotação já foi registrada e não muda. Peça uma nova cotação para outra modalidade.',
+  ride_seat_frozen: 'Esta partida já tem assentos reservados e não pode ser alterada assim. Cancele a partida ou atualize a lista.',
+  ride_rebook_limit:
+    'Esta reserva já chegou ao limite de remarcações da área. Você pode cancelar a reserva, sem manter o preço combinado, ou pedir uma nova cotação para outro horário.',
+  driver_unavailable: 'Este trecho não cabe na sua agenda agora. Atualize as ofertas e escolha outro trecho.',
+  ride_voucher_pending:
+    'Este trecho tem um voucher da empresa que ainda não foi usado. Confira o trecho em Corridas e use “Usar voucher”: a empresa paga a parte dela e só a diferença que você aceitou fica para pagar.',
+  ride_voucher_on_hold:
+    'O voucher da empresa deste trecho está aguardando a operação. Nada será cobrado de você enquanto isso; confira o trecho em Corridas mais tarde.',
+  ride_voucher_returned:
+    'O voucher deste trecho voltou para o programa da empresa. A tarifa agora é paga pelo caminho comum, em "Formas de pagamento do trecho".',
+  ride_dependent_in_trip:
+    'O dependente está em uma viagem que ainda não terminou. Confira a viagem em Corridas e retire o cadastro depois que ela terminar ou for cancelada.',
+  ride_registry_evidence_required:
+    'No ambiente real, um cadastro só é ligado com a referência da evidência conferida, que não seja de ensaio, e uma data de validade futura de no máximo 24 meses.',
+  ride_registry_frozen:
+    'Este cadastro já está em uso e não muda de área nem de código. Desligue este e crie um novo cadastro com os dados novos.',
+  ride_registry_duplicate: 'Já existe um cadastro com estes dados. Atualize a lista e altere o cadastro existente.',
+  ride_transit_connection_in_use:
+    'Esta parada faz parte de uma conexão entre linhas. Remova a conexão no cadastro antes de mudar a área, o nome ou a ordem da parada. Depois confira e cadastre novamente a conexão.',
+  ride_departure_not_ready:
+    'A partida só é marcada como realizada com um motorista designado e em dia, depois de chegado o horário marcado.',
+  ride_taxi_fare_unavailable: 'Não há regra tarifária de táxi admitida para este embarque e destino.',
+  ride_taxi_permit_required: 'O motorista não tem permissão de táxi válida para este município.',
+  ride_taxi_permit_expired: 'A permissão de táxi vence antes do fim da viagem.',
+  ride_moto_clearance_missing: 'Nenhum condutor de moto liberado atende este trajeto agora.',
+  ride_moto_clearance_expired: 'A liberação ou o seguro da moto vence antes do fim da viagem.',
+  ride_moto_vehicle_irregular: 'A moto está com o veículo irregular e não pode levar passageiro.',
+  ride_moto_helmet_missing: 'Não há capacete disponível para o passageiro.',
+  ride_moto_area_not_permitted: 'O embarque ou o destino fica fora das áreas permitidas para moto.',
+  ride_moto_road_not_permitted: 'Uma das vias informadas não é permitida para moto.',
+  ride_moto_roads_required: 'Informe ao menos uma via do trajeto para a moto.',
+  ride_pool_unavailable: 'Não há agrupamento de ensaio para este trajeto e horário.',
+  ride_pool_price_above_cap: 'O preço compartilhado passa do limite que você informou.',
+  ride_pool_walk_above_limit: 'A caminhada até o ponto passa do limite que você informou.',
+  ride_pool_seats_full: 'Não há assentos suficientes para esse pedido.',
+  ride_pool_closed: 'Esta proposta não está mais aberta. Confira a lista atualizada.',
+  ride_pool_frozen: 'Este pedido não pode mais ser alterado.',
+  ride_transit_unit_unavailable: 'O operador não tem unidade livre nesta área agora. Nenhum pedido foi criado.',
+  ride_transit_request_open: 'Você já tem um pedido aberto deste tipo. Encerre ou cancele o anterior antes de pedir outro.',
+  ride_transit_request_closed: 'Este pedido já foi encerrado e não aceita mais esta ação.',
+  ride_transit_request_expired: 'O pedido venceu sem confirmação do operador. Faça um novo pedido se ainda precisar.',
+  ride_rental_requirement_unmet: 'A exigência de habilitação desta oferta não foi atendida.',
+  ride_rental_state_invalid: 'Esta etapa não cabe na situação atual da reserva. Atualize a lista.',
+  ride_rental_deposit_invalid: 'O valor retido não pode passar da avaria registrada nem da caução.',
+  ride_rental_outside_pickup_window: 'A indisponibilidade e a retirada só são registradas a partir de duas horas antes do início da locação.',
+  ride_av_outside_zone: 'Origem ou destino fora da zona autorizada do parceiro. Você pode pedir uma corrida com motorista.',
+  ride_av_outside_hours: 'Fora do horário autorizado da zona. Você pode pedir uma corrida com motorista.',
+  ride_av_conditions_unmet: 'A zona está suspensa por uma condição de operação (por exemplo, chuva forte). Você pode pedir uma corrida com motorista.',
+  ride_av_confirmation_required: 'Para confirmar, marque que entende que o veículo não tem motorista a bordo.',
+  ride_av_state_invalid: 'Esta etapa não cabe na situação atual da viagem. Atualize a lista.',
+  o17_criteria_frozen:
+    'O denominador desta jornada já foi congelado: nenhum critério entra, muda ou sai. Só a exclusão por inaplicabilidade, com motivo, continua possível.',
+  o17_criterion_not_frozen: 'Congele o denominador da jornada antes de registrar a prova externa deste critério.',
+  o17_criterion_excluded: 'Este critério foi excluído por inaplicabilidade e não recebe nova exclusão, prova ou disponibilidade.',
+  o17_criterion_duplicate: 'Já existe um critério com este ID, subcapacidade e recorte. Altere o critério existente.',
+  o17_exclusion_reason_required: 'Informe o motivo da inaplicabilidade, com 4 a 300 caracteres, para excluir o critério.',
+  o17_live_proof_required: 'A disponibilidade comercial só é registrada depois de uma prova do ambiente real para este critério.',
+  o17_live_reference_required: 'Uma prova do ambiente real precisa da referência de um documento que não seja de ensaio.',
+  o17_record_immutable: 'Este registro do placar não pode ser alterado nem apagado.',
+  o17_proof_before_freeze:
+    'A data da prova não pode ser anterior ao congelamento do denominador da jornada. Confira a data do documento.',
+  o17_live_deployment_required:
+    'Esta implantação é de ensaio: a prova do ambiente real só é registrada na implantação real.',
+  ride_activation_domain_unknown:
+    'Este tipo de registro não faz parte da liberação do turno.',
+  ride_activation_evidence_required:
+    'No ambiente real, a proposta precisa da referência de uma evidência arquivada que não seja de ensaio, fictícia ou de teste, e de uma validade futura de no máximo 24 meses.',
+  ride_activation_switch_order:
+    'As chaves ligam em ordem: módulo, cotação, despacho e cobrança. Despacho e cobrança da área só ligam com a cotação.',
+  ride_activation_needs_area:
+    'Falta uma área real com validade em dia e com a mesma chave ligada.',
+  ride_activation_needs_modality:
+    'Falta autorizar o carro econômico na praça antes de ligar a cotação real.',
+  ride_activation_needs_finance:
+    'Falta a liberação financeira ligada e em dia antes de ligar a cobrança real.',
+  ride_activation_not_operational:
+    'Esta modalidade não tem fluxo operacional e não pode ser autorizada.',
+  ride_activation_not_found:
+    'Registro não encontrado. Atualize a página.',
+  ride_activation_no_change:
+    'A proposta é igual à situação atual. Nada muda.',
+  ride_activation_pending_exists:
+    'Já existe uma proposta pendente para este registro. Decida ou retire a proposta antes de enviar outra.',
+  ride_activation_not_pending:
+    'Esta proposta já foi decidida, retirada ou venceu. Atualize a página.',
+  ride_activation_expired:
+    'Esta proposta venceu depois de 72 horas e não pode mais ser aprovada. Envie uma nova proposta.',
+  ride_activation_own_proposal:
+    'Quem fez a proposta não pode decidi-la. Outro administrador financeiro ativo precisa aprovar ou rejeitar.',
+  ride_activation_stale:
+    'A situação mudou desde a proposta. Rejeite esta proposta e envie uma nova sobre a situação atual.',
+  ride_activation_proposer_inactive:
+    'Quem fez a proposta deixou de ser administrador financeiro ativo. A proposta foi retirada; envie uma nova se ainda for preciso.',
+  ride_activation_needs_safety:
+    'Falta uma apólice real em vigor nos dois sentidos entre áreas reais com cotação antes de ligar a cotação real.',
+  ride_activation_overlap: 'Já existe outra apólice nesse sentido do corredor com período sobreposto.',
+  ride_activation_staff_invalid: 'Titular e suplente precisam ser dois administradores diferentes, com perfil ativo.',
+  ride_activation_needs_pilot: 'A escala precisa de um piloto aprovado, não congelado, que cubra o período.',
+  ride_activation_method_unsupported:
+    'Só o Pix pode ser liberado no ambiente real por este console. Cartão e os demais meios seguem desligados.',
+  ride_activation_needs_corridor: 'O sentido do corredor precisa estar em vigor no PSP durante toda a validade proposta.',
+  ride_activation_wallet_conflict: 'A carteira da plataforma não pode ser a carteira de um motorista.',
   invalid_ride_transition: 'Esta ação não se aplica ao estado atual do trecho. Atualize as corridas.',
+  outside_waiting_area: 'A posição informada está fora da área autorizada de espera do terminal.',
   offer_unavailable: 'A oferta de viagem já foi atendida ou está indisponível. Atualize as ofertas.',
   previous_leg_open: 'Conclua ou resolva o trecho anterior antes de iniciar este.',
   invalid_ride_evidence: 'Confira a referência da ocorrência e o horário confirmado do embarque ou da conclusão.',
+  ride_pin_required: 'Confirme o PIN do passageiro antes de embarcar.',
+  ride_pin_unavailable: 'O código só fica disponível com um motorista atribuído antes do embarque.',
+  ride_pin_wait: 'Aguarde antes de gerar outro PIN.',
+  ride_identity_verification_required: 'Confirme seu e-mail ou telefone ou procure o plantão para verificar sua identidade.',
+  ride_recording_notice_required: 'Os dois participantes precisam confirmar o aviso de gravação.',
+  ride_media_disabled: 'O anexo está indisponível para esta ocorrência.',
+  ride_assistance_requote: 'A assistência precisa de um motorista e veículo habilitados até o fim do trecho. Consulte o plantão ou solicite nova cotação.',
+  ride_already_rated: 'Sua avaliação definitiva deste trecho já foi registrada.',
+  ride_pair_unavailable: 'Esta combinação não está disponível para o trecho.',
+  ride_urgent_support_overdue: 'O plantão prioriza uma ocorrência urgente. Novos despachos estão pausados.',
   ride_support_closed: 'Outro operador já encerrou esta ocorrência. Atualize a fila para consultar o resultado.',
   ride_support_off_duty: 'A ação exige um plantão vigente. Consulte a escala atual.',
   ride_support_claimed: 'Outro operador já assumiu o atendimento. Atualize a fila para ver a atribuição.',
   ride_support_not_owner: 'Assuma este atendimento antes de encerrá-lo.',
   ride_support_unstaffed: 'A equipe ainda não tem cobertura de atendimento para todo este trecho. Escolha outra janela ou peça ajuda.',
   ride_resolution_proof_required: 'Registre a evidência do embarque ou da conclusão antes de resolver o trecho.',
+  benefit_unavailable: 'O benefício está indisponível para este valor, trecho ou período.',
+  share_code_unavailable: 'O código de divisão venceu ou pertence a uma conta indisponível.',
+  ride_order_reapproval_required: 'A alteração exige uma nova cotação e o aceite dos pagadores. Consulte a operação para conciliar as parcelas abertas.',
   ride_psp_review: 'A operação precisa conferir a cobrança deste trecho.',
   ride_psp_unknown: 'O Asaas ainda não confirmou a situação da cobrança. Consulte novamente para reconciliar.',
   service_commission_only: 'O modelo vigente para esta ocupação usa comissão de serviço. Confira as condições na sua conta.',
@@ -435,6 +720,13 @@ const databaseCode = (message: unknown): DatabaseErrorCode | undefined => {
   return (DATABASE_ERROR_CODES as readonly string[]).includes(head ?? '') ? (head as DatabaseErrorCode) : undefined;
 };
 
+/**
+ * Generic refusals that functions of the database raise with exactly the meaning the client code
+ * already has ("confira os dados", "aguarde", "não encontrado"). Only for P0001 and only when the
+ * whole message is the code, so a sentence that merely starts with one of these words is not read as it.
+ */
+const GENERIC_DATABASE_CODES = ['invalid_input', 'rate_limited', 'not_found'] as const;
+
 const NETWORK_MESSAGE = /failed to fetch|networkerror|network request failed|load failed|fetch failed|err_network|err_internet_disconnected/i;
 
 const isOffline = (): boolean => typeof navigator !== 'undefined' && navigator.onLine === false;
@@ -462,6 +754,11 @@ const codeOf = (err: unknown): ErrorCode => {
   // Rules raised by the database: errcode P0001 (raise exception) with the code as message
   const rule = databaseCode(e.message);
   if (rule) return rule;
+  // The database also raises a few generic codes that the app already has a sentence for
+  if (e.code === 'P0001' && typeof e.message === 'string') {
+    const head = e.message.trim().match(/^[a-z_]+$/)?.[0];
+    if (head && (GENERIC_DATABASE_CODES as readonly string[]).includes(head)) return head as ErrorCode;
+  }
 
   if (typeof e.code === 'string') {
     if (SQLSTATE_CODES[e.code]) return SQLSTATE_CODES[e.code];
