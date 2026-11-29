@@ -10,8 +10,8 @@ update private.ride_network set module_enabled=true,quote_enabled=true,dispatch_
 insert into private.ride_area_authorizations(area,legal_ref,privacy_ref,ops_ref,until_at,quote_enabled,dispatch_enabled,monetization_enabled)
  select area,'test-legal','test-privacy','test-ops',now()+interval '1 day',true,true,true from (values('Bairro A'),('Bairro B'),('Bairro distante')) a(area);
 insert into private.ride_approach_routes(environment,origin_area,destination_area,minutes,reference,valid_until) values
- ('live','Bairro distante','Bairro A',55,'test-approach',now()+interval '1 day'),
- ('live','Bairro A','Bairro A',6,'test-approach',now()+interval '1 day');
+ ('live','Bairro distante','Bairro A',55,'DOC-149-APPROACH',now()+interval '1 day'),
+ ('live','Bairro A','Bairro A',6,'DOC-149-APPROACH',now()+interval '1 day');
 insert into private.ride_tariffs(environment,valid_from,base_cents,km_cents,minute_cents,minimum_cents,commission_bps)
  values('live',now()-interval '1 day',500,200,40,1200,1000);
 insert into private.ride_receipt_policy values('live','test-only',7,false,now()+interval '1 day');

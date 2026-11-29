@@ -340,7 +340,8 @@ function AssignForm({
         </label>
       </div>
       <p className={hint}>
-        Este campo só registra o que o contrato diz. O repasse das corridas continua sendo feito ao motorista.
+        Se o contrato indicar a frota, o financeiro precisa aprovar uma carteira e as evidências de recebimento antes
+        de novas corridas. O compromisso guarda esse destino. Gorjetas e compromissos anteriores continuam com o motorista.
       </p>
       {from && until && !ordered && <p className="text-sm text-red-700">O fim da cessão precisa ser depois do início.</p>}
       {ordered && !bounded && (
@@ -703,7 +704,13 @@ function MonthSummary({
                   Situação
                 </th>
                 <th scope="col" className="py-2 font-semibold">
-                  Parte do motorista
+                  Parcela contratual
+                </th>
+                <th scope="col" className="py-2 pr-3 font-semibold">
+                  Recebedor do compromisso
+                </th>
+                <th scope="col" className="py-2 font-semibold">
+                  Creditado à frota no PSP
                 </th>
               </tr>
             </thead>
@@ -714,6 +721,8 @@ function MonthSummary({
                   <td className="py-2 pr-3">{identifier(leg.vehicle_id)}</td>
                   <td className="py-2 pr-3">{legStatus(leg.status)}</td>
                   <td className="py-2">{typeof leg.driver_cents === 'number' ? formatCents(leg.driver_cents) : '—'}</td>
+                  <td className="py-2 pr-3">{leg.beneficiary === 'fleet' ? 'Frota' : leg.legacy ? 'Motorista · compromisso anterior' : 'Motorista'}</td>
+                  <td className="py-2">{typeof leg.psp_paid_cents === 'number' ? formatCents(leg.psp_paid_cents) : '—'}</td>
                 </tr>
               ))}
             </tbody>
@@ -728,7 +737,8 @@ function MonthSummary({
       <p className={hint}>
         O resumo traz só data, veículo e situação das corridas feitas com os veículos desta frota. Trajetos, passageiros e
         corridas particulares do motorista não aparecem. O valor é mostrado quando o contrato de cessão indica a frota
-        como beneficiária.
+        como beneficiária. A parcela contratual não comprova pagamento. O crédito no PSP desconta devoluções de split
+        e exclui gorjetas do motorista. Compromissos anteriores à autorização de recebimento conservam o destino original.
       </p>
     </section>
   );

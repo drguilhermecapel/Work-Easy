@@ -22,21 +22,33 @@ select is(
   array['assist_usage', 'assist_usage_events', 'trial_claims', 'user_blocks'],
   'every table in public has at least one explicit policy, except the deny-all service-role tables assist_usage, assist_usage_events, trial_claims and user_blocks (read only through my_blocks(), which hides the id of a blocked client)');
 
--- assist_usage and assist_usage_events are the tables with RLS and no policy on purpose: only take_assist_quota() touches them.
+-- These tables are accessed by trusted code. Application roles must have
+-- neither table grants nor grants on individual columns.
+with internal_tables(name) as (
+  values ('private.notification_daily_counts'),
+         ('public.assist_usage'),
+         ('public.assist_usage_events'),
+         ('public.trial_claims'),
+         ('public.user_blocks')
+)
 select is(
-  (select coalesce(array_agg(r.rolname || ':' || pr.p order by r.rolname, pr.p), '{}')
-     from (values ('anon'), ('authenticated')) r(rolname)
-     cross join (values ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE')) pr(p)
-    where has_table_privilege(r.rolname, 'public.assist_usage', pr.p)),
-  '{}'::text[], 'assist_usage has no grant for anon or authenticated');
+  (select coalesce(array_agg(t.name || ':' || r.role_name || ':' || p.privilege
+                           order by t.name, r.role_name, p.privilege), '{}')
+     from internal_tables t
+     cross join (values ('anon'), ('authenticated')) r(role_name)
+     cross join (values ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE')) p(privilege)
+    where has_table_privilege(r.role_name, t.name, p.privilege)
+       or case when p.privilege in ('SELECT', 'INSERT', 'UPDATE')
+               then has_any_column_privilege(r.role_name, t.name, p.privilege)
+               else false end),
+  '{}'::text[], 'internal tables block direct access by anon and authenticated');
 
--- user_blocks is deny-all too: the app reads it only through my_blocks(), because a block made from a request holds the id of a client
-select is(
-  (select coalesce(array_agg(r.rolname || ':' || pr.p order by r.rolname, pr.p), '{}')
-     from (values ('anon'), ('authenticated')) r(rolname)
-     cross join (values ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE')) pr(p)
-    where has_table_privilege(r.rolname, 'public.user_blocks', pr.p)),
-  '{}'::text[], 'user_blocks has no grant for anon or authenticated');
+select ok(
+  (select relrowsecurity
+     from pg_class
+    where oid = 'private.notification_daily_counts'::regclass)
+  and not exists (select 1 from pg_policy where polrelid = 'private.notification_daily_counts'::regclass),
+  'notification_daily_counts uses RLS with no policies');
 
 -- A write policy has to tie the row to the caller (auth.uid()), to the admin role or to a
 -- ownership helper; 'true', '1 = 1' or auth.role() = 'authenticated' would open it to everyone.

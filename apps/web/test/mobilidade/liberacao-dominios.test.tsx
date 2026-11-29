@@ -146,6 +146,8 @@ describe('administração · liberação do turno · seguro, plantão, PSP e mei
       'Plantão titular e suplente',
       'PSP e liberação financeira',
       'Meios de pagamento',
+      'Recebimento da frota',
+      'Cobrança de empresas',
     ]);
   });
 

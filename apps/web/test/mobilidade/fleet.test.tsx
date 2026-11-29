@@ -257,7 +257,7 @@ describe('Frota · cessão a motorista', () => {
     type(/Início da cessão/, '2090-01-10T08:00');
     type(/Fim da cessão/, '2090-07-10T08:00');
     type('Quem recebe pelas corridas, segundo o contrato', 'fleet');
-    expect(screen.getByText(/O repasse das corridas continua sendo feito ao motorista/)).toBeVisible();
+    expect(screen.getByText(/o financeiro precisa aprovar uma carteira/)).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Enviar cessão para revisão' }));
     expect(await screen.findByRole('alert')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Enviar cessão para revisão' }));
@@ -429,12 +429,12 @@ describe('Frota · motoristas e gestores', () => {
 });
 
 describe('Frota · resumo do mês', () => {
-  it('mostra só data, veículo, situação e o valor quando a frota é a beneficiária', async () => {
+  it('distingue parcela contratual, recebedor preservado e crédito confirmado sem expor trajeto', async () => {
     vi.mocked(fleets.overview).mockResolvedValue(
       overview({
         legs: [
-          { date: '2026-11-03', status: 'completed', vehicle_id: 'v1', driver_cents: 2700 },
-          { date: '2026-11-04', status: 'completed', vehicle_id: 'v1', driver_cents: null },
+          { date: '2026-11-03', status: 'completed', vehicle_id: 'v1', driver_cents: 2700, beneficiary: 'fleet', legacy: false, psp_paid_cents: 2000 },
+          { date: '2026-11-04', status: 'completed', vehicle_id: 'v1', driver_cents: null, beneficiary: 'driver', legacy: true, psp_paid_cents: null },
           { date: '2026-11-05', status: 'cancelled', vehicle_id: 'v1', driver_cents: 1500 },
         ],
       }),
@@ -445,12 +445,16 @@ describe('Frota · resumo do mês', () => {
       'Data',
       'Veículo',
       'Situação',
-      'Parte do motorista',
+      'Parcela contratual',
+      'Recebedor do compromisso',
+      'Creditado à frota no PSP',
     ]);
     const rows = within(table).getAllByRole('row').slice(1);
     expect(rows).toHaveLength(3);
     expect(rows[0]).toHaveTextContent(/03\/11\/2026.*ABC1D23.*Concluída.*27,00/);
+    expect(rows[0]).toHaveTextContent(/Frota.*20,00/);
     expect(rows[1]).toHaveTextContent(/04\/11\/2026.*Concluída.*—/);
+    expect(rows[1]).toHaveTextContent('Motorista · compromisso anterior');
     expect(rows[2]).toHaveTextContent(/Cancelada/);
     expect(screen.getByText(/Corridas concluídas com valor informado/)).toHaveTextContent(/27,00/);
     expect(screen.getByText(/Trajetos, passageiros e corridas particulares do motorista não aparecem/)).toBeVisible();

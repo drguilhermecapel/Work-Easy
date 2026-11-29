@@ -111,6 +111,9 @@ select tests.authenticate_as('fleet_owner');
 insert into tests.race_refs select 'fleet',public.ride_create_fleet('Frota de ensaio',gen_random_uuid())::text;
 select tests.authenticate_as('admin');
 select public.admin_verify_ride_account(tests.ref('fleet')::uuid,'ficticio-o17-e5',now()+interval '30 days');
+select tests.clear_authentication();
+insert into private.ride_fleet_receiving_authorizations(environment,account_id,wallet_id,contract_ref,ownership_ref,psp_ref,fiscal_ref,evidence_ref,valid_until)
+ values('simulation',tests.ref('fleet')::uuid,md5('205-race-fleet-wallet')::uuid,'TEST-205','TEST-OWN','TEST-PSP','TEST-FISCAL','TEST-205',now()+interval '60 days');
 select tests.authenticate_as('fleet_owner');
 insert into tests.race_refs select 'join_fleet_d'||n,public.ride_invite_member(tests.ref('fleet')::uuid,'fleet_d'||n||'@test.local','fleet_driver',60,gen_random_uuid())->>'token'
  from generate_series(1,2) n;

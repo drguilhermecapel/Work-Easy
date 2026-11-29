@@ -9,6 +9,7 @@ export const DATABASE_ERROR_CODES = [
   'not_allowed',
   'invalid_transition',
   'slot_unavailable',
+  'ride_work_area_frozen',
   'registry_required',
   'documents_missing',
   'review_not_allowed',
@@ -115,6 +116,7 @@ export const DATABASE_ERROR_CODES = [
   'ride_invoice_no_payment',
   'ride_minor_unavailable',
   'ride_fleet_review_required',
+  'ride_fleet_receiving_required',
   // O17 follow-up (DD118): account ownership transfer
   'ride_account_owner_required',
   'ride_transfer_target_invalid',
@@ -349,7 +351,9 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   ride_minor_unavailable:
     'A viagem de adolescente não está liberada para este trajeto: confira se o cadastro do dependente foi conferido e está na validade e se a origem e o destino aceitam a faixa etária. Se estiver tudo certo, escolha outro horário ou fale com o plantão.',
   ride_fleet_review_required:
-    'Você dirige por uma frota e a cessão do veículo ainda não foi aprovada pela operação, ou os documentos venceram. Confira a situação em Frota e peça à frota que regularize a cessão.',
+    'Você dirige por uma frota e falta uma cessão aprovada, documentação válida ou autorização de recebimento da frota para esta corrida. Confira a situação em Frota e peça à operação que regularize o cadastro.',
+  ride_fleet_receiving_required:
+    'A frota precisa de autorização válida para receber nesta carteira e neste contrato. O pagamento preserva o beneficiário do compromisso. Peça ao financeiro que confira o recebimento; autorização de split não permite recebimento em dinheiro pelo motorista.',
   ride_account_owner_required:
     'Só quem é titular desta conta pode fazer isso. Peça a quem é titular para transferir a conta ou para mudar a administração.',
   ride_transfer_target_invalid:
@@ -382,6 +386,8 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   ride_rebook_limit:
     'Esta reserva já chegou ao limite de remarcações da área. Você pode cancelar a reserva, sem manter o preço combinado, ou pedir uma nova cotação para outro horário.',
   driver_unavailable: 'Este trecho não cabe na sua agenda agora. Atualize as ofertas e escolha outro trecho.',
+  ride_work_area_frozen:
+    'Este bairro faz parte de um serviço ou plantão já assumido por um motorista. Aguarde a conclusão ou cancele o compromisso antes de mudar o bairro.',
   ride_voucher_pending:
     'Este trecho tem um voucher da empresa que ainda não foi usado. Confira o trecho em Corridas e use “Usar voucher”: a empresa paga a parte dela e só a diferença que você aceitou fica para pagar.',
   ride_voucher_on_hold:

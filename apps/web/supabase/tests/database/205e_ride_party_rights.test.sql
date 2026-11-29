@@ -460,7 +460,7 @@ insert into rpc select unnest(array['admin_close_ride_invoice','admin_resolve_ri
  'ride_answer_companion','ride_answer_guest_invite','ride_answer_rider_invite','ride_companion_progress','ride_create_family','ride_create_fleet','ride_create_organization',
  'ride_dashboard','ride_decide_trip_grant','ride_dispute_invoice_line','ride_export_my_data','ride_fleet_assign','ride_fleet_end_assignment','ride_fleet_overview',
  'ride_fleet_save_vehicle','ride_guardian_escalate','ride_guardian_watch','ride_invite_companion','ride_invite_guest','ride_invite_member','ride_invite_rider','ride_invoice',
- 'ride_invoice_export','ride_join_account','ride_my_accounts','ride_my_companions','ride_my_rider_invites','ride_org_report','ride_quote_for_dependent','ride_quote_funded',
+ 'ride_invoice_export','ride_open_invoice_payment','ride_join_account','ride_my_accounts','ride_my_companions','ride_my_rider_invites','ride_org_report','ride_quote_for_dependent','ride_quote_funded',
  'ride_quote_sponsored','ride_redeem_voucher','ride_register_dependent','ride_remove_member','ride_request_trip_grant','ride_revoke_account_invite','ride_revoke_companion',
  'ride_revoke_guest_invite','ride_revoke_rider_invite','ride_rider_invite','ride_save_cost_center','ride_set_account_limit','ride_set_companion','ride_set_member_limit',
  'ride_set_member_role','ride_companion_invite','ride_guest_invite','ride_my_cessions','ride_withdraw_dependent',
@@ -469,7 +469,7 @@ insert into rpc select unnest(array['admin_close_ride_invoice','admin_resolve_ri
  -- Titularidade (20261128100301, DD118 de 28/11/2026): nomear administração, transferir e ler o plano da exclusão.
  'ride_set_account_admin','ride_transfer_account','ride_erasure_account_plan',
  -- Listas da operação que leem objetos da etapa (20261128100401, DD125).
- 'admin_ride_minor_clearances','admin_ride_guest_invites','admin_revoke_ride_guest_invite','admin_ride_closed_invoices']);
+ 'admin_ride_minor_clearances','admin_ride_guest_invites','admin_revoke_ride_guest_invite','admin_ride_closed_invoices','admin_ride_invoice_collection']);
 create temp table party_table(name text primary key);
 insert into party_table select unnest(array['ride_party_rules','ride_accounts','ride_account_members','ride_account_invites','ride_payer_mandates','ride_quote_funding',
  'ride_leg_funding','ride_rider_invites','ride_companion_terms','ride_companions','ride_companion_invites','ride_minor_policies','ride_dependents',

@@ -53,6 +53,7 @@ export type Desk = {
 };
 export type OrderReceipt = {
   order: string;
+  beneficiary?: 'driver' | 'fleet';
   component: string;
   environment: string;
   versions: {

@@ -1632,6 +1632,9 @@ isOneToOne: true
 "admin_ride_intercity_corridors":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"admin_ride_invoice_collection":
+{ Args: { "p_invoice": string }; Returns: Json
+                           },
 "admin_ride_minor_clearances":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },

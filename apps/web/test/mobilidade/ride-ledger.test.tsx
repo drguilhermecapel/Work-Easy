@@ -19,6 +19,14 @@ const leg = '88f43429-57ec-4976-a5b8-28c140e206e8';
 describe('conciliação financeira da corrida', () => {
   beforeEach(() => vi.resetAllMocks());
 
+  it('distingue a obrigação da frota das gorjetas pessoais na conciliação', async () => {
+    vi.mocked(getRideSettlement).mockResolvedValue({ ...data, source: 'orders', beneficiary: 'fleet' });
+    render(<RideLedgerPanel legId={leg} />);
+    expect(await screen.findByText('Saldo a repassar aos beneficiários')).toBeInTheDocument();
+    expect(screen.getByText(/Gorjetas pertencem ao motorista/)).toBeInTheDocument();
+    expect(screen.queryByText('Saldo a repassar ao motorista')).not.toBeInTheDocument();
+  });
+
   it('não oferece lançamento para corrida aberta ou transação reservada ao PSP', async () => {
     vi.mocked(getRideSettlement).mockResolvedValueOnce({ recognized: false }).mockResolvedValueOnce({ ...data, source: 'psp_sandbox' });
     const view = render(<RideLedgerPanel legId={leg} />);

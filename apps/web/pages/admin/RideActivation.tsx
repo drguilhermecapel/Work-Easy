@@ -17,6 +17,7 @@ const PANELS = [
   { id: 'plantao', label: 'Plantão titular e suplente', Panel: lazy(() => import('./rideActivation/StaffingPanel')) },
   { id: 'psp', label: 'PSP e liberação financeira', Panel: lazy(() => import('./rideActivation/PspPanel')) },
   { id: 'meios', label: 'Meios de pagamento', Panel: lazy(() => import('./rideActivation/MethodsPanel')) },
+  { id: 'recebimento-frota', label: 'Recebimento da frota', Panel: lazy(() => import('./rideActivation/FleetReceivingPanel')) },
   { id: 'empresas', label: 'Cobrança de empresas', Panel: lazy(() => import('./rideActivation/OrgBillingPanel')) },
 ];
 

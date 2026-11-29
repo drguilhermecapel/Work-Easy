@@ -1,5 +1,6 @@
 import type { Json } from '../lib/database.types';
 import { db, nullable, unwrap } from './client';
+import type { InvoicePayment } from './rideBusiness';
 
 // "Liberação do turno" (20261128100701): the live activation records with four eyes. Turning
 // something on or widening it is a proposal that a different finance administrator approves;
@@ -14,6 +15,7 @@ export type ActivationDomain =
   | 'staffing'
   | 'psp'
   | 'method'
+  | 'fleet_receiving'
   | 'org_billing'
   | (string & {});
 export type ProposalStatus = 'pending' | 'approved' | 'rejected' | 'expired' | 'withdrawn';
@@ -123,6 +125,9 @@ export const liveOf = <T>(overview: ActivationOverview, domain: ActivationDomain
   (overview.domains.find((d) => d.domain === domain)?.live as T | undefined) ?? null;
 
 export const rideActivation = {
+  invoiceCollection: async (invoice: string) => unwrap<InvoicePayment & { invoice_id: string; month: string; account_name: string; payment_id: string | null }>(
+    await db().rpc('admin_ride_invoice_collection', { p_invoice: invoice }),
+  ),
   overview: async () => unwrap<ActivationOverview>(await db().rpc('admin_ride_activation_overview')),
   propose: async (input: ProposalInput, key: string) =>
     unwrap<ActivationProposal>(

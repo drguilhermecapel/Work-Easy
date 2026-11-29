@@ -5,7 +5,7 @@
 -- No live authorization, customer, program binding or payment is seeded here.
 
 create table private.ride_org_billing_contracts (
- id uuid primary key, account_id uuid not null references private.ride_accounts(id),
+ id uuid primary key, account_id uuid not null references private.ride_accounts(id) on delete cascade,
  environment text not null references private.ride_network(environment),
  customer text not null check(customer ~ '^cus_[A-Za-z0-9_-]{1,100}$'),
  contract_ref text not null check(length(trim(contract_ref)) between 1 and 160),
@@ -19,7 +19,7 @@ create table private.ride_org_billing_contracts (
 );
 create index ride_org_billing_contracts_account on private.ride_org_billing_contracts(account_id);
 create table private.ride_voucher_program_billing (
- program_id uuid primary key references private.ride_voucher_programs(id),
+ program_id uuid primary key references private.ride_voucher_programs(id) on delete cascade,
  contract_id uuid not null references private.ride_org_billing_contracts(id)
 );
 create index ride_voucher_program_billing_contract on private.ride_voucher_program_billing(contract_id);
@@ -71,7 +71,9 @@ create function private.guard_ride_program_billing() returns trigger language pl
 declare v uuid:=case when tg_op='DELETE' then old.program_id else new.program_id end; p private.ride_voucher_programs;
  c private.ride_org_billing_contracts;
 begin
- select * into strict p from private.ride_voucher_programs where id=v for update;
+ select * into p from private.ride_voucher_programs where id=v for update;
+ if not found and tg_op='DELETE' then return old; end if;
+ if not found then raise exception 'invalid_input'; end if;
  if tg_op='UPDATE' and (new.program_id,new.contract_id) is not distinct from (old.program_id,old.contract_id) then return new; end if;
  if exists(select from private.ride_voucher_grants g where g.program_id=v) then raise exception 'ride_invoice_program_frozen'; end if;
  if tg_op='DELETE' then return old; end if;
@@ -93,7 +95,12 @@ create trigger ride_billing_program_ref_guard before update on private.ride_vouc
  for each row execute function private.guard_ride_billing_program_ref();
 create function private.guard_ride_billing_contract() returns trigger language plpgsql set search_path='' as $$
 begin
- if tg_op='DELETE' then raise exception 'not_allowed'; end if;
+ if tg_op='DELETE' then
+   -- Only the erasure of an unused parent account may remove its configuration.
+   -- Financial references keep used contracts through their foreign keys.
+   if not exists(select from private.ride_accounts where id=old.account_id) then return old; end if;
+   raise exception 'not_allowed';
+ end if;
  if (new.id,new.account_id,new.environment,new.customer,new.contract_ref,new.fiscal_ref,new.psp_ref,new.due_days,new.created_at)
    is distinct from (old.id,old.account_id,old.environment,old.customer,old.contract_ref,old.fiscal_ref,old.psp_ref,old.due_days,old.created_at)
    and exists(select from private.ride_voucher_billing b where b.contract_id=old.id) then raise exception 'ride_invoice_contract_frozen'; end if;
@@ -331,6 +338,18 @@ begin
  perform private.open_ride_invoice_collection(p_invoice,auth.uid(),private.ride_env());
  return private.ride_invoice_collection_view(p_invoice);
 end $$;
+-- Finance can locate an old obligation by its exact statement reference. This
+-- projection carries no passenger identity, route, personal top-up or API secret.
+create function public.admin_ride_invoice_collection(p_invoice uuid) returns jsonb language plpgsql stable security definer set search_path='' as $$
+declare s private.ride_invoice_collections; i private.ride_invoices;
+begin
+ perform private.require_ride_finance_admin();
+ select * into i from private.ride_invoices where id=p_invoice and environment=private.ride_env() and status='closed';
+ if not found then raise exception 'not_allowed'; end if;
+ select * into s from private.ride_invoice_collections where invoice_id=i.id;
+ return private.ride_invoice_collection_view(i.id)||jsonb_build_object('invoice_id',i.id,'month',i.month,'statement_cents',i.total_cents,
+   'account_name',(select a.name from private.ride_accounts a where a.id=i.account_id),'payment_id',s.payment_id);
+end $$;
 alter function public.ride_invoice(uuid) rename to ride_invoice_before_collection;
 create function public.ride_invoice(p_invoice uuid) returns jsonb language plpgsql stable security definer set search_path='' as $$
 begin
@@ -430,8 +449,8 @@ do $$ declare f record; begin
  end loop;
 end $$;
 revoke all on function public.ride_invoice_before_collection(uuid) from public,anon,authenticated,service_role;
-revoke all on function public.ride_invoice(uuid),public.ride_open_invoice_payment(uuid) from public,anon,service_role;
-grant execute on function public.ride_invoice(uuid),public.ride_open_invoice_payment(uuid) to authenticated;
+revoke all on function public.ride_invoice(uuid),public.ride_open_invoice_payment(uuid),public.admin_ride_invoice_collection(uuid) from public,anon,service_role;
+grant execute on function public.ride_invoice(uuid),public.ride_open_invoice_payment(uuid),public.admin_ride_invoice_collection(uuid) to authenticated;
 revoke all on function public.ride_prepare_invoice_payment(uuid,uuid,text),public.ride_find_invoice_payment(uuid,text),
  public.ride_claim_invoice_send(uuid,text),public.ride_observe_invoice_payment(uuid,text,jsonb) from public,anon,authenticated;
 grant execute on function public.ride_prepare_invoice_payment(uuid,uuid,text),public.ride_find_invoice_payment(uuid,text),

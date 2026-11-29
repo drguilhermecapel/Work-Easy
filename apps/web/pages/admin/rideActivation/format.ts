@@ -65,11 +65,16 @@ const LABELS: Record<string, string> = {
   psp_ref: 'Homologação no PSP',
   due_days: 'Prazo de pagamento (dias)',
   credit_limit_cents: 'Limite de crédito (centavos)',
+  credit_limit: 'Limite de crédito',
   programs: 'Programas',
+  authorization_id: 'Autorização de recebimento',
+  wallet_id: 'Carteira recebedora',
+  ownership_ref: 'Referência da titularidade',
+  revoked_at: 'Revogada em',
 };
 const STATUS: Record<string, string> = { inventory: 'Inventário', pilot: 'Piloto', authorized: 'Autorizada' };
 const ROLES: Record<string, string> = { passenger: 'passageiro', driver: 'motorista' };
-const INSTANT = new Set(['until_at', 'release_until', 'valid_until', 'valid_from', 'from', 'until']);
+const INSTANT = new Set(['until_at', 'release_until', 'valid_until', 'valid_from', 'from', 'until', 'revoked_at']);
 
 export const fieldLabel = (key: string) => LABELS[key] ?? key;
 export function showValue(key: string, value: unknown): string {

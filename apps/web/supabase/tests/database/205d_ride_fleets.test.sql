@@ -86,6 +86,12 @@ insert into t select 'fb',public.ride_create_fleet('Frota B',gen_random_uuid()):
 select tests.authenticate_as('admin');
 select ok(public.admin_verify_ride_account(pg_temp.u('fa'),'CONTRATO-205D-A',now()+interval '90 days'),'a operação confere a frota A');
 select ok(public.admin_verify_ride_account(pg_temp.u('fb'),'CONTRATO-205D-B',now()+interval '90 days'),'a operação confere a frota B');
+-- Receiving is explicit even in the rehearsal. These synthetic wallets are only
+-- fixture data; the live console requires a separate four-eyes approval.
+select tests.clear_authentication();
+insert into private.ride_fleet_receiving_authorizations(environment,account_id,wallet_id,contract_ref,ownership_ref,psp_ref,fiscal_ref,evidence_ref,valid_until)
+ select 'simulation',pg_temp.u(k),md5('205d-wallet-'||k)::uuid,'TEST-205D','TEST-OWN','TEST-PSP','TEST-FISCAL','TEST-205D',now()+interval '90 days'
+ from unnest(array['fa','fb']) k;
 
 -- Adesão pelo convite de conta: o motorista entra com o papel fleet_driver.
 select tests.authenticate_as('provider_a');
@@ -447,8 +453,8 @@ select is((select s->>'status' from jsonb_array_elements(pg_temp.g('ov_a')::json
 select is((select s->>'driver_name' from jsonb_array_elements(pg_temp.g('ov_a')::jsonb->'assignments') s where s->>'id'=pg_temp.g('a2')),
  (select full_name from public.profiles where id=tests.uid('provider_d')),'a cessão mostra o nome do motorista, nunca e-mail ou documento');
 select is(jsonb_array_length(pg_temp.g('ov_a')::jsonb->'legs'),1,'4. a frota A vê só o trecho feito com o seu veículo');
-select is((select array_agg(k order by k) from jsonb_object_keys(pg_temp.g('ov_a')::jsonb#>'{legs,0}') k),array['date','driver_cents','status','vehicle_id'],
- '4. do trecho saem só a data, a situação, o veículo e o valor: nunca trajeto, horário ou passageiro');
+select is((select array_agg(k order by k) from jsonb_object_keys(pg_temp.g('ov_a')::jsonb#>'{legs,0}') k),array['beneficiary','date','driver_cents','legacy','psp_paid_cents','status','vehicle_id'],
+ '4. do trecho saem data, situação, veículo, valor e recebimento: nunca trajeto, horário ou passageiro');
 select is(pg_temp.g('ov_a')::jsonb#>>'{legs,0,vehicle_id}',pg_temp.g('v1'),'o trecho aponta o veículo da frota');
 select is(pg_temp.g('ov_a')::jsonb#>>'{legs,0,status}','completed','com a situação do trecho');
 select is((pg_temp.g('ov_a')::jsonb#>>'{legs,0,date}')::date,(select private.sp_date(pickup_at) from public.ride_legs where id=pg_temp.u('leg1')),'e a data local da corrida');

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { inputClass, secondaryButton } from '../../../components/admin/styles';
 import { Field } from '../../../components/admin/ui';
 import { useModeAction } from '../../../components/mobility/modes/modeState';
+import { formatCents } from '../../../lib/money';
 import { liveOf, rideActivation, type ActivationOverview } from '../../../services/rideActivation';
 import { PROPOSAL_NOTE } from './format';
 import { StopForm } from './PspPanel';
@@ -30,6 +31,40 @@ interface Organization {
   programs: { id: string; label: string; funding_ref: string; contract_id: string | null; used: boolean }[];
 }
 interface BillingLive { contracts: Contract[]; organizations: Organization[] }
+
+function CollectionLookup() {
+  const action = useModeAction();
+  const [invoice, setInvoice] = useState('');
+  const [result, setResult] = useState<Awaited<ReturnType<typeof rideActivation.invoiceCollection>> | null>(null);
+  const [problem, setProblem] = useState('');
+  const statuses: Record<string, string> = { statement_only: 'Somente demonstrativo', available: 'Ainda não preparada', credit: 'Crédito', ready: 'Pronta para emissão',
+    unknown: 'Aguardando confirmação do PSP', pending: 'Aguardando pagamento', settling: 'Em liquidação', paid: 'Recebida', refunded: 'Com devolução', cancelled: 'Cancelada', review: 'Em conferência' };
+  return (
+    <section aria-label="Conferir recebimento da empresa" className="space-y-3 rounded-xl border border-gray-200 p-3">
+      <h3 className="font-semibold">Conferir recebimento por fatura</h3>
+      <form className="flex flex-wrap items-end gap-3" onSubmit={(event) => {
+        event.preventDefault(); setResult(null);
+        if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(invoice.trim())) return setProblem('Informe a referência completa da fatura exportada.');
+        setProblem('');
+        void action.run('billing-read:' + invoice.trim(), async () => { setResult(await rideActivation.invoiceCollection(invoice.trim())); });
+      }}>
+        <Field id="billing-lookup" label="Referência da fatura" hint="Disponível na exportação da composição mensal. A consulta alcança também competências antigas.">
+          <input id="billing-lookup" className={inputClass} required maxLength={36} value={invoice} disabled={action.busy}
+            onChange={(event) => { setInvoice(event.target.value); setResult(null); }} />
+        </Field>
+        <button type="submit" className={secondaryButton} disabled={action.busy}>Consultar recebimento</button>
+      </form>
+      {problem && <p role="alert">{problem}</p>}{action.message}
+      {result && <div className="space-y-1 text-sm">
+        <p className="font-semibold">{result.account_name} · {result.month.slice(0, 7)} · {statuses[result.status] ?? result.status}</p>
+        <p>Total do demonstrativo: {formatCents(result.statement_cents ?? 0)}</p>
+        {result.amount_cents !== undefined && <p>Cobrança: {formatCents(result.amount_cents)} · Recebido: {formatCents(result.received_cents ?? 0)} · Devolvido: {formatCents(result.refunded_cents ?? 0)} · Tarifa do PSP: {formatCents(result.fee_cents ?? 0)}</p>}
+        {result.payment_id && <p>Referência no Asaas: <span className="break-all">{result.payment_id}</span></p>}
+        {result.finance_review && <p className="font-semibold text-amber-900">Novas obrigações suspensas. Confira no PSP a cobrança e as devoluções, junto dos créditos das competências seguintes. Não emita outra cobrança nem compense o mesmo valor duas vezes.</p>}
+      </div>}
+    </section>
+  );
+}
 
 export default function OrgBillingPanel({ overview, reload }: { overview: ActivationOverview; reload: () => void }) {
   const live = liveOf<BillingLive>(overview, 'org_billing') ?? { contracts: [], organizations: [] };
@@ -82,12 +117,15 @@ export default function OrgBillingPanel({ overview, reload }: { overview: Activa
   }
   return (
     <section className="space-y-5" aria-label="Cobrança de empresas">
+      <CollectionLookup />
       <p className="text-sm text-gray-700">O contrato autoriza cobrança pós-paga por Pix. Somente programas vinculados antes do primeiro voucher entram nessa cobrança. A fatura conserva os itens e o complemento pessoal continua fora do valor da empresa.</p>
       <p className="text-sm text-gray-700">As referências devem comprovar o regime pós-pago, o cliente empresarial no PSP, o tratamento fiscal, o prazo, o limite e a compensação de créditos na competência seguinte. Não é emitida nota fiscal por este cadastro.</p>
       {live.contracts.length === 0 && <p>Nenhum contrato de cobrança aprovado.</p>}
       {live.contracts.map((row) => (
         <div key={row.id} className="space-y-3 rounded-xl border border-gray-200 p-3">
-          <StateList title={row.account_name} state={row} />
+          <StateList title={row.account_name} state={{ customer: row.customer, contract_ref: row.contract_ref, fiscal_ref: row.fiscal_ref,
+            psp_ref: row.psp_ref, due_days: row.due_days, credit_limit: formatCents(row.credit_limit_cents), enabled: row.enabled, valid_until: row.valid_until,
+            programs: row.programs.map((id) => live.organizations.find((org) => org.id === row.account_id)?.programs.find((program) => program.id === id)?.label ?? id) }} />
           <button type="button" className={secondaryButton} onClick={() => edit(row)}>Revisar contrato de {row.account_name}</button>
           <StopForm id={'billing-' + row.id} domain="org_billing" target={{ id: row.id, account_id: row.account_id }} what={'cobrança de ' + row.account_name} reload={reload} />
         </div>

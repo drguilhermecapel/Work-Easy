@@ -19,6 +19,7 @@ grant execute on function pg_temp.attempt(text) to authenticated,anon,service_ro
 update private.ride_network set module_enabled=true,quote_enabled=true,dispatch_enabled=true where environment='simulation';
 create temp table t(k text primary key,v text not null);
 grant select,insert on t to authenticated,anon;
+grant select on t to service_role;
 create function pg_temp.g(p text) returns text language sql stable as $$select t.v from t where t.k=p$$;
 create function pg_temp.u(p text) returns uuid language sql stable as $$select t.v::uuid from t where t.k=p$$;
 create function pg_temp.n(p text) returns int language sql stable as $$select t.v::int from t where t.k=p$$;
@@ -153,6 +154,7 @@ select throws_ok($$select public.ride_open_invoice_payment(pg_temp.u('i_m'))$$,'
 select tests.authenticate_as('provider_e');
 select throws_ok($$select public.ride_open_invoice_payment(pg_temp.u('i_m'))$$,'P0001','not_allowed','gestor de outra empresa não abre nem recupera a cobrança');
 select tests.authenticate_as('provider_a');
+select throws_ok($$select public.admin_ride_invoice_collection(pg_temp.u('i_m'))$$,'P0001','not_allowed','gestor da empresa não ganha a consulta administrativa do PSP');
 select is(public.ride_invoice(pg_temp.u('i_m'))#>>'{payment,status}','available','gestor lê disponibilidade da fatura contratada');
 select throws_ok($$select public.ride_open_invoice_payment(pg_temp.u('i_l'))$$,'P0001','ride_invoice_period_order','não se pula o crédito de uma competência anterior');
 select is(public.ride_open_invoice_payment(pg_temp.u('i_m'))->>'status','ready','gestor prepara a obrigação da empresa');
@@ -229,6 +231,10 @@ select is(pg_temp.frozen('i_m'),pg_temp.g('frozen'),'nem devolver altera fatura 
 select is(public.ride_observe_invoice_payment(pg_temp.u('i_m'),'simulation',pg_temp.fact('i_m','pay_other','pending'))->>'status','review','outra cobrança vai para conferência');
 select is((select payment_id from private.ride_invoice_collections where invoice_id=pg_temp.u('i_m')),'pay_company_m','identidade do pagamento original não muda');
 select ok((select invoice_url is null from private.ride_invoice_collections where invoice_id=pg_temp.u('i_m')),'o link divergente não é publicado');
+select tests.authenticate_as('admin');
+select is(public.admin_ride_invoice_collection(pg_temp.u('i_m'))->>'payment_id','pay_company_m','financeiro localiza a obrigação exata mesmo fora das listas recentes');
+select ok(not (public.admin_ride_invoice_collection(pg_temp.u('i_m')) ?| array['member','origin','destination','lines']),'conferência administrativa não expõe viajantes nem localização');
+select tests.clear_authentication();
 select public.ride_observe_invoice_payment(pg_temp.u('i_l'),'simulation','{"status":"review","reason":"ambiguous_reference"}');
 select public.ride_observe_invoice_payment(pg_temp.u('i_l'),'simulation',pg_temp.fact('i_l','pay_invalid','pending')||'{"customer":"cus_other"}');
 select public.ride_observe_invoice_payment(pg_temp.u('i_l'),'simulation',pg_temp.fact('i_l','pay_company_l','paid'));
@@ -243,6 +249,9 @@ select ok(not exists(select from private.ride_org_billing_contracts where enviro
 -- A different deployment cannot retrieve a rehearsal intent, even by exact ID.
 update private.ride_deployment set environment='live';
 select is(public.ride_find_invoice_payment(pg_temp.u('i_m'),'live'),null::jsonb,'produção não encontra intenção de cobrança do ensaio');
+select tests.authenticate_as('admin');
+select throws_ok($$select public.admin_ride_invoice_collection(pg_temp.u('i_m'))$$,'P0001','not_allowed','a consulta administrativa também respeita o ambiente');
+select tests.clear_authentication();
 update private.ride_deployment set environment='simulation';
 
 -- Four eyes for live contracts. Only local fictitious fixtures are created here;
@@ -280,6 +289,11 @@ select tests.authenticate_as('admin');
 select is(public.admin_ride_activation_disable(gen_random_uuid(),'org_billing',pg_temp.target(),'Suspender novas obrigações')->>'changed','true','um administrador desliga imediatamente');
 select tests.clear_authentication();
 select is((select enabled from private.ride_org_billing_contracts where id=pg_temp.u('contract_live')),false,'a suspensão fica no servidor');
+select lives_ok($$select public.anonymize_user(tests.uid('client_a'))$$,'exclusão de titular não falha por contrato de cobrança sem uso');
+select ok(not exists(select from private.ride_accounts where id=pg_temp.u('org_live'))
+ and not exists(select from private.ride_org_billing_contracts where id=pg_temp.u('contract_live'))
+ and not exists(select from private.ride_voucher_program_billing where program_id=pg_temp.u('program_live')),'cadastro sem compromisso acompanha a exclusão da empresa');
+select ok(exists(select from private.ride_invoice_collections where invoice_id=pg_temp.u('i_m')),'recebível com histórico continua disponível ao financeiro sem reatribuir a dívida pessoalmente');
 select * from finish();
 rollback;
 
