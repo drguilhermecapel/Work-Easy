@@ -154,10 +154,13 @@ export const summarize = ({ files, initial }) => {
   const isPolicies = file => file.endsWith('.js') && chunkName(file).startsWith('policies-');
   const policyFiles = [...files.keys()].filter(isPolicies);
   const isData = file => chunkName(file) === 'catalog' || isPolicies(file);
-  // The map's explicitly requested CSP engine, worker and stylesheet have a
+  // MapLibre's renderer, dedicated worker and stylesheet have a
   // separate combined budget. Never exempt them when imported on first load.
   const mapAssets = new Set([...files.keys()].filter(file => !initial.has(file) && (
-    (file.endsWith('.js') && ['maplibre-gl-csp', 'maplibre-gl-csp-worker'].includes(chunkName(file))) ||
+    (file.endsWith('.js') && [
+      'maplibre-gl-csp', 'maplibre-gl-csp-worker',
+      'maplibre-gl', 'maplibre-gl-worker',
+    ].includes(chunkName(file))) ||
     (file.endsWith('.css') && chunkName(file) === 'maplibre-gl')
   )));
   // Independently loaded rider, driver and operations screens in the authenticated build.
