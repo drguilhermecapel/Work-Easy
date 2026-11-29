@@ -379,5 +379,11 @@ select is(private.is_rehearsal_ref('Testamento-9'),false,'"testamento" não é r
 select is(private.is_rehearsal_ref('TESTE 1'),true,'"TESTE 1" segue recusado');
 select is(private.is_rehearsal_ref('test'),true,'"test" sozinho segue recusado');
 select is(private.is_rehearsal_ref('Ensaios-2'),true,'"ensaio" como prefixo segue recusado');
+-- Regra única de referência de ensaio (20261128100901), igual no console de liberação.
+select is(private.is_rehearsal_ref('Ｆｉｃｔíｃｉｏ-1'),true,'letras de largura total seguem recusadas');
+select is(private.is_rehearsal_ref('*Ensaio 3'),true,'pontuação no início não esconde o ensaio');
+select is(private.is_rehearsal_ref(E'Fic\u200bticio'),true,'caractere invisível não esconde o fictício');
+select is(private.ride_activation_real_ref('Testemunho notarial 123'),true,'o console aceita testemunho como evidência real');
+select is(private.ride_activation_real_ref('teste-9'),false,'o console recusa teste como palavra');
 select * from finish();
 rollback;
