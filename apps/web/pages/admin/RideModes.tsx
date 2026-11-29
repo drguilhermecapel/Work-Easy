@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import ErrorAlert from '../../components/ErrorAlert';
 import { dangerButton, inputClass, secondaryButton } from '../../components/admin/styles';
 import { Card, EmptyState, Field } from '../../components/admin/ui';
@@ -89,13 +90,23 @@ const PANELS = [
   { id: 'blocos', label: 'Blocos por hora', Panel: lazy(() => import('./RideModeBlocks')) },
   { id: 'corredores', label: 'Corredores entre municípios', Panel: lazy(() => import('./RideModeCorridors')) },
   { id: 'taxi-moto', label: 'Táxi e moto', Panel: lazy(() => import('./RideModeTaxiMoto')) },
+  { id: 'compartilhadas', label: 'Políticas e corredores compartilhados', Panel: lazy(() => import('./RideModePoolRegistry')) },
   { id: 'grade-compartilhada', label: 'Grade dos corredores compartilhados', Panel: lazy(() => import('./RideModePoolSchedule')) },
+  { id: 'transito', label: 'Transporte público e micromobilidade', Panel: lazy(() => import('./RideModeTransit')) },
+  { id: 'locacao', label: 'Locadoras, ofertas e contratos', Panel: lazy(() => import('./RideModeRental')) },
   { id: 'reservas', label: 'Políticas de reserva', Panel: lazy(() => import('./RideModePolicies')) },
   { id: 'autonomo', label: 'Veículo autônomo e suporte remoto', Panel: lazy(() => import('./RideModeAutonomous')) },
 ];
 
 function Registry() {
-  const [open, setOpen] = useState<string | null>(null);
+  const [params, setParams] = useSearchParams();
+  const open = params.get('cadastro');
+  const setOpen = (next: string | null) => {
+    const updated = new URLSearchParams(params);
+    if (next) updated.set('cadastro', next); else updated.delete('cadastro');
+    updated.delete('registro');
+    setParams(updated, { replace: true });
+  };
   const chosen = PANELS.find((panel) => panel.id === open);
   return (
     <section aria-labelledby="cadastros-modalidades" className="space-y-3">
@@ -104,7 +115,7 @@ function Registry() {
       </h2>
       <p className="text-sm text-gray-700">
         Linhas, partidas, blocos, corredores, políticas de reserva, alvarás e tarifas de táxi, liberações de moto e a grade
-        dos corredores compartilhados são cadastrados aqui, com a referência da evidência conferida e a validade. O ensaio do
+        dos corredores compartilhados, operadores e linhas de transporte são cadastrados aqui, com a referência da evidência conferida e a validade. O ensaio do
         veículo autônomo e os casos de suporte remoto também ficam aqui. Cada alteração fica na auditoria.
       </p>
       <div className="flex flex-wrap gap-2">

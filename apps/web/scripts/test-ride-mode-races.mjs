@@ -4,6 +4,7 @@
  * The source has the project's migrations and 00_helpers.test.sql installed. No provider requests.
  * Every race is a pair of real sessions released by the harness gate and asserted on the final state. */
 import assert from 'node:assert/strict';
+import { randomInt } from 'node:crypto';
 import { race as release, run, withRaceDatabase } from './ride-race-harness.mjs';
 
 const HOLD = 0.3; // seconds each racer keeps its transaction open after its call
@@ -404,8 +405,80 @@ await withRaceDatabase({ prefix: 'ride_mode_test_', fixture: './fixtures/206_rid
     }
   }
 
+  // (i) Force the actual inverse-lock boundary of van editing vs driver erasure.
+  // Session A owns the driver, session B owns the departure, and only after both
+  // ownership markers are visible may they continue. There is no timing guess:
+  // an old blocking calendar trigger forms driver -> departure -> driver here.
+  // A new interval must fail with driver_unavailable; unchanged state progress
+  // must not take the calendar lock at all. Erasure completes in both cases.
+  const waitForMarker = (marker, label) => `do $$ begin
+    for attempt in 1..500 loop
+      if exists(select from pg_locks where locktype='advisory' and classid=520
+        and objid=${marker} and objsubid=2 and granted) then return; end if;
+      perform pg_sleep(.01);
+    end loop;
+    raise exception 'van erasure barrier missing: ${label}';
+  end $$;`;
+  first.erasure = [];
+  for (const change of ['reschedule', 'depart']) {
+    const driver = 'shuttle_erase_' + change;
+    const departureKey = key('erase-departure-' + change);
+    const at = await query(`select now()+interval '${change === 'depart' ? '-5 minutes' : '1 day'}';`);
+    await query(`select tests.create_user('${driver}');
+      update public.profiles set role='provider' where id=tests.uid('${driver}');
+      insert into public.providers(id,display_name,slug,status)
+        values(tests.uid('${driver}'),'Motorista de ensaio de exclusão','t-shuttle-erase-${change}','approved');
+      insert into public.ride_drivers(id,environment,vehicle,status,valid_until,reviewed_by)
+        values(tests.uid('${driver}'),'simulation','van','approved',private.sp_date(now())+60,tests.uid('admin'));
+      insert into private.ride_vehicle_capacity(driver_id,vehicle,document_ref,seats,valid_until)
+        values(tests.uid('${driver}'),'van','ficticio-211g-race',12,now()+interval '60 days');
+      insert into private.ride_shuttle_departures(id,line_id,departs_at,seats_total,driver_id)
+        values(${departureKey},${key('calendar-line')},'${at}',10,tests.uid('${driver}'));`);
+    const driverHeld = randomInt(1, 2 ** 31 - 3);
+    const departureHeld = driverHeld + 1;
+    const proceed = driverHeld + 2;
+    const timeouts = "set local statement_timeout='10s'; set local lock_timeout='5s'; set local deadlock_timeout='100ms';";
+    const edit = change === 'reschedule'
+      ? `public.admin_save_ride_shuttle_departure(${departureKey},${key('calendar-line')},'${at}'::timestamptz+interval '5 minutes',10)`
+      : `public.admin_mark_shuttle_departed(${departureKey})`;
+    const [erasure, edition] = await Promise.allSettled([
+      query(`begin; ${timeouts}
+        select id from public.ride_drivers where id=tests.uid('${driver}') for update;
+        select pg_advisory_xact_lock(520,${driverHeld});
+        ${waitForMarker(departureHeld, 'departure')}
+        select pg_advisory_xact_lock(520,${proceed});
+        update public.profiles set deleted_at=clock_timestamp() where id=tests.uid('${driver}');
+        commit;`),
+      query(`begin; ${timeouts}
+        ${waitForMarker(driverHeld, 'driver')}
+        select id from private.ride_shuttle_departures where id=${departureKey} for update;
+        select pg_advisory_xact_lock(520,${departureHeld});
+        ${waitForMarker(proceed, 'proceed')}
+        select tests.authenticate_as('admin');
+        select ${edit};
+        commit;`),
+    ]);
+    for (const result of [erasure, edition]) {
+      if (result.status === 'rejected') assert.doesNotMatch(result.reason.message, /40P01|deadlock detected/,
+        'exclusão e edição de agenda não podem formar deadlock');
+    }
+    assert.equal(erasure.status, 'fulfilled', erasure.reason?.message);
+    if (change === 'reschedule') {
+      assert.equal(edition.status, 'rejected', 'novo horário não espera pelo motorista preso pela exclusão');
+      assert.match(edition.reason.message, /driver_unavailable/);
+    } else assert.equal(edition.status, 'fulfilled', edition.reason?.message);
+    assert.equal(await query(`select (p.deleted_at is not null)||'|'||(d.driver_id is null)||'|'||
+      (d.driver_slot is null)||'|'||d.state||'|'||(d.departs_at='${at}'::timestamptz)
+      from public.profiles p cross join private.ride_shuttle_departures d
+      where p.id=tests.uid('${driver}') and d.id=${departureKey};`),
+    `true|true|true|${change === 'depart' ? 'departed' : 'open'}|true`,
+    'a exclusão remove motorista e intervalo; a edição recusada não altera o horário');
+    first.erasure.push(change);
+    gates++;
+  }
+
   console.log(
     `${gates} corridas concorrentes de modalidades verificadas: últimos assentos, cancelamento da partida, remarcação, ` +
-      `extensão de bloco, mudança de horário da reserva, última van da classe, um pedido aberto de bicicleta e agenda de van. Quem chegou primeiro: ${JSON.stringify(first)}`,
+      `extensão de bloco, mudança de horário da reserva, última van da classe, um pedido aberto de bicicleta, agenda de van e exclusão do motorista. Quem chegou primeiro: ${JSON.stringify(first)}`,
   );
 });

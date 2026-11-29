@@ -1,4 +1,5 @@
 import { LifeBuoy } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import ErrorAlert from '../../components/ErrorAlert';
 import { secondaryButton } from '../../components/admin/styles';
 import { EmptyState } from '../../components/admin/ui';
@@ -6,6 +7,7 @@ import { AV_EVENT, AV_STATE, AV_SUPPORT_CODE } from '../../components/mobility/m
 import { useModeAction, usePoll, whenSP } from '../../components/mobility/modes/modeState';
 import { formatCents } from '../../lib/money';
 import { rideAutonomous, type AvEventKind, type AvSupportCode, type AvTrip } from '../../services/rideAutonomous';
+import { AvRegistryForms } from './rideAvRegistryForms';
 
 // Partner autonomous vehicle (PAR-609), rehearsal console. In simulation the administrator plays the
 // partner (the same event rules as the service integration) and answers the remote human support
@@ -21,13 +23,14 @@ const openCase = (trip: AvTrip) => !!trip.support && !trip.support.resolved_at;
 function Trip({ trip, busy, run }: { trip: AvTrip; busy: boolean; run: ReturnType<typeof useModeAction>['run'] }) {
   const active = ACTIVE.has(trip.state);
   return (
-    <li className="space-y-2 border-t border-gray-100 pt-3 first:border-t-0 first:pt-0">
+    <li className="space-y-2 border-t border-gray-100 pt-3 first:border-t-0 first:pt-0" aria-label={'Viagem ' + trip.id}>
       <h3 className="font-semibold">
         {trip.origin} → {trip.destination}
       </h3>
       <p className="text-sm">
         {AV_STATE[trip.state] ?? trip.state} · embarque {whenSP(trip.pickup_at)} · {formatCents(trip.fare_cents)} registrado, sem cobrança
       </p>
+      <p className="break-all text-xs text-gray-600">Viagem {trip.id}</p>
       {trip.support && (
         <p className="flex items-center gap-2 text-sm">
           <LifeBuoy aria-hidden="true" className="h-4 w-4" />
@@ -37,7 +40,7 @@ function Trip({ trip, busy, run }: { trip: AvTrip; busy: boolean; run: ReturnTyp
             : ' · aguardando a operação'}
         </p>
       )}
-      {active && (
+      {active && trip.simulation && (
         <div className="flex flex-wrap gap-2" role="group" aria-label={`Evento de ensaio do parceiro: ${trip.origin} → ${trip.destination}`}>
           {EVENTS.map((kind) => (
             <button
@@ -86,7 +89,9 @@ export default function RideModeAutonomous() {
   const result = usePoll(rideAutonomous.registry, 'admin-ride-av-registry', 20_000);
   const action = useModeAction(result.reload);
   const data = result.data;
-  const trips = data?.trips ?? [];
+  const [params, setParams] = useSearchParams();
+  const reviewId = params.get('registro');
+  const trips = (data?.trips ?? []).filter((t) => !reviewId || t.id === reviewId);
   const cases = trips.filter(openCase);
   const live = trips.filter((t) => ACTIVE.has(t.state) && !openCase(t));
   return (
@@ -103,6 +108,11 @@ export default function RideModeAutonomous() {
       {!data && result.loading && <p role="status">Consultando viagens…</p>}
       {data && (
         <>
+          {reviewId && <div className="space-y-2 text-sm">
+            <p>Viagem encaminhada para revisão: <span className="break-all">{reviewId}</span>.</p>
+            <button type="button" className={secondaryButton} onClick={() => { const next = new URLSearchParams(params); next.delete('registro'); setParams(next, { replace: true }); }}>Mostrar todas as viagens</button>
+            {trips.length === 0 && <p>O registro encaminhado não está na lista atual. Atualize a consulta ou confira a referência na fila de revisão.</p>}
+          </div>}
           <h4 className="font-medium text-gray-900">Suporte remoto aberto ({cases.length})</h4>
           {cases.length === 0 ? (
             <EmptyState>Nenhum caso de suporte remoto aberto.</EmptyState>
@@ -123,6 +133,11 @@ export default function RideModeAutonomous() {
               ))}
             </ul>
           )}
+          {reviewId && trips.some((t) => !openCase(t) && !ACTIVE.has(t.state)) && <>
+            <h4 className="font-medium text-gray-900">Registro encaminhado</h4>
+            <ul>{trips.filter((t) => !openCase(t) && !ACTIVE.has(t.state)).map((trip) => <Trip key={trip.id} trip={trip} busy={action.busy} run={action.run} />)}</ul>
+          </>}
+          <AvRegistryForms data={data} reload={result.reload} />
         </>
       )}
       {action.message}

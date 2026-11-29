@@ -1,3 +1,4 @@
+import type { Json } from '../lib/database.types';
 import { db, nullable, unwrap } from './client';
 
 // Shared ride and shared corridor (O17, PAR-605), rehearsal only. The server groups compatible
@@ -138,10 +139,23 @@ export interface AdminPoolCorridor {
 export interface AdminPoolRegistry {
   simulation: boolean;
   areas: string[];
+  policies: PoolPolicy[];
   corridors: AdminPoolCorridor[];
   open_trips: number;
   waiting_requests: number;
 }
+export interface PoolPolicy {
+  destination_area: string;
+  seats_total: number;
+  share_bps: number;
+  extra_seat_bps: number;
+  window_minutes: number;
+  evidence_ref: string;
+  valid_until: string | null;
+  enabled: boolean;
+}
+export type PoolPolicyInput = Omit<PoolPolicy, 'valid_until'> & { valid_until: string };
+export type PoolCorridorInput = Omit<AdminPoolCorridor, 'departures' | 'schedule' | 'valid_until'> & { valid_until: string };
 export interface PoolScheduleTime {
   departs_local: string;
   /** null: the corridor's seats. */
@@ -172,6 +186,18 @@ export interface PoolScheduleInput {
 // The operation side (finance administrators), added by 20261128100801_ride_catalog_followups.sql.
 export const rideSharedAdmin = {
   registry: async () => unwrap<AdminPoolRegistry>(await db().rpc('admin_ride_pool_registry')),
+  savePolicy: async (p: PoolPolicyInput) => unwrap<PoolPolicy>(await db().rpc('admin_save_ride_pool_policy', {
+    p_destination: p.destination_area, p_seats_total: p.seats_total, p_share_bps: p.share_bps,
+    p_extra_seat_bps: p.extra_seat_bps, p_window_minutes: p.window_minutes, p_evidence_ref: p.evidence_ref,
+    p_valid_until: p.valid_until, p_enabled: p.enabled,
+  })),
+  saveCorridor: async (c: PoolCorridorInput) => unwrap<AdminPoolCorridor>(await db().rpc('admin_save_ride_pool_corridor', {
+    p_id: c.id, p_label: c.label, p_destination: c.destination_area, p_seat_cents: c.seat_cents,
+    p_seats_total: c.seats_total, p_minutes: c.minutes, p_window_minutes: c.window_minutes,
+    p_stops: c.stops as unknown as Json, p_evidence_ref: c.evidence_ref, p_valid_until: c.valid_until, p_enabled: c.enabled,
+  })),
+  saveDeparture: async (id: string, corridor: string, departsAt: string) =>
+    unwrap<AdminPoolCorridor>(await db().rpc('admin_save_ride_pool_departure', { p_id: id, p_corridor: corridor, p_departs_at: departsAt })),
   schedule: async (corridor: string) => unwrap<PoolSchedule>(await db().rpc('admin_ride_pool_schedule', { p_corridor: corridor })),
   saveSchedule: async (input: PoolScheduleInput) =>
     unwrap<PoolSchedule>(

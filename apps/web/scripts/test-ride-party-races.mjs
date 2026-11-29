@@ -325,10 +325,73 @@ await withRaceDatabase(
         'trecho sem motorista e sem vínculo, ou trecho aceito e preso à cessão vista no aceite',
       );
     }
+    // (g) Accepting for another adult and logical deletion must serialize on both profiles.
+    // The first call is complete but UNCOMMITTED when the second starts. Without profile
+    // locks, erasure can scan the legs before seeing the new ride and only then wait on the
+    // invite; the acceptance would leave a requested leg for an already deleted account.
+    for (const erasedParty of ['sponsor', 'rider']) {
+      for (const first of ['answer', 'erase']) {
+        const prefix = `invite_erasure_${erasedParty}_${first}`;
+        const sponsor = prefix + '_sponsor';
+        const rider = prefix + '_rider';
+        const erased = erasedParty === 'sponsor' ? sponsor : rider;
+        await run(database, `select tests.create_user('${sponsor}'); select tests.create_user('${rider}');`);
+        const invitation = JSON.parse(await as(sponsor,
+          `select public.ride_invite_rider((public.ride_quote('${randomUUID()}',null,null,tests.trip())->>'id')::uuid,
+            '${rider}@test.local',60,null,'${randomUUID()}')`));
+        const sessions = {
+          answer: [rider, `select public.ride_answer_rider_invite('${invitation.token}',true,'${randomUUID()}')`],
+          // The owner updates the actual deletion column, so all production erasure triggers run.
+          erase: [null, `update public.profiles set deleted_at=clock_timestamp() where id=tests.uid('${erased}') returning deleted_at is not null`],
+        };
+        const [led, followed] = answers(await overlap(database, sessions[first], sessions[first === 'answer' ? 'erase' : 'answer']));
+        const [acceptedInvite, erasure] = first === 'answer' ? [led, followed] : [followed, led];
+        assert.equal(erasure.status, 'fulfilled', `exclusão de ${erasedParty} não pode falhar`);
+        if (first === 'answer') {
+          assert.equal(acceptedInvite.status, 'fulfilled');
+          assert.equal(JSON.parse(acceptedInvite.value).status, 'accepted');
+        } else {
+          assert.equal(acceptedInvite.status, 'rejected', 'o convite não pode criar obrigação depois da exclusão');
+          assert.match(acceptedInvite.reason.message, /ride_invite_unavailable|not_allowed/);
+        }
+        assert.deepEqual(await row(`select
+          (select deleted_at is not null from public.profiles where id=tests.uid('${erased}')),
+          (select count(*) from public.ride_legs l join public.rides r on r.id=l.ride_id
+            where r.passenger_id=tests.uid('${rider}') and l.status in ('requested','accepted','arriving','boarded','unknown')),
+          (select count(*) from public.ride_legs l join public.rides r on r.id=l.ride_id
+            where r.passenger_id=tests.uid('${rider}') and l.status='cancelled'),
+          (select count(*) from public.rides where passenger_id=tests.uid('${rider}'));`),
+        ['t', '0', first === 'answer' ? '1' : '0', first === 'answer' ? '1' : '0'],
+        'um aceite anterior é cancelado pela exclusão; um aceite posterior não deixa corrida');
+      }
+    }
+
+    // Invitation creation itself also holds the sponsor's profile until commit: deletion
+    // either sees and removes the new invitation, or prevents its creation with a stale JWT.
+    for (const first of ['invite', 'erase']) {
+      const sponsor = 'invite_creator_erasure_' + first;
+      const rider = sponsor + '_rider';
+      await run(database, `select tests.create_user('${sponsor}'); select tests.create_user('${rider}');`);
+      const quote = await as(sponsor, `select public.ride_quote('${randomUUID()}',null,null,tests.trip())->>'id'`);
+      const sessions = {
+        invite: [sponsor, `select public.ride_invite_rider('${quote}','${rider}@test.local',60,null,'${randomUUID()}')`],
+        erase: [null, `update public.profiles set deleted_at=clock_timestamp() where id=tests.uid('${sponsor}') returning deleted_at is not null`],
+      };
+      const [led, followed] = answers(await overlap(database, sessions[first], sessions[first === 'invite' ? 'erase' : 'invite']));
+      const [created, erasure] = first === 'invite' ? [led, followed] : [followed, led];
+      assert.equal(erasure.status, 'fulfilled', 'excluir quem emitiu o convite não pode falhar');
+      assert.equal(created.status, first === 'invite' ? 'fulfilled' : 'rejected');
+      if (created.status === 'rejected') assert.match(created.reason.message, /not_allowed/);
+      assert.deepEqual(await row(`select
+        (select deleted_at is not null from public.profiles where id=tests.uid('${sponsor}')),
+        (select count(*) from private.ride_rider_invites where sponsor_id=tests.uid('${sponsor}'));`),
+      ['t', '0'], 'nenhum convite permanece emitido por uma conta apagada');
+    }
+
     console.log(
-      '11 corridas concorrentes verificadas: limite da família (cotação e aceite), último saldo do voucher, uso do voucher, ' +
+      '17 corridas concorrentes verificadas: limite da família (cotação e aceite), último saldo do voucher, uso do voucher, ' +
         'fechamento da fatura, convite de corrida (duas respostas; retirada antes e depois do aceite), convite de convidado, ' +
-        'cessão de frota retirada antes e depois do aceite da oferta.',
+        'cessão de frota retirada antes e depois do aceite da oferta, aceite e criação de convite contra exclusão nas duas ordens.',
     );
   },
 );
