@@ -2096,6 +2096,9 @@ isOneToOne: true
 "ride_choose_class":
 { Args: { "p_code": string,"p_departure"?: string,"p_route": string }; Returns: undefined
                            },
+"ride_claim_invoice_send":
+{ Args: { "p_environment": string,"p_invoice": string }; Returns: boolean
+                           },
 "ride_claim_order_refund":
 { Args: { "p_case": string,"p_environment": string }; Returns: boolean
                            },
@@ -2221,6 +2224,9 @@ isOneToOne: true
 "ride_export_my_data":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"ride_find_invoice_payment":
+{ Args: { "p_environment": string,"p_invoice": string }; Returns: Json
+                           },
 "ride_fleet_assign":
 { Args: { "p_beneficiary": string,"p_cession": string,"p_driver": string,"p_from": string,"p_key": string,"p_until": string,"p_vehicle": string }; Returns: string
                            },
@@ -2270,6 +2276,9 @@ isOneToOne: true
 { Args: { "p_email": string,"p_instructions": string,"p_key": string,"p_minutes": number,"p_quote": string }; Returns: Json
                            },
 "ride_invoice":
+{ Args: { "p_invoice": string }; Returns: Json
+                           },
+"ride_invoice_before_collection":
 { Args: { "p_invoice": string }; Returns: Json
                            },
 "ride_invoice_export":
@@ -2341,6 +2350,9 @@ isOneToOne: true
 "ride_navigation_data":
 { Args: { "p_leg": string }; Returns: Json
                            },
+"ride_observe_invoice_payment":
+{ Args: { "p_environment": string,"p_fact": Json,"p_invoice": string }; Returns: Json
+                           },
 "ride_observe_order_payment":
 { Args: { "p_environment": string,"p_fact": Json,"p_order": string }; Returns: string
                            },
@@ -2349,6 +2361,9 @@ isOneToOne: true
                            },
 "ride_open_help":
 { Args: { "p_leg": string,"p_reason": string }; Returns: string
+                           },
+"ride_open_invoice_payment":
+{ Args: { "p_invoice": string }; Returns: Json
                            },
 "ride_open_payment_order":
 { Args: { "p_leg": string,"p_method": string }; Returns: string
@@ -2394,6 +2409,9 @@ isOneToOne: true
                            },
 "ride_pool_withdraw":
 { Args: { "p_key": string,"p_request": string }; Returns: Json
+                           },
+"ride_prepare_invoice_payment":
+{ Args: { "p_environment": string,"p_invoice": string,"p_user": string }; Returns: Json
                            },
 "ride_prepare_order_payment":
 { Args: { "p_environment": string,"p_order": string,"p_payer": string }; Returns: Json

@@ -14,6 +14,7 @@ export type ActivationDomain =
   | 'staffing'
   | 'psp'
   | 'method'
+  | 'org_billing'
   | (string & {});
 export type ProposalStatus = 'pending' | 'approved' | 'rejected' | 'expired' | 'withdrawn';
 

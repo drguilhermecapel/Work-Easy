@@ -16,6 +16,7 @@ import { formatDateTime } from '../../admin/format';
 import { Field } from '../../admin/ui';
 import { useAction } from '../safety/state';
 import { card, cardTitle, field, hint, monthName, primary, secondary } from './shared';
+import InvoicePayment from './InvoicePayment';
 
 const KINDS: Record<InvoiceLineKind, string> = {
   voucher: 'Voucher de viagem',
@@ -201,6 +202,7 @@ function ClosedInvoice({ summary, month }: { summary: NonNullable<OrgReport['inv
       {exporting.message}
       {open && !invoice && detail.loading && <p role="status">Carregando composição…</p>}
       <ErrorAlert error={detail.error} />
+      {invoice?.payment && <InvoicePayment key={invoice.id} id={invoice.id} payment={invoice.payment} reload={detail.reload} />}
       {invoice &&
         (invoice.lines.length ? (
           <ul className="space-y-4">

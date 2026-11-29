@@ -58,6 +58,14 @@ const LABELS: Record<string, string> = {
   active: 'Em vigor',
   switch: 'Chave desligada',
   scheduled: 'Liberações agendadas',
+  account_id: 'Conta',
+  account_name: 'Empresa',
+  customer: 'Cliente empresarial no Asaas',
+  fiscal_ref: 'Referência fiscal',
+  psp_ref: 'Homologação no PSP',
+  due_days: 'Prazo de pagamento (dias)',
+  credit_limit_cents: 'Limite de crédito (centavos)',
+  programs: 'Programas',
 };
 const STATUS: Record<string, string> = { inventory: 'Inventário', pilot: 'Piloto', authorized: 'Autorizada' };
 const ROLES: Record<string, string> = { passenger: 'passageiro', driver: 'motorista' };

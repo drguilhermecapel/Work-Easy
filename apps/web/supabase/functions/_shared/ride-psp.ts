@@ -21,6 +21,8 @@ export interface RidePaymentContract {
 }
 export interface Intent {
   leg_id: string; customer: string; amount_cents: number; payment_id: string | null; create: boolean;
+  /** Contracted due date frozen by the server (corporate invoices). */
+  due_date?: string;
   method?: 'CREDIT_CARD' | 'PIX'; brands?: string[]; wallet?: string; driver_cents?: number; extras_cents?: number;
 }
 export interface Observation {
@@ -122,7 +124,7 @@ export function rideCheckout(req: Request, deps: RidePspDeps, contract: RidePaym
         if (!await deps.claimSend(intent.leg_id)) throw uncertain();
         try {
           remote = await api.createPayment({ customer: intent.customer, billingType: contract.method?.(intent) ?? 'PIX', value: centsToReais(intent.amount_cents),
-            dueDate: saoPauloDate(deps.now()), externalReference: reference, description: contract.description, ...(split ? { split } : {}) }) as Payment;
+            dueDate: intent.due_date ?? saoPauloDate(deps.now()), externalReference: reference, description: contract.description, ...(split ? { split } : {}) }) as Payment;
         } catch { throw uncertain(); }
       }
     }
