@@ -116,7 +116,10 @@ alter table private.ride_pool_schedules add column environment text references p
  add column evidence_ref text check(length(trim(evidence_ref)) between 1 and 160),
  add column valid_until timestamptz not null default 'infinity',add column enabled boolean not null default true,
  add column updated_at timestamptz not null default now();
-update private.ride_pool_schedules h set environment=c.environment,evidence_ref=c.evidence_ref from private.ride_pool_corridors c where c.id=h.corridor_id;
+-- Existing times inherit the corridor's validity and switch, so a live corridor with real evidence
+-- and a finite expiry passes the new live check without a manual step.
+update private.ride_pool_schedules h set environment=c.environment,evidence_ref=c.evidence_ref,valid_until=c.valid_until,enabled=c.enabled
+ from private.ride_pool_corridors c where c.id=h.corridor_id;
 alter table private.ride_pool_schedules alter column environment set not null,alter column evidence_ref set not null,
  add constraint ride_pool_schedules_live_evidence check(environment<>'live' or not enabled or (isfinite(valid_until) and not private.is_rehearsal_ref(evidence_ref)));
 create function private.fill_ride_pool_schedule() returns trigger language plpgsql security definer set search_path='' as $$
