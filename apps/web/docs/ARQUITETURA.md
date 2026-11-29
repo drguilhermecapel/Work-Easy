@@ -696,7 +696,7 @@ nas ações de dinheiro. São 15 funções:
 Os três assistentes (`request-assist`, `quote-assist`, `care-summary`) recusam com 403
 `assist_consent_required`, antes de gastar cota ou chamar o modelo, quando a última decisão
 da conta sobre o consentimento `ai_assist` não é uma concessão (DD62, DD88). Na build iOS
-os assistentes não aparecem (DD78).
+os assistentes não aparecem (DD78). A arquitetura e as limitações dos modelos estão em [IA no servidor](arquitetura/ia-no-servidor.md). A evolução de pedido, orçamento e Cuidado está planejada em [O20](operacao/20-roadmap-ia.md), com dados e regras de negócio validados no servidor.
 
 Asaas: autenticação pelo cabeçalho `access_token`; valores em reais com duas
 casas (converter de centavos); conferir a documentação oficial

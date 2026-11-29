@@ -2,6 +2,28 @@
 
 Decisão de 27/11/2026. O WorkEasy cadastra motoristas e intermedeia corridas em veículos deles. O passageiro pode pedir uma corrida avulsa ou agendada. Um prestador pode aceitar transporte opcional para viabilizar um serviço da plataforma. O orçamento do serviço, o consentimento para viajar e a autorização do pagador de cada trecho são atos independentes. O cliente pode manter o atendimento com profissional próximo ou deslocamento próprio.
 
+## Roadmap do produto
+
+Revisão de escopo de **29/11/2026**. O16 é a entrada do planejamento do produto e mantém o backlog da rede direta. O [backlog de IA O20](20-roadmap-ia.md) passa a registrar os cartões IA-00 a IA-08, seus aceites, responsáveis, esforço, dependências e evidências. O17 mantém o inventário de mobilidade, O18 registra atos externos e O19 registra o fechamento de engenharia da revisão. O08 é a fonte dos portões e métricas. O09 é a fonte das premissas econômicas. DECISÕES registra políticas de produto e arquitetura, e a documentação técnica descreve contratos atuais.
+
+A primeira prioridade de IA é **IA-00, IA-01 e IA-02.1**. Medir e validar as integrações, entregar do pedido assistido ao orçamento revisado e compartilhado e incluir uma proposta para cliente próprio no primeiro ensaio. A fase seguinte aprofunda carteira e busca. Áudio, fotos e suporte dependem de necessidade observada. Agenda, logística e projetos entram conforme uso e maturidade dos fluxos. Cuidado tem critérios próprios. Aplicar os portões de transporte apenas aos fluxos que usam transporte. [Sequência e caminho crítico](20-roadmap-ia.md#sequência-e-caminho-crítico)
+
+### Progresso comparável
+
+A referência anterior à ampliação é [`main` em `ba00105`](https://github.com/drguilhermecapel/Work-Easy/tree/ba00105076906ca94750726d564585bf8d2d23bd). Ela compreende o concierge, a estratégia de operador contratado (O15/D13), a rede direta (O16/D14) e a paridade de mobilidade O17–O19. O [PR #73](https://github.com/drguilhermecapel/Work-Easy/pull/73) registrou a linha de base de produção. As [PRs #74](https://github.com/drguilhermecapel/Work-Easy/pull/74) e [#78](https://github.com/drguilhermecapel/Work-Easy/pull/78) registram incrementos de engenharia e provas de ensaio. A inspeção do GitHub encontrou a [issue #61](https://github.com/drguilhermecapel/Work-Easy/issues/61) aberta e nenhuma PR aberta ou milestone retornada na consulta de 29/11.
+
+| Escopo | Critérios e pesos | Valor comparável disponível |
+|---|---|---|
+| Concierge | G1 a G4, um ponto cada. Usar denominador 3 se G4 for excluído conforme O08. | Campo não aferido na linha de base de O15. |
+| O15/D13 | M0 a M3 com 15/30/35/20 pontos por etapa integral. M4 condicional fora do denominador. | 0/100 no último fechamento registrado em O15. |
+| O16/D14 | M0 a M4 com 10/20/35/25/10 pontos, por aceite integral da etapa. | 20/100 na revisão histórica de O16, com M1 aceito no ensaio. |
+| O17 v1 | 47 critérios com crédito integral por cartão aceito, distribuídos em seis etapas. Pesos 20/20/20/15/10/15. | 0/47 e 0/100 na abertura da revisão v1. O19 registra progresso de engenharia posterior. A consolidação atual dos 47 aceites e do placar remoto não foi verificada. |
+| O20 v1 · IA | A 60, B 20, C 10, D 10 pontos. Dentro de cada fase, dividir o peso igualmente pelos cartões de incremento elegíveis. A = IA-00 (inclui a preparação do piloto), IA-01 e IA-02.1. B = IA-02.2 e IA-03. C = IA-04 e IA-05. D = IA-06 e IA-07. IA-08 tem placar próprio de um aceite integral quando a linha abrir o escopo. | 0/100 incrementos técnicos integralmente aceitos no novo escopo. Há código parcial anterior, inventariado em O20. Homologação, implantação por versão, ativação e resultado têm registros próprios. |
+
+Calcular O20 somando as parcelas das fases com precisão total antes de arredondar. Cada cartão ganha crédito integral após aceite técnico do incremento, com critérios aprovados e evidência por SHA e ambiente. Controles compartilhados pontuam em IA-00. A preparação do piloto e a revisão de que o incremento pode ser publicado integram o aceite técnico. Publicação em produção, exposição da coorte, uso de campo e ganho comercial são acompanhados à parte. Planejamento registrado não acrescenta crédito técnico.
+
+O progresso global do produto, tanto **no escopo anterior** quanto **no ampliado**, permanece **não calculado**. Faltam inventário ponderado para os serviços em geral, matriz consolidada de aceites e regra aprovada de agregação entre frentes. Os percentuais publicados mantêm seus denominadores históricos. A inclusão de entregas pendentes pode reduzir um futuro percentual agregado ao aumentar seu denominador, com o mesmo trabalho já aceito. Não somar percentuais de mobilidade, do concierge e de IA.
+
 ## Onde consultar
 
 | Decisão | Fonte principal |

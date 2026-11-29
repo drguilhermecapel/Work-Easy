@@ -1,9 +1,10 @@
-# IA no servidor: rascunho de orçamento e resumo semanal do Cuidado
+# IA no servidor · Pedido, orçamento e resumo semanal do Cuidado
 
-Contrato das duas funções de IA opcional que o plano permite **somente no servidor**:
+Contratos existentes para assistência opcional **somente no servidor**. O detalhamento abaixo trata de orçamento e Cuidado. [Contrato de pedido](../ARQUITETURA.md#edge-functions) · [Backlog e evolução em O20](../operacao/20-roadmap-ia.md)
 
 | Função | Quem usa | O que faz | Onde aparece |
 |---|---|---|---|
+| `request-assist` | cliente autenticado | sugere categoria, urgência e resumo a partir de texto | integração com `/pedido` planejada em IA-01 |
 | `quote-assist` | prestador | propõe itens de orçamento e um texto de abertura a partir da descrição do trabalho | botão "Sugerir itens com IA" em `/pro/orcamentos` |
 | `care-summary` | família (linha de cuidado) | resume, em linguagem simples e **sem conteúdo clínico**, os relatórios dos plantões dos últimos 7 dias de uma casa | botão "Resumo da semana" em `/cuidado/relatorios` |
 
@@ -12,9 +13,9 @@ Ambas seguem o padrão de `request-assist` (assistente de pedidos, `docs/ARQUITE
 tratamento de recusa e de resposta incompleta, 503 sem `ANTHROPIC_API_KEY`, cota por usuário em janela deslizante de 60 minutos
 consumida de forma atômica **antes** de chamar o modelo, CORS pelo `route` de `_shared/http.ts`, com as origens de `corsOf` (`_shared/handler-kit.ts`) e registro de auditoria sem o texto.
 
-Estado: protótipo, **não implantado** e **não testado contra a API real** (não há chave neste repositório). O que
-foi exercitado são os handlers com modelo simulado (Vitest), a checagem de tipos e o lint do Deno. Os limites
-do que isso prova estão na seção "O que não foi testado nem conferido".
+Os deploys de 25/11 e 29/11 incluíram as três funções. Em 29/11 o workflow registrou a revisão `ba00105`. A configuração efetiva e a disponibilidade autenticada por função aguardam validação. A evidência automatizada usa o fornecedor simulado, incluindo o ensaio Edge de orçamento. [O14](../operacao/14-entrega-multiplataforma.md#linha-de-base-de-29112026) · [Estado por dimensão em O20](../operacao/20-roadmap-ia.md#estado-inicial-por-dimensão)
+
+Na revisão de 29/11/2026, os três pontos de entrada usam `claude-haiku-5-5` via Messages API. A requisição tem pensamento desativado, esforço baixo, esquema JSON e nenhuma ferramenta. O limite do modelo é 700 tokens para pedido, 1.200 para orçamento e 1.500 para Cuidado. Pedido e orçamento aceitam até 2.000 caracteres de descrição. O SDK tem timeout de 30 s e uma repetição. A janela de cota atual é compartilhada. Medir tentativas do fornecedor além das admissões locais faz parte de IA-00. A Anthropic lista Haiku 5.5 como ativo e publica tarifas por faixa de entrada. A assinatura e o comportamento em execução ficam para o teste real autorizado. [Ciclo de vida](https://platform.claude.com/docs/en/about-claude/model-deprecations) · [Saída estruturada](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) · [Tarifas no O09](../operacao/09-modelo-financeiro.md#cenários-de-ia)
 
 ## 1. Princípios
 
@@ -234,7 +235,7 @@ e o que o modelo devolver passa pelas verificações acima.
 As três funções de IA (`request-assist`, `quote-assist`, `care-summary`) chamam a mesma `take_assist_quota(p_user, p_limit)`
 (migração `20261118500001_assist_quota_sliding_window.sql`): **um registro por chamada concedida, por usuário, nos últimos 60 minutos** (janela deslizante, não a hora cheia em UTC), compartilhado, com o mesmo limite
 `ASSIST_HOURLY_LIMIT` (padrão 10; 0 desliga as três). Quem usa duas funções na mesma janela de 60 minutos divide as chamadas. Separar
-por função pediria uma coluna em `assist_usage_events` (nova migração, não feita aqui). A cota só é consumida quando o modelo
+por função demanda evolução do registro `assist_usage_events`, planejada em IA-00. A cota só é consumida quando o modelo
 vai de fato ser chamado.
 
 ## 7. Variáveis de ambiente
@@ -321,13 +322,7 @@ curl "${H[@]}" -d '{"household_id":"<uuid de uma casa sua>"}' $BASE/care-summary
 
 Rascunho para revisão de advogado. Não é parecer jurídico. Nenhuma norma foi consultada para esta lista; são perguntas, não conclusões.
 
-1. A política de privacidade e o registro das operações de tratamento precisam citar o provedor de IA e o que é enviado (seção 4).
-   O texto das telas diz "serviço de inteligência artificial de terceiros" sem nomear o provedor; ajuste se a política nomear.
-2. O envio de texto de relatórios de cuidado a um provedor de IA no exterior e a retenção de dados da API (não conferida aqui)
-   precisam de análise do advogado antes de os relatórios de pessoas reais passarem por essa função.
-3. Decidir se o consentimento específico para o resumo é exigido (hoje o aviso aparece antes do clique, mas não há aceite registrado).
-   **Atualização de 24/11/2026 (DD62):** o primeiro uso do resumo e da sugestão de orçamento pede a concordância e grava o consentimento `ai_assist`, com a versão do texto (`components/AiConsent.tsx`); a retirada é em Minha conta. As funções `quote-assist`, `care-summary` e `request-assist` repetem a conferência: sem concessão registrada respondem 403 `assist_consent_required`, antes da cota e do modelo. O servidor confere a concessão, não a versão do texto. O texto do aceite e a base legal continuam com o advogado (`docs/juridico/12`).
-4. Definir quem responde por conteúdo errado no resumo e no orçamento sugerido (hoje: aviso de que a IA pode errar e revisão obrigatória pelo prestador).
-
-Checklist técnico: `supabase secrets set ANTHROPIC_API_KEY=...`; conferir `ASSIST_HOURLY_LIMIT`; implantar as duas funções; fazer
-poucas chamadas com dados de teste; acompanhar `audit_log` (`action like 'ai.%'`) e a taxa de `outcome != 'ok'`.
+1. Conferir [política publicada no repositório](../../content/legal/privacidade.md), registro das operações, base legal e transferência internacional com Privacidade/Jurídico. Minimizar e revisar o que segue para o fornecedor. Filtros de contatos e nomes são heurísticos. No Cuidado, o envio de conteúdo real depende de revisão própria.
+2. Na consulta oficial de 29/11/2026, a Anthropic informava expurgo padrão de entradas e saídas da API em até 30 dias, com exceções para serviços como Files API, acordo específico, aplicação da política de uso e dever legal. Informava também que o conteúdo comercial fica fora do treinamento por padrão, com exceções para autorização ou envio explícito de feedback. Confirmar contrato, região, retenção efetiva, exclusão e uso de dados da conta antes da ativação. [Retenção](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data) · [Uso para treinamento](https://privacy.claude.com/en/articles/7996868-is-my-data-used-for-model-training) · [Termos comerciais](https://www.anthropic.com/legal/commercial-terms)
+3. O primeiro uso de orçamento e resumo registra a escolha `ai_assist` e sua versão em `components/AiConsent.tsx`. A retirada ocorre em Minha conta. As funções exigem concessão vigente antes de cota e chamada (DD62/DD88). A integração do pedido deve reaproveitar esse controle. Aplicar isolamento por conta/domicílio, menor acesso e o expurgo definido na política. Eventos brutos de uso dos assistentes têm prazo de um dia na política atual. Validar agregação e eventual necessidade de revisão da política antes de ampliar retenção.
+4. Rodar a homologação autorizada com dados sintéticos ou autorizados, prestador, cliente e família conforme o fluxo. Conferir versão, acesso, consumo e continuidade manual. Registrar evidência conforme [IA-00 e IA-08](../operacao/20-roadmap-ia.md) e aplicar os [portões do piloto](../operacao/08-metricas-e-portoes.md#piloto-de-ia).

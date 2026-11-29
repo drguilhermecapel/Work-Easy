@@ -4,9 +4,9 @@
 
 | Evidência | Resultado |
 |---|---|
-| CI da `main` | Os quatro jobs passaram na revisão `5632d0d`. [Execução](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46275650095) |
-| PWA em produção | A revisão `a8223ee` foi publicada em 27/11. Em 28/11, HTTPS e a mesma revisão foram verificados no domínio principal e em `www`. O aceite de OTP em caixas reais, de `/pedido` em 4G e da jornada autenticada exige evidência própria. [Publicação](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46063440495) · [Verificação de www](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46097223571) |
-| Supabase | A implantação de 25/11 é a última aplicação comprovada neste registro. A execução de 28/11 foi uma simulação com os passos de gravação pulados. [Simulação](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46177251804) |
+| CI da `main` | Os quatro jobs passaram na revisão `ba00105`. [Checks do commit](https://github.com/drguilhermecapel/Work-Easy/commit/ba00105076906ca94750726d564585bf8d2d23bd/checks) |
+| PWA em produção | A publicação de `ba00105` passou em 29/11. O manifesto público reportou essa revisão no domínio principal e em `www`. OTP em caixas reais, `/pedido` em 4G e a jornada autenticada aguardam aceite próprio. [Publicação](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46304673786) |
+| Supabase | Em 29/11, o workflow de `ba00105` aplicou migrações e catálogo e publicou as Edge Functions, incluindo `request-assist`, `quote-assist` e `care-summary`. Os passos de publicação passaram e o de ensaio foi pulado. A configuração efetiva dos assistentes, o acesso autenticado e a chamada ao fornecedor real aguardam validação. [Publicação](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46304325054) · [Frente de IA](20-roadmap-ia.md) |
 | Operação | O concierge de serviços tem prioridade e segue os portões de O01. A primeira corrida depende de O18. O [projeto Work Easy no Linear](https://linear.app/guilherme-capel/project/work-easy-2d28a9e1a492) concentra cartões e dependências. O registro de evidências e o funil no Drive estão vinculados ao projeto. |
 
 ## Registro histórico da revisão da rede própria
