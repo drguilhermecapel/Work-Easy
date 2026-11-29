@@ -30,6 +30,7 @@ export type RideSettlement = { recognized: false; review?: RideCostReview | null
   recognized: true;
   environment: 'simulation' | 'live';
   source: 'unclaimed' | 'manual' | 'psp_sandbox' | 'psp_live' | 'orders';
+  beneficiary?: 'driver' | 'fleet';
   fare_cents: number;
   extras_cents: number;
   fee_cents: number;

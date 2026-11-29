@@ -36,7 +36,8 @@ insert into public.ride_drivers(id,environment,vehicle,status,valid_until,review
 insert into private.ride_vehicle_capacity(driver_id,vehicle,document_ref,seats,valid_until)
  select tests.uid(u),'van','ficticio-211b',12,now()+interval '60 days' from unnest(array['provider_c','provider_d']) u;
 insert into public.provider_occupations(provider_id,occupation_slug,approved) values(tests.uid('provider_c'),'t-cuidado',true);
-insert into public.households(id,owner_id,name) values(pg_temp.id('house'),tests.uid('client_a'),'Família fictícia 211b');
+insert into public.neighborhoods(id,name,slug) values(pg_temp.id('area'),'Saúde','t-211b-saude');
+insert into public.households(id,owner_id,name,neighborhood_id) values(pg_temp.id('house'),tests.uid('client_a'),'Família fictícia 211b',pg_temp.id('area'));
 insert into private.ride_shuttle_lines(id,environment,origin_area,destination_area,operator_ref,seat_cents,minutes,evidence_ref,valid_until,enabled)
  values(pg_temp.id('line'),'simulation','Saúde','Jabaquara','ficticio-211b',1500,40,'ficticio-211b',now()+interval '60 days',true);
 insert into private.ride_shuttle_departures(id,line_id,departs_at,seats_total) values
@@ -54,8 +55,12 @@ select throws_ok($$select public.admin_designate_shuttle_driver(pg_temp.id('over
  'P0001','driver_unavailable','the same driver cannot take an overlapping departure');
 select lives_ok($$select public.admin_designate_shuttle_driver(pg_temp.id('overlap'),tests.uid('provider_d'))$$,
  'another eligible driver can take the overlapping departure');
+select throws_ok($$select public.admin_designate_shuttle_driver(pg_temp.id('adjacent'),tests.uid('provider_c'))$$,
+ 'P0001','driver_unavailable','adjacent intervals still need travel to the next departure origin');
+select lives_ok($$select public.admin_save_ride_shuttle_departure(pg_temp.id('adjacent'),pg_temp.id('line'),pg_temp.at(2)+interval '58 minutes',10)$$,
+ 'operation can allow the calibrated eighteen-minute approach');
 select lives_ok($$select public.admin_designate_shuttle_driver(pg_temp.id('adjacent'),tests.uid('provider_c'))$$,
- 'adjacent intervals are not overlapping');
+ 'the next departure is feasible with its calibrated approach');
 select tests.clear_authentication();
 select is((select driver_slot from private.ride_shuttle_departures where id=pg_temp.id('one')),
  tstzrange(pg_temp.at(2),pg_temp.at(2)+interval '40 minutes','[)'), 'the driver calendar covers the complete line duration');
@@ -77,7 +82,8 @@ select throws_ok($$insert into public.shifts(household_id,provider_id,period,rat
  values(pg_temp.id('house'),tests.uid('provider_c'),tstzrange(pg_temp.at(2)+interval '5 minutes',pg_temp.at(2)+interval '20 minutes','[)'),10000,'assigned')$$,
  'P0001','slot_unavailable','a new care shift cannot overlap the van departure');
 select lives_ok($$select pg_temp.busy(tests.uid('provider_c'),pg_temp.at(3),20)$$,'a free-time ride can be accepted');
-select lives_ok($$select tests.make_booking('provider_c','client_a','t-reparo',tstzrange(pg_temp.at(4),pg_temp.at(4)+interval '20 minutes','[)'))$$,
+select lives_ok($$insert into public.bookings(provider_id,client_id,occupation_slug,household_id,period,price_cents,status,origin)
+ values(tests.uid('provider_c'),tests.uid('client_a'),'t-reparo',pg_temp.id('house'),tstzrange(pg_temp.at(4),pg_temp.at(4)+interval '20 minutes','[)'),10000,'accepted','platform')$$,
  'a free-time service can be accepted');
 select lives_ok($$insert into public.shifts(household_id,provider_id,period,rate_cents,status)
  values(pg_temp.id('house'),tests.uid('provider_c'),tstzrange(pg_temp.at(5),pg_temp.at(5)+interval '20 minutes','[)'),10000,'assigned')$$,

@@ -9,6 +9,7 @@ export const DATABASE_ERROR_CODES = [
   'not_allowed',
   'invalid_transition',
   'slot_unavailable',
+  'ride_work_area_frozen',
   'registry_required',
   'documents_missing',
   'review_not_allowed',
@@ -107,8 +108,15 @@ export const DATABASE_ERROR_CODES = [
   'ride_voucher_unavailable',
   'ride_approval_required',
   'ride_invoice_closed',
+  'ride_invoice_contract_required',
+  'ride_invoice_contract_frozen',
+  'ride_invoice_program_frozen',
+  'ride_invoice_credit_limit',
+  'ride_invoice_period_order',
+  'ride_invoice_no_payment',
   'ride_minor_unavailable',
   'ride_fleet_review_required',
+  'ride_fleet_receiving_required',
   // O17 follow-up (DD118): account ownership transfer
   'ride_account_owner_required',
   'ride_transfer_target_invalid',
@@ -328,10 +336,24 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
     'Esta viagem pela empresa precisa de uma autorização aprovada para este programa, este centro de custo e este horário. Peça a autorização em Empresa e cote de novo depois da aprovação.',
   ride_invoice_closed:
     'Esta fatura já foi fechada e não pode ser alterada. Para corrigir um valor, conteste o item: se aceito, o crédito entra na fatura seguinte.',
+  ride_invoice_contract_required:
+    'O contrato de cobrança da empresa precisa estar conferido e vigente. Programas sem vínculo prévio continuam como demonstrativo; o financeiro confere a situação.',
+  ride_invoice_contract_frozen:
+    'Este contrato já tem compromissos. Cliente, referências e prazo não podem mudar; use um novo contrato para futuros programas.',
+  ride_invoice_program_frozen:
+    'Este programa já concedeu vouchers e não pode trocar de contrato de cobrança. Crie outro programa para os próximos compromissos.',
+  ride_invoice_credit_limit:
+    'O limite de crédito aprovado da empresa não cobre este compromisso. O financeiro precisa conferir os recebimentos e o limite antes de continuar.',
+  ride_invoice_period_order:
+    'Prepare primeiro as competências anteriores deste contrato, incluindo as que têm crédito. Assim cada crédito é compensado uma única vez.',
+  ride_invoice_no_payment:
+    'Esta competência foi compensada por créditos e não tem pagamento a emitir.',
   ride_minor_unavailable:
     'A viagem de adolescente não está liberada para este trajeto: confira se o cadastro do dependente foi conferido e está na validade e se a origem e o destino aceitam a faixa etária. Se estiver tudo certo, escolha outro horário ou fale com o plantão.',
   ride_fleet_review_required:
-    'Você dirige por uma frota e a cessão do veículo ainda não foi aprovada pela operação, ou os documentos venceram. Confira a situação em Frota e peça à frota que regularize a cessão.',
+    'Você dirige por uma frota e falta uma cessão aprovada, documentação válida ou autorização de recebimento da frota para esta corrida. Confira a situação em Frota e peça à operação que regularize o cadastro.',
+  ride_fleet_receiving_required:
+    'A frota precisa de autorização válida para receber nesta carteira e neste contrato. O pagamento preserva o beneficiário do compromisso. Peça ao financeiro que confira o recebimento; autorização de split não permite recebimento em dinheiro pelo motorista.',
   ride_account_owner_required:
     'Só quem é titular desta conta pode fazer isso. Peça a quem é titular para transferir a conta ou para mudar a administração.',
   ride_transfer_target_invalid:
@@ -364,6 +386,8 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   ride_rebook_limit:
     'Esta reserva já chegou ao limite de remarcações da área. Você pode cancelar a reserva, sem manter o preço combinado, ou pedir uma nova cotação para outro horário.',
   driver_unavailable: 'Este trecho não cabe na sua agenda agora. Atualize as ofertas e escolha outro trecho.',
+  ride_work_area_frozen:
+    'Este bairro faz parte de um serviço ou plantão já assumido por um motorista. Aguarde a conclusão ou cancele o compromisso antes de mudar o bairro.',
   ride_voucher_pending:
     'Este trecho tem um voucher da empresa que ainda não foi usado. Confira o trecho em Corridas e use “Usar voucher”: a empresa paga a parte dela e só a diferença que você aceitou fica para pagar.',
   ride_voucher_on_hold:

@@ -388,10 +388,111 @@ await withRaceDatabase(
       ['t', '0'], 'nenhum convite permanece emitido por uma conta apagada');
     }
 
+    // (h) The first postpaid binding meets the first real voucher reservation in both orders.
+    // Only synthetic simulation contracts are provisioned by the fixture owner. The binding's
+    // production trigger and the rider's normal consent path decide which contract was in force.
+    // Each order uses a fresh company, so no old statement can accidentally become collectable.
+    let billed;
+    for (const first of ['bind', 'reserve']) {
+      const organization = await as('org_owner', `select public.ride_create_organization('Empresa concorrente ${first}','${randomUUID()}')`);
+      await as('admin', `select public.admin_verify_ride_account('${organization}','ficticio-corporate-race',now()+interval '30 days')`);
+      const center = await as('org_owner', `select public.ride_save_cost_center('${organization}','RACE','Ensaio concorrente',true)`);
+      const invitation = JSON.parse(await as('org_owner', `select public.ride_invite_member('${organization}','org_m4@test.local','member',60,'${randomUUID()}')`));
+      await as('org_m4', `select public.ride_join_account('${invitation.token}',true)`);
+      const program = randomUUID();
+      const contract = randomUUID();
+      const funding = 'ficticio-corporate-race-' + first;
+      await as('admin', `select public.admin_save_ride_voucher_program('${program}','${organization}','Programa concorrente',
+        ${fare * 20},${fare},null,null,null,null,now()-interval '1 hour',now()+interval '5 days','none',false,'${funding}','ficticio-corporate-race',true)`);
+      await run(database, `insert into private.ride_org_billing_contracts(id,account_id,environment,customer,contract_ref,fiscal_ref,psp_ref,
+        evidence_ref,due_days,credit_limit_cents,valid_until,enabled)
+        values('${contract}','${organization}','simulation','cus_corporate_race_${first}','${funding}','ficticio-fiscal','ficticio-psp',
+          'ficticio-corporate-race',15,${fare * 20},now()+interval '30 days',true);`);
+      const quote = await as('org_m4', `select public.ride_quote_funded('${randomUUID()}',null,tests.trip(),'${program}','${center}')->>'id'`);
+      const sessions = {
+        bind: [null, `insert into private.ride_voucher_program_billing(program_id,contract_id) values('${program}','${contract}') returning program_id`],
+        reserve: ['org_m4', `select public.ride_consent('${quote}',true)->>'status'`],
+      };
+      const [led, followed] = answers(await overlap(database, sessions[first], sessions[first === 'bind' ? 'reserve' : 'bind']));
+      const [binding, reservation] = first === 'bind' ? [led, followed] : [followed, led];
+      for (const result of [binding, reservation]) if (result.status === 'rejected')
+        assert.doesNotMatch(result.reason.message, /40P01|deadlock detected/, 'vincular contrato e reservar voucher não pode formar deadlock');
+      assert.deepEqual([reservation.status, reservation.value], ['fulfilled', 'requested'], 'o aceite conserva o regime que encontrou');
+      assert.equal(binding.status, first === 'bind' ? 'fulfilled' : 'rejected');
+      if (binding.status === 'rejected') assert.match(binding.reason.message, /ride_invoice_program_frozen/);
+      assert.deepEqual(await row(`select
+        (select count(*) from private.ride_voucher_grants where program_id='${program}'),
+        (select count(*) from private.ride_voucher_billing where contract_id='${contract}'),
+        (select count(*) from private.ride_voucher_program_billing where program_id='${program}');`),
+      ['1', first === 'bind' ? '1' : '0', first === 'bind' ? '1' : '0'],
+      'a reserva é única e um voucher anterior nunca é convertido retroativamente em dívida corporativa');
+      if (first === 'bind') billed = { organization, center, program, contract, quote };
+    }
+    assert.ok(billed, 'o contrato que precedeu a reserva existe para o ensaio de cobrança');
+
+    // (i) Three immutable statements: a positive month, a credit-only month, and another
+    // positive month. Race two preparations of the last one after processing the credit.
+    // The movements use actual voucher/review/refund RPCs; only their dates are synthetic.
+    const credit = Math.max(1, Math.floor(fare / 3));
+    const nextQuote = await as('org_m4', `select public.ride_quote_funded('${randomUUID()}',null,tests.trip(),'${billed.program}','${billed.center}')->>'id'`);
+    await as('org_m4', `select public.ride_consent('${nextQuote}',true)`);
+    await run(database, `insert into tests.race_refs(k,v) values('corp_q_first','${billed.quote}'),('corp_q_next','${nextQuote}');
+      select tests.complete_leg('corp_q_first','corp_l_first'),tests.complete_leg('corp_q_next','corp_l_next');`);
+    const order = await state("select id from private.ride_payment_orders where leg_id=tests.ref('corp_l_first')::uuid;");
+    const review = await as('org_m4', `select public.ride_request_order_review('${order}',${credit},'Estorno de ensaio concorrente','${randomUUID()}')`);
+    await as('admin', `select public.ride_decide_order_review('${review}',true,'Conferido no ensaio')`);
+    await as('admin', `select public.ride_refund_order_source('${review}','benefit',0,'ficticio-corporate-race')`);
+    await run(database, `update private.ride_order_events e set at=(
+        private.ride_month(now())-make_interval(months=>case when o.leg_id=tests.ref('corp_l_next')::uuid then 1
+          when e.action='benefit_refund' then 2 else 3 end)+interval '5 days 12 hours') at time zone 'America/Sao_Paulo'
+      from private.ride_payment_orders o where e.order_id=o.id and e.action in ('benefit','benefit_refund')
+        and o.leg_id in (tests.ref('corp_l_first')::uuid,tests.ref('corp_l_next')::uuid);`);
+    const corporateInvoices = [];
+    for (const months of [3, 2, 1]) {
+      const month = await state(`select (private.ride_month(now())-interval '${months} months')::date;`);
+      corporateInvoices.push(await as('admin',
+        `select public.admin_close_ride_invoice('${billed.organization}','${month}','${randomUUID()}')`));
+    }
+    const beforeCollection = await row(`select (select count(*) from private.ride_financial_events),
+      (select count(*) from private.ride_order_events),
+      (select md5(string_agg(l::text,';' order by l.id)) from private.ride_invoice_lines l where l.invoice_id in ('${corporateInvoices.join("','")}'));`);
+    await as('org_owner', `select public.ride_open_invoice_payment('${corporateInvoices[0]}')`);
+    const carried = JSON.parse(await as('org_owner', `select public.ride_open_invoice_payment('${corporateInvoices[1]}')`));
+    assert.deepEqual([carried.status, carried.credit_remaining], ['credit', credit], 'o crédito anterior não emite pagamento');
+    const prepare = ['org_owner', `select public.ride_open_invoice_payment('${corporateInvoices[2]}')`];
+    const prepared = answers(await overlap(database, prepare, prepare));
+    assert.equal(won(prepared).length, 2, JSON.stringify(prepared));
+    assert.equal(prepared[0].value, prepared[1].value, 'as duas sessões recebem a mesma obrigação congelada');
+    const payment = JSON.parse(prepared[0].value);
+    assert.deepEqual([payment.amount_cents, payment.credit_used, payment.credit_remaining], [fare - credit, credit, 0],
+      'o crédito é descontado exatamente uma vez');
+    assert.deepEqual(await row(`select
+      (select count(*) from private.ride_invoice_collections where invoice_id='${corporateInvoices[2]}'),
+      (select sum(credit_used) from private.ride_invoice_collections where contract_id='${billed.contract}'),
+      (select count(*) from public.audit_log where action='ride.invoice_collection_open' and entity_id='${corporateInvoices[2]}');`),
+    ['1', String(credit), '1'], 'uma obrigação, uma compensação e um registro de abertura na auditoria');
+
+    // (j) Two PSP workers contend for the same permanent send lease. No HTTP call is
+    // made: the loser and every later retry must be unable to create a second charge.
+    const send = ['service', `select public.ride_claim_invoice_send('${corporateInvoices[2]}','simulation')`];
+    const claimed = await compete(send, send);
+    assert.equal(won(claimed).length, 2, JSON.stringify(claimed));
+    assert.deepEqual(claimed.map((result) => result.value).sort(), ['f', 't'], 'só uma sessão pode enviar ao PSP');
+    assert.equal(await as(...send), 'f', 'a lease não é reaberta por repetição');
+    assert.equal(await as('service', `select public.ride_prepare_invoice_payment('${corporateInvoices[2]}',tests.uid('org_owner'),'simulation')->>'create'`),
+      'false', 'recuperação da cobrança consulta o PSP sem criar novamente');
+    assert.deepEqual(await row(`select sent,status,coalesce(payment_id,'none') from private.ride_invoice_collections where invoice_id='${corporateInvoices[2]}';`),
+      ['t', 'unknown', 'none'], 'uma emissão incerta preserva a lease e aguarda a consulta canônica');
+    assert.deepEqual(await row(`select (select count(*) from private.ride_financial_events),
+      (select count(*) from private.ride_order_events),
+      (select md5(string_agg(l::text,';' order by l.id)) from private.ride_invoice_lines l where l.invoice_id in ('${corporateInvoices.join("','")}'));`),
+    beforeCollection, 'preparação e lease não recriam pagamentos de trechos nem alteram a fatura fechada');
+
     console.log(
-      '17 corridas concorrentes verificadas: limite da família (cotação e aceite), último saldo do voucher, uso do voucher, ' +
+      '21 corridas concorrentes verificadas: limite da família (cotação e aceite), último saldo do voucher, uso do voucher, ' +
         'fechamento da fatura, convite de corrida (duas respostas; retirada antes e depois do aceite), convite de convidado, ' +
-        'cessão de frota retirada antes e depois do aceite da oferta, aceite e criação de convite contra exclusão nas duas ordens.',
+        'cessão de frota retirada antes e depois do aceite da oferta, aceite e criação de convite contra exclusão nas duas ordens, ' +
+        'vinculação corporativa antes/depois da reserva, compensação única de crédito e lease única de emissão da fatura.',
     );
   },
 );

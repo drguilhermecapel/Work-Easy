@@ -15,7 +15,7 @@ import { FormButtons, Num, Problem } from './rideRegistryUi';
 import { row } from './rideRegistryFormat';
 
 // The departures of one line: create or change one, designate the driver (the database checks the
-// registration on the day, the inspected seats and the pairing again) and mark it departed.
+// registration, inspected seats, pairing and calibrated travel between commitments) and mark it departed.
 
 const STATES: Record<RegistryDeparture['state'], string> = { open: 'Aberta', departed: 'Partiu', cancelled: 'Cancelada' };
 const VEHICLES: Record<string, string> = { compact: 'Compacto', sedan: 'Sedã', van: 'Van' };
@@ -140,6 +140,10 @@ export default function RideModeDepartures({ line, onChange }: { line: RegistryL
   const [adding, setAdding] = useState(false);
   return (
     <div className="space-y-3 rounded-xl border border-gray-200 p-4">
+      <p className="text-sm text-gray-600">
+        A designação e a mudança de horário conferem o tempo de deslocamento entre esta partida e os outros compromissos do motorista.
+        As áreas e os trajetos precisam estar conferidos e válidos, inclusive quando os compromissos ficam no mesmo bairro.
+      </p>
       {loading && !data && <p role="status">Consultando partidas…</p>}
       <ErrorAlert error={error} />
       {data && data.departures.length === 0 && <EmptyState>Nenhuma partida desta linha nos próximos dias.</EmptyState>}
@@ -157,7 +161,12 @@ export default function RideModeDepartures({ line, onChange }: { line: RegistryL
           Nova partida de {line.origin_area} → {line.destination_area}
         </button>
       )}
-      {action.message}
+      {action.failed === 'driver_unavailable' ? (
+        <p role="alert" className="rounded-lg border border-red-100 bg-red-50 p-3 text-sm text-red-700">
+          Este motorista não pode assumir a partida neste horário. Confira a agenda, o tempo para chegar e as áreas e trajetos cadastrados.
+          Escolha outro motorista ou um horário com deslocamento viável; a tentativa recusada mantém a designação anterior.
+        </p>
+      ) : action.message}
     </div>
   );
 }

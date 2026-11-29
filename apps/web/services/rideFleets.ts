@@ -88,6 +88,11 @@ export interface FleetLeg {
   vehicle_id: string;
   /** Sent only when the contracted beneficiary of the assignment is the fleet. */
   driver_cents: number | null;
+  /** Actual recipient frozen by the commitment; historical commitments remain driver. */
+  beneficiary?: FleetBeneficiary;
+  legacy?: boolean;
+  /** Confirmed fleet split credits minus returned splits, excluding personal driver tips. */
+  psp_paid_cents?: number | null;
 }
 
 export interface FleetOverview {

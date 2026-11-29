@@ -114,10 +114,12 @@ function CancellationCost({ legId, review, onSaved }: { legId: string; review: R
 
 export function RideLedgerPanel({ legId }: { legId: string }) {
   const { data, loading, error, reload } = useAsync(() => getRideSettlement(legId), legId);
+  const recipient = data?.recognized && data.beneficiary === 'fleet' ? 'aos beneficiários' : 'ao motorista';
+  const recovery = data?.recognized && data.beneficiary === 'fleet' ? 'dos beneficiários' : 'do motorista';
   const parts = data?.recognized ? [
     ['Preço aceito', data.fare_cents], ['Extras', data.extras_cents], ['A receber', data.receivable_cents],
     ['Caixa líquido', data.cash_cents], ['Comissão após ajustes', data.commission_cents],
-    [data.driver_balance_cents < 0 ? 'A recuperar do motorista' : 'Saldo a repassar ao motorista', Math.abs(data.driver_balance_cents)],
+    [data.driver_balance_cents < 0 ? `A recuperar ${recovery}` : `Saldo a repassar ${recipient}`, Math.abs(data.driver_balance_cents)],
     ['Tarifas de processamento', data.processing_cost_cents], ['Em disputa', data.disputed_cents], ['Reembolsos e chargebacks', data.reversed_cents],
   ] as const : [];
   return <section aria-label="Conciliação do trecho" className="grid gap-3">
@@ -129,6 +131,7 @@ export function RideLedgerPanel({ legId }: { legId: string }) {
       : <p>O trecho ainda não tem valores reconhecidos no livro financeiro.</p>)}
     {data?.recognized && <>
       <dl>{parts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{formatCents(value)}</dd></div>)}</dl>
+      {data.beneficiary === 'fleet' && <p>A parcela contratual da tarifa e da espera pertence à frota. Gorjetas pertencem ao motorista; o saldo deste livro reúne as obrigações do trecho.</p>}
       {data.source === 'psp_sandbox' && <p>Conciliação vinculada ao PSP de homologação.</p>}
       {data.source === 'orders' && <p>Conciliação por ordem de pagamento e pagador do trecho.</p>}
       {data.environment === 'simulation' && (data.source === 'unclaimed' || data.source === 'manual') && <SimulateEvent key={legId + (data.unknown?.operation_id ?? '')}

@@ -163,6 +163,9 @@ function Receipt({ order }: { order: string }) {
         Comprovante e versões
       </button>
       <ErrorAlert error={error} />
+      {open && data?.beneficiary && <p className="text-sm text-gray-700">
+        Beneficiário da parcela: {data.beneficiary === 'fleet' ? 'frota' : 'motorista'}.
+      </p>}
       {open && data && (
         <ol aria-label="Versões do comprovante gerencial" className="space-y-2">
           {data.versions.map((v) => (

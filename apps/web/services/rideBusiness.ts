@@ -1,6 +1,6 @@
 import type { Json } from '../lib/database.types';
 import type { RideLegInput } from './rides';
-import { db, nullable, unwrap, unwrapMaybe } from './client';
+import { db, invokeFunction, nullable, unwrap, unwrapMaybe } from './client';
 
 // Organizations, trip grants, voucher programs and invoices of the ride module (O17 PAR-505..507).
 // Every rule (role, budget, approval, invoice state) is decided by the database; this file only
@@ -157,6 +157,7 @@ export interface Invoice {
   status: string;
   closed_at: string;
   total_cents: number;
+  payment?: InvoicePayment;
   lines: InvoiceLine[];
   by_cost_center: {
     cost_center: string | null;
@@ -166,6 +167,23 @@ export interface Invoice {
     adjustment_cents: number;
     billable_cents: number;
   }[];
+}
+
+export interface InvoicePayment {
+  status: 'statement_only' | 'available' | 'credit' | 'ready' | 'unknown' | 'pending' | 'settling' | 'paid' | 'refunded' | 'cancelled' | 'review';
+  can_prepare: boolean;
+  finance_review?: boolean;
+  amount_cents?: number;
+  statement_cents?: number;
+  credit_used?: number;
+  credit_remaining?: number;
+  received_cents?: number;
+  refunded_cents?: number;
+  fee_cents?: number;
+  due_date?: string;
+  contract_ref?: string;
+  review_reason?: string | null;
+  invoice_url?: string | null;
 }
 
 export interface VoucherRedemption {
@@ -197,6 +215,9 @@ export interface GuestInviteAnswer {
 }
 
 export const business = {
+  openInvoicePayment: async (invoice: string) =>
+    unwrap<InvoicePayment>(await db().rpc('ride_open_invoice_payment', { p_invoice: invoice })),
+  invoiceCheckout: (invoice: string) => invokeFunction<InvoicePayment>('ride-invoice-checkout', { leg_id: invoice }),
   /** The organizations the caller belongs to (family and fleet accounts have their own screens). */
   accounts: async () => {
     const rows = unwrapMaybe<OrgAccount[]>(await db().rpc('ride_my_accounts')) ?? [];

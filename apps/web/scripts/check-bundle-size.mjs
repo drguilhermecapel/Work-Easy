@@ -199,7 +199,7 @@ export const summarize = ({ files, initial }) => {
     'RouteCases', 'rideRoutes', 'LocalRideMap', 'Ownership', 'rideOwnership', 'ErasureGroups',
     // Activation console; names shared with unrelated features (`labels`, `ui`) deliberately stay out
     'RideActivation', 'NetworkPanel', 'AreaPanel', 'ModalityPanel', 'MethodsPanel', 'SafetyPanel', 'PspPanel',
-    'StaffingPanel', 'ProposalsPanel', 'useEvidence']);
+    'StaffingPanel', 'ProposalsPanel', 'useEvidence', 'OrgBillingPanel', 'FleetReceivingPanel']);
   const mobilityAssets = new Set([...files.keys()].filter(file =>
     !initial.has(file) && file.endsWith('.js') && mobilityNames.has(chunkName(file))));
   const lazy = [...files.keys()].filter(file => file.endsWith('.js') && !initial.has(file) && !isData(file) && !mapAssets.has(file));

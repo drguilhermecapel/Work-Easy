@@ -137,15 +137,23 @@ describe('administração · cadastros das modalidades', () => {
         { id: 'm2', label: 'Carla', vehicle: 'sedan', seats: 4, capacity_until: '2090-02-01T00:00:00Z', valid_until: '2090-02-01' },
       ],
     });
-    vi.mocked(rideRegistry.designate).mockResolvedValue({} as never);
+    vi.mocked(rideRegistry.designate)
+      .mockRejectedValueOnce({ code: 'P0001', message: 'driver_unavailable' })
+      .mockResolvedValue({} as never);
     open();
     await panel('Linhas e partidas');
     fireEvent.click(await screen.findByRole('button', { name: 'Partidas de Saúde → Jabaquara' }));
     const select = await screen.findByLabelText('Motorista para a partida 10/01/2090 09:00 (São Paulo)');
     expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(['Selecione', 'Bruno · Van com 12 lugares']);
     expect(screen.getByRole('button', { name: 'Marcar como partida' })).toBeDisabled();
+    expect(screen.getByText(/o tempo de deslocamento entre esta partida e os outros compromissos/)).toBeVisible();
     expect(screen.getAllByText(/Partiu · 0 de 10 assentos reservados · motorista Bruno/)).toHaveLength(1);
     fireEvent.change(select, { target: { value: 'm1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Designar motorista' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Confira a agenda, o tempo para chegar e as áreas e trajetos cadastrados.');
+    expect(screen.getByRole('alert')).toHaveTextContent('mantém a designação anterior');
+    expect(screen.getByRole('button', { name: 'Marcar como partida' })).toBeDisabled();
+    expect(rideRegistry.markDeparted).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Designar motorista' }));
     expect(await screen.findByText('Motorista designado para a partida 10/01/2090 09:00 (São Paulo).')).toBeVisible();
     expect(rideRegistry.designate).toHaveBeenCalledWith('p1', 'm1');
