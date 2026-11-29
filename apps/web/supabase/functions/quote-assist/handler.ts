@@ -95,6 +95,7 @@ export function handler(req: Request, deps: QuoteAssistDeps): Promise<Response> 
       }
       try {
         const suggestion = parseQuoteOutput(result.text, { references, units });
+        if (deps.pilot && !suggestion.sections) throw new AiOutputError('sections is missing');
         await record('ok', { items: suggestion.items.length });
         return { ...suggestion, ai_generated: true, notice: QUOTE_NOTICE };
       } catch (error) {

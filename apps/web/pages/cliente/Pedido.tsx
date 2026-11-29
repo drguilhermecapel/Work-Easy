@@ -278,7 +278,7 @@ const Pedido: React.FC = () => {
 
         {step === 0 && online && auth.authUser && (
           <div className="mb-4">
-            <RequestAssist key={auth.authUser.id} accountId={auth.authUser.id} initial={draft.description} onApply={value => {
+            <RequestAssist key={auth.authUser.id} accountId={auth.authUser.id} initial={draft.description} onManual={description => update({ description })} onApply={value => {
               appliedSuggestion.current = value.suggestionId;
               setDraft(current => ({
                 ...current,

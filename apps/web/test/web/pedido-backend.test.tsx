@@ -154,6 +154,26 @@ describe('/pedido with a backend (simulated Supabase client)', () => {
       .toMatchObject({ occupation_slug: 'diarista', description: 'Faxina de apartamento com 3 quartos', urgent: false }));
   });
 
+  it('retains typed text when the assistant is paused after the form has opened', async () => {
+    fake.session = { access_token: 't', user: { id: USER_ID, email: 'maria@example.com' } };
+    fake.rpcs.ai_pilot_available = () => ({ data: true, error: null });
+    fake.functionsHandlers['request-assist'] = () => ({
+      data: { ok: false, error: { code: 'feature_disabled' } }, error: null,
+    });
+    const user = userEvent.setup();
+    renderAt('/pedido?servico=diarista');
+    await user.click(await screen.findByRole('button', { name: 'Organizar descrição com IA' }));
+    await user.click(await screen.findByRole('button', { name: 'Concordo e quero usar' }));
+    await user.type(await screen.findByLabelText('O que você precisa resolver?'), REQUEST.description);
+    await user.click(screen.getByRole('button', { name: 'Gerar rascunho' }));
+    expect(await screen.findByText(/Continue o pedido manualmente/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Continuar manualmente' }));
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    await user.selectOptions(await screen.findByLabelText(/Bairro onde/), 'Pinheiros');
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(screen.getByLabelText('Descreva o que você precisa')).toHaveValue(REQUEST.description);
+  });
+
   it('creates the request, opens it and accepts a proposal with the chosen period', async () => {
     fake.session = { access_token: 't', user: { id: USER_ID, email: 'maria@example.com' } };
     const user = userEvent.setup();

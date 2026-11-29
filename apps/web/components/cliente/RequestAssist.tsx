@@ -16,10 +16,10 @@ interface AppliedRequest {
   suggestionId?: string;
 }
 
-function RequestDraft({ initial, onApply, onClose }: {
+function RequestDraft({ initial, onApply, onManual }: {
   initial: string;
   onApply(value: AppliedRequest): void;
-  onClose(): void;
+  onManual(text: string): void;
 }): ReactElement {
   const [taskId] = useState(() => crypto.randomUUID());
   const [text, setText] = useState(initial.slice(0, REQUEST_ASSIST_LIMITS.max));
@@ -85,16 +85,17 @@ function RequestDraft({ initial, onApply, onClose }: {
       )}
       <button type="button" className={secondaryButton} disabled={busy} onClick={() => {
         if (result) void trackSuggestion(result.suggestion_id, 'rejected');
-        onClose();
+        onManual(text);
       }}>Continuar manualmente</button>
     </div>
   );
 }
 
-export default function RequestAssist({ accountId, initial, onApply }: {
+export default function RequestAssist({ accountId, initial, onApply, onManual }: {
   accountId: string;
   initial: string;
   onApply(value: AppliedRequest): void;
+  onManual(text: string): void;
 }): ReactElement | null {
   const [open, setOpen] = useState(false);
   const access = useAsync(() => aiPilotAvailable('request_assist'), accountId);
@@ -102,7 +103,11 @@ export default function RequestAssist({ accountId, initial, onApply }: {
   return open ? (
     <div className="space-y-2">
       <AiConsent>
-        <RequestDraft initial={initial} onClose={() => setOpen(false)} onApply={value => { onApply(value); setOpen(false); }} />
+        <RequestDraft
+          initial={initial}
+          onManual={text => { onManual(text); setOpen(false); }}
+          onApply={value => { onApply(value); setOpen(false); }}
+        />
       </AiConsent>
     </div>
   ) : <button type="button" className={secondaryButton} onClick={() => setOpen(true)}>Organizar descrição com IA</button>;
