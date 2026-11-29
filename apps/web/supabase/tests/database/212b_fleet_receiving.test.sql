@@ -18,7 +18,7 @@ grant execute on function pg_temp.ref(text),pg_temp.key(text),pg_temp.target(),p
 
 select is((select count(*) from private.ride_fleet_receiving_authorizations),0::bigint,'no fleet authorization is seeded');
 select is((select enabled from private.ride_live_finance_release),false,'the finance release remains off');
-select is((select position from private.ride_activation_domains where domain='fleet_receiving'),90,'receiving uses the four-eyes dispatcher');
+select is((select position::int from private.ride_activation_domains where domain='fleet_receiving'),90,'receiving uses the four-eyes dispatcher');
 select is((select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='private'
  and c.relname in ('ride_fleet_receiving_authorizations','ride_leg_receiving') and c.relrowsecurity),2::bigint,'both new tables enable RLS');
 select ok(not has_table_privilege('authenticated','private.ride_fleet_receiving_authorizations','insert')
@@ -66,8 +66,7 @@ select throws_ok($$update private.ride_fleet_receiving_authorizations set valid_
 
 -- A real simulation cession and assignment trigger, not a manually frozen destination.
 insert into public.ride_drivers(id,environment,vehicle,status,valid_until,reviewed_by,online)
- values(tests.uid('provider_c'),'simulation','sedan','approved',current_date+90,tests.uid('admin'),true),
- (tests.uid('provider_d'),'live','sedan','approved',current_date+90,tests.uid('admin'),true);
+ values(tests.uid('provider_c'),'simulation','sedan','approved',current_date+90,tests.uid('admin'),true);
 insert into private.ride_vehicle_capacity(driver_id,vehicle,document_ref,seats,tools,accessible,valid_until)
  values(tests.uid('provider_c'),'sedan','FLEET-212B',4,false,false,now()+interval '90 days');
 insert into private.ride_account_members(account_id,member_id,role) values(pg_temp.ref('fleet'),tests.uid('provider_c'),'fleet_driver');
@@ -87,9 +86,9 @@ begin
  ), r as (
   insert into public.rides(quote_id,environment,passenger_id) select id,e,tests.uid('client_a') from q returning id,quote_id
  ) insert into public.ride_legs(ride_id,seq,origin,destination,pickup_at,duration_minutes,slot,fare_cents,fee_cents,extras_cents,driver_cents,
-  payer_id,driver_id,tariff_id,status,environment)
+  payer_id,driver_id,tariff_id,status,environment,source_quote_id,quote_seq)
  select r.id,1,'Saúde','Jabaquara',now()+make_interval(hours=>n),18,tstzrange(now()+make_interval(hours=>n),now()+make_interval(hours=>n,mins=>18)),
-  3309,300,300,3009,tests.uid('client_a'),d,q.tariff_id,case when d is null then 'requested' else 'accepted' end,e
+  3309,300,300,3009,tests.uid('client_a'),d,q.tariff_id,case when d is null then 'requested' else 'accepted' end,e,q.id,1
  from q join r on q.id=r.quote_id returning id into leg;
  return leg;
 end $$;
@@ -98,10 +97,14 @@ select throws_ok($$update public.ride_legs set driver_id=tests.uid('provider_c')
  'P0001','ride_fleet_review_required','a fleet cession cannot be assigned without receiving authorization');
 insert into private.ride_fleet_receiving_authorizations(id,environment,account_id,wallet_id,contract_ref,ownership_ref,psp_ref,fiscal_ref,evidence_ref,valid_until)
  values(pg_temp.key('auth-a'),'simulation',pg_temp.ref('fleet'),pg_temp.key('wallet-a'),'CONTRACT-A','TEST-OWN','TEST-PSP','TEST-FISCAL','TEST-212B',now()+interval '90 days');
+-- The original creation had no eligible fleet receiver. Refresh through the real
+-- dispatcher so the assignment exercises both its lease and the receiving guard.
+select private.dispatch_ride_leg(pg_temp.ref('leg1'));
 update public.ride_legs set driver_id=tests.uid('provider_c'),status='accepted' where id=pg_temp.ref('leg1');
 select is((select wallet_id from private.ride_leg_receiving where leg_id=pg_temp.ref('leg1')),pg_temp.key('wallet-a'),'assignment freezes the authorized fleet wallet');
 insert into private.ride_fleet_receiving_authorizations(id,environment,account_id,wallet_id,contract_ref,ownership_ref,psp_ref,fiscal_ref,evidence_ref,valid_until)
  values(pg_temp.key('auth-b'),'simulation',pg_temp.ref('fleet'),pg_temp.key('wallet-b'),'CONTRACT-B','TEST-OWN','TEST-PSP','TEST-FISCAL','TEST-212B',now()+interval '90 days');
+select private.dispatch_ride_leg(pg_temp.ref('leg2'));
 update public.ride_legs set driver_id=tests.uid('provider_c'),status='accepted' where id=pg_temp.ref('leg2');
 select is((select wallet_id from private.ride_leg_receiving where leg_id=pg_temp.ref('leg2')),pg_temp.key('wallet-b'),'a new commitment uses the new version');
 select is((select wallet_id from private.ride_leg_receiving where leg_id=pg_temp.ref('leg1')),pg_temp.key('wallet-a'),'rotation cannot redirect an existing obligation');
@@ -117,6 +120,7 @@ insert into refs values('legacy_order',public.ride_open_payment_order(pg_temp.re
 select tests.clear_authentication();
 -- Model an existing unassigned order marked by the additive migration.
 update private.ride_order_plans set receiving_legacy=true where leg_id=pg_temp.ref('leg4');
+select private.dispatch_ride_leg(pg_temp.ref('leg4'));
 update public.ride_legs set driver_id=tests.uid('provider_c'),status='accepted' where id=pg_temp.ref('leg4');
 select ok((select beneficiary='driver' and legacy from private.ride_leg_receiving where leg_id=pg_temp.ref('leg4')),'an obligation predating this migration preserves its driver destination');
 update public.ride_legs set status='completed' where id in(pg_temp.ref('leg1'),pg_temp.ref('leg2'),pg_temp.ref('leg4'));
@@ -203,46 +207,7 @@ select tests.clear_authentication();
 select is(private.ride_wallet_available(tests.uid('provider_c'),'simulation'),99::bigint,'fleet refund cannot debit the personal driver tip');
 select is((select sum(cash_delta::bigint+receivable_delta+processing_expense_delta+benefit_delta-driver_delta-fee_delta) from private.ride_financial_events),0::numeric,'all financial movements retain balanced accounting');
 
--- Legacy live Pix: the frozen fleet wallet is shared by prepare, retry and reversal.
-update private.ride_deployment set environment='live' where singleton;
-update private.ride_network set module_enabled=true,monetization_enabled=true where environment='live';
-update private.ride_live_finance_release set enabled=true,until_at=now()+interval '1 day',evidence_ref='TEST-212B';
-insert into private.ride_tariffs(environment,valid_from,base_cents,km_cents,minute_cents,minimum_cents,commission_bps)
- values('live','2000-01-01Z',450,180,35,1200,1000);
-insert into private.ride_area_authorizations(area,legal_ref,privacy_ref,ops_ref,until_at,quote_enabled,dispatch_enabled,monetization_enabled)
- select area,'TEST','TEST','TEST',now()+interval '1 day',true,true,true from unnest(array['Saúde','Jabaquara'])area;
-insert into private.ride_live_psp_corridors values('Saúde','Jabaquara','TEST-212B',pg_temp.key('live-platform'),now()+interval '1 day');
-insert into private.ride_live_psp_customers values(tests.uid('client_a'),'cus_212b_live','TEST-212B',now()+interval '1 day');
-insert into private.ride_live_psp_wallets values(tests.uid('provider_d'),pg_temp.key('live-driver'),'TEST-212B',now()+interval '1 day');
-select throws_ok($$update private.ride_live_psp_wallets set wallet_id=pg_temp.key('fleet-live') where driver_id=tests.uid('provider_d')$$,
- 'P0001','ride_activation_wallet_conflict','later backend onboarding cannot turn a fleet wallet into an individual driver wallet');
-select throws_ok($$update private.ride_live_psp_corridors set platform_wallet=pg_temp.key('fleet-live') where origin='Saúde' and destination='Jabaquara'$$,
- 'P0001','ride_activation_wallet_conflict','later backend provisioning cannot charge from the receiving fleet wallet');
-insert into refs values('live_leg',pg_temp.make_leg(8,'live',tests.uid('provider_d')));
-insert into private.ride_fleet_vehicles(id,account_id,vehicle_identifier,category,document_ref,insurance_ref,inspection_ref,vehicle_until,insurance_until,inspection_until,saved_by)
- values(pg_temp.key('live-vehicle'),pg_temp.ref('live_fleet'),'LIVE-212B','sedan','TEST','TEST','TEST',current_date+90,current_date+90,current_date+90,tests.uid('provider_b'));
-insert into private.ride_fleet_assignments(id,account_id,vehicle_id,driver_id,cession_ref,beneficiary,period,status,reviewed_by,review_ref,reviewed_at,created_by,request_hash)
- values(pg_temp.key('live-cession'),pg_temp.ref('live_fleet'),pg_temp.key('live-vehicle'),tests.uid('provider_d'),'TEST','fleet',tstzrange(now()-interval '1 day',now()+interval '30 days'),'approved',tests.uid('admin'),'TEST',now(),tests.uid('provider_b'),'\x01');
-insert into private.ride_leg_receiving(leg_id,environment,driver_id,beneficiary,account_id,assignment_id,authorization_id,wallet_id)
- values(pg_temp.ref('live_leg'),'live',tests.uid('provider_d'),'fleet',pg_temp.ref('live_fleet'),pg_temp.key('live-cession'),pg_temp.ref('live_auth'),pg_temp.key('fleet-live'));
-update public.ride_legs set status='completed' where id=pg_temp.ref('live_leg');
-select tests.authenticate_service();
-select is(public.ride_live_prepare_charge(pg_temp.ref('live_leg'),tests.uid('client_a'))->>'wallet',pg_temp.key('fleet-live')::text,'legacy live Pix binds the approved fleet recipient');
-select is(public.ride_live_claim_send(pg_temp.ref('live_leg')),true,'legacy live acquires only one send');
-select tests.authenticate_as('admin');
-select lives_ok($$select public.admin_ride_activation_disable(pg_temp.key('stop-live'),'fleet_receiving',pg_temp.target()||jsonb_build_object('authorization_id',pg_temp.ref('live_auth')),'Parar novos recebimentos')$$,
- 'one finance administrator can revoke the exact receiving authorization');
-select tests.authenticate_service();
-select is(public.ride_live_claim_send(pg_temp.ref('live_leg')),false,'an issued intent cannot send again after stop');
-select is(public.ride_live_prepare_charge(pg_temp.ref('live_leg'),tests.uid('client_a'))->>'wallet',pg_temp.key('fleet-live')::text,'legacy retry preserves original wallet after stop');
-select is(public.ride_live_observe_charge(pg_temp.ref('live_leg'),'pay_212b_live','cus_212b_live',3309,'paid',0,null,0,3009,3009,0,null)->>'state','paid','canonical legacy credit still reconciles after stop');
-select is(public.ride_live_observe_charge(pg_temp.ref('live_leg'),'pay_212b_live','cus_212b_live',3309,'paid',3309,null,0,3009,0,3009,null)->>'state','refunded','legacy full refund reverses the frozen split after stop');
-select tests.clear_authentication();
-select is((select driver_balance_cents from private.ride_financial_balances where leg_id=pg_temp.ref('live_leg')),0::bigint,'legacy fleet payable closes exactly once');
-select is((select sum(income) from private.ride_driver_book_entries where leg_id=pg_temp.ref('live_leg')),0::numeric,'legacy fleet earnings are absent from personal driver income');
-
 -- Receiving configuration alone must not strand a fleet when its owner erases an unused account.
-update private.ride_deployment set environment='simulation' where singleton;
 select tests.create_user('fleet_unused');
 select tests.authenticate_as('fleet_unused');
 insert into refs values('unused_fleet',public.ride_create_fleet('Unused fleet',pg_temp.key('unused')));

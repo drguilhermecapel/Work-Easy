@@ -476,7 +476,7 @@ insert into party_table select unnest(array['ride_party_rules','ride_accounts','
  'ride_minor_driver_clearances','ride_quote_dependents','ride_leg_dependents','ride_minor_alerts','ride_minor_access_log','ride_cost_centers','ride_voucher_programs',
  'ride_trip_grants','ride_guest_invites','ride_voucher_grants','ride_invoices','ride_invoice_lines','ride_invoice_marks','ride_invoice_disputes','ride_fleet_vehicles',
  'ride_fleet_assignments','ride_leg_vehicles']);
-select is((select count(*) from rpc),73::bigint,'a lista de chamadas públicas da etapa tem 73 nomes (64 da etapa 5, 2 de DD124, 3 da titularidade e 4 de DD125)');
+select is((select count(*) from rpc),75::bigint,'a lista de chamadas públicas da etapa tem 75 nomes (64 da etapa 5, 2 de DD124, 3 da titularidade, 4 de DD125 e 2 de cobrança corporativa)');
 select is((select array_agg(r.name order by r.name) from rpc r where (select count(*) from pg_proc p where p.pronamespace='public'::regnamespace and p.proname=r.name)<>1),
  null::text[],'cada chamada pública da etapa existe uma única vez');
 select is((select array_agg(p.proname::text order by p.proname) from pg_proc p join rpc r on r.name=p.proname where p.pronamespace='public'::regnamespace

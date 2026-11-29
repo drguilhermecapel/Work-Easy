@@ -34,8 +34,13 @@ begin
 end $$;
 create function pg_temp.van(k text,d uuid,t timestamptz) returns uuid language plpgsql as $$
 begin
+ -- Different scenarios deliberately share their clock/areas. Give each commitment
+ -- its own line/operator so line+departure uniqueness cannot mask calendar behavior.
+ insert into private.ride_shuttle_lines(id,environment,origin_area,destination_area,operator_ref,seat_cents,minutes,evidence_ref,valid_until,enabled)
+  select pg_temp.id('line:'||k),environment,origin_area,destination_area,operator_ref||':'||k,seat_cents,minutes,evidence_ref,valid_until,enabled
+  from private.ride_shuttle_lines where id=pg_temp.id('line');
  insert into private.ride_shuttle_departures(id,line_id,departs_at,seats_total,driver_id)
-  values(pg_temp.id(k),pg_temp.id('line'),t,10,d);
+  values(pg_temp.id(k),pg_temp.id('line:'||k),t,10,d);
  return pg_temp.id(k);
 end $$;
 create function pg_temp.leg(k text,d uuid,t timestamptz,p_origin text default 'Saúde',p_destination text default 'Jabaquara')

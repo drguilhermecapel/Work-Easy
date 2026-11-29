@@ -571,8 +571,11 @@ select lives_ok($$update public.ride_legs set updated_at=now() where id=pg_temp.
 update private.ride_intercity_corridors set enabled=true where environment='simulation';
 -- A janela do retorno também precisa estar livre na agenda de quem aceita.
 select pg_temp.busy('busy3',tests.uid('provider_b'),pg_temp.at('i')+interval '70 minutes',20);
-select is((select private.ride_offer_eligible(tests.uid('provider_b'),l)||':'||private.ride_before_blocks_eligible(tests.uid('provider_b'),l)
- from public.ride_legs l where l.id=pg_temp.id('i')),'false:true','motorista com compromisso durante o retorno não é elegível');
+-- The unified approach planner now sees the frozen empty return too. Check the final
+-- eligibility and the calendar reason below; the older internal layer need not stay
+-- eligible merely to defer that same refusal to the block-specific layer.
+select is((select private.ride_offer_eligible(tests.uid('provider_b'),l)
+ from public.ride_legs l where l.id=pg_temp.id('i')),false,'motorista com compromisso durante o retorno não é elegível');
 select is((select private.ride_block_issue(l,tests.uid('provider_b')) from public.ride_legs l where l.id=pg_temp.id('i')),'driver_unavailable','pelo motivo da agenda');
 update public.ride_legs set status='cancelled' where id=pg_temp.id('busy3');
 select tests.authenticate_as('provider_d');

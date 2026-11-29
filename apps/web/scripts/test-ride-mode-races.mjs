@@ -570,8 +570,92 @@ await withRaceDatabase({ prefix: 'ride_mode_test_', fixture: './fixtures/206_rid
     }
   }
 
+  // (k) A household owner moves the neighborhood while a registered driver's work is born.
+  // The old area fits a ten-minute gap before an assigned van (5 minutes); the new one
+  // needs 18 minutes. This distinguishes a current-source retry from a stale snapshot,
+  // with one isolated driver/household per order and without overlapping published slots.
+  await query(`insert into public.neighborhoods(id,name,slug)
+    values(${key('calendar-new-neighborhood')},'Jabaquara','t-shuttle-calendar-new');`);
+  first.geography = [];
+  for (const kind of ['booking', 'shift']) {
+    for (const leader of ['work', 'house']) {
+      const label = `geography-${kind}-${leader}`;
+      const driver = label.replaceAll('-', '_');
+      const houseId = key(label + '-house');
+      const workId = key(label + '-work');
+      const departureId = key(label + '-van');
+      const at = await query("select date_trunc('milliseconds',now())+interval '3 days';");
+      const workAt = later(at, -30);
+      const fitAt = later(at, -38);
+      await query(`select tests.create_user('${driver}','Motorista fictício de geografia');
+        update public.profiles set role='provider' where id=tests.uid('${driver}');
+        insert into public.providers(id,display_name,slug,status)
+          values(tests.uid('${driver}'),'Motorista fictício de geografia','t-${label}','approved');
+        insert into public.provider_occupations(provider_id,occupation_slug,is_primary,approved)
+          values(tests.uid('${driver}'),'t-reparo',true,true),(tests.uid('${driver}'),'t-cuidado',false,true);
+        insert into public.ride_drivers(id,environment,vehicle,status,valid_until,reviewed_by)
+          values(tests.uid('${driver}'),'simulation','van','approved',private.sp_date(now())+60,tests.uid('admin'));
+        insert into private.ride_vehicle_capacity(driver_id,vehicle,document_ref,seats,valid_until)
+          values(tests.uid('${driver}'),'van','ficticio-van-geography-race',12,now()+interval '60 days');
+        insert into public.households(id,owner_id,name,neighborhood_id)
+          values(${houseId},tests.uid('client_a'),'Casa fictícia de geografia',${key('calendar-neighborhood')});
+        insert into private.ride_shuttle_departures(id,line_id,departs_at,seats_total,driver_id)
+          values(${departureId},${key('calendar-line')},'${at}',10,tests.uid('${driver}'));`);
+      assert.equal(await query(`select string_agg(origin_area||':'||minutes,',' order by origin_area)
+        from private.ride_approach_routes where environment='simulation' and destination_area='Saúde'
+          and origin_area in ('Saúde','Jabaquara') and valid_until>='${at}';`),
+      'Jabaquara:18,Saúde:5', `${label}: the calibrated areas must require different transfer times`);
+
+      const workCall = (startsAt) => kind === 'booking'
+        ? `insert into public.bookings(id,client_id,provider_id,occupation_slug,household_id,period,price_cents,status,origin)
+          values(${workId},tests.uid('client_a'),tests.uid('${driver}'),'t-reparo',${houseId},
+            tstzrange('${startsAt}'::timestamptz,'${startsAt}'::timestamptz+interval '20 minutes','[)'),10000,'accepted','platform') returning id`
+        : `insert into public.shifts(id,household_id,provider_id,period,rate_cents,status)
+          values(${workId},${houseId},tests.uid('${driver}'),
+            tstzrange('${startsAt}'::timestamptz,'${startsAt}'::timestamptz+interval '20 minutes','[)'),10000,'assigned') returning id`;
+      const timeouts = "set local statement_timeout='10s'; set local lock_timeout='5s';";
+      const workSession = [null, `${timeouts} ${workCall(workAt)}`];
+      const houseSession = ['client_a', `${timeouts} update public.households set neighborhood_id=${key('calendar-new-neighborhood')}
+        where id=${houseId} returning neighborhood_id`];
+      const sessions = leader === 'work' ? [workSession, houseSession] : [houseSession, workSession];
+      const results = await overlap(database, sessions[0], sessions[1]);
+      const refused = leader === 'work' ? 'ride_work_area_frozen' : 'slot_unavailable';
+      assert.deepEqual(results.map((result) => result.status), ['fulfilled', 'rejected'],
+        `${label}: a commitment and a concurrent location change cannot both succeed`);
+      assert.doesNotMatch(results[1].reason.message, /40P01|deadlock detected/, `${label}: source and calendar locks must not deadlock`);
+      assert.match(results[1].reason.message, new RegExp(`ERROR:\\s+${refused}\\b`));
+      const table = kind === 'booking' ? 'bookings' : 'shifts';
+      const ref = kind === 'booking' ? 'booking_id' : 'shift_id';
+      assert.equal(await query(`select (select count(*) from public.${table} where provider_id=tests.uid('${driver}'))||'|'||
+        (select count(*) from private.ride_work_calendar_locations where ${ref}=${workId});`),
+      leader === 'work' ? '1|1' : '0|0', `${label}: a refused creation leaves neither work nor location snapshot`);
+
+      // Repeating after commit rules out a merely transient NOWAIT refusal. With the new
+      // area the same ten-minute gap remains impossible; an exact eighteen-minute gap
+      // succeeds and proves the snapshot was taken from the owner's committed location.
+      await assert.rejects(act(database, sessions[1][0], sessions[1][1]), new RegExp(`ERROR:\\s+${refused}\\b`),
+        `${label}: retry must obey the committed location and active work`);
+      if (leader === 'house') await act(database, null, `${timeouts} ${workCall(fitAt)}`);
+      const final = await json(`select jsonb_build_object('house',n.name,'area',f.area,'starts',lower(w.period),
+        'gap_minutes',extract(epoch from d.departs_at-upper(w.period))/60,
+        'works',(select count(*) from public.${table} where provider_id=tests.uid('${driver}')),
+        'van_unchanged',d.driver_id=tests.uid('${driver}') and d.departs_at='${at}'::timestamptz
+          and d.driver_slot=tstzrange('${at}'::timestamptz,'${at}'::timestamptz+interval '40 minutes','[)'))
+        from public.households h join public.neighborhoods n on n.id=h.neighborhood_id
+        join public.${table} w on w.household_id=h.id join private.ride_work_calendar_locations f on f.${ref}=w.id
+        cross join private.ride_shuttle_departures d where h.id=${houseId} and w.id=${workId} and d.id=${departureId};`);
+      const area = leader === 'house' ? 'Jabaquara' : 'Saúde';
+      assert.deepEqual([final.house, final.area, final.works, final.van_unchanged], [area, area, 1, true],
+        `${label}: final geography and exactly one commitment agree without changing the van`);
+      assert.equal(final.gap_minutes, leader === 'house' ? 18 : 10, `${label}: the accepted gap matches the calibrated boundary`);
+      assert.ok(same(final.starts, leader === 'house' ? fitAt : workAt));
+      first.geography.push(`${kind}:${leader}`);
+      gates++;
+    }
+  }
+
   console.log(
     `${gates} corridas concorrentes de modalidades verificadas: últimos assentos, cancelamento da partida, remarcação, ` +
-      `extensão de bloco, mudança de horário da reserva, última van da classe, um pedido aberto de bicicleta, agenda de van, exclusão do motorista e aproximação entre compromissos. Quem chegou primeiro: ${JSON.stringify(first)}`,
+      `extensão de bloco, mudança de horário da reserva, última van da classe, um pedido aberto de bicicleta, agenda de van, exclusão do motorista, aproximação entre compromissos e edição do bairro da casa. Quem chegou primeiro: ${JSON.stringify(first)}`,
   );
 });

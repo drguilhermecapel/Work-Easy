@@ -39,7 +39,7 @@ function fixture(contract: RidePaymentContract, baseUrl: string, remote: (method
   return { deps, intent, facts, charge, piece };
 }
 
-describe.each(contracts)('split da frota · %s · protocolo injetado sem rede', (_, contract, baseUrl) => {
+for (const [name, contract, baseUrl] of contracts) describe(`split da frota · ${name} · protocolo injetado sem rede`, () => {
   it('preserva a carteira do compromisso após timeout e reconsulta sem criar segunda cobrança', async () => {
     let issued = false, posts = 0;
     const f = fixture(contract, baseUrl, (method, path, body) => {
@@ -77,7 +77,7 @@ describe.each(contracts)('split da frota · %s · protocolo injetado sem rede', 
   });
 });
 
-describe.each(contracts.slice(0, 2))('estorno da frota · %s', (_, contract, baseUrl) => {
+for (const [name, contract, baseUrl] of contracts.slice(0, 2)) describe(`estorno da frota · ${name}`, () => {
   it('devolve ao split original e recupera timeout sem novo POST', async () => {
     let refunded = false, posts = 0;
     const f = fixture(contract, baseUrl, (method, path, body) => {

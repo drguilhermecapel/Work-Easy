@@ -246,14 +246,6 @@ select is((select count(*) from information_schema.role_table_grants where table
 select ok(not has_function_privilege('authenticated','public.ride_invoice_before_collection(uuid)','execute'),'a função anterior não vira caminho alternativo');
 select ok(not exists(select from private.ride_org_billing_contracts where environment='live'),'a migração não cadastrou cliente ou contrato real');
 
--- A different deployment cannot retrieve a rehearsal intent, even by exact ID.
-update private.ride_deployment set environment='live';
-select is(public.ride_find_invoice_payment(pg_temp.u('i_m'),'live'),null::jsonb,'produção não encontra intenção de cobrança do ensaio');
-select tests.authenticate_as('admin');
-select throws_ok($$select public.admin_ride_invoice_collection(pg_temp.u('i_m'))$$,'P0001','not_allowed','a consulta administrativa também respeita o ambiente');
-select tests.clear_authentication();
-update private.ride_deployment set environment='simulation';
-
 -- Four eyes for live contracts. Only local fictitious fixtures are created here;
 -- no production resource or processor request is made by this transaction.
 select tests.create_user('billing_admin_b','Financeiro B');
@@ -294,6 +286,26 @@ select ok(not exists(select from private.ride_accounts where id=pg_temp.u('org_l
  and not exists(select from private.ride_org_billing_contracts where id=pg_temp.u('contract_live'))
  and not exists(select from private.ride_voucher_program_billing where program_id=pg_temp.u('program_live')),'cadastro sem compromisso acompanha a exclusão da empresa');
 select ok(exists(select from private.ride_invoice_collections where invoice_id=pg_temp.u('i_m')),'recebível com histórico continua disponível ao financeiro sem reatribuir a dívida pessoalmente');
+
+-- A foreign-environment fixture exercises exact-ID reads without changing or
+-- bypassing the deployment pin. All data remains local and is rolled back below.
+insert into t values('foreign_org',gen_random_uuid()::text),('foreign_contract',gen_random_uuid()::text),('foreign_invoice',gen_random_uuid()::text);
+insert into private.ride_accounts(id,environment,kind,owner_id,name,request_key,request_hash)
+ values(pg_temp.u('foreign_org'),'live','organization',tests.uid('provider_e'),'Outra implantação da fixture',gen_random_uuid(),'\x02');
+insert into private.ride_org_billing_contracts(id,account_id,environment,customer,contract_ref,fiscal_ref,psp_ref,evidence_ref,due_days,credit_limit_cents,valid_until,enabled)
+ values(pg_temp.u('foreign_contract'),pg_temp.u('foreign_org'),'live','cus_foreign','CTR-FOREIGN','FISC-FOREIGN','PSP-FOREIGN','ATO-FOREIGN',15,1000,now()+interval '1 day',false);
+insert into private.ride_invoices(id,account_id,environment,month,status,closed_at,closed_by,total_cents)
+ values(pg_temp.u('foreign_invoice'),pg_temp.u('foreign_org'),'live',pg_temp.d('l'),'closed',now(),tests.uid('admin'),100);
+insert into private.ride_invoice_collections(invoice_id,contract_id,account_id,environment,customer,contract_ref,fiscal_ref,psp_ref,
+ statement_cents,credit_before,credit_used,credit_after,amount_cents,due_date,status,created_by)
+ values(pg_temp.u('foreign_invoice'),pg_temp.u('foreign_contract'),pg_temp.u('foreign_org'),'live','cus_foreign','CTR-FOREIGN','FISC-FOREIGN','PSP-FOREIGN',
+ 100,0,0,0,100,private.sp_date(now())+15,'ready',tests.uid('admin'));
+set local role service_role;
+select is(public.ride_find_invoice_payment(pg_temp.u('foreign_invoice'),'simulation'),null::jsonb,'ensaio não encontra intenção de cobrança de outra implantação');
+reset role;
+select tests.authenticate_as('admin');
+select throws_ok($$select public.admin_ride_invoice_collection(pg_temp.u('foreign_invoice'))$$,'P0001','not_allowed','a consulta administrativa também respeita o ambiente');
+select tests.clear_authentication();
 select * from finish();
 rollback;
 
