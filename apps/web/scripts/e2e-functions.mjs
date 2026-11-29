@@ -19,7 +19,7 @@
 // charges-create (body of the app; `customer` refused) -> asaas-webhook (wrong token refused;
 // PAYMENT_RECEIVED with the subaccount token) -> payments.status 'received' and received_at;
 // asaas-webhooks-sync (403 for a provider, dry_run for the admin, nothing written in Asaas);
-// quote-assist (fake Anthropic); notify-dispatch (fake WhatsApp and Resend, only when the queue holds
+// email OTP with local Auth and Mailpit; quote-assist (fake Anthropic); notify-dispatch (fake WhatsApp and Resend, only when the queue holds
 // no row of anyone else); account-delete.
 //
 // Usage: node scripts/e2e-functions.mjs   (npm run test:e2e-functions)
@@ -35,7 +35,9 @@ import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 
 const APP_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
-const PROJECT_ID = /^project_id\s*=\s*"([^"]+)"/m.exec(readFileSync(join(APP_DIR, 'supabase/config.toml'), 'utf8'))?.[1] ?? 'workeasy';
+const configToml = readFileSync(join(APP_DIR, 'supabase/config.toml'), 'utf8');
+const PROJECT_ID = /^project_id\s*=\s*"([^"]+)"/m.exec(configToml)?.[1] ?? 'workeasy';
+const LOCAL_SMTP_PORT = /^\[local_smtp\][^[]*?^port\s*=\s*(\d+)\s*$/m.exec(configToml)?.[1];
 const CONTAINER = `supabase_edge_runtime_${PROJECT_ID}`;
 const CACHE_VOLUME = `supabase_edge_runtime_${PROJECT_ID}`;
 const CA_IN_CONTAINER = '/root/.cache/deno/e2e-functions-ca.pem';
@@ -92,7 +94,13 @@ const subaccountToken = providerId => createHmac('sha256', WEBHOOK_TOKEN).update
 function stackStatus() {
   const status = JSON.parse(sh(join(APP_DIR, 'node_modules/.bin/supabase'), ['status', '-o', 'json'], { cwd: APP_DIR }));
   must(status.API_URL && status.SERVICE_ROLE_KEY && status.DB_URL, 'supabase status sem API_URL, SERVICE_ROLE_KEY ou DB_URL: a stack local está de pé?');
-  return { url: status.API_URL, anonKey: status.PUBLISHABLE_KEY || status.ANON_KEY, serviceKey: status.SERVICE_ROLE_KEY, dbUrl: status.DB_URL };
+  const loopback = new Set(['localhost', '127.0.0.1', '[::1]']);
+  must([status.API_URL, status.DB_URL].every(url => loopback.has(new URL(url).hostname)), 'O ensaio exige uma stack local.');
+  must(LOCAL_SMTP_PORT, 'local_smtp.port ausente de config.toml');
+  return {
+    url: status.API_URL, anonKey: status.PUBLISHABLE_KEY || status.ANON_KEY, serviceKey: status.SERVICE_ROLE_KEY,
+    dbUrl: status.DB_URL, mailpitUrl: 'http://127.0.0.1:' + LOCAL_SMTP_PORT,
+  };
 }
 
 const psql = (dbUrl, sql) => sh('psql', [dbUrl, '-v', 'ON_ERROR_STOP=1', '-At', '-c', sql]).trim();
@@ -402,6 +410,38 @@ function fixtures(stack) {
   return { service, users, aiCallIds, dataRequests, createUser, approvedProvider, cleanup, ok };
 }
 
+async function verifyLocalEmailOtp(stack, fx) {
+  const account = await fx.createUser('otp');
+  const auth = newClient(stack.url, stack.anonKey).auth;
+  fx.ok(await auth.signInWithOtp({
+    email: account.email, options: { shouldCreateUser: false, emailRedirectTo: 'http://localhost:3000/conta' },
+  }), 'solicitar código por e-mail');
+  const query = new URLSearchParams({ query: 'to:' + account.email });
+  let messageId;
+  for (let attempt = 0; attempt < 20 && !messageId; attempt++) {
+    const response = await fetch(stack.mailpitUrl + '/api/v1/search?' + query, { signal: AbortSignal.timeout(5_000) });
+    must(response.ok, 'Mailpit não retornou a caixa local.');
+    const payload = await response.json();
+    messageId = payload.messages?.find(message => message.Subject === 'Seu código de acesso ao WorkEasy')?.ID;
+    if (!messageId) await sleep(250);
+  }
+  must(messageId, 'Mailpit não recebeu o modelo de login.');
+  const response = await fetch(stack.mailpitUrl + '/api/v1/message/' + encodeURIComponent(messageId), { signal: AbortSignal.timeout(5_000) });
+  must(response.ok, 'Mailpit não retornou o modelo de login.');
+  const message = await response.json();
+  const code = /letter-spacing:\s*4px;[^>]*>\s*(\d{6})\s*</.exec(message.HTML ?? '')?.[1];
+  must(code, 'O modelo de login não exibiu um código de seis dígitos.');
+  const wrong = code === '000000' ? '111111' : '000000';
+  check('Auth local recusa OTP incorreto', Boolean((await auth.verifyOtp({ email: account.email, token: wrong, type: 'email' })).error));
+  const verified = fx.ok(await auth.verifyOtp({ email: account.email, token: code, type: 'email' }), 'validar OTP correto');
+  const user = fx.ok(await auth.getUser(), 'ler sessão do OTP');
+  check('OTP de seis dígitos recebido no Mailpit autentica a conta certa', verified.session?.user.id === account.id && user.user?.id === account.id);
+  const secondClient = newClient(stack.url, stack.anonKey);
+  check('Auth local recusa reutilizar OTP', Boolean((await secondClient.auth.verifyOtp({ email: account.email, token: code, type: 'email' })).error));
+  fx.ok(await auth.signOut(), 'sair da sessão de OTP');
+  check('sessão local termina no logout', fx.ok(await auth.getSession(), 'verificar logout').session === null);
+}
+
 // ---- flows ------------------------------------------------------------------------------------------
 
 async function callFunction(stack, name, { jwt, body, headers = {}, query = '' } = {}) {
@@ -698,6 +738,7 @@ async function main() {
   try {
     log('subindo supabase functions serve');
     serve = await startServe(dir, envFile, certificates.bundle);
+    await verifyLocalEmailOtp(stack, fx);
     await flows(stack, fx, fake);
   } catch (error) {
     failure = error;

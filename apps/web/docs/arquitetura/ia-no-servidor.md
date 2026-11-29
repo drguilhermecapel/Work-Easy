@@ -336,3 +336,17 @@ O pedido conserva o texto redigido pelo usuário como fonte. O resumo aplicado d
 **Telemetria e acesso.** Uma tentativa recebe ID opaco e registra configuração, desfecho, latência do fornecedor, tokens quando reportados e custo aproximado quando a tarifa é conhecida. A entrega de telemetria de UI é de melhor esforço. O registro privado aceita eventos de sugestão apenas da conta que a recebeu. Conteúdo digitado, prompts e saídas ficam fora do registro. O expurgo diário remove tentativas com mais de 24 horas e acessos vencidos. O orçamento já reservado é preservado em caso de exclusão de conta até a janela expirar, com remoção do vínculo à conta. A operação deve consolidar contagens agregadas no mesmo período para acompanhar o piloto. Cuidado conserva seu contrato e sua própria liberação.
 
 **Procedimento de homologação.** Usar a stack isolada e dados sintéticos. Primeiro correr os testes pgTAP, os fluxos web e `npm run test:e2e-functions`, que usa um fornecedor HTTPS simulado. Para validar a API real, confirmar a chave já provisionada no ambiente de teste e registrar orçamento e limites aprovados. Habilitar uma função de cada vez para contas controladas e com expiração. Ensaiar resposta válida, dados ausentes, saída inválida, limite, recusa, revogação de consentimento, isolamento, latência e retorno ao manual. Conferir os contadores no banco com o consumo do workspace Anthropic. Alterar a chave da função para `false` encerra novas admissões. Uma chamada já admitida pode terminar. Verificar novamente os fluxos manuais e registrar o resultado em O20. Os critérios de oferta, orçamento e abertura ficam em O08 e O09.
+
+### Ensaio isolado com a API real
+
+O script [`homologate-anthropic.ts`](../../scripts/homologate-anthropic.ts) exercita a API Messages com dois casos sintéticos e reaproveita os esquemas, as instruções e os validadores de pedido e orçamento. A preparação funciona sem Supabase hospedado. A execução usa Node.js 22 ou superior e imprime os IDs das chamadas, o modelo, o tempo e o consumo. Cada execução faz até duas chamadas, sem repetição automática. O valor de reserva para o ensaio é US$ 0,022 nas premissas documentadas. A fatura ou o relatório de uso do workspace de teste continua sendo a fonte de conciliação.
+
+A partir de `apps/web`, confira o plano:
+
+```sh
+node --experimental-transform-types scripts/homologate-anthropic.ts --dry-run
+```
+
+No ambiente isolado, injete `WORKEASY_HOMOLOG_ANTHROPIC_API_KEY` pelo cofre e informe `WORKEASY_HOMOLOG_APPROVED_USD_MICROS` com o limite aprovado entre 22.000 e 100.000 milionésimos de dólar. Use um workspace de teste e confira as condições de cobrança antes da execução. Troque `--dry-run` por `--live` para executar as chamadas. Guarde o resultado e a conciliação no registro de homologação de O20.
+
+A suíte Edge também verifica o login por código usando Auth e Mailpit locais, com conta controlada, código incorreto, código válido, reutilização e logout. O aceite hospedado do GUI-116 exige observação da entrega nas caixas aprovadas. [Entrega e autenticação](../operacao/14-entrega-multiplataforma.md#modelos-de-e-mail-de-produção)
