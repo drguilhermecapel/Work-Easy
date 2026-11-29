@@ -84,9 +84,16 @@ export interface MotoClearance {
   valid_until: string | null;
   reviewed_at: string;
 }
+/** An approved driver of the deployment, to name in a new permit or clearance. */
+export interface TaxiMotoDriver {
+  id: string;
+  label: string;
+  vehicle: string;
+}
 export interface TaxiMotoRegistry {
   simulation: boolean;
   areas: string[];
+  drivers: TaxiMotoDriver[];
   permits: TaxiPermit[];
   fare_rules: TaxiFareRule[];
   clearances: MotoClearance[];

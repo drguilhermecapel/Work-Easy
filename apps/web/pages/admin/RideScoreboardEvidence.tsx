@@ -54,6 +54,9 @@ function Acceptance({ board, reload }: Props) {
 function Proof({ board, reload }: Props) {
   const action = useModeAction(reload);
   const frozen = allCriteria(board).filter((c) => c.frozen && !c.excluded);
+  // A live proof is only taken in a live deployment (the server refuses it otherwise).
+  const liveDeployment = board.environment === 'live';
+  const environments: [string, string][] = liveDeployment ? [['simulation', 'Ensaio'], ['live', 'Ambiente real']] : [['simulation', 'Ensaio']];
   const [criterion, setCriterion] = useState('');
   const [environment, setEnvironment] = useState('');
   const [role, setRole] = useState('');
@@ -63,6 +66,7 @@ function Proof({ board, reload }: Props) {
   const [problem, setProblem] = useState('');
   function submit() {
     if (!criterion || !environment || !day) return setProblem('Escolha o critério, o ambiente e a data da prova.');
+    if (environment === 'live' && !liveDeployment) return setProblem('Implantação de ensaio: registre a prova como ensaio.');
     if (hash.trim() && !/^[0-9a-f]{64}$/i.test(hash.trim())) return setProblem('O resumo do documento tem 64 caracteres hexadecimais.');
     setProblem('');
     const input = {
@@ -94,7 +98,13 @@ function Proof({ board, reload }: Props) {
       }
     >
       <SelectField id="prova-criterio" label="Critério congelado" value={criterion} onChange={setCriterion} options={frozen.map((c) => [c.id, criterionLabel(c)])} />
-      <SelectField id="prova-ambiente" label="Ambiente" value={environment} onChange={setEnvironment} options={[['simulation', 'Ensaio'], ['live', 'Ambiente real']]} />
+      <SelectField id="prova-ambiente" label="Ambiente" value={environment} onChange={setEnvironment} options={environments} />
+      {!liveDeployment && (
+        <p id="prova-ambiente-nota" className="text-sm text-gray-600">
+          Implantação de ensaio: aqui só se registra prova de ensaio. A opção Ambiente real aparece apenas numa implantação
+          real, onde a prova do ambiente real é registrada.
+        </p>
+      )}
       <TextField id="prova-papel" label="Papel responsável" value={role} onChange={setRole} max={80} hint="O papel, não o nome. Por exemplo Jurídico local." />
       <TextField id="prova-documento" label="Referência do documento" value={doc} onChange={setDoc} />
       <DateField id="prova-data" label="Data da prova" value={day} onChange={setDay} />

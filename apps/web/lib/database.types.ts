@@ -1469,6 +1469,9 @@ isOneToOne: true
 "admin_advance_ride_rental":
 { Args: { "p_action": string,"p_booking": string,"p_cents"?: number,"p_key": string,"p_licence_checked"?: boolean,"p_note"?: string }; Returns: Json
                            },
+"admin_cancel_ride_pool_departure":
+{ Args: { "p_id": string,"p_reason": string }; Returns: Json
+                           },
 "admin_cancel_shuttle_departure":
 { Args: { "p_departure": string,"p_key": string,"p_reason": string }; Returns: Json
                            },
@@ -1635,6 +1638,9 @@ isOneToOne: true
 "admin_ride_pool_registry":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"admin_ride_pool_schedule":
+{ Args: { "p_corridor": string }; Returns: Json
+                           },
 "admin_ride_psp_reviews":
 { Args: { "p_leg": string }; Returns: Json
                            },
@@ -1697,6 +1703,9 @@ isOneToOne: true
                            },
 "admin_save_ride_pool_policy":
 { Args: { "p_destination": string,"p_enabled": boolean,"p_evidence_ref": string,"p_extra_seat_bps": number,"p_seats_total": number,"p_share_bps": number,"p_valid_until": string,"p_window_minutes": number }; Returns: Json
+                           },
+"admin_save_ride_pool_schedule":
+{ Args: { "p_corridor": string,"p_departs_local": string,"p_enabled": boolean,"p_evidence_ref": string,"p_seats_total": number,"p_valid_until": string }; Returns: Json
                            },
 "admin_save_ride_rental_offer":
 { Args: { "p_coverage": string,"p_deposit_cents": number,"p_enabled": boolean,"p_ends_at": string,"p_fuel_rule": string,"p_id": string,"p_min_licence_years": number,"p_partner": string,"p_pickup": string,"p_price_cents": number,"p_return": string,"p_starts_at": string,"p_units": number,"p_vehicle_class": string }; Returns: Json

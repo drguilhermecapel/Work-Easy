@@ -1,4 +1,4 @@
-import { db, unwrap } from './client';
+import { db, nullable, unwrap } from './client';
 
 // Shared ride and shared corridor (O17, PAR-605), rehearsal only. The server groups compatible
 // itineraries and offers each passenger their own proposal; it is the authority on every rule
@@ -117,6 +117,77 @@ export interface PoolReceipt {
   accepted_at: string;
   closed_at: string | null;
 }
+
+/** A shared corridor as the operation registry reads it (counts only, never passengers). */
+export interface AdminPoolCorridor {
+  id: string;
+  label: string;
+  destination_area: string;
+  seat_cents: number;
+  seats_total: number;
+  minutes: number;
+  window_minutes: number;
+  evidence_ref: string;
+  valid_until: string | null;
+  enabled: boolean;
+  stops: PoolStop[];
+  /** Enabled, valid times of the daily schedule, "HH:MM" in São Paulo. */
+  schedule: string[];
+  departures: { id: string; departs_at: string; seats_total: number; seats_taken: number; state: 'forming' | 'departed' | 'cancelled' }[];
+}
+export interface AdminPoolRegistry {
+  simulation: boolean;
+  areas: string[];
+  corridors: AdminPoolCorridor[];
+  open_trips: number;
+  waiting_requests: number;
+}
+export interface PoolScheduleTime {
+  departs_local: string;
+  /** null: the corridor's seats. */
+  seats_total: number | null;
+  evidence_ref: string;
+  valid_until: string | null;
+  enabled: boolean;
+  updated_at: string;
+}
+export interface PoolSchedule {
+  corridor_id: string;
+  label: string;
+  seats_total: number;
+  enabled: boolean;
+  schedule: PoolScheduleTime[];
+  /** Slots ahead the schedule will not create again: their departure was moved or cancelled. */
+  skipped: { departs_at: string; reason: 'moved' | 'cancelled' }[];
+}
+export interface PoolScheduleInput {
+  corridor: string;
+  departsLocal: string;
+  seatsTotal: number | null;
+  evidenceRef: string;
+  validUntil: string;
+  enabled: boolean;
+}
+
+// The operation side (finance administrators), added by 20261128100801_ride_catalog_followups.sql.
+export const rideSharedAdmin = {
+  registry: async () => unwrap<AdminPoolRegistry>(await db().rpc('admin_ride_pool_registry')),
+  schedule: async (corridor: string) => unwrap<PoolSchedule>(await db().rpc('admin_ride_pool_schedule', { p_corridor: corridor })),
+  saveSchedule: async (input: PoolScheduleInput) =>
+    unwrap<PoolSchedule>(
+      await db().rpc('admin_save_ride_pool_schedule', {
+        p_corridor: input.corridor,
+        p_departs_local: input.departsLocal,
+        p_seats_total: nullable(input.seatsTotal)!,
+        p_evidence_ref: input.evidenceRef,
+        p_valid_until: input.validUntil,
+        p_enabled: input.enabled,
+      }),
+    ),
+  /** Only a departure nobody holds a seat on; its slot is not created again. */
+  cancelDeparture: async (departure: string, reason: string) =>
+    unwrap<AdminPoolCorridor>(await db().rpc('admin_cancel_ride_pool_departure', { p_id: departure, p_reason: reason })),
+};
 
 // The RPCs are added by 20261128100502_ride_shared.sql. A null limit is stored as 0 by the server, so 0 is sent instead.
 export const rideShared = {

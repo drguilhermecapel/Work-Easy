@@ -278,8 +278,29 @@ describe('administração · placar da paridade O17', () => {
     );
   });
 
+  it('na implantação de ensaio oferece só prova de ensaio e explica por quê', async () => {
+    vi.mocked(o17Scoreboard.recordProof).mockResolvedValue({} as never);
+    open();
+    await panel('Aceites, provas e disponibilidade');
+    await screen.findByRole('form', { name: 'Registrar prova externa' });
+    const f = within(form('Registrar prova externa'));
+    const options = within(f.getByLabelText('Ambiente')).getAllByRole('option').map((o) => o.getAttribute('value'));
+    expect(options).toEqual(['', 'simulation']);
+    expect(f.queryByRole('option', { name: 'Ambiente real' })).toBeNull();
+    expect(f.getByText(/Implantação de ensaio: aqui só se registra prova de ensaio/)).toBeVisible();
+    fireEvent.change(f.getByLabelText('Critério congelado'), { target: { value: 'c-taxi' } });
+    fireEvent.change(f.getByLabelText('Ambiente'), { target: { value: 'simulation' } });
+    fireEvent.change(f.getByLabelText('Papel responsável'), { target: { value: 'Operação' } });
+    fireEvent.change(f.getByLabelText('Referência do documento'), { target: { value: 'ensaio-o17-taxi' } });
+    fireEvent.change(f.getByLabelText('Data da prova'), { target: { value: '2026-11-27' } });
+    fireEvent.click(f.getByRole('button', { name: 'Registrar prova' }));
+    expect(await screen.findByText('Prova de ensaio registrada; ela não credita o placar global.')).toBeVisible();
+    expect(vi.mocked(o17Scoreboard.recordProof).mock.calls[0][0]).toMatchObject({ criterion: 'c-taxi', environment: 'simulation' });
+  });
+
   it('registra prova só em critério congelado e repete a chave numa nova tentativa', async () => {
     vi.mocked(o17Scoreboard.recordProof).mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValue({} as never);
+    vi.mocked(o17Scoreboard.read).mockResolvedValue({ ...board, environment: 'live' });
     open();
     await panel('Aceites, provas e disponibilidade');
     await screen.findByRole('form', { name: 'Registrar prova externa' });

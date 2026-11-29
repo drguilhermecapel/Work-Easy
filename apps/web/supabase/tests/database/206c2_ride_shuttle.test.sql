@@ -85,7 +85,7 @@ insert into private.ride_area_authorizations(area,legal_ref,privacy_ref,ops_ref,
  select a,'TEST-206c2','TEST-206c2','TEST-206c2',now()+interval '30 days',true,true,false from unnest(array['Saúde','Vila Mariana']) a;
 insert into private.ride_market_areas(environment,market,area) values('live','sao-paulo','Saúde'),('live','sao-paulo','Vila Mariana');
 insert into private.ride_shuttle_lines(id,environment,origin_area,destination_area,operator_ref,seat_cents,minutes,evidence_ref,valid_until,enabled)
- values(pg_temp.id('live'),'live','Saúde','Vila Mariana','TEST-206c2',1500,40,'TEST-206c2',now()+interval '60 days',true);
+ values(pg_temp.id('live'),'live','Saúde','Vila Mariana','DOC-206c2',1500,40,'DOC-206c2',now()+interval '60 days',true);
 insert into private.ride_shuttle_departures(id,line_id,departs_at,seats_total) values(pg_temp.id('l1'),pg_temp.id('live'),pg_temp.dep(2),12);
 select tests.authenticate_as('client_a');
 select is(public.ride_shuttle_board(null,null)->'lines','[]'::jsonb,'ao vivo, sem autorização da modalidade, nenhuma linha ou partida é anunciada');
