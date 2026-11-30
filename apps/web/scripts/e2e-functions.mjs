@@ -432,8 +432,11 @@ async function verifyLocalEmailOtp(stack, fx) {
   must(response.ok, 'Mailpit não retornou a mensagem da conta de teste.');
   const message = await response.json();
   check('Mailpit recebe o e-mail da conta local', message.ID === received.ID);
-  const code = /letter-spacing:\s*4px;[^>]*>\s*(\d{6})\s*</.exec(message.HTML ?? '')?.[1];
-  must(code, 'O modelo de login recebido pelo Mailpit não contém o código de seis dígitos.');
+  const html = message.HTML ?? '';
+  const hasWorkEasyBody = html.includes('Digite este código no app para entrar:');
+  const code = /<p\b[^>]*>\s*(\d{6})\s*<\/p>/i.exec(html)?.[1];
+  must(hasWorkEasyBody && code,
+    `E-mail local sem código do modelo WorkEasy (HTML recebido: ${Boolean(html)}, corpo WorkEasy: ${hasWorkEasyBody}, assunto WorkEasy: ${message.Subject === 'Seu código de acesso ao WorkEasy'}).`);
   const wrong = code === '000000' ? '111111' : '000000';
   check('Auth local recusa OTP incorreto', Boolean((await auth.verifyOtp({ email: account.email, token: wrong, type: 'email' })).error));
   const verified = fx.ok(await auth.verifyOtp({ email: account.email, token: code, type: 'email' }), 'validar OTP correto');
