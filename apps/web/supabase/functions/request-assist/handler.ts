@@ -18,7 +18,7 @@ import { runPilotAssist, type PilotUsage } from '../_shared/ai-pilot.ts';
 import { AI_CONSENT_REQUIRED_MESSAGE, type AiUsage, type ModelRequest, type ModelResult } from '../_shared/ai-model.ts';
 import {
   ASSIST_SYSTEM_PROMPT, AssistOutputError, assistSchema, buildAssistUserMessage, type OccupationCandidate,
-  parseAssistOutput, rankOccupations, SUMMARY_MAX, TEXT_MAX, TEXT_MIN,
+  parseAssistOutput, rankOccupations, TEXT_MAX, TEXT_MIN,
 } from '../_shared/assist.ts';
 import { type AuthUser, type BaseDeps, corsOf, validated } from '../_shared/handler-kit.ts';
 import { errors, HttpError, readJson, route } from '../_shared/http.ts';
@@ -92,11 +92,15 @@ export function handler(req: Request, deps: AssistDeps): Promise<Response> {
       }
       try {
         const parsed = parseAssistOutput(result.text, candidates);
-        const source = text.replace(/\s+/g, ' ').trim();
-        // Only source text can populate a draft, even when the model invents a detail.
-        const excerpt = parsed.summary.replace(/…$/, '');
-        const summary = excerpt && source.includes(excerpt) ? parsed.summary : source.slice(0, SUMMARY_MAX).trimEnd();
-        return { ...parsed, ...(deps.pilot ? { summary } : {}), candidates: candidates.map(c => ({ slug: c.slug, name: c.name })) };
+        if (deps.pilot) {
+          const source = text.replace(/\s+/g, ' ').trim();
+          const excerpt = parsed.summary.replace(/…$/, '');
+          // A substitute excerpt could reintroduce identifying details excluded by the prompt.
+          if (!excerpt || !source.includes(excerpt)) {
+            throw new AssistOutputError('model summary is not a literal excerpt');
+          }
+        }
+        return { ...parsed, candidates: candidates.map(c => ({ slug: c.slug, name: c.name })) };
       } catch (error) {
         if (error instanceof AssistOutputError) {
           deps.logError(error);

@@ -376,6 +376,27 @@ describe('request-assist', () => {
 
   const text = { text: 'Tem um vazamento embaixo da pia, preciso hoje' };
 
+  it('rejects a paraphrased pilot summary without copying names or addresses from the source', async () => {
+    const { deps } = assistDeps({
+      kind: 'ok',
+      text: JSON.stringify({ occupation_slug: 'encanador', urgent: false, summary: 'Consertar um vazamento na pia.' }),
+    });
+    const outcomes: string[] = [];
+    deps.pilot = {
+      begin: async () => 'pilot-attempt',
+      finish: async (_id, outcome) => { outcomes.push(outcome); },
+    };
+    const response = await read(await assist(post('request-assist', {
+      text: 'Sou Ana Exemplo e moro na Rua Modelo, 123. Tem um vazamento embaixo da pia.',
+    }), deps));
+
+    expect(response.status).toBe(502);
+    expect(response.body.error.code).toBe('assist_unavailable');
+    expect(JSON.stringify(response.body)).not.toContain('Rua Modelo');
+    expect(JSON.stringify(response.body)).not.toContain('Ana Exemplo');
+    expect(outcomes).toEqual(['invalid_output']);
+  });
+
   it('answers 503 without ANTHROPIC_API_KEY', async () => {
     const res = await read(await assist(post('request-assist', text), assistDeps(null).deps));
     expect(res.status).toBe(503);

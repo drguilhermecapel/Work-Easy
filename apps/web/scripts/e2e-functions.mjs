@@ -210,7 +210,7 @@ function fakeApis() {
           ? {
               occupation_slug: body.output_config.format.schema.properties.occupation_slug.enum.find(slug => slug !== 'nenhuma') ?? 'nenhuma',
               urgent: false,
-              summary: 'Informação inventada pela API simulada.',
+              summary: body?.messages?.[0]?.content?.match(/<pedido_do_cliente>\n([\s\S]*?)\n<\/pedido_do_cliente>/)?.[1] ?? '',
             }
           : {
               intro: 'Olá! Segue a proposta para a pintura da sala.',
