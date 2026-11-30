@@ -16,6 +16,21 @@ export interface AssistResult {
   occupation_name: string | null;
   urgent: boolean;
   summary: string;
+  clarification?: RequestClarification;
+}
+
+export const REQUEST_CLARIFICATION_LABELS = {
+  quantidade: 'Qual é a quantidade ou medida aproximada?',
+  material: 'Quem vai providenciar os materiais?',
+  local_do_servico: 'Em qual parte do imóvel ou objeto o serviço será feito?',
+  sintoma: 'O que acontece quando o problema aparece?',
+  prazo: 'Quando você precisa do serviço?',
+} as const;
+
+export type RequestClarification = keyof typeof REQUEST_CLARIFICATION_LABELS;
+
+export function isRequestClarification(value: unknown): value is RequestClarification {
+  return typeof value === 'string' && Object.hasOwn(REQUEST_CLARIFICATION_LABELS, value);
 }
 
 export const NONE_SLUG = 'nenhuma';
@@ -102,6 +117,7 @@ export const ASSIST_SYSTEM_PROMPT = `Você organiza pedidos de serviço para o W
 Receba o texto livre de um cliente e devolva:
 - occupation_slug: o slug da ocupação mais adequada, escolhido somente entre os candidatos fornecidos. Use "${NONE_SLUG}" se nenhum candidato servir ou se o texto não for um pedido de serviço.
 - urgent: true apenas se o cliente disser que precisa do serviço no mesmo dia ou descrever um problema que piora rapidamente (vazamento, falta de energia, porta trancada, entre outros); caso contrário, false.
+- clarification: escolha apenas uma lacuna essencial para a ocupação sugerida e que ainda não foi respondida no texto: quantidade (quantidade ou medida), material (quem irá providenciar), local_do_servico (parte do imóvel ou objeto, nunca o endereço), sintoma (como o defeito se manifesta) ou prazo (quando precisa). Use "nenhuma" se a ocupação for desconhecida ou o texto já tiver as informações essenciais. Nunca formule perguntas livres ou peça dados pessoais.
 - summary: um resumo neutro do pedido, em português do Brasil, em até 3 frases, escrito para o prestador. No resumo, use um trecho contínuo literal do texto que descreva o pedido, preservando as palavras do cliente. Não acrescente fatos. Não inclua nome completo, telefone, e-mail, CPF nem endereço exato.
 
 Regras:
@@ -125,13 +141,23 @@ export function assistSchema(candidates: OccupationCandidate[]): Record<string, 
       occupation_slug: { type: 'string', enum: [...candidates.map(c => c.slug), NONE_SLUG] },
       urgent: { type: 'boolean' },
       summary: { type: 'string' },
+      clarification: { type: 'string', enum: [...Object.keys(REQUEST_CLARIFICATION_LABELS), NONE_SLUG] },
     },
-    required: ['occupation_slug', 'urgent', 'summary'],
+    required: ['occupation_slug', 'urgent', 'summary', 'clarification'],
     additionalProperties: false,
   };
 }
 
 export class AssistOutputError extends Error {}
+
+/** Verify grounding without falling back to raw input, which may include identifying details. */
+export function assertLiteralAssistSummary(summary: string, text: string): void {
+  const source = text.replace(/\s+/g, ' ').trim();
+  const excerpt = summary.replace(/…$/, '');
+  if (!excerpt || !source.includes(excerpt)) {
+    throw new AssistOutputError('model summary is not a literal excerpt');
+  }
+}
 
 /** Validates the model's JSON against the candidate list; never trusts a slug outside it. */
 export function parseAssistOutput(raw: string, candidates: OccupationCandidate[]): AssistResult {
@@ -146,6 +172,9 @@ export function parseAssistOutput(raw: string, candidates: OccupationCandidate[]
   if (typeof v.occupation_slug !== 'string') throw new AssistOutputError('occupation_slug missing');
   if (typeof v.urgent !== 'boolean') throw new AssistOutputError('urgent missing');
   if (typeof v.summary !== 'string') throw new AssistOutputError('summary missing');
+  if (v.clarification !== undefined && v.clarification !== NONE_SLUG && !isRequestClarification(v.clarification)) {
+    throw new AssistOutputError('invalid clarification');
+  }
 
   const summary = v.summary.replace(/\s+/g, ' ').trim();
   if (!summary) throw new AssistOutputError('summary is empty');
@@ -159,6 +188,7 @@ export function parseAssistOutput(raw: string, candidates: OccupationCandidate[]
     occupation_slug: occupation?.slug ?? null,
     occupation_name: occupation?.name ?? null,
     urgent: v.urgent,
+    ...(occupation && isRequestClarification(v.clarification) ? { clarification: v.clarification } : {}),
     summary: summary.length > SUMMARY_MAX ? `${summary.slice(0, SUMMARY_MAX - 1).trimEnd()}…` : summary,
   };
 }

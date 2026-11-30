@@ -1,8 +1,9 @@
 import { useState, type ReactElement } from 'react';
-import { findArea, findOccupation } from '../../catalog';
+import { findOccupation } from '../../catalog';
 import { features } from '../../config/features';
 import { useAsync } from '../../lib/useAsync';
 import { REQUEST_ASSIST_LIMITS, aiPilotAvailable, suggestRequest, trackSuggestion, type RequestSuggestion } from '../../services/aiAssist';
+import { REQUEST_CLARIFICATION_LABELS } from '../../supabase/functions/_shared/assist';
 import AiConsent from '../AiConsent';
 import ErrorAlert from '../ErrorAlert';
 import { Field } from '../pro/ui';
@@ -26,14 +27,15 @@ function RequestDraft({ initial, onApply, onManual }: {
   const [result, setResult] = useState<RequestSuggestion | null>(null);
   const [original, setOriginal] = useState('');
   const [summary, setSummary] = useState('');
-  const [when, setWhen] = useState('');
-  const [details, setDetails] = useState('');
+  const [answer, setAnswer] = useState('');
   const [urgent, setUrgent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const occupation = findOccupation(result?.occupation_slug);
-  const area = occupation ? findArea(occupation.areaSlug)?.name : null;
-  const description = [summary.trim(), details.trim()].filter(Boolean).join('\n');
+  const clarification = occupation ? result?.clarification : undefined;
+  const when = clarification === 'prazo' ? answer.trim() : '';
+  const details = clarification && clarification !== 'prazo' ? answer.trim() : '';
+  const description = [summary.trim(), details].filter(Boolean).join('\n');
 
   async function ask() {
     setBusy(true);
@@ -60,16 +62,15 @@ function RequestDraft({ initial, onApply, onManual }: {
           <Field id="pedido-ia-resumo" label="Resumo sugerido" hint="Confira os fatos. Você pode editar o resumo agora ou na descrição do pedido.">
             <textarea id="pedido-ia-resumo" className={inputClass} rows={4} maxLength={2000} value={summary} onChange={event => setSummary(event.target.value)} />
           </Field>
-          <Field id="pedido-ia-detalhe" label={area ? `Há algum detalhe sobre ${occupation?.name ?? area} que o profissional precisa saber?` : 'Há algum detalhe que falta?'} hint="Opcional. Inclua medidas ou quantidades apenas se você souber.">
-            <input id="pedido-ia-detalhe" className={inputClass} value={details} maxLength={300} onChange={event => setDetails(event.target.value)} />
-          </Field>
-          <Field id="pedido-ia-quando" label="Quando você precisa do serviço?" hint="Opcional.">
-            <input id="pedido-ia-quando" className={inputClass} value={when} maxLength={200} onChange={event => setWhen(event.target.value)} />
-          </Field>
+          {clarification && (
+            <Field id="pedido-ia-detalhe" label={REQUEST_CLARIFICATION_LABELS[clarification]} hint="Opcional. Responda se souber.">
+              <input id="pedido-ia-detalhe" className={inputClass} value={answer} maxLength={clarification === 'prazo' ? 200 : 300} onChange={event => setAnswer(event.target.value)} />
+            </Field>
+          )}
           {result.urgent && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={urgent} onChange={event => setUrgent(event.target.checked)} /> Você confirma que é urgente?</label>}
           <button type="button" className={secondaryButton} disabled={!summary.trim() || description.length > REQUEST_ASSIST_LIMITS.max} onClick={() => {
-            void trackSuggestion(result.suggestion_id, summary !== original || details.trim() ? 'edited' : 'applied');
-            onApply({ occupationSlug: occupation?.slug ?? null, description, when: when.trim(), urgent, suggestionId: result.suggestion_id });
+            void trackSuggestion(result.suggestion_id, summary !== original || answer.trim() || urgent ? 'edited' : 'applied');
+            onApply({ occupationSlug: occupation?.slug ?? null, description, when, urgent, suggestionId: result.suggestion_id });
           }}>Usar rascunho no pedido</button>
         </>
       ) : (

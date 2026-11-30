@@ -85,6 +85,14 @@ describe('assist prompt and schema', () => {
 describe('parseAssistOutput', () => {
   const candidates = CATALOG.slice(0, 2);
 
+  it('accepts one allowed clarification for a known occupation and rejects free text', () => {
+    const output = { occupation_slug: 'encanador', urgent: false, summary: 'Vazamento na pia.' };
+    expect(parseAssistOutput(JSON.stringify({ ...output, clarification: 'sintoma' }), candidates).clarification).toBe('sintoma');
+    expect(parseAssistOutput(JSON.stringify({ ...output, clarification: NONE_SLUG }), candidates).clarification).toBeUndefined();
+    expect(parseAssistOutput(JSON.stringify({ ...output, occupation_slug: NONE_SLUG, clarification: 'sintoma' }), candidates).clarification).toBeUndefined();
+    expect(() => parseAssistOutput(JSON.stringify({ ...output, clarification: 'Qual é seu CPF?' }), candidates)).toThrow(AssistOutputError);
+  });
+
   it('accepts a candidate slug and normalizes the summary', () => {
     expect(parseAssistOutput('{"occupation_slug":"encanador","urgent":true,"summary":"  Vazamento   na pia. "}', candidates)).toEqual({
       occupation_slug: 'encanador', occupation_name: 'Encanador', urgent: true, summary: 'Vazamento na pia.',

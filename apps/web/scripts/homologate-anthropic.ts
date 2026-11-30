@@ -1,6 +1,6 @@
 // Synthetic vendor smoke test. Run with Node.js and a credential confined to a test workspace.
 import { interpretResponse, messageParams, type ModelRequest, type ModelResponseLike } from '../supabase/functions/_shared/ai-model.ts';
-import { ASSIST_SYSTEM_PROMPT, assistSchema, buildAssistUserMessage, parseAssistOutput } from '../supabase/functions/_shared/assist.ts';
+import { ASSIST_SYSTEM_PROMPT, assertLiteralAssistSummary, assistSchema, buildAssistUserMessage, parseAssistOutput } from '../supabase/functions/_shared/assist.ts';
 import { QUOTE_ASSIST_SYSTEM_PROMPT, allowedUnits, buildQuoteUserMessage, parseQuoteOutput, quoteSchema } from '../supabase/functions/_shared/quote-assist.ts';
 
 const MODEL = 'claude-haiku-5-5';
@@ -19,7 +19,9 @@ const cases: Array<{ name: string; maxTokens: number; request: ModelRequest; che
     maxTokens: 700,
     request: { system: ASSIST_SYSTEM_PROMPT, user: buildAssistUserMessage(text, candidates), schema: assistSchema(candidates) },
     check(output) {
-      if (parseAssistOutput(output, candidates).occupation_slug !== 'pintor') throw new Error('Categoria de pintura incorreta.');
+      const suggestion = parseAssistOutput(output, candidates);
+      assertLiteralAssistSummary(suggestion.summary, text);
+      if (suggestion.occupation_slug !== 'pintor') throw new Error('Categoria de pintura incorreta.');
     },
   },
   {

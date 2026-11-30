@@ -17,7 +17,7 @@
 import { runPilotAssist, type PilotUsage } from '../_shared/ai-pilot.ts';
 import { AI_CONSENT_REQUIRED_MESSAGE, type AiUsage, type ModelRequest, type ModelResult } from '../_shared/ai-model.ts';
 import {
-  ASSIST_SYSTEM_PROMPT, AssistOutputError, assistSchema, buildAssistUserMessage, type OccupationCandidate,
+  ASSIST_SYSTEM_PROMPT, AssistOutputError, assertLiteralAssistSummary, assistSchema, buildAssistUserMessage, type OccupationCandidate,
   parseAssistOutput, rankOccupations, TEXT_MAX, TEXT_MIN,
 } from '../_shared/assist.ts';
 import { type AuthUser, type BaseDeps, corsOf, validated } from '../_shared/handler-kit.ts';
@@ -92,14 +92,7 @@ export function handler(req: Request, deps: AssistDeps): Promise<Response> {
       }
       try {
         const parsed = parseAssistOutput(result.text, candidates);
-        if (deps.pilot) {
-          const source = text.replace(/\s+/g, ' ').trim();
-          const excerpt = parsed.summary.replace(/…$/, '');
-          // A substitute excerpt could reintroduce identifying details excluded by the prompt.
-          if (!excerpt || !source.includes(excerpt)) {
-            throw new AssistOutputError('model summary is not a literal excerpt');
-          }
-        }
+        if (deps.pilot) assertLiteralAssistSummary(parsed.summary, text);
         return { ...parsed, candidates: candidates.map(c => ({ slug: c.slug, name: c.name })) };
       } catch (error) {
         if (error instanceof AssistOutputError) {

@@ -3,14 +3,17 @@ import { logError, must, serviceClient } from './supabase.ts';
 
 /** Amounts are approximate USD micros from the public Haiku 5.5 rate, without cache. */
 export const PILOT_MODEL = 'claude-haiku-5-5';
-const CONFIG = 'o20-a1/haiku55-standard-2026-11-29';
+const CONFIG = {
+  request_assist: 'o20-a2/haiku55-standard-2026-11-29',
+  quote_assist: 'o20-a1/haiku55-standard-2026-11-29',
+} as const;
 
 export function pilotUsage(feature: 'request_assist' | 'quote_assist'): PilotUsage {
   return {
     async begin(userId, taskId, userLimit) {
       const result = must(await serviceClient().rpc('begin_ai_pilot_call', {
         p_user: userId, p_feature: feature, p_task: taskId, p_user_limit: userLimit,
-        p_model: PILOT_MODEL, p_config_version: CONFIG,
+        p_model: PILOT_MODEL, p_config_version: CONFIG[feature],
       }));
       return typeof result === 'string' ? result : null;
     },

@@ -129,7 +129,7 @@ describe('/pedido with a backend (simulated Supabase client)', () => {
     fake.rpcs.ai_pilot_available = () => ({ data: true, error: null });
     fake.functionsHandlers['request-assist'] = () => ({
       data: { ok: true, data: {
-        occupation_slug: 'diarista', summary: REQUEST.description, urgent: true, suggestion_id: 'suggestion-1',
+        occupation_slug: 'diarista', summary: REQUEST.description, urgent: true, clarification: 'material', suggestion_id: 'suggestion-1',
       } },
       error: null,
     });
@@ -140,18 +140,20 @@ describe('/pedido with a backend (simulated Supabase client)', () => {
     await user.type(await screen.findByLabelText('O que você precisa resolver?'), REQUEST.description);
     await user.click(screen.getByRole('button', { name: 'Gerar rascunho' }));
     fireEvent.change(await screen.findByLabelText('Resumo sugerido'), { target: { value: 'Faxina de apartamento com 3 quartos' } });
+    await user.type(screen.getByLabelText('Quem vai providenciar os materiais?'), 'Eu forneço os produtos.');
+    expect(screen.queryByLabelText('Quando você precisa do serviço?')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Usar rascunho no pedido' }));
     expect(fake.tableCalls.some(call => call.table === 'requests' && call.op === 'insert')).toBe(false);
     expect(fake.rpcCalls.filter(call => call.name === 'record_ai_pilot_event').map(call => call.args?.p_event)).toEqual(['shown', 'edited']);
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
     await user.selectOptions(await screen.findByLabelText(/Bairro onde/), 'Pinheiros');
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
-    expect(screen.getByLabelText('Descreva o que você precisa')).toHaveValue('Faxina de apartamento com 3 quartos');
+    expect(screen.getByLabelText('Descreva o que você precisa')).toHaveValue('Faxina de apartamento com 3 quartos\nEu forneço os produtos.');
     expect(screen.getByLabelText('É urgente')).not.toBeChecked();
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
     await user.click(screen.getByRole('button', { name: /Enviar pedido/ }));
     await waitFor(() => expect(fake.tableCalls.find(call => call.table === 'requests' && call.op === 'insert')?.payload)
-      .toMatchObject({ occupation_slug: 'diarista', description: 'Faxina de apartamento com 3 quartos', urgent: false }));
+      .toMatchObject({ occupation_slug: 'diarista', description: 'Faxina de apartamento com 3 quartos\nEu forneço os produtos.', urgent: false }));
   });
 
   it('retains typed text when the assistant is paused after the form has opened', async () => {

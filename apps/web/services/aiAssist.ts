@@ -1,6 +1,7 @@
 import { PRICE_UNIT_LABELS } from '../catalog/labels';
 import type { PriceUnit } from '../catalog/types';
 import { AppError, toAppErrorAsync } from '../lib/errors';
+import { isRequestClarification, type RequestClarification } from '../supabase/functions/_shared/assist';
 import { db, invokeFunction, unwrap } from './client';
 import { serverCodeOf } from './proErrors';
 import { centsToInput } from './proFormat';
@@ -53,6 +54,7 @@ export interface RequestSuggestion {
   summary: string;
   urgent: boolean;
   suggestion_id?: string;
+  clarification?: RequestClarification;
 }
 
 export const REQUEST_ASSIST_LIMITS = { min: 10, max: 2000 } as const;
@@ -64,6 +66,7 @@ export async function suggestRequest(text: string, taskId: string): Promise<Requ
         typeof answer.summary !== 'string' || typeof answer.urgent !== 'boolean') throw new AppError('server_error');
     return {
       occupation_slug: answer.occupation_slug, summary: answer.summary, urgent: answer.urgent,
+      clarification: isRequestClarification(answer.clarification) ? answer.clarification : undefined,
       suggestion_id: typeof answer.suggestion_id === 'string' ? answer.suggestion_id : undefined,
     };
   } catch (err) {

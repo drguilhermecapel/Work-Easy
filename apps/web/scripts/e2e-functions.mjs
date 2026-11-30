@@ -210,6 +210,7 @@ function fakeApis() {
           ? {
               occupation_slug: body.output_config.format.schema.properties.occupation_slug.enum.find(slug => slug !== 'nenhuma') ?? 'nenhuma',
               urgent: false,
+              clarification: 'material',
               summary: body?.messages?.[0]?.content?.match(/<pedido_do_cliente>\n([\s\S]*?)\n<\/pedido_do_cliente>/)?.[1] ?? '',
             }
           : {
@@ -593,7 +594,8 @@ async function flows(stack, fx, fake) {
     const assistedRequest = await callFunction(stack, 'request-assist', draftArgs);
     check('pedido assistido usa catálogo e preserva a fonte', assistedRequest.status === 200 &&
       assistedRequest.body.data?.occupation_slug === provider.occupation &&
-      assistedRequest.body.data?.summary === description, brief(assistedRequest));
+      assistedRequest.body.data?.summary === description &&
+      assistedRequest.body.data?.clarification === 'material', brief(assistedRequest));
     const attemptId = assistedRequest.body.data?.suggestion_id;
     must(/^[0-9a-f-]{36}$/.test(attemptId ?? ''), 'assistência sem identificador de uso: ' + brief(assistedRequest));
     ok(await provider.client.rpc('record_ai_pilot_event', { p_id: attemptId, p_event: 'edited' }), 'isolamento do evento');
