@@ -49,10 +49,34 @@ select tests.authenticate_as('client_b');
 select lives_ok($$select public.ride_set_online(true)$$,'driver sees candidate offers');
 select throws_ok($$select public.ride_leg_points((select v from route_test where k='leg'))$$,'P0001','not_allowed','offered driver cannot read precise pickup');
 select lives_ok($$select public.ride_accept_offer((select v from route_test where k='leg'),gen_random_uuid())$$,'driver accepts leg');
-select is(public.ride_leg_points((select v from route_test where k='leg'))->'origin'->>'label','Ponto fictício A','assigned driver sees immutable pickup point');
+select tests.clear_authentication();
+update public.ride_legs set pickup_at=now()+interval '31 minutes' where id=(select v from route_test where k='leg');
+select tests.authenticate_as('client_b');
+select is(public.driver_navigation((select v from route_test where k='leg')),'{"phase":"scheduled"}'::jsonb,
+ 'assigned driver sees only the scheduled phase before the departure window');
+select is(public.ride_leg_points((select v from route_test where k='leg')),'{"origin":null,"destination":null}'::jsonb,
+ 'precise endpoints are withheld before the departure window');
+select is(public.ride_navigation_data((select v from route_test where k='leg')),null::jsonb,
+ 'detailed route data is withheld before the departure window');
+select tests.authenticate_as('provider_a');
+select is(public.ride_leg_points((select v from route_test where k='leg'))->'origin'->>'label','Ponto fictício A',
+ 'the passenger can see their own pickup before the departure window');
+select is((public.ride_navigation_data((select v from route_test where k='leg'))->>'meters')::int,2000,
+ 'the passenger can inspect their own route before the departure window');
 select tests.authenticate_as('client_a');
 select is(public.ride_leg_points((select v from route_test where k='leg'))->'destination'->>'label','Ponto fictício B','client may read its own service endpoint');
 select is(public.ride_leg_points((select v from route_test where k='leg'))->'origin','null'::jsonb,'client cannot read professional origin');
+select throws_ok($$select public.ride_navigation_data((select v from route_test where k='leg'))$$,
+ 'P0001','not_allowed','service client cannot inspect the passenger route');
+select tests.clear_authentication();
+update public.ride_legs set pickup_at=now()+interval '30 minutes' where id=(select v from route_test where k='leg');
+select tests.authenticate_as('client_b');
+select is(public.driver_navigation((select v from route_test where k='leg'))->'target'->>'label','Ponto fictício A',
+ 'assigned driver sees the pickup at the departure window boundary');
+select is(public.ride_leg_points((select v from route_test where k='leg'))->'origin'->>'label','Ponto fictício A',
+ 'assigned driver sees immutable pickup within the departure window');
+select is((public.ride_navigation_data((select v from route_test where k='leg'))->>'meters')::int,2000,
+ 'the assigned driver can inspect the route within the departure window');
 select tests.clear_authentication();
 update private.ride_route_points set delete_by=now()-interval '1 second';
 select is(private.purge_ride_points(),1,'expired operational coordinates are purged');
