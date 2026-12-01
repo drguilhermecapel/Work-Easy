@@ -64,3 +64,20 @@ describe('workflows: permissões mínimas', () => {
     expect(jobs['production-config'].environment).toBe('production');
   });
 });
+
+describe('workflows: credencial de Auth do Supabase', () => {
+  it.each([
+    ['auth-templates', 'Conferir ou aplicar os modelos Auth'],
+    ['site-origin', 'Sincronizar a origem pública'],
+  ])('%s mantém a seleção explícita de credencial no ambiente protegido', (jobName, stepName) => {
+    const workflow = parse(readFileSync(join(WORKFLOWS, 'deploy-supabase.yml'), 'utf8'));
+    const job = workflow.jobs[jobName];
+    const steps = job.steps as { name?: string; env?: Record<string, string> }[];
+    expect(job.environment).toBe('production');
+    expect(steps.find(step => step.name === stepName)?.env).toMatchObject({
+      SUPABASE_ACCESS_TOKEN: '${{ secrets.SUPABASE_ACCESS_TOKEN }}',
+      SUPABASE_AUTH_CONFIG_TOKEN: '${{ secrets.SUPABASE_AUTH_CONFIG_TOKEN }}',
+      SUPABASE_AUTH_TOKEN_SOURCE: "${{ vars.SUPABASE_AUTH_TOKEN_SOURCE || 'config' }}",
+    });
+  });
+});
