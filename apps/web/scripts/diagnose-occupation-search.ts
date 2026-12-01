@@ -9,7 +9,7 @@ const catalog = JSON.parse(readFileSync(new URL('../catalog/areas.json', import.
 };
 const occupations = catalog.areas.flatMap(area => area.occupations.map(occupation => ({ ...occupation, areaSlug: area.slug })));
 
-const cases = [
+const initialCases = [
   { id: 'C01', group: 'catálogo', text: 'Encanador', expected: ['encanador'] },
   { id: 'C02', group: 'catálogo', text: 'montador de móveis', expected: ['montador-de-moveis'] },
   { id: 'C03', group: 'catálogo', text: 'costureira', expected: ['costureira'] },
@@ -36,6 +36,35 @@ const cases = [
   { id: 'N06', group: 'pedir clareza', text: 'a', expected: [] },
 ] as const;
 
+// The longer descriptions from the complementary QA rehearsal recorded in GUI-146.
+const qaCases = [
+  { id: 'Q01', text: 'o ralo do banheiro não escoa nem com desentupidor de borracha', expected: ['desentupidor'] },
+  { id: 'Q02', text: 'tirar o chuveiro queimado e instalar um novo', expected: ['instalacao-de-chuveiro-eletrico'] },
+  { id: 'Q03', text: 'meu notebook liga mas fica com a tela preta', expected: ['conserto-de-computador-e-notebook'] },
+  { id: 'Q04', text: 'meu micro-ondas parou de esquentar a comida', expected: ['conserto-de-micro-ondas'] },
+  { id: 'Q05', text: 'colocar um suporte pra pendurar a televisão na parede', expected: ['instalacao-de-suporte-de-tv'] },
+  { id: 'Q06', text: 'professor particular de Excel pra uma planilha de estoque', expected: ['aulas-de-excel-e-pacote-office'] },
+  { id: 'Q07', text: 'instalar um ventilador na laje do quarto', expected: ['instalacao-de-ventilador-de-teto'] },
+  { id: 'Q08', text: 'aula particular pra conversar em espanhol nas férias', expected: ['aulas-de-espanhol', 'aulas-de-idiomas'] },
+  { id: 'Q09', text: 'instalar um ar split que já comprei', expected: ['instalacao-de-ar-condicionado'] },
+  { id: 'Q10', text: 'quem coloca tomada nova atrás da geladeira?', expected: ['instalacao-de-tomadas-e-interruptores'] },
+  { id: 'Q11', text: 'o vidro do box trincou e preciso trocar', expected: ['vidraceiro'] },
+  { id: 'Q12', text: 'fechar a varanda com vidro de correr', expected: ['envidracamento-de-sacadas-e-varandas'] },
+  { id: 'Q13', text: 'preciso instalar uma coisa aqui', expected: [] },
+  { id: 'Q14', text: 'o aparelho deu problema', expected: [] },
+  { id: 'Q15', text: 'queria uma aula', expected: [] },
+  { id: 'Q16', text: 'consertar a parede', expected: [] },
+  { id: 'Q17', text: 'mexer na janela', expected: [] },
+  { id: 'Q18', text: 'não funciona de novo', expected: [] },
+].map(item => ({ ...item, group: item.expected.length > 0 ? 'descrição' : 'pedir clareza' }));
+
+const args = process.argv.slice(2);
+const sample = args[0] ?? 'initial';
+if (args.length > 1 || (sample !== 'initial' && sample !== 'qa')) {
+  throw new Error('Informe initial ou qa para escolher o conjunto de consultas.');
+}
+const cases = sample === 'qa' ? qaCases : initialCases;
+
 const knownSlugs = new Set(occupations.map(occupation => occupation.slug));
 for (const item of cases) {
   if (item.expected.some(slug => !knownSlugs.has(slug))) {
@@ -43,19 +72,43 @@ for (const item of cases) {
   }
 }
 
+const phraseIndex = occupations.map(occupation => ({
+  occupation,
+  phrases: [occupation.name, ...occupation.synonyms].map(tokens)
+    .filter(words => new Set(words).size >= 2)
+    .map(words => ({ words: [...new Set(words)], text: ` ${words.join(' ')} ` })),
+}));
+
+function findCatalogPhrases(terms: string[], contiguous: boolean): string[] {
+  const query = ` ${terms.join(' ')} `;
+  const queryTerms = new Set(terms);
+  return phraseIndex.flatMap(({ occupation, phrases }) => {
+    const score = phrases.reduce((best, phrase) => {
+      const matches = contiguous ? query.includes(phrase.text) : phrase.words.every(word => queryTerms.has(word));
+      return matches ? Math.max(best, phrase.words.length) : best;
+    }, 0);
+    return score > 0 ? [{ occupation, score }] : [];
+  }).sort((a, b) => b.score - a.score || a.occupation.name.localeCompare(b.occupation.name, 'pt-BR'))
+    .slice(0, 8)
+    .map(({ occupation }) => occupation.slug);
+}
+
 const searchResults = cases.map(item => {
+  const terms = tokens(item.text);
   const web = searchOccupations(occupations, item.text, 8).map(occupation => occupation.slug);
   const candidates = rankOccupations(item.text, occupations).map(occupation => occupation.slug);
   return {
     ...item,
     web,
     candidates,
-    fallback: (web.length ? web : candidates.slice(0, 8)),
-    limitedFallback: (web.length || new Set(tokens(item.text)).size < 2 ? web : candidates.slice(0, 8)),
+    fallback: web.length ? web : candidates.slice(0, 8),
+    limitedFallback: web.length || new Set(terms).size < 2 ? web : candidates.slice(0, 8),
+    phraseFallback: web.length ? web : findCatalogPhrases(terms, true),
+    phraseTermsFallback: web.length ? web : findCatalogPhrases(terms, false),
   };
 });
 
-function evaluate(key: 'web' | 'candidates' | 'fallback' | 'limitedFallback') {
+function evaluate(key: 'web' | 'candidates' | 'fallback' | 'limitedFallback' | 'phraseFallback' | 'phraseTermsFallback') {
   const determinate = searchResults.filter(item => item.expected.length > 0);
   const ambiguous = searchResults.filter(item => item.expected.length === 0);
   function hasExpected(item: typeof searchResults[number], limit: number) {
@@ -73,10 +126,13 @@ function evaluate(key: 'web' | 'candidates' | 'fallback' | 'limitedFallback') {
 }
 
 console.log(JSON.stringify({
+  sample,
   catalog_size: occupations.length,
   web: evaluate('web'),
   server_candidates: evaluate('candidates'),
   web_with_lexical_fallback: evaluate('fallback'),
   web_with_limited_lexical_fallback: evaluate('limitedFallback'),
+  web_with_catalog_phrase_fallback: evaluate('phraseFallback'),
+  web_with_catalog_phrase_terms_fallback: evaluate('phraseTermsFallback'),
   cases: searchResults,
 }, null, 2));

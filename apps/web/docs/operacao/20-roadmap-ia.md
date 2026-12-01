@@ -91,6 +91,24 @@ O resultado sustenta testar em modo sombra sinônimos de ação e objeto e respo
 
 Reproduzir em `apps/web` com `node --experimental-transform-types scripts/diagnose-occupation-search.ts`. O relatório mostra cada consulta e seus resultados. A amostra serve para encontrar falhas de classificação. Contratação e conclusão dependem do ensaio de campo em O08.
 
+#### Ensaio complementar de IA-03.1
+
+O mesmo script recebe `qa` para reproduzir as 18 descrições anotadas em [GUI-146](https://linear.app/guilherme-capel/issue/GUI-146/ia-031-validar-a-classificacao-lexical-da-busca-de-ocupacoes). Além das duas alternativas anteriores, o ensaio testou um recurso acionado quando a busca web fica vazia. Ele procura uma expressão inteira de uma ocupação ou de um sinônimo, após normalizar o texto e remover palavras comuns. Cada expressão precisa ter dois termos distintos. Uma variante exige que os termos apareçam juntos e na mesma ordem. A outra aceita todos os termos em qualquer ordem.
+
+| Abordagem no conjunto de QA | Primeira posição | Entre as três primeiras | Em toda a lista | Intenção clara sem resultado | Ambíguas com resultado |
+|---|---:|---:|---:|---:|---:|
+| Busca web atual | 0/12 | 0/12 | 0/12 | 12/12 | 0/6 |
+| Busca web com candidatos quando vazia | 8/12 | 11/12 | 12/12 | 0/12 | 6/6 |
+| Mesmo recurso, a partir de dois termos distintos | 8/12 | 11/12 | 12/12 | 0/12 | 6/6 |
+| Expressão inteira, com termos juntos e na mesma ordem | 0/12 | 0/12 | 0/12 | 11/12 | 0/6 |
+| Todos os termos de uma mesma expressão, em qualquer ordem | 0/12 | 0/12 | 0/12 | 11/12 | 0/6 |
+
+No conjunto inicial, permitir os termos em qualquer ordem recuperou o caso de vidraceiro, passando de 10/18 para 11/18 entre as três primeiras, com 0/6 exposições ambíguas. Na amostra de QA, ambas as variantes de expressão só sugeriram resultados para a busca de aula de Excel. As ocupações sugeridas eram genéricas e ficaram fora da anotação para essa consulta. O limiar de dois termos da alternativa anterior também ficou insuficiente diante das seis consultas vagas de QA.
+
+Manter as variantes no ensaio offline. Para a próxima comparação, Produto e Operações devem anotar outra amostra antes de ajustar sinônimos, incluindo descrições com ação e objeto, ambiguidades e serviços sem categoria única. Comparar a recuperação e as sugestões indevidas. Usar as evidências desse conjunto para decidir se a busca deve pedir esclarecimento ou se há ganho em experimentar busca semântica. Esta etapa amplia a evidência sintética de classificação. Seleção de prestadores e resultado de campo seguem os critérios de IA-03.2 e O08.
+
+Em `apps/web`, execute `node --experimental-transform-types scripts/diagnose-occupation-search.ts qa`. O argumento `initial` reproduz a amostra inicial.
+
 ### IA-04 · Áudio e fotos
 
 **P2 · 10–18 dias-pessoa.** Engenharia web/backend, Design, Privacidade e QA. Digitar é difícil em alguns contextos e imagens podem evitar esclarecimentos. Reusar o rascunho e revisão de IA-01. Depende de resultado da jornada em texto, necessidade observada, fornecedor homologado, política de arquivos e envelope de custos de mídia.
