@@ -38,21 +38,22 @@ export function run(db, sql, program = 'psql', options = null) {
   });
 }
 
-const dump = (...options) => run(source, '', 'pg_dump', [...options, '--no-owner', ...server, '-d', source]);
+export const dumpTestDatabase = (database, ...options) =>
+  run(database, '', 'pg_dump', [...options, '--no-owner', ...server, '-d', database]);
 
 /** Clones the schema of the source into a fresh database, loads the fixture in one transaction, runs
  * the body with the database name and drops the database whatever happens. Rows are not cloned,
  * except those of `referenceTables`: configuration the migrations seed and the routines read. */
 export async function withRaceDatabase({ prefix, fixture, referenceTables = [] }, body) {
   const database = prefix + randomUUID().replaceAll('-', '');
-  const setup = await readFile(new URL(fixture, import.meta.url), 'utf8');
-  const schema = await dump(
+  const schema = await dumpTestDatabase(
+    source,
     '--schema-only',
     '--no-comments',
     ...['public', 'private', 'auth', 'storage', 'tests'].flatMap((name) => ['-n', name]),
   );
   const reference = referenceTables.length
-    ? await dump('--data-only', ...referenceTables.flatMap((table) => ['-t', table]))
+    ? await dumpTestDatabase(source, '--data-only', ...referenceTables.flatMap((table) => ['-t', table]))
     : '';
   await run('template1', 'create database ' + database + ' template template0;');
   try {
@@ -63,7 +64,10 @@ export async function withRaceDatabase({ prefix, fixture, referenceTables = [] }
     // Supabase owns cluster-wide defaults for roles such as auth_admin. All cloned objects carry their explicit grants.
     await run(database, schema.replace(/^ALTER DEFAULT PRIVILEGES[^;]+;/gm, ''));
     if (reference) await run(database, reference);
-    await run(database, 'begin;\n' + setup + '\ncommit;');
+    if (fixture) {
+      const setup = await readFile(new URL(fixture, import.meta.url), 'utf8');
+      await run(database, 'begin;\n' + setup + '\ncommit;');
+    }
     return await body(database);
   } finally {
     await run('template1', 'drop database ' + database + ';');
