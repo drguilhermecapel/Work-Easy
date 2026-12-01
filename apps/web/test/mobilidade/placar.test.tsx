@@ -1,10 +1,11 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Suspense } from 'react';
 import { MemoryRouter, Routes } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import RideScoreboard from '../../pages/admin/RideScoreboard';
+import { firstWindowCapabilities } from '../../lib/o17FirstWindow';
 import { adminRoutes } from '../../pages/admin/routes';
-import { o17Scoreboard, type ScoreCriterion, type Scoreboard } from '../../services/o17Scoreboard';
+import { o17Scoreboard, type ScoreCriterion, type ScoreMarket, type ScorePlatform, type Scoreboard } from '../../services/o17Scoreboard';
 import { expectAccessibleScreen } from '../a11y/contract';
 
 vi.mock('../../lib/supabase', () => ({ backendEnabled: true, supabase: null }));
@@ -14,6 +15,7 @@ vi.mock('../../contexts/AuthContext', () => ({
 vi.mock('../../services/o17Scoreboard', () => ({
   o17Scoreboard: {
     read: vi.fn(),
+    prepareFirstWindow: vi.fn(),
     saveCriterion: vi.fn(),
     removeCriterion: vi.fn(),
     freeze: vi.fn(),
@@ -118,6 +120,177 @@ const change = (label: string, value: string) =>
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(o17Scoreboard.read).mockResolvedValue(board);
+});
+
+describe('rascunho das duas jornadas do primeiro turno em São Paulo', () => {
+  const ids = [
+    101, 102, 103, 104, 105, 106, 107,
+    201, 202, 203, 206, 207,
+    301, 302, 303, 304, 305, 306, 307, 308,
+    401, 402, 406, 407, 408,
+  ].map((n) => 'PAR-' + n);
+  const markets: ScoreMarket[] = ['corrida_avulsa', 'transporte_prestador'];
+
+  function mockDraft(criteria: ScoreCriterion[] = []) {
+    const snapshot = (): Scoreboard => ({
+      ...board,
+      pars: ids.map((id) => par(id, id)),
+      journeys: markets.map((market) => {
+        const rows = criteria.filter((c) => c.market === market);
+        return { ...board.journeys[1], market, criteria: rows, freeze: null, denominator: rows.length, live_proofs: 0 };
+      }),
+    });
+    vi.mocked(o17Scoreboard.read).mockImplementation(async () => snapshot());
+    const commit = (market: ScoreMarket, platform: ScorePlatform) => {
+      const existing = criteria.filter((row) => row.market === market);
+      const missing = firstWindowCapabilities(market).filter((item) => !existing.some((row) => row.par_id === item.par));
+      for (const { par, subcapability } of missing)
+        criteria.push(criterion(market + par, { market, platform, modality: 'car', par_id: par, frozen: false, subcapability }));
+      return { added: missing.length, existing: ids.length - missing.length };
+    };
+    vi.mocked(o17Scoreboard.prepareFirstWindow).mockImplementation(async (market, platform) => commit(market, platform));
+    return { criteria, commit };
+  }
+
+  async function openPilot() {
+    open();
+    await panel('Denominador local');
+    const view = await screen.findByRole('form', { name: 'Preparar primeira janela de São Paulo' });
+    const f = within(view);
+    const market = f.getByLabelText('Jornada do piloto');
+    const platform = f.getByLabelText('Plataforma do piloto');
+    const prepare = f.getByRole('button', { name: 'Preparar critérios faltantes' });
+    const select = (journey: ScoreMarket, channel: ScorePlatform) => {
+      fireEvent.change(market, { target: { value: journey } });
+      fireEvent.change(platform, { target: { value: channel } });
+    };
+    return { f, view, market, platform, prepare, select };
+  }
+
+  afterEach(() => {
+    for (const operation of [o17Scoreboard.saveCriterion, o17Scoreboard.removeCriterion, o17Scoreboard.freeze,
+      o17Scoreboard.exclude, o17Scoreboard.recordAcceptance, o17Scoreboard.recordProof, o17Scoreboard.recordAvailability])
+      expect(operation).not.toHaveBeenCalled();
+  });
+
+  it('exibe os 25 IDs do roteiro e prepara cada jornada em uma única operação', async () => {
+    const { criteria } = mockDraft();
+    const { view, market, platform, prepare, select } = await openPilot();
+    const values = (field: HTMLElement) => within(field).getAllByRole('option').map((o) => o.getAttribute('value')).sort();
+    expect(values(market)).toEqual(['', ...markets]);
+    expect(values(platform)).toEqual(['', 'android', 'ios', 'todas', 'web']);
+    expect(prepare).toBeDisabled();
+    fireEvent.change(market, { target: { value: 'corrida_avulsa' } });
+    expect(prepare).toBeDisabled();
+    const descriptions: string[] = [];
+    for (const [journey, channel] of [['corrida_avulsa', 'android'], ['transporte_prestador', 'todas']] as const) {
+      select(journey, channel);
+      const summary = within(view).getByText('Conferir os 25 critérios da jornada');
+      if (!summary.closest('details')?.open) fireEvent.click(summary);
+      const entries = within(view).getAllByRole('listitem');
+      expect(entries.map((item) => item.textContent?.match(/PAR-\d{3}/)?.[0]).sort()).toEqual(ids);
+      const booking = within(view).getByText(/PAR-105/);
+      expect(booking).toBeVisible();
+      descriptions.push(booking.textContent ?? '');
+      expect(prepare).toBeEnabled();
+      fireEvent.click(prepare);
+      expect(await within(view).findByText(/25 de 25 critérios correspondem/)).toBeVisible();
+      expect(criteria.filter((c) => c.market === journey)).toHaveLength(25);
+      expect(prepare).toBeDisabled();
+      select(journey, 'ios');
+      expect(prepare).toBeDisabled();
+    }
+    expect(descriptions[0]).toMatch(/reserv/i);
+    expect(descriptions[1]).toMatch(/atendimento/i);
+    expect(descriptions[1]).not.toBe(descriptions[0]);
+    const calls = vi.mocked(o17Scoreboard.prepareFirstWindow).mock.calls;
+    expect(calls).toEqual([
+      ['corrida_avulsa', 'android', expect.stringMatching(UUID)],
+      ['transporte_prestador', 'todas', expect.stringMatching(UUID)],
+    ]);
+    expect(calls[0][2]).not.toBe(calls[1][2]);
+  });
+
+  it.each([
+    ['subcapacidade personalizada', { par_id: 'PAR-101', subcapability: 'Entrada lateral validada' }],
+    ['PAR adicional fora do denominador', { par_id: 'PAR-603', subcapability: 'Táxi conveniado' }],
+    ['mesmo PAR em outra plataforma', { par_id: 'PAR-101', platform: 'ios' as const }],
+  ])('conserva o rascunho inteiro para revisão quando já existe %s', async (_scenario, extra) => {
+    const original = criterion('manual', { platform: 'web', modality: 'car', frozen: false, ...extra });
+    const { criteria } = mockDraft([original]);
+    const { view, prepare, select } = await openPilot();
+    select('corrida_avulsa', 'web');
+    expect(within(view).getByText(/Revise os registros/)).toBeVisible();
+    expect(within(view).getByText(original.par_id + ' · ' + original.subcapability, { exact: false })).toBeVisible();
+    expect(prepare).toBeDisabled();
+    fireEvent.click(prepare);
+    expect(o17Scoreboard.prepareFirstWindow).not.toHaveBeenCalled();
+    expect(criteria).toEqual([original]);
+    select('transporte_prestador', 'web');
+    expect(prepare).toBeEnabled();
+  });
+
+  it('completa o rascunho compatível sem substituir o ID que a operação já cadastrou', async () => {
+    const appointment = firstWindowCapabilities('transporte_prestador').find((item) => item.par === 'PAR-105')!;
+    const original = criterion('manual', {
+      par_id: appointment.par, subcapability: appointment.subcapability, market: 'transporte_prestador',
+      platform: 'web', modality: 'car', frozen: false,
+    });
+    const { criteria } = mockDraft([original]);
+    const { prepare, select } = await openPilot();
+    select('transporte_prestador', 'web');
+    expect(prepare).toBeEnabled();
+    expect(screen.getByText(/1 de 25 critérios correspondem/)).toBeVisible();
+    fireEvent.click(prepare);
+    expect(await screen.findByText(/24 incluídos e 1 já cadastrados/)).toBeVisible();
+    expect(criteria.map((row) => row.par_id).sort()).toEqual(ids);
+    expect(criteria.find((row) => row.par_id === 'PAR-105')).toBe(original);
+    expect(o17Scoreboard.prepareFirstWindow).toHaveBeenCalledTimes(1);
+  });
+
+  it('respeita o congelamento de toda a jornada mesmo quando outra plataforma é escolhida', async () => {
+    const { f, prepare, select } = await openPilot();
+    select('corrida_avulsa', 'android');
+    expect(f.getByText(/já está congelado/)).toBeVisible();
+    expect(prepare).toBeDisabled();
+    fireEvent.click(prepare);
+    expect(o17Scoreboard.prepareFirstWindow).not.toHaveBeenCalled();
+    select('transporte_prestador', 'android');
+    expect(prepare).toBeEnabled();
+  });
+
+  it('reutiliza a chave da jornada após falha sem persistência', async () => {
+    mockDraft();
+    vi.mocked(o17Scoreboard.prepareFirstWindow).mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    const { f, prepare, select } = await openPilot();
+    select('corrida_avulsa', 'ios');
+    fireEvent.click(prepare);
+    expect(await f.findByRole('alert')).toBeVisible();
+    fireEvent.click(prepare);
+    expect(await f.findByText(/25 de 25 critérios correspondem/)).toBeVisible();
+    expect(prepare).toBeDisabled();
+    const calls = vi.mocked(o17Scoreboard.prepareFirstWindow).mock.calls;
+    expect(calls).toHaveLength(2);
+    expect(calls[0]).toEqual(['corrida_avulsa', 'ios', expect.stringMatching(UUID)]);
+    expect(calls[1]).toEqual(calls[0]);
+  });
+
+  it('relê o denominador após a perda da resposta de uma preparação já persistida', async () => {
+    const { commit } = mockDraft();
+    vi.mocked(o17Scoreboard.prepareFirstWindow).mockImplementationOnce(async (market, platform) => {
+      commit(market, platform);
+      throw new TypeError('Failed to fetch');
+    });
+    const { f, prepare, select } = await openPilot();
+    select('transporte_prestador', 'web');
+    fireEvent.click(prepare);
+    expect(await f.findByText(/25 de 25 critérios correspondem/)).toBeVisible();
+    expect(await f.findByRole('status')).toHaveTextContent('A consulta ao placar confirmou os 25 critérios');
+    expect(f.queryByRole('alert')).toBeNull();
+    await waitFor(() => expect(prepare).toBeDisabled());
+    fireEvent.click(prepare);
+    expect(o17Scoreboard.prepareFirstWindow).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('administração · placar da paridade O17', () => {

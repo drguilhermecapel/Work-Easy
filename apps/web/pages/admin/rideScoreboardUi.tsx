@@ -33,7 +33,7 @@ export function SelectField({ id, label, value, onChange, options, empty = 'Sele
     </Field>
   );
 }
-export function FormFrame({ id, title, intro, busy, save, onSubmit, children, message, extra }: { id: string; title: string; intro: string; busy: boolean; save: string; onSubmit: () => void; children: ReactNode; message: ReactNode; extra?: ReactNode }) {
+export function FormFrame({ id, title, intro, busy, disabled, save, onSubmit, children, message, extra }: { id: string; title: string; intro: string; busy: boolean; disabled?: boolean; save: string; onSubmit: () => void; children: ReactNode; message: ReactNode; extra?: ReactNode }) {
   return (
     <form
       aria-labelledby={id}
@@ -49,7 +49,7 @@ export function FormFrame({ id, title, intro, busy, save, onSubmit, children, me
       <p className="text-sm text-gray-700">{intro}</p>
       <div className="grid gap-3 sm:grid-cols-2">{children}</div>
       <div className="flex flex-wrap gap-2">
-        <button type="submit" className={primaryButton} disabled={busy} aria-busy={busy}>
+        <button type="submit" className={primaryButton} disabled={busy || disabled} aria-busy={busy}>
           {save}
         </button>
         {extra}

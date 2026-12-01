@@ -147,7 +147,7 @@ Tarifas, prazos de liquidação e regras de chargeback do Asaas para esta conta 
 | Registro de ensaio por aparelho: modelo, SO, revisão do app, SHA, horário e resultado | QA e Mobile | Vale só para aquela revisão do app |
 | Conferência de acesso e expurgo | Privacidade | Vale para aquela revisão do backend |
 
-**O que conferir no produto.** A transmissão de posição só ocorre em projeto real, com permissão, trecho atribuído e estado ativo ([nativo.md](../arquitetura/nativo.md#rede-de-motoristas-d14-27112026)). Em simulador ficam ausentes GPS e registro de aparelho. Engenharia e Operações devem definir, antes do ensaio, como exercitar o GPS no projeto real com contas de teste e sem abrir oferta ao público. O repositório não descreve esse procedimento.
+**Onde fazer a prova.** Usar aparelhos físicos e um projeto Supabase exclusivo de homologação. O backend exige o valor `live` para receber posições e registrar dispositivos. O projeto do site publicado fica fora do ensaio. Seguir a [preparação do projeto e dos aparelhos](#preparação-do-projeto-e-dos-aparelhos) antes de iniciar as jornadas.
 
 **Regra de parada.** Uma falha de tela bloqueada, de retomada ou de fim da coleta em qualquer sistema bloqueia o canal móvel daquele sistema. Build, emulador e cadastro de loja não substituem aparelho físico.
 
@@ -231,7 +231,24 @@ Só duas decisões estão marcadas "segue a confirmação do financeiro" em [DEC
 
 O roteiro segue o primeiro marco da tabela de abertura de O17 (exercitar a jornada com passageiro, motorista e plantonista) e o marco de homologação do núcleo das etapas 1 a 4. [O17](17-paridade-funcional-de-mobilidade.md#piloto-em-são-paulo-e-abertura-de-outra-praça) · [Ensaio do motorista](17-ensaio-motorista.md#extrato-e-ensaio-de-campo)
 
-**Preparação.**
+### Preparação do projeto e dos aparelhos
+
+1. **Infraestrutura** identifica a referência do projeto Supabase reservado a QA e a compara com a do site publicado em [O14](14-entrega-multiplataforma.md). Usar projeto com dados sintéticos, cadastro público fechado e apenas contas controladas pela equipe. Confirmar que o cadastro é recusado para um endereço controlado por QA que esteja fora da lista. Aplicar as migrações do SHA candidato. Em projeto novo, fechar as chaves da rede e selecionar `live` com `private.prepare_ride_live_deployment()` antes de cadastrar motoristas e rotas. Se a função indicar rede aberta ou dados de simulação em uso, preparar outro projeto vazio. [Seleção do ambiente](../../supabase/migrations/20261129162534_production_mobility_deployment_guard.sql)
+2. **Operações e Engenharia** preparam nesse projeto um corredor e uma janela de QA com contas distintas de passageiro, motorista aprovado e plantonista, dois pontos de encontro de teste e um veículo de teste. Usar o cenário de [corrida em modo live](../../supabase/tests/database/149_ride_live_flow.test.sql) como referência para a rota medida, turno, escala, recibo e elegibilidade. O pgTAP reverte seus dados ao final. A janela do aparelho precisa permanecer disponível entre as sessões. Usar esse conjunto fechado de contas para gerar as ofertas. Manter a integração financeira real desligada. Para a jornada 9 da tabela, usar o [projeto de simulação do Asaas Sandbox](../arquitetura/asaas-sandbox-corridas.md) e um trecho concluído naquele projeto.
+3. **Infraestrutura e Mobile** conferem a referência do projeto nas configurações do build e do banco antes de habilitar `location_enabled` e `push_enabled` em `private.ride_signal_settings`. Configurar a Edge Function `ride-alerts`, o endereço `ride_alerts_url` do próprio projeto e o segredo do agendador. Usar o Firebase do build Android e, no iPhone, o destino APNs correspondente ao `aps-environment` do app assinado (sandbox para desenvolvimento, produção da Apple para TestFlight). Configurar o mapa licenciado. Gerar os builds assinados com `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` de QA. [Configuração de GPS, mapas e push](../ARQUITETURA.md#rede-direta-de-motoristas)
+4. **QA** abre o turno na área do motorista, fica online e ativa **alertas de ofertas**. Com a tela bloqueada, o passageiro pede a corrida de teste. Conferir no aparelho a notificação para abrir o WorkEasy, sem endereço, preço ou nome do passageiro. Abrir a oferta e aceitar. A entrega pelo provedor e o recebimento visível no aparelho são duas observações distintas. Repetir com o motorista em cada plataforma.
+5. **QA e Privacidade** iniciam a aproximação e ativam **localização deste trecho** com consentimento de quem porta o aparelho. Em `accepted`, `ride_can_transmit` deve devolver `false`. Em `arriving` e `boarded`, o motorista atribuído pode transmitir. No percurso controlado, mover o aparelho mais de 25 m com a tela bloqueada e conferir no servidor se aumentou o número de posições do trecho. Após o PIN e o embarque, comparar `ride_progress` nas sessões do passageiro e do plantonista. O passageiro vê a posição recente e o plantonista recebe o progresso sem esse ponto. Interromper a rede por mais de dois minutos e conferir que a posição antiga deixa de aparecer ao atualizar. Ao reconectar, conferir o horário de uma nova amostra recebida. [Regras de telemetria e expurgo](../../supabase/migrations/20261127000401_ride_telemetry.sql)
+6. **Encerramento.** Verificar o fim da coleta na conclusão e, em corridas de teste separadas, ao sair ou trocar de conta. Registrar o último horário confirmado e verificar que ele não avança mesmo com novo deslocamento. Desabilitar os alertas, encerrar o turno e desligar os sinais e o despacho da janela de QA. Privacidade verifica que o expurgo agendado removeu as posições após 24 horas e o próximo ciclo de cinco minutos. Registrar no O14 o projeto de homologação, SHA do app e do backend, modelo, SO, jornada, horários, resultado e responsável. Contagens e horários bastam para verificar armazenamento e expurgo. Omitir tokens, coordenadas e códigos de embarque das evidências compartilhadas.
+
+Para a prova de tela bloqueada, encerramento e expurgo, executar esta leitura no banco de QA com a conta de operação autorizada. Em `psql`, definir `trecho_qa` com o UUID do trecho pelo comando `\set trecho_qa UUID`. Comparar as contagens e o último horário antes e depois de cada ação.
+
+```sql
+select count(*) as amostras, max(observed_at) as ultima_amostra
+from private.ride_observations
+where leg_id = :'trecho_qa'::uuid;
+```
+
+**Sessões para as jornadas.**
 
 - Três sessões independentes, cada uma em um aparelho: passageiro, motorista e plantonista. O plantonista pode usar o navegador em `/admin/corridas`.
 - Pelo menos um Android e um iPhone físicos. Repetir cada jornada com o motorista em cada sistema.
@@ -336,6 +353,7 @@ O17 define três resultados lado a lado ([placar](17-paridade-funcional-de-mobil
 | Função | Uso |
 |---|---|
 | `public.admin_o17_scoreboard()` | Ler os três resultados e o denominador |
+| `public.admin_o17_prepare_first_window(...)` | Preparar em uma transação os critérios faltantes do carro econômico em São Paulo para a jornada e a plataforma escolhidas |
 | `public.admin_o17_save_criterion(...)` | Incluir ou alterar um critério local antes do congelamento |
 | `public.admin_o17_remove_criterion(...)` | Remover um critério antes do congelamento |
 | `public.admin_o17_freeze_criteria(...)` | Congelar os critérios de uma jornada (país, cidade, mercado) antes do ensaio |
@@ -346,7 +364,7 @@ O17 define três resultados lado a lado ([placar](17-paridade-funcional-de-mobil
 
 **Ordem.**
 
-1. Antes do ensaio, congelar o denominador de cada jornada: 25 critérios locais da modalidade econômica no corredor escolhido. Dependência bloqueada fica no denominador.
+1. Em **Denominador local → Preparar primeira janela de São Paulo**, escolher a jornada e a plataforma do protocolo. Conferir os 25 critérios, preparar o rascunho e repetir para a outra jornada. Se houver divergência, o painel identifica os registros que exigem revisão. Em **Congelar denominador**, conferir 25 critérios por jornada e registrar a referência do ato com corredor, janela e Pix. O congelamento abrange toda a jornada daquela cidade. Dependência bloqueada fica no denominador. [Ensaio das duas jornadas](../../supabase/tests/database/209b_o18_primeiro_turno.test.sql)
 2. Excluir só o que for inaplicável, sempre com motivo.
 3. Registrar cada resultado com o documento já arquivado no ato correspondente.
 
