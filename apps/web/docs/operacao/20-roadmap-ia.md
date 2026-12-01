@@ -168,7 +168,7 @@ Os IDs e seus sufixos identificam o trabalho no backlog versionado, seguindo o f
 
 Caminho crítico de A: acesso autorizado e critérios de dados → IA-00.1/00.2 → integração de IA-01 e evolução de IA-02.1 em paralelo → teste conjunto com sessão/permissões reais de teste → IA-00.4 (usabilidade, oferta e revisão do portão) → coorte limitada. IA-00.3 deve estar concluída antes da coorte. Com duas pessoas de engenharia e QA/Produto parciais (capacidade efetiva agregada de 6–8 dias-pessoa/semana), prever **5–9 semanas** para preparar e iniciar o piloto, incluindo sequenciamento e revisão. Com capacidade de 3–4 dias-pessoa/semana, **8–16 semanas**. Aguardos externos e janela posterior de observação ficam à parte. As 6–8 semanas anteriores servem como referência de um piloto limitado. Capacidade e datas ainda precisam ser confirmadas.
 
-Próximas cinco tarefas, na ordem de início:
+Ordem de início registrada na abertura da fase A. Os aceites ainda pendentes estão no [registro de execução](#registro-de-execução-e-próximos-aceites).
 
 1. **IA-00.1** · inventariar configuração por ambiente e executar validação autorizada de request/quote com casos registrados.
 2. **IA-00.2** · especificar e implantar metadados, cotas e conciliação no ambiente de teste.
