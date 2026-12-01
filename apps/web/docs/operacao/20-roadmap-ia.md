@@ -24,6 +24,33 @@ Inspeção de `main` no [commit ba00105](https://github.com/drguilhermecapel/Wor
 
 A execução da fase A está no [projeto Work Easy no Linear](https://linear.app/guilherme-capel/project/work-easy-2d28a9e1a492): [GUI-143 · IA-00](https://linear.app/guilherme-capel/issue/GUI-143/ia-00-homologar-integracoes-medir-consumo-e-preparar-piloto), [GUI-145 · IA-01](https://linear.app/guilherme-capel/issue/GUI-145/ia-01-integrar-pedido-assistido-editavel-a-jornada-pedido) e [GUI-144 · IA-02.1](https://linear.app/guilherme-capel/issue/GUI-144/ia-021-entregar-proposta-assistida-e-compartilhavel). Aproveitar GUI-138 na avaliação de UX do assistente, GUI-114 na auditoria de permissões e GUI-115/GUI-116 na conferência da jornada e do OTP. GUI-121 e GUI-130 registram os atos próprios de Cuidado. Os aceites e estimativas seguem neste documento.
 
+## Registro de execução e próximos aceites
+
+O plano de IA entrou na `main` em [#79](https://github.com/drguilhermecapel/Work-Easy/pull/79). A implementação da fase A foi integrada em [#80](https://github.com/drguilhermecapel/Work-Easy/pull/80), e o diagnóstico de IA-03.1 foi integrado em [#84](https://github.com/drguilhermecapel/Work-Easy/pull/84). O estado inicial acima é a referência anterior a esses incrementos. O08 define os portões e O09 os cenários econômicos.
+
+| Dimensão | Fase A · IA-00, IA-01 e IA-02.1 | Fase B · IA-03.1 |
+|---|---|---|
+| Especificação | Planejada nos cartões abaixo e nos portões de O08. | Planejada em O20 e acompanhada em [GUI-146](https://linear.app/guilherme-capel/issue/GUI-146/ia-031-validar-a-classificacao-lexical-da-busca-de-ocupacoes). |
+| Implementação | Integrada na main em `77a6c171`. Admissão por coorte, limites e telemetria no servidor. | Ensaio offline integrado na main em `ddfc0b48`, com conjunto inicial e conjunto complementar de QA. |
+| Interface | Integrada na main. Pedido editável e proposta revisada antes da publicação, para marketplace e carteira própria. | A estratégia testada roda no script do ensaio. |
+| Testes automatizados | Suíte web, pgTAP, Deno e ensaio Edge com fornecedor simulado. OTP local validado com código recebido no Mailpit. [CI da revisão integrada](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46671809272). | [CI da revisão integrada](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46674326319) aprovado. O diagnóstico mediu classificação de ocupações do catálogo com consultas sintéticas. |
+| Serviço real | O responsável relatou a execução com a Anthropic. Relatório por função, revisão e consumo ainda sem comprovação. OTP hospedado pendente em GUI-116. | A classificação com consultas operacionais anotadas permanece pendente. |
+| Implantação | A produção segue na revisão anterior. O [ensaio protegido do Supabase](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46673887119) passou com `dry_run` no SHA `77a6c171`. A aplicação das migrações e a publicação das funções seguem pendentes. | Ensaio offline. |
+| Ativação | Coorte fechada. A aprovação depende dos portões de O08. | As alternativas permanecem no ensaio. |
+| Resultado operacional ou comercial | Sem resultado medido da coorte. | Sem resultado medido na operação. |
+
+**Ordem de encerramento da fase A.** As conferências com a Anthropic e com o Auth hospedado podem avançar em paralelo. Produto e Operações podem confirmar oferta e recrutar participantes enquanto QA prepara o ensaio integrado. Aplicar os portões de mobilidade quando o atendimento incluir transporte.
+
+| Ordem | Trabalho e papel responsável | Evidência para fechar |
+|---|---|---|
+| 1 · IA-00.1/00.2 | Plataforma e QA homologam `request-assist` e `quote-assist` com dados sintéticos e chave de teste vinculada ao ambiente autorizado. Dados concilia as tentativas com o consumo. | Relatório por função com SHA, ambiente, modelo, resultado, latência, tokens, custo e conciliação. O responsável aprovou até US$ 10 para a homologação. O script isolado tem limite de US$ 0,10 por execução e reserva de US$ 0,022. [GUI-143](https://linear.app/guilherme-capel/issue/GUI-143/ia-00-homologar-integracoes-medir-consumo-e-preparar-piloto) |
+| 2 · Sessão hospedada | Plataforma confere a configuração do Auth com credencial válida. QA usa as três caixas de teste controladas previstas no aceite. | Remetente e modelos conferidos. Sessão, expiração, reutilização e logout verificáveis. A última leitura de configuração retornou HTTP 401. [GUI-116](https://linear.app/guilherme-capel/issue/GUI-116/p4-comprovar-otp-por-e-mail-em-tres-provedores) · [Execução](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46324516126) |
+| 3 · IA-01, IA-02.1, IA-00.3 | Engenharia e QA exercitam as duas origens com contas de teste distintas. Conferem consentimento, edição, publicação, compartilhamento, cotas e pausa. | Evidência ponta a ponta na revisão candidata, com isolamento por conta, preço conferido, continuidade manual e retorno seguro. [Portão técnico](08-metricas-e-portoes.md#portões-de-liberação-e-pausa) |
+| 4 · IA-00.4 | Operações confirma oferta por região, categoria e horário. Produto observa a usabilidade com clientes e profissionais. | Uma região e até duas categorias com oferta confirmada. Evidência de 5–8 participantes por perfil aplicável. A última leitura agregada em GUI-143 encontrou um pedido aberto e nenhum prestador aprovado que aceita pedidos. A carteira própria admite ensaio independente com profissionais recrutados. [Roteiro](08-metricas-e-portoes.md#piloto-de-ia) |
+| 5 · IA-00.4 | Produto, Plataforma, Operações e Privacidade registram a decisão de publicação e exposição separadamente. Dados acompanha os resultados no período aprovado. | Revisão publicada identificada, coorte com validade e limites, mecanismo de pausa ensaiado e decisão registrada. Métricas comerciais e margem avaliadas com o denominador e as janelas de O08 e O09. |
+
+O [placar de O16](16-rede-propria-de-motoristas.md#progresso-comparável) mantém a abertura de O20 em 0/100. Os PRs e ensaios desta revisão acrescentam evidência parcial. O aceite integral dos cartões ponderados ainda precisa de registro, portanto o fechamento conserva **0/100 de crédito técnico formal**, com implantação, ativação e resultado em acompanhamento próprio. O percentual global do produto segue sem cálculo por falta de denominador comum aprovado. IA-08 conserva o aceite próprio da linha de Cuidado.
+
 ## Backlog e aceite
 
 Os IDs e seus sufixos identificam o trabalho no backlog versionado, seguindo o formato de cartões de O16/O17. Os papéis são propostos. As estimativas em dias-pessoa incluem engenharia e QA e supõem reaproveitamento dos fluxos atuais, primeira coorte web, catálogo vigente e um ambiente de homologação disponível. Aguardos de fornecedores, revisão jurídica, recrutamento e observação têm calendário próprio. Cada tarefa herda a prioridade, o problema, as métricas e o portão do cartão, salvo indicação expressa. Registrar prova com SHA, ambiente, caso e resultado observado. O portão comum, a liberação por coorte e o procedimento de pausa ficam em [O08](08-metricas-e-portoes.md#piloto-de-ia).
@@ -176,7 +203,7 @@ Em `apps/web`, execute `node --experimental-transform-types scripts/diagnose-occ
 
 Caminho crítico de A: acesso autorizado e critérios de dados → IA-00.1/00.2 → integração de IA-01 e evolução de IA-02.1 em paralelo → teste conjunto com sessão/permissões reais de teste → IA-00.4 (usabilidade, oferta e revisão do portão) → coorte limitada. IA-00.3 deve estar concluída antes da coorte. Com duas pessoas de engenharia e QA/Produto parciais (capacidade efetiva agregada de 6–8 dias-pessoa/semana), prever **5–9 semanas** para preparar e iniciar o piloto, incluindo sequenciamento e revisão. Com capacidade de 3–4 dias-pessoa/semana, **8–16 semanas**. Aguardos externos e janela posterior de observação ficam à parte. As 6–8 semanas anteriores servem como referência de um piloto limitado. Capacidade e datas ainda precisam ser confirmadas.
 
-Próximas cinco tarefas, na ordem de início:
+Ordem de início registrada na abertura da fase A. Os aceites ainda pendentes estão no [registro de execução](#registro-de-execução-e-próximos-aceites).
 
 1. **IA-00.1** · inventariar configuração por ambiente e executar validação autorizada de request/quote com casos registrados.
 2. **IA-00.2** · especificar e implantar metadados, cotas e conciliação no ambiente de teste.
