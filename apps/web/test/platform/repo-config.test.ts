@@ -36,11 +36,11 @@ describe('workflows: permissões mínimas', () => {
     expect(files.length).toBeGreaterThan(0);
   });
 
-  it.each(files)('%s declara só contents: read no topo', file => {
-    const text = readFileSync(join(WORKFLOWS, file), 'utf8');
-    // The top-level permissions block: every indented line after "permissions:" until the next key.
-    const block = /^permissions:\n((?:[ \t]+.*\n)+)/m.exec(text);
-    expect(block?.[1], 'permissions: no topo do arquivo').toBe('  contents: read\n');
+  it.each(files)('%s declara apenas as permissões de leitura necessárias', file => {
+    const workflow = parse(readFileSync(join(WORKFLOWS, file), 'utf8'));
+    // The monitor reads the last successful deploy-web run before checking the published SHA.
+    const expected = file === 'web-monitor.yml' ? { actions: 'read', contents: 'read' } : { contents: 'read' };
+    expect(workflow.permissions).toEqual(expected);
   });
 
   it.each(files.filter(file => file !== 'web-release.yml'))('%s não pede escrita em nenhum escopo', (file) => {
