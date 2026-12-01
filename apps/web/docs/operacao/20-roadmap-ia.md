@@ -26,16 +26,16 @@ A execução da fase A está no [projeto Work Easy no Linear](https://linear.app
 
 ## Registro de execução e próximos aceites
 
-O plano de IA entrou na `main` em [#79](https://github.com/drguilhermecapel/Work-Easy/pull/79). A implementação da fase A está em [#80](https://github.com/drguilhermecapel/Work-Easy/pull/80), e o diagnóstico de IA-03.1 está em [#84](https://github.com/drguilhermecapel/Work-Easy/pull/84). O estado inicial acima é a referência anterior a esses incrementos. O08 define os portões e O09 os cenários econômicos.
+O plano de IA entrou na `main` em [#79](https://github.com/drguilhermecapel/Work-Easy/pull/79). A implementação da fase A foi integrada em [#80](https://github.com/drguilhermecapel/Work-Easy/pull/80), e o diagnóstico de IA-03.1 foi integrado em [#84](https://github.com/drguilhermecapel/Work-Easy/pull/84). O estado inicial acima é a referência anterior a esses incrementos. O08 define os portões e O09 os cenários econômicos.
 
 | Dimensão | Fase A · IA-00, IA-01 e IA-02.1 | Fase B · IA-03.1 |
 |---|---|---|
 | Especificação | Planejada nos cartões abaixo e nos portões de O08. | Planejada em O20 e acompanhada em [GUI-146](https://linear.app/guilherme-capel/issue/GUI-146/ia-031-validar-a-classificacao-lexical-da-busca-de-ocupacoes). |
-| Implementação | Em revisão. Admissão por coorte, limites e telemetria no servidor. | Ensaio offline em revisão, com conjunto inicial e conjunto complementar de QA. |
-| Interface | Em revisão. Pedido editável e proposta revisada antes da publicação, para marketplace e carteira própria. | A estratégia testada roda no script do ensaio. |
-| Testes automatizados | Suíte web, pgTAP, Deno e ensaio Edge com fornecedor simulado. OTP local validado com código recebido no Mailpit. [CI no SHA `020ba79`](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46339521782) | CI aprovado em [`f7634a9`](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46667154299). O diagnóstico mediu classificação de ocupações do catálogo com consultas sintéticas. |
+| Implementação | Integrada na main em `77a6c171`. Admissão por coorte, limites e telemetria no servidor. | Ensaio offline integrado na main em `ddfc0b48`, com conjunto inicial e conjunto complementar de QA. |
+| Interface | Integrada na main. Pedido editável e proposta revisada antes da publicação, para marketplace e carteira própria. | A estratégia testada roda no script do ensaio. |
+| Testes automatizados | Suíte web, pgTAP, Deno e ensaio Edge com fornecedor simulado. OTP local validado com código recebido no Mailpit. [CI da revisão integrada](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46671809272). | [CI da revisão integrada](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46674326319) aprovado. O diagnóstico mediu classificação de ocupações do catálogo com consultas sintéticas. |
 | Serviço real | O responsável relatou a execução com a Anthropic. Relatório por função, revisão e consumo ainda sem comprovação. OTP hospedado pendente em GUI-116. | A classificação com consultas operacionais anotadas permanece pendente. |
-| Implantação | A implantação histórica de O14 se aplica à revisão anterior. A fase A está em revisão no GitHub. | Ensaio offline. |
+| Implantação | A produção segue na revisão anterior. O [ensaio protegido do Supabase](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46673887119) passou com `dry_run` no SHA `77a6c171`. A aplicação das migrações e a publicação das funções seguem pendentes. | Ensaio offline. |
 | Ativação | Coorte fechada. A aprovação depende dos portões de O08. | As alternativas permanecem no ensaio. |
 | Resultado operacional ou comercial | Sem resultado medido da coorte. | Sem resultado medido na operação. |
 
