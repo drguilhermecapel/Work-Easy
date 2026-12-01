@@ -64,6 +64,26 @@ describe('compartilhamento voluntário por trecho', () => {
     expect(mobile.http).toHaveBeenCalledTimes(1);
     expect(mobile.remove).toHaveBeenCalledWith({ id: 'watch-1' });
   });
+  it('continua enviando após o servidor recusar uma posição com horário futuro', async () => {
+    mobile.watcher.mockResolvedValue('watch-1');
+    mobile.http
+      .mockResolvedValueOnce({ status: 200, data: false })
+      .mockResolvedValueOnce({ status: 200, data: true });
+    const update = vi.fn();
+    const controller = new AbortController();
+    await startRideLocation('leg', controller.signal, update);
+    const callback = mobile.watcher.mock.calls[0][1];
+    const point = { time: Date.now(), latitude: -23.6, longitude: -46.6, accuracy: 5 };
+
+    await callback({ ...point, time: point.time + 60_000 });
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(update).toHaveBeenLastCalledWith(expect.stringContaining('Sem confirmação'));
+
+    await callback(point);
+    expect(mobile.http).toHaveBeenCalledTimes(2);
+    expect(update).toHaveBeenLastCalledWith('Compartilhamento ativo.');
+    controller.abort();
+  });
   it('encerra depois da revogação recebida do backend', async () => {
     mobile.watcher.mockResolvedValue('watch-1');
     mobile.http.mockResolvedValue({ status: 400, data: { message: 'transmission_ended' } });

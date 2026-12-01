@@ -1,5 +1,7 @@
 # O17 · Paridade funcional de mobilidade no WorkEasy
 
+O [inventário de verificação O21](21-verificacao-mobilidade.md) reúne, para cada um dos 47 critérios, a implementação disponível, o teste correspondente e a prova de campo a obter.
+
 **Revisão de engenharia de 29/11/2026:** as correções, testes e dependências restantes estão em [O19 · Entrega de engenharia](19-fechamento-de-engenharia.md). A matriz v1 e seu denominador de 47 critérios são preservados abaixo; o estado inicial do placar é histórico e não deve ser usado como percentual de código publicado.
 
 **Complemento de implementação de 29/11/2026:** a [PR #78](https://github.com/drguilhermecapel/Work-Easy/pull/78) acrescenta aproximação calibrada entre compromissos da van (PAR-604), cobrança corporativa pós-paga sob contrato explícito (PAR-507) e recebimento da frota com carteira congelada por compromisso (PAR-508). [O19 registra os cenários de prova e os limites](19-fechamento-de-engenharia.md#complementos-de-engenharia-da-pr-78). Esta nota não altera a matriz, os 47 IDs, os critérios de aceite ou o placar e não declara CI final, publicação, homologação ou abertura comercial desses complementos.

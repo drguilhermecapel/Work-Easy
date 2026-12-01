@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { dangerButton } from '../../components/admin/styles';
 import { useModeAction } from '../../components/mobility/modes/modeState';
+import { firstWindowDraft } from '../../lib/o17FirstWindow';
 import { o17Scoreboard, type CriterionInput, type ScoreMarket, type ScorePlatform, type Scoreboard } from '../../services/o17Scoreboard';
 import { allCriteria, criterionLabel, MARKET_OPTIONS, MARKETS, PLATFORM_OPTIONS, PLATFORMS } from './rideScoreboardFormat';
 import { FormFrame, Problem, SelectField, TextField } from './rideScoreboardUi';
@@ -10,6 +11,63 @@ import { FormFrame, Problem, SelectField, TextField } from './rideScoreboardUi';
 
 type Props = { board: Scoreboard; reload: () => void };
 const marketOptions = MARKET_OPTIONS.map((m) => [m, MARKETS[m]] as [string, string]);
+
+function PilotDraft({ board, reload }: Props) {
+  const action = useModeAction(reload);
+  const [market, setMarket] = useState<ScoreMarket | ''>('');
+  const [platform, setPlatform] = useState<ScorePlatform | ''>('');
+  const [submitted, setSubmitted] = useState('');
+  const draft = market && platform ? firstWindowDraft(board, market, platform) : null;
+  const blocked = !draft || !!draft.journey?.freeze || draft.conflicts.length > 0 || draft.missing.length === 0;
+  const intent = `first-window:${market}:${platform}`;
+  const confirmedAfterTimeout = (action.failed === 'network' || action.failed === 'timeout') &&
+    draft?.matched === 25 && draft.conflicts.length === 0;
+  function submit() {
+    if (!market || !platform || blocked) return;
+    setSubmitted(intent);
+    void action.run(intent, async (key) => {
+      const result = await o17Scoreboard.prepareFirstWindow(market, platform, key);
+      return `${MARKETS[market]} · ${PLATFORMS[platform]} · ${result.added} incluídos e ${result.existing} já cadastrados.`;
+    });
+  }
+  return (
+    <FormFrame id="placar-primeira-janela" title="Preparar primeira janela de São Paulo"
+      intro="Prepare a lista de 25 critérios para o automóvel econômico. O ato do turno identifica o corredor, a janela e o Pix homologado. O congelamento é uma ação separada e abrange todas as plataformas da jornada."
+      busy={action.busy} disabled={blocked} save="Preparar critérios faltantes" onSubmit={submit}
+      message={submitted === intent && (confirmedAfterTimeout
+        ? <p role="status">A consulta ao placar confirmou os 25 critérios deste recorte.</p>
+        : action.message)}>
+      <fieldset disabled={action.busy} className="grid gap-3 sm:col-span-2 sm:grid-cols-2">
+        <legend className="sr-only">Recorte da primeira janela</legend>
+        <SelectField id="piloto-jornada" label="Jornada do piloto" value={market}
+          onChange={(value) => setMarket(value as ScoreMarket | '')} options={marketOptions} />
+        <SelectField id="piloto-plataforma" label="Plataforma do piloto" value={platform}
+          onChange={(value) => setPlatform(value as ScorePlatform | '')}
+          options={PLATFORM_OPTIONS.map((value) => [value, PLATFORMS[value]])} />
+      </fieldset>
+      {draft && (
+        <div className="space-y-2 text-sm text-gray-700 sm:col-span-2">
+          <p>{draft.matched} de 25 critérios correspondem ao roteiro. {draft.missing.length} aguardam cadastro. A jornada tem {draft.journey?.denominator ?? 0} critérios no denominador.</p>
+          {platform === 'todas' && <p>Registre as evidências de Android e iOS separadamente, identificando cada aparelho e versão no ensaio.</p>}
+          {draft.journey?.freeze && <p>O denominador desta jornada já está congelado.</p>}
+          {draft.conflicts.length > 0 && (
+            <div>
+              <p>Revise os registros abaixo em “Salvar critério local”. O preparo preserva o limite de 25 por jornada e as exclusões já registradas.</p>
+              <ul className="list-disc pl-5">{draft.conflicts.map((c) =>
+                <li key={c.id}>{criterionLabel(c)}{c.excluded && ' · excluído'}</li>)}</ul>
+            </div>
+          )}
+          <details>
+            <summary className="cursor-pointer font-medium">Conferir os 25 critérios da jornada</summary>
+            <ul className="mt-2 space-y-1">{draft.rows.map((r) => (
+              <li key={r.par}>{r.par} · {r.subcapability} · {r.matches ? 'Cadastrado' : r.existing.length ? 'Revisar' : 'Faltante'}</li>
+            ))}</ul>
+          </details>
+        </div>
+      )}
+    </FormFrame>
+  );
+}
 
 function SaveCriterion({ board, reload }: Props) {
   const action = useModeAction(reload);
@@ -174,6 +232,7 @@ function Exclude({ board, reload }: Props) {
 export default function RideScoreboardCriteria(props: Props) {
   return (
     <div className="space-y-8">
+      <PilotDraft {...props} />
       <SaveCriterion {...props} />
       <Freeze {...props} />
       <Exclude {...props} />

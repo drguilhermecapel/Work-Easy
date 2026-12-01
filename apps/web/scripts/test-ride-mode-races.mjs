@@ -5,7 +5,7 @@
  * Every race is a pair of real sessions released by the harness gate and asserted on the final state. */
 import assert from 'node:assert/strict';
 import { randomInt } from 'node:crypto';
-import { act, overlap, race as release, run, withRaceDatabase } from './ride-race-harness.mjs';
+import { act, dumpTestDatabase, overlap, race as release, run, withRaceDatabase } from './ride-race-harness.mjs';
 
 const HOLD = 0.3; // seconds each racer keeps its transaction open after its call
 const BEHIND = 0.1; // seconds a racer may be sent after the other, still inside the other's transaction
@@ -94,10 +94,48 @@ const shifts = (legId) =>
 
 await withRaceDatabase({ prefix: 'ride_mode_test_', fixture: './fixtures/206_ride_modes.sql' }, async (name) => {
   database = name;
+  // The migration seeds the catalog before installing its immutable-row trigger.
+  // Restore the same reference rows inside the disposable clone before opening any test session.
+  const catalog = await dumpTestDatabase(process.env.PGDATABASE ?? 'postgres', '--data-only', '-t', 'private.o17_pars');
+  await query(`begin;
+    alter table private.o17_pars disable trigger o17_pars_immutable;
+    ${catalog}
+    alter table private.o17_pars enable trigger o17_pars_immutable;
+    commit;`);
+  assert.equal(await query(`select count(*) from private.o17_pars`), '47');
+  await assert.rejects(query(`update private.o17_pars set title=title where id='PAR-101'`), /o17_record_immutable/);
   const [clientA, clientB, providerA, providerB, providerC, providerE] = await Promise.all(
     ['client_a', 'client_b', 'provider_a', 'provider_b', 'provider_c', 'provider_e'].map(uid),
   );
   const first = {};
+
+  // A journey has one local denominator. Two finance admins preparing it on separate devices
+  // must agree on the platform before a second preparation can reuse the 25 criteria.
+  await query(`select tests.create_user('pilot_admin', 'Admin de ensaio');
+    insert into public.admins(user_id) values(tests.uid('pilot_admin'));`);
+  const pilotCapabilities = `(select jsonb_agg(jsonb_build_object('par','PAR-'||n,'subcapability','Conferir PAR-'||n) order by n)
+    from unnest(array[101,102,103,104,105,106,107,201,202,203,206,207,301,302,303,304,305,306,307,308,401,402,406,407,408]) n)`;
+  const preparePilot = (actor, market, platform) =>
+    [actor, `public.admin_o17_prepare_first_window(${key(market + actor)},'${market}','${platform}',${pilotCapabilities})`];
+  for (const [market, secondPlatform] of [['corrida_avulsa', 'ios'], ['transporte_prestador', 'android']]) {
+    const preparations = await race(
+      preparePilot('admin', market, 'android'),
+      preparePilot('pilot_admin', market, secondPlatform),
+    );
+    let expectedPlatform = 'android';
+    if (secondPlatform === 'ios') {
+      const winner = onlyOne(preparations, 'o17_pilot_draft_conflict');
+      const prepared = JSON.parse(winner.value);
+      assert.deepEqual([prepared.added, prepared.existing], [25, 0]);
+      expectedPlatform = winner.role === 'admin' ? 'android' : 'ios';
+    } else {
+      bothServed(preparations);
+      const prepared = preparations.map((entry) => JSON.parse(entry.value)).sort((a, b) => a.added - b.added);
+      assert.deepEqual(prepared.map(({ added, existing }) => [added, existing]), [[0, 25], [25, 0]]);
+    }
+    assert.equal(await query(`select platform,count(*),count(distinct par_id) from private.o17_criteria
+      where market='${market}' group by platform;`), `${expectedPlatform}|25|25`);
+  }
 
   // (a) Two passengers ask 2 seats each of a departure with 3: one is served, the sum never passes the total.
   const lastSeats = onlyOne(

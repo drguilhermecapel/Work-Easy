@@ -1518,6 +1518,9 @@ isOneToOne: true
 "admin_o17_freeze_criteria":
 { Args: { "p_city": string,"p_country": string,"p_key": string,"p_market": string,"p_reference": string }; Returns: Json
                            },
+"admin_o17_prepare_first_window":
+{ Args: { "p_capabilities": Json,"p_key": string,"p_market": string,"p_platform": string }; Returns: Json
+                           },
 "admin_o17_record_acceptance":
 { Args: { "p_git_sha": string,"p_key": string,"p_observed": string,"p_par": string,"p_platform": string,"p_test_ref": string }; Returns: Json
                            },
