@@ -77,6 +77,21 @@ describe('ciclo dos alertas de oferta do motorista', () => {
     expect(push.register).not.toHaveBeenCalled();
   });
 
+  it('descarta o token retido entregue na instalação e aceita o emitido dentro de register()', async () => {
+    push.addListener.mockImplementationOnce(async (_name, callback) => {
+      callback({ value: 'retido' });
+      return handle();
+    });
+    push.register.mockImplementationOnce(() => registration()({ value: 'atual' }));
+    const off = new AbortController();
+    const status = vi.fn();
+    await enableRideAlerts(off.signal, status);
+    expect(deviceWrites()).toEqual([['atual', true]]);
+    expect(status).toHaveBeenCalledTimes(1);
+    off.abort();
+    await vi.waitFor(() => expect(deviceWrites()).toEqual([['atual', true], ['atual', false]]));
+  });
+
   it('volta a oferecer ativação após o erro nativo e ignora o token tardio da tentativa encerrada', async () => {
     const first = handle();
     const second = handle();

@@ -160,8 +160,10 @@ export async function enableRideAlerts(
   }
   signal.addEventListener('abort', stop, { once: true });
   try {
-    const registration = await PushNotifications.addListener('registration', ({ value }) =>
-      queueDeviceUpdate(async () => {
+    const registration = await PushNotifications.addListener('registration', ({ value }) => {
+      // Android can replay an event from the previous attempt while attaching a listener.
+      if (!registrationRequested || stopped) return;
+      return queueDeviceUpdate(async () => {
         if (stopped) return;
         submittedTokens.add(value);
         try {
@@ -173,11 +175,10 @@ export async function enableRideAlerts(
         } catch {
           if (!stopped) onStatus('Não foi possível registrar o aparelho.');
         }
-      }),
-    );
+      });
+    });
     if (!keep(registration)) return;
     const registrationError = await PushNotifications.addListener('registrationError', () => {
-      // Android can deliver an error retained from a previous registration at listener setup.
       if (stopped || !registrationRequested) return;
       stop();
       onStatus('Falha ao registrar o aparelho para alertas.');
