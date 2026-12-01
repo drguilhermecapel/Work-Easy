@@ -29,7 +29,7 @@ export interface Opportunity {
   scheduled: boolean;
 }
 export interface NavigationContext {
-  phase: 'scheduled' | 'accepted' | 'arriving' | 'boarded';
+  phase: 'accepted' | 'arriving' | 'boarded';
   index: number;
   simulation: boolean;
   target: RidePoint | null;
@@ -96,7 +96,7 @@ export async function releaseReservation(leg: string, key: string, noShow = fals
   if (error) throw error;
 }
 export const readNavigation = async (leg: string) =>
-  unwrap<NavigationContext>(await db().rpc('driver_navigation', { p_leg: leg }));
+  unwrap<{ phase: 'scheduled' } | NavigationContext>(await db().rpc('driver_navigation', { p_leg: leg }));
 export const reachWaypoint = async (leg: string, index: number) =>
   unwrap<number>(await db().rpc('driver_reach_waypoint', { p_leg: leg, p_index: index }));
 export const recalculateRoad = (leg: string, ctx: NavigationContext, point?: { lat: number; lng: number }) =>

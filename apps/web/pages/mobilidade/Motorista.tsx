@@ -11,7 +11,6 @@ import DriverEconomics from './DriverEconomics';
 import DriverNavigation from './DriverNavigation';
 import { decideOffer, releaseReservation } from '../../services/driverJourney';
 import { RideAftercare } from '../../components/mobility/RideAftercare';
-import { DriverLegPoints } from '../../components/mobility/RouteCases';
 import DriverSignals, { DriverAlerts } from '../../components/mobility/DriverSignals';
 import RequireSession from '../../components/RequireSession';
 import { formatDateTime } from '../../components/admin/format';
@@ -171,17 +170,16 @@ function DriverPanel(actions: ConsoleActions) {
                       {formatDateTime(leg.pickup_at) || 'Saída imediata'} · {mobilityLabel(leg.status)}
                       {leg.driver_cents !== null && ` · Sua parte ${formatCents(leg.driver_cents)}`}
                     </p>
-                    {step && dashboard.dispatch_waves && <DriverNavigation key={leg.id+leg.status} leg={leg.id} phase={leg.status}/>}
+                    {step && (dashboard.dispatch_waves || !dashboard.simulation) && (
+                      <DriverNavigation key={leg.id+leg.status} leg={leg.id} phase={leg.status} directions={!!dashboard.dispatch_waves} />
+                    )}
                     {leg.status==='accepted' && <Suspense fallback={null}><TaxiRefusalSlot key={leg.id} legId={leg.id} onDone={reload}/></Suspense>}
                     {leg.status==='accepted' && dashboard.dispatch_waves && dashboard.rides.some(r=>r.scheduled_at && r.legs.some(l=>l.id===leg.id)) && (
                       <button type="button" className={secondaryButton} disabled={busy} onClick={()=>void run('release:'+leg.id,key=>releaseReservation(leg.id,key))}>
                         Devolver reserva para substituição
                       </button>)}
                     {step && !dashboard.simulation && (
-                      <>
-                        <DriverLegPoints legId={leg.id} />
-                        <DriverSignals legId={leg.id} canLocate={leg.status === 'arriving' || leg.status === 'boarded'} />
-                      </>
+                      <DriverSignals legId={leg.id} canLocate={leg.status === 'arriving' || leg.status === 'boarded'} />
                     )}
                     {step && (
                       <div className="flex flex-wrap gap-2">

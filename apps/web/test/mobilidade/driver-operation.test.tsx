@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import Motorista from '../../pages/mobilidade/Motorista';
 import Operacao from '../../pages/mobilidade/Operacao';
 import * as rides from '../../services/rides';
+import * as driverJourney from '../../services/driverJourney';
 import type { RideDashboard, RideLeg } from '../../services/rides';
 
 // Rendering WebGL is covered by the map acceptance check; exercise the surrounding form here.
@@ -83,6 +84,20 @@ const renderDriver = () =>
   );
 
 describe('rede de motoristas', () => {
+  it.each([true, false])('aguarda os pontos de uma reserva no painel real com ondas=%s', async dispatchWaves => {
+    const read = vi.spyOn(driverJourney, 'readNavigation').mockResolvedValue({ phase: 'scheduled' });
+    dashboard.simulation = false;
+    dashboard.dispatch_waves = dispatchWaves;
+    dashboard.rides = [{
+      id: 'ride-1', kind: 'public', status: 'active', booking_id: null,
+      scheduled_at: '2030-05-01T09:30:00-03:00', legs: [leg('accepted')],
+    }];
+    const { container } = renderDriver();
+    expect(await screen.findByText(/30 minutos antes do embarque/)).toBeVisible();
+    expect(read).toHaveBeenCalledExactlyOnceWith('leg-1');
+    expect(container.querySelector('a[href*="maps"]')).toBeNull();
+    expect(screen.queryByLabelText('Percurso do motorista')).not.toBeInTheDocument();
+  });
   it('mostra o estado desativado e mantém ações de cadastro ocultas', async () => {
     dashboard.enabled = false;
     renderDriver();
