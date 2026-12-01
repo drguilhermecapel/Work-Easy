@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import ErrorAlert from '../../components/ErrorAlert';
 import { secondaryButton } from '../../components/admin/styles';
 
@@ -13,19 +13,38 @@ import {
 
 const LocalRideMap = lazy(() => import('../../components/mobility/LocalRideMap'));
 
-export default function DriverNavigation({ leg, phase }: { leg: string; phase: string }) {
-  const view = useAsync(() => readNavigation(leg), leg + phase);
+export default function DriverNavigation(
+  { leg, phase, directions = true }: { leg: string; phase: string; directions?: boolean },
+) {
+  const { data: ctx, error: loadError, loading, reload } = useAsync(() => readNavigation(leg), leg + phase);
   const [road, setRoad] = useState<Awaited<ReturnType<typeof recalculateRoad>> | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
-  const ctx = view.data;
-  if (!ctx) return <ErrorAlert error={view.error} />;
+  const scheduled = ctx?.phase === 'scheduled';
+  useEffect(() => {
+    if (!scheduled || loading) return;
+    const refresh = () => {
+      if (document.visibilityState === 'visible') reload();
+    };
+    const timer = window.setInterval(refresh, 60_000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [scheduled, loading, reload]);
+  if (!ctx) return <ErrorAlert error={loadError} />;
   if (ctx.phase === 'scheduled') {
-    return <p>Os pontos de navegação ficam disponíveis 30 minutos antes do embarque.</p>;
+    return <>
+      <p>Os pontos de navegação ficam disponíveis 30 minutos antes do embarque.</p>
+      <ErrorAlert error={loadError} />
+    </>;
   }
   const target = ctx.target;
   if (!target) return <p>O ponto exato deste trecho está indisponível. Consulte o plantão.</p>;
+  const waypoint = ctx.phase === 'boarded' ? ctx.index < ctx.stops.length ? 'Próxima parada' : 'Destino' : 'Embarque';
+  if (!directions) return <p><strong>{waypoint}</strong> · {target.label} ({target.lat}, {target.lng})</p>;
   const url = new URL('https://www.google.com/maps/dir/');
   url.search = new URLSearchParams({
     api: '1',
@@ -46,9 +65,7 @@ export default function DriverNavigation({ leg, phase }: { leg: string; phase: s
   return (
     <section className='space-y-2' aria-label='Navegação do trecho'>
       <h3 className='font-semibold'>
-        {ctx.phase === 'boarded' ? ctx.index < ctx.stops.length ? 'Próxima parada' : 'Destino' : 'Embarque'} ·
-        {' '}
-        {target.label}
+        {waypoint} · {target.label}
       </h3>
       {ctx.instruction && <p>{ctx.instruction}</p>}
       <Suspense fallback={<p>Carregando o mapa…</p>}>
@@ -116,7 +133,7 @@ export default function DriverNavigation({ leg, phase }: { leg: string; phase: s
             void run(async () => {
               await reachWaypoint(leg, ctx.index);
               setRoad(null);
-              view.reload();
+              reload();
             })}
         >
           Confirmar parada alcançada
@@ -128,7 +145,7 @@ export default function DriverNavigation({ leg, phase }: { leg: string; phase: s
         </p>
       )}
       <p role='status'>{status}</p>
-      <ErrorAlert error={error ?? view.error} />
+      <ErrorAlert error={error ?? loadError} />
     </section>
   );
 }

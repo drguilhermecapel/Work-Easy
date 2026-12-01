@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import DriverNavigation from '../../pages/mobilidade/DriverNavigation';
 import DriverWorkspace from '../../pages/mobilidade/DriverWorkspace';
@@ -35,6 +35,59 @@ const ctx: svc.NavigationContext = {
 };
 beforeEach(() => vi.resetAllMocks());
 describe('jornada do motorista', () => {
+  it('aguarda a autorização do servidor e libera o alvo sem mudar o estado do trecho', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      const read = vi.mocked(svc.readNavigation)
+        .mockResolvedValueOnce({ phase: 'scheduled' })
+        .mockResolvedValueOnce({ phase: 'scheduled' })
+        .mockResolvedValue({ ...ctx, phase: 'accepted', external_allowed: true });
+      const { container } = render(<DriverNavigation leg='leg' phase='accepted' />);
+      await screen.findByText(/30 minutos antes/);
+      await act(() => vi.advanceTimersByTimeAsync(60_000));
+      expect(read).toHaveBeenCalledTimes(2);
+      expect(screen.queryByText(/Porta A|Portão azul|Mapa local de teste/)).not.toBeInTheDocument();
+      expect(container.querySelector('a')).toBeNull();
+      expect(svc.devicePoint).not.toHaveBeenCalled();
+      await act(() => vi.advanceTimersByTimeAsync(60_000));
+      expect(screen.getByRole('heading', { name: 'Embarque · Porta A' })).toBeVisible();
+      await act(() => vi.advanceTimersByTimeAsync(120_000));
+      expect(read).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it('retoma a consulta ao voltar à tela e remove a atualização ao sair', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    try {
+      const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+      const read = vi.mocked(svc.readNavigation).mockResolvedValue({ phase: 'scheduled' });
+      const { unmount } = render(<DriverNavigation leg='leg' phase='accepted' />);
+      await screen.findByText(/30 minutos antes/);
+      visibility.mockReturnValue('hidden');
+      fireEvent(document, new Event('visibilitychange'));
+      await act(() => vi.advanceTimersByTimeAsync(120_000));
+      expect(read).toHaveBeenCalledTimes(1);
+      visibility.mockReturnValue('visible');
+      fireEvent(document, new Event('visibilitychange'));
+      await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+      unmount();
+      fireEvent(document, new Event('visibilitychange'));
+      await act(() => vi.advanceTimersByTimeAsync(60_000));
+      expect(read).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it('no painel simples mostra apenas o ponto da etapa liberada', async () => {
+    vi.mocked(svc.readNavigation).mockResolvedValue({
+      ...ctx, external_allowed: true, destination: { label: 'Outro endereço', lat: -20, lng: -49 },
+    });
+    const { container } = render(<DriverNavigation leg='leg' phase='arriving' directions={false} />);
+    expect(await screen.findByText(/Porta A \(-23\.6, -46\.6\)/)).toBeVisible();
+    expect(screen.queryByText(/Outro endereço|Mapa local de teste/)).not.toBeInTheDocument();
+    expect(container.querySelector('a')).toBeNull();
+  });
   it('recalcula o ensaio sem consultar o GPS do navegador e só compartilha ETA por ação do motorista', async () => {
     vi.mocked(svc.readNavigation).mockResolvedValue(ctx);
     vi.mocked(svc.recalculateRoad).mockResolvedValue({

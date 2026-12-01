@@ -29,36 +29,6 @@ function DisplayPoint({ name, value }: { name: string; value: RidePoint | null }
     </p>
   ) : null;
 }
-export function DriverLegPoints({ legId }: { legId: string }) {
-  const [pair, setPair] = useState<{
-    id: string;
-    origin: RidePoint | null;
-    destination: RidePoint | null;
-  } | null>(null);
-  useEffect(() => {
-    let active = true;
-    void db()
-      .rpc('ride_leg_points', { p_leg: legId })
-      .then(({ data, error }) => {
-        if (active && !error && data)
-          setPair({
-            id: legId,
-            ...(data as unknown as { origin: RidePoint | null; destination: RidePoint | null }),
-          });
-      });
-    return () => {
-      active = false;
-    };
-  }, [legId]);
-  if (!pair || pair.id !== legId) return null;
-  return (
-    <div>
-      <DisplayPoint name="Embarque" value={pair.origin} />
-      <DisplayPoint name="Destino" value={pair.destination} />
-    </div>
-  );
-}
-
 type Props = {
   bookingId: string | null;
   areas: string[];
