@@ -23,7 +23,8 @@ export default function RidePilot() {
   const [report, setReport] = useState<Report | null>(null);
   const [refresh, setRefresh] = useState(0);
   const [msg, setMsg] = useState('');
-  const [key, setKey] = useState('');
+  const [enrollmentReference, setEnrollmentReference] = useState('');
+  const [closingReference, setClosingReference] = useState('');
   const [market, setMarket] = useState('services');
   const [stratum, setStratum] = useState('');
   const [completed, setCompleted] = useState(false);
@@ -43,15 +44,15 @@ export default function RidePilot() {
       active = false;
     };
   }, [refresh]);
-  const keyField = (id: string) => (
+  const keyField = (id: string, value: string, onChange: (value: string) => void) => (
     <Field id={id} label="Referência da solicitação (UUID do registro de operação)">
       <input
         id={id}
         type="text"
         className={inputClass}
         pattern={uuid}
-        value={key}
-        onChange={(e) => setKey(e.target.value.trim())}
+        value={value}
+        onChange={(e) => onChange(e.target.value.trim())}
         required
       />
     </Field>
@@ -61,7 +62,7 @@ export default function RidePilot() {
     try {
       if (close) {
         const { error } = await db().rpc('ride_close_observation', {
-          p_reference: key,
+          p_reference: closingReference,
           p_completed: completed,
           p_margin_cents: Math.round(Number(margin) * 100),
           p_support_minutes: Number(minutes),
@@ -70,11 +71,12 @@ export default function RidePilot() {
         setMsg('Desfecho registrado.');
       } else {
         const { error, data } = await db().rpc('ride_enroll', {
-          p_reference: key,
+          p_reference: enrollmentReference,
           p_market: market,
           p_stratum: stratum,
         });
         if (error) throw error;
+        setClosingReference((current) => current || enrollmentReference);
         setMsg(
           'Grupo atribuído para esta solicitação: ' + (names[String(data)] ?? 'Consulte a operação') + '.',
         );
@@ -97,14 +99,15 @@ export default function RidePilot() {
       {msg && <p role="status">{msg}</p>}
       <Card>
         <form
+          aria-labelledby="pilot-enroll-title"
           className="space-y-3"
           onSubmit={(e) => {
             e.preventDefault();
             void submit(false);
           }}
         >
-          <h2 className="font-bold">Incluir antes da oferta</h2>
-          {keyField('pilot-enroll-key')}
+          <h2 id="pilot-enroll-title" className="font-bold">Incluir antes da oferta</h2>
+          {keyField('pilot-enroll-key', enrollmentReference, setEnrollmentReference)}
           <Field id="pilot-market" label="Mercado">
             <select
               id="pilot-market"
@@ -133,14 +136,15 @@ export default function RidePilot() {
       </Card>
       <Card>
         <form
+          aria-labelledby="pilot-close-title"
           className="space-y-3"
           onSubmit={(e) => {
             e.preventDefault();
             void submit(true);
           }}
         >
-          <h2 className="font-bold">Encerrar após conciliação</h2>
-          {keyField('pilot-close-key')}
+          <h2 id="pilot-close-title" className="font-bold">Encerrar após conciliação</h2>
+          {keyField('pilot-close-key', closingReference, setClosingReference)}
           <label>
             <input type="checkbox" checked={completed} onChange={(e) => setCompleted(e.target.checked)} />{' '}
             Serviço ou corrida avulsa concluída

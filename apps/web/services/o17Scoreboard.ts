@@ -1,4 +1,5 @@
 import { db, nullable, unwrap } from './client';
+import { firstWindowCapabilities } from '../lib/o17FirstWindow';
 
 // The O17 scoreboard (DD126): technical acceptance per PAR, external proof per local criterion and
 // commercial availability of the same slice, side by side. Shapes of the jsonb answers are stated
@@ -150,6 +151,12 @@ export interface AvailabilityInput {
 
 export const o17Scoreboard = {
   read: async () => unwrap<Scoreboard>(await db().rpc('admin_o17_scoreboard')),
+  prepareFirstWindow: async (market: ScoreMarket, platform: ScorePlatform, key: string) =>
+    unwrap<{ added: number; existing: number }>(
+      await db().rpc('admin_o17_prepare_first_window', {
+        p_key: key, p_market: market, p_platform: platform, p_capabilities: firstWindowCapabilities(market),
+      }),
+    ),
   saveCriterion: async (input: CriterionInput, key: string) =>
     unwrap<ScoreCriterion>(
       await db().rpc('admin_o17_save_criterion', {

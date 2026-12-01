@@ -92,7 +92,7 @@ export async function startRideLocation(
             stop();
             return;
           }
-          if (response.status !== 200) throw new Error('position_unsent');
+          if (response.status !== 200 || response.data !== true) throw new Error('position_unsent');
           lastSent = point.time;
           onStatus('Compartilhamento ativo.');
         } catch {
