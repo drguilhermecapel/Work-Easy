@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Send } from 'lucide-react';
 import { findOccupation } from '../../catalog';
-import { loadPublicSettings } from '../../config/features';
+import { features, loadPublicSettings } from '../../config/features';
 import { AppError } from '../../lib/errors';
 import { formatCents } from '../../lib/money';
 import { formatDateBR, todayInSaoPaulo } from '../../lib/timezone';
@@ -10,7 +10,9 @@ import { useAsync } from '../../lib/useAsync';
 import { serviceCommissionOptions, serviceProSalesAllowed } from '../../services/serviceCommission';
 import { getFreeProposalsPerMonth } from '../../services/proBilling';
 import { listMyProposals, listOpenRequests, proposalAllowance, sendProposal, withdrawProposal, type OpenRequest } from '../../services/proMarketplace';
-import { parseReaisToCents } from '../../services/proFormat';
+import { quoteSuggestionNotes, suggestionDrafts, trackSuggestion, type QuoteSuggestion } from '../../services/aiAssist';
+import { quoteTotalCents } from '../../services/quotes';
+import { centsToInput, parseReaisToCents } from '../../services/proFormat';
 import type { ProposalRow, ProviderRow } from '../../services/types';
 import ReportButton from '../../components/ReportButton';
 import BlockButton from '../../components/BlockButton';
@@ -19,9 +21,10 @@ import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import ProPage from '../../components/pro/ProPage';
 import { useProvider } from '../../components/pro/proContext';
+import QuoteAssist from '../../components/pro/QuoteAssist';
 import ProposalAllowanceNote from '../../components/pro/ProposalAllowance';
 import { PROPOSAL_STATUS_LABELS, PROPOSAL_STATUS_STYLES, PROVIDER_STATUS_HELP } from '../../components/pro/labels';
-import { Badge, Card, ConfirmButton, EmptyState, Field, SectionTitle } from '../../components/pro/ui';
+import { Badge, Card, ConfirmButton, CopyButton, EmptyState, Field, SectionTitle } from '../../components/pro/ui';
 import { inputClass, linkClass, primaryButton, secondaryButton } from '../../components/pro/styles';
 
 const load = async (provider: Pick<ProviderRow, 'id' | 'plan'>) => {
@@ -63,6 +66,31 @@ const ProposalForm: React.FC<{ providerId: string; request: OpenRequest; today: 
   const [error, setError] = useState<unknown>(null);
   const enteredPrice = parseReaisToCents(price);
   const prefix = `prop-${request.id}`;
+  const appliedSuggestion = useRef<string | undefined>(undefined);
+  const editedSuggestion = () => {
+    void trackSuggestion(appliedSuggestion.current, 'edited');
+    appliedSuggestion.current = undefined;
+  };
+  const apply = (suggestion: QuoteSuggestion) => {
+    const lines = suggestionDrafts(suggestion).map(item => `• ${item.quantity} × ${item.description}`);
+    const suggested = [quoteSuggestionNotes(suggestion), ...lines].filter(Boolean).join('\n');
+    setMessage(current => {
+      const available = 1000 - current.trim().length - (current.trim() ? 2 : 0);
+      const parts: string[] = [];
+      let left = available;
+      for (const line of suggested.split('\n')) {
+        if (line.length > left) break;
+        parts.push(line);
+        left -= line.length + 1;
+      }
+      return [current.trim(), parts.join('\n')].filter(Boolean).join('\n\n');
+    });
+    if (suggestion.items.length > 0 && suggestion.items.every(item => item.unit_price_cents !== null)) {
+      const total = quoteTotalCents(suggestion.items.map(item => ({ ...item, unit_price_cents: item.unit_price_cents ?? 0 })));
+      if (total > 0) setPrice(current => current.trim() ? current : centsToInput(total));
+    }
+    appliedSuggestion.current = suggestion.suggestion_id;
+  };
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -81,9 +109,10 @@ const ProposalForm: React.FC<{ providerId: string; request: OpenRequest; today: 
 
   return (
     <form onSubmit={submit} className="mt-4 space-y-3 border-t border-gray-100 pt-4" noValidate aria-label="Enviar proposta">
+      <QuoteAssist providerId={providerId} request={request} onApply={apply} />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Field id={`${prefix}-preco`} label="Seu preço (R$)">
-          <input id={`${prefix}-preco`} className={inputClass} inputMode="decimal" placeholder="180,00" value={price} onChange={e => setPrice(e.target.value)} />
+          <input id={`${prefix}-preco`} className={inputClass} inputMode="decimal" placeholder="180,00" value={price} onChange={e => { editedSuggestion(); setPrice(e.target.value); }} />
         </Field>
         <Field id={`${prefix}-validade`} label="Proposta válida até (opcional)">
           <input id={`${prefix}-validade`} type="date" min={today} className={inputClass} value={validUntil} onChange={e => setValidUntil(e.target.value)} />
@@ -96,7 +125,7 @@ const ProposalForm: React.FC<{ providerId: string; request: OpenRequest; today: 
         <p className="text-sm">Comissão contratada de {formatCents(Math.floor(enteredPrice / 10))}. Você recebe {formatCents(enteredPrice - Math.floor(enteredPrice / 10))} de repasse. A WorkEasy assume a tarifa do meio de pagamento.</p>
       )}
       <Field id={`${prefix}-mensagem`} label="Mensagem para o cliente (opcional)" hint="Diga o que está incluso e quando você pode ir. Não coloque telefone ou e-mail.">
-        <textarea id={`${prefix}-mensagem`} className={inputClass} rows={3} maxLength={1000} value={message} onChange={e => setMessage(e.target.value)} />
+        <textarea id={`${prefix}-mensagem`} className={inputClass} rows={3} maxLength={1000} value={message} onChange={e => { editedSuggestion(); setMessage(e.target.value); }} />
       </Field>
       <ErrorAlert error={error} />
       <div className="flex flex-wrap gap-3">
@@ -132,10 +161,15 @@ const RequestCard: React.FC<{ providerId: string; request: OpenRequest; data: Da
         <p className="mt-2 text-sm text-gray-700">Sua política prevê 10% sobre o preço de cada atendimento desta ocupação pela plataforma. A franquia de propostas do plano grátis não se aplica.</p>
       )}
       {request.my_proposal_id ? (
-        <p className="text-sm text-gray-700 mt-3">
-          Você já enviou uma proposta{mine ? ` de ${formatCents(mine.price_cents)}` : ''}
-          {request.my_proposal_status ? `: ${PROPOSAL_STATUS_LABELS[request.my_proposal_status].toLowerCase()}` : ''}.
-        </p>
+        <div className="mt-3 space-y-2">
+          <p className="text-sm text-gray-700 mt-3">
+            Você já enviou uma proposta{mine ? ` de ${formatCents(mine.price_cents)}` : ''}
+            {request.my_proposal_status ? `: ${PROPOSAL_STATUS_LABELS[request.my_proposal_status].toLowerCase()}` : ''}.
+          </p>
+          {mine?.status === 'sent' && (
+            <CopyButton text={`${features.siteUrl ?? window.location.origin}/pedidos/${request.id}`} label="Copiar link para o cliente" />
+          )}
+        </div>
       ) : open ? (
         <ProposalForm
           providerId={providerId}

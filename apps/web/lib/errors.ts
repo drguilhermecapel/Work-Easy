@@ -698,6 +698,7 @@ const FUNCTION_CODES: Record<string, ErrorCode> = {
   invalid_token: 'not_authenticated',
   confirmation_required: 'invalid_input',
   invalid_json: 'invalid_input',
+  feature_disabled: 'backend_disabled',
   assist_declined: 'invalid_input',
   upstream_error: 'function_unavailable',
   assist_unavailable: 'function_unavailable',

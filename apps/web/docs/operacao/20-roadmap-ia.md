@@ -183,3 +183,31 @@ Próximas cinco tarefas, na ordem de início:
 3. **IA-01.1** · ligar `/pedido` ao assistente, com perguntas limitadas, revisão e alternativa manual.
 4. **IA-02.1** · evoluir o rascunho e ensaiar revisão e compartilhamento de propostas para marketplace e cliente próprio.
 5. **IA-00.3** · comprovar controles de coorte e pausa e executar, com **IA-01.2**, o aceite integrado e o portão técnico de O08.
+
+## Entrega técnica da fase A
+
+A implementação proposta cobre o rascunho editável em `/pedido`, a proposta assistida no pedido do marketplace e o orçamento para cliente próprio. O marketplace continua com proposta e aceite autenticados, vinculados ao pedido original. O link compartilhável leva o cliente ao próprio pedido. Na carteira própria, o prestador usa o orçamento por link já existente. A IA só preenche campos editáveis. Cada envio continua dependendo da ação do profissional ou do cliente.
+
+| Tarefa | Evidência e pendência |
+|---|---|
+| IA-00.1 | Inventário de código e publicação em O14. O GitHub lista somente o ambiente `production` e a conexão Supabase mostra apenas esse projeto ativo do WorkEasy. O responsável informou ter executado a homologação com a Anthropic real e aprovado até US$ 10. Faltam o registro da execução, a revisão, os resultados por função e o consumo medido. O teto do ensaio isolado permanece em US$ 0,10. |
+| IA-00.2 | O servidor reserva cada tentativa antes de enviar, mede latência, tokens e desfecho, estima custo e acompanha exibição, aplicação, rejeição e edição sem registrar texto. A conciliação com fatura e o uso dos eventos de negócio de O08 em campo exigem homologação e observação próprias. |
+| IA-01.1/01.2 | O formulário pede consentimento, recebe categoria do catálogo e trecho literal da descrição, rejeita resumo que não corresponda ao trecho e oferece o modo manual. A revisão pode mostrar uma pergunta opcional de um conjunto fechado quando a descrição deixa uma lacuna relevante. O formulário permite revisão e exige confirmação no fluxo habitual. Os ensaios usam dados fictícios. A sessão com OTP no ambiente hospedado ainda exige evidência de GUI-116. |
+| IA-02.1 | A jornada do prestador reaproveita preços escolhidos, dá destaque às dúvidas que precisam de resposta e preserva a cobrança e o aceite de cada origem. O roteiro de testes cobre a jornada do marketplace e o orçamento existente para carteira. |
+| IA-00.3/00.4 | A migração mantém as duas assistências fora do piloto sem habilitação e coorte vigente. O desligamento é independente por função. O ensaio automatizado usa fornecedor substituto. A [preparação de IA-00.4](08-metricas-e-portoes.md#roteiro-de-aceite-da-fase-a) registra a oferta observada, os cenários de usabilidade e a evidência que falta para decidir sobre publicação e exposição. |
+
+O registro de aceite desta revisão deve indicar o resultado do CI e o ambiente. A implantação histórica de O14 se refere ao código anterior. O papel responsável deve preencher os registros de homologação, implantação e ativação a partir das respectivas provas.
+
+### Permissões da jornada de IA
+
+Recorte da [auditoria #61](https://github.com/drguilhermecapel/Work-Easy/issues/61). Conferência de catálogo em produção em 29/11/2026, em modo de leitura. A coluna de teste aponta para a cobertura existente na revisão do [PR #80](https://github.com/drguilhermecapel/Work-Easy/pull/80).
+
+| Entrada | Acesso e regra | Evidência |
+|---|---|---|
+| `open_requests_for_me`, `accept_proposal` | Produção concede EXECUTE a `authenticated` e `service_role`. A lista valida elegibilidade e bloqueios. O aceite verifica a titularidade do pedido. | [Marketplace](../../supabase/tests/database/04_marketplace.test.sql), [propostas](../../supabase/tests/database/50_proposal_integrity.test.sql) e [bloqueios](../../supabase/tests/database/120_pilot_reports_blocks_metrics.test.sql). |
+| `get_quote_by_token`, `respond_quote` | Produção concede EXECUTE também a `anon` para o destinatário do orçamento por link. O token identifica o orçamento compartilhado. A resposta valida o estado e o preço exibido. | [Orçamento por link](../../supabase/tests/database/07_quotes_reviews.test.sql) e [guardas de aceite](../../supabase/tests/database/70_quote_accept_guards.test.sql). |
+| `take_assist_quota` | Produção restringe EXECUTE a `service_role`. A janela de consumo é por conta. | [Janela de cota](../../supabase/tests/database/122_assist_quota_sliding_window.test.sql). |
+| `ai_pilot_available`, `record_ai_pilot_event` | A migração concede EXECUTE a `authenticated` e usa `auth.uid()` para limitar a operação à própria conta. A consulta de produção não encontrou essas RPCs. | [Coorte e isolamento](../../supabase/tests/database/213_ai_pilot.test.sql) e [ensaio Edge](../../scripts/e2e-functions.mjs). |
+| `begin_ai_pilot_call`, `finish_ai_pilot_call` | A migração concede EXECUTE a `service_role` e verifica esse papel na função. A consulta de produção não encontrou essas RPCs. | [Cota, isolamento e retenção](../../supabase/tests/database/213_ai_pilot.test.sql) e [ensaio Edge](../../scripts/e2e-functions.mjs). |
+
+Repetir o inventário no ambiente da revisão antes de expor a coorte e confrontar os resultados com o ensaio autenticado. Este recorte registra as RPCs usadas pela jornada e mantém a auditoria geral na issue #61.
