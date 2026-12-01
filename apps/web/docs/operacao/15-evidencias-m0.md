@@ -19,6 +19,12 @@ Os agregados medem registros no aplicativo. Conferi também, com acesso interno 
 
 O último workflow de publicação web consultado falhou em duas verificações: projeto/domínio do Pages e remetente/modelos de login. O responsável pela captação pode usar registros autorizados do concierge enquanto Infraestrutura confirma o canal e faz um ensaio autenticado controlado. [Execução](https://github.com/drguilhermecapel/Work-Easy/actions/runs/45742108646) · [Registro de entrega](14-entrega-multiplataforma.md)
 
+### Acompanhamento de 01/12/2026
+
+A publicação web da revisão `c4c1a767` passou e o manifesto público confirmou o mesmo commit nos domínios com e sem `www`. A consulta M0 em produção encontrou cinco distritos candidatos e um pedido no histórico. O recorte dos cinco distritos e das três ocupações nos últimos 90 dias continuou com zero pedidos. Havia zero atendimentos da plataforma concluídos ou liberados e zero prestadores candidatos aprovados e aceitando pedidos. [Publicação](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46736086017) · [Consulta M0](mobilidade-diagnostico-m0.sql)
+
+O painel do funil comercial também registrava zero serviços pagos e zero prestadores aprovados. M0 segue aberto até haver uma amostra de origens, destinos e horários nos dois sentidos de um corredor candidato. O pedido isolado do histórico fica fora do denominador de seleção do corredor.
+
 ## Cesta sintética para consultar os dois operadores
 
 Os trajetos abaixo servem para comparar condições. A escolha foi feita com pontos públicos nos distritos candidatos. Pedir ao operador distância e duração pela rota utilizada. A confirmação de cobertura comercial e a seleção da microárea real dependem dos dados de Operações.

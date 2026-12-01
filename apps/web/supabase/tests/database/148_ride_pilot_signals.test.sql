@@ -1,9 +1,23 @@
 begin;
-select plan(12);
+select plan(15);
 select tests.setup_fixture();
+select is(
+  (select count(*)::int
+   from (values ('public.ride_enroll(uuid,text,text)'::regprocedure),
+                ('public.ride_close_observation(uuid,boolean,integer,integer)'::regprocedure),
+                ('public.ride_pilot_report()'::regprocedure)) as rpc(signature)
+   where has_function_privilege('authenticated', rpc.signature, 'EXECUTE')
+     and not has_function_privilege('anon', rpc.signature, 'EXECUTE')
+     and not has_function_privilege('service_role', rpc.signature, 'EXECUTE')),
+  3, 'all three pilot RPCs require an authenticated user session');
 select tests.authenticate_as('client_a');
 select throws_ok($$select public.ride_enroll(gen_random_uuid(),'public','Zona 1')$$,
-                'P0001',null,'only operations can enrol a request');
+                'P0001','not_allowed','only operations can enrol a request');
+select throws_ok(
+  $$select public.ride_close_observation(gen_random_uuid(),false,0,0)$$,
+  'P0001','not_allowed','only operations can close an observation');
+select throws_ok($$select public.ride_pilot_report()$$,
+  'P0001','not_allowed','only operations can read the pilot report');
 select is(public.ride_push_ready(),false,'fixture project cannot send push');
 select is(public.ride_can_transmit(gen_random_uuid()),false,'GPS is off outside a live assigned leg');
 select throws_ok($$select public.ride_send_position(gen_random_uuid(),now(),-23.5,-46.6,4)$$,
