@@ -13,8 +13,8 @@ import { DB_RULE_CODES } from '../../supabase/functions/_shared/handler-kit.ts';
 
 const FUNCTIONS = join(__dirname, '../../supabase/functions');
 
-/** Functions no screen calls: Asaas (webhook), cron (notify-dispatch, background-check-purge), the admin by hand (webhooks-sync) and request-assist (no screen yet). */
-const NOT_CALLED_BY_THE_APP = ['asaas-webhook', 'asaas-webhooks-sync', 'background-check-purge', 'notify-dispatch', 'request-assist'];
+/** Functions no screen calls: Asaas (webhook), cron (notify-dispatch, background-check-purge), the admin by hand (webhooks-sync). */
+const NOT_CALLED_BY_THE_APP = ['asaas-webhook', 'asaas-webhooks-sync', 'background-check-purge', 'notify-dispatch'];
 
 const sourcesOfCalledFunctions = (): Array<{ file: string; text: string }> => {
   const out: Array<{ file: string; text: string }> = [];
@@ -75,7 +75,7 @@ describe('error codes of the functions the app calls', () => {
       expect([...codes.keys()], code).toContain(code);
     }
     // Codes only the webhook, the cron jobs and the admin answer are left out on purpose
-    for (const code of ['webhook_not_configured', 'cron_not_configured', 'too_many_webhooks', 'feature_disabled']) {
+    for (const code of ['webhook_not_configured', 'cron_not_configured', 'too_many_webhooks']) {
       expect([...codes.keys()], code).not.toContain(code);
     }
   });

@@ -6,6 +6,7 @@
 // so each user gets `hourlyLimit` assist calls in any 60-minute window (429 above it), taken
 // atomically in the database (take_assist_quota) before the model is called.
 
+import { runPilotAssist, type PilotUsage } from '../_shared/ai-pilot.ts';
 import { AiOutputError, findInstruction } from '../_shared/ai-guard.ts';
 import { aiErrors, type AiUsage, type ModelRequest, type ModelResult, takeQuota } from '../_shared/ai-model.ts';
 import { type AuditEntry, type AuthUser, type BaseDeps, auditSafely, corsOf, validated } from '../_shared/handler-kit.ts';
@@ -23,6 +24,7 @@ export interface QuoteAssistDeps extends BaseDeps {
   /** Assist calls per user in any 60-minute window (ASSIST_HOURLY_LIMIT). */
   hourlyLimit: number;
   usage: AiUsage;
+  pilot?: PilotUsage;
   admin: { audit(entry: AuditEntry): Promise<void> };
   session(req: Request): Promise<{
     user: AuthUser;
@@ -60,7 +62,7 @@ export function handler(req: Request, deps: QuoteAssistDeps): Promise<Response> 
 
     // The audit entry says who asked and what happened, never what was written or answered
     const record = (outcome: string, extra: Record<string, unknown> = {}) =>
-      auditSafely(deps, {
+      deps.pilot ? Promise.resolve() : auditSafely(deps, {
         actor_id: user.id,
         action: 'ai.quote_assist',
         entity: 'profiles',
@@ -76,37 +78,46 @@ export function handler(req: Request, deps: QuoteAssistDeps): Promise<Response> 
         },
       });
 
+    const request = {
+      system: QUOTE_ASSIST_SYSTEM_PROMPT,
+      user: buildQuoteUserMessage({ description: input.description, occupation, references, units }),
+      schema: quoteSchema(references, units),
+    };
+    const parse = async (result: ModelResult) => {
+      if (result.kind === 'refusal') {
+        await record('refusal', result.category ? { category: result.category } : {});
+        throw aiErrors.declined(MESSAGES.declined);
+      }
+      if (result.kind === 'incomplete') {
+        deps.logError(new Error(`quote-assist incomplete: ${result.reason}`));
+        await record('incomplete');
+        throw aiErrors.unavailable(MESSAGES.incomplete);
+      }
+      try {
+        const suggestion = parseQuoteOutput(result.text, { references, units });
+        if (deps.pilot && !suggestion.sections) throw new AiOutputError('sections is missing');
+        await record('ok', { items: suggestion.items.length });
+        return { ...suggestion, ai_generated: true, notice: QUOTE_NOTICE };
+      } catch (error) {
+        if (error instanceof AiOutputError) {
+          deps.logError(error);
+          await record('invalid_output');
+          throw aiErrors.unavailable(MESSAGES.invalid);
+        }
+        throw error;
+      }
+    };
+    if (deps.pilot) {
+      const data = await runPilotAssist(deps.pilot, { userId: user.id, taskId: input.task_id, userLimit: deps.hourlyLimit, request }, classify, parse);
+      return { data };
+    }
     let result: ModelResult;
     try {
-      result = await classify({
-        system: QUOTE_ASSIST_SYSTEM_PROMPT,
-        user: buildQuoteUserMessage({ description: input.description, occupation, references, units }),
-        schema: quoteSchema(references, units),
-      });
+      result = await classify(request);
     } catch (error) {
       await record('error');
       throw error;
     }
-    if (result.kind === 'refusal') {
-      await record('refusal', result.category ? { category: result.category } : {});
-      throw aiErrors.declined(MESSAGES.declined);
-    }
-    if (result.kind === 'incomplete') {
-      deps.logError(new Error(`quote-assist incomplete: ${result.reason}`));
-      await record('incomplete');
-      throw aiErrors.unavailable(MESSAGES.incomplete);
-    }
-    try {
-      const suggestion = parseQuoteOutput(result.text, { references, units });
-      await record('ok', { items: suggestion.items.length });
-      return { data: { ...suggestion, ai_generated: true, notice: QUOTE_NOTICE } };
-    } catch (error) {
-      if (error instanceof AiOutputError) {
-        deps.logError(error);
-        await record('invalid_output');
-        throw aiErrors.unavailable(MESSAGES.invalid);
-      }
-      throw error;
-    }
+    return { data: await parse(result) };
   });
 }

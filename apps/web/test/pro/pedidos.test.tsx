@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { baseTables, isEq, ok, providerRow, ruleError, signInProvider, type ProFake, type TableCall } from './fake';
+import { acceptedConsents, aiConsent, functionData, baseTables, isEq, ok, providerRow, ruleError, signInProvider, type ProFake, type TableCall } from './fake';
 
 vi.mock('../../lib/supabase', async () => {
   const { createProFake } = await import('./fake');
@@ -104,6 +104,30 @@ describe('/pro/pedidos', () => {
     expect(await screen.findByText('R$ 180,00', { selector: 'span.font-semibold' })).toBeInTheDocument();
     expect(screen.getByText('Posso ir no sábado às 8h.', { selector: 'p.whitespace-pre-line' })).toBeInTheDocument();
     expect(screen.getByText('Válida até 10/03/2031')).toBeInTheDocument();
+  });
+
+  it('uses the authorized request for an editable quote and keeps the normal proposal path', async () => {
+    const user = userEvent.setup();
+    fake.rpcs.ai_pilot_available = () => ok(true);
+    fake.tables.consents = () => ok([aiConsent(), ...acceptedConsents()]);
+    fake.functionsHandlers['quote-assist'] = () => functionData({
+      intro: 'Olá! Segue a proposta.',
+      items: [{ description: 'Limpeza geral', quantity: 1, unit: 'servico', unit_price_cents: null }],
+      sections: { scope: 'Limpeza do apartamento', materials: '', exclusions: '', conditions: '', questions: ['Há produtos disponíveis?'] },
+      notice: 'Revise antes de enviar.',
+    });
+    renderPro('/pro/pedidos');
+    await user.click(await screen.findByRole('button', { name: 'Enviar proposta' }));
+    await user.click(await screen.findByRole('button', { name: 'Sugerir itens com IA' }));
+    expect(await screen.findByLabelText('Descreva o serviço')).toHaveValue(REQUEST.description);
+    await user.click(screen.getByRole('button', { name: 'Gerar sugestão' }));
+    expect(await screen.findByText('Há produtos disponíveis?')).toBeInTheDocument();
+    expect(screen.getByLabelText('Seu preço (R$)')).toHaveValue('');
+    expect(screen.getByLabelText(/Mensagem para o cliente/)).toMatchObject({ value: expect.stringContaining('Limpeza do apartamento') });
+    expect(proposals).toEqual([]);
+    await user.type(screen.getByLabelText('Seu preço (R$)'), '150,00');
+    await user.click(screen.getByRole('button', { name: 'Enviar proposta' }));
+    await waitFor(() => expect(proposals[0]).toMatchObject({ request_id: REQUEST.id, price_cents: 15000 }));
   });
 
   it('confirms a proposal whose insert committed before the response was lost', async () => {

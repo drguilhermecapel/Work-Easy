@@ -170,6 +170,18 @@ jobs:
       # Com o edge-runtime, para a imagem e o volume de cache existirem no runner limpo.
       - name: Subir a stack local
         run: npx supabase start -x studio,imgproxy,logflare,vector,supavisor,realtime
+      # Auth pode carregar o modelo padrão antes de Kong servir os HTMLs personalizados.
+      - name: Recarregar os modelos de e-mail no Auth local
+        run: |
+          docker restart supabase_auth_workeasy
+          for attempt in {1..30}; do
+            if [ "$(docker inspect --format '{{.State.Health.Status}}' supabase_auth_workeasy)" = healthy ]; then
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::O Auth local não ficou saudável após recarregar os modelos."
+          exit 1
       # O script sobe o próprio runtime com `supabase functions serve` e recusa rodar com um já de pé
       # (para não derrubar a sessão de outra pessoa). Neste runner descartável o contêiner é só nosso.
       - name: Liberar o edge-runtime para o functions serve do script

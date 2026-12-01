@@ -1793,6 +1793,9 @@ isOneToOne: true
               "entries": number,"last_entry_at": string,"neighborhood_id": string,"neighborhood_name": string,"occupation_slug": string
             }[]
                            },
+"ai_pilot_available":
+{ Args: { "p_feature": string }; Returns: boolean
+                           },
 "anonymize_user":
 { Args: { "p_user": string }; Returns: undefined
                            },
@@ -1821,6 +1824,9 @@ isOneToOne: true
       } },
 "become_provider":
 { Args: { "p_display_name": string,"p_occupation": string,"p_registry_number"?: string,"p_registry_uf"?: string,"p_slug": string }; Returns: string
+                           },
+"begin_ai_pilot_call":
+{ Args: { "p_config_version": string,"p_feature": string,"p_model": string,"p_task": string,"p_user": string,"p_user_limit": number }; Returns: string
                            },
 "block_provider":
 { Args: { "p_provider": string }; Returns: undefined
@@ -1933,6 +1939,9 @@ isOneToOne: true
 "export_ride_municipal":
 { Args: { "p_after": string,"p_from": string,"p_limit": number,"p_until": string }; Returns: Json
                            },
+"finish_ai_pilot_call":
+{ Args: { "p_cost": number,"p_id": string,"p_input": number,"p_latency": number,"p_outcome": string,"p_output": number }; Returns: undefined
+                           },
 "get_provider_page":
 { Args: { "p_slug": string }; Returns: Json
                            },
@@ -1972,6 +1981,9 @@ isOneToOne: true
                            },
 "open_support_task":
 { Args: { "p_kind": string,"p_payload": Json }; Returns: string
+                           },
+"record_ai_pilot_event":
+{ Args: { "p_event": string,"p_id": string }; Returns: undefined
                            },
 "record_ride_driver_reward":
 { Args: { "p_campaign": string,"p_cents": number,"p_kind": string,"p_leg": string,"p_operation": string,"p_reference": string }; Returns: undefined

@@ -19,7 +19,7 @@
 // charges-create (body of the app; `customer` refused) -> asaas-webhook (wrong token refused;
 // PAYMENT_RECEIVED with the subaccount token) -> payments.status 'received' and received_at;
 // asaas-webhooks-sync (403 for a provider, dry_run for the admin, nothing written in Asaas);
-// quote-assist (fake Anthropic); notify-dispatch (fake WhatsApp and Resend, only when the queue holds
+// email OTP with local Auth and Mailpit; quote-assist (fake Anthropic); notify-dispatch (fake WhatsApp and Resend, only when the queue holds
 // no row of anyone else); account-delete.
 //
 // Usage: node scripts/e2e-functions.mjs   (npm run test:e2e-functions)
@@ -35,7 +35,9 @@ import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 
 const APP_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
-const PROJECT_ID = /^project_id\s*=\s*"([^"]+)"/m.exec(readFileSync(join(APP_DIR, 'supabase/config.toml'), 'utf8'))?.[1] ?? 'workeasy';
+const configToml = readFileSync(join(APP_DIR, 'supabase/config.toml'), 'utf8');
+const PROJECT_ID = /^project_id\s*=\s*"([^"]+)"/m.exec(configToml)?.[1] ?? 'workeasy';
+const LOCAL_SMTP_PORT = /^\[local_smtp\][^[]*?^port\s*=\s*(\d+)\s*$/m.exec(configToml)?.[1];
 const CONTAINER = `supabase_edge_runtime_${PROJECT_ID}`;
 const CACHE_VOLUME = `supabase_edge_runtime_${PROJECT_ID}`;
 const CA_IN_CONTAINER = '/root/.cache/deno/e2e-functions-ca.pem';
@@ -92,7 +94,13 @@ const subaccountToken = providerId => createHmac('sha256', WEBHOOK_TOKEN).update
 function stackStatus() {
   const status = JSON.parse(sh(join(APP_DIR, 'node_modules/.bin/supabase'), ['status', '-o', 'json'], { cwd: APP_DIR }));
   must(status.API_URL && status.SERVICE_ROLE_KEY && status.DB_URL, 'supabase status sem API_URL, SERVICE_ROLE_KEY ou DB_URL: a stack local está de pé?');
-  return { url: status.API_URL, anonKey: status.PUBLISHABLE_KEY || status.ANON_KEY, serviceKey: status.SERVICE_ROLE_KEY, dbUrl: status.DB_URL };
+  const loopback = new Set(['localhost', '127.0.0.1', '[::1]']);
+  must([status.API_URL, status.DB_URL].every(url => loopback.has(new URL(url).hostname)), 'O ensaio exige uma stack local.');
+  must(LOCAL_SMTP_PORT, 'local_smtp.port ausente de config.toml');
+  return {
+    url: status.API_URL, anonKey: status.PUBLISHABLE_KEY || status.ANON_KEY, serviceKey: status.SERVICE_ROLE_KEY,
+    dbUrl: status.DB_URL, mailpitUrl: 'http://127.0.0.1:' + LOCAL_SMTP_PORT,
+  };
 }
 
 const psql = (dbUrl, sql) => sh('psql', [dbUrl, '-v', 'ON_ERROR_STOP=1', '-At', '-c', sql]).trim();
@@ -198,8 +206,18 @@ function fakeApis() {
     content: [{
       type: 'text',
       text: JSON.stringify({
-        intro: 'Olá! Segue a proposta para a pintura da sala.',
-        items: [{ description: 'Pintura de parede, duas demãos', quantity: 40, unit: 'm2', price_ref: 'nenhum' }],
+        ...(body?.output_config?.format?.schema?.properties?.occupation_slug
+          ? {
+              occupation_slug: body.output_config.format.schema.properties.occupation_slug.enum.find(slug => slug !== 'nenhuma') ?? 'nenhuma',
+              urgent: false,
+              clarification: 'material',
+              summary: body?.messages?.[0]?.content?.match(/<pedido_do_cliente>\n([\s\S]*?)\n<\/pedido_do_cliente>/)?.[1] ?? '',
+            }
+          : {
+              intro: 'Olá! Segue a proposta para a pintura da sala.',
+              sections: { scope: 'Pintura da sala', materials: '', exclusions: '', conditions: '', questions: ['A tinta já está disponível?'] },
+                      items: [{ description: 'Pintura de parede, duas demãos', quantity: 40, unit: body?.output_config?.format?.schema?.properties?.items?.items?.properties?.unit?.enum?.includes('m2') ? 'm2' : 'unidade', price_ref: 'nenhum' }],
+            }),
       }),
     }],
   });
@@ -297,6 +315,7 @@ const newClient = (url, key) => createClient(url, key, { auth: { persistSession:
 function fixtures(stack) {
   const service = newClient(stack.url, stack.serviceKey);
   const users = [];
+  const aiCallIds = [];
   /** data_requests of deleted accounts keep no user_id (anonymized): tracked by id. */
   const dataRequests = [];
   const ok = (response, what) => {
@@ -335,6 +354,7 @@ function fixtures(stack) {
     ok(await admin.client.rpc('admin_set_occupation_approval', { p_provider: user.id, p_occupation: policy.occupation_slug, p_approved: true }), 'aprovação da ocupação');
     ok(await admin.client.rpc('admin_set_provider_status', { p_provider: user.id, p_status: 'approved' }), 'aprovação do prestador');
     user.occupation = policy.occupation_slug;
+    user.neighborhood = neighborhood.id;
     return user;
   }
 
@@ -345,6 +365,9 @@ function fixtures(stack) {
     if (ids.length === 0) return problems;
     const list = ids.map(id => `'${id}'`).join(',');
     const steps = [
+      `delete from private.ai_pilot_calls where account_id in (${list})${aiCallIds.length ? ` or id in (${aiCallIds.map(id => `'${id}'`).join(',')})` : ''}`,
+      `delete from public.consent_proofs where proof_owner in (select proof_owner from public.consent_proof_links where user_id in (${list}))`,
+      `delete from public.consent_proof_links where user_id in (${list})`,
       `delete from public.payment_events where asaas_event_id like 'evt_e2e_${RUN}%'`,
       `delete from public.payments where provider_id in (${list}) or payer_id in (${list})`,
       `delete from public.bookings where provider_id in (${list}) or client_id in (${list})`,
@@ -385,7 +408,44 @@ function fixtures(stack) {
     return problems;
   }
 
-  return { service, users, dataRequests, createUser, approvedProvider, cleanup, ok };
+  return { service, users, aiCallIds, dataRequests, createUser, approvedProvider, cleanup, ok };
+}
+
+async function verifyLocalEmailOtp(stack, fx) {
+  const account = await fx.createUser('otp');
+  const auth = newClient(stack.url, stack.anonKey).auth;
+  fx.ok(await auth.signInWithOtp({
+    email: account.email, options: { shouldCreateUser: false, emailRedirectTo: 'http://localhost:3000/conta' },
+  }), 'solicitar código por e-mail');
+  let received;
+  let visibleCount = 0;
+  for (let attempt = 0; attempt < 30 && !received; attempt++) {
+    const response = await fetch(stack.mailpitUrl + '/api/v1/messages?limit=50', { signal: AbortSignal.timeout(5_000) });
+    must(response.ok, 'Mailpit não retornou a caixa local.');
+    const { messages = [] } = await response.json();
+    visibleCount = messages.length;
+    received = messages.find(message => message.To?.some(to => to.Address === account.email));
+    if (!received) await sleep(500);
+  }
+  must(received?.ID, `Mailpit não recebeu e-mail para a conta de teste (mensagens na caixa local: ${visibleCount}).`);
+  const response = await fetch(stack.mailpitUrl + '/api/v1/message/' + encodeURIComponent(received.ID), { signal: AbortSignal.timeout(5_000) });
+  must(response.ok, 'Mailpit não retornou a mensagem da conta de teste.');
+  const message = await response.json();
+  check('Mailpit recebe o e-mail da conta local', message.ID === received.ID);
+  const html = message.HTML ?? '';
+  const hasWorkEasyBody = html.includes('Digite este código no app para entrar:');
+  const code = /<p\b[^>]*>\s*(\d{6})\s*<\/p>/i.exec(html)?.[1];
+  must(hasWorkEasyBody && code,
+    `E-mail local sem código do modelo WorkEasy (HTML recebido: ${Boolean(html)}, corpo WorkEasy: ${hasWorkEasyBody}, assunto WorkEasy: ${message.Subject === 'Seu código de acesso ao WorkEasy'}).`);
+  const wrong = code === '000000' ? '111111' : '000000';
+  check('Auth local recusa OTP incorreto', Boolean((await auth.verifyOtp({ email: account.email, token: wrong, type: 'email' })).error));
+  const verified = fx.ok(await auth.verifyOtp({ email: account.email, token: code, type: 'email' }), 'validar OTP correto');
+  const user = fx.ok(await auth.getUser(), 'ler sessão do OTP');
+  check('OTP entregue no Mailpit autentica a conta certa no Auth local', verified.session?.user.id === account.id && user.user?.id === account.id);
+  const secondClient = newClient(stack.url, stack.anonKey);
+  check('Auth local recusa reutilizar OTP', Boolean((await secondClient.auth.verifyOtp({ email: account.email, token: code, type: 'email' })).error));
+  fx.ok(await auth.signOut(), 'sair da sessão de OTP');
+  check('sessão local termina no logout', fx.ok(await auth.getSession(), 'verificar logout').session === null);
 }
 
 // ---- flows ------------------------------------------------------------------------------------------
@@ -502,13 +562,103 @@ async function flows(stack, fx, fake) {
   check('dry_run não escreveu webhook no Asaas', writesAfter === writesBefore && asaasCalls(call => call.path === '/v3/webhooks').length > 0);
   check('a resposta do sync não traz chave nem token', !JSON.stringify(dry.body).includes(subKey) && !JSON.stringify(dry.body).includes(subaccountToken(provider.id)));
 
-  // quote-assist: consent of the provider, answer of the fake Anthropic
-  ok(await provider.client.from('consents').insert({ purpose: 'ai_assist', version: 'e2e', granted: true }), 'consentimento');
-  const assist = await callFunction(stack, 'quote-assist', {
-    jwt: provider.jwt, body: { description: 'Pintar a sala, uns 40 m² de parede, com duas demãos e material incluso' },
-  });
-  check('quote-assist responde com o modelo falso', assist.status === 200 && Array.isArray(assist.body.data?.items), brief(assist));
-  check('a API da Anthropic falsa recebeu a chamada', fake.calls.some(call => call.host === 'api.anthropic.com'));
+  // Restricted Phase A with JWT sessions, real local database/Edge, and a fake Anthropic vendor.
+  const pilotKeys = ['request_assist_enabled', 'quote_assist_enabled', 'ai_pilot_daily_usd_micros'];
+  const oldPilotSettings = ok(await service.from('platform_settings').select('key,value,internal').in('key', pilotKeys), 'controles do piloto');
+  const setPilot = async (key, value) => ok(await service.from('platform_settings').upsert({ key, value, internal: true }), 'controle do piloto');
+  const vendorCalls = () => fake.calls.filter(call => call.host === 'api.anthropic.com').length;
+  const pilotCheckStart = results.length;
+  try {
+    await setPilot('ai_pilot_daily_usd_micros', 44_000);
+    await setPilot('request_assist_enabled', true);
+    await setPilot('quote_assist_enabled', true);
+    psql(stack.dbUrl, `insert into private.ai_pilot_accounts values
+      ('${client.id}', 'request_assist', now() + interval '1 hour'),
+      ('${provider.id}', 'quote_assist', now() + interval '1 hour')`);
+    const label = ok(await service.from('occupations').select('name').eq('slug', provider.occupation).single(), 'ocupação').name;
+    const description = `Preciso de ${label} para organizar um apartamento de dois quartos.`;
+    const draftArgs = { jwt: client.jwt, body: { text: description } };
+    const callsBefore = vendorCalls();
+    const withoutConsent = await callFunction(stack, 'request-assist', draftArgs);
+    check('pedido sem consentimento não chama o fornecedor', withoutConsent.status === 403 && vendorCalls() === callsBefore, brief(withoutConsent));
+    await Promise.all([client, provider].map(async actor => ok(
+      await actor.client.from('consents').insert({ purpose: 'ai_assist', version: 'e2e', granted: true }), 'consentimento',
+    )));
+    const assistedRequest = await callFunction(stack, 'request-assist', draftArgs);
+    check('pedido assistido usa catálogo e preserva a fonte', assistedRequest.status === 200 &&
+      assistedRequest.body.data?.occupation_slug === provider.occupation &&
+      assistedRequest.body.data?.summary === description &&
+      assistedRequest.body.data?.clarification === 'material', brief(assistedRequest));
+    const attemptId = assistedRequest.body.data?.suggestion_id;
+    must(/^[0-9a-f-]{36}$/.test(attemptId ?? ''), 'assistência sem identificador de uso: ' + brief(assistedRequest));
+    ok(await provider.client.rpc('record_ai_pilot_event', { p_id: attemptId, p_event: 'edited' }), 'isolamento do evento');
+    check('outra conta não altera a tentativa', psql(stack.dbUrl, `select edited from private.ai_pilot_calls where id='${attemptId}'`) === 'f');
+    ok(await client.client.rpc('record_ai_pilot_event', { p_id: attemptId, p_event: 'edited' }), 'edição do pedido');
+    check('metadados de uso registram tokens e edição sem texto', psql(stack.dbUrl, `select input_tokens=10 and output_tokens=10 and cost_usd_micros=6 and edited
+        from private.ai_pilot_calls where id='${attemptId}'`) === 't');
+
+    const published = ok(await client.client.from('requests').insert({
+      occupation_slug: assistedRequest.body.data.occupation_slug,
+      neighborhood_id: provider.neighborhood,
+      description: assistedRequest.body.data.summary,
+    }).select('id').single(), 'publicar pedido revisto');
+    const open = ok(await provider.client.rpc('open_requests_for_me'), 'pedidos autorizados ao prestador').find(row => row.id === published.id);
+    must(open?.description === description, 'prestador não recebeu a descrição autorizada');
+    const offerDraft = await callFunction(stack, 'quote-assist', {
+      jwt: provider.jwt, body: { description: open.description, occupation_slug: open.occupation_slug },
+    });
+    must(offerDraft.status === 200, 'não gerou rascunho do pedido: ' + brief(offerDraft));
+    const proposal = ok(await provider.client.from('proposals').insert({
+      request_id: published.id, price_cents: 18000, message: offerDraft.body.data.intro + ' Escopo revisado pelo prestador.',
+    }).select('id').single(), 'enviar proposta revista');
+    const receivedOffer = ok(await client.client.from('proposals').select('id,message,price_cents').eq('id', proposal.id).single(), 'abrir proposta autenticada');
+    check('pedido assistido chega à proposta compartilhada no pedido original', receivedOffer.price_cents === 18000 && receivedOffer.message.includes('Escopo revisado'));
+
+    const assist = await callFunction(stack, 'quote-assist', {
+      jwt: provider.jwt, body: { description: 'Pintar a sala, uns 40 m² de parede, com duas demãos e material incluso' },
+    });
+    check('orçamento assistido entrega itens e dúvidas com o fornecedor simulado', assist.status === 200 &&
+      assist.body.data?.items?.[0]?.unit_price_cents === null && assist.body.data?.sections?.questions?.length === 1, brief(assist));
+
+    const suggestedItem = assist.body.data.items[0];
+    const ownDraft = ok(await provider.client.from('quotes').insert({
+      title: 'Pintura de carteira própria',
+      provider_client_id: crm.id,
+      client_name: 'Cliente do ensaio',
+      items: [{ description: suggestedItem.description, quantity: suggestedItem.quantity, unit_price_cents: 3500 }],
+      notes: assist.body.data.intro,
+      status: 'draft',
+    }).select('id,public_token').single(), 'salvar orçamento próprio revisado');
+    const asVisitor = newClient(stack.url, stack.anonKey);
+    check('link próprio fica fechado enquanto o orçamento é rascunho',
+      ok(await asVisitor.rpc('get_quote_by_token', { p_token: ownDraft.public_token }), 'link em rascunho') === null);
+    ok(await provider.client.from('quotes').update({ status: 'sent' }).eq('id', ownDraft.id), 'confirmar envio');
+    const sharedQuote = ok(await asVisitor.rpc('get_quote_by_token', { p_token: ownDraft.public_token }), 'abrir link próprio');
+    check('cliente próprio recebe o orçamento por link com total calculado no banco', sharedQuote?.total_cents === 140000);
+
+    const burst = await Promise.all([callFunction(stack, 'request-assist', draftArgs), callFunction(stack, 'request-assist', draftArgs)]);
+    check('concorrência consome apenas a última reserva do teto', burst.map(result => result.status).sort().join(',') === '200,429' &&
+      vendorCalls() === callsBefore + 4);
+
+    await setPilot('request_assist_enabled', false);
+    const afterPause = await callFunction(stack, 'request-assist', draftArgs);
+    check('desligamento do pedido impede nova chamada', afterPause.status === 503 && vendorCalls() === callsBefore + 4, brief(afterPause));
+    check('conta sem coorte não vê orçamento com IA', ok(await client.client.rpc('ai_pilot_available', { p_feature: 'quote_assist' }), 'coorte') === false);
+    const failedPilotChecks = results.slice(pilotCheckStart).filter(result => !result.ok);
+    must(failedPilotChecks.length === 0, failedPilotChecks.map(result => result.name).join('; '));
+  } catch (error) {
+    if (process.env.GITHUB_ACTIONS === 'true' && error instanceof Error) {
+      const message = error.message.split('\n')[0].replace(/(?:https?|postgres(?:ql)?):\/\/\S+/gi, '[URL]').replace(/%/g, '%25').slice(0, 450);
+      console.error('::error title=Ensaio O20::' + message);
+    }
+    throw error;
+  } finally {
+    ok(await service.from('platform_settings').delete().in('key', pilotKeys), 'restaurar controles do piloto');
+    if (oldPilotSettings.length) ok(await service.from('platform_settings').upsert(oldPilotSettings), 'restaurar controles anteriores');
+    // Capture IDs before account deletion clears the owner on these short-lived reservations.
+    fx.aiCallIds.push(...psql(stack.dbUrl, `select id from private.ai_pilot_calls where account_id in ('${client.id}','${provider.id}')`)
+      .split('\n').filter(id => /^[0-9a-f-]{36}$/.test(id)));
+  }
 
   // notify-dispatch: only when every due row in the queue is from this run
   const mine = fx.users.map(user => user.id);
@@ -593,6 +743,16 @@ async function main() {
   let serve = null;
   let failure = null;
   try {
+    // Test Auth before functions serve reloads Kong, which can disable its email template
+    // endpoint and cause Auth to send the built-in link-only email (supabase/cli#5905).
+    try {
+      await verifyLocalEmailOtp(stack, fx);
+    } catch (error) {
+      if (process.env.GITHUB_ACTIONS === 'true' && error instanceof Error) {
+        console.error('::error title=OTP local::' + error.message.split('\n')[0].replace(/%/g, '%25'));
+      }
+      throw error;
+    }
     log('subindo supabase functions serve');
     serve = await startServe(dir, envFile, certificates.bundle);
     await flows(stack, fx, fake);

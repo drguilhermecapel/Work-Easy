@@ -147,8 +147,10 @@ describe('pagamentos que exigem atenção', () => {
     ];
     renderAdmin(`/admin/pagamentos?pagamento=${PAY_FAILED}`);
     const note = await screen.findByText(/Mostrando só o pagamento f0000000/);
-    const list = fake.tableCalls.filter(c => c.table === 'payments').at(-1);
-    expect(list?.filters).toContainEqual(['eq', 'id', PAY_FAILED]);
+    await waitFor(() => {
+      const list = fake.tableCalls.filter(c => c.table === 'payments').at(-1);
+      expect(list?.filters ?? []).toContainEqual(['eq', 'id', PAY_FAILED]);
+    });
     expect(screen.queryByText('R$ 22,22')).not.toBeInTheDocument();
 
     await user.click(within(note.closest('p') as HTMLElement).getByRole('button', { name: 'Ver todos os pagamentos' }));
