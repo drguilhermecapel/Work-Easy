@@ -1,12 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RideAmendmentPanel } from '../../components/mobility/RideAmendmentPanel';
-import { amendmentState, decideAmendment, type AmendmentState } from '../../services/rideAmendments';
+import { amendmentState, decideAmendment, proposeAmendment, type AmendmentState } from '../../services/rideAmendments';
 import { listRideRouteCases } from '../../services/rideRoutes';
 vi.mock('../../services/rideAmendments', () => ({ amendmentState: vi.fn(), decideAmendment: vi.fn(), proposeAmendment: vi.fn() }));
 vi.mock('../../services/rideRoutes', () => ({ listRideRouteCases: vi.fn() }));
-vi.mock('../../components/mobility/RidePointInput', () => ({ RidePointInput: () => null }));
+vi.mock('../../services/rideLocalMap', () => ({
+  searchRidePlaces: async () => [],
+  listMyRidePlaces: vi.fn(),
+  storeRidePlace: vi.fn(),
+  forgetRidePlace: vi.fn(),
+}));
+vi.mock('../../components/mobility/LocalRideMap', () => ({
+  LocalRideMap: ({ onPick }: { onPick: (point: { lat: number; lng: number }) => void }) =>
+    <button type="button" onClick={() => onPick({ lat: -23.619, lng: -46.636 })}>Confirmar ponto no mapa</button>,
+}));
 const at = '2026-11-27T15:00:00Z';
 const state: AmendmentState = {
   can_propose: false, can_reschedule: false, status: 'accepted', origin_area: null, destination_area: null,
@@ -56,5 +65,44 @@ describe('alterações no trecho contratado', () => {
     await user.click(screen.getByRole('button', { name: 'Alterações do trecho' }));
     expect(await screen.findByText(/Consulte o plantão/)).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Cotar revisão do trecho' })).not.toBeInTheDocument();
+  });
+  it('mantém o mapa na parada movida e envia os pontos na ordem escolhida', async () => {
+    const user = userEvent.setup();
+    vi.mocked(amendmentState).mockResolvedValue({
+      ...state,
+      can_propose: true,
+      changes: [],
+      origin_area: 'Saúde',
+      destination_area: 'Jabaquara',
+      anchor: { label: 'Embarque', lat: -23.6, lng: -46.63 },
+    });
+    vi.mocked(proposeAmendment).mockResolvedValue({ id: 'revision', status: 'pending' });
+    render(<RideAmendmentPanel legId="leg" legStatus="accepted" areas={['Saúde', 'Jabaquara']} onChanged={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: 'Alterações do trecho' }));
+    await user.click(await screen.findByRole('button', { name: 'Adicionar parada' }));
+    await user.click(screen.getByRole('button', { name: 'Adicionar parada' }));
+
+    const group = (name: string) => within(screen.getByRole('group', { name }));
+    const fillPoint = (groupName: string, label: string, latitude: string, longitude: string) => {
+      const fields = group(groupName);
+      fireEvent.change(fields.getByLabelText('Endereço ou ponto de encontro'), { target: { value: label } });
+      fireEvent.change(fields.getByLabelText('Latitude'), { target: { value: latitude } });
+      fireEvent.change(fields.getByLabelText('Longitude'), { target: { value: longitude } });
+    };
+    fillPoint('Parada 1', 'Farmácia', '-23.612', '-46.632');
+    await user.click(group('Parada 2').getByRole('button', { name: 'Ajustar pino no mapa' }));
+    await user.click(screen.getByRole('button', { name: 'Mover parada 2 para cima' }));
+
+    await user.click(group('Parada 1').getByRole('button', { name: 'Confirmar ponto no mapa' }));
+    expect(group('Parada 2').queryByRole('button', { name: 'Confirmar ponto no mapa' })).not.toBeInTheDocument();
+    expect(group('Parada 2').getByLabelText('Latitude')).toHaveValue(-23.612);
+    fillPoint('Novo destino', 'Estação', '-23.646', '-46.641');
+    await user.click(screen.getByRole('button', { name: 'Cotar revisão do trecho' }));
+    expect(proposeAmendment).toHaveBeenCalledWith(expect.objectContaining({
+      stops: [
+        { label: 'Parada 1', lat: -23.619, lng: -46.636 },
+        { label: 'Farmácia', lat: -23.612, lng: -46.632 },
+      ],
+    }), undefined);
   });
 });

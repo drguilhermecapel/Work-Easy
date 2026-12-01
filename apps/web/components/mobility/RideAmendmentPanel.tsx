@@ -3,10 +3,10 @@ import ErrorAlert from '../ErrorAlert';
 import { formatCents } from '../../lib/money';
 import { saoPauloDateTime } from '../../lib/timezone';
 import { amendmentState, decideAmendment, proposeAmendment, type AmendmentState } from '../../services/rideAmendments';
-import { listRideRouteCases, type RidePoint, type RideRouteCase } from '../../services/rideRoutes';
+import { listRideRouteCases, type Draft, type RidePoint, type RideRouteCase } from '../../services/rideRoutes';
 const RidePointInput = lazy(async () => ({ default: (await import('./RidePointInput')).RidePointInput }));
 
-type Draft = { label: string; lat: string; lng: string };
+type StopDraft = { id: string; point: Draft };
 const blank = (): Draft => ({ label: '', lat: '', lng: '' });
 const button = 'rounded-lg border border-gray-300 px-3 py-2 font-semibold disabled:opacity-50';
 const statuses = { pending: 'Aguardando decisões', applied: 'Aplicada', declined: 'Recusada', superseded: 'Substituída', expired: 'Expirada' };
@@ -30,7 +30,7 @@ export function RideAmendmentPanel({ legId, legStatus, areas = [], onChanged }: 
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [dest, setDest] = useState<Draft>(blank);
-  const [stops, setStops] = useState<Draft[]>([]);
+  const [stops, setStops] = useState<StopDraft[]>([]);
   const [instruction, setInstruction] = useState('');
   const [time, setTime] = useState('');
   const [busy, setBusy] = useState(false);
@@ -74,7 +74,7 @@ export function RideAmendmentPanel({ legId, legStatus, areas = [], onChanged }: 
       if (time && (!instant || instant.getTime() <= Date.now())) throw new Error('Escolha um horário futuro de São Paulo.');
       const selected = routes.find(c => c.id === routeId);
       if (routeId && !selected) throw new Error('A medição perdeu a validade.');
-      const data = { leg: legId, anchor, fromArea: from, toArea: to, stops: selected ? [] : stops.map(point),
+      const data = { leg: legId, anchor, fromArea: from, toArea: to, stops: selected ? [] : stops.map(stop => point(stop.point)),
         destination: selected?.destination ?? point(dest), pickup: instant?.toISOString(), instruction };
       const payload = JSON.stringify([data, routeId]);
       if (intent.current?.payload !== payload) intent.current = { payload, key: crypto.randomUUID() };
@@ -125,14 +125,21 @@ export function RideAmendmentPanel({ legId, legStatus, areas = [], onChanged }: 
         {!routeId && <Suspense fallback={<p role="status">Carregando os pontos do percurso…</p>}>
           {areaSelect('Área do ponto de partida',from,setFrom)}
           {areaSelect('Área de destino',to,setTo)}
-          {stops.map((s,i) => <fieldset key={i} className="space-y-2">
-            <RidePointInput name={`Parada ${i+1}`} value={s} set={v => setStops(current => current.map((item,j) => i===j ? v : item))} />
+          {stops.map((stop,i) => <fieldset key={stop.id} className="space-y-2">
+            <RidePointInput
+              name={`Parada ${i + 1}`}
+              value={stop.point}
+              set={value => setStops(current => current.map(item => item.id === stop.id ? { ...item, point: value } : item))}
+            />
             <div className="flex gap-2">{i>0 && <button type="button" className={button} onClick={() => setStops(list => {
               const reordered=[...list]; [reordered[i-1],reordered[i]]=[reordered[i],reordered[i-1]];return reordered;
             })}>Mover parada {i+1} para cima</button>}
-            <button type="button" className={button} onClick={() => setStops(list => list.filter((_,j)=>j!==i))}>Remover parada {i+1}</button></div>
+            <button type="button" className={button} onClick={() => setStops(list => list.filter(item => item.id !== stop.id))}>Remover parada {i+1}</button></div>
           </fieldset>)}
-          {stops.length<5 && <button type="button" className={button} onClick={() => setStops(list => [...list,blank()])}>Adicionar parada</button>}
+          {stops.length<5 && <button type="button" className={button} onClick={() => {
+            const stop = { id: crypto.randomUUID(), point: blank() };
+            setStops(list => [...list, stop]);
+          }}>Adicionar parada</button>}
           <RidePointInput name="Novo destino" value={dest} set={setDest} area={to || undefined} />
           <label className="block">Instrução para este percurso<input className="block w-full border p-2" maxLength={180} value={instruction} onChange={e=>setInstruction(e.target.value)} /></label>
         </Suspense>}
