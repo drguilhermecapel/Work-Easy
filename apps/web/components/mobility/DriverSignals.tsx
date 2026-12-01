@@ -30,15 +30,18 @@ function SignalControl({ legId }: { legId?: string }) {
     const update = (text: string) => {
       if (!controller.signal.aborted) setStatus(text);
     };
+    const reset = () => {
+      controller.abort();
+      active.current = null;
+      setOn(false);
+    };
     try {
       if (legId) await startRideLocation(legId, controller.signal, update);
-      else await enableRideAlerts(controller.signal, update);
+      else await enableRideAlerts(controller.signal, update, reset);
     } catch (error) {
       if (!controller.signal.aborted) {
         setStatus(error instanceof Error ? error.message : 'Não foi possível ativar.');
-        controller.abort();
-        active.current = null;
-        setOn(false);
+        reset();
       }
     }
   }
