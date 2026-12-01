@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { LocalRideMap } from './LocalRideMap';
 import { toRidePoint, type Draft, type RidePoint } from '../../services/rideRoutes';
 import {
@@ -31,8 +31,19 @@ export function RidePointInput({
   const [suggest, setSuggest] = useState(false);
   const [showMap, setShowMap] = useState(false);
   const [catalogLabel, setCatalogLabel] = useState<string | null>(null);
+  const positionRequest = useRef<symbol | null>(null);
+  // getCurrentPosition cannot be cancelled. Retire its result when the parent resets or removes this point.
+  useLayoutEffect(() => () => {
+    positionRequest.current = null;
+  }, [name, area, value.label, value.lat, value.lng]);
+
+  function updatePoint(point: Draft) {
+    positionRequest.current = null;
+    setMessage('');
+    set(point);
+  }
   const select = (p: RidePoint) => {
-    set({ label: p.label, lat: String(p.lat), lng: String(p.lng) });
+    updatePoint({ label: p.label, lat: String(p.lat), lng: String(p.lng) });
     setCatalogLabel(p.label);
     setChoices([]);
     setSuggest(false);
@@ -73,7 +84,7 @@ export function RidePointInput({
           onChange={(e) => {
             setSuggest(true);
             setChoices([]);
-            set(
+            updatePoint(
               catalogLabel !== null
                 ? { label: e.target.value, lat: '', lng: '' }
                 : { ...value, label: e.target.value },
@@ -105,7 +116,7 @@ export function RidePointInput({
               : []
           }
           onPick={(p) => {
-            set({ label: value.label || name, lat: p.lat.toFixed(6), lng: p.lng.toFixed(6) });
+            updatePoint({ label: value.label || name, lat: p.lat.toFixed(6), lng: p.lng.toFixed(6) });
             setCatalogLabel(null);
             setSuggest(false);
             setChoices([]);
@@ -134,6 +145,7 @@ export function RidePointInput({
               <button
                 type="button"
                 onClick={() => {
+                  positionRequest.current = null;
                   void forgetRidePlace(p.id)
                     .then(reloadPlaces)
                     .catch(() => setMessage('Não foi possível excluir.'));
@@ -179,7 +191,7 @@ export function RidePointInput({
               max={k === 'lat' ? 90 : 180}
               required
               value={value[k]}
-              onChange={(e) => set({ ...value, [k]: e.target.value })}
+              onChange={(e) => updatePoint({ ...value, [k]: e.target.value })}
             />
           </label>
         ))}
@@ -188,23 +200,31 @@ export function RidePointInput({
         type="button"
         className={button}
         onClick={() => {
+          const request = Symbol();
+          positionRequest.current = request;
+          setMessage('');
           if (!navigator.geolocation) {
             setMessage('Digite as coordenadas do ponto.');
             return;
           }
           navigator.geolocation.getCurrentPosition(
             (p) => {
+              if (positionRequest.current !== request) return;
               setCatalogLabel(null);
               setSuggest(false);
               setChoices([]);
-              set({
+              updatePoint({
                 label: value.label || name,
                 lat: String(p.coords.latitude),
                 lng: String(p.coords.longitude),
               });
               setMessage('Posição preenchida. Confira antes de enviar.');
             },
-            () => setMessage('Posição indisponível. Digite as coordenadas.'),
+            () => {
+              if (positionRequest.current !== request) return;
+              positionRequest.current = null;
+              setMessage('Posição indisponível. Digite as coordenadas.');
+            },
             { maximumAge: 0, timeout: 10000 },
           );
         }}
