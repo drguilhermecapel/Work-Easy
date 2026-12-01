@@ -9,11 +9,13 @@ on:
     - cron: '17 */2 * * *'
 
 permissions:
-  actions: read
   contents: read
 
 jobs:
   healthcheck:
+    permissions:
+      actions: read
+      contents: read
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
