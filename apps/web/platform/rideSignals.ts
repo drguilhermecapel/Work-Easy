@@ -109,7 +109,20 @@ export async function startRideLocation(
   }
 }
 
-export async function enableRideAlerts(signal: AbortSignal, onStatus: (text: string) => void) {
+// The backend keeps one token per driver and platform. A new opt-in can reuse the
+// same token, so its registration must follow any revocation from the previous one.
+let deviceUpdate = Promise.resolve();
+function queueDeviceUpdate(update: () => Promise<void>) {
+  const next = deviceUpdate.then(update);
+  deviceUpdate = next.catch(() => undefined);
+  return next;
+}
+
+export async function enableRideAlerts(
+  signal: AbortSignal,
+  onStatus: (text: string) => void,
+  onRegistrationFailure?: () => void,
+) {
   const transport = Capacitor.getPlatform();
   if (transport !== 'android' && transport !== 'ios')
     throw new Error('Os alertas precisam do aplicativo móvel.');
@@ -121,43 +134,60 @@ export async function enableRideAlerts(signal: AbortSignal, onStatus: (text: str
     throw new Error('Autorize as notificações nas configurações do aparelho.');
   if (signal.aborted) return;
   const handles: PluginListenerHandle[] = [];
-  let registeredToken: string | null = null;
-  const clean = () => {
-    for (const handle of handles) void handle.remove();
-    // Explicit sign-out/offline is independently checked at dispatch time.
-    if (registeredToken) void client.rpc('ride_device', { p_transport: transport, p_token: registeredToken, p_enable: false }).then(() => {});
-  };
-  const token = await PushNotifications.addListener('registration', async (result) => {
-    if (signal.aborted) return;
-    const { error } = await client.rpc('ride_device', {
-      p_transport: transport,
-      p_token: result.value,
-      p_enable: true,
-    });
-    if (!error) registeredToken = result.value;
-    if (signal.aborted) {
-      clean();
-      return;
-    }
-    onStatus(
-      error ? 'Não foi possível registrar o aparelho.' : 'Alertas ativos neste aparelho durante o turno.',
-    );
-  });
-  handles.push(token);
-  handles.push(
-    await PushNotifications.addListener('registrationError', () =>
-      onStatus('Falha ao registrar o aparelho para alertas.'),
-    ),
-  );
-  if (signal.aborted) {
-    clean();
-    return;
+  const submittedTokens = new Set<string>();
+  let stopped = false;
+  let registrationRequested = false;
+  function remove(handle: PluginListenerHandle) {
+    void handle.remove().catch(() => undefined);
   }
-  signal.addEventListener('abort', clean, { once: true });
+  function keep(handle: PluginListenerHandle) {
+    if (stopped) remove(handle);
+    else handles.push(handle);
+    return !stopped;
+  }
+  function stop() {
+    if (stopped) return;
+    stopped = true;
+    signal.removeEventListener('abort', stop);
+    handles.forEach(remove);
+    void queueDeviceUpdate(async () => {
+      // A registration may have reached the server even if its response was lost.
+      for (const token of submittedTokens) {
+        await client.rpc('ride_device', { p_transport: transport, p_token: token, p_enable: false })
+          .then(() => undefined, () => undefined);
+      }
+    });
+  }
+  signal.addEventListener('abort', stop, { once: true });
   try {
+    const registration = await PushNotifications.addListener('registration', ({ value }) =>
+      queueDeviceUpdate(async () => {
+        if (stopped) return;
+        submittedTokens.add(value);
+        try {
+          const { error } = await client.rpc('ride_device', { p_transport: transport, p_token: value, p_enable: true });
+          if (error) throw error;
+          submittedTokens.clear();
+          submittedTokens.add(value);
+          if (!stopped) onStatus('Alertas ativos neste aparelho durante o turno.');
+        } catch {
+          if (!stopped) onStatus('Não foi possível registrar o aparelho.');
+        }
+      }),
+    );
+    if (!keep(registration)) return;
+    const registrationError = await PushNotifications.addListener('registrationError', () => {
+      // Android can deliver an error retained from a previous registration at listener setup.
+      if (stopped || !registrationRequested) return;
+      stop();
+      onStatus('Falha ao registrar o aparelho para alertas.');
+      onRegistrationFailure?.();
+    });
+    if (!keep(registrationError)) return;
+    registrationRequested = true;
     await PushNotifications.register();
   } catch (error) {
-    clean();
+    stop();
     throw error;
   }
 }
