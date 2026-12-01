@@ -5,9 +5,9 @@ name: Web CI
 on:
   push:
     branches: [main, develop]
-    paths: ['apps/web/**', '.github/workflows/web-ci.yml']
+    paths: ['apps/web/**', '.github/workflows/web-ci.yml', '.github/workflows/deploy-supabase-o20-phase-a.yml']
   pull_request:
-    paths: ['apps/web/**', '.github/workflows/web-ci.yml']
+    paths: ['apps/web/**', '.github/workflows/web-ci.yml', '.github/workflows/deploy-supabase-o20-phase-a.yml']
   workflow_dispatch:
 
 concurrency:

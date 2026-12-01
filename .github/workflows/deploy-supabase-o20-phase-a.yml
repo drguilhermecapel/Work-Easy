@@ -1,0 +1,91 @@
+name: Publicar Supabase — somente fase A do O20
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Ensaio sem gravação no Supabase
+        type: boolean
+        required: true
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-supabase-production
+  cancel-in-progress: false
+
+jobs:
+  phase-a:
+    name: Uma migração e duas funções JWT
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: production
+    defaults:
+      run:
+        shell: bash
+        working-directory: apps/web
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_ID: ${{ vars.SUPABASE_PROJECT_ID }}
+      SOURCE_SHA: 77a6c17119d8936bd1b21f535d7ea98899459284
+      EXPECTED_MIGRATION: 20261129230938_ai_pilot_phase_a.sql
+      DRY_RUN: ${{ inputs.dry_run }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fixar a revisão ensaiada e verificar o escopo
+        run: |
+          [[ "$SUPABASE_PROJECT_ID" == hlzdgbxygtaklqaoihlq ]]
+          [[ -n "$SUPABASE_ACCESS_TOKEN" ]]
+          git merge-base --is-ancestor "$SOURCE_SHA" HEAD
+          git diff --exit-code --name-only "$SOURCE_SHA" HEAD -- supabase/migrations supabase/functions supabase/config.toml
+          git switch --detach "$SOURCE_SHA"
+          [[ "$(git rev-parse HEAD)" == "$SOURCE_SHA" ]]
+          test -f "supabase/migrations/$EXPECTED_MIGRATION"
+          for fn in request-assist quote-assist; do
+            test -f "supabase/functions/$fn/index.ts"
+          done
+
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13
+        with:
+          version: 3.4.0
+
+      - name: Conferir a CLI e o projeto
+        run: |
+          [[ "$(supabase --version)" == "$(node -p "require('./package.json').devDependencies.supabase")" ]]
+          supabase link --project-ref "$SUPABASE_PROJECT_ID"
+
+      - name: Parar se a lista de migrations divergir
+        run: |
+          supabase db push --remote --skip-vault --dry-run 2>&1 | tee "$RUNNER_TEMP/o20-pending.txt"
+          mapfile -t pending < <(sed -nE 's/^[[:space:]]*•[[:space:]]+(.+[^[:space:]])[[:space:]]*$/\1/p' "$RUNNER_TEMP/o20-pending.txt")
+          if [[ "${#pending[@]}" -ne 1 || "${pending[0]:-}" != "$EXPECTED_MIGRATION" ]]; then
+            echo "::error::A lista não corresponde à única migration ensaiada. Nada foi publicado."
+            exit 1
+          fi
+          {
+            printf '### Fase A do O20\n\n'
+            printf 'Revisão: `%s`\n\nEnsaio: `%s`\n\n' "$SOURCE_SHA" "$DRY_RUN"
+            printf 'Escopo: `%s`, `request-assist` e `quote-assist` (JWT).\n' "$EXPECTED_MIGRATION"
+            printf 'Sem catálogo, Vault, Auth, mobilidade, ativação do piloto ou chamadas à IA.\n'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Aplicar a migração ensaiada
+        if: ${{ !inputs.dry_run }}
+        run: supabase db push --remote --skip-vault --yes
+
+      - name: Publicar somente as duas funções com JWT
+        if: ${{ !inputs.dry_run }}
+        run: |
+          for fn in request-assist quote-assist; do
+            supabase functions deploy "$fn" --remote="$SUPABASE_PROJECT_ID" --yes
+            printf -- '- Publicada: `%s`\n' "$fn" >> "$GITHUB_STEP_SUMMARY"
+          done
