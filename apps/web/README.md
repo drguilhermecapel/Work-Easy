@@ -1,11 +1,13 @@
 # WorkEasy
 
+O [roadmap do produto](docs/operacao/16-rede-propria-de-motoristas.md#roadmap-do-produto) reúne as frentes de serviços. A [primeira entrega de IA](docs/operacao/20-roadmap-ia.md) está planejada para ligar pedido revisável, proposta revisada pelo profissional e orçamento por link, também para clientes próprios.
+
 O módulo de corridas e a transição comercial de 10% têm controles separados no servidor. Consulte o [roadmap da rede de motoristas](docs/operacao/16-rede-propria-de-motoristas.md) para o estado da engenharia e as condições da primeira viagem. O [pacote de ativação](docs/operacao/18-pacote-de-ativacao.md) lista os atos externos do primeiro turno.
 
 
 Plataforma para encontrar e contratar serviços e profissionais liberais de todas as áreas e categorias, de reformas e limpeza a aulas, beleza, tecnologia, cuidados e saúde.
 
-> **Situação em 29/11/2026.** O Supabase de serviços foi implantado em 25/11 e a PWA foi publicada no domínio final em 27/11 (`a8223ee`). A verificação de 28/11 confirmou o mesmo release no domínio principal e em `www`. A atualização Supabase mais recente foi simulada. O OTP em caixas reais e a jornada autenticada aguardam aceite. A rede própria já tem código integrado com liberação comercial condicionada aos atos de O18. Comissão, pagamento retido e abertura pública do Cuidado têm aceites próprios. [Evidências por canal](docs/operacao/14-entrega-multiplataforma.md)
+> **Situação em 29/11/2026.** O Supabase e a PWA foram publicados em 29/11 na revisão `ba00105`. O manifesto público foi conferido no domínio principal e em `www`. O OTP em caixas reais e a jornada autenticada aguardam aceite. A rede própria já tem código integrado com liberação comercial condicionada aos atos de O18. Comissão, pagamento retido e abertura pública do Cuidado têm aceites próprios. [Evidências por canal](docs/operacao/14-entrega-multiplataforma.md)
 
 A mobilidade opcional acompanha o serviço contratado. Consulte as [jornadas e critérios O17](docs/operacao/17-paridade-funcional-de-mobilidade.md) e o [primeiro turno O18](docs/operacao/18-pacote-de-ativacao.md).
 

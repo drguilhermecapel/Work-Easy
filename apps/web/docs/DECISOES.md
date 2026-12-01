@@ -23,6 +23,7 @@ Marcas: **[fonte]** vem de fonte citada no plano estratégico privado; **[estima
 | D13 | Mobilidade opcional dos prestadores | histórico da alternativa com operador externo, preservada em D14 |
 | D14 | Rede direta de motoristas para o público e para prestadores, com corridas imediatas e agendadas. Comissão de 10% por trecho e por serviço intermediado em ocupação autorizada, inclusive recorrências e sem teto | direção de produto escolhida em 27/11/2026. Adesão, implantação e habilitação comercial requerem provas próprias |
 | D15 | Mobilidade mundial de referência em um único aplicativo WorkEasy, com modo motorista dedicado. São Paulo é a primeira praça. | direção de produto aprovada em 27/11/2026. O17 registra as entregas e a evidência por praça |
+| D16 | Assistência opcional a pedido e orçamento com confirmação humana, inclusive carteira própria | planejamento de 29/11/2026; piloto e critérios em O20 |
 
 ## 2. O que foi implementado nesta rodada
 
@@ -115,6 +116,14 @@ No Uber para Empresas, os termos brasileiros, §4.5, restringem alterações das
 Em 27/11/2026 o dono escolheu a mobilidade mundial da Uber como referência e um único aplicativo WorkEasy. Passageiro, prestador e motorista usam a conta existente, permissões por papel e a identidade visual do produto. Empresas e operação terão acesso aos fluxos que lhes competem. Priorizar São Paulo e registrar as demais modalidades por cidade, disponibilidade, fonte e data.
 
 O17 detalha as novas jornadas e os critérios para disponibilizá-las. A D14 rege a comissão, a migração dos serviços e a liberdade de recusar o transporte vinculado. Cada praça exige evidência para operação e cobrança. A aprovação desta direção registra R$ 0 de gasto autorizado. [Inventário e próximos marcos](operacao/17-paridade-funcional-de-mobilidade.md)
+
+### D16. IA assistiva no WorkEasy
+
+Planejamento de 29/11/2026. Priorizar texto assistido com confirmação humana para pedido, proposta e compartilhamento, incluindo carteira própria. Usar Supabase/PostgreSQL e Edge Functions existentes, com a Anthropic como referência inicial de homologação. Validar saída estruturada e aplicar regras determinísticas para catálogo, preços, permissões, agenda e pagamento. Enviar a menor quantidade de dados necessária e preservar consentimento revogável, isolamento e fluxo manual (DD62, DD78, DD88).
+
+Antes de trocar modelo, adicionar gateway ou vetorizar a busca, medir qualidade em PT-BR, compatibilidade com os contratos atuais, latência, custo por tarefa concluída e manutenção. O20 condiciona busca semântica a falhas demonstradas na busca atual. Treinar modelo próprio depende de dados legalmente utilizáveis em quantidade suficiente, capacidade de avaliação e benefício econômico demonstrado.
+
+A exposição começa pela coorte definida em O08. As hipóteses de plano e consumo vão ao teste de O09 antes de qualquer alteração comercial. O20 define o backlog e os critérios de entrega. [O20](operacao/20-roadmap-ia.md) · [O08](operacao/08-metricas-e-portoes.md#piloto-de-ia) · [O09](operacao/09-modelo-financeiro.md#cenários-de-ia)
 
 ## 4. Portões para ligar o que está desligado
 

@@ -66,3 +66,7 @@ O orçamento externo continua sem nova autorização nesta entrega. O procedimen
 3. Repetir a inspeção de autorização e RLS descrita na [auditoria de permissões](../arquitetura/auditoria-de-permissoes-20261129.md).
 4. Abrir as páginas públicas, verificar carregamento e os fluxos que continuam disponíveis antes da ativação.
 5. Arquivar os resultados observados e manter os atos externos pendentes com seus responsáveis.
+
+### Evidência posterior à revisão
+
+O [CI da PR #78](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46303624915) passou no último SHA da PR. As publicações do commit integrado `ba00105` estão registradas em [O14](14-entrega-multiplataforma.md#linha-de-base-de-29112026). O encerramento dos critérios por praça segue as evidências exigidas em O17 e O18.

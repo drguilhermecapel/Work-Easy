@@ -1,0 +1,150 @@
+# O20 · Roadmap de inteligência artificial do WorkEasy
+
+Versão 1 · 29/11/2026 · Planejamento. O cliente explica o que precisa, o WorkEasy organiza a solicitação e o profissional recebe um pedido claro e ferramentas para trabalhar. A primeira entrega deve completar a jornada web: descrição → pedido estruturado e revisável → proposta assistida → revisão pelo profissional → compartilhamento com o cliente. O profissional também pode começar pela proposta para um cliente próprio, sem depender da demanda do marketplace.
+
+[Roadmap geral e linha de base](16-rede-propria-de-motoristas.md#roadmap-do-produto) · [Contratos e configuração dos assistentes](../arquitetura/ia-no-servidor.md) · [Decisão D16](../DECISOES.md#d16-ia-assistiva-no-workeasy) · [Métricas e portões](08-metricas-e-portoes.md#piloto-de-ia) · [Custos e oferta](09-modelo-financeiro.md#cenários-de-ia)
+
+## Estado inicial por dimensão
+
+Inspeção de `main` no [commit ba00105](https://github.com/drguilhermecapel/Work-Easy/commit/ba00105076906ca94750726d564585bf8d2d23bd). A especificação de cada incremento está registrada em O20 e tem refinamento previsto nos cartões. “Parcial” indica reaproveitamento com lacunas de aceite. “Não verificado” indica falta de evidência para aquele ambiente ou resultado. A coluna de testes descreve a cobertura versionada existente. O estado de implantação nas três funções se refere ao código já publicado no SHA-base, enquanto os incrementos de O20 aguardam implementação e aceite.
+
+| ID | Especificação | Implementação | Interface | Testes automatizados | Serviço real | Implantação | Ativação | Resultado operacional/comercial |
+|---|---|---|---|---|---|---|---|---|
+| IA-00 | O20 | Parcial: consentimento, cota compartilhada e auditoria de orçamento/Cuidado | Consentimento e retorno ao manual em orçamento/Cuidado | Cota, consentimento, validação e falhas com simulações | Não verificado | Publicação em ba00105; configuração não verificada | Não verificado | Não medido |
+| IA-01 | O20 + contrato atual | Parcial: classificação, urgência e resumo no servidor | Sem chamada em `/pedido` no SHA inspecionado | Handler, redação de contatos e cota com simulações | Não verificado | Publicação em ba00105 (O14) | Não verificado, controle do servidor inicia fechado | Não medido |
+| IA-02 | O20 + contrato atual | Parcial: rascunho e referências de preço | `/pro/orcamentos`, com jornada manual de carteira e link | Handler, contrato do cliente, interface e Edge com Anthropic simulada | Não verificado | Publicação em ba00105 (O14) | Não verificado | Não medido |
+| IA-03 | O20 | Busca, catálogo e filtros atuais como base | Busca existente; incremento planejado | Aceite do incremento pendente | Não verificado | Incremento planejado | Incremento planejado | Não medido |
+| IA-04 | O20 | Incremento planejado | Planejada | Planejados | Não verificado | Planejada | Planejada | Não medido |
+| IA-05 | O20 | Suporte existente como base | Atendimento existente; incremento planejado | Aceite do incremento pendente | Não verificado | Incremento planejado | Incremento planejado | Não medido |
+| IA-06 | O20 | Agenda e regras de deslocamento existentes como base | Agenda e mobilidade existentes; incremento planejado | Aceite do incremento pendente | Não verificado para esta iniciativa | Incremento planejado | Incremento planejado | Não medido |
+| IA-07 | O20 | Fluxos unitários como base | Visão de projeto planejada | Planejados | Não verificado | Planejada | Planejada | Não medido |
+| IA-08 | O20 + contrato atual | Parcial: resumo semanal não clínico | `/cuidado/relatorios` | Handler, contrato do cliente e interface simulados | Não verificado | Publicação em ba00105 (O14) | Não verificado, abertura de Cuidado tem portões próprios | Não medido |
+
+[O19](19-fechamento-de-engenharia.md) registra engenharia de mobilidade. [O14](14-entrega-multiplataforma.md#linha-de-base-de-29112026) registra os deploys de 29/11 no SHA inspecionado, o manifesto público da PWA e as pendências de OTP e aceite autenticado. O workflow do Supabase publicou as três funções. A configuração e a disponibilidade efetiva por função, além da integração com o fornecedor real, aguardam ensaio. A [issue #61](https://github.com/drguilhermecapel/Work-Easy/issues/61) é a referência para a auditoria de RPCs antes do piloto. Vincular os resultados pertinentes a cada fluxo e manter a própria issue como fonte da auditoria.
+
+A execução da fase A está no [projeto Work Easy no Linear](https://linear.app/guilherme-capel/project/work-easy-2d28a9e1a492): [GUI-143 · IA-00](https://linear.app/guilherme-capel/issue/GUI-143/ia-00-homologar-integracoes-medir-consumo-e-preparar-piloto), [GUI-145 · IA-01](https://linear.app/guilherme-capel/issue/GUI-145/ia-01-integrar-pedido-assistido-editavel-a-jornada-pedido) e [GUI-144 · IA-02.1](https://linear.app/guilherme-capel/issue/GUI-144/ia-021-entregar-proposta-assistida-e-compartilhavel). Aproveitar GUI-138 na avaliação de UX do assistente, GUI-114 na auditoria de permissões e GUI-115/GUI-116 na conferência da jornada e do OTP. GUI-121 e GUI-130 registram os atos próprios de Cuidado. Os aceites e estimativas seguem neste documento.
+
+## Backlog e aceite
+
+Os IDs e seus sufixos identificam o trabalho no backlog versionado, seguindo o formato de cartões de O16/O17. Os papéis são propostos. As estimativas em dias-pessoa incluem engenharia e QA e supõem reaproveitamento dos fluxos atuais, primeira coorte web, catálogo vigente e um ambiente de homologação disponível. Aguardos de fornecedores, revisão jurídica, recrutamento e observação têm calendário próprio. Cada tarefa herda a prioridade, o problema, as métricas e o portão do cartão, salvo indicação expressa. Registrar prova com SHA, ambiente, caso e resultado observado. O portão comum, a liberação por coorte e o procedimento de pausa ficam em [O08](08-metricas-e-portoes.md#piloto-de-ia).
+
+### IA-00 · Validação, observabilidade e custo
+
+**P0 · 13–23 dias-pessoa, incluindo preparação do piloto.** Engenharia de plataforma, Dados e QA, com Finanças e Privacidade. Falhas silenciosas e despesa sem atribuição dificultam sustentar o serviço. Reusar o adaptador Anthropic, validação estrutural, `take_assist_quota`, consentimento e auditoria. Depende de ambiente isolado, acesso autorizado à API, política de dados e orçamento de teste aprovado. Aplicar a auditoria #61 às RPCs realmente usadas no piloto.
+
+| Tarefa | Papel e esforço | Incremento e evidência de aceite |
+|---|---|---|
+| IA-00.1 | Plataforma e QA · 2–3 d | Inventariar implantação, controles, versão do modelo e parâmetros por função. Em homologação autorizada, executar casos representativos de resposta válida, recusa, corte, falta de consentimento, falha e indisponibilidade. Guardar resultados sanitizados. Validar request/quote primeiro e Cuidado quando sua operação e dados permitirem. |
+| IA-00.2 | Plataforma e Dados · 4–6 d | Atribuir cada tentativa à funcionalidade e tarefa, registrando versão de modelo, esquema/configuração e tarifa, tokens quando reportados, custo, latência e motivo de rejeição. Limitar no servidor tamanho de entrada e saída, tentativas e consumo por conta, função e período, inclusive sob concorrência. Conciliar amostra com fornecedor e marcar consumo desconhecido. Comprovar remoção de conteúdo pessoal dos eventos e expurgo. |
+| IA-00.3 | Plataforma, Produto e QA · 2–4 d | Usar controles independentes por função e coorte, com desligamento no servidor. Medir exibição, aplicação e edição de sugestões. Demonstrar que desligamento, limite e falha preservam rascunho, formulários manuais e propostas já compartilhadas. |
+| IA-00.4 | QA, Produto e Operações · 5–10 d | Fechar o aceite integrado de IA-01/02, publicar em ambiente autorizado com a exposição fechada, conferir versão/ambiente e ensaiar rollback. Executar usabilidade, congelar protocolo, confirmar oferta e registrar a decisão sobre exposição conforme O08. A coleta de campo e o aceite comercial têm janela própria. |
+
+**Medição e liberação.** Tentativas por tarefa, cobertura de atribuição e conciliação, custo por tarefa, p95 de latência e proporção de falhas/rejeições por função. O teto e a atribuição por tentativa protegem a margem. O retorno ao manual protege a conclusão. Alertar e pausar no teto autorizado ou em incidente de dados, conforme O08.
+
+### IA-01 · Pedido assistido
+
+**P0 · 7–12 dias-pessoa.** Produto, Design, Engenharia web/backend e QA. Um pedido incompleto gera esclarecimentos e abandono. O cliente descreve a necessidade em linguagem natural, confere a categoria, responde a poucas perguntas sobre lacunas do serviço e revisa os campos antes de publicar. Reusar [`request-assist`](../../supabase/functions/request-assist/), [`Pedido.tsx`](../../pages/cliente/Pedido.tsx), [`createRequest`](../../services/requests.ts), catálogo e políticas. Depende de IA-00, sessão de teste com OTP e permissões do pedido.
+
+| Tarefa | Papel e esforço | Incremento e evidência de aceite |
+|---|---|---|
+| IA-01.1 | Web e Design · 4–7 d | Integrar a assistência opcional a `/pedido` com consentimento revogável e rascunho editável. Limitar a rodada inicial a até três perguntas pertinentes. Testar edição, recusa, retomada manual e confirmação explícita antes de criar o pedido. |
+| IA-01.2 | Backend e QA · 3–5 d | Validar categoria contra catálogo ativo e regras da ocupação. Informação ausente permanece pendente. Testar com sessão, perfis distintos e dados autorizados de homologação, incluindo categoria inválida, dado inventado e publicação duplicada. Rastrear início, conclusão, abandono, tempo e correções. |
+
+**Medição e liberação.** Pedido válido por início, tempo até publicar, correções por sugestão aplicada e esclarecimentos por pedido. Abrir por categoria com oferta confirmada após O08. Fechar a assistência se o pedido puder publicar sem revisão ou incluir fatos incorretos com impacto material.
+
+### IA-02 · Orçamento assistido e ferramentas do profissional
+
+**P0 · 6–10 dias-pessoa para proposta. P1 · 6–11 dias-pessoa para carteira.** Produto, Engenharia Pro e QA, com Operações. O profissional perde tempo convertendo pedidos e conversas em propostas. Reusar [`quote-assist`](../../supabase/functions/quote-assist/), [`QuoteAssist`](../../components/pro/QuoteAssist.tsx), [Orçamentos](../../pages/pro/Orcamentos.tsx), [Serviços](../../pages/pro/Servicos.tsx), [Clientes](../../pages/pro/Clientes.tsx), [Agenda](../../pages/pro/Agenda.tsx) e [orçamento por link](../../services/quotes.ts). IA-00 dá o aceite do fornecedor. IA-01 é necessária para o ensaio de ponta a ponta do marketplace. Carteira própria usa autenticação Pro e os fluxos já existentes.
+
+| Tarefa | Papel e esforço | Incremento e evidência de aceite |
+|---|---|---|
+| IA-02.1 · P0 | Engenharia Pro e QA · 6–10 d | Levar o contexto autorizado do pedido ao rascunho. Estruturar escopo, itens, materiais, exclusões, condições e perguntas pendentes. Preços exigem referência cadastrada/confirmada ou ficam pendentes. Conferir totais no sistema e exigir revisão antes de compartilhar ou assumir compromisso. Ensaiar no mesmo recorte o pedido confirmado → proposta → link, além de uma proposta para cliente próprio. |
+| IA-02.2 · P1 | Engenharia Pro, Design e Operações · 6–11 d | Facilitar a entrada de demandas de outros canais, vínculo com cliente próprio e passagem à agenda. Preparar textos de abertura e acompanhamento para revisão. Testar vínculo e aceite pelo destinatário, visibilidade por conta, conflito de agenda e ausência de envio automático. |
+
+**Medição e liberação.** Tempo até proposta válida, sugestões aproveitadas/editadas, propostas compartilhadas, aceite e retenção Pro, com recorte da origem. Habilitar rascunho para a coorte após O08. Pausar a função diante de preço sem referência, acesso cruzado ou compartilhamento sem confirmação.
+
+### IA-03 · Busca e seleção explicável
+
+**P1 · 9–16 dias-pessoa.** Engenharia de busca, Produto, Dados e Operações. Descrições imprecisas e pouca oferta geram buscas vazias ou resultados inviáveis. Reusar catálogo, sinônimos, elegibilidade, [busca](../../services/discovery.ts) e disponibilidade. Depende de diagnóstico de busca atual, dados confiáveis e oferta suficiente por célula. Respeitar políticas por ocupação, incluindo D6.
+
+| Tarefa | Papel e esforço | Incremento e evidência de aceite |
+|---|---|---|
+| IA-03.1 | Busca e Dados · 4–7 d | Separar classificação do serviço e seleção. Avaliar consultas vazias, sinônimos e erros de linguagem com amostra anotada. Comparar busca atual e melhoria lexical. Só levar semântica/híbrida a teste se houver falha relevante e medível. |
+| IA-03.2 | Busca, Produto e Operações · 5–9 d | Filtrar por serviço, região, disponibilidade e requisitos antes de ordenar. Mostrar razões verificáveis, tratamento de região sem oferta e oportunidades a novos elegíveis. Testar explicações contra as fontes, vedações por ocupação e reversão à ordenação anterior. |
+
+**Medição e liberação.** Buscas vazias e contratações por busca, conclusão e cancelamento por contratação, exposição por profissional elegível e tempo de cadastro. Ensaiar em modo sombra e ampliar por célula após revisão de elegibilidade e distribuição. Reverter se a ordenação expuser profissionais inelegíveis ou concentrar oportunidades além da guarda definida antes do teste. Semelhança textual indica correspondência da descrição ao serviço. Qualidade profissional requer evidência própria.
+
+### IA-04 · Áudio e fotos
+
+**P2 · 10–18 dias-pessoa.** Engenharia web/backend, Design, Privacidade e QA. Digitar é difícil em alguns contextos e imagens podem evitar esclarecimentos. Reusar o rascunho e revisão de IA-01. Depende de resultado da jornada em texto, necessidade observada, fornecedor homologado, política de arquivos e envelope de custos de mídia.
+
+| Tarefa | Papel e esforço | Incremento e evidência de aceite |
+|---|---|---|
+| IA-04.1 | Web, Backend e QA · 5–9 d | Transcrever áudio curto, com limites de duração, tamanho e quantidade no servidor e texto corrigível antes de uso. Validar PT-BR com ruído, sotaques e vocabulário de serviços. Medir minutos faturados, correções e tempo por pedido. |
+| IA-04.2 | Backend, Privacidade e QA · 5–9 d | Usar fotos para observações e perguntas. Marcar medidas e inferências que exigem confirmação. Testar quantidade/tamanho, acesso por conta, remoção de metadados, expiração e exclusão. Medir uso e custo de imagens à parte. |
+
+**Medição e liberação.** Uso de mídia por início, correções, conclusão, tempo e esclarecimentos em comparação com texto. Abrir cada modalidade separadamente após comprovar ganho suficiente para cobrir a complexidade. Pausar a modalidade se estourar custo, falhar o isolamento ou perder qualidade.
+
+### IA-05 · Suporte contextual
+
+**P2 · 10–18 dias-pessoa.** Operações de suporte, Engenharia e Privacidade. Buscar informações dispersas aumenta recontatos. Reusar [manual de suporte](07-suporte-disputas-e-moderacao.md), políticas vigentes e estados de pedido, proposta, agenda e pagamento. Depende de fontes atualizadas, permissões por vínculo e equipe humana disponível.
+
+| Tarefa | Papel e esforço | Incremento e evidência de aceite |
+|---|---|---|
+| IA-05.1 | Engenharia e Privacidade · 5–9 d | Ler fontes versionadas e estados reais autorizados. Evidenciar conferência de resposta contra o sistema de origem, incluindo falta de dado, dados desatualizados e acessos negados de outra conta. |
+| IA-05.2 | Operações e QA · 5–9 d | Exibir resumos dos combinados e alterações com referência, preparar histórico mínimo para atendimento humano e encaminhar disputas, ambiguidades e ações operacionais. Testar escalada e continuidade pelo canal humano. |
+
+**Medição e liberação.** Resolução por caso, recontato, satisfação e custo por resolução. Começar com rascunho para operadores. Pausar resposta automática se houver divulgação indevida, informação operacional materialmente incorreta ou piora acima da guarda de recontato.
+
+### IA-06 · Agenda, deslocamento e recorrência
+
+**P2 para agenda/recorrência · 8–14 dias-pessoa. P3 para deslocamento com terceiros · 6–11 dias-pessoa.** Engenharia de agenda e mobilidade, Operações e QA. Intervalos e deslocamentos mal avaliados geram faltas e reduzem margem. Reusar agenda, compromissos e regras de serviço. Vincular a logística a [O17](17-paridade-funcional-de-mobilidade.md) e aos atos aplicáveis de [O18](18-pacote-de-ativacao.md).
+
+| Tarefa | Papel e esforço | Incremento e evidência de aceite |
+|---|---|---|
+| IA-06.1 · P2 | Agenda e Operações · 8–14 d | Sugerir horários por duração e intervalos, indicar conflito, preparar reagendamento e recontratação recorrente para confirmação. Testar concorrência, respeito ao compromisso existente e consentimento a cada mudança. Depende de dados da agenda e volume de reagendamentos/retorno. |
+| IA-06.2 · P3 | Mobilidade e QA · 6–11 d | Acrescentar tempo de deslocamento, rota e custo verificáveis, com validade e origem. Comprovar indisponibilidade e recuo para agenda manual. Atos externos de transporte se aplicam aos trechos que os exigem. Depende de disponibilidade, cobertura, condições e acesso do fornecedor correspondente. |
+
+**Medição e liberação.** Pontualidade e faltas por compromisso, cancelamento, reagendamento aceito, recorrência e margem por atendimento. Piloto de agenda pode preceder logística. Suspender sugestões de fonte desatualizada ou que conflitem com compromisso confirmado.
+
+### IA-07 · Projetos com vários serviços
+
+**P3 · 18–30 dias-pessoa.** Produto, Engenharia e Operações. Uma mudança pode exigir desmontagem, transporte, montagem e limpeza, com responsáveis e horários distintos. Reusar pedido, orçamento e agenda unitários. Depende da maturidade de IA-01/02/06, volume de demanda composta e oferta suficiente em cada etapa. Transporte depende dos portões da modalidade contratada.
+
+| Tarefa | Papel e esforço | Incremento e evidência de aceite |
+|---|---|---|
+| IA-07.1 | Produto e Engenharia · 8–13 d | Decompor projeto em serviços com dependências explícitas e sequência editável. Simular caso completo e validar que cada serviço preserva escopo, preço, responsável, horário e aceite próprios. |
+| IA-07.2 | Engenharia, Operações e QA · 10–17 d | Consolidar acompanhamento e informar as partes autorizadas sobre atrasos e alterações. Exigir confirmação de cada contratação e novo aceite quando a mudança o exigir. Testar atraso e cancelamento parcial sem duplicar compromissos. |
+
+**Medição e liberação.** Projetos iniciados, serviços aceitos por projeto, conclusão integral, atrasos, retrabalho e custo de coordenação. Começar com coordenação humana em uma jornada. Pausar a entrada de novos projetos diante de oferta insuficiente ou falha em propagar mudanças.
+
+### IA-08 · Resumos da linha de Cuidado
+
+**Prioridade condicionada · 7–12 dias-pessoa.** Operações de Cuidado, Engenharia, Privacidade e QA. Famílias precisam acompanhar a rotina e localizar relatórios. Reusar [`care-summary`](../../supabase/functions/care-summary/), [`WeekSummary`](../../components/cuidado/WeekSummary.tsx) e [manual do Cuidado](06-manual-do-cuidado.md). Depende de IA-00 no recorte de Cuidado, aceite da operação, revisão jurídica/privacidade e permissão por domicílio.
+
+| Tarefa | Papel e esforço | Incremento e evidência de aceite |
+|---|---|---|
+| IA-08.1 | Engenharia e Privacidade · 4–7 d | Vincular fatos a relatórios originais acessíveis, indicar incluídos, ausentes e omitidos e respeitar revogação, retenção e exclusão. Testar acesso por domicílio e saída sem diagnóstico, prescrição ou avaliação clínica. |
+| IA-08.2 | Operações de Cuidado e QA · 3–5 d | Validar fidelidade com usuários autorizados da operação. Conferir que é possível abrir a fonte, entender as limitações e ler relatórios quando o resumo estiver desligado. |
+
+**Medição e liberação.** Uso por domicílio elegível, tempo para localizar informação, fidelidade, omissões sinalizadas e correções. Liberação exclusiva da linha, após revisão de dados e do conteúdo. Pausar diante de fato material incorreto, conteúdo clínico ou acesso indevido.
+
+## Sequência e caminho crítico
+
+| Fase | Incremento | Esforço em dias-pessoa e condição de entrada |
+|---|---|---|
+| A | IA-00, IA-01, IA-02.1 e preparação/ensaio do piloto | 26–45 incluindo IA-00.4 para preparação, QA de ponta a ponta e usabilidade. Inclui uma região e até duas categorias com oferta. |
+| B | IA-02.2 e IA-03 | 15–27 após o ensaio da proposta e diagnóstico da busca. Carteira própria e diagnóstico podem avançar em paralelo. |
+| C | IA-04 e IA-05 | 20–36 se mídia ou suporte forem gargalos medidos e cada iniciativa tiver sua própria autorização. |
+| D | IA-06 e IA-07 | 32–55 após volume e maturidade dos fluxos relevantes. Agenda e recorrência podem avançar antes de integrações externas de transporte. |
+| Cuidado | IA-08 | 7–12 com O08 e os portões da própria linha, em calendário independente. |
+
+Caminho crítico de A: acesso autorizado e critérios de dados → IA-00.1/00.2 → integração de IA-01 e evolução de IA-02.1 em paralelo → teste conjunto com sessão/permissões reais de teste → IA-00.4 (usabilidade, oferta e revisão do portão) → coorte limitada. IA-00.3 deve estar concluída antes da coorte. Com duas pessoas de engenharia e QA/Produto parciais (capacidade efetiva agregada de 6–8 dias-pessoa/semana), prever **5–9 semanas** para preparar e iniciar o piloto, incluindo sequenciamento e revisão. Com capacidade de 3–4 dias-pessoa/semana, **8–16 semanas**. Aguardos externos e janela posterior de observação ficam à parte. As 6–8 semanas anteriores servem como referência de um piloto limitado. Capacidade e datas ainda precisam ser confirmadas.
+
+Próximas cinco tarefas, na ordem de início:
+
+1. **IA-00.1** · inventariar configuração por ambiente e executar validação autorizada de request/quote com casos registrados.
+2. **IA-00.2** · especificar e implantar metadados, cotas e conciliação no ambiente de teste.
+3. **IA-01.1** · ligar `/pedido` ao assistente, com perguntas limitadas, revisão e alternativa manual.
+4. **IA-02.1** · evoluir o rascunho e ensaiar revisão e compartilhamento de propostas para marketplace e cliente próprio.
+5. **IA-00.3** · comprovar controles de coorte e pausa e executar, com **IA-01.2**, o aceite integrado e o portão técnico de O08.
