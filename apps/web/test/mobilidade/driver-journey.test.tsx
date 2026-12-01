@@ -88,6 +88,32 @@ describe('jornada do motorista', () => {
     expect(screen.queryByText(/Outro endereço|Mapa local de teste/)).not.toBeInTheDocument();
     expect(container.querySelector('a')).toBeNull();
   });
+  it.each([false, true])('confirma as paradas e avança ao destino com mapa=%s', async (directions) => {
+    const first = { lat: -23.6, lng: -46.6, label: 'Parada um' };
+    const second = { ...first, label: 'Parada dois' };
+    const destination = { ...first, label: 'Destino final' };
+    const boarded = { ...ctx, phase: 'boarded' as const, simulation: false, stops: [first, second], destination };
+    vi.mocked(svc.readNavigation)
+      .mockResolvedValueOnce({ ...boarded, index: 0, target: first })
+      .mockResolvedValueOnce({ ...boarded, index: 1, target: second })
+      .mockResolvedValue({ ...boarded, index: 2, target: destination });
+    vi.mocked(svc.reachWaypoint).mockResolvedValueOnce(1).mockResolvedValueOnce(2);
+
+    render(<DriverNavigation leg='leg' phase='boarded' directions={directions} />);
+    await screen.findByText(/Parada um/);
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar parada alcançada' }));
+    await screen.findByText(/Parada dois/);
+    expect(svc.reachWaypoint).toHaveBeenNthCalledWith(1, 'leg', 0);
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar parada alcançada' }));
+    await screen.findByText(/Destino final/);
+    expect(svc.reachWaypoint).toHaveBeenNthCalledWith(2, 'leg', 1);
+    expect(svc.readNavigation).toHaveBeenCalledTimes(3);
+    expect(screen.queryByRole('button', { name: 'Confirmar parada alcançada' })).not.toBeInTheDocument();
+    if (!directions) {
+      expect(screen.queryByText('Mapa local de teste')).not.toBeInTheDocument();
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    }
+  });
   it('recalcula o ensaio sem consultar o GPS do navegador e só compartilha ETA por ação do motorista', async () => {
     vi.mocked(svc.readNavigation).mockResolvedValue(ctx);
     vi.mocked(svc.recalculateRoad).mockResolvedValue({
