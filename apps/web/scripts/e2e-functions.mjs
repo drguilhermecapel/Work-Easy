@@ -614,9 +614,10 @@ async function flows(stack, fx, fake) {
     const receivedOffer = ok(await client.client.from('proposals').select('id,message,price_cents').eq('id', proposal.id).single(), 'abrir proposta autenticada');
     check('pedido assistido chega à proposta compartilhada no pedido original', receivedOffer.price_cents === 18000 && receivedOffer.message.includes('Escopo revisado'));
 
-    const assist = await callFunction(stack, 'quote-assist', {
+    const quoteArgs = {
       jwt: provider.jwt, body: { description: 'Pintar a sala, uns 40 m² de parede, com duas demãos e material incluso' },
-    });
+    };
+    const assist = await callFunction(stack, 'quote-assist', quoteArgs);
     check('orçamento assistido entrega itens e dúvidas com o fornecedor simulado', assist.status === 200 &&
       assist.body.data?.items?.[0]?.unit_price_cents === null && assist.body.data?.sections?.questions?.length === 1, brief(assist));
 
@@ -640,10 +641,35 @@ async function flows(stack, fx, fake) {
     check('concorrência consome apenas a última reserva do teto', burst.map(result => result.status).sort().join(',') === '200,429' &&
       vendorCalls() === callsBefore + 4);
 
+    // Leave one reservation available to distinguish the pause from an exhausted budget.
+    await setPilot('ai_pilot_daily_usd_micros', 55_000);
     await setPilot('request_assist_enabled', false);
     const afterPause = await callFunction(stack, 'request-assist', draftArgs);
     check('desligamento do pedido impede nova chamada', afterPause.status === 503 && vendorCalls() === callsBefore + 4, brief(afterPause));
     check('conta sem coorte não vê orçamento com IA', ok(await client.client.rpc('ai_pilot_available', { p_feature: 'quote_assist' }), 'coorte') === false);
+    check('pausa do pedido preserva a coorte de orçamento',
+      ok(await provider.client.rpc('ai_pilot_available', { p_feature: 'quote_assist' }), 'coorte de orçamento') === true);
+
+    await setPilot('quote_assist_enabled', false);
+    const quoteAfterPause = await callFunction(stack, 'quote-assist', quoteArgs);
+    check('desligamento do orçamento oculta a assistência e impede nova chamada',
+      ok(await provider.client.rpc('ai_pilot_available', { p_feature: 'quote_assist' }), 'orçamento pausado') === false &&
+      quoteAfterPause.status === 429 && quoteAfterPause.body.error?.code === 'assist_rate_limited' &&
+      vendorCalls() === callsBefore + 4, brief(quoteAfterPause));
+
+    const offerAfterPause = ok(await client.client.from('proposals').select('price_cents').eq('id', proposal.id).single(),
+      'ler proposta já enviada depois da pausa');
+    const quoteAfterPauseOpened = ok(await asVisitor.rpc('get_quote_by_token', { p_token: ownDraft.public_token }),
+      'ler orçamento já compartilhado depois da pausa');
+    check('proposta autenticada e orçamento por link permanecem acessíveis após a pausa',
+      offerAfterPause.price_cents === receivedOffer.price_cents && quoteAfterPauseOpened?.total_cents === sharedQuote?.total_cents);
+
+    await setPilot('quote_assist_enabled', true);
+    const quoteAfterRecovery = await callFunction(stack, 'quote-assist', quoteArgs);
+    check('reativar orçamento restaura o fluxo para a coorte sem reativar pedido',
+      quoteAfterRecovery.status === 200 && vendorCalls() === callsBefore + 5 &&
+      ok(await client.client.rpc('ai_pilot_available', { p_feature: 'request_assist' }), 'pedido segue pausado') === false,
+      brief(quoteAfterRecovery));
     const failedPilotChecks = results.slice(pilotCheckStart).filter(result => !result.ok);
     must(failedPilotChecks.length === 0, failedPilotChecks.map(result => result.name).join('; '));
   } catch (error) {
