@@ -74,6 +74,23 @@ Os IDs e seus sufixos identificam o trabalho no backlog versionado, seguindo o f
 
 **Medição e liberação.** Buscas vazias e contratações por busca, conclusão e cancelamento por contratação, exposição por profissional elegível e tempo de cadastro. Ensaiar em modo sombra e ampliar por célula após revisão de elegibilidade e distribuição. Reverter se a ordenação expuser profissionais inelegíveis ou concentrar oportunidades além da guarda definida antes do teste. Semelhança textual indica correspondência da descrição ao serviço. Qualidade profissional requer evidência própria.
 
+#### Diagnóstico inicial de IA-03.1
+
+O [ensaio reproduzível](../../scripts/diagnose-occupation-search.ts) usa as 1.710 ocupações do catálogo versionado e 24 entradas sintéticas em português brasileiro. Os 18 casos com intenção anotada abrangem nomes, sinônimos, descrições e variações de escrita. Os seis demais pedem clareza ou ficam fora da tarefa. A anotação aceita mais de um slug quando o texto é compatível com mais de uma ocupação.
+
+| Abordagem | Primeira posição | Entre as três primeiras | Em toda a lista | Intenção clara sem resultado | Ambíguas com resultado |
+|---|---:|---:|---:|---:|---:|
+| Busca web atual, até 8 resultados | 10/18 | 10/18 | 10/18 | 8/18 | 0/6 |
+| Candidatos do assistente, até 20 | 10/18 | 14/18 | 16/18 | 0/18 | 5/6 |
+| Busca web com candidatos quando vazia | 12/18 | 15/18 | 16/18 | 0/18 | 5/6 |
+| Mesmo recurso, a partir de dois termos distintos | 12/18 | 14/18 | 15/18 | 1/18 | 3/6 |
+
+Cada acerto exige uma ocupação anotada na posição indicada. Lista vazia mede cobertura, e resultado exibido em caso ambíguo mede exposição prematura. Por exemplo, o vocabulário atual encontra “faxina”, mas a busca web fica vazia com “minha pia está vazando”. O seletor do servidor ainda perde a intenção de pintura e traz candidatos em consultas como “não sei”. A lista do servidor alimenta a classificação. Ela também inclui resultados que o assistente ainda pode descartar.
+
+O resultado sustenta testar em modo sombra sinônimos de ação e objeto e respostas de esclarecimento quando a consulta é vaga. A alternativa lexical ficou com 3/6 exposições ambíguas mesmo com o filtro. Antes de escolher uma implementação, repetir com um conjunto de validação separado, anotado por Produto e Operações. Registrar acerto nas primeiras posições, consultas sem resultado e sugestões em entradas ambíguas. Avaliar o catálogo e a seleção do prestador em etapas próprias. Região, elegibilidade e agenda dependem de dados operacionais.
+
+Reproduzir em `apps/web` com `node --experimental-transform-types scripts/diagnose-occupation-search.ts`. O relatório mostra cada consulta e seus resultados. A amostra serve para encontrar falhas de classificação. Contratação e conclusão dependem do ensaio de campo em O08.
+
 ### IA-04 · Áudio e fotos
 
 **P2 · 10–18 dias-pessoa.** Engenharia web/backend, Design, Privacidade e QA. Digitar é difícil em alguns contextos e imagens podem evitar esclarecimentos. Reusar o rascunho e revisão de IA-01. Depende de resultado da jornada em texto, necessidade observada, fornecedor homologado, política de arquivos e envelope de custos de mídia.

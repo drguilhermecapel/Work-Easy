@@ -1,4 +1,4 @@
-import { Provider } from '../types';
+import type { Provider } from '../types';
 import type { Occupation } from '../catalog/types';
 
 export interface ProviderFilter {
