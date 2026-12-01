@@ -693,6 +693,7 @@ select a.provider_id, a.status
 **Verificação.** S34 com os contadores coerentes com o ponto escolhido. S14 sem linhas. S32 com a lista explicada. Cobranças do Asaas do período conferidas uma a uma.
 
 **Prevenção.**
+- O CI web ensaia um restauro parcial com contas sintéticas em dois bancos descartáveis. O teste recria Auth e perfis no ponto exportado, verifica o vínculo e acesso por conta e confirma que novos cadastros continuam criando perfis. A restauração hospedada ainda precisa de um backup autorizado e das verificações deste item.
 - Escolha a retenção de PITR conforme a janela de perda aceitável. Não encontrei um RPO definido no repositório nesta revisão **[lacuna]**.
 - Exporte periodicamente com `supabase db dump --remote -f <caminho fora do repositório>` (o dump tem dados pessoais: não o versione).
 - Ensaie um restauro em projeto novo antes de precisar. Não encontrei frequência definida no repositório nesta revisão.
