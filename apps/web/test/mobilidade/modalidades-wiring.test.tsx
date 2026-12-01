@@ -190,6 +190,57 @@ describe('formulário de cotação · assistência pela porta do servidor', () =
     expect(called('ride_quote_accessible')).toHaveLength(0);
   });
 
+  it('retenta a mesma ida após retirar a volta e só confirma as duas classes quando os dois trechos estão ativos', async () => {
+    const returnRoute = { id: 'volta', origin_area: route.destination_area, destination_area: route.origin_area };
+    const day = new Date(Date.now() + 7 * 86400_000).toISOString().slice(0, 10);
+    const returnTime = day + 'T15:00';
+    const returnInstant = new Date(returnTime + ':00-03:00').toISOString();
+    world.answers.ride_class_options = ({ p_route }: { p_route: string }) => [{
+      code: p_route === route.id ? 'economica' : 'conforto',
+      label: p_route === route.id ? 'Econômica da ida' : 'Conforto da volta',
+      seats: 4, available: true, fare_cents: 3000, observed_at: quote.expires_at,
+      approach_minutes: 3, duration_minutes: 15,
+    }];
+    world.answers.ride_quote = new Error('network');
+    const onQuoted = vi.fn();
+    render(<QuoteForm areas={dashboard.areas} bookingId="atendimento" requiresRoute
+      routes={[route, returnRoute]} onQuoted={onQuoted} />);
+    fireEvent.change(screen.getByLabelText('Saída'), { target: { value: 'now' } });
+    fireEvent.change(screen.getByLabelText('Medição para a ida'), { target: { value: route.id } });
+    fireEvent.click(await screen.findByRole('radio', { name: /Econômica da ida/ }));
+    const submit = screen.getByRole('button', { name: 'Consultar preço' });
+    fireEvent.click(submit);
+    await screen.findByRole('alert');
+    const firstAttempt = called('ride_quote')[0][1];
+    expect(firstAttempt).toMatchObject({ p_key: expect.any(String), p_legs: [{ route_id: route.id }] });
+
+    const includeReturn = screen.getByLabelText('Incluir retorno ou continuação');
+    fireEvent.click(includeReturn);
+    fireEvent.change(screen.getByLabelText('Medição para o próximo trecho'), { target: { value: returnRoute.id } });
+    fireEvent.change(screen.getByLabelText(/Data e hora do próximo/), { target: { value: returnTime } });
+    fireEvent.click(await screen.findByRole('radio', { name: /Conforto da volta/ }));
+    fireEvent.click(includeReturn);
+    world.calls = [];
+    world.answers.ride_quote = quote;
+    fireEvent.click(submit);
+    await waitFor(() => expect(onQuoted).toHaveBeenCalledTimes(1));
+    const outboundClass = { p_route: route.id, p_code: 'economica', p_departure: null };
+    expect.soft(called('ride_choose_class').map(([, args]) => args)).toEqual([outboundClass]);
+    expect.soft(called('ride_quote')[0][1]).toEqual(firstAttempt);
+
+    world.calls = [];
+    fireEvent.click(includeReturn);
+    await screen.findByRole('radio', { name: /Conforto da volta/, checked: true });
+    fireEvent.click(submit);
+    await waitFor(() => expect(onQuoted).toHaveBeenCalledTimes(2));
+    expect(called('ride_choose_class').map(([, args]) => args)).toEqual([
+      outboundClass, { p_route: returnRoute.id, p_code: 'conforto', p_departure: returnInstant },
+    ]);
+    expect(called('ride_quote')[0][1]).toMatchObject({
+      p_legs: [{ route_id: route.id }, { route_id: returnRoute.id, pickup_at: returnInstant }],
+    });
+  });
+
   it('uma corrida paga por outra pessoa não leva assistência (regra da etapa 5)', async () => {
     world.answers.ride_my_accounts = [
       { id: 'grupo', kind: 'family', name: 'Família Teste', role: 'member', owner: false, verified: true, verified_until: null, default_method: 'pix', monthly_limit_cents: null, committed_cents: null, member_limit_cents: 5000, group_tag: null, mandate_id: 'mandato', members: [], invites: [] },

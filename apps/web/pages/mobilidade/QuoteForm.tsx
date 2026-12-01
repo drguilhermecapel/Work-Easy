@@ -136,15 +136,20 @@ export default function QuoteForm({ areas, bookingId, passengerCanRequestAccess 
     }
     if (nextBooking && nextBookings.some(b => b.id === nextBooking)) legs[legs.length - 1].next_booking_id = nextBooking;
     const assisted = passengerCanRequestAccess && !funded && assistance !== 'none' ? assistance : null;
-    const payload = JSON.stringify([bookingId, first, legs, assisted, assisted && companion, classes[routeId], classes[nextRouteId], funded ? funding : null]);
+    const selectedClasses = legs.flatMap(leg => {
+      const route = leg.route_id;
+      if (!route || !classes[route]) return [];
+      return [{ route, code: classes[route], departure: leg.pickup_at ?? null }];
+    });
+    const payload = JSON.stringify([bookingId, first, legs, assisted, assisted && companion, selectedClasses, funded ? funding : null]);
     if (request.current?.payload !== payload) request.current = { payload, key: crypto.randomUUID() };
     sending.current = true;
     setBusy(true);
     setValidation('');
     setRefused(false);
     try {
-      for (const [route,instant] of [[routeId, first],[nextRouteId,next]] as const) {
-        if(route && classes[route]) await chooseRideClass(route,classes[route],instant);
+      for (const { route, code, departure } of selectedClasses) {
+        await chooseRideClass(route, code, departure);
       }
       // The funded wrappers take neither a booking nor an assistance request, so they are offered only without them.
       // An assistance goes through the server door, which refuses without an equipped vehicle and keeps no quote.
