@@ -87,7 +87,8 @@ agendamentos as (
    cross join teste t
    where b.status in ('completed', 'released')
      and exists (select 1 from payments p
-                  where p.booking_id = b.id and p.status in ('received', 'confirmed'))
+                  where p.booking_id = b.id and p.status in ('received', 'confirmed')
+                    and not coalesce(p.payer_id = any (t.ids), false))
      and not coalesce((b.provider_id = any (t.ids)) or (b.client_id = any (t.ids)), false)
 ),
 orcamentos as (
@@ -97,6 +98,7 @@ orcamentos as (
    cross join teste t
    where q.status = 'accepted'
      and not coalesce(q.provider_id = any (t.ids), false)
+     and not coalesce(p.payer_id = any (t.ids), false)
    group by q.id
 )
 select to_char(date_trunc('month', x.em at time zone 'America/Sao_Paulo'), 'YYYY-MM') as mes,
@@ -117,8 +119,8 @@ select to_char(date_trunc('month', x.em at time zone 'America/Sao_Paulo'), 'YYYY
 --   recebido/confirmado.
 --   Momento do pagamento: evento 'paid' em booking_events (atendimento); payments.received_at
 --   (orçamento; cai em payments.updated_at, aproximação, nas linhas sem a data). Valor = soma dos pagamentos recebidos do serviço.
---   Não exclui testes de R$ 1,00, familiares ou o próprio prestador como pagador: isso é da
---   planilha (O01, 5.1). Aqui só saem as contas listadas em contas_teste.
+--   Exclui prestadores, clientes e pagadores identificados em contas_teste. Concilie na
+--   planilha os testes de R$ 1,00 e demais casos sem vínculo com uma conta listada (O01, 5.1).
 --   Categoria = categoria de lançamento da ocupação. Orçamento sai como "sem categoria de
 --   lancamento": o banco não guarda a ocupação do orçamento.
 -- =============================================================================
@@ -140,6 +142,13 @@ categorias(ocupacao, categoria) as (values
   ('tecnico-de-eletrodomesticos', 'reparos'),
   ('cuidador-de-idosos', 'cuidado')
 ),
+pagamentos_recebidos as (
+  select p.booking_id, p.quote_id, p.amount_cents, p.received_at, p.updated_at
+    from payments p
+   cross join teste t
+   where p.status in ('received', 'confirmed')
+     and not coalesce(p.payer_id = any (t.ids), false)
+),
 servicos as (
   select case when b.origin = 'platform' then 'A (conta da plataforma)'
               else 'B (conta do prestador)' end as trilha,
@@ -149,22 +158,19 @@ servicos as (
          b.occupation_slug as ocupacao,
          (select min(e.at) from booking_events e
            where e.booking_id = b.id and e.to_status = 'paid') as pago_em,
-         (select sum(p.amount_cents) from payments p
-           where p.booking_id = b.id and p.status in ('received', 'confirmed')) as valor_cents
+         (select sum(p.amount_cents) from pagamentos_recebidos p
+           where p.booking_id = b.id) as valor_cents
     from bookings b
-   where exists (select 1 from payments p
-                  where p.booking_id = b.id and p.status in ('received', 'confirmed'))
+   where exists (select 1 from pagamentos_recebidos p where p.booking_id = b.id)
   union all
   select 'B (conta do prestador)'::text, 'orcamento'::text,
          q.provider_id, null::uuid, null::text,
-         (select min(coalesce(p.received_at, p.updated_at)) from payments p
-           where p.quote_id = q.id and p.status in ('received', 'confirmed')),
-         (select sum(p.amount_cents) from payments p
-           where p.quote_id = q.id and p.status in ('received', 'confirmed'))
+         (select min(coalesce(p.received_at, p.updated_at)) from pagamentos_recebidos p
+           where p.quote_id = q.id),
+         (select sum(p.amount_cents) from pagamentos_recebidos p where p.quote_id = q.id)
     from quotes q
    where q.status = 'accepted'
-     and exists (select 1 from payments p
-                  where p.quote_id = q.id and p.status in ('received', 'confirmed'))
+     and exists (select 1 from pagamentos_recebidos p where p.quote_id = q.id)
 )
 select s.trilha,
        s.tipo,
@@ -451,13 +457,18 @@ agenda_ativa as (
 pagou as (
   select b.provider_id as prestador_id
     from bookings b
-   where exists (select 1 from payments p
-                  where p.booking_id = b.id and p.status in ('received', 'confirmed'))
+   cross join teste t
+   where not coalesce(b.client_id = any (t.ids), false)
+     and exists (select 1 from payments p
+                  where p.booking_id = b.id and p.status in ('received', 'confirmed')
+                    and not coalesce(p.payer_id = any (t.ids), false))
   union
   select q.provider_id
     from quotes q
+   cross join teste t
    where exists (select 1 from payments p
-                  where p.quote_id = q.id and p.status in ('received', 'confirmed'))
+                  where p.quote_id = q.id and p.status in ('received', 'confirmed')
+                    and not coalesce(p.payer_id = any (t.ids), false))
 )
 select 1 as ordem,
        'cadastro enviado para analise (no periodo)' as etapa,
@@ -506,8 +517,9 @@ concluidos as (
          b.provider_id,
          b.client_id,
          min(e.at) as em,
-         exists (select 1 from payments p
-                  where p.booking_id = b.id and p.status in ('received', 'confirmed')) as pago
+         exists (select 1 from payments p cross join teste t
+                  where p.booking_id = b.id and p.status in ('received', 'confirmed')
+                    and not coalesce(p.payer_id = any (t.ids), false)) as pago
     from bookings b
     join booking_events e on e.booking_id = b.id and e.to_status = 'completed'
    where b.origin = 'platform'
@@ -752,8 +764,9 @@ pagos_no_periodo as (
   select e.booking_id
     from booking_events e, periodo pr
    where e.to_status = 'paid' and e.at >= pr.ini and e.at < pr.fim
-     and exists (select 1 from payments p
-                  where p.booking_id = e.booking_id and p.status in ('received', 'confirmed'))
+     and exists (select 1 from payments p cross join teste t
+                  where p.booking_id = e.booking_id and p.status in ('received', 'confirmed')
+                    and not coalesce(p.payer_id = any (t.ids), false))
    group by e.booking_id
 ),
 coorte as (
@@ -844,7 +857,8 @@ select 'servicos pagos no periodo (atendimento e orcamento; sem a regra de categ
           cross join teste t, periodo pr
           where e.to_status = 'paid' and e.at >= pr.ini and e.at < pr.fim
             and exists (select 1 from payments p
-                         where p.booking_id = b.id and p.status in ('received', 'confirmed'))
+                         where p.booking_id = b.id and p.status in ('received', 'confirmed')
+                           and not coalesce(p.payer_id = any (t.ids), false))
             and not coalesce((b.provider_id = any (t.ids)) or (b.client_id = any (t.ids)), false))
         + (select count(distinct p.quote_id)
              from payments p
@@ -852,6 +866,7 @@ select 'servicos pagos no periodo (atendimento e orcamento; sem a regra de categ
             cross join teste t, periodo pr
             where p.quote_id is not null and p.status in ('received', 'confirmed')
               and p.updated_at >= pr.ini and p.updated_at < pr.fim
+              and not coalesce(p.payer_id = any (t.ids), false)
               and not coalesce(q.provider_id = any (t.ids), false)))::numeric;
 
 -- =============================================================================
