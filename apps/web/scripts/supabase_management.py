@@ -32,7 +32,7 @@ class NoRedirect(HTTPRedirectHandler):
 OPENER = build_opener(NoRedirect())
 
 
-def management_request(token, method, path, payload=None):
+def management_request(token, method, path, payload=None, *, read_response=False):
     request = Request(
         f"https://api.supabase.com/v1/projects/{PRODUCTION_PROJECT}/{path}",
         data=json.dumps(payload).encode("utf-8") if payload is not None else None,
@@ -46,7 +46,7 @@ def management_request(token, method, path, payload=None):
     )
     try:
         with OPENER.open(request, timeout=20) as response:
-            return json.load(response) if method == "GET" else None
+            return json.load(response) if method == "GET" or read_response else None
     except HTTPError as error:
         if path != "config/auth":
             raise SystemExit(f"Supabase Management API recusou {method} {path}: HTTP {error.code}.") from None

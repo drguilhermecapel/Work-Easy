@@ -4,9 +4,9 @@ name: Publicar Supabase (migrations e Edge Functions)
 # and publishes the Edge Functions of apps/web to the production Supabase project.
 # Runs only on demand: there is no push or pull_request trigger. The default input
 # is a dry run: with dry_run on NOTHING is published (no migration, no catalog, no
-# function), with or without `ref`, and the job summary lists what would be. Secrets of the Edge
-# Functions (except SITE_URL in the isolated site_origin_only job) are set manually
-# (apps/web/docs/arquitetura/infra.md).
+# function), with or without `ref`, and the job summary lists what would be. The
+# protected workflow can explicitly provision SITE_URL or the mobility scheduler
+# credential. The other Edge secrets are set manually (apps/web/docs/arquitetura/infra.md).
 #
 # Rollback of Edge Functions (there is no versioned artifact): run this workflow
 # from main with `ref` set to an earlier commit, tag or branch. The functions are
@@ -36,6 +36,10 @@ on:
         required: true
         type: boolean
         default: false
+      configure_ride_cron:
+        description: 'Após publicar as funções e migrations de main, provisionar e conferir a credencial dos agendadores de mobilidade'
+        type: boolean
+        default: false
       ref:
         description: 'Reverter funções: commit (SHA), tag ou branch a publicar de novo. Vazio = o commit deste workflow. Com ref: só funções (exige "Publicar as Edge Functions"), sem migrations nem catálogo; o commit precisa estar no histórico de main; com o ensaio (dry_run) ligado nada é publicado'
         required: false
@@ -61,8 +65,9 @@ jobs:
         env:
           REQUESTED_REF: ${{ inputs.ref }}
           DEPLOY_FUNCTIONS: ${{ inputs.deploy_functions }}
+          CONFIGURE_RIDE_CRON: ${{ inputs.configure_ride_cron }}
         run: |
-          if [[ "$GITHUB_REF" != refs/heads/main || -n "$REQUESTED_REF" || "$DEPLOY_FUNCTIONS" == true ]]; then
+          if [[ "$GITHUB_REF" != refs/heads/main || -n "$REQUESTED_REF" || "$DEPLOY_FUNCTIONS" == true || "$CONFIGURE_RIDE_CRON" == true ]]; then
             echo "::error::Use main, ref vazio e publicação de funções desligada para atualizar os modelos."
             exit 1
           fi
@@ -93,8 +98,9 @@ jobs:
           REQUESTED_REF: ${{ inputs.ref }}
           DEPLOY_FUNCTIONS: ${{ inputs.deploy_functions }}
           AUTH_TEMPLATES: ${{ inputs.auth_templates_only }}
+          CONFIGURE_RIDE_CRON: ${{ inputs.configure_ride_cron }}
         run: |
-          if [[ "$GITHUB_REF" != refs/heads/main || -n "$REQUESTED_REF" || "$DEPLOY_FUNCTIONS" == true || "$AUTH_TEMPLATES" == true ]]; then
+          if [[ "$GITHUB_REF" != refs/heads/main || -n "$REQUESTED_REF" || "$DEPLOY_FUNCTIONS" == true || "$AUTH_TEMPLATES" == true || "$CONFIGURE_RIDE_CRON" == true ]]; then
             echo "::error::Use apenas o modo de origem pública, em main, sem ref."
             exit 1
           fi
@@ -142,9 +148,17 @@ jobs:
 
       # The workflow file itself always comes from main: only main may be dispatched.
       - name: Confirmar a branch
+        env:
+          CONFIGURE_RIDE_CRON: ${{ inputs.configure_ride_cron }}
+          DEPLOY_FUNCTIONS: ${{ inputs.deploy_functions }}
+          REQUESTED_REF: ${{ inputs.ref }}
         run: |
           if [ "$GITHUB_REF" != "refs/heads/main" ]; then
             echo "::error::O banco de produção só é alterado a partir da branch main."
+            exit 1
+          fi
+          if [[ "$CONFIGURE_RIDE_CRON" == true && ( "$DEPLOY_FUNCTIONS" != true || -n "$REQUESTED_REF" ) ]]; then
+            echo "::error::O agendador requer publicação das funções e ref vazio."
             exit 1
           fi
 
@@ -333,11 +347,18 @@ jobs:
             fi
           done < "$RUNNER_TEMP/functions.txt"
 
+      - name: Provisionar e conferir a credencial dos agendadores de mobilidade
+        if: ${{ !inputs.dry_run && inputs.configure_ride_cron }}
+        run: |
+          set -o pipefail
+          python3 scripts/supabase_ride_cron.py | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Registrar o ensaio
         if: ${{ inputs.dry_run }}
         env:
           DEPLOY_FUNCTIONS: ${{ inputs.deploy_functions }}
           REQUESTED_REF: ${{ inputs.ref }}
+          CONFIGURE_RIDE_CRON: ${{ inputs.configure_ride_cron }}
         run: |
           {
             echo ""
@@ -348,5 +369,8 @@ jobs:
               echo "Sem dry_run, esta execução aplicaria as migrations listadas e o catálogo e publicaria as funções listadas."
             else
               echo "Sem dry_run, esta execução aplicaria as migrations listadas e o catálogo; a publicação das funções não foi pedida."
+            fi
+            if [ "$CONFIGURE_RIDE_CRON" = "true" ]; then
+              echo "Sem dry_run, esta execução provisionaria e conferiria a credencial dos agendadores de mobilidade."
             fi
           } >> "$GITHUB_STEP_SUMMARY"

@@ -5,7 +5,7 @@ O dossiê vincula a habilitação do condutor a um veículo. Só recebe dados re
 ## Preparar a coleta
 
 1. Jurídico e encarregado aprovam finalidade, base legal, versão do aviso, validade, prazo de retenção em dias e acesso. Registrar referências verificáveis em `private.ride_dossier_policy` e `private.ride_area_authorizations`. As migrações deixam a política de coleta vazia. Conferir que o aviso vinculado em `/legal` comunica esses termos e que o canal de exercício dos direitos responde.
-2. Infra provisiona o bucket privado e as funções `ride-driver-file` (token da sessão) e `ride-dossier-purge` (segredo da rotina). Configurar no Vault `ride_dossier_purge_url` para esse endpoint protegido e `cron_secret` correspondente ao ambiente. O job `workeasy-ride-dossier-retention` roda a cada hora. Ensaiar expiração, indisponibilidade transitória de Storage e nova tentativa no ambiente controlado.
+2. Infra provisiona o bucket privado e as funções `ride-driver-file` (token da sessão) e `ride-dossier-purge` (segredo da rotina). Configurar no Vault `ride_dossier_purge_url` para esse endpoint protegido e provisionar a credencial de mobilidade do projeto. O job `workeasy-ride-dossier-retention` roda a cada hora. Ensaiar expiração, indisponibilidade transitória de Storage e nova tentativa no ambiente controlado. [Credencial de mobilidade](infra.md#vault-do-postgres-agendador)
 3. Operações cadastra o responsável pela revisão, confere a lista municipal atual e define o prazo de resposta e a via para correção de documentos. Qualquer comprovante adicional necessário ao enquadramento precisa de autorização específica antes de iniciar esse caso.
 
 ## Envio e revisão

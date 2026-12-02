@@ -39,8 +39,8 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
-      - name: Testar a configuração de origem do Supabase
-        run: python3 -m unittest discover -s test/ops -p test_supabase_site_origin.py
+      - name: Testar os scripts de configuração do Supabase
+        run: python3 -m unittest discover -s test/ops -p 'test_supabase_*.py'
       - name: Build com backend habilitado
         # Keep the same code paths as production. Empty values tree-shake the
         # Supabase client and make the demo bundle about 80 kB smaller.

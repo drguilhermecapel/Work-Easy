@@ -49,6 +49,7 @@ const ROOT_KEY = `e2e-root-${RUN}`;
 const WEBHOOK_TOKEN = randomBytes(24).toString('hex');
 const DOCUMENT_SECRET = randomBytes(24).toString('hex');
 const CRON_SECRET = randomBytes(16).toString('hex');
+const RIDE_CRON_SECRET = randomBytes(32).toString('hex');
 const WHATSAPP_PHONE_ID = '100200300';
 
 // ---- output and checks ------------------------------------------------------------------------------
@@ -450,9 +451,9 @@ async function verifyLocalEmailOtp(stack, fx) {
 
 // ---- flows ------------------------------------------------------------------------------------------
 
-async function callFunction(stack, name, { jwt, body, headers = {}, query = '' } = {}) {
+async function callFunction(stack, name, { jwt, body, headers = {}, query = '', method = 'POST' } = {}) {
   const response = await fetch(`${stack.url}/functions/v1/${name}${query}`, {
-    method: 'POST',
+    method,
     headers: { apikey: stack.anonKey, 'Content-Type': 'application/json', ...(jwt ? { Authorization: `Bearer ${jwt}` } : {}), ...headers },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
@@ -487,8 +488,14 @@ async function verifyMobilitySchedulers(stack) {
     check(`${name} recusa chamada sem credencial`, missing.status === 401, brief(missing));
     const wrong = await callFunction(stack, name, { jwt: wrongToken, body: {} });
     check(`${name} recusa credencial incorreta`, wrong.status === 401, brief(wrong));
-    const authorized = await callFunction(stack, name, { jwt: CRON_SECRET, body: {} });
+    const shared = await callFunction(stack, name, { jwt: CRON_SECRET, body: {} });
+    check(`${name} recusa o segredo das demais rotinas`, shared.status === 401, brief(shared));
+    const authorized = await callFunction(stack, name, { jwt: RIDE_CRON_SECRET, body: {} });
     check(`${name} autentica o agendador e retorna fila vazia`, authorized.status === 200 && empty(authorized.body), brief(authorized));
+    const anonymousCheck = await callFunction(stack, name, { method: 'HEAD' });
+    check(`${name} exige autenticação na checagem HEAD`, anonymousCheck.status === 401, brief(anonymousCheck));
+    const authenticatedCheck = await callFunction(stack, name, { method: 'HEAD', jwt: RIDE_CRON_SECRET });
+    check(`${name} confirma a autenticação com HEAD`, authenticatedCheck.status === 204, brief(authenticatedCheck));
   }
 }
 
@@ -758,6 +765,7 @@ async function main() {
     'EMAIL_FROM=WorkEasy E2E <e2e@example.com>',
     'ANTHROPIC_API_KEY=sk-ant-e2e-fake',
     `CRON_SECRET=${CRON_SECRET}`,
+    `RIDE_CRON_SECRET=${RIDE_CRON_SECRET}`,
     'DENO_TLS_CA_STORE=system',
     `SSL_CERT_FILE=${CA_IN_CONTAINER}`,
     '',
