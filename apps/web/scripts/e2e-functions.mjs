@@ -20,7 +20,7 @@
 // PAYMENT_RECEIVED with the subaccount token) -> payments.status 'received' and received_at;
 // asaas-webhooks-sync (403 for a provider, dry_run for the admin, nothing written in Asaas);
 // email OTP with local Auth and Mailpit; quote-assist (fake Anthropic); notify-dispatch (fake WhatsApp and Resend, only when the queue holds
-// no row of anyone else); account-delete.
+// no row of anyone else); mobility scheduler authentication; account-delete.
 //
 // Usage: node scripts/e2e-functions.mjs   (npm run test:e2e-functions)
 // Env: E2E_KEEP=1 keeps the temporary folder (log of the runtime) for inspection.
@@ -468,6 +468,30 @@ async function callFunction(stack, name, { jwt, body, headers = {}, query = '' }
 
 const brief = result => `${result.status} ${JSON.stringify(result.body).slice(0, 220)}`;
 
+async function verifyMobilitySchedulers(stack) {
+  const safeFixture = psql(stack.dbUrl, `select private.ride_env() = 'simulation'
+    and not exists (select from private.ride_signal_settings where push_enabled)
+    and not exists (select from private.ride_dossiers where expires_at <= now())`);
+  if (safeFixture !== 't') {
+    log('agendadores de mobilidade não exercitados: o ensaio requer simulação sem push e sem dossiês vencidos');
+    return;
+  }
+
+  const wrongToken = randomBytes(16).toString('hex');
+  const schedulers = [
+    { name: 'ride-alerts', empty: body => body?.claimed === 0 && body?.delivered === 0 },
+    { name: 'ride-dossier-purge', empty: body => body?.purged === 0 },
+  ];
+  for (const { name, empty } of schedulers) {
+    const missing = await callFunction(stack, name, { body: {} });
+    check(`${name} recusa chamada sem credencial`, missing.status === 401, brief(missing));
+    const wrong = await callFunction(stack, name, { jwt: wrongToken, body: {} });
+    check(`${name} recusa credencial incorreta`, wrong.status === 401, brief(wrong));
+    const authorized = await callFunction(stack, name, { jwt: CRON_SECRET, body: {} });
+    check(`${name} autentica o agendador e retorna fila vazia`, authorized.status === 200 && empty(authorized.body), brief(authorized));
+  }
+}
+
 async function flows(stack, fx, fake) {
   const { service, ok } = fx;
   const asaasCalls = filter => fake.calls.filter(call => call.host === ASAAS_HOST && filter(call));
@@ -755,6 +779,7 @@ async function main() {
     }
     log('subindo supabase functions serve');
     serve = await startServe(dir, envFile, certificates.bundle);
+    await verifyMobilitySchedulers(stack);
     await flows(stack, fx, fake);
   } catch (error) {
     failure = error;
