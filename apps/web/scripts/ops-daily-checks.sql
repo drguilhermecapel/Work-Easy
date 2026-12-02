@@ -195,7 +195,7 @@ select count(*) as overdue_queued, min(scheduled_for) as oldest_due
 -- S20. Saúde do agendador de envio (RUNBOOKS item 5, Apêndice A item 9)
 -- NÃO é "vazio = ok". O job workeasy-dispatch-notifications aparece como
 -- `succeeded` em cron.job_run_details MESMO com o Vault vazio, porque a função
--- só retorna sem chamar nada. A visão cruza apenas os IDs do despachante com pg_net.
+-- só retorna sem chamar nada. A consulta cruza apenas os IDs do despachante com pg_net.
 -- Leitura:
 --   a) job_runs: o job deve ter uma execução por minuto, todas `succeeded`.
 --   b) respostas HTTP: as chamadas ao despachante devem ter status_code 200.
@@ -215,7 +215,7 @@ select j.jobname, d.status, d.return_message, d.start_time
  limit 10;
 
 select id, status_code, timed_out, transport_error, created
-  from private.notify_dispatch_http_responses
+  from private.notify_dispatch_http_responses()
  order by created desc
  limit 20;
 
@@ -301,12 +301,12 @@ with panel(id, verificacao, ocorrencias) as (
          (select case when exists (select 1 from public.notifications
                                     where status = 'queued'
                                       and scheduled_for < now() - interval '5 minutes')
-                       and not exists (select 1 from private.notify_dispatch_http_responses
+                       and not exists (select 1 from private.notify_dispatch_http_responses()
                                         where created > now() - interval '10 minutes')
                       then 1 else 0 end)
   union all
   select 'S20b', 'Respostas HTTP do despachante não 200 ou com timeout (24 h)',
-         (select count(*) from private.notify_dispatch_http_responses
+         (select count(*) from private.notify_dispatch_http_responses()
            where created > now() - interval '24 hours'
              and (status_code is distinct from 200 or timed_out or transport_error))
   union all

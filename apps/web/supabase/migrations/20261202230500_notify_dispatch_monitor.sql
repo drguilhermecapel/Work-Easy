@@ -13,14 +13,19 @@ create index notify_dispatch_http_requests_requested_at_idx
 alter table private.notify_dispatch_http_requests enable row level security;
 revoke all on private.notify_dispatch_http_requests from public, anon, authenticated, service_role;
 
-create view private.notify_dispatch_http_responses with (security_invoker = true) as
-select response.id, response.status_code, response.timed_out,
-       response.error_msg is not null as transport_error, response.created
-  from private.notify_dispatch_http_requests request
-  join net._http_response response
-    on response.id = request.id and response.created >= request.requested_at;
+create function private.notify_dispatch_http_responses()
+returns table (id bigint, status_code integer, timed_out boolean, transport_error boolean, created timestamptz)
+language sql stable
+set search_path = ''
+as $$
+  select response.id, response.status_code, response.timed_out,
+         response.error_msg is not null, response.created
+    from private.notify_dispatch_http_requests request
+    join net._http_response response
+      on response.id = request.id and response.created >= request.requested_at;
+$$;
 
-revoke all on private.notify_dispatch_http_responses from public, anon, authenticated, service_role;
+revoke all on function private.notify_dispatch_http_responses() from public, anon, authenticated, service_role;
 
 create or replace function private.dispatch_notifications()
 returns void

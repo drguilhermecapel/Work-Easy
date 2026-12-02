@@ -15,14 +15,14 @@ values (-21401, 200, false, null, now()),
 
 select results_eq(
   $$select id, status_code, timed_out, transport_error
-      from private.notify_dispatch_http_responses where id < 0 order by id$$,
+      from private.notify_dispatch_http_responses() where id < 0 order by id$$,
   $$values (-21402::bigint, null::integer, true, true), (-21401::bigint, 200, false, false)$$,
-  'the view omits foreign and stale responses and reports the transport failure');
+  'the report omits foreign and stale responses and reports the transport failure');
 
 select ok(not exists (
   select 1 from unnest(array['anon','authenticated','service_role']) as api(role_name)
    where has_table_privilege(role_name, 'private.notify_dispatch_http_requests', 'select')
-      or has_table_privilege(role_name, 'private.notify_dispatch_http_responses', 'select')
+      or has_function_privilege(role_name, 'private.notify_dispatch_http_responses()', 'execute')
 ), 'API roles cannot read dispatcher diagnostics');
 
 select private.dispatch_notifications();

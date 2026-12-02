@@ -518,7 +518,7 @@ select status, channel, template, error, attempts, count(*) as n,
  order by n desc, last_created desc;
 ```
 
-5. Saúde do agendador. O cron pode registrar `succeeded` mesmo quando o Vault está vazio e o despachante encerra sem chamar a função. A visão `private.notify_dispatch_http_responses` contém as respostas de `pg_net` ligadas aos IDs do despachante. Sem fila vencida (S18 igual a 0), a ausência de respostas é normal. S20 sinaliza fila vencida sem resposta recente. Confira S21 para identificar chaves ausentes.
+5. Saúde do agendador. O cron pode registrar `succeeded` mesmo quando o Vault está vazio e o despachante encerra sem chamar a função. A função `private.notify_dispatch_http_responses()` retorna as respostas de `pg_net` ligadas aos IDs do despachante. Sem fila vencida (S18 igual a 0), a ausência de respostas é normal. S20 sinaliza fila vencida sem resposta recente. Confira S21 para identificar chaves ausentes.
 
 ```sql
 select j.jobname, d.status, d.return_message, d.start_time
@@ -528,7 +528,7 @@ select j.jobname, d.status, d.return_message, d.start_time
  order by d.start_time desc
  limit 10;
 select id, status_code, timed_out, transport_error, created
-  from private.notify_dispatch_http_responses
+  from private.notify_dispatch_http_responses()
  order by created desc
  limit 20;
 ```

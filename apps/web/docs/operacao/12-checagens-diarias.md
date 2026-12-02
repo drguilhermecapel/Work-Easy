@@ -46,7 +46,7 @@ Em um banco local ou de teste, S21 acusa 2 (o Vault não tem as chaves) e S03 po
 
 ### O agendador silencioso (por que S20 e S21 existem)
 
-O job `workeasy-dispatch-notifications` roda a cada minuto e aparece como `succeeded` em `cron.job_run_details` mesmo quando o Vault não tem as chaves. A visão `private.notify_dispatch_http_responses` mostra as respostas HTTP ligadas aos IDs do despachante (`RUNBOOKS`, item 5).
+O job `workeasy-dispatch-notifications` roda a cada minuto e aparece como `succeeded` em `cron.job_run_details` mesmo quando o Vault não tem as chaves. A função `private.notify_dispatch_http_responses()` mostra as respostas HTTP ligadas aos IDs do despachante (`RUNBOOKS`, item 5).
 
 - logo depois de cada publicação, confira S21 (as duas chaves existem) e S20 (nenhuma linha em ATENCAO);
 - sem fila vencida, a ausência de respostas HTTP é normal: o despachante nem chama a função quando não há o que enviar. O sinal de problema é **fila vencida sem chamada**, que é o que a linha S20 do painel mede.
