@@ -2,9 +2,15 @@
 -- fixture evidence exist only inside this transaction. No transport or PSP call.
 begin;
 select no_plan();
+do $$begin
+ if private.ride_env() is distinct from 'simulation' then
+  raise exception 'O ensaio requer uma implantação de simulação';
+ end if;
+end$$;
 select tests.setup_fixture();
 create temp table live_case (k text primary key,id uuid);
 grant select,insert on live_case to authenticated;
+grant select on live_case to service_role;
 update private.ride_deployment set environment='live';
 update private.ride_network set module_enabled=true,quote_enabled=true,dispatch_enabled=true,monetization_enabled=true where environment='live';
 insert into private.ride_area_authorizations(area,legal_ref,privacy_ref,ops_ref,until_at,quote_enabled,dispatch_enabled,monetization_enabled)
@@ -132,6 +138,38 @@ select lives_ok($$select public.ride_transition((select id from live_case where 
  'permit expiry after boarding allows safe completion independently of settlement');
 select tests.authenticate_as('client_a');
 select is(public.ride_aftercare((select id from live_case where k='leg'))#>>'{document,money,paid_cents}','0','live-mode trip completion does not manufacture payment');
+-- The PSP fixtures model a separate platform wallet, verified payer and driver.
+-- They exercise the same live checkout and ledger RPCs without making HTTP calls.
+select tests.clear_authentication();
+update private.ride_area_authorizations set until_at=now()+interval '1 day';
+update private.ride_live_finance_release set enabled=true,until_at=now()+interval '1 day',evidence_ref='FICTICIO-O18-PSP';
+insert into private.ride_live_psp_corridors values
+ ('Bairro A','Bairro B','FICTICIO-O18-CONTRATO',md5('o18-platform')::uuid,now()+interval '1 day');
+insert into private.ride_live_psp_customers values
+ (tests.uid('client_a'),'cus_o18_fixture','FICTICIO-O18-PAGADOR',now()+interval '1 day');
+insert into private.ride_live_psp_wallets values
+ (tests.uid('client_b'),md5('o18-driver')::uuid,'FICTICIO-O18-CARTEIRA',now()+interval '1 day');
+insert into private.ride_method_releases(environment,origin,destination,method,evidence_ref,validity)
+ values('live','Bairro A','Bairro B','pix','FICTICIO-O18-PIX',tstzrange(now(),now()+interval '1 day'));
+create function pg_temp.receive_pix(p_leg uuid,p_charge text) returns jsonb language sql as $$
+ select public.ride_live_observe_charge(p_leg,p_charge,'cus_o18_fixture',1700,'paid',0,null,75,1530,1530,0,null)
+$$;
+grant execute on function pg_temp.receive_pix(uuid,text) to service_role;
+select tests.authenticate_service();
+select is(public.ride_live_prepare_charge((select id from live_case where k='leg'),tests.uid('client_a'))->>'wallet',
+ md5('o18-driver')::uuid::text,'O18 rehearsal binds the individual wallet of the actual driver');
+select is(public.ride_live_claim_send((select id from live_case where k='leg')),true,'O18 rehearsal authorizes exactly one Pix issuance');
+select is(public.ride_live_claim_send((select id from live_case where k='leg')),false,'O18 rehearsal rejects a second issuance');
+select is(pg_temp.receive_pix((select id from live_case where k='leg'),'pay_o18_avulsa')->>'state','paid','O18 rehearsal reconciles the completed ride with canonical PSP receipt');
+select is(pg_temp.receive_pix((select id from live_case where k='leg'),'pay_o18_avulsa')->>'state','paid','O18 rehearsal treats the repeated PSP fact as the same receipt');
+select tests.authenticate_as('client_a');
+select is(public.ride_aftercare((select id from live_case where k='leg'))#>>'{document,money,paid_cents}','1700','O18 rehearsal passenger receipt shows the reconciled fare');
+select tests.clear_authentication();
+select results_eq($$
+ select commission_cents, processing_cost_cents, net_paid_driver_cents, cash_cents
+ from private.ride_financial_balances where leg_id=(select id from live_case where k='leg')
+$$,$$values (170::bigint,75::bigint,1530::bigint,95::bigint)$$,
+ 'O18 rehearsal reconciles R$ 1,70 commission, R$ 0,75 PSP fee, R$ 15,30 driver split and R$ 0,95 cash');
 -- A linked client/provider remains bound to the same service window after
 -- assignment. Changes can be recovered through cancellation and fresh consent.
 select tests.clear_authentication();
@@ -165,6 +203,7 @@ rollback to booking_rescheduled;
 select tests.authenticate_as('client_b');
 select public.ride_transition((select id from live_case where k='linked_leg'),'arriving',gen_random_uuid());
 select public.ride_mark_at_pickup((select id from live_case where k='linked_leg'));
+savepoint linked_service_cancelled;
 select tests.authenticate_as('client_a');
 select public.transition_booking((select id from live_case where k='booking'),'canceled','Reagendamento de ensaio');
 select tests.authenticate_as('client_b');
@@ -172,5 +211,24 @@ select throws_ok($$select public.ride_transition((select id from live_case where
  'P0001','ride_service_changed','outbound cannot board after the related service has been cancelled');
 select lives_ok($$select public.ride_transition((select id from live_case where k='linked_leg'),'cancelled',gen_random_uuid())$$,
  'driver may cancel a ride whose original service was withdrawn');
+rollback to linked_service_cancelled;
+select tests.authenticate_as('provider_a');
+select set_config('tests.pin149_linked',public.ride_issue_pin((select id from live_case where k='linked_leg'))->>'pin',true);
+select tests.authenticate_as('client_b');
+select is(public.ride_verify_boarding((select id from live_case where k='linked_leg'),current_setting('tests.pin149_linked'),gen_random_uuid())->>'ok','true',
+ 'O18 rehearsal boards the service provider with their own PIN');
+select lives_ok($$select public.ride_transition((select id from live_case where k='linked_leg'),'completed',gen_random_uuid())$$,
+ 'O18 rehearsal completes the segment while its linked service stays valid');
+select tests.authenticate_service();
+select throws_ok($$select public.ride_live_prepare_charge((select id from live_case where k='linked_leg'),tests.uid('provider_a'))$$,'P0001','not_allowed',
+ 'O18 rehearsal prevents charging the provider when the service client is the agreed payer');
+select is(public.ride_live_prepare_charge((select id from live_case where k='linked_leg'),tests.uid('client_a'))->>'create','true',
+ 'O18 rehearsal prepares the service-linked Pix for the agreed payer');
+select is(public.ride_live_claim_send((select id from live_case where k='linked_leg')),true,'O18 rehearsal authorizes the linked Pix issuance');
+select is(pg_temp.receive_pix((select id from live_case where k='linked_leg'),'pay_o18_vinculada')->>'state','paid',
+ 'O18 rehearsal reconciles the linked trip with a separate PSP reference');
+select tests.authenticate_as('client_a');
+select is(public.ride_aftercare((select id from live_case where k='linked_leg'))#>>'{document,money,paid_cents}','1700',
+ 'O18 rehearsal shows the paid statement to the client responsible for the linked fare');
 select * from finish();
 rollback;
