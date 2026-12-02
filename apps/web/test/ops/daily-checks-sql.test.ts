@@ -149,9 +149,16 @@ describe('ops-daily-checks.sql: conteúdo', () => {
       'public.subscriptions',
       'public.notifications',
       'cron.job_run_details',
-      'net._http_response',
+      'private.notify_dispatch_http_responses',
     ]) {
       expect(code, table).toContain(table);
     }
+  });
+
+  it('usa apenas respostas do despachante no detalhe e no painel', () => {
+    expect(code).not.toMatch(/\bnet\._http_response\b/);
+    const responseQueries = statements.filter(statement => statement.includes('private.notify_dispatch_http_responses'));
+    expect(responseQueries).toHaveLength(2);
+    expect(responseQueries[1]?.match(/private\.notify_dispatch_http_responses/g)).toHaveLength(2);
   });
 });
