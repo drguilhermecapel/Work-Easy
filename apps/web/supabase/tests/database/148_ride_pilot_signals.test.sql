@@ -1,5 +1,5 @@
 begin;
-select plan(15);
+select plan(17);
 select tests.setup_fixture();
 select is(
   (select count(*)::int
@@ -10,6 +10,29 @@ select is(
      and not has_function_privilege('anon', rpc.signature, 'EXECUTE')
      and not has_function_privilege('service_role', rpc.signature, 'EXECUTE')),
   3, 'all three pilot RPCs require an authenticated user session');
+select is_empty($$
+  select rpc.signature
+  from (values
+    ('public.ride_can_transmit(uuid)'::regprocedure),
+    ('public.ride_send_position(uuid,timestamptz,double precision,double precision,double precision)'::regprocedure),
+    ('public.ride_progress(uuid)'::regprocedure),
+    ('public.ride_push_ready()'::regprocedure),
+    ('public.ride_device(text,text,boolean)'::regprocedure)
+  ) as rpc(signature)
+  where not has_function_privilege('authenticated', rpc.signature, 'EXECUTE')
+     or has_function_privilege('anon', rpc.signature, 'EXECUTE')
+     or has_function_privilege('service_role', rpc.signature, 'EXECUTE')
+$$, 'position and device operations use the authenticated session');
+select is_empty($$
+  select rpc.signature
+  from (values
+    ('public.claim_ride_alerts()'::regprocedure),
+    ('public.ack_ride_alert(uuid,uuid,int)'::regprocedure)
+  ) as rpc(signature)
+  where not has_function_privilege('service_role', rpc.signature, 'EXECUTE')
+     or has_function_privilege('anon', rpc.signature, 'EXECUTE')
+     or has_function_privilege('authenticated', rpc.signature, 'EXECUTE')
+$$, 'claiming push tokens and recording delivery require the backend');
 select tests.authenticate_as('client_a');
 select throws_ok($$select public.ride_enroll(gen_random_uuid(),'public','Zona 1')$$,
                 'P0001','not_allowed','only operations can enrol a request');

@@ -1,6 +1,32 @@
 begin;
-select plan(34);
+select plan(35);
 select tests.setup_fixture();
+select is_empty($$
+  select rpc.signature
+  from (values
+    ('public.ride_dossier(uuid)'::regprocedure),
+    ('public.ride_begin_dossier(text,text,text,text,text)'::regprocedure),
+    ('public.ride_dossier_upload_target()'::regprocedure),
+    ('public.ride_submit_dossier(uuid)'::regprocedure),
+    ('public.ride_decide_dossier(uuid,boolean,date,date,date,text)'::regprocedure),
+    ('public.ride_trip_driver_identity(uuid)'::regprocedure),
+    ('public.ride_dossier_file_path(uuid,uuid)'::regprocedure)
+  ) as rpc(signature)
+  where not has_function_privilege('authenticated', rpc.signature, 'EXECUTE')
+     or has_function_privilege('anon', rpc.signature, 'EXECUTE')
+     or has_function_privilege('service_role', rpc.signature, 'EXECUTE')
+$$, 'dossier access uses the authenticated caller and its internal authorizations');
+select is_empty($$
+  select rpc.signature
+  from (values
+    ('public.ride_dossier_attach(uuid,uuid,text,text)'::regprocedure),
+    ('public.ride_dossier_expired_files()'::regprocedure),
+    ('public.ride_purge_dossier_rows()'::regprocedure)
+  ) as rpc(signature)
+  where not has_function_privilege('service_role', rpc.signature, 'EXECUTE')
+     or has_function_privilege('anon', rpc.signature, 'EXECUTE')
+     or has_function_privilege('authenticated', rpc.signature, 'EXECUTE')
+$$, 'attachment and retention operations require the backend');
 create temporary table dossier_fixture(k text primary key,id uuid);
 grant select,insert on dossier_fixture to authenticated;
 select tests.authenticate_as('client_a');
@@ -19,7 +45,6 @@ select tests.authenticate_as('client_a');
 insert into dossier_fixture values('dossier',public.ride_begin_dossier('Nome Fictício','ABC1D23','Sedã Teste','TESTE-123','v1'));
 select is(public.ride_dossier_upload_target(),(select id from dossier_fixture where k='dossier'),'only the editable dossier receives files');
 select throws_ok($$select public.ride_submit_dossier((select id from dossier_fixture where k='dossier'))$$,'P0001','documents_missing','incomplete dossier cannot be submitted');
-select ok(not has_function_privilege('authenticated','public.ride_dossier_attach(uuid,uuid,text,text)','execute'),'only sanitized backend uploads can be attached');
 select tests.authenticate_as('client_b');
 select throws_ok($$select public.ride_dossier(tests.uid('client_a'))$$,'P0001','not_allowed','a different account cannot list the dossier');
 select tests.clear_authentication();
