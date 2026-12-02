@@ -691,6 +691,11 @@ async function flows(stack, fx, fake) {
       .split('\n').filter(id => /^[0-9a-f-]{36}$/.test(id)));
   }
 
+  const anonymousDispatchCheck = await callFunction(stack, 'notify-dispatch', { method: 'HEAD' });
+  check('notify-dispatch exige credencial no HEAD', anonymousDispatchCheck.status === 401, brief(anonymousDispatchCheck));
+  const authenticatedDispatchCheck = await callFunction(stack, 'notify-dispatch', { method: 'HEAD', jwt: CRON_SECRET });
+  check('notify-dispatch confirma a credencial com HEAD', authenticatedDispatchCheck.status === 204, brief(authenticatedDispatchCheck));
+
   // notify-dispatch: only when every due row in the queue is from this run
   const mine = fx.users.map(user => user.id);
   // The same predicate as public.claim_notifications: due queued rows AND `sending` rows that can be reclaimed

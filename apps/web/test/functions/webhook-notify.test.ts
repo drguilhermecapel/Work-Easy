@@ -667,6 +667,25 @@ describe('notify-dispatch', () => {
     expect((await read(await dispatch(call({ Authorization: `Bearer ${CRON}` }), notifyDeps([]).deps))).status).toBe(200);
   });
 
+  it('checks scheduler authentication with HEAD without touching a nonempty queue', async () => {
+    const { deps, limits, updates, calls } = notifyDeps([row({})]);
+    const probe = (headers?: HeadersInit) => new Request('http://localhost/functions/v1/notify-dispatch', { method: 'HEAD', headers });
+    const missing = await dispatch(probe(), deps);
+    const invalid = await dispatch(probe({ 'x-cron-secret': 'different' }), deps);
+    const unconfigured = await dispatch(probe({ 'x-cron-secret': CRON }), { ...deps, cronSecret: undefined });
+    const validHeader = await dispatch(probe({ 'x-cron-secret': CRON }), deps);
+    const validBearer = await dispatch(probe({ Authorization: `Bearer ${CRON}` }), deps);
+
+    expect([missing, invalid, unconfigured, validHeader, validBearer].map(response => response.status)).toEqual([401, 401, 503, 204, 204]);
+    for (const response of [missing, invalid, unconfigured, validHeader, validBearer]) {
+      expect(await response.text()).toBe('');
+      expect(response.headers.get('Cache-Control')).toBe('no-store');
+    }
+    expect(limits).toEqual([]);
+    expect(updates).toEqual([]);
+    expect(calls).toEqual([]);
+  });
+
   it('marks notifications skipped when no provider is configured', async () => {
     const { deps, updates, calls } = notifyDeps([row({}), row({ id: 'n2', channel: 'email' })]);
     const res = await read(await dispatch(call(), deps));

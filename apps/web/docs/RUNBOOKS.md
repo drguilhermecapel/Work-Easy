@@ -580,7 +580,7 @@ commit;
 
 - **Não reenvie cobranças e lembretes antigos em massa** sem olhar o conteúdo. Lembrete de atendimento passado não deve sair.
 
-**Verificação.** S18 sem linhas. S17 sem linhas. S16 mostra `sent` crescendo. S20 com `status_code` 200 nas últimas chamadas.
+**Verificação.** Use `HEAD` em `/functions/v1/notify-dispatch` com a autorização Bearer usada pelo agendador. HTTP 204 confirma a credencial sem consultar a fila nem contactar os provedores. HTTP 401 indica credencial inválida ou ausente na requisição. HTTP 503 indica configuração ausente na função. O aceite da entrega exige um envio controlado, com S18 e S17 sem pendência, registro `sent` em S16 e o status 200 correspondente em S20.
 
 **Prevenção.**
 - Alerta com S18 (fila vencida há mais de 5 minutos) e S17.
