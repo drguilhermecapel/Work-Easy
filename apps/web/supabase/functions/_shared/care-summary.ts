@@ -150,6 +150,8 @@ export interface WeekInput {
   /** The known names, to check the answer for them. */
   names: NameMatcher;
   counts: WeekCounts;
+  /** The reports included in the request, kept in memory for source verification. */
+  sources: Array<{ report: WeekReport; date: string }>;
   /** Some report carries a phrase that reads like an instruction to a model (for the audit only). */
   suspicious: boolean;
   period: { from: string; to: string };
@@ -161,6 +163,10 @@ const REPORT_FIELDS: Array<[key: 'meals' | 'activities' | 'mood' | 'notes', labe
   ['mood', 'Humor'],
   ['notes', 'Observações'],
 ];
+
+export function sameReportText(previous: WeekReport, current: WeekReport | undefined): boolean {
+  return current !== undefined && REPORT_FIELDS.every(([key]) => previous[key] === current[key]);
+}
 
 const STATUS_TEXT: Record<string, string> = {
   checked_in: 'em andamento',
@@ -185,6 +191,7 @@ export function buildWeekInput(week: WeekData, now: Date): WeekInput {
   const window = summaryWindow(now);
   const period = { from: saoPauloDate(window.from), to: saoPauloDate(window.to) };
   const counts: WeekCounts = { shifts: 0, reports_used: 0, reports_omitted: 0, reports_missing: 0, reports_truncated: 0 };
+  const sources: WeekInput['sources'] = [];
   let suspicious = false;
 
   const started = week.shifts
@@ -230,12 +237,14 @@ export function buildWeekInput(week: WeekData, now: Date): WeekInput {
     counts.shifts += 1;
     blocks.push({ start: shift.start.getTime(), text });
     if (health) counts.reports_omitted += 1;
-    else if (fields.length > 0) counts.reports_used += 1;
-    else if (shift.status !== 'no_show') counts.reports_missing += 1;
+    else if (report && fields.length > 0) {
+      counts.reports_used += 1;
+      sources.push({ report, date: saoPauloDate(shift.start) });
+    } else if (shift.status !== 'no_show') counts.reports_missing += 1;
     if (fields.some(field => findInstruction(field.raw))) suspicious = true;
   }
 
-  if (counts.reports_used === 0) return { user: '', names, counts, suspicious, period };
+  if (counts.reports_used === 0) return { user: '', names, counts, sources, suspicious, period };
 
   const facts = [
     `Plantões no período: ${counts.shifts}.`,
@@ -248,7 +257,7 @@ export function buildWeekInput(week: WeekData, now: Date): WeekInput {
     dataBlock('numeros_do_periodo', facts),
     `<plantoes>\n${blocks.sort((a, b) => a.start - b.start).map(block => block.text).join('\n')}\n</plantoes>`,
   ].join('\n\n');
-  return { user, names, counts, suspicious, period };
+  return { user, names, counts, sources, suspicious, period };
 }
 
 export const CARE_SUMMARY_SYSTEM_PROMPT = `Você escreve, para a família, o resumo semanal dos relatórios que cuidadores registraram no WorkEasy, uma plataforma brasileira que conecta famílias e cuidadores. Os relatórios são anotações de rotina escritas pelo cuidador. Não são prontuário nem laudo, e você não é profissional de saúde.

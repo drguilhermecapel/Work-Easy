@@ -92,8 +92,41 @@ describe('/cuidado/relatorios: Resumo da semana', () => {
     expect(screen.getByText(SUMMARY.notice)).toBeInTheDocument();
     // the reports themselves stay on the screen below the summary
     expect(screen.getByText('Sopa no jantar')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Relatórios usados' })).not.toBeInTheDocument();
     // nothing was written to the database
     expect(fake.tableCalls.filter(call => call.op !== 'select')).toEqual([]);
+  });
+
+  it('opens the original report listed by the server through the authorized shift page', async () => {
+    startedWeek();
+    const sourceId = '55555555-4444-4555-8555-555555555555';
+    world.shifts[0].id = sourceId;
+    world.reports[0].shift_id = sourceId;
+    fake.functionsHandlers['care-summary'] = () => functionData({
+      ...SUMMARY,
+      shifts: 1,
+      reports_used: 1,
+      source_reports: [{ shift_id: sourceId, date: '2030-01-15' }],
+    });
+    const user = userEvent.setup();
+    await user.click(await open());
+    const source = await screen.findByRole('link', { name: 'Relatório de 15/01/2030' });
+    expect(source).toHaveAttribute('href', `/cuidado/plantoes/${sourceId}`);
+    await user.click(source);
+    expect(await screen.findByRole('heading', { name: 'Relatório do dia' })).toBeInTheDocument();
+    expect(screen.getByText('Sopa no jantar')).toBeInTheDocument();
+  });
+
+  it('rejects a source reference that is not a valid shift identifier', async () => {
+    startedWeek();
+    fake.functionsHandlers['care-summary'] = () => functionData({
+      ...SUMMARY,
+      reports_used: 1,
+      source_reports: [{ shift_id: 'https://example.com/relatorio', date: '2030-01-15' }],
+    });
+    await userEvent.setup().click(await open());
+    expect(await screen.findByRole('alert')).toHaveTextContent('Erro no servidor. Tente de novo em alguns minutos.');
+    expect(screen.getByText('Sopa no jantar')).toBeInTheDocument();
   });
 
   it('shows the guidance of the server when a report touches health, and counts what was left out', async () => {
@@ -138,6 +171,7 @@ describe('/cuidado/relatorios: Resumo da semana', () => {
     [502, 'assist_unavailable', 'A IA não conseguiu responder agora. Leia os relatórios abaixo.'],
     [504, 'assist_timeout', 'A IA demorou para responder. Leia os relatórios abaixo.'],
     [403, 'not_allowed', 'Você não tem permissão para fazer isso.'],
+    [409, 'assist_sources_changed', 'Os relatórios usados no resumo foram alterados ou removidos. Leia os relatórios abaixo.'],
   ])('explains an answer %i %s and keeps the reports on the screen', async (status, code, message) => {
     startedWeek();
     fake.functionsHandlers['care-summary'] = () => functionError(status, code);

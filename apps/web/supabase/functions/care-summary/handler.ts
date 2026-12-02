@@ -13,8 +13,8 @@
 import { AiOutputError } from '../_shared/ai-guard.ts';
 import { AI_CONSENT_REQUIRED_MESSAGE, aiErrors, type AiUsage, type ModelRequest, type ModelResult, takeQuota } from '../_shared/ai-model.ts';
 import {
-  buildWeekInput, CARE_SUMMARY_SYSTEM_PROMPT, careSummarySchema, HEALTH_NOTICE, parseSummaryOutput, SUMMARY_NOTICE, summaryWindow,
-  WINDOW_DAYS, type WeekData,
+  buildWeekInput, CARE_SUMMARY_SYSTEM_PROMPT, careSummarySchema, HEALTH_NOTICE, parseSummaryOutput, sameReportText, SUMMARY_NOTICE,
+  summaryWindow, WINDOW_DAYS, type WeekData, type WeekReport,
 } from '../_shared/care-summary.ts';
 import { type AuditEntry, type AuthUser, type BaseDeps, auditSafely, corsOf, validated } from '../_shared/handler-kit.ts';
 import { errors, HttpError, readJson, route } from '../_shared/http.ts';
@@ -35,6 +35,8 @@ export interface CareSummaryDeps extends BaseDeps {
     getHousehold(id: string): Promise<{ id: string; owner_id: string } | null>;
     /** The week of the household through the caller's own client: shifts, reports and the names to remove. */
     loadWeek(householdId: string, window: { from: Date; to: Date }): Promise<WeekData>;
+    /** Rereads the source reports using the caller's JWT. */
+    readReports(shiftIds: string[]): Promise<WeekReport[]>;
   } | null>;
 }
 
@@ -68,7 +70,9 @@ export function handler(req: Request, deps: CareSummaryDeps): Promise<Response> 
     const health = input.counts.reports_omitted > 0;
     const base = { period: input.period, ...input.counts, ai_generated: true, notice: SUMMARY_NOTICE };
     // Nothing the model could summarize: no call, and no quota spent
-    if (!input.user) return { data: { ...base, summary: null, mentions_health: health, health_notice: health ? HEALTH_NOTICE : null } };
+    if (!input.user) {
+      return { data: { ...base, summary: null, source_reports: [], mentions_health: health, health_notice: health ? HEALTH_NOTICE : null } };
+    }
 
     await takeQuota(deps, user.id, MESSAGES.rateLimited);
 
@@ -111,9 +115,11 @@ export function handler(req: Request, deps: CareSummaryDeps): Promise<Response> 
       const mentionsHealth = modelFlag || health;
 
       // A household or the account's consent can change while the model runs.
-      const [currentHousehold, consented] = await Promise.all([
+      const sourceReports = input.sources.map(({ report, date }) => ({ shift_id: report.shift_id, date }));
+      const [currentHousehold, consented, currentReports] = await Promise.all([
         session.getHousehold(household.id),
         deps.usage.consented(user.id),
+        session.readReports(sourceReports.map(source => source.shift_id)),
       ]).catch(async error => {
         await record('access_check_error');
         throw error;
@@ -126,9 +132,14 @@ export function handler(req: Request, deps: CareSummaryDeps): Promise<Response> 
         await record('consent_revoked');
         throw new HttpError(403, 'assist_consent_required', AI_CONSENT_REQUIRED_MESSAGE);
       }
+      const currentByShift = new Map(currentReports.map(report => [report.shift_id, report]));
+      if (input.sources.some(({ report }) => !sameReportText(report, currentByShift.get(report.shift_id)))) {
+        await record('sources_changed');
+        throw errors.conflict('assist_sources_changed', 'Os relatórios usados neste resumo foram alterados ou removidos. Leia os relatórios abaixo.');
+      }
 
       await record('ok', { mentions_health: mentionsHealth });
-      return { data: { ...base, summary, mentions_health: mentionsHealth, health_notice: mentionsHealth ? HEALTH_NOTICE : null } };
+      return { data: { ...base, summary, source_reports: sourceReports, mentions_health: mentionsHealth, health_notice: mentionsHealth ? HEALTH_NOTICE : null } };
     } catch (error) {
       if (error instanceof AiOutputError) {
         deps.logError(error);

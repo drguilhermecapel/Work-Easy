@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ShieldAlert, Sparkles } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { formatDateBR } from '../../lib/timezone';
 import { summarizeWeek, type WeekSummary as WeekSummaryData } from '../../services/aiAssist';
 import type { Household } from '../../services/care';
@@ -57,6 +58,20 @@ const Result: React.FC<{ data: WeekSummaryData }> = ({ data }) => {
             Feito a partir de {plural(data.reports_used, 'relatório', 'relatórios')} de {plural(data.shifts, 'plantão', 'plantões')}.
             {notes.length > 0 && ` ${notes.join('; ')}.`}
           </p>
+          {data.source_reports && data.source_reports.length > 0 && (
+            <div>
+              <h4 className="font-semibold text-gray-800">Relatórios usados</h4>
+              <ul className="list-disc pl-5">
+                {data.source_reports.map(source => (
+                  <li key={source.shift_id}>
+                    <Link className="text-primary underline" to={`/cuidado/plantoes/${source.shift_id}`}>
+                      Relatório de {formatDateBR(source.date)}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </>
       ) : (
         <p className="text-gray-700">{nothingToSummarize(data)}</p>

@@ -155,6 +155,11 @@ Todas as leituras usam o cliente com o JWT do chamador (`authenticate()` em `_ru
     "reports_omitted": 1,
     "reports_missing": 0,
     "reports_truncated": 0,
+    "source_reports": [
+      { "shift_id": "54bb2dac-47e0-4c98-b563-6a96159bcc01", "date": "2026-10-22" },
+      { "shift_id": "54bb2dac-47e0-4c98-b563-6a96159bcc02", "date": "2026-10-21" },
+      { "shift_id": "54bb2dac-47e0-4c98-b563-6a96159bcc03", "date": "2026-10-19" }
+    ],
     "summary": {
       "overview": "Houve 3 plantões com relatório e a rotina seguiu tranquila.",
       "activities": ["A pessoa cuidada passeou no jardim com o cuidador."],
@@ -171,6 +176,8 @@ Todas as leituras usam o cliente com o JWT do chamador (`authenticate()` em `_ru
 
 - `summary` é `null` (e **nenhuma chamada ao modelo, cota ou linha de auditoria** é feita) quando não há texto a resumir: sem plantões
   iniciados, sem relatórios enviados ou todos os relatórios citam saúde.
+- `source_reports` lista os plantões cujos relatórios forneceram texto para o resumo. A lista vem do servidor, contém o UUID do plantão e a data local, e fica vazia quando o resumo é nulo. Os UUIDs ficam fora da entrada do modelo e da auditoria. A tela usa o detalhe autorizado do plantão para abrir o relatório original. O cliente aceita respostas de revisões anteriores sem esse campo.
+- Antes de entregar o resumo, o servidor relê as fontes com o JWT do chamador. Se um relatório perder acesso, for removido ou mudar de texto durante a geração, a resposta é descartada com HTTP 409 `assist_sources_changed` e a tela orienta consultar os relatórios disponíveis.
 - `reports_omitted`: relatórios que **não foram enviados ao modelo** porque contêm vocabulário de saúde (`HEALTH_TERMS`
   em `_shared/care-summary.ts`). Aparecem como "(relatório não incluído neste resumo)" e a família lê o original na tela.
 - `mentions_health` é verdadeiro se o modelo marcou o campo **ou** se algum relatório foi omitido; o modelo não consegue
