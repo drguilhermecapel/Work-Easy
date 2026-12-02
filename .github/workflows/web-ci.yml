@@ -41,6 +41,8 @@ jobs:
       - run: npm test
       - name: Testar os scripts de configuração do Supabase
         run: python3 -m unittest discover -s test/ops -p 'test_supabase_*.py'
+      - name: Ensaiar o fechamento do piloto de mobilidade O08 com dados fictícios
+        run: node scripts/rehearse-mobility-o08.mjs
       - name: Build com backend habilitado
         # Keep the same code paths as production. Empty values tree-shake the
         # Supabase client and make the demo bundle about 80 kB smaller.
