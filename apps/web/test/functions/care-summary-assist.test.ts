@@ -392,7 +392,7 @@ describe('care-summary: the summary', () => {
     expect(res.body.data).toBeUndefined();
     expect(requests).toHaveLength(1);
     expect(usage.takes).toHaveLength(1);
-    expect(audits.map(entry => entry.data.outcome)).toEqual(['consent_revoked']);
+    expect(audits.map(entry => entry.data?.outcome)).toEqual(['consent_revoked']);
   });
 
   it.each([{ noHouse: true }, { owner: PROVIDER.id }])('withholds the result when household access changes: %j', async change => {
@@ -407,7 +407,7 @@ describe('care-summary: the summary', () => {
     expect(res.body.data).toBeUndefined();
     expect(looked).toEqual([HOUSE, HOUSE]);
     expect(requests).toHaveLength(1);
-    expect(audits.map(entry => entry.data.outcome)).toEqual(['household_access_ended']);
+    expect(audits.map(entry => entry.data?.outcome)).toEqual(['household_access_ended']);
   });
 
   it('withholds the result if the authorization recheck fails', async () => {
@@ -418,7 +418,7 @@ describe('care-summary: the summary', () => {
     const res = await call(deps);
     expect(res.status).toBe(500);
     expect(res.body.data).toBeUndefined();
-    expect(audits.map(entry => entry.data.outcome)).toEqual(['access_check_error']);
+    expect(audits.map(entry => entry.data?.outcome)).toEqual(['access_check_error']);
   });
 
   it('shows the 192/SAMU guidance when the model says a report touches health, and writes none of it itself', async () => {
