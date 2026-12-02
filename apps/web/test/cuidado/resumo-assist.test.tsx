@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import WeekSummary from '../../components/cuidado/WeekSummary';
 import { CONSENT_VERSIONS } from '../../config/legal';
+import { AuthProvider } from '../../contexts/AuthContext';
+import type { Household } from '../../services/care';
 import { functionData, functionError } from '../pro/fake';
 import { CAREGIVER_ID, FAMILY_ID, household, newWorld, recipient, shiftRow, useWorld, type CareWorld, type FakeSupabase } from './fake';
 
@@ -176,6 +179,19 @@ describe('/cuidado/relatorios: Resumo da semana', () => {
     expect(fake.functionCalls).toEqual([{ name: 'care-summary', body: { household_id: 'house-2' } }]);
     expect(screen.getByText('Casa: Casa da praia')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Resumo da semana · Casa da vó' })).toBeInTheDocument();
+  });
+
+  it('hides the current summary when its household drops out of the authorized list', async () => {
+    const home: Household = { id: 'house-1', name: 'Casa da vó', neighborhood_id: null, notes: null, created_at: '2030-01-01T10:00:00Z' };
+    const other: Household = { ...home, id: 'house-2', name: 'Casa da praia' };
+    const view = render(<AuthProvider><WeekSummary households={[home, other]} /></AuthProvider>);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Resumo da semana · Casa da vó' }));
+    expect(await screen.findByRole('heading', { name: /Resumo de/ })).toBeInTheDocument();
+
+    view.rerender(<AuthProvider><WeekSummary households={[other]} /></AuthProvider>);
+    expect(screen.queryByRole('heading', { name: /Resumo de/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Resumo da semana' })).toBeEnabled();
   });
 
   it('is not offered while there is no report to summarize', async () => {

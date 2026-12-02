@@ -122,9 +122,9 @@ const WeekSummary: React.FC<{ households: Household[] }> = ({ households }) => {
       </div>
       </AiConsent>
       <ErrorAlert error={error} />
-      {result && (
+      {result && shown && (
         <div className="space-y-1">
-          {several && shown && <p className="text-xs text-gray-500">Casa: {shown.name}</p>}
+          {several && <p className="text-xs text-gray-500">Casa: {shown.name}</p>}
           <Result data={result.data} />
         </div>
       )}
