@@ -3,6 +3,9 @@ select no_plan();
 select tests.setup_fixture();
 
 select ok(not has_function_privilege('anon', 'public.ai_pilot_available(text)', 'execute'), 'anonymous cannot query the cohort');
+select ok(not has_function_privilege('anon', 'public.record_ai_pilot_event(uuid,text)', 'execute'), 'anonymous cannot record pilot events');
+select ok(not has_function_privilege('service_role', 'public.ai_pilot_available(text)', 'execute'), 'cohort visibility requires a user session');
+select ok(not has_function_privilege('service_role', 'public.record_ai_pilot_event(uuid,text)', 'execute'), 'pilot events require a user session');
 select ok(not has_function_privilege('authenticated', 'public.begin_ai_pilot_call(uuid,text,uuid,integer,text,text)', 'execute'), 'only server admits attempts');
 select ok(not has_function_privilege('authenticated', 'public.finish_ai_pilot_call(uuid,text,integer,integer,integer,integer)', 'execute'), 'only server finalizes attempts');
 select ok(not has_table_privilege('authenticated', 'private.ai_pilot_calls', 'select'), 'raw attempt records are not exposed');
