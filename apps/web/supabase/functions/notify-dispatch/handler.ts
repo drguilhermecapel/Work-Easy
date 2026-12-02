@@ -116,11 +116,12 @@ export async function deliver(row: NotificationRow, deps: NotifyDeps, timeoutMs 
   }
 }
 
-export function handler(req: Request, deps: NotifyDeps): Promise<Response> {
-  return route(req, { methods: ['POST'], ...corsOf(deps), onError: deps.logError }, async () => {
+export async function handler(req: Request, deps: NotifyDeps): Promise<Response> {
+  const response = await route(req, { methods: ['POST', 'HEAD'], ...corsOf(deps), onError: deps.logError }, async () => {
     if (!deps.cronSecret) throw new HttpError(503, 'cron_not_configured', 'CRON_SECRET não configurado no servidor.');
     const received = req.headers.get('x-cron-secret') ?? bearerToken(req.headers.get('Authorization'));
     if (!secretMatches(received, deps.cronSecret)) throw new HttpError(401, 'unauthorized', 'Segredo do agendador inválido.');
+    if (req.method === 'HEAD') return { data: null };
 
     const input = validated(Body, await readJson(req));
     const rows = await deps.store.claim(input.limit ?? 50);
@@ -161,4 +162,9 @@ export function handler(req: Request, deps: NotifyDeps): Promise<Response> {
     }
     return { data: summary };
   });
+  if (req.method !== 'HEAD') return response;
+
+  const headers = new Headers(response.headers);
+  headers.set('Cache-Control', 'no-store');
+  return new Response(null, { status: response.ok ? 204 : response.status, headers });
 }
