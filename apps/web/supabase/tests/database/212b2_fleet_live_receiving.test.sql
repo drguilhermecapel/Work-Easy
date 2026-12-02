@@ -74,6 +74,8 @@ insert into private.ride_tariffs(environment,valid_from,base_cents,km_cents,minu
 insert into private.ride_area_authorizations(area,legal_ref,privacy_ref,ops_ref,until_at,quote_enabled,dispatch_enabled,monetization_enabled)
  select area,'TEST','TEST','TEST',now()+interval '1 day',true,true,true from unnest(array['Saúde','Jabaquara'])area;
 insert into private.ride_live_psp_corridors values('Saúde','Jabaquara','TEST-212B',pg_temp.key('live-platform'),now()+interval '1 day');
+insert into private.ride_method_releases(environment,origin,destination,method,evidence_ref,validity)
+ values('live','Saúde','Jabaquara','pix','TEST-212B',tstzrange(now(),now()+interval '1 day'));
 insert into private.ride_live_psp_customers values(tests.uid('client_a'),'cus_212b_live','TEST-212B',now()+interval '1 day');
 insert into private.ride_live_psp_wallets values(tests.uid('provider_d'),pg_temp.key('live-driver'),'TEST-212B',now()+interval '1 day');
 select throws_ok($$update private.ride_live_psp_wallets set wallet_id=pg_temp.key('fleet-live') where driver_id=tests.uid('provider_d')$$,

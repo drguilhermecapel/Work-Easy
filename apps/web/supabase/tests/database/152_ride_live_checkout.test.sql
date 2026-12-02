@@ -51,10 +51,19 @@ insert into private.ride_area_authorizations(area,legal_ref,privacy_ref,ops_ref,
 insert into private.ride_live_psp_corridors values('A-test','B-test','fixture only',md5('platform')::uuid,now()+interval '1 day');
 insert into private.ride_live_psp_customers values(tests.uid('client_a'),'cus_fixture','fixture only',now()+interval '1 day');
 insert into private.ride_live_psp_wallets values(tests.uid('provider_c'),md5('platform')::uuid,'fixture only',now()+interval '1 day');
+insert into private.ride_method_releases(environment,origin,destination,method,evidence_ref,validity)
+ values('live','B-test','A-test','pix','fixture only',tstzrange(now()-interval '1 hour',now()+interval '1 day'));
+select tests.authenticate_service();
+select throws_ok($$select public.ride_live_prepare_charge(pg_temp.live_leg(),tests.uid('client_a'))$$,'P0001','ride_feature_disabled','A release in the opposite direction cannot authorize direct Pix');
+select tests.clear_authentication();
+insert into private.ride_method_releases(environment,origin,destination,method,evidence_ref,validity)
+ values('live','A-test','B-test','pix','fixture only',tstzrange(now()-interval '1 hour',now()+interval '1 day'));
 select tests.authenticate_as('client_a');
 select is(public.ride_live_payment_view(pg_temp.live_leg()),null::jsonb,'The platform wallet cannot stand in for the individual driver wallet');
 select tests.clear_authentication();
 update private.ride_live_psp_wallets set wallet_id=md5('individual')::uuid;
+select tests.authenticate_as('client_a');
+select is(public.ride_live_payment_view(pg_temp.live_leg())->>'state','available','An approved Pix direction makes direct checkout available to the payer');
 select tests.authenticate_service();
 select throws_ok($$select public.ride_live_prepare_charge(pg_temp.live_leg(),tests.uid('client_b'))$$,'P0001','not_allowed','Cannot lock another payer into the checkout');
 select is(public.ride_live_prepare_charge(pg_temp.live_leg(),tests.uid('client_a'))->>'create','true','An approved payer can begin lookup');
@@ -64,6 +73,13 @@ select tests.authenticate_service();
 select is(public.ride_live_claim_send(pg_temp.live_leg()),false,'Revocation between lookup and POST prevents issuance');
 select tests.clear_authentication();
 update private.ride_live_finance_release set enabled=true;
+update private.ride_method_releases set validity=tstzrange(lower(validity),now())
+ where environment='live' and origin='A-test' and destination='B-test' and method='pix';
+select tests.authenticate_service();
+select is(public.ride_live_claim_send(pg_temp.live_leg()),false,'Stopping Pix blocks the unsent direct checkout while finance remains approved');
+select tests.clear_authentication();
+update private.ride_method_releases set validity=tstzrange(lower(validity),now()+interval '1 day')
+ where environment='live' and origin='A-test' and destination='B-test' and method='pix';
 select tests.authenticate_service();
 select is(public.ride_live_claim_send(pg_temp.live_leg()),true,'One request acquires external POST permission');
 select is(public.ride_live_claim_send(pg_temp.live_leg()),false,'Lost/duplicated request cannot POST again');
@@ -84,11 +100,12 @@ select is(pg_temp.observe('paid',0,3009,0)->>'state','paid','Duplicate facts rem
 select is(pg_temp.observe('pending',0,0,0)->>'state','paid','Stale canonical delivery cannot reopen payment');
 select is(pg_temp.observe('paid',100,3009,0)->>'state','review','Partial refund with unknown extras allocation opens an occurrence');
 select tests.clear_authentication();
-update private.ride_live_finance_release set enabled=false;
+update private.ride_method_releases set validity=tstzrange(lower(validity),now())
+ where environment='live' and origin='A-test' and destination='B-test' and method='pix';
 select tests.authenticate_as('admin');
 select is(public.admin_ride_psp_reviews(pg_temp.live_leg())->0->>'reason','partial_extras','Operations can check the discrepancy');
 select tests.authenticate_service();
-select is(pg_temp.observe('paid',3309,0,3009)->>'state','refunded','Proof of full refund and split reversal reconciles after pause');
+select is(pg_temp.observe('paid',3309,0,3009)->>'state','refunded','Proof of full refund and split reversal reconciles after the Pix release stops');
 select is(pg_temp.observe('paid',3309,0,3009)->>'state','refunded','Repeated refund has no additional effect');
 select tests.clear_authentication();
 select is((select count(*) from private.ride_financial_events where leg_id=pg_temp.live_leg() and kind in ('capture','refund','payout','payout_reversal')),4::bigint,'Financial events are posted exactly once to the common ledger');
