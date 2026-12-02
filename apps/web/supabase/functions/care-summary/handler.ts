@@ -11,13 +11,13 @@
 // is called, and only when there is something to summarize.
 
 import { AiOutputError } from '../_shared/ai-guard.ts';
-import { aiErrors, type AiUsage, type ModelRequest, type ModelResult, takeQuota } from '../_shared/ai-model.ts';
+import { AI_CONSENT_REQUIRED_MESSAGE, aiErrors, type AiUsage, type ModelRequest, type ModelResult, takeQuota } from '../_shared/ai-model.ts';
 import {
   buildWeekInput, CARE_SUMMARY_SYSTEM_PROMPT, careSummarySchema, HEALTH_NOTICE, parseSummaryOutput, SUMMARY_NOTICE, summaryWindow,
   WINDOW_DAYS, type WeekData,
 } from '../_shared/care-summary.ts';
 import { type AuditEntry, type AuthUser, type BaseDeps, auditSafely, corsOf, validated } from '../_shared/handler-kit.ts';
-import { errors, readJson, route } from '../_shared/http.ts';
+import { errors, HttpError, readJson, route } from '../_shared/http.ts';
 import { object, uuid } from '../_shared/validate.ts';
 
 export interface CareSummaryDeps extends BaseDeps {
@@ -109,6 +109,24 @@ export function handler(req: Request, deps: CareSummaryDeps): Promise<Response> 
     try {
       const { mentions_health: modelFlag, ...summary } = parseSummaryOutput(result.text, input.names);
       const mentionsHealth = modelFlag || health;
+
+      // A household or the account's consent can change while the model runs.
+      const [currentHousehold, consented] = await Promise.all([
+        session.getHousehold(household.id),
+        deps.usage.consented(user.id),
+      ]).catch(async error => {
+        await record('access_check_error');
+        throw error;
+      });
+      if (currentHousehold?.owner_id !== user.id) {
+        await record('household_access_ended');
+        throw errors.notAllowed(MESSAGES.notOwner);
+      }
+      if (!consented) {
+        await record('consent_revoked');
+        throw new HttpError(403, 'assist_consent_required', AI_CONSENT_REQUIRED_MESSAGE);
+      }
+
       await record('ok', { mentions_health: mentionsHealth });
       return { data: { ...base, summary, mentions_health: mentionsHealth, health_notice: mentionsHealth ? HEALTH_NOTICE : null } };
     } catch (error) {

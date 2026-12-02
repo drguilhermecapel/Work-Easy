@@ -51,6 +51,7 @@ interface Over {
   auditFails?: boolean;
   noSession?: boolean;
   noHouse?: boolean;
+  noConsent?: boolean;
 }
 
 function summaryDeps(result: ModelResult | (() => ModelResult) | null, over: Over = {}) {
@@ -66,7 +67,7 @@ function summaryDeps(result: ModelResult | (() => ModelResult) | null, over: Ove
     model: 'test-model',
     hourlyLimit: over.limit ?? 10,
     usage: {
-      consented: async () => (over as { noConsent?: boolean }).noConsent !== true,
+      consented: async () => !over.noConsent,
       take: async (userId, limit) => {
         usage.takes.push({ userId, limit });
         if (over.failTake) throw new Error('database unavailable');
@@ -368,6 +369,56 @@ describe('care-summary: the summary', () => {
       mentions_health: false,
       health_notice: null,
     });
+  });
+
+  it('does not send reports to the model when consent was already revoked', async () => {
+    const { deps, requests, usage } = summaryDeps(CLEAN, { noConsent: true });
+    const res = await call(deps);
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('assist_consent_required');
+    expect(requests).toEqual([]);
+    expect(usage.takes).toEqual([]);
+  });
+
+  it('withholds a generated summary when consent is withdrawn during generation', async () => {
+    const access: Over = {};
+    const { deps, requests, usage, audits } = summaryDeps(() => {
+      access.noConsent = true;
+      return CLEAN;
+    }, access);
+    const res = await call(deps);
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('assist_consent_required');
+    expect(res.body.data).toBeUndefined();
+    expect(requests).toHaveLength(1);
+    expect(usage.takes).toHaveLength(1);
+    expect(audits.map(entry => entry.data.outcome)).toEqual(['consent_revoked']);
+  });
+
+  it.each([{ noHouse: true }, { owner: PROVIDER.id }])('withholds the result when household access changes: %j', async change => {
+    const access: Over = {};
+    const { deps, requests, looked, audits } = summaryDeps(() => {
+      Object.assign(access, change);
+      return CLEAN;
+    }, access);
+    const res = await call(deps);
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('not_allowed');
+    expect(res.body.data).toBeUndefined();
+    expect(looked).toEqual([HOUSE, HOUSE]);
+    expect(requests).toHaveLength(1);
+    expect(audits.map(entry => entry.data.outcome)).toEqual(['household_access_ended']);
+  });
+
+  it('withholds the result if the authorization recheck fails', async () => {
+    const { deps, audits } = summaryDeps(() => {
+      deps.usage.consented = async () => { throw new Error('database unavailable'); };
+      return CLEAN;
+    });
+    const res = await call(deps);
+    expect(res.status).toBe(500);
+    expect(res.body.data).toBeUndefined();
+    expect(audits.map(entry => entry.data.outcome)).toEqual(['access_check_error']);
   });
 
   it('shows the 192/SAMU guidance when the model says a report touches health, and writes none of it itself', async () => {

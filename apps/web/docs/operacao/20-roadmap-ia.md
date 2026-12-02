@@ -216,6 +216,8 @@ O ensaio usa uma página de até 100 perfis e dados fictícios. A comparação o
 
 **Medição e liberação.** Uso por domicílio elegível, tempo para localizar informação, fidelidade, omissões sinalizadas e correções. Liberação exclusiva da linha, após revisão de dados e do conteúdo. Pausar diante de fato material incorreto, conteúdo clínico ou acesso indevido.
 
+**Revogação durante a geração.** Antes de devolver o resumo, o servidor confere novamente o consentimento e o acesso ao domicílio. Se o acesso terminar enquanto o fornecedor responde, a função descarta o resultado e registra apenas o desfecho e os metadados do ensaio. A revogação impede novas chamadas. A conferência final bloqueia a entrega de um resumo já gerado, cujo envio ao fornecedor pode ter ocorrido antes da revogação. A tela deixa de exibir o resumo se o domicílio sair da lista carregada. Os testes usam relatórios sintéticos. O aceite com participantes autorizados e a conferência das fontes seguem no [GUI-153](https://linear.app/guilherme-capel/issue/GUI-153/ia-08-validar-resumos-nao-clinicos-de-cuidado).
+
 ## Sequência e caminho crítico
 
 | Fase | Incremento | Esforço em dias-pessoa e condição de entrada |
