@@ -581,7 +581,7 @@ Sem nome nem telefone nas planilhas de pedidos e de Cuidado: use códigos; o con
 ### 11.3 Disciplina de dados
 
 1. Marque toda conta de teste em `contas_de_teste` no dia em que criar. O `kpis.sql` (O08) precisa excluí-las por essa lista; se não excluir, subtraia à mão.
-2. Ensaio e pedido de teste levam `resultado = ensaio` e ficam fora de G2 e G3.
+2. Ensaio e pedido de teste levam `resultado = ensaio` e ficam fora de G2 e G3. Registre o `payments.id` de cada pagamento de ensaio conciliado na planilha privada e inclua esses UUIDs em `pagamentos_teste` ao rodar o relatório de O08.
 3. Toda semana, reconcilie planilha e banco (pedidos, pagos, aprovados). Diferença acima de 5% `[proposta]` pede explicação linha a linha.
 4. Nunca copie documento de prestador nem dado de saúde para planilha ou conversa.
 

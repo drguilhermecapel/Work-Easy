@@ -36,10 +36,12 @@ Comando (guarde a URL do banco fora do repositório e do histórico do shell):
 psql "$PGURL" -X --csv \
   -v desde=2026-11-09 -v ate=2026-12-20 -v janela_g3=2026-11-30 \
   -v semana_ref=2026-11-23 -v "contas_teste={<uuid>,<uuid>}" \
+  -v "pagamentos_teste={<uuid>}" \
   -f docs/operacao/kpis.sql > ~/privado/kpis-2026-12-20.csv
 ```
 
 - `contas_teste`: os `user id` de todas as contas de teste, da planilha `contas_de_teste` (O01, 11.3). Inclua as suas contas, as de familiares e as de funcionários. Sem essa lista, a consulta conta testes como clientes e prestadores.
+- `pagamentos_teste`: os UUIDs de `payments.id` conciliados como ensaio, inclusive cobranças de R$ 1,00 autorizadas no roteiro P5. Registre os UUIDs internos na planilha privada. O parâmetro usa uma lista vazia por padrão.
 - O arquivo roda dentro de `BEGIN READ ONLY ... ROLLBACK`: um comando de escrita falha e nada é gravado.
 - Requer psql 12 ou superior (`--csv`); o `\if` do arquivo pede 10. Antes de rodar: `mkdir -p ~/privado`.
 - A saída contém nomes (Q04b) e números de pessoas. Fica fora do repositório (O01, 11.4). No repositório entram só números agregados.
@@ -78,7 +80,7 @@ As metas vêm do O01. As definições operacionais abaixo são as do banco. Cada
 | Portão | Meta | Conta | Não conta | Janela | Consulta e linha |
 |---|---|---|---|---|---|
 | **G1** | ≥ 30 prestadores ativos em cada uma das semanas 5 (07/12 a 13/12) e 6 (14/12 a 20/12) | Prestador **aprovado** com ao menos um evento de agenda na semana ISO (segunda a domingo, horário de São Paulo): (a) `booking_events` com `actor_id` = prestador (criou, aceitou, iniciou ou concluiu um atendimento); (b) `availability.created_at` (horário cadastrado); (c) `time_off.created_at` (folga cadastrada). Semana sem linha conta como zero | Ação de cliente; eventos de atendimentos de contas de teste (cliente ou prestador na lista); plantão do Cuidado (`shifts`), que não é agenda; evento feito por você no aparelho do prestador | D1 a D45 | Q04: linhas `2026-12-07` e `2026-12-14` |
-| **G2** | ≥ 20 serviços pagos pela plataforma (acumulado até o D45) | Atendimento ou orçamento aceito com ao menos um pagamento `received` ou `confirmed` elegível. Conta uma vez por serviço. Reembolso ou estorno tira o respectivo pagamento | Prestador, cliente de atendimento e pagador identificado em `contas_teste`. Concilie na planilha o teste de R$ 1,00 e os demais pagamentos de ensaio que não tenham conta de teste identificável. Plantões do Cuidado ficam fora do G2 | D1 a D45 | Q02: soma das linhas |
+| **G2** | ≥ 20 serviços pagos pela plataforma (acumulado até o D45) | Atendimento ou orçamento aceito com ao menos um pagamento `received` ou `confirmed` elegível. Conta uma vez por serviço. Reembolso ou estorno tira o respectivo pagamento | Serviços que envolvam prestador ou cliente de atendimento em `contas_teste`. Pagamentos com pagador em `contas_teste` ou UUID em `pagamentos_teste`. Plantões do Cuidado | D1 a D45 | Q02: soma das linhas |
 | **G3** | ≥ 70% dos pedidos válidos com proposta dentro de 2 h, com no mínimo 30 pedidos válidos | Pedido válido: categoria de lançamento, distrito do piloto, criado na janela, sem conta de teste, sem status `canceled`. Relógio: `requests.created_at`, ou a abertura da janela de atendimento se chegou fora dela (janela `[proposta]` do O01, seção 8.3: seg. a sex. 8h a 17h30; sáb. 8h a 14h; o domingo não está no O01, e aqui abre na segunda 8h `[proposta]`). Proposta: `proposals.created_at`, só de prestador que não é conta de teste | Pedido de ensaio; pedido cancelado pelo cliente; pedido sem resposta sua a uma pergunta por 2 h (registre o motivo na planilha). Trilha B (orçamento e cobrança pela conta do prestador) não tem pedido no banco: vai na planilha `pedidos` | D22 a D45 (30/11 a 23/12) | Q03: linha `TOTAL` |
 | **G4** | ≥ 3 famílias na linha Cuidado | Casa (`households`) com ao menos um plantão `completed` no período, com check-in `in` e check-out `out` (`checkins`) e relatório do dia (`daily_reports`) | Casa de teste ou de familiar seu; incidente grave aberto (não está no banco: confira a planilha `cuidado` antes de contar) | D1 a D45 | Q09: primeira linha |
 
@@ -188,7 +190,7 @@ Layout para a revisão de sexta (O01, seção 12). Uma tela, na ordem de leitura
 | `providers.approved_at` registra a primeira aprovação | Q04/G1 ainda usa o status atual e Q11 considera registros de auditoria | Expor a aproximação para a série histórica |
 | `subscription_status_history` guarda transições | Q07 e Q08 ainda dependem do `audit_log` | Ver o alcance de registros anteriores à migração (§8.2) |
 | Incidente grave e "família com incidente aberto" | Não estão no banco | Planilha `incidentes` e `cuidado` |
-| Contas de teste | Só os `user id` de `contas_teste` saem. O banco não reconhece uma pessoa pelo CPF | Manter a planilha `contas_de_teste` completa (O01, 11.3) |
+| Contas e pagamentos de teste | As consultas filtram os `user id` em `contas_teste` e os pagamentos conciliados em `pagamentos_teste` | Registrar as contas controladas e o `payments.id` de cada cobrança de ensaio na planilha privada (O01, 11.3) |
 | Feriados | O relógio do G3 não os desconta | Ajustar na planilha |
 | Horas e gastos | Não estão no banco | Planilhas `horas` e `dinheiro` |
 
@@ -291,6 +293,7 @@ Os 50–100 elegíveis dimensionam o trabalho inicial. Para a etapa confirmatór
 | `janela_g3` | `2026-11-30` (D22) | início da janela de G3 |
 | `semana_ref` | `2026-11-23` | segunda da semana da lista de ativação (Q04b) |
 | `contas_teste` | `{}` | array de `user id` das contas de teste |
+| `pagamentos_teste` | `{}` | array de `payments.id` dos pagamentos de ensaio conciliados |
 
 Consultas: Q01 estrela; Q02 G2; Q03 G3 e liquidez; Q03b demanda fora do escopo; Q04 G1; Q04b lista de ativação (privada); Q05 funil; Q06 parcela paga no app; Q07 Pro (teste e base); Q08 churn; Q09 Cuidado (G4 e plantões); Q10 disputas e alertas; Q11 custo (denominadores); Q12 cobertura e freio. Q13 é só texto: horas, gastos e a lista de contas de teste estão fora do banco.
 
