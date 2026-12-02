@@ -153,6 +153,14 @@ A última hipótese levou a busca web de 0/12 a 4/12 acertos entre as três prim
 
 Em `apps/web`, execute `node --experimental-transform-types scripts/diagnose-occupation-search.ts validation` para reproduzir os resultados por consulta.
 
+#### Ensaio controlado de IA-03.2
+
+O [teste pgTAP](../../supabase/tests/database/215_provider_selection_shadow.test.sql) compara a busca publicada e uma hipótese de seleção em um bairro sintético, com dia e duração definidos. A busca devolve quatro perfis aprovados. A hipótese conserva dois, na ordem relativa da busca. Um dos perfis excluídos tem apenas um serviço inativo e o outro está sem janela compatível. A hipótese também testa pausa de pedidos, bairro sem oferta, bloqueio entre contas, folga, conflito com plantão e confirmação de registro profissional exigido.
+
+O teste usa a ocupação aprovada e a área da busca, a oferta ativa e a agenda. As justificativas de inclusão se limitam a esses sinais. O caso de conflito demonstra que a agenda pública pode ocultar a existência de um plantão de outro domicílio. O comparativo é interno e temporário. Antes de expor qualquer filtro de disponibilidade, Produto e Privacidade precisam conferir se consultas sucessivas permitiriam inferir um plantão, além de validar as justificativas com o usuário. O horário pode mudar até a contratação, quando as regras do servidor são reaplicadas.
+
+O ensaio usa uma página de até 100 perfis e dados fictícios. A comparação operacional deve usar a oferta elegível completa dentro do recorte, conferir a exposição de novos prestadores e medir a distribuição antes de alterar a ordenação. A busca publicada continua sendo a referência de retorno. O [GUI-147](https://linear.app/guilherme-capel/issue/GUI-147/ia-032-selecionar-prestadores-elegiveis-com-criterios-verificaveis) acompanha a oferta real e o aceite.
+
 ### IA-04 · Áudio e fotos
 
 **P2 · 10–18 dias-pessoa.** Engenharia web/backend, Design, Privacidade e QA. Digitar é difícil em alguns contextos e imagens podem evitar esclarecimentos. Reusar o rascunho e revisão de IA-01. Depende de resultado da jornada em texto, necessidade observada, fornecedor homologado, política de arquivos e envelope de custos de mídia.
