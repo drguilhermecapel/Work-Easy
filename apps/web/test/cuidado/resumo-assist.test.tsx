@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import WeekSummary from '../../components/cuidado/WeekSummary';
 import { CONSENT_VERSIONS } from '../../config/legal';
 import { AuthProvider } from '../../contexts/AuthContext';
+import type { Household } from '../../services/care';
 import { functionData, functionError } from '../pro/fake';
 import { CAREGIVER_ID, FAMILY_ID, household, newWorld, recipient, shiftRow, useWorld, type CareWorld, type FakeSupabase } from './fake';
 
@@ -181,8 +182,8 @@ describe('/cuidado/relatorios: Resumo da semana', () => {
   });
 
   it('hides the current summary when its household drops out of the authorized list', async () => {
-    const home = household();
-    const other = household({ id: 'house-2', name: 'Casa da praia' });
+    const home: Household = { id: 'house-1', name: 'Casa da vó', neighborhood_id: null, notes: null, created_at: '2030-01-01T10:00:00Z' };
+    const other: Household = { ...home, id: 'house-2', name: 'Casa da praia' };
     const view = render(<AuthProvider><WeekSummary households={[home, other]} /></AuthProvider>);
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Resumo da semana · Casa da vó' }));
