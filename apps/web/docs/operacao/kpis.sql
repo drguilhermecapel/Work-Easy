@@ -4,7 +4,8 @@
 --
 -- Uso (banco de produção ou local; PGURL é a URL de conexão, guarde-a fora do repositório):
 --   psql "$PGURL" -X -v desde=2026-11-09 -v ate=2026-12-23 -v janela_g3=2026-11-30 \
---        -v semana_ref=2026-11-23 -v "contas_teste={<uuid>,<uuid>}" -f kpis.sql
+--        -v semana_ref=2026-11-23 -v "contas_teste={<uuid>,<uuid>}" \
+--        -v "pagamentos_teste={<uuid>}" -f kpis.sql
 --
 -- Parâmetros (todos têm padrão, ver os blocos \if abaixo):
 --   desde        primeiro dia do período de medição (D1 = 2026-11-09)
@@ -15,6 +16,8 @@
 --   contas_teste array de user ids das contas de teste (planilha contas_de_teste).
 --                Padrão {} (nenhuma excluída). Um id de prestador vale também para
 --                o cliente e o pagador da mesma conta.
+--   pagamentos_teste array de payments.id dos pagamentos de ensaio conciliados.
+--                    Padrão {}. Serve também quando não há conta do pagador vinculada.
 --
 -- Regras gerais:
 --   - Tudo roda dentro de BEGIN READ ONLY ... ROLLBACK: um comando de escrita falha
@@ -49,6 +52,10 @@
 \if :{?contas_teste}
 \else
 \set contas_teste '{}'
+\endif
+\if :{?pagamentos_teste}
+\else
+\set pagamentos_teste '{}'
 \endif
 
 \set ON_ERROR_STOP on
@@ -88,7 +95,8 @@ agendamentos as (
    where b.status in ('completed', 'released')
      and exists (select 1 from payments p
                   where p.booking_id = b.id and p.status in ('received', 'confirmed')
-                    and not coalesce(p.payer_id = any (t.ids), false))
+                    and not coalesce(p.payer_id = any (t.ids), false)
+                    and not coalesce(p.id = any (:'pagamentos_teste'::uuid[]), false))
      and not coalesce((b.provider_id = any (t.ids)) or (b.client_id = any (t.ids)), false)
 ),
 orcamentos as (
@@ -99,6 +107,7 @@ orcamentos as (
    where q.status = 'accepted'
      and not coalesce(q.provider_id = any (t.ids), false)
      and not coalesce(p.payer_id = any (t.ids), false)
+     and not coalesce(p.id = any (:'pagamentos_teste'::uuid[]), false)
    group by q.id
 )
 select to_char(date_trunc('month', x.em at time zone 'America/Sao_Paulo'), 'YYYY-MM') as mes,
@@ -119,8 +128,8 @@ select to_char(date_trunc('month', x.em at time zone 'America/Sao_Paulo'), 'YYYY
 --   recebido/confirmado.
 --   Momento do pagamento: evento 'paid' em booking_events (atendimento); payments.received_at
 --   (orçamento; cai em payments.updated_at, aproximação, nas linhas sem a data). Valor = soma dos pagamentos recebidos do serviço.
---   Exclui prestadores, clientes e pagadores identificados em contas_teste. Concilie na
---   planilha os testes de R$ 1,00 e demais casos sem vínculo com uma conta listada (O01, 5.1).
+--   Exclui prestadores, clientes e pagadores identificados em contas_teste e os
+--   recebimentos listados pelo payments.id em pagamentos_teste (O01, 5.1).
 --   Categoria = categoria de lançamento da ocupação. Orçamento sai como "sem categoria de
 --   lancamento": o banco não guarda a ocupação do orçamento.
 -- =============================================================================
@@ -148,6 +157,7 @@ pagamentos_recebidos as (
    cross join teste t
    where p.status in ('received', 'confirmed')
      and not coalesce(p.payer_id = any (t.ids), false)
+     and not coalesce(p.id = any (:'pagamentos_teste'::uuid[]), false)
 ),
 servicos as (
   select case when b.origin = 'platform' then 'A (conta da plataforma)'
@@ -461,14 +471,16 @@ pagou as (
    where not coalesce(b.client_id = any (t.ids), false)
      and exists (select 1 from payments p
                   where p.booking_id = b.id and p.status in ('received', 'confirmed')
-                    and not coalesce(p.payer_id = any (t.ids), false))
+                    and not coalesce(p.payer_id = any (t.ids), false)
+                    and not coalesce(p.id = any (:'pagamentos_teste'::uuid[]), false))
   union
   select q.provider_id
     from quotes q
    cross join teste t
    where exists (select 1 from payments p
                   where p.quote_id = q.id and p.status in ('received', 'confirmed')
-                    and not coalesce(p.payer_id = any (t.ids), false))
+                    and not coalesce(p.payer_id = any (t.ids), false)
+                    and not coalesce(p.id = any (:'pagamentos_teste'::uuid[]), false))
 )
 select 1 as ordem,
        'cadastro enviado para analise (no periodo)' as etapa,
@@ -519,7 +531,8 @@ concluidos as (
          min(e.at) as em,
          exists (select 1 from payments p cross join teste t
                   where p.booking_id = b.id and p.status in ('received', 'confirmed')
-                    and not coalesce(p.payer_id = any (t.ids), false)) as pago
+                    and not coalesce(p.payer_id = any (t.ids), false)
+                    and not coalesce(p.id = any (:'pagamentos_teste'::uuid[]), false)) as pago
     from bookings b
     join booking_events e on e.booking_id = b.id and e.to_status = 'completed'
    where b.origin = 'platform'
@@ -766,7 +779,8 @@ pagos_no_periodo as (
    where e.to_status = 'paid' and e.at >= pr.ini and e.at < pr.fim
      and exists (select 1 from payments p cross join teste t
                   where p.booking_id = e.booking_id and p.status in ('received', 'confirmed')
-                    and not coalesce(p.payer_id = any (t.ids), false))
+                    and not coalesce(p.payer_id = any (t.ids), false)
+                    and not coalesce(p.id = any (:'pagamentos_teste'::uuid[]), false))
    group by e.booking_id
 ),
 coorte as (
@@ -829,6 +843,7 @@ select a.action as alerta,
 --     horas: planilha horas (categorias R e O, e D se for aquisição).
 --   Custo por prestador = (gasto + horas x valor da hora) / prestadores aprovados.
 --   Custo por serviço pago = (gasto + horas x valor da hora) / serviços pagos.
+--   Serviços pagos usam o mesmo conjunto e a mesma janela de Q02.
 --   Aprovado no período = primeira aprovação (audit 'provider.status' de draft ou
 --   pending_review para approved). Reativação de suspenso não conta.
 -- =============================================================================
@@ -838,6 +853,32 @@ with teste as (
 periodo as (
   select ((:'desde')::date::timestamp at time zone 'America/Sao_Paulo') as ini,
          (((:'ate')::date + 1)::timestamp at time zone 'America/Sao_Paulo') as fim
+),
+pagamentos_recebidos as (
+  select p.booking_id, p.quote_id, p.received_at, p.updated_at
+    from payments p
+   cross join teste t
+   where p.status in ('received', 'confirmed')
+     and not coalesce(p.payer_id = any (t.ids), false)
+     and not coalesce(p.id = any (:'pagamentos_teste'::uuid[]), false)
+),
+servicos_pagos as (
+  select min(e.at) as pago_em
+    from booking_events e
+    join bookings b on b.id = e.booking_id
+   cross join teste t
+   where e.to_status = 'paid'
+     and exists (select 1 from pagamentos_recebidos p where p.booking_id = b.id)
+     and not coalesce((b.provider_id = any (t.ids)) or (b.client_id = any (t.ids)), false)
+   group by b.id
+  union all
+  select min(coalesce(p.received_at, p.updated_at)) as pago_em
+    from quotes q
+    join pagamentos_recebidos p on p.quote_id = q.id
+   cross join teste t
+   where q.status = 'accepted'
+     and not coalesce(q.provider_id = any (t.ids), false)
+   group by q.id
 )
 select 'prestadores aprovados no periodo (primeira aprovacao)'::text as metrica,
        count(distinct a.entity_id)::numeric as valor
@@ -851,23 +892,9 @@ select 'prestadores aprovados no periodo (primeira aprovacao)'::text as metrica,
                then a.entity_id::uuid end) = any (t.ids), false)
 union all
 select 'servicos pagos no periodo (atendimento e orcamento; sem a regra de categoria)',
-       ((select count(distinct e.booking_id)
-           from booking_events e
-           join bookings b on b.id = e.booking_id
-          cross join teste t, periodo pr
-          where e.to_status = 'paid' and e.at >= pr.ini and e.at < pr.fim
-            and exists (select 1 from payments p
-                         where p.booking_id = b.id and p.status in ('received', 'confirmed')
-                           and not coalesce(p.payer_id = any (t.ids), false))
-            and not coalesce((b.provider_id = any (t.ids)) or (b.client_id = any (t.ids)), false))
-        + (select count(distinct p.quote_id)
-             from payments p
-             join quotes q on q.id = p.quote_id
-            cross join teste t, periodo pr
-            where p.quote_id is not null and p.status in ('received', 'confirmed')
-              and p.updated_at >= pr.ini and p.updated_at < pr.fim
-              and not coalesce(p.payer_id = any (t.ids), false)
-              and not coalesce(q.provider_id = any (t.ids), false)))::numeric;
+       count(*)::numeric
+  from servicos_pagos s, periodo pr
+ where s.pago_em >= pr.ini and s.pago_em < pr.fim;
 
 -- =============================================================================
 -- Q12. COBERTURA E FREIO DE OFERTA (O01, seção 4 e D16/D24).
