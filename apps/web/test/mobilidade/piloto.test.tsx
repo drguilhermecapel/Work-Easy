@@ -35,3 +35,26 @@ it('mantém a solicitação em conciliação ao incluir outro elegível', async 
     p_reference: first, p_completed: false, p_margin_cents: -123, p_support_minutes: 5,
   });
 });
+
+it('exibe o resultado de dois meses na mesma janela e deixa o histórico mensal disponível', async () => {
+  const result = {
+    market: 'public', stratum: 'Corredor de ensaio', arm: 'public',
+    eligible: 2, closed: 2, completed: 1, cents_per_eligible: -100, minutes_per_eligible: 7,
+  };
+  rpc.mockResolvedValue({
+    error: null,
+    data: {
+      environment: 'live',
+      rows: [{ ...result, month: '2030-01-01', eligible: 1 }, { ...result, month: '2030-02-01', eligible: 1 }],
+      windows: [{ starts_at: '2030-01-20T12:00:00Z', ends_at: '2030-02-17T12:00:00Z', rows: [result] }],
+    },
+  });
+  render(<RidePilot />);
+  const window = await screen.findByRole('heading', { name: /20\/01\/2030,? 09:00 a 17\/02\/2030,? 09:00/ });
+  expect(within(window.closest('section')!).getByText(/2 elegíveis.*1 concluídos/)).toBeInTheDocument();
+  expect(within(window.closest('section')!).getByText(/7 min de suporte por elegível/)).toBeInTheDocument();
+  const monthly = screen.getByText('Resultados mensais').closest('details')!;
+  expect(monthly.open).toBe(false);
+  expect(within(monthly).getByText(/2030-01-01.*Corredor de ensaio/)).toBeInTheDocument();
+  expect(within(monthly).getByText(/2030-02-01.*Corredor de ensaio/)).toBeInTheDocument();
+});

@@ -3,9 +3,9 @@ import { Card, Field } from '../../components/admin/ui';
 import { inputClass, primaryButton } from '../../components/admin/styles';
 import { db } from '../../services/client';
 import { formatCents } from '../../lib/money';
+import { APP_TIME_ZONE } from '../../lib/timezone';
 
 type Row = {
-  month: string;
   market: string;
   stratum: string;
   arm: string;
@@ -15,9 +15,33 @@ type Row = {
   cents_per_eligible: number | null;
   minutes_per_eligible: number | null;
 };
-type Report = { environment: string; rows: Row[] };
+type PilotWindow = { starts_at: string; ends_at: string; rows: Row[] };
+type Report = { environment: string; rows: (Row & { month: string })[]; windows?: PilotWindow[] };
 const names: Record<string, string> = { offer: 'Com oferta', comparison: 'Comparação', public: 'Avulsas' };
 const uuid = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
+const windowDateTime = new Intl.DateTimeFormat('pt-BR', {
+  timeZone: APP_TIME_ZONE,
+  dateStyle: 'short',
+  timeStyle: 'short',
+});
+
+function PilotResult({ row, month }: { row: Row; month?: string }) {
+  const Heading = month ? 'h3' : 'h4';
+  return (
+    <article className="border-t py-3">
+      <Heading>{month && month + ' · '}{row.stratum} · {names[row.arm]}</Heading>
+      <p>
+        {row.eligible} elegíveis · {row.closed} desfechos registrados · {row.completed} concluídos
+      </p>
+      <p>
+        {row.cents_per_eligible === null
+          ? 'Aguardando conciliação do grupo.'
+          : formatCents(Math.round(row.cents_per_eligible)) +
+            ' de contribuição e ' + row.minutes_per_eligible + ' min de suporte por elegível.'}
+      </p>
+    </article>
+  );
+}
 
 export default function RidePilot() {
   const [report, setReport] = useState<Report | null>(null);
@@ -90,6 +114,10 @@ export default function RidePilot() {
       setBusy(false);
     }
   }
+  const windows = report?.windows ?? [];
+  const monthlyResults = report?.rows.map((row) => (
+    <PilotResult key={[row.month, row.market, row.stratum, row.arm].join('|')} row={row} month={row.month} />
+  ));
   return (
     <main className="space-y-4">
       <h1 className="text-2xl font-bold">Medição do piloto</h1>
@@ -180,24 +208,23 @@ export default function RidePilot() {
       <Card>
         <h2 className="font-bold">Resultados por solicitação elegível</h2>
         {report?.rows.length === 0 && <p>Nenhuma solicitação registrada.</p>}
-        {report?.rows.map((row) => (
-          <article className="border-t py-3" key={[row.month, row.market, row.stratum, row.arm].join('|')}>
-            <h3>
-              {row.month} · {row.stratum} · {names[row.arm]}
+        {windows.map((window) => (
+          <section className="mt-3" key={window.starts_at + '/' + window.ends_at}>
+            <h3 className="font-medium">
+              {windowDateTime.format(new Date(window.starts_at))} a {windowDateTime.format(new Date(window.ends_at))}
+              {' · Horário de São Paulo'}
             </h3>
-            <p>
-              {row.eligible} elegíveis · {row.closed} desfechos registrados · {row.completed} concluídos
-            </p>
-            <p>
-              {row.cents_per_eligible === null
-                ? 'Aguardando conciliação do grupo.'
-                : formatCents(Math.round(row.cents_per_eligible)) +
-                  ' de contribuição e ' +
-                  row.minutes_per_eligible +
-                  ' min de suporte por elegível.'}
-            </p>
-          </article>
+            {window.rows.map((row) => (
+              <PilotResult key={[row.market, row.stratum, row.arm].join('|')} row={row} />
+            ))}
+          </section>
         ))}
+        {windows.length > 0 ? (
+          <details>
+            <summary className="cursor-pointer font-medium">Resultados mensais</summary>
+            {monthlyResults}
+          </details>
+        ) : monthlyResults}
       </Card>
     </main>
   );

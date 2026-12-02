@@ -310,6 +310,8 @@ Pré-registrar mercado, categoria, corredor de origem e destino, janela, preço,
 
 Para repetir a conferência, abrir `/admin/corridas/piloto`, incluir a referência da solicitação antes de apresentar preço e conservar o grupo atribuído. O encerramento usa contribuição gerencial conciliada em reais, minutos da equipe e conclusão do serviço ou da avulsa. Origem, destino, equipamento e renda ficam nos instrumentos de operação com acesso autorizado; o campo de grupo deve conter apenas categoria, corredor e janela agregados. A randomização distribui com probabilidade de 50% em cada inclusão de serviços. Relatar o balanço e a incerteza dentro dos estratos. Em amostra pequena, a divisão pode ser desigual.
 
+Para o fechamento, usar os resultados da janela aprovada. A janela reúne todas as inclusões do grupo desde o início até o fim da vigência, mesmo quando atravessa a virada do mês. O histórico mensal fica disponível para conferência.
+
 ## Piloto de IA
 
 Protocolo proposto para a fase A de [O20](20-roadmap-ia.md). Operações e Dados selecionam uma região e até duas categorias após observar demanda, prestadores elegíveis e disponibilidade por horário. Recrutar também profissionais com carteira própria. Congelar proporção de alocação, janela, critérios de inclusão, tamanho mínimo e guardas antes de expor. Começar na web autenticada. A análise de carteira própria e a do marketplace usam denominadores distintos. Cuidado segue os portões de sua linha. Os portões de transporte se aplicam quando a jornada inclui transporte.
