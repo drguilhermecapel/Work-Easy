@@ -702,8 +702,8 @@ id;nome;whatsapp;ocupacao_slug;categoria;bairros;canal_origem;indicado_por_id;co
 5. A página pública e o formulário de serviço sempre mostram e exigem preço, para qualquer ocupação.
 6. `payments-create` e `charges-create` não consultam o modelo de cobrança da política: um psicólogo (`so_assinatura`) poderia receber pagamento pela plataforma ou cobrar pelo Pro.
 7. O texto de "Desfazer aceite" (`components/admin/DocumentCard.tsx`) foi corrigido: diz que a aprovação das ocupações que dependiam do documento é retirada, como faz o gatilho do banco.
-8. Não existe a ocupação `eletricista` no catálogo (é o slug da área); `cuidador-de-idosos` e as ocupações de eletricista estão `a_confirmar`.
-9. `personal-trainer` aparece com comissão no primeiro serviço apesar de ser profissão com conselho; confira com a matriz do CREF.
+8. `eletricista` é o slug da área. Em 02/12/2026, `eletricista-residencial-e-comercial` consta como `a_confirmar` e `cuidador-de-idosos` como `conferido`. Cuidado segue condicionado ao portão 9. [Registro de P12](01-plano-de-45-dias-concierge.md#4-categorias-de-lançamento)
+9. `personal-trainer` consta com cobrança sob consulta jurídica. A matriz do CREF orienta a revisão de publicidade e cobrança antes de oferecer esses fluxos.
 10. Não há recurso de indicação, crédito, lista de espera nem origem do prestador no produto: tudo isso é manual (planilha).
 11. Mesmo número de WhatsApp no app Business e na API: não conferi se coexistem.
 
