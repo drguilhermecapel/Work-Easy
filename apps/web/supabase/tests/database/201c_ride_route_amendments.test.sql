@@ -2,6 +2,18 @@
 begin;
 select no_plan();
 select tests.setup_fixture();
+
+select is(
+  (select count(*)::int
+   from unnest(array[
+     'public.ride_amendment_state(uuid)', 'public.ride_propose_amendment(uuid,uuid,uuid,timestamptz)',
+     'public.ride_decide_amendment(uuid,boolean)'
+   ]::regprocedure[]) signatures(rpc)
+   where has_function_privilege('authenticated', rpc, 'execute')
+     and not has_function_privilege('anon', rpc, 'execute')
+     and not has_function_privilege('service_role', rpc, 'execute')),
+  3, 'alterações de rota são acessíveis pela sessão da pessoa');
+
 update private.ride_network set module_enabled=true,quote_enabled=true,dispatch_enabled=true where environment='simulation';
 create temp table amendment_test(k text primary key,id uuid not null);
 grant select,insert on amendment_test to authenticated;
