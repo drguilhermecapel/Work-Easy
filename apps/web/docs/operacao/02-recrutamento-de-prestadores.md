@@ -77,7 +77,7 @@ O que cada portão libera quando estiver **cumprido**:
 
 ## 3. Quem recrutar
 
-Os dados de política abaixo são do `catalog/policies.json` em 23/10/2026 (tabela completa no apêndice A). A Frente A (matriz por conselho e conferência das políticas) pode mudar valores: antes de usar o texto de uma profissão, releia a política atual com o comando do apêndice A. Critérios de encaixe marcados como `[critério sugerido]` são juízo de trabalho, não regra do produto.
+O [registro de P12](01-plano-de-45-dias-concierge.md#4-categorias-de-lançamento) compara as políticas das ocupações de lançamento com o catálogo em produção em 02/12/2026. Use o estado vigente da política antes de recrutar e consulte o catálogo pelo comando do apêndice A. Para cada ocupação com estado `a_confirmar`, a Frente A deve registrar a conferência antes do recrutamento correspondente. Os critérios de encaixe marcados como `[critério sugerido]` orientam a triagem.
 
 Regra de proporção `[critério sugerido]`: recrute para a demanda que você já tem em mãos. Nenhum bairro precisa de 30 diaristas e nenhum encanador. Siga os pedidos reais do documento O03.
 
@@ -97,7 +97,7 @@ Regra de proporção `[critério sugerido]`: recrute para a demanda que você j�
 - **O cadastro pede:** `encanador`, `pintor`, `montador-de-moveis`: documento com foto e selfie; CPF ou CNPJ; certidão de antecedentes. `eletricista-residencial-e-comercial` (política ainda `a_confirmar`): os mesmos três, **mais** certificado de curso (a nota da política cita a NR-10; não conferi a norma).
 - **Onde procurar primeiro:** lojas de material de construção e porteiros; egressos de curso de eletricista. O SENAI-SP lista "Eletricista Instalador Predial", 160 horas, como curso livre de qualificação profissional [F14]; concluir o curso **não substitui** o que a política pede.
 
-### 3.3 Cuidado de idosos: `cuidador-de-idosos` (política `a_confirmar`)
+### 3.3 Cuidado de idosos: `cuidador-de-idosos` (política `conferido`; portão da linha pendente)
 
 - **Perfil que encaixa** `[critério sugerido]`: experiência com idosos e referências que você consiga conferir; entende que não faz ato de enfermagem; aceita a trava de 2 dias por semana por casa; tem 18 anos ou mais. O Senac SP oferece o curso livre "Cuidador de Idoso" (160 horas; exige ensino fundamental 2 concluído e 18 anos ou mais) [F12] `[incerto]`: a página retornou 403 em 08/11/2026; a política do WorkEasy **não** exige curso para essa ocupação.
 - **Escopo (nota da política):** "Sem lei federal confirmada para a profissão. Não aplica injetáveis nem faz curativos (atos de enfermagem, COREN)." Repita isso na triagem.
@@ -109,8 +109,8 @@ Regra de proporção `[critério sugerido]`: recrute para a demanda que você j�
 
 - **Perfil que encaixa** `[critério sugerido]`: autônomo com registro ativo no conselho, que atende online, em consultório ou em domicílio, e quer uma ferramenta de agenda, cadastro e orçamento. **Não** espera volume de clientes.
 - **Não recrutar agora:** registro suspenso, cancelado ou "em processo"; quem pede garantia de pacientes ou de ranking; quem quer divulgar preço, promoção, sorteio, depoimento ou "antes e depois".
-- **O cadastro pede (políticas com confiança `conferido` no catálogo em 23/10/2026):** documento com foto e selfie; CPF ou CNPJ; registro profissional (número e UF no passo 1, comprovante no passo 3). Mais certidão de antecedentes para `nutricionista`, `fisioterapeuta` e `personal-trainer` (não para `psicologo`).
-- **Regras que mudam por profissão** (política atual, ver apêndice A): `psicologo` tem só assinatura e **sem avaliação pública**; `fisioterapeuta` tem só assinatura; `nutricionista` tem modelo de cobrança "em análise jurídica"; `personal-trainer` aparece com comissão no primeiro serviço, o que a matriz do CREF pode mudar. Em todas, a comissão está desligada hoje.
+- **O cadastro pede:** documento com foto e selfie, CPF ou CNPJ, registro profissional e certidão de antecedentes para as quatro ocupações. `nutricionista` está `a_confirmar` no catálogo.
+- **Regras por profissão:** `psicologo` e `fisioterapeuta` têm só assinatura e política sem avaliações no resultado público. `nutricionista` e `personal-trainer` constam com cobrança sob consulta jurídica. Confirme a matriz por conselho antes de usar os textos de divulgação e cobrança.
 - **Texto pronto:** seção 6.7. **Limites de divulgação dos conselhos:** seção 12.5.
 
 ---
