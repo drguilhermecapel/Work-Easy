@@ -21,7 +21,7 @@
 -- truncate, e outros comandos de escrita.
 --
 -- Papel de banco: rode como `postgres` (SQL Editor ou conta de dono). S20 e S21
--- leem cron, net e vault, que o papel `authenticated` não enxerga.
+-- leem cron, private e vault. S20 requer a migração 20261202230500.
 --
 -- Regra geral: resultado VAZIO (ou contagem 0) = sem problema. As exceções
 -- (S16, S20 e S21) estão marcadas no cabeçalho de cada consulta.
@@ -195,12 +195,12 @@ select count(*) as overdue_queued, min(scheduled_for) as oldest_due
 -- S20. Saúde do agendador de envio (RUNBOOKS item 5, Apêndice A item 9)
 -- NÃO é "vazio = ok". O job workeasy-dispatch-notifications aparece como
 -- `succeeded` em cron.job_run_details MESMO com o Vault vazio, porque a função
--- só retorna sem chamar nada. Só net._http_response mostra a chamada real.
+-- só retorna sem chamar nada. A visão cruza apenas os IDs do despachante com pg_net.
 -- Leitura:
 --   a) job_runs: o job deve ter uma execução por minuto, todas `succeeded`.
 --   b) respostas HTTP: as chamadas ao despachante devem ter status_code 200.
 --      401 ou 403 = cron_secret do Vault diferente de CRON_SECRET da função;
---      timed_out ou error_msg = a função não respondeu.
+--      timed_out ou transport_error = falha de transporte.
 --   c) Sem NENHUMA resposta recente com S18 > 0 = agendador silencioso:
 --      confira S21 (chaves ausentes no Vault). Sem fila vencida, a ausência de
 --      respostas é normal: o despachante nem chama a função quando não há nada
@@ -214,8 +214,8 @@ select j.jobname, d.status, d.return_message, d.start_time
  order by d.start_time desc
  limit 10;
 
-select id, status_code, timed_out, error_msg, created
-  from net._http_response
+select id, status_code, timed_out, transport_error, created
+  from private.notify_dispatch_http_responses
  order by created desc
  limit 20;
 
@@ -301,14 +301,14 @@ with panel(id, verificacao, ocorrencias) as (
          (select case when exists (select 1 from public.notifications
                                     where status = 'queued'
                                       and scheduled_for < now() - interval '5 minutes')
-                       and not exists (select 1 from net._http_response
+                       and not exists (select 1 from private.notify_dispatch_http_responses
                                         where created > now() - interval '10 minutes')
                       then 1 else 0 end)
   union all
   select 'S20b', 'Respostas HTTP do despachante não 200 ou com timeout (24 h)',
-         (select count(*) from net._http_response
+         (select count(*) from private.notify_dispatch_http_responses
            where created > now() - interval '24 hours'
-             and (status_code is distinct from 200 or timed_out))
+             and (status_code is distinct from 200 or timed_out or transport_error))
   union all
   select 'S21', 'Chaves do agendador ausentes no Vault (de 2)',
          (select 2 - count(*) from vault.secrets

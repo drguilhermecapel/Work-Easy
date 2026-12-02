@@ -518,7 +518,7 @@ select status, channel, template, error, attempts, count(*) as n,
  order by n desc, last_created desc;
 ```
 
-5. Saúde do agendador. `succeeded` no cron não prova envio, porque o job retorna sem chamar a função se o Vault está vazio. O código HTTP real aparece em `net._http_response`. Sem fila vencida (S18 igual a 0), a ausência de respostas é normal: o despachante só chama a função quando há mensagem a enviar. O sinal de agendador silencioso é fila vencida (S18 maior que 0) sem nenhuma resposta recente e sem as duas chaves no Vault (S21). O painel de `scripts/ops-daily-checks.sql` calcula esse sinal na linha S20:
+5. Saúde do agendador. O cron pode registrar `succeeded` mesmo quando o Vault está vazio e o despachante encerra sem chamar a função. A visão `private.notify_dispatch_http_responses` contém as respostas de `pg_net` ligadas aos IDs do despachante. Sem fila vencida (S18 igual a 0), a ausência de respostas é normal. S20 sinaliza fila vencida sem resposta recente. Confira S21 para identificar chaves ausentes.
 
 ```sql
 select j.jobname, d.status, d.return_message, d.start_time
@@ -527,8 +527,8 @@ select j.jobname, d.status, d.return_message, d.start_time
  where j.jobname = 'workeasy-dispatch-notifications'
  order by d.start_time desc
  limit 10;
-select id, status_code, timed_out, error_msg, created
-  from net._http_response
+select id, status_code, timed_out, transport_error, created
+  from private.notify_dispatch_http_responses
  order by created desc
  limit 20;
 ```
@@ -537,7 +537,7 @@ select id, status_code, timed_out, error_msg, created
 
 ```sql
 select name
-  from vault.decrypted_secrets
+  from vault.secrets
  where name in ('notify_dispatch_url', 'cron_secret')
  order by name;
 ```
@@ -613,7 +613,7 @@ O código lê as variáveis na inicialização do módulo (`config` em `supabase
 | `ANTHROPIC_API_KEY` | `request-assist`, `quote-assist`, `care-summary` | Chamadas com a chave antiga falham. A cota de 60 minutos já foi consumida antes da chamada (`takeQuota`), então o usuário perde uma unidade. | Nova chave no console da Anthropic **[incerto: caminho não aberto]**; `supabase secrets set`; revogar a antiga depois do teste. | Uma chamada ao assistente sem 503 |
 | `WHATSAPP_TOKEN` (e `WHATSAPP_PHONE_NUMBER_ID`) | `notify-dispatch` | 401 e 403 não são retriáveis: a linha vai direto para `failed` (`nextNotificationState`). Isso fica definitivo até reenfileirar. | Gerar o token novo antes de revogar o antigo; `supabase secrets set`; depois, S22. | S16 e S19 depois do teste |
 | `RESEND_API_KEY` (e `EMAIL_FROM`) | `notify-dispatch` (e-mail) | Mesmo efeito: 401 e 403 viram `failed`. | Igual ao WhatsApp. | Igual |
-| `CRON_SECRET` (função) e `cron_secret` (Vault) | `notify-dispatch` confere antes de reivindicar lotes; `private.dispatch_notifications` envia | Valores diferentes: o despachante recusa a chamada antes de reivindicar nada (`notify-dispatch/handler.ts`), então **as linhas ficam em `queued`** e não se perdem. S20 mostra o código HTTP em `net._http_response`. | 1) atualizar o Vault com S50 (usar o id de S47); 2) `supabase secrets set CRON_SECRET` com o mesmo valor. Faça as duas em sequência curta. | S20 com 200 depois da troca |
+| `CRON_SECRET` (função) e `cron_secret` (Vault) | `notify-dispatch` confere antes de reivindicar lotes; `private.dispatch_notifications` envia | Com valores diferentes, a função recusa a chamada e **as linhas ficam em `queued`** (`notify-dispatch/handler.ts`). S20 mostra o código HTTP da chamada do despachante. | 1) atualizar o Vault com S50 (usar o id de S47); 2) `supabase secrets set CRON_SECRET` com o mesmo valor. Faça as duas em sequência curta. | S20 com 200 depois da troca |
 | Segredos de CI (`SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, ambiente `production`) | `deploy-supabase.yml` | O workflow de publicação falha até o segredo do GitHub ser atualizado. | Atualizar no GitHub antes de rodar o workflow de novo. | Dry run do workflow |
 
 **Derivar o token de uma subconta** (mesma regra de `deriveSubaccountToken`, `_shared/secrets.ts`: HMAC-SHA256 com o token da plataforma como chave, sobre a string `asaas-subaccount:` seguida do id do prestador em minúsculas, saída em hexadecimal). Conferido pelo revisor em 2026-11-08: o resultado bate com `deriveSubaccountToken` (Deno) para um token e um id de teste:
