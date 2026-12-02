@@ -205,16 +205,20 @@ select s.trilha,
 --   Relógio: requests.created_at, ou a abertura da janela de atendimento se o pedido chegou
 --     fora dela (segunda a sexta 8h a 17h30; sábado 8h a 14h; domingo, abre na segunda 8h).
 --     Feriados não são descontados: ajuste à mão nesses dias.
---   Proposta: qualquer proposta de prestador que não é conta de teste (proposals.created_at). O banco não sabe se a
---     proposta diz "quando pode ir"; o resultado é um teto. Confira uma amostra na planilha.
---   Linha TOTAL: numerador e denominador do G3. Passa com percentual >= 70 e pedidos >= 30.
+--   Proposta: primeira proposta registrada entre a abertura do pedido e o corte observado,
+--     sem prestador de teste. A contagem geral é um teto para G3.
+--     O corte é o menor valor entre o fim de ate e o horário da consulta.
+--   Medimos também a primeira proposta com available_from preenchido e data compatível
+--     com o dia do envio. O indicador usa a data disponível na leitura da proposta.
+--   Linha TOTAL: confronte entrega, qualificação, pedidos com janela aberta e Trilha B
+--     com a planilha antes de decidir o portão (>= 70% com pelo menos 30 pedidos válidos).
 -- =============================================================================
 with teste as (
   select :'contas_teste'::uuid[] as ids
 ),
 periodo as (
   select ((:'janela_g3')::date::timestamp at time zone 'America/Sao_Paulo') as ini,
-         (((:'ate')::date + 1)::timestamp at time zone 'America/Sao_Paulo') as fim
+         least(now(), (((:'ate')::date + 1)::timestamp at time zone 'America/Sao_Paulo')) as fim
 ),
 categorias(ocupacao, categoria) as (values
   ('psicologo', 'liberais'), ('fisioterapeuta', 'liberais'), ('nutricionista', 'liberais'),
@@ -234,6 +238,7 @@ pedidos_base as (
   select r.id,
          cat.categoria,
          n.slug as distrito,
+         r.created_at as criado_em,
          (r.created_at at time zone 'America/Sao_Paulo') as local_ts
     from requests r
     join categorias cat on cat.ocupacao = r.occupation_slug
@@ -249,7 +254,7 @@ pedidos as (
   select b.id,
          b.categoria,
          b.distrito,
-         case
+         (case
            when extract(isodow from b.local_ts) between 1 and 5 and b.local_ts::time < time '08:00'
              then date_trunc('day', b.local_ts) + interval '8 hours'
            when extract(isodow from b.local_ts) between 1 and 5 and b.local_ts::time >= time '17:30'
@@ -261,29 +266,34 @@ pedidos as (
            when extract(isodow from b.local_ts) = 7
              then date_trunc('day', b.local_ts) + interval '1 day 8 hours'
            else b.local_ts
-         end as relogio_local
+         end at time zone 'America/Sao_Paulo') as relogio
     from pedidos_base b
 ),
 primeira_proposta as (
-  select pr.request_id, min(pr.created_at) as primeira
+  select pr.request_id,
+         min(pr.created_at) as primeira,
+         min(pr.created_at) filter (
+           where pr.available_from >= (pr.created_at at time zone 'America/Sao_Paulo')::date
+         ) as primeira_com_disponibilidade
     from proposals pr
+    join pedidos_base b on b.id = pr.request_id
    cross join teste t
-   where not coalesce(pr.provider_id = any (t.ids), false)
+   cross join periodo corte
+   where pr.created_at >= b.criado_em and pr.created_at < corte.fim
+     and not coalesce(pr.provider_id = any (t.ids), false)
    group by pr.request_id
 ),
 resultado as (
-  select p.id,
-         p.categoria,
+  select p.categoria,
          p.distrito,
-         (p.relogio_local at time zone 'America/Sao_Paulo') as relogio,
          pp.primeira as proposta_em,
-         greatest(0, extract(epoch from (pp.primeira - (p.relogio_local at time zone 'America/Sao_Paulo'))) / 60.0)
-           as minutos_ate_proposta,
-         (pp.primeira is not null
-           and pp.primeira <= (p.relogio_local at time zone 'America/Sao_Paulo') + interval '2 hours')
-           as em_2h
+         greatest(0, extract(epoch from (pp.primeira - p.relogio)) / 60.0) as minutos_ate_proposta,
+         pp.primeira <= p.relogio + interval '2 hours' as em_2h,
+         pp.primeira_com_disponibilidade <= p.relogio + interval '2 hours' as com_disponibilidade_em_2h,
+         p.relogio + interval '2 hours' >= corte.fim as janela_aberta_no_corte
     from pedidos p
     left join primeira_proposta pp on pp.request_id = p.id
+   cross join periodo corte
 )
 select coalesce(categoria, 'TOTAL') as categoria,
        coalesce(distrito, 'TODOS') as distrito,
@@ -291,7 +301,11 @@ select coalesce(categoria, 'TOTAL') as categoria,
        count(*) filter (where em_2h) as com_proposta_em_2h,
        round(100.0 * count(*) filter (where em_2h) / nullif(count(*), 0), 1) as percentual_2h,
        round((percentile_cont(0.5) within group (order by minutos_ate_proposta)
-              filter (where proposta_em is not null))::numeric, 0) as mediana_minutos
+              filter (where proposta_em is not null))::numeric, 0) as mediana_minutos,
+       count(*) filter (where com_disponibilidade_em_2h) as com_disponibilidade_em_2h,
+       round(100.0 * count(*) filter (where com_disponibilidade_em_2h) / nullif(count(*), 0), 1)
+         as percentual_com_disponibilidade_2h,
+       count(*) filter (where janela_aberta_no_corte) as pedidos_com_janela_aberta_no_corte
   from resultado
  group by rollup (categoria, distrito)
  order by 1, 2;

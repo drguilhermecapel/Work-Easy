@@ -328,45 +328,11 @@ O texto pré-renderizado da página por bairro é só o do template (seção 1).
 
 ### 6.2 Limite atual do produto
 
-`admin_metrics` (ARQUITETURA; migração `20261023200000_admin_settings_and_metrics.sql`) conta pedidos, propostas, atendimentos, pagamentos e prestadores por status, na semana e no mês. Não há recorte por bairro ou categoria, nem tempo até a primeira proposta. Até existir uma consulta ou visão nova, a leitura sai do banco por consulta e da planilha. Criar uma visão exige migration nova, sem editar as existentes (regra do próprio projeto: nunca editar migration existente, criar uma nova).
+`admin_metrics` (ARQUITETURA; migração `20261023200000_admin_settings_and_metrics.sql`) conta pedidos, propostas, atendimentos, pagamentos e prestadores por status, na semana e no mês. Para acompanhar bairro, categoria e tempo até a primeira proposta, use Q03 e a planilha conforme a seção 6.3.
 
-### 6.3 Consulta de liquidez (rodada no stack local em 08/11/2026, só leitura)
+### 6.3 Consulta de liquidez
 
-```sql
--- Rodada em 08/11/2026 no stack local (transação READ ONLY com ROLLBACK): roda sem erro e retorna 0 linhas, porque a base local não tem pedidos. Em produção, rodar com perfil admin ou service role.
--- Parâmetros: :inicio e :fim (timestamptz). Pedidos de ensaio precisam ser retirados à mão.
-with pedidos as (
-  select
-    r.id as request_id,
-    r.occupation_slug,
-    n.slug as bairro_slug,
-    r.created_at as pediu_em,
-    (
-      select min(p.created_at)
-      from public.proposals p
-      where p.request_id = r.id
-        and p.status <> 'withdrawn'
-    ) as primeira_proposta_em
-  from public.requests r
-  join public.neighborhoods n on n.id = r.neighborhood_id
-  where r.created_at >= :inicio
-    and r.created_at < :fim
-    and r.status <> 'canceled'
-)
-select
-  occupation_slug,
-  bairro_slug,
-  count(*) as pedidos,
-  count(*) filter (
-    where primeira_proposta_em is not null
-      and primeira_proposta_em - pediu_em <= interval '2 hours'
-  ) as com_proposta_em_2h
-from pedidos
-group by occupation_slug, bairro_slug
-order by pedidos desc;
-```
-
-Pontos a conferir antes de usar: (a) pedidos fora da janela de atendimento precisam ser ajustados na planilha, porque a consulta não conhece a janela; (b) o campo `status` de `proposals` não inclui um estado "qualificada", então a regra usa `<> 'withdrawn'`; (c) pedido de ensaio não tem marca no banco.
+Use Q03 do [relatório de métricas](kpis.sql) para a Trilha A, com as contas de ensaio em `contas_teste`. O relatório usa o horário de atendimento, delimita as propostas ao corte observado e mostra disponibilidade registrada e janelas pendentes. Concilie a entrega e a qualificação na planilha. Registre ali os pedidos da Trilha B e os ajustes por feriados, seguindo o [critério de G3 de O08](08-metricas-e-portoes.md#22-como-ler-g3).
 
 ### 6.4 Leitura semanal (10 minutos, sexta)
 
