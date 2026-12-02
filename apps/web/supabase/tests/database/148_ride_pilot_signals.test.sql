@@ -16,13 +16,16 @@ select is_empty($$
     ('public.ride_can_transmit(uuid)'::regprocedure),
     ('public.ride_send_position(uuid,timestamptz,double precision,double precision,double precision)'::regprocedure),
     ('public.ride_progress(uuid)'::regprocedure),
+    ('public.ride_report_eta(uuid,integer)'::regprocedure),
+    ('public.ride_rate(uuid,integer)'::regprocedure),
+    ('public.ride_open_help(uuid,text)'::regprocedure),
     ('public.ride_push_ready()'::regprocedure),
     ('public.ride_device(text,text,boolean)'::regprocedure)
   ) as rpc(signature)
   where not has_function_privilege('authenticated', rpc.signature, 'EXECUTE')
      or has_function_privilege('anon', rpc.signature, 'EXECUTE')
      or has_function_privilege('service_role', rpc.signature, 'EXECUTE')
-$$, 'position and device operations use the authenticated session');
+$$, 'telemetry, devices, ratings and help use the authenticated session');
 select is_empty($$
   select rpc.signature
   from (values
