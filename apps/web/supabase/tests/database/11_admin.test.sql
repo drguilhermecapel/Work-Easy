@@ -1,9 +1,24 @@
 -- Administration: every admin_* function requires is_admin() and writes audit_log;
 -- dashboard views return rows to admins only.
 begin;
-select plan(95);
+select plan(102);
 select has_function('tests', 'setup_fixture', 'test helpers are installed (run 00_helpers first)');
 select tests.setup_fixture();
+
+select ok(
+  has_function_privilege('authenticated', signature, 'execute')
+  and not has_function_privilege('anon', signature, 'execute')
+  and not has_function_privilege('service_role', signature, 'execute'),
+  signature || ' requires an authenticated session'
+)
+from (values
+  ('public.admin_review_document(uuid,boolean,text)'),
+  ('public.admin_set_registry_status(uuid,text,public.registry_status,text)'),
+  ('public.admin_set_provider_status(uuid,public.provider_status,text)'),
+  ('public.admin_set_occupation_approval(uuid,text,boolean,text)'),
+  ('public.admin_set_setting(text,jsonb)'),
+  ('public.admin_resolve_dispute(uuid,public.booking_status,text)')
+) as commands(signature);
 
 create temp table ids (name text primary key, id uuid);
 grant all on ids to authenticated, anon, service_role;
@@ -35,6 +50,8 @@ select throws_ok($$select public.admin_set_registry_status(tests.uid('provider_b
                  'P0001', 'not_allowed', 'admin_set_registry_status requires an admin');
 select throws_ok($$select public.admin_set_provider_status(auth.uid(), 'approved')$$,
                  'P0001', 'not_allowed', 'admin_set_provider_status requires an admin');
+select throws_ok($$select public.admin_set_occupation_approval(tests.uid('provider_new'), 't-reparo', true)$$,
+                 'P0001', 'not_allowed', 'admin_set_occupation_approval requires an admin');
 select throws_ok($$select public.admin_set_setting('commission_enabled', 'true')$$,
                  'P0001', 'not_allowed', 'admin_set_setting requires an admin');
 select throws_ok($$select public.admin_resolve_dispute((select id from ids where name = 'dispute'), 'released', 'x')$$,
