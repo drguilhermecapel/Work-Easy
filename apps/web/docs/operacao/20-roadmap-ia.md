@@ -35,8 +35,8 @@ O plano de IA entrou na `main` em [#79](https://github.com/drguilhermecapel/Work
 | Interface | Integrada na main. Pedido editável e proposta revisada antes da publicação, para marketplace e carteira própria. | A estratégia testada roda no script do ensaio. |
 | Testes automatizados | Suíte web, pgTAP, Deno e ensaio Edge com fornecedor simulado. OTP local validado com código recebido no Mailpit. [CI da revisão integrada](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46671809272). | [CI da revisão integrada](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46674326319) aprovado. O diagnóstico mediu classificação de ocupações do catálogo com consultas sintéticas. |
 | Serviço real | O responsável relatou a execução com a Anthropic. Relatório por função, revisão e consumo ainda sem comprovação. OTP hospedado pendente em GUI-116. | A classificação com consultas operacionais anotadas permanece pendente. |
-| Implantação | A produção segue na revisão anterior. O [ensaio protegido do Supabase](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46673887119) passou com `dry_run` no SHA `77a6c171`. A aplicação das migrações e a publicação das funções seguem pendentes. | Ensaio offline. |
-| Ativação | Coorte fechada. A aprovação depende dos portões de O08. | As alternativas permanecem no ensaio. |
+| Implantação | A [publicação dedicada no Supabase](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46728232565) aplicou a migração `20261129230938` e publicou `request-assist` e `quote-assist` com JWT. A revisão web `57ceed1` passou na [publicação do domínio canônico](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46868077440). Em 2/12, `/pedido` respondeu HTTP 200 e o histórico hospedado confirmou a migração aplicada. | Ensaio offline. |
+| Ativação | Coorte fechada. Em 2/12, a leitura agregada encontrou zero contas vigentes, zero chamadas registradas da fase A nas últimas 24 horas e ausência de configuração das duas flags e do orçamento. A aprovação depende dos portões de O08. | As alternativas permanecem no ensaio. |
 | Resultado operacional ou comercial | Sem resultado medido da coorte. | Sem resultado medido na operação. |
 
 **Ordem de encerramento da fase A.** As conferências com a Anthropic e com o Auth hospedado podem avançar em paralelo. Produto e Operações podem confirmar oferta e recrutar participantes enquanto QA prepara o ensaio integrado. Aplicar os portões de mobilidade quando o atendimento incluir transporte.
@@ -44,7 +44,7 @@ O plano de IA entrou na `main` em [#79](https://github.com/drguilhermecapel/Work
 | Ordem | Trabalho e papel responsável | Evidência para fechar |
 |---|---|---|
 | 1 · IA-00.1/00.2 | Plataforma e QA homologam `request-assist` e `quote-assist` com dados sintéticos e chave de teste vinculada ao ambiente autorizado. Dados concilia as tentativas com o consumo. | Relatório por função com SHA, ambiente, modelo, resultado, latência, tokens, custo e conciliação. O responsável aprovou até US$ 10 para a homologação. O script isolado tem limite de US$ 0,10 por execução e reserva de US$ 0,022. [GUI-143](https://linear.app/guilherme-capel/issue/GUI-143/ia-00-homologar-integracoes-medir-consumo-e-preparar-piloto) |
-| 2 · Sessão hospedada | Plataforma confere a configuração do Auth com credencial válida. QA usa as três caixas de teste controladas previstas no aceite. | Remetente e modelos conferidos. Sessão, expiração, reutilização e logout verificáveis. A última leitura de configuração retornou HTTP 401. [GUI-116](https://linear.app/guilherme-capel/issue/GUI-116/p4-comprovar-otp-por-e-mail-em-tres-provedores) · [Execução](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46324516126) |
+| 2 · Sessão hospedada | Plataforma confere a configuração do Auth com credencial válida. QA usa as três caixas de teste controladas previstas no aceite. | A publicação web de 2/12 conferiu remetente e modelos. Recebimento do código, sessão, expiração, reutilização e logout nas caixas previstas seguem pendentes. [GUI-116](https://linear.app/guilherme-capel/issue/GUI-116/p4-comprovar-otp-por-e-mail-em-tres-provedores) · [Execução](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46868077440) |
 | 3 · IA-01, IA-02.1, IA-00.3 | Engenharia e QA exercitam as duas origens com contas de teste distintas. Conferem consentimento, edição, publicação, compartilhamento, cotas e pausa. | Evidência ponta a ponta na revisão candidata, com isolamento por conta, preço conferido, continuidade manual e retorno seguro. [Portão técnico](08-metricas-e-portoes.md#portões-de-liberação-e-pausa) |
 | 4 · IA-00.4 | Operações confirma oferta por região, categoria e horário. Produto observa a usabilidade com clientes e profissionais. | Uma região e até duas categorias com oferta confirmada. Evidência de 5–8 participantes por perfil aplicável. A última leitura agregada em GUI-143 encontrou um pedido aberto e nenhum prestador aprovado que aceita pedidos. A carteira própria admite ensaio independente com profissionais recrutados. [Roteiro](08-metricas-e-portoes.md#piloto-de-ia) |
 | 5 · IA-00.4 | Produto, Plataforma, Operações e Privacidade registram a decisão de publicação e exposição separadamente. Dados acompanha os resultados no período aprovado. | Revisão publicada identificada, coorte com validade e limites, mecanismo de pausa ensaiado e decisão registrada. Métricas comerciais e margem avaliadas com o denominador e as janelas de O08 e O09. |
@@ -136,6 +136,23 @@ Manter as variantes no ensaio offline. Para a próxima comparação, Produto e O
 
 Em `apps/web`, execute `node --experimental-transform-types scripts/diagnose-occupation-search.ts qa`. O argumento `initial` reproduz a amostra inicial.
 
+#### Validação separada de IA-03.1
+
+O conjunto `validation` contém 30 consultas sintéticas em português brasileiro, anotadas para o ensaio de engenharia antes da comparação. São 20 intenções com pelo menos uma ocupação adequada e 10 casos que pedem esclarecimento, trazem vários serviços ou ficam fora da busca. A nova hipótese atua quando a busca web fica vazia. Ela exige dois termos distintos da mesma expressão do catálogo, aceita até um termo ausente, prefere mais acertos e, em seguida, expressões completas. Sem uma ocupação isolada na melhor pontuação, abstém-se.
+
+| Abordagem | Primeira posição | Entre as três primeiras | Em toda a lista | Intenção clara sem resultado | Ambíguas, compostas ou fora do escopo com resultado |
+|---|---:|---:|---:|---:|---:|
+| Busca web atual | 3/20 | 3/20 | 3/20 | 17/20 | 0/10 |
+| Busca web com candidatos quando vazia | 10/20 | 17/20 | 19/20 | 0/20 | 10/10 |
+| Mesmo recurso, a partir de dois termos distintos | 10/20 | 17/20 | 19/20 | 0/20 | 10/10 |
+| Expressão inteira, com termos juntos e na mesma ordem | 6/20 | 7/20 | 7/20 | 13/20 | 3/10 |
+| Todos os termos de uma expressão, em qualquer ordem | 9/20 | 10/20 | 10/20 | 9/20 | 3/10 |
+| Uma ocupação com suporte de pelo menos dois termos | 10/20 | 10/20 | 10/20 | 9/20 | 3/10 |
+
+A última hipótese levou a busca web de 0/12 a 4/12 acertos entre as três primeiras no QA, com 0/6 exposições indevidas. No conjunto de validação, ela sugeriu uma ocupação para dois pedidos com serviços distintos e para um pedido de cancelamento. Também classificou a limpeza pós-reforma como serviço de empreiteiro. A decisão de engenharia é manter as variantes no diagnóstico. Os resultados sustentam avaliar detecção de pedidos sem intenção única e, com uma amostra revisada por Produto e Operações, comparar uma hipótese semântica quando houver evidência de ganho. O aceite de modo sombra em campo segue aberto no [GUI-146](https://linear.app/guilherme-capel/issue/GUI-146/ia-031-validar-a-classificacao-lexical-da-busca-de-ocupacoes).
+
+Em `apps/web`, execute `node --experimental-transform-types scripts/diagnose-occupation-search.ts validation` para reproduzir os resultados por consulta.
+
 ### IA-04 · Áudio e fotos
 
 **P2 · 10–18 dias-pessoa.** Engenharia web/backend, Design, Privacidade e QA. Digitar é difícil em alguns contextos e imagens podem evitar esclarecimentos. Reusar o rascunho e revisão de IA-01. Depende de resultado da jornada em texto, necessidade observada, fornecedor homologado, política de arquivos e envelope de custos de mídia.
@@ -221,20 +238,20 @@ A implementação proposta cobre o rascunho editável em `/pedido`, a proposta a
 | IA-00.2 | O servidor reserva cada tentativa antes de enviar, mede latência, tokens e desfecho, estima custo e acompanha exibição, aplicação, rejeição e edição sem registrar texto. A conciliação com fatura e o uso dos eventos de negócio de O08 em campo exigem homologação e observação próprias. |
 | IA-01.1/01.2 | O formulário pede consentimento, recebe categoria do catálogo e trecho literal da descrição, rejeita resumo que não corresponda ao trecho e oferece o modo manual. A revisão pode mostrar uma pergunta opcional de um conjunto fechado quando a descrição deixa uma lacuna relevante. O formulário permite revisão e exige confirmação no fluxo habitual. Os ensaios usam dados fictícios. A sessão com OTP no ambiente hospedado ainda exige evidência de GUI-116. |
 | IA-02.1 | A jornada do prestador reaproveita preços escolhidos, dá destaque às dúvidas que precisam de resposta e preserva a cobrança e o aceite de cada origem. O roteiro de testes cobre a jornada do marketplace e o orçamento existente para carteira. |
-| IA-00.3/00.4 | A migração mantém as duas assistências fora do piloto sem habilitação e coorte vigente. O desligamento é independente por função. O ensaio automatizado usa fornecedor substituto. A [preparação de IA-00.4](08-metricas-e-portoes.md#roteiro-de-aceite-da-fase-a) registra a oferta observada, os cenários de usabilidade e a evidência que falta para decidir sobre publicação e exposição. |
+| IA-00.3/00.4 | A migração mantém as duas assistências fora do piloto sem habilitação e coorte vigente. O desligamento é independente por função. O ensaio automatizado usa fornecedor substituto. A [preparação de IA-00.4](08-metricas-e-portoes.md#roteiro-de-aceite-da-fase-a) registra a oferta observada, os cenários de usabilidade e a evidência que falta para decidir sobre exposição. |
 
-O registro de aceite desta revisão deve indicar o resultado do CI e o ambiente. A implantação histórica de O14 se refere ao código anterior. O papel responsável deve preencher os registros de homologação, implantação e ativação a partir das respectivas provas.
+O registro de execução acima identifica o CI e as publicações que levaram a fase A ao ambiente hospedado. Homologação com o fornecedor e decisão de ativação ainda exigem suas próprias provas.
 
 ### Permissões da jornada de IA
 
-Recorte da [auditoria #61](https://github.com/drguilhermecapel/Work-Easy/issues/61). Conferência de catálogo em produção em 29/11/2026, em modo de leitura. A coluna de teste aponta para a cobertura existente na revisão do [PR #80](https://github.com/drguilhermecapel/Work-Easy/pull/80).
+Recorte da [auditoria #61](https://github.com/drguilhermecapel/Work-Easy/issues/61). Conferência de catálogo em produção em 29/11/2026, com releitura das quatro RPCs da fase A em 2/12, em modo de leitura. A coluna de teste aponta para a cobertura existente na revisão do [PR #80](https://github.com/drguilhermecapel/Work-Easy/pull/80).
 
 | Entrada | Acesso e regra | Evidência |
 |---|---|---|
 | `open_requests_for_me`, `accept_proposal` | Produção concede EXECUTE a `authenticated` e `service_role`. A lista valida elegibilidade e bloqueios. O aceite verifica a titularidade do pedido. | [Marketplace](../../supabase/tests/database/04_marketplace.test.sql), [propostas](../../supabase/tests/database/50_proposal_integrity.test.sql) e [bloqueios](../../supabase/tests/database/120_pilot_reports_blocks_metrics.test.sql). |
 | `get_quote_by_token`, `respond_quote` | Produção concede EXECUTE também a `anon` para o destinatário do orçamento por link. O token identifica o orçamento compartilhado. A resposta valida o estado e o preço exibido. | [Orçamento por link](../../supabase/tests/database/07_quotes_reviews.test.sql) e [guardas de aceite](../../supabase/tests/database/70_quote_accept_guards.test.sql). |
 | `take_assist_quota` | Produção restringe EXECUTE a `service_role`. A janela de consumo é por conta. | [Janela de cota](../../supabase/tests/database/122_assist_quota_sliding_window.test.sql). |
-| `ai_pilot_available`, `record_ai_pilot_event` | A migração concede EXECUTE a `authenticated` e usa `auth.uid()` para limitar a operação à própria conta. A consulta de produção não encontrou essas RPCs. | [Coorte e isolamento](../../supabase/tests/database/213_ai_pilot.test.sql) e [ensaio Edge](../../scripts/e2e-functions.mjs). |
-| `begin_ai_pilot_call`, `finish_ai_pilot_call` | A migração concede EXECUTE a `service_role` e verifica esse papel na função. A consulta de produção não encontrou essas RPCs. | [Cota, isolamento e retenção](../../supabase/tests/database/213_ai_pilot.test.sql) e [ensaio Edge](../../scripts/e2e-functions.mjs). |
+| `ai_pilot_available`, `record_ai_pilot_event` | Produção concede EXECUTE a `authenticated` e `service_role`, com `search_path` vazio. Ambas usam `auth.uid()` para limitar a operação à própria conta. | [Coorte e isolamento](../../supabase/tests/database/213_ai_pilot.test.sql) e [ensaio Edge](../../scripts/e2e-functions.mjs). |
+| `begin_ai_pilot_call`, `finish_ai_pilot_call` | Entre os papéis da API, produção concede EXECUTE apenas a `service_role`, com `search_path` vazio. Ambas verificam esse papel internamente. | [Cota, isolamento e retenção](../../supabase/tests/database/213_ai_pilot.test.sql) e [ensaio Edge](../../scripts/e2e-functions.mjs). |
 
 Repetir o inventário no ambiente da revisão antes de expor a coorte e confrontar os resultados com o ensaio autenticado. Este recorte registra as RPCs usadas pela jornada e mantém a auditoria geral na issue #61.

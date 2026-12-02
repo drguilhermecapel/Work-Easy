@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { searchOccupations } from '../utils/search.ts';
 import { rankOccupations, tokens } from '../supabase/functions/_shared/assist.ts';
 import type { Occupation } from '../catalog/types.ts';
+import { validationCases } from './occupation-search-validation.ts';
 
 const catalog = JSON.parse(readFileSync(new URL('../catalog/areas.json', import.meta.url), 'utf8')) as {
   areas: { slug: string; occupations: Omit<Occupation, 'areaSlug'>[] }[];
@@ -58,12 +59,12 @@ const qaCases = [
   { id: 'Q18', text: 'não funciona de novo', expected: [] },
 ].map(item => ({ ...item, group: item.expected.length > 0 ? 'descrição' : 'pedir clareza' }));
 
-const args = process.argv.slice(2);
-const sample = args[0] ?? 'initial';
-if (args.length > 1 || (sample !== 'initial' && sample !== 'qa')) {
-  throw new Error('Informe initial ou qa para escolher o conjunto de consultas.');
+const [sample = 'initial', ...extraArgs] = process.argv.slice(2);
+const samples = { initial: initialCases, qa: qaCases, validation: validationCases };
+if (extraArgs.length || (sample !== 'initial' && sample !== 'qa' && sample !== 'validation')) {
+  throw new Error('Informe initial, qa ou validation para escolher o conjunto de consultas.');
 }
-const cases = sample === 'qa' ? qaCases : initialCases;
+const cases = samples[sample];
 
 const knownSlugs = new Set(occupations.map(occupation => occupation.slug));
 for (const item of cases) {
@@ -93,6 +94,24 @@ function findCatalogPhrases(terms: string[], contiguous: boolean): string[] {
     .map(({ occupation }) => occupation.slug);
 }
 
+// Offline hypothesis: two distinct exact terms from the same phrase, with at
+// most one absent. Prefer more hits, then higher coverage. Abstain on ties.
+function findSupportedPhrase(terms: string[]): string[] {
+  const queryTerms = new Set(terms);
+  const matches = phraseIndex.flatMap(({ occupation, phrases }) => {
+    let best = 0;
+    for (const { words } of phrases) {
+      const hits = words.filter(word => queryTerms.has(word)).length;
+      if (hits >= 2 && words.length - hits <= 1) {
+        best = Math.max(best, hits + (hits === words.length ? 0.5 : 0));
+      }
+    }
+    return best > 0 ? [{ slug: occupation.slug, score: best }] : [];
+  }).sort((a, b) => b.score - a.score);
+  const [best, runnerUp] = matches;
+  return best && best.score !== runnerUp?.score ? [best.slug] : [];
+}
+
 const searchResults = cases.map(item => {
   const terms = tokens(item.text);
   const web = searchOccupations(occupations, item.text, 8).map(occupation => occupation.slug);
@@ -105,10 +124,13 @@ const searchResults = cases.map(item => {
     limitedFallback: web.length || new Set(terms).size < 2 ? web : candidates.slice(0, 8),
     phraseFallback: web.length ? web : findCatalogPhrases(terms, true),
     phraseTermsFallback: web.length ? web : findCatalogPhrases(terms, false),
+    supportedPhraseFallback: web.length ? web : findSupportedPhrase(terms),
   };
 });
 
-function evaluate(key: 'web' | 'candidates' | 'fallback' | 'limitedFallback' | 'phraseFallback' | 'phraseTermsFallback') {
+type ResultList = Exclude<keyof typeof searchResults[number], 'id' | 'group' | 'text' | 'expected'>;
+
+function evaluate(key: ResultList) {
   const determinate = searchResults.filter(item => item.expected.length > 0);
   const ambiguous = searchResults.filter(item => item.expected.length === 0);
   function hasExpected(item: typeof searchResults[number], limit: number) {
@@ -134,5 +156,6 @@ console.log(JSON.stringify({
   web_with_limited_lexical_fallback: evaluate('limitedFallback'),
   web_with_catalog_phrase_fallback: evaluate('phraseFallback'),
   web_with_catalog_phrase_terms_fallback: evaluate('phraseTermsFallback'),
+  web_with_supported_phrase_fallback: evaluate('supportedPhraseFallback'),
   cases: searchResults,
 }, null, 2));
