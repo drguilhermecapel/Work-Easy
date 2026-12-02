@@ -2,6 +2,36 @@
 begin;
 select no_plan();
 select tests.setup_fixture();
+
+select is(
+  (select string_agg(rpc::text, ', ' order by rpc::text)
+   from unnest(array[
+     'public.ride_apply_driver(text)', 'public.ride_review_driver(uuid,boolean,date)',
+     'public.ride_set_online(boolean)', 'public.ride_quote(uuid,uuid,timestamptz,jsonb)',
+     'public.ride_consent(uuid,boolean)', 'public.ride_accept_offer(uuid,uuid)',
+     'public.ride_decline_offer(uuid,uuid)', 'public.ride_transition(uuid,text,uuid)',
+     'public.ride_resolve(uuid,text,uuid)', 'public.ride_register_interest(uuid)',
+     'public.driver_opportunities()', 'public.driver_decide_offer(uuid,uuid,timestamptz,boolean)',
+     'public.ride_leg_points(uuid)', 'public.ride_navigation_data(uuid)',
+     'public.driver_navigation(uuid)', 'public.driver_reach_waypoint(uuid,integer)',
+     'public.ride_dashboard()'
+   ]::regprocedure[]) signatures(rpc)
+   where not has_function_privilege('authenticated', rpc, 'execute')
+      or has_function_privilege('anon', rpc, 'execute')
+      or has_function_privilege('service_role', rpc, 'execute')),
+  null::text, 'somente sessões autenticadas executam os comandos da jornada e o painel');
+
+select is(
+  (select string_agg(rpc::text, ', ' order by rpc::text)
+   from unnest(array[
+     'public.ride_measure_input(uuid,uuid)', 'public.ride_measure_commit(uuid,uuid,bigint,integer,integer,jsonb)',
+     'public.claim_ride_alerts()', 'public.ack_ride_alert(uuid,uuid,integer)'
+   ]::regprocedure[]) signatures(rpc)
+   where not has_function_privilege('service_role', rpc, 'execute')
+      or has_function_privilege('anon', rpc, 'execute')
+      or has_function_privilege('authenticated', rpc, 'execute')),
+  null::text, 'medição de rotas e entrega de alertas conservam execução exclusiva do serviço');
+
 create temporary table ride_case(k text primary key,v uuid not null);
 grant select,insert,update on ride_case to authenticated;
 
