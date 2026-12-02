@@ -13,13 +13,16 @@ interface Alert {
 }
 
 serve(async (req) => {
-  if (req.method !== "POST") return new Response(null, { status: 405 });
+  if (req.method !== "POST" && req.method !== "HEAD") {
+    return new Response(null, { status: 405 });
+  }
   if (
     !secretMatches(
       bearerToken(req.headers.get("Authorization")),
-      config.cronSecret,
+      config.rideCronSecret,
     )
   ) return new Response(null, { status: 401 });
+  if (req.method === "HEAD") return new Response(null, { status: 204 });
   const db = serviceClient();
   const alerts = must(await db.rpc("claim_ride_alerts")) as Alert[];
   const outcomes = await Promise.allSettled(alerts.map(async (alert) => {

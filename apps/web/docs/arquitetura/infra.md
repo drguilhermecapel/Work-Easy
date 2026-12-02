@@ -172,6 +172,15 @@ função. Grave-as pelo SQL, por quem tem acesso ao banco de produção, com a
 função `vault.create_secret`. Nunca em arquivo versionado. Veja a seção
 "Notificações" de `docs/ARQUITETURA.md`.
 
+Para alertas e expurgo de dossiês da mobilidade, a publicação protegida do
+Supabase pode provisionar `ride_cron_secret` no Vault e `RIDE_CRON_SECRET` nas
+Edge Functions. Em `main`, deixe `ref` vazio e selecione `deploy_functions` e
+`configure_ride_cron`. O ensaio lista a ação. A publicação gera o segredo no
+Vault, reaproveita o valor em caso de repetição e confirma o HTTP 204 em
+`HEAD` autenticado de cada função. Essa verificação não processa ofertas nem
+documentos. Para homologação, use um segredo distinto por projeto e cadastre
+as URLs `ride_alerts_url` e `ride_dossier_purge_url` no Vault do projeto certo.
+
 ## Passos manuais
 
 Ordem sugerida para a primeira publicação. Nenhum passo é automático.

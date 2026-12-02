@@ -36,6 +36,7 @@ export interface FunctionConfig {
   email: { resendApiKey?: string; from?: string };
   anthropicApiKey?: string;
   cronSecret?: string;
+  rideCronSecret?: string;
 }
 
 const clean = (value: string | undefined) => {
@@ -115,6 +116,7 @@ export function readConfig(get: EnvGetter): FunctionConfig {
     email: { resendApiKey: clean(get('RESEND_API_KEY')), from: clean(get('EMAIL_FROM')) },
     anthropicApiKey: clean(get('ANTHROPIC_API_KEY')),
     cronSecret: clean(get('CRON_SECRET')),
+    rideCronSecret: clean(get('RIDE_CRON_SECRET')) ?? clean(get('CRON_SECRET')),
   };
 }
 
