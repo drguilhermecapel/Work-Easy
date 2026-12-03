@@ -19,7 +19,7 @@ export type MetadataType = 'image/jpeg' | 'image/png' | 'image/webp' | 'applicat
 /** Every type the detector names. HEIC is named so the caller can refuse it with its own message. */
 export type DetectedType = MetadataType | 'image/heic';
 
-/** The bytes do not have the structure of their type: truncated, or a segment or chunk that does not fit. */
+/** The file has invalid structure or needs visual normalization before static photo preparation. */
 export class ImageMetadataError extends Error {
   constructor(message: string, readonly problem: 'structure' | 'orientation' | 'color_profile' = 'structure') {
     super(message);
