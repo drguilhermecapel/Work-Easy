@@ -1,0 +1,3196 @@
+{
+  "schema": "workeasy.ai-offline-runs/1",
+  "frozen_at": "2026-12-03T16:13:16.717Z",
+  "claims_sha256": "e5012e7cc1e1dcec512ca943e41e4a83828d3f34291b7ac87658312a0bf37b26",
+  "environment": {
+    "node": "v22.23.5",
+    "node_major_ok": true,
+    "platform": "linux-x64",
+    "kernel": "6.18.44-fc-v1157",
+    "network_isolation": "unshare -n (sem interfaces além de loopback)",
+    "contract": {
+      "node_major": 22,
+      "tz": "America/Sao_Paulo",
+      "lang": "C.UTF-8",
+      "network": "none",
+      "repeats": 2
+    },
+    "tolerance": {
+      "kind": "absolute",
+      "value": 0,
+      "reason": "Contagens inteiras de um algoritmo determinístico, sem amostragem, relógio, rede ou semente."
+    }
+  },
+  "runs": [
+    {
+      "id": "ddfc0b4:initial",
+      "commit": "ddfc0b4830c345a63dfaeb2549b4fcf4341e6f2f",
+      "tree": "d2292bdb139c34725dd2dd9925b7c0cf27cd8eab",
+      "sample": "initial",
+      "command": [
+        "node",
+        "--experimental-transform-types",
+        "scripts/diagnose-occupation-search.ts",
+        "initial"
+      ],
+      "inputs": [
+        {
+          "path": "catalog/areas.json",
+          "git_blob": "25084b837548e997ad7f55360c436bcb17a573d4",
+          "sha256": "e7c72b4b6fbe79ec477f997cdd1bc0caec5687359b67f02e4d0d81b700166035",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "catalog/types.ts",
+          "git_blob": "55723ecc2086fec72b9eef300df6ebc089fd6c2d",
+          "sha256": "503d831e4d0ded1cbd93245d4bd5c9f525db9a08e0248f83cb3695564bc4fc28",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "scripts/diagnose-occupation-search.ts",
+          "git_blob": "87cdcd07a4169723cb252b2e6944704c94de43eb",
+          "sha256": "acfef981593aefdd29cf9b8e1f40966be01e53189236170966587f0bd5e312cf",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/ai-guard.ts",
+          "git_blob": "c698a414bd9262d62b243a1e97b1d927a994a373",
+          "sha256": "e607dbeb28332e6390b540cf92797fde73be0975de61c491f67b98d1371a324a",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/assist.ts",
+          "git_blob": "2ae83890e77bedde636d0f63c76e4392f015aba2",
+          "sha256": "2eca9622e68812dadd5d6d07866d06143001a92e5618c9d3e12cccc11ba5916e",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/dates.ts",
+          "git_blob": "9560ce49fc341f5bd699ad1aeed45363ea858569",
+          "sha256": "6fd594c127f26e6c37a7d47fc2e26e76c0790c7680050580760f8d8a043ad46c",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/validate.ts",
+          "git_blob": "79273c5a52c57355588854a7e46dd110d0a38271",
+          "sha256": "7f0ab7febf82d3b3642c019f83dfd887507ddb1ce8ed032fee2b9720ace76937",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "types.ts",
+          "git_blob": "701fc4bc4ee4177cf4c6576f1419d556a09aa8f6",
+          "sha256": "9364c36d90a2cb3ee346145e0234ce94df2942fd106436c381a36b837fdba176",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "utils/search.ts",
+          "git_blob": "fbbe9ec6132acf07f9c52e4e98492851b4eba78f",
+          "sha256": "57426757602de01c133647e81c2eb1a0a31021ca59cb7b51c49f7b4ae759a508",
+          "checkout_matches_object": true
+        }
+      ],
+      "stdout_sha256": "a9abb356b8b2cdcbd9673de7c1be4c01aa573fd51f387d63e106d9aa4a56f4ed",
+      "stdout_bytes": 33079,
+      "deterministic": true,
+      "tz_utc_same_output": true,
+      "worktree_clean_after_run": true,
+      "summary": {
+        "sample": "initial",
+        "catalog_size": 1710,
+        "web": {
+          "determinate": 18,
+          "matched_first": 10,
+          "matched_first_three": 10,
+          "matched_any": 10,
+          "determinate_empty": 8,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "server_candidates": {
+          "determinate": 18,
+          "matched_first": 10,
+          "matched_first_three": 14,
+          "matched_any": 16,
+          "determinate_empty": 0,
+          "ambiguous": 6,
+          "ambiguous_with_results": 5
+        },
+        "web_with_lexical_fallback": {
+          "determinate": 18,
+          "matched_first": 12,
+          "matched_first_three": 15,
+          "matched_any": 16,
+          "determinate_empty": 0,
+          "ambiguous": 6,
+          "ambiguous_with_results": 5
+        },
+        "web_with_limited_lexical_fallback": {
+          "determinate": 18,
+          "matched_first": 12,
+          "matched_first_three": 14,
+          "matched_any": 15,
+          "determinate_empty": 1,
+          "ambiguous": 6,
+          "ambiguous_with_results": 3
+        },
+        "web_with_catalog_phrase_fallback": {
+          "determinate": 18,
+          "matched_first": 10,
+          "matched_first_three": 10,
+          "matched_any": 10,
+          "determinate_empty": 8,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "web_with_catalog_phrase_terms_fallback": {
+          "determinate": 18,
+          "matched_first": 11,
+          "matched_first_three": 11,
+          "matched_any": 11,
+          "determinate_empty": 7,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        }
+      },
+      "cases_sha256": "4b067f1d99dcd421b1a0932c98f3d3f47716d44b47455ac2bef689c981946566"
+    },
+    {
+      "id": "ddfc0b4:qa",
+      "commit": "ddfc0b4830c345a63dfaeb2549b4fcf4341e6f2f",
+      "tree": "d2292bdb139c34725dd2dd9925b7c0cf27cd8eab",
+      "sample": "qa",
+      "command": [
+        "node",
+        "--experimental-transform-types",
+        "scripts/diagnose-occupation-search.ts",
+        "qa"
+      ],
+      "inputs": [
+        {
+          "path": "catalog/areas.json",
+          "git_blob": "25084b837548e997ad7f55360c436bcb17a573d4",
+          "sha256": "e7c72b4b6fbe79ec477f997cdd1bc0caec5687359b67f02e4d0d81b700166035",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "catalog/types.ts",
+          "git_blob": "55723ecc2086fec72b9eef300df6ebc089fd6c2d",
+          "sha256": "503d831e4d0ded1cbd93245d4bd5c9f525db9a08e0248f83cb3695564bc4fc28",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "scripts/diagnose-occupation-search.ts",
+          "git_blob": "87cdcd07a4169723cb252b2e6944704c94de43eb",
+          "sha256": "acfef981593aefdd29cf9b8e1f40966be01e53189236170966587f0bd5e312cf",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/ai-guard.ts",
+          "git_blob": "c698a414bd9262d62b243a1e97b1d927a994a373",
+          "sha256": "e607dbeb28332e6390b540cf92797fde73be0975de61c491f67b98d1371a324a",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/assist.ts",
+          "git_blob": "2ae83890e77bedde636d0f63c76e4392f015aba2",
+          "sha256": "2eca9622e68812dadd5d6d07866d06143001a92e5618c9d3e12cccc11ba5916e",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/dates.ts",
+          "git_blob": "9560ce49fc341f5bd699ad1aeed45363ea858569",
+          "sha256": "6fd594c127f26e6c37a7d47fc2e26e76c0790c7680050580760f8d8a043ad46c",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/validate.ts",
+          "git_blob": "79273c5a52c57355588854a7e46dd110d0a38271",
+          "sha256": "7f0ab7febf82d3b3642c019f83dfd887507ddb1ce8ed032fee2b9720ace76937",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "types.ts",
+          "git_blob": "701fc4bc4ee4177cf4c6576f1419d556a09aa8f6",
+          "sha256": "9364c36d90a2cb3ee346145e0234ce94df2942fd106436c381a36b837fdba176",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "utils/search.ts",
+          "git_blob": "fbbe9ec6132acf07f9c52e4e98492851b4eba78f",
+          "sha256": "57426757602de01c133647e81c2eb1a0a31021ca59cb7b51c49f7b4ae759a508",
+          "checkout_matches_object": true
+        }
+      ],
+      "stdout_sha256": "7830e4d6db192392bd96393f64a484c3579cff3e255a870660688f3830600fad",
+      "stdout_bytes": 34116,
+      "deterministic": true,
+      "tz_utc_same_output": true,
+      "worktree_clean_after_run": true,
+      "summary": {
+        "sample": "qa",
+        "catalog_size": 1710,
+        "web": {
+          "determinate": 12,
+          "matched_first": 0,
+          "matched_first_three": 0,
+          "matched_any": 0,
+          "determinate_empty": 12,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "server_candidates": {
+          "determinate": 12,
+          "matched_first": 8,
+          "matched_first_three": 11,
+          "matched_any": 12,
+          "determinate_empty": 0,
+          "ambiguous": 6,
+          "ambiguous_with_results": 6
+        },
+        "web_with_lexical_fallback": {
+          "determinate": 12,
+          "matched_first": 8,
+          "matched_first_three": 11,
+          "matched_any": 12,
+          "determinate_empty": 0,
+          "ambiguous": 6,
+          "ambiguous_with_results": 6
+        },
+        "web_with_limited_lexical_fallback": {
+          "determinate": 12,
+          "matched_first": 8,
+          "matched_first_three": 11,
+          "matched_any": 12,
+          "determinate_empty": 0,
+          "ambiguous": 6,
+          "ambiguous_with_results": 6
+        },
+        "web_with_catalog_phrase_fallback": {
+          "determinate": 12,
+          "matched_first": 0,
+          "matched_first_three": 0,
+          "matched_any": 0,
+          "determinate_empty": 11,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "web_with_catalog_phrase_terms_fallback": {
+          "determinate": 12,
+          "matched_first": 0,
+          "matched_first_three": 0,
+          "matched_any": 0,
+          "determinate_empty": 11,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        }
+      },
+      "cases_sha256": "28892fb81aeb11e6f1d0f95dc48f578f89a30329867c4a0038df8d6d4b9b27cc"
+    },
+    {
+      "id": "4115ef5:qa",
+      "commit": "4115ef5d8e8d2b94d40a176e8fda5bb7911c03cf",
+      "tree": "c49cd9b2c28fa03b80a4bd5f407022d8260deee5",
+      "sample": "qa",
+      "command": [
+        "node",
+        "--experimental-transform-types",
+        "scripts/diagnose-occupation-search.ts",
+        "qa"
+      ],
+      "inputs": [
+        {
+          "path": "catalog/areas.json",
+          "git_blob": "25084b837548e997ad7f55360c436bcb17a573d4",
+          "sha256": "e7c72b4b6fbe79ec477f997cdd1bc0caec5687359b67f02e4d0d81b700166035",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "catalog/types.ts",
+          "git_blob": "55723ecc2086fec72b9eef300df6ebc089fd6c2d",
+          "sha256": "503d831e4d0ded1cbd93245d4bd5c9f525db9a08e0248f83cb3695564bc4fc28",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "scripts/diagnose-occupation-search.ts",
+          "git_blob": "43a1874368c528f208e769eb5678bd5c2ced215b",
+          "sha256": "f2def73f82b9c4db154a64f044802777a71e96f9984f74309a3a3a9fef885329",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "scripts/occupation-search-validation.ts",
+          "git_blob": "0af3eea516e9beacf80b7673cc51343b51c89903",
+          "sha256": "06dd84c1820810e1ce47bf811c3ebeeec7c0285c0aa5278c3e7529959fef4d45",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/ai-guard.ts",
+          "git_blob": "c698a414bd9262d62b243a1e97b1d927a994a373",
+          "sha256": "e607dbeb28332e6390b540cf92797fde73be0975de61c491f67b98d1371a324a",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/assist.ts",
+          "git_blob": "2ae83890e77bedde636d0f63c76e4392f015aba2",
+          "sha256": "2eca9622e68812dadd5d6d07866d06143001a92e5618c9d3e12cccc11ba5916e",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/dates.ts",
+          "git_blob": "9560ce49fc341f5bd699ad1aeed45363ea858569",
+          "sha256": "6fd594c127f26e6c37a7d47fc2e26e76c0790c7680050580760f8d8a043ad46c",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/validate.ts",
+          "git_blob": "79273c5a52c57355588854a7e46dd110d0a38271",
+          "sha256": "7f0ab7febf82d3b3642c019f83dfd887507ddb1ce8ed032fee2b9720ace76937",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "types.ts",
+          "git_blob": "701fc4bc4ee4177cf4c6576f1419d556a09aa8f6",
+          "sha256": "9364c36d90a2cb3ee346145e0234ce94df2942fd106436c381a36b837fdba176",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "utils/search.ts",
+          "git_blob": "fbbe9ec6132acf07f9c52e4e98492851b4eba78f",
+          "sha256": "57426757602de01c133647e81c2eb1a0a31021ca59cb7b51c49f7b4ae759a508",
+          "checkout_matches_object": true
+        }
+      ],
+      "stdout_sha256": "41240cf572cb9f0aca32f5d771a6d128409c892e2327bc72bf98c9a9191cc768",
+      "stdout_bytes": 35199,
+      "deterministic": true,
+      "tz_utc_same_output": true,
+      "worktree_clean_after_run": true,
+      "summary": {
+        "sample": "qa",
+        "catalog_size": 1710,
+        "web": {
+          "determinate": 12,
+          "matched_first": 0,
+          "matched_first_three": 0,
+          "matched_any": 0,
+          "determinate_empty": 12,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "server_candidates": {
+          "determinate": 12,
+          "matched_first": 8,
+          "matched_first_three": 11,
+          "matched_any": 12,
+          "determinate_empty": 0,
+          "ambiguous": 6,
+          "ambiguous_with_results": 6
+        },
+        "web_with_lexical_fallback": {
+          "determinate": 12,
+          "matched_first": 8,
+          "matched_first_three": 11,
+          "matched_any": 12,
+          "determinate_empty": 0,
+          "ambiguous": 6,
+          "ambiguous_with_results": 6
+        },
+        "web_with_limited_lexical_fallback": {
+          "determinate": 12,
+          "matched_first": 8,
+          "matched_first_three": 11,
+          "matched_any": 12,
+          "determinate_empty": 0,
+          "ambiguous": 6,
+          "ambiguous_with_results": 6
+        },
+        "web_with_catalog_phrase_fallback": {
+          "determinate": 12,
+          "matched_first": 0,
+          "matched_first_three": 0,
+          "matched_any": 0,
+          "determinate_empty": 11,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "web_with_catalog_phrase_terms_fallback": {
+          "determinate": 12,
+          "matched_first": 0,
+          "matched_first_three": 0,
+          "matched_any": 0,
+          "determinate_empty": 11,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "web_with_supported_phrase_fallback": {
+          "determinate": 12,
+          "matched_first": 4,
+          "matched_first_three": 4,
+          "matched_any": 4,
+          "determinate_empty": 8,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        }
+      },
+      "cases_sha256": "fd8a572514325bd1e3493a2e977c18d8ae88f81f0f1319168f5c5f9f5d15b742"
+    },
+    {
+      "id": "4115ef5:validation",
+      "commit": "4115ef5d8e8d2b94d40a176e8fda5bb7911c03cf",
+      "tree": "c49cd9b2c28fa03b80a4bd5f407022d8260deee5",
+      "sample": "validation",
+      "command": [
+        "node",
+        "--experimental-transform-types",
+        "scripts/diagnose-occupation-search.ts",
+        "validation"
+      ],
+      "inputs": [
+        {
+          "path": "catalog/areas.json",
+          "git_blob": "25084b837548e997ad7f55360c436bcb17a573d4",
+          "sha256": "e7c72b4b6fbe79ec477f997cdd1bc0caec5687359b67f02e4d0d81b700166035",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "catalog/types.ts",
+          "git_blob": "55723ecc2086fec72b9eef300df6ebc089fd6c2d",
+          "sha256": "503d831e4d0ded1cbd93245d4bd5c9f525db9a08e0248f83cb3695564bc4fc28",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "scripts/diagnose-occupation-search.ts",
+          "git_blob": "43a1874368c528f208e769eb5678bd5c2ced215b",
+          "sha256": "f2def73f82b9c4db154a64f044802777a71e96f9984f74309a3a3a9fef885329",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "scripts/occupation-search-validation.ts",
+          "git_blob": "0af3eea516e9beacf80b7673cc51343b51c89903",
+          "sha256": "06dd84c1820810e1ce47bf811c3ebeeec7c0285c0aa5278c3e7529959fef4d45",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/ai-guard.ts",
+          "git_blob": "c698a414bd9262d62b243a1e97b1d927a994a373",
+          "sha256": "e607dbeb28332e6390b540cf92797fde73be0975de61c491f67b98d1371a324a",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/assist.ts",
+          "git_blob": "2ae83890e77bedde636d0f63c76e4392f015aba2",
+          "sha256": "2eca9622e68812dadd5d6d07866d06143001a92e5618c9d3e12cccc11ba5916e",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/dates.ts",
+          "git_blob": "9560ce49fc341f5bd699ad1aeed45363ea858569",
+          "sha256": "6fd594c127f26e6c37a7d47fc2e26e76c0790c7680050580760f8d8a043ad46c",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/validate.ts",
+          "git_blob": "79273c5a52c57355588854a7e46dd110d0a38271",
+          "sha256": "7f0ab7febf82d3b3642c019f83dfd887507ddb1ce8ed032fee2b9720ace76937",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "types.ts",
+          "git_blob": "701fc4bc4ee4177cf4c6576f1419d556a09aa8f6",
+          "sha256": "9364c36d90a2cb3ee346145e0234ce94df2942fd106436c381a36b837fdba176",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "utils/search.ts",
+          "git_blob": "fbbe9ec6132acf07f9c52e4e98492851b4eba78f",
+          "sha256": "57426757602de01c133647e81c2eb1a0a31021ca59cb7b51c49f7b4ae759a508",
+          "checkout_matches_object": true
+        }
+      ],
+      "stdout_sha256": "26462dfe58de8f8287568750384674e4f82731364aaf7b52bc4297512ee81658",
+      "stdout_bytes": 56611,
+      "deterministic": true,
+      "tz_utc_same_output": true,
+      "worktree_clean_after_run": true,
+      "summary": {
+        "sample": "validation",
+        "catalog_size": 1710,
+        "web": {
+          "determinate": 20,
+          "matched_first": 3,
+          "matched_first_three": 3,
+          "matched_any": 3,
+          "determinate_empty": 17,
+          "ambiguous": 10,
+          "ambiguous_with_results": 0
+        },
+        "server_candidates": {
+          "determinate": 20,
+          "matched_first": 10,
+          "matched_first_three": 17,
+          "matched_any": 20,
+          "determinate_empty": 0,
+          "ambiguous": 10,
+          "ambiguous_with_results": 10
+        },
+        "web_with_lexical_fallback": {
+          "determinate": 20,
+          "matched_first": 10,
+          "matched_first_three": 17,
+          "matched_any": 19,
+          "determinate_empty": 0,
+          "ambiguous": 10,
+          "ambiguous_with_results": 10
+        },
+        "web_with_limited_lexical_fallback": {
+          "determinate": 20,
+          "matched_first": 10,
+          "matched_first_three": 17,
+          "matched_any": 19,
+          "determinate_empty": 0,
+          "ambiguous": 10,
+          "ambiguous_with_results": 10
+        },
+        "web_with_catalog_phrase_fallback": {
+          "determinate": 20,
+          "matched_first": 6,
+          "matched_first_three": 7,
+          "matched_any": 7,
+          "determinate_empty": 13,
+          "ambiguous": 10,
+          "ambiguous_with_results": 3
+        },
+        "web_with_catalog_phrase_terms_fallback": {
+          "determinate": 20,
+          "matched_first": 9,
+          "matched_first_three": 10,
+          "matched_any": 10,
+          "determinate_empty": 9,
+          "ambiguous": 10,
+          "ambiguous_with_results": 3
+        },
+        "web_with_supported_phrase_fallback": {
+          "determinate": 20,
+          "matched_first": 10,
+          "matched_first_three": 10,
+          "matched_any": 10,
+          "determinate_empty": 9,
+          "ambiguous": 10,
+          "ambiguous_with_results": 3
+        }
+      },
+      "cases_sha256": "a72a8930b2aae9246e3cda8b0b6a6eeccde8a7ebc38837602f918b981a55a010"
+    },
+    {
+      "id": "b2860b5:initial",
+      "commit": "b2860b5a5f6f721131861c14e9825c16aa48bdac",
+      "tree": "4ec8f171d238c43b170af619ca39daaed7778071",
+      "sample": "initial",
+      "command": [
+        "node",
+        "--experimental-transform-types",
+        "scripts/diagnose-occupation-search.ts",
+        "initial"
+      ],
+      "inputs": [
+        {
+          "path": "catalog/areas.json",
+          "git_blob": "25084b837548e997ad7f55360c436bcb17a573d4",
+          "sha256": "e7c72b4b6fbe79ec477f997cdd1bc0caec5687359b67f02e4d0d81b700166035",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "catalog/types.ts",
+          "git_blob": "55723ecc2086fec72b9eef300df6ebc089fd6c2d",
+          "sha256": "503d831e4d0ded1cbd93245d4bd5c9f525db9a08e0248f83cb3695564bc4fc28",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "scripts/diagnose-occupation-search.ts",
+          "git_blob": "ece51b62057bca45011bc045a289c35517da55de",
+          "sha256": "251c73ec6aaf65db4d0d31e9e0adb51a48d0e58cf90c46828d92b7b6723560ab",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "scripts/occupation-search-validation.ts",
+          "git_blob": "894eea2eff722da31fefff07c45b0ec79044a869",
+          "sha256": "b1178e4404212b9ad30d921b9f9e05f59ad64b087ccfef1f8b7462ac84fb8781",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/ai-guard.ts",
+          "git_blob": "c698a414bd9262d62b243a1e97b1d927a994a373",
+          "sha256": "e607dbeb28332e6390b540cf92797fde73be0975de61c491f67b98d1371a324a",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/assist.ts",
+          "git_blob": "2ae83890e77bedde636d0f63c76e4392f015aba2",
+          "sha256": "2eca9622e68812dadd5d6d07866d06143001a92e5618c9d3e12cccc11ba5916e",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/dates.ts",
+          "git_blob": "9560ce49fc341f5bd699ad1aeed45363ea858569",
+          "sha256": "6fd594c127f26e6c37a7d47fc2e26e76c0790c7680050580760f8d8a043ad46c",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/validate.ts",
+          "git_blob": "79273c5a52c57355588854a7e46dd110d0a38271",
+          "sha256": "7f0ab7febf82d3b3642c019f83dfd887507ddb1ce8ed032fee2b9720ace76937",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "types.ts",
+          "git_blob": "701fc4bc4ee4177cf4c6576f1419d556a09aa8f6",
+          "sha256": "9364c36d90a2cb3ee346145e0234ce94df2942fd106436c381a36b837fdba176",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "utils/search.ts",
+          "git_blob": "fbbe9ec6132acf07f9c52e4e98492851b4eba78f",
+          "sha256": "57426757602de01c133647e81c2eb1a0a31021ca59cb7b51c49f7b4ae759a508",
+          "checkout_matches_object": true
+        }
+      ],
+      "stdout_sha256": "692afc40afe3f28aa65ca543717515b400f0f9c11e4aa9d44eeca85d63bb0524",
+      "stdout_bytes": 37547,
+      "deterministic": true,
+      "tz_utc_same_output": true,
+      "worktree_clean_after_run": true,
+      "summary": {
+        "sample": "initial",
+        "catalog_size": 1710,
+        "web": {
+          "determinate": 18,
+          "matched_first": 10,
+          "matched_first_three": 10,
+          "matched_any": 10,
+          "determinate_empty": 8,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "server_candidates": {
+          "determinate": 18,
+          "matched_first": 10,
+          "matched_first_three": 14,
+          "matched_any": 16,
+          "determinate_empty": 0,
+          "ambiguous": 6,
+          "ambiguous_with_results": 5
+        },
+        "web_with_lexical_fallback": {
+          "determinate": 18,
+          "matched_first": 12,
+          "matched_first_three": 15,
+          "matched_any": 16,
+          "determinate_empty": 0,
+          "ambiguous": 6,
+          "ambiguous_with_results": 5
+        },
+        "web_with_limited_lexical_fallback": {
+          "determinate": 18,
+          "matched_first": 12,
+          "matched_first_three": 14,
+          "matched_any": 15,
+          "determinate_empty": 1,
+          "ambiguous": 6,
+          "ambiguous_with_results": 3
+        },
+        "web_with_catalog_phrase_fallback": {
+          "determinate": 18,
+          "matched_first": 10,
+          "matched_first_three": 10,
+          "matched_any": 10,
+          "determinate_empty": 8,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "web_with_catalog_phrase_terms_fallback": {
+          "determinate": 18,
+          "matched_first": 11,
+          "matched_first_three": 11,
+          "matched_any": 11,
+          "determinate_empty": 7,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "web_with_supported_phrase_fallback": {
+          "determinate": 18,
+          "matched_first": 11,
+          "matched_first_three": 11,
+          "matched_any": 11,
+          "determinate_empty": 6,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "web_with_supported_phrase_and_intent_guard": {
+          "determinate": 18,
+          "matched_first": 11,
+          "matched_first_three": 11,
+          "matched_any": 11,
+          "determinate_empty": 6,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "intent_flags": {
+          "determinate": 0,
+          "ambiguous": 0
+        }
+      },
+      "cases_sha256": "2b80c9751f4b2b1e6e277cab4fd2c995b0fda0d8870ef7f8b6ed08c26cb2d9f8"
+    },
+    {
+      "id": "b2860b5:qa",
+      "commit": "b2860b5a5f6f721131861c14e9825c16aa48bdac",
+      "tree": "4ec8f171d238c43b170af619ca39daaed7778071",
+      "sample": "qa",
+      "command": [
+        "node",
+        "--experimental-transform-types",
+        "scripts/diagnose-occupation-search.ts",
+        "qa"
+      ],
+      "inputs": [
+        {
+          "path": "catalog/areas.json",
+          "git_blob": "25084b837548e997ad7f55360c436bcb17a573d4",
+          "sha256": "e7c72b4b6fbe79ec477f997cdd1bc0caec5687359b67f02e4d0d81b700166035",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "catalog/types.ts",
+          "git_blob": "55723ecc2086fec72b9eef300df6ebc089fd6c2d",
+          "sha256": "503d831e4d0ded1cbd93245d4bd5c9f525db9a08e0248f83cb3695564bc4fc28",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "scripts/diagnose-occupation-search.ts",
+          "git_blob": "ece51b62057bca45011bc045a289c35517da55de",
+          "sha256": "251c73ec6aaf65db4d0d31e9e0adb51a48d0e58cf90c46828d92b7b6723560ab",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "scripts/occupation-search-validation.ts",
+          "git_blob": "894eea2eff722da31fefff07c45b0ec79044a869",
+          "sha256": "b1178e4404212b9ad30d921b9f9e05f59ad64b087ccfef1f8b7462ac84fb8781",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/ai-guard.ts",
+          "git_blob": "c698a414bd9262d62b243a1e97b1d927a994a373",
+          "sha256": "e607dbeb28332e6390b540cf92797fde73be0975de61c491f67b98d1371a324a",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/assist.ts",
+          "git_blob": "2ae83890e77bedde636d0f63c76e4392f015aba2",
+          "sha256": "2eca9622e68812dadd5d6d07866d06143001a92e5618c9d3e12cccc11ba5916e",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/dates.ts",
+          "git_blob": "9560ce49fc341f5bd699ad1aeed45363ea858569",
+          "sha256": "6fd594c127f26e6c37a7d47fc2e26e76c0790c7680050580760f8d8a043ad46c",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/validate.ts",
+          "git_blob": "79273c5a52c57355588854a7e46dd110d0a38271",
+          "sha256": "7f0ab7febf82d3b3642c019f83dfd887507ddb1ce8ed032fee2b9720ace76937",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "types.ts",
+          "git_blob": "701fc4bc4ee4177cf4c6576f1419d556a09aa8f6",
+          "sha256": "9364c36d90a2cb3ee346145e0234ce94df2942fd106436c381a36b837fdba176",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "utils/search.ts",
+          "git_blob": "fbbe9ec6132acf07f9c52e4e98492851b4eba78f",
+          "sha256": "57426757602de01c133647e81c2eb1a0a31021ca59cb7b51c49f7b4ae759a508",
+          "checkout_matches_object": true
+        }
+      ],
+      "stdout_sha256": "8db936310dd78ee261834df31d0a193a6507156e411770fa4157a458fb7b89ec",
+      "stdout_bytes": 36842,
+      "deterministic": true,
+      "tz_utc_same_output": true,
+      "worktree_clean_after_run": true,
+      "summary": {
+        "sample": "qa",
+        "catalog_size": 1710,
+        "web": {
+          "determinate": 12,
+          "matched_first": 0,
+          "matched_first_three": 0,
+          "matched_any": 0,
+          "determinate_empty": 12,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "server_candidates": {
+          "determinate": 12,
+          "matched_first": 8,
+          "matched_first_three": 11,
+          "matched_any": 12,
+          "determinate_empty": 0,
+          "ambiguous": 6,
+          "ambiguous_with_results": 6
+        },
+        "web_with_lexical_fallback": {
+          "determinate": 12,
+          "matched_first": 8,
+          "matched_first_three": 11,
+          "matched_any": 12,
+          "determinate_empty": 0,
+          "ambiguous": 6,
+          "ambiguous_with_results": 6
+        },
+        "web_with_limited_lexical_fallback": {
+          "determinate": 12,
+          "matched_first": 8,
+          "matched_first_three": 11,
+          "matched_any": 12,
+          "determinate_empty": 0,
+          "ambiguous": 6,
+          "ambiguous_with_results": 6
+        },
+        "web_with_catalog_phrase_fallback": {
+          "determinate": 12,
+          "matched_first": 0,
+          "matched_first_three": 0,
+          "matched_any": 0,
+          "determinate_empty": 11,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "web_with_catalog_phrase_terms_fallback": {
+          "determinate": 12,
+          "matched_first": 0,
+          "matched_first_three": 0,
+          "matched_any": 0,
+          "determinate_empty": 11,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "web_with_supported_phrase_fallback": {
+          "determinate": 12,
+          "matched_first": 4,
+          "matched_first_three": 4,
+          "matched_any": 4,
+          "determinate_empty": 8,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "web_with_supported_phrase_and_intent_guard": {
+          "determinate": 12,
+          "matched_first": 4,
+          "matched_first_three": 4,
+          "matched_any": 4,
+          "determinate_empty": 8,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "intent_flags": {
+          "determinate": 0,
+          "ambiguous": 0
+        }
+      },
+      "cases_sha256": "24141971cee53a1756d3ac04be492e6c4d205adcaf3bc84b92248a845ae83f3a"
+    },
+    {
+      "id": "b2860b5:validation",
+      "commit": "b2860b5a5f6f721131861c14e9825c16aa48bdac",
+      "tree": "4ec8f171d238c43b170af619ca39daaed7778071",
+      "sample": "validation",
+      "command": [
+        "node",
+        "--experimental-transform-types",
+        "scripts/diagnose-occupation-search.ts",
+        "validation"
+      ],
+      "inputs": [
+        {
+          "path": "catalog/areas.json",
+          "git_blob": "25084b837548e997ad7f55360c436bcb17a573d4",
+          "sha256": "e7c72b4b6fbe79ec477f997cdd1bc0caec5687359b67f02e4d0d81b700166035",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "catalog/types.ts",
+          "git_blob": "55723ecc2086fec72b9eef300df6ebc089fd6c2d",
+          "sha256": "503d831e4d0ded1cbd93245d4bd5c9f525db9a08e0248f83cb3695564bc4fc28",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "scripts/diagnose-occupation-search.ts",
+          "git_blob": "ece51b62057bca45011bc045a289c35517da55de",
+          "sha256": "251c73ec6aaf65db4d0d31e9e0adb51a48d0e58cf90c46828d92b7b6723560ab",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "scripts/occupation-search-validation.ts",
+          "git_blob": "894eea2eff722da31fefff07c45b0ec79044a869",
+          "sha256": "b1178e4404212b9ad30d921b9f9e05f59ad64b087ccfef1f8b7462ac84fb8781",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/ai-guard.ts",
+          "git_blob": "c698a414bd9262d62b243a1e97b1d927a994a373",
+          "sha256": "e607dbeb28332e6390b540cf92797fde73be0975de61c491f67b98d1371a324a",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/assist.ts",
+          "git_blob": "2ae83890e77bedde636d0f63c76e4392f015aba2",
+          "sha256": "2eca9622e68812dadd5d6d07866d06143001a92e5618c9d3e12cccc11ba5916e",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/dates.ts",
+          "git_blob": "9560ce49fc341f5bd699ad1aeed45363ea858569",
+          "sha256": "6fd594c127f26e6c37a7d47fc2e26e76c0790c7680050580760f8d8a043ad46c",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/validate.ts",
+          "git_blob": "79273c5a52c57355588854a7e46dd110d0a38271",
+          "sha256": "7f0ab7febf82d3b3642c019f83dfd887507ddb1ce8ed032fee2b9720ace76937",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "types.ts",
+          "git_blob": "701fc4bc4ee4177cf4c6576f1419d556a09aa8f6",
+          "sha256": "9364c36d90a2cb3ee346145e0234ce94df2942fd106436c381a36b837fdba176",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "utils/search.ts",
+          "git_blob": "fbbe9ec6132acf07f9c52e4e98492851b4eba78f",
+          "sha256": "57426757602de01c133647e81c2eb1a0a31021ca59cb7b51c49f7b4ae759a508",
+          "checkout_matches_object": true
+        }
+      ],
+      "stdout_sha256": "ba288a3e584bd088ace952496332236472a0e777dbb2100bb36a4fdaff59138a",
+      "stdout_bytes": 59319,
+      "deterministic": true,
+      "tz_utc_same_output": true,
+      "worktree_clean_after_run": true,
+      "summary": {
+        "sample": "validation",
+        "catalog_size": 1710,
+        "web": {
+          "determinate": 20,
+          "matched_first": 3,
+          "matched_first_three": 3,
+          "matched_any": 3,
+          "determinate_empty": 17,
+          "ambiguous": 10,
+          "ambiguous_with_results": 0
+        },
+        "server_candidates": {
+          "determinate": 20,
+          "matched_first": 10,
+          "matched_first_three": 17,
+          "matched_any": 20,
+          "determinate_empty": 0,
+          "ambiguous": 10,
+          "ambiguous_with_results": 10
+        },
+        "web_with_lexical_fallback": {
+          "determinate": 20,
+          "matched_first": 10,
+          "matched_first_three": 17,
+          "matched_any": 19,
+          "determinate_empty": 0,
+          "ambiguous": 10,
+          "ambiguous_with_results": 10
+        },
+        "web_with_limited_lexical_fallback": {
+          "determinate": 20,
+          "matched_first": 10,
+          "matched_first_three": 17,
+          "matched_any": 19,
+          "determinate_empty": 0,
+          "ambiguous": 10,
+          "ambiguous_with_results": 10
+        },
+        "web_with_catalog_phrase_fallback": {
+          "determinate": 20,
+          "matched_first": 6,
+          "matched_first_three": 7,
+          "matched_any": 7,
+          "determinate_empty": 13,
+          "ambiguous": 10,
+          "ambiguous_with_results": 3
+        },
+        "web_with_catalog_phrase_terms_fallback": {
+          "determinate": 20,
+          "matched_first": 9,
+          "matched_first_three": 10,
+          "matched_any": 10,
+          "determinate_empty": 9,
+          "ambiguous": 10,
+          "ambiguous_with_results": 3
+        },
+        "web_with_supported_phrase_fallback": {
+          "determinate": 20,
+          "matched_first": 10,
+          "matched_first_three": 10,
+          "matched_any": 10,
+          "determinate_empty": 9,
+          "ambiguous": 10,
+          "ambiguous_with_results": 3
+        },
+        "web_with_supported_phrase_and_intent_guard": {
+          "determinate": 20,
+          "matched_first": 10,
+          "matched_first_three": 10,
+          "matched_any": 10,
+          "determinate_empty": 9,
+          "ambiguous": 10,
+          "ambiguous_with_results": 0
+        },
+        "intent_flags": {
+          "determinate": 1,
+          "ambiguous": 3
+        }
+      },
+      "cases_sha256": "eea1af354c4ef5e9d7af1bfede9f87caf8afe29c8b41d815644936f2f9605d7d"
+    },
+    {
+      "id": "b2860b5:intent",
+      "commit": "b2860b5a5f6f721131861c14e9825c16aa48bdac",
+      "tree": "4ec8f171d238c43b170af619ca39daaed7778071",
+      "sample": "intent",
+      "command": [
+        "node",
+        "--experimental-transform-types",
+        "scripts/diagnose-occupation-search.ts",
+        "intent"
+      ],
+      "inputs": [
+        {
+          "path": "catalog/areas.json",
+          "git_blob": "25084b837548e997ad7f55360c436bcb17a573d4",
+          "sha256": "e7c72b4b6fbe79ec477f997cdd1bc0caec5687359b67f02e4d0d81b700166035",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "catalog/types.ts",
+          "git_blob": "55723ecc2086fec72b9eef300df6ebc089fd6c2d",
+          "sha256": "503d831e4d0ded1cbd93245d4bd5c9f525db9a08e0248f83cb3695564bc4fc28",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "scripts/diagnose-occupation-search.ts",
+          "git_blob": "ece51b62057bca45011bc045a289c35517da55de",
+          "sha256": "251c73ec6aaf65db4d0d31e9e0adb51a48d0e58cf90c46828d92b7b6723560ab",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "scripts/occupation-search-validation.ts",
+          "git_blob": "894eea2eff722da31fefff07c45b0ec79044a869",
+          "sha256": "b1178e4404212b9ad30d921b9f9e05f59ad64b087ccfef1f8b7462ac84fb8781",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/ai-guard.ts",
+          "git_blob": "c698a414bd9262d62b243a1e97b1d927a994a373",
+          "sha256": "e607dbeb28332e6390b540cf92797fde73be0975de61c491f67b98d1371a324a",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/assist.ts",
+          "git_blob": "2ae83890e77bedde636d0f63c76e4392f015aba2",
+          "sha256": "2eca9622e68812dadd5d6d07866d06143001a92e5618c9d3e12cccc11ba5916e",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/dates.ts",
+          "git_blob": "9560ce49fc341f5bd699ad1aeed45363ea858569",
+          "sha256": "6fd594c127f26e6c37a7d47fc2e26e76c0790c7680050580760f8d8a043ad46c",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/validate.ts",
+          "git_blob": "79273c5a52c57355588854a7e46dd110d0a38271",
+          "sha256": "7f0ab7febf82d3b3642c019f83dfd887507ddb1ce8ed032fee2b9720ace76937",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "types.ts",
+          "git_blob": "701fc4bc4ee4177cf4c6576f1419d556a09aa8f6",
+          "sha256": "9364c36d90a2cb3ee346145e0234ce94df2942fd106436c381a36b837fdba176",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "utils/search.ts",
+          "git_blob": "fbbe9ec6132acf07f9c52e4e98492851b4eba78f",
+          "sha256": "57426757602de01c133647e81c2eb1a0a31021ca59cb7b51c49f7b4ae759a508",
+          "checkout_matches_object": true
+        }
+      ],
+      "stdout_sha256": "c1c7126d78ac3a2c285e04a6d62194f178f9d2510afc2153dd4abcb6e1e74cb3",
+      "stdout_bytes": 38354,
+      "deterministic": true,
+      "tz_utc_same_output": true,
+      "worktree_clean_after_run": true,
+      "summary": {
+        "sample": "intent",
+        "catalog_size": 1710,
+        "web": {
+          "determinate": 9,
+          "matched_first": 1,
+          "matched_first_three": 1,
+          "matched_any": 1,
+          "determinate_empty": 8,
+          "ambiguous": 9,
+          "ambiguous_with_results": 0
+        },
+        "server_candidates": {
+          "determinate": 9,
+          "matched_first": 6,
+          "matched_first_three": 8,
+          "matched_any": 8,
+          "determinate_empty": 0,
+          "ambiguous": 9,
+          "ambiguous_with_results": 9
+        },
+        "web_with_lexical_fallback": {
+          "determinate": 9,
+          "matched_first": 6,
+          "matched_first_three": 8,
+          "matched_any": 8,
+          "determinate_empty": 0,
+          "ambiguous": 9,
+          "ambiguous_with_results": 9
+        },
+        "web_with_limited_lexical_fallback": {
+          "determinate": 9,
+          "matched_first": 6,
+          "matched_first_three": 8,
+          "matched_any": 8,
+          "determinate_empty": 0,
+          "ambiguous": 9,
+          "ambiguous_with_results": 9
+        },
+        "web_with_catalog_phrase_fallback": {
+          "determinate": 9,
+          "matched_first": 1,
+          "matched_first_three": 1,
+          "matched_any": 1,
+          "determinate_empty": 7,
+          "ambiguous": 9,
+          "ambiguous_with_results": 2
+        },
+        "web_with_catalog_phrase_terms_fallback": {
+          "determinate": 9,
+          "matched_first": 3,
+          "matched_first_three": 3,
+          "matched_any": 3,
+          "determinate_empty": 5,
+          "ambiguous": 9,
+          "ambiguous_with_results": 2
+        },
+        "web_with_supported_phrase_fallback": {
+          "determinate": 9,
+          "matched_first": 6,
+          "matched_first_three": 6,
+          "matched_any": 6,
+          "determinate_empty": 2,
+          "ambiguous": 9,
+          "ambiguous_with_results": 4
+        },
+        "web_with_supported_phrase_and_intent_guard": {
+          "determinate": 9,
+          "matched_first": 6,
+          "matched_first_three": 6,
+          "matched_any": 6,
+          "determinate_empty": 2,
+          "ambiguous": 9,
+          "ambiguous_with_results": 0
+        },
+        "intent_flags": {
+          "determinate": 2,
+          "ambiguous": 6
+        }
+      },
+      "cases_sha256": "ff200f6a35e5b4b80ae0689302a5867e8b0bc67714d6af3aa7836af3d96da1da"
+    },
+    {
+      "id": "04e58be:initial",
+      "commit": "04e58beb0b081ef8ce69ee7a2411a01081d74996",
+      "tree": "a73cbf666c97b9a85b471f2062b51cc40bcfa820",
+      "sample": "initial",
+      "command": [
+        "node",
+        "--experimental-transform-types",
+        "scripts/diagnose-occupation-search.ts",
+        "initial"
+      ],
+      "inputs": [
+        {
+          "path": "catalog/areas.json",
+          "git_blob": "25084b837548e997ad7f55360c436bcb17a573d4",
+          "sha256": "e7c72b4b6fbe79ec477f997cdd1bc0caec5687359b67f02e4d0d81b700166035",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "catalog/types.ts",
+          "git_blob": "55723ecc2086fec72b9eef300df6ebc089fd6c2d",
+          "sha256": "503d831e4d0ded1cbd93245d4bd5c9f525db9a08e0248f83cb3695564bc4fc28",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "scripts/diagnose-occupation-search.ts",
+          "git_blob": "bf7faae5d2661635a1e096c51b3c601e1ebee75a",
+          "sha256": "cb4e28e8a55d703bf2fb788e1ecc4e1488ab66a90cbbb0c8b1fd05848886a8fe",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "scripts/occupation-search-validation.ts",
+          "git_blob": "fb88680880a7db2950e01c836b63e34df058b5d8",
+          "sha256": "ba74811af3967b899eabe430d43dda1f1a29ee56716c6cd8c6c7b16f1e3e2588",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/ai-guard.ts",
+          "git_blob": "c698a414bd9262d62b243a1e97b1d927a994a373",
+          "sha256": "e607dbeb28332e6390b540cf92797fde73be0975de61c491f67b98d1371a324a",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/assist.ts",
+          "git_blob": "2ae83890e77bedde636d0f63c76e4392f015aba2",
+          "sha256": "2eca9622e68812dadd5d6d07866d06143001a92e5618c9d3e12cccc11ba5916e",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/dates.ts",
+          "git_blob": "9560ce49fc341f5bd699ad1aeed45363ea858569",
+          "sha256": "6fd594c127f26e6c37a7d47fc2e26e76c0790c7680050580760f8d8a043ad46c",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/validate.ts",
+          "git_blob": "79273c5a52c57355588854a7e46dd110d0a38271",
+          "sha256": "7f0ab7febf82d3b3642c019f83dfd887507ddb1ce8ed032fee2b9720ace76937",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "types.ts",
+          "git_blob": "701fc4bc4ee4177cf4c6576f1419d556a09aa8f6",
+          "sha256": "9364c36d90a2cb3ee346145e0234ce94df2942fd106436c381a36b837fdba176",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "utils/search.ts",
+          "git_blob": "fbbe9ec6132acf07f9c52e4e98492851b4eba78f",
+          "sha256": "57426757602de01c133647e81c2eb1a0a31021ca59cb7b51c49f7b4ae759a508",
+          "checkout_matches_object": true
+        }
+      ],
+      "stdout_sha256": "3f2d57c4b9be40af2d1bb9c20e0f304a8f716a1ff9d60cd3f3c5d1c7e34416c9",
+      "stdout_bytes": 40029,
+      "deterministic": true,
+      "tz_utc_same_output": true,
+      "worktree_clean_after_run": true,
+      "summary": {
+        "sample": "initial",
+        "catalog_size": 1710,
+        "web": {
+          "determinate": 18,
+          "matched_first": 10,
+          "matched_first_three": 10,
+          "matched_any": 10,
+          "determinate_empty": 8,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "server_candidates": {
+          "determinate": 18,
+          "matched_first": 10,
+          "matched_first_three": 14,
+          "matched_any": 16,
+          "determinate_empty": 0,
+          "ambiguous": 6,
+          "ambiguous_with_results": 5
+        },
+        "web_with_lexical_fallback": {
+          "determinate": 18,
+          "matched_first": 12,
+          "matched_first_three": 15,
+          "matched_any": 16,
+          "determinate_empty": 0,
+          "ambiguous": 6,
+          "ambiguous_with_results": 5
+        },
+        "web_with_limited_lexical_fallback": {
+          "determinate": 18,
+          "matched_first": 12,
+          "matched_first_three": 14,
+          "matched_any": 15,
+          "determinate_empty": 1,
+          "ambiguous": 6,
+          "ambiguous_with_results": 3
+        },
+        "web_with_catalog_phrase_fallback": {
+          "determinate": 18,
+          "matched_first": 10,
+          "matched_first_three": 10,
+          "matched_any": 10,
+          "determinate_empty": 8,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "web_with_catalog_phrase_terms_fallback": {
+          "determinate": 18,
+          "matched_first": 11,
+          "matched_first_three": 11,
+          "matched_any": 11,
+          "determinate_empty": 7,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "web_with_supported_phrase_fallback": {
+          "determinate": 18,
+          "matched_first": 11,
+          "matched_first_three": 11,
+          "matched_any": 11,
+          "determinate_empty": 6,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "web_with_supported_phrase_and_intent_guard": {
+          "determinate": 18,
+          "matched_first": 11,
+          "matched_first_three": 11,
+          "matched_any": 11,
+          "determinate_empty": 6,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "web_with_focused_lexical_fallback": {
+          "determinate": 18,
+          "matched_first": 13,
+          "matched_first_three": 13,
+          "matched_any": 13,
+          "determinate_empty": 4,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "intent_flags": {
+          "determinate": 0,
+          "ambiguous": 0
+        }
+      },
+      "cases_sha256": "95d652711fa8976983f3dfde553ef23badcf4c0b8741ec984cd312f664315c7f"
+    },
+    {
+      "id": "04e58be:qa",
+      "commit": "04e58beb0b081ef8ce69ee7a2411a01081d74996",
+      "tree": "a73cbf666c97b9a85b471f2062b51cc40bcfa820",
+      "sample": "qa",
+      "command": [
+        "node",
+        "--experimental-transform-types",
+        "scripts/diagnose-occupation-search.ts",
+        "qa"
+      ],
+      "inputs": [
+        {
+          "path": "catalog/areas.json",
+          "git_blob": "25084b837548e997ad7f55360c436bcb17a573d4",
+          "sha256": "e7c72b4b6fbe79ec477f997cdd1bc0caec5687359b67f02e4d0d81b700166035",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "catalog/types.ts",
+          "git_blob": "55723ecc2086fec72b9eef300df6ebc089fd6c2d",
+          "sha256": "503d831e4d0ded1cbd93245d4bd5c9f525db9a08e0248f83cb3695564bc4fc28",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "scripts/diagnose-occupation-search.ts",
+          "git_blob": "bf7faae5d2661635a1e096c51b3c601e1ebee75a",
+          "sha256": "cb4e28e8a55d703bf2fb788e1ecc4e1488ab66a90cbbb0c8b1fd05848886a8fe",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "scripts/occupation-search-validation.ts",
+          "git_blob": "fb88680880a7db2950e01c836b63e34df058b5d8",
+          "sha256": "ba74811af3967b899eabe430d43dda1f1a29ee56716c6cd8c6c7b16f1e3e2588",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/ai-guard.ts",
+          "git_blob": "c698a414bd9262d62b243a1e97b1d927a994a373",
+          "sha256": "e607dbeb28332e6390b540cf92797fde73be0975de61c491f67b98d1371a324a",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/assist.ts",
+          "git_blob": "2ae83890e77bedde636d0f63c76e4392f015aba2",
+          "sha256": "2eca9622e68812dadd5d6d07866d06143001a92e5618c9d3e12cccc11ba5916e",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/dates.ts",
+          "git_blob": "9560ce49fc341f5bd699ad1aeed45363ea858569",
+          "sha256": "6fd594c127f26e6c37a7d47fc2e26e76c0790c7680050580760f8d8a043ad46c",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/validate.ts",
+          "git_blob": "79273c5a52c57355588854a7e46dd110d0a38271",
+          "sha256": "7f0ab7febf82d3b3642c019f83dfd887507ddb1ce8ed032fee2b9720ace76937",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "types.ts",
+          "git_blob": "701fc4bc4ee4177cf4c6576f1419d556a09aa8f6",
+          "sha256": "9364c36d90a2cb3ee346145e0234ce94df2942fd106436c381a36b837fdba176",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "utils/search.ts",
+          "git_blob": "fbbe9ec6132acf07f9c52e4e98492851b4eba78f",
+          "sha256": "57426757602de01c133647e81c2eb1a0a31021ca59cb7b51c49f7b4ae759a508",
+          "checkout_matches_object": true
+        }
+      ],
+      "stdout_sha256": "7040fffc4f4c7723350cfbe9dea9a09fd0723afcc67542e3d5720dae5cb37550",
+      "stdout_bytes": 38493,
+      "deterministic": true,
+      "tz_utc_same_output": true,
+      "worktree_clean_after_run": true,
+      "summary": {
+        "sample": "qa",
+        "catalog_size": 1710,
+        "web": {
+          "determinate": 12,
+          "matched_first": 0,
+          "matched_first_three": 0,
+          "matched_any": 0,
+          "determinate_empty": 12,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "server_candidates": {
+          "determinate": 12,
+          "matched_first": 8,
+          "matched_first_three": 11,
+          "matched_any": 12,
+          "determinate_empty": 0,
+          "ambiguous": 6,
+          "ambiguous_with_results": 6
+        },
+        "web_with_lexical_fallback": {
+          "determinate": 12,
+          "matched_first": 8,
+          "matched_first_three": 11,
+          "matched_any": 12,
+          "determinate_empty": 0,
+          "ambiguous": 6,
+          "ambiguous_with_results": 6
+        },
+        "web_with_limited_lexical_fallback": {
+          "determinate": 12,
+          "matched_first": 8,
+          "matched_first_three": 11,
+          "matched_any": 12,
+          "determinate_empty": 0,
+          "ambiguous": 6,
+          "ambiguous_with_results": 6
+        },
+        "web_with_catalog_phrase_fallback": {
+          "determinate": 12,
+          "matched_first": 0,
+          "matched_first_three": 0,
+          "matched_any": 0,
+          "determinate_empty": 11,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "web_with_catalog_phrase_terms_fallback": {
+          "determinate": 12,
+          "matched_first": 0,
+          "matched_first_three": 0,
+          "matched_any": 0,
+          "determinate_empty": 11,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "web_with_supported_phrase_fallback": {
+          "determinate": 12,
+          "matched_first": 4,
+          "matched_first_three": 4,
+          "matched_any": 4,
+          "determinate_empty": 8,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "web_with_supported_phrase_and_intent_guard": {
+          "determinate": 12,
+          "matched_first": 4,
+          "matched_first_three": 4,
+          "matched_any": 4,
+          "determinate_empty": 8,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "web_with_focused_lexical_fallback": {
+          "determinate": 12,
+          "matched_first": 6,
+          "matched_first_three": 6,
+          "matched_any": 6,
+          "determinate_empty": 4,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "intent_flags": {
+          "determinate": 0,
+          "ambiguous": 0
+        }
+      },
+      "cases_sha256": "cf4dafc9f3fd0954baeb4da252c0d39b09e61a18f6ee9999e6568d6f176b7280"
+    },
+    {
+      "id": "04e58be:validation",
+      "commit": "04e58beb0b081ef8ce69ee7a2411a01081d74996",
+      "tree": "a73cbf666c97b9a85b471f2062b51cc40bcfa820",
+      "sample": "validation",
+      "command": [
+        "node",
+        "--experimental-transform-types",
+        "scripts/diagnose-occupation-search.ts",
+        "validation"
+      ],
+      "inputs": [
+        {
+          "path": "catalog/areas.json",
+          "git_blob": "25084b837548e997ad7f55360c436bcb17a573d4",
+          "sha256": "e7c72b4b6fbe79ec477f997cdd1bc0caec5687359b67f02e4d0d81b700166035",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "catalog/types.ts",
+          "git_blob": "55723ecc2086fec72b9eef300df6ebc089fd6c2d",
+          "sha256": "503d831e4d0ded1cbd93245d4bd5c9f525db9a08e0248f83cb3695564bc4fc28",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "scripts/diagnose-occupation-search.ts",
+          "git_blob": "bf7faae5d2661635a1e096c51b3c601e1ebee75a",
+          "sha256": "cb4e28e8a55d703bf2fb788e1ecc4e1488ab66a90cbbb0c8b1fd05848886a8fe",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "scripts/occupation-search-validation.ts",
+          "git_blob": "fb88680880a7db2950e01c836b63e34df058b5d8",
+          "sha256": "ba74811af3967b899eabe430d43dda1f1a29ee56716c6cd8c6c7b16f1e3e2588",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/ai-guard.ts",
+          "git_blob": "c698a414bd9262d62b243a1e97b1d927a994a373",
+          "sha256": "e607dbeb28332e6390b540cf92797fde73be0975de61c491f67b98d1371a324a",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/assist.ts",
+          "git_blob": "2ae83890e77bedde636d0f63c76e4392f015aba2",
+          "sha256": "2eca9622e68812dadd5d6d07866d06143001a92e5618c9d3e12cccc11ba5916e",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/dates.ts",
+          "git_blob": "9560ce49fc341f5bd699ad1aeed45363ea858569",
+          "sha256": "6fd594c127f26e6c37a7d47fc2e26e76c0790c7680050580760f8d8a043ad46c",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/validate.ts",
+          "git_blob": "79273c5a52c57355588854a7e46dd110d0a38271",
+          "sha256": "7f0ab7febf82d3b3642c019f83dfd887507ddb1ce8ed032fee2b9720ace76937",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "types.ts",
+          "git_blob": "701fc4bc4ee4177cf4c6576f1419d556a09aa8f6",
+          "sha256": "9364c36d90a2cb3ee346145e0234ce94df2942fd106436c381a36b837fdba176",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "utils/search.ts",
+          "git_blob": "fbbe9ec6132acf07f9c52e4e98492851b4eba78f",
+          "sha256": "57426757602de01c133647e81c2eb1a0a31021ca59cb7b51c49f7b4ae759a508",
+          "checkout_matches_object": true
+        }
+      ],
+      "stdout_sha256": "8928292a4a888cd2bf3b0d19e15ce9c893e4e9c6b414d463bcd921d519ed7480",
+      "stdout_bytes": 61762,
+      "deterministic": true,
+      "tz_utc_same_output": true,
+      "worktree_clean_after_run": true,
+      "summary": {
+        "sample": "validation",
+        "catalog_size": 1710,
+        "web": {
+          "determinate": 20,
+          "matched_first": 3,
+          "matched_first_three": 3,
+          "matched_any": 3,
+          "determinate_empty": 17,
+          "ambiguous": 10,
+          "ambiguous_with_results": 0
+        },
+        "server_candidates": {
+          "determinate": 20,
+          "matched_first": 10,
+          "matched_first_three": 17,
+          "matched_any": 20,
+          "determinate_empty": 0,
+          "ambiguous": 10,
+          "ambiguous_with_results": 10
+        },
+        "web_with_lexical_fallback": {
+          "determinate": 20,
+          "matched_first": 10,
+          "matched_first_three": 17,
+          "matched_any": 19,
+          "determinate_empty": 0,
+          "ambiguous": 10,
+          "ambiguous_with_results": 10
+        },
+        "web_with_limited_lexical_fallback": {
+          "determinate": 20,
+          "matched_first": 10,
+          "matched_first_three": 17,
+          "matched_any": 19,
+          "determinate_empty": 0,
+          "ambiguous": 10,
+          "ambiguous_with_results": 10
+        },
+        "web_with_catalog_phrase_fallback": {
+          "determinate": 20,
+          "matched_first": 6,
+          "matched_first_three": 7,
+          "matched_any": 7,
+          "determinate_empty": 13,
+          "ambiguous": 10,
+          "ambiguous_with_results": 3
+        },
+        "web_with_catalog_phrase_terms_fallback": {
+          "determinate": 20,
+          "matched_first": 9,
+          "matched_first_three": 10,
+          "matched_any": 10,
+          "determinate_empty": 9,
+          "ambiguous": 10,
+          "ambiguous_with_results": 3
+        },
+        "web_with_supported_phrase_fallback": {
+          "determinate": 20,
+          "matched_first": 10,
+          "matched_first_three": 10,
+          "matched_any": 10,
+          "determinate_empty": 9,
+          "ambiguous": 10,
+          "ambiguous_with_results": 3
+        },
+        "web_with_supported_phrase_and_intent_guard": {
+          "determinate": 20,
+          "matched_first": 10,
+          "matched_first_three": 10,
+          "matched_any": 10,
+          "determinate_empty": 9,
+          "ambiguous": 10,
+          "ambiguous_with_results": 0
+        },
+        "web_with_focused_lexical_fallback": {
+          "determinate": 20,
+          "matched_first": 11,
+          "matched_first_three": 11,
+          "matched_any": 11,
+          "determinate_empty": 9,
+          "ambiguous": 10,
+          "ambiguous_with_results": 0
+        },
+        "intent_flags": {
+          "determinate": 1,
+          "ambiguous": 3
+        }
+      },
+      "cases_sha256": "397903535f4586b2b419ece7cb4fa400d2fb9be498056642a1b2453055ed4ed9"
+    },
+    {
+      "id": "04e58be:intent",
+      "commit": "04e58beb0b081ef8ce69ee7a2411a01081d74996",
+      "tree": "a73cbf666c97b9a85b471f2062b51cc40bcfa820",
+      "sample": "intent",
+      "command": [
+        "node",
+        "--experimental-transform-types",
+        "scripts/diagnose-occupation-search.ts",
+        "intent"
+      ],
+      "inputs": [
+        {
+          "path": "catalog/areas.json",
+          "git_blob": "25084b837548e997ad7f55360c436bcb17a573d4",
+          "sha256": "e7c72b4b6fbe79ec477f997cdd1bc0caec5687359b67f02e4d0d81b700166035",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "catalog/types.ts",
+          "git_blob": "55723ecc2086fec72b9eef300df6ebc089fd6c2d",
+          "sha256": "503d831e4d0ded1cbd93245d4bd5c9f525db9a08e0248f83cb3695564bc4fc28",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "scripts/diagnose-occupation-search.ts",
+          "git_blob": "bf7faae5d2661635a1e096c51b3c601e1ebee75a",
+          "sha256": "cb4e28e8a55d703bf2fb788e1ecc4e1488ab66a90cbbb0c8b1fd05848886a8fe",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "scripts/occupation-search-validation.ts",
+          "git_blob": "fb88680880a7db2950e01c836b63e34df058b5d8",
+          "sha256": "ba74811af3967b899eabe430d43dda1f1a29ee56716c6cd8c6c7b16f1e3e2588",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/ai-guard.ts",
+          "git_blob": "c698a414bd9262d62b243a1e97b1d927a994a373",
+          "sha256": "e607dbeb28332e6390b540cf92797fde73be0975de61c491f67b98d1371a324a",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/assist.ts",
+          "git_blob": "2ae83890e77bedde636d0f63c76e4392f015aba2",
+          "sha256": "2eca9622e68812dadd5d6d07866d06143001a92e5618c9d3e12cccc11ba5916e",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/dates.ts",
+          "git_blob": "9560ce49fc341f5bd699ad1aeed45363ea858569",
+          "sha256": "6fd594c127f26e6c37a7d47fc2e26e76c0790c7680050580760f8d8a043ad46c",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/validate.ts",
+          "git_blob": "79273c5a52c57355588854a7e46dd110d0a38271",
+          "sha256": "7f0ab7febf82d3b3642c019f83dfd887507ddb1ce8ed032fee2b9720ace76937",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "types.ts",
+          "git_blob": "701fc4bc4ee4177cf4c6576f1419d556a09aa8f6",
+          "sha256": "9364c36d90a2cb3ee346145e0234ce94df2942fd106436c381a36b837fdba176",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "utils/search.ts",
+          "git_blob": "fbbe9ec6132acf07f9c52e4e98492851b4eba78f",
+          "sha256": "57426757602de01c133647e81c2eb1a0a31021ca59cb7b51c49f7b4ae759a508",
+          "checkout_matches_object": true
+        }
+      ],
+      "stdout_sha256": "b95eb746011f83a60cc020c5fc7e4d0628bf2d3a85bea67518a0a63ac9a685e9",
+      "stdout_bytes": 39983,
+      "deterministic": true,
+      "tz_utc_same_output": true,
+      "worktree_clean_after_run": true,
+      "summary": {
+        "sample": "intent",
+        "catalog_size": 1710,
+        "web": {
+          "determinate": 9,
+          "matched_first": 1,
+          "matched_first_three": 1,
+          "matched_any": 1,
+          "determinate_empty": 8,
+          "ambiguous": 9,
+          "ambiguous_with_results": 0
+        },
+        "server_candidates": {
+          "determinate": 9,
+          "matched_first": 6,
+          "matched_first_three": 8,
+          "matched_any": 8,
+          "determinate_empty": 0,
+          "ambiguous": 9,
+          "ambiguous_with_results": 9
+        },
+        "web_with_lexical_fallback": {
+          "determinate": 9,
+          "matched_first": 6,
+          "matched_first_three": 8,
+          "matched_any": 8,
+          "determinate_empty": 0,
+          "ambiguous": 9,
+          "ambiguous_with_results": 9
+        },
+        "web_with_limited_lexical_fallback": {
+          "determinate": 9,
+          "matched_first": 6,
+          "matched_first_three": 8,
+          "matched_any": 8,
+          "determinate_empty": 0,
+          "ambiguous": 9,
+          "ambiguous_with_results": 9
+        },
+        "web_with_catalog_phrase_fallback": {
+          "determinate": 9,
+          "matched_first": 1,
+          "matched_first_three": 1,
+          "matched_any": 1,
+          "determinate_empty": 7,
+          "ambiguous": 9,
+          "ambiguous_with_results": 2
+        },
+        "web_with_catalog_phrase_terms_fallback": {
+          "determinate": 9,
+          "matched_first": 3,
+          "matched_first_three": 3,
+          "matched_any": 3,
+          "determinate_empty": 5,
+          "ambiguous": 9,
+          "ambiguous_with_results": 2
+        },
+        "web_with_supported_phrase_fallback": {
+          "determinate": 9,
+          "matched_first": 6,
+          "matched_first_three": 6,
+          "matched_any": 6,
+          "determinate_empty": 2,
+          "ambiguous": 9,
+          "ambiguous_with_results": 4
+        },
+        "web_with_supported_phrase_and_intent_guard": {
+          "determinate": 9,
+          "matched_first": 6,
+          "matched_first_three": 6,
+          "matched_any": 6,
+          "determinate_empty": 2,
+          "ambiguous": 9,
+          "ambiguous_with_results": 0
+        },
+        "web_with_focused_lexical_fallback": {
+          "determinate": 9,
+          "matched_first": 7,
+          "matched_first_three": 7,
+          "matched_any": 7,
+          "determinate_empty": 2,
+          "ambiguous": 9,
+          "ambiguous_with_results": 0
+        },
+        "intent_flags": {
+          "determinate": 2,
+          "ambiguous": 6
+        }
+      },
+      "cases_sha256": "b9fe976d3c5ef101392763c48b754f10fbf30f8141fc0b333173be56113f9483"
+    },
+    {
+      "id": "04e58be:context",
+      "commit": "04e58beb0b081ef8ce69ee7a2411a01081d74996",
+      "tree": "a73cbf666c97b9a85b471f2062b51cc40bcfa820",
+      "sample": "context",
+      "command": [
+        "node",
+        "--experimental-transform-types",
+        "scripts/diagnose-occupation-search.ts",
+        "context"
+      ],
+      "inputs": [
+        {
+          "path": "catalog/areas.json",
+          "git_blob": "25084b837548e997ad7f55360c436bcb17a573d4",
+          "sha256": "e7c72b4b6fbe79ec477f997cdd1bc0caec5687359b67f02e4d0d81b700166035",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "catalog/types.ts",
+          "git_blob": "55723ecc2086fec72b9eef300df6ebc089fd6c2d",
+          "sha256": "503d831e4d0ded1cbd93245d4bd5c9f525db9a08e0248f83cb3695564bc4fc28",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "scripts/diagnose-occupation-search.ts",
+          "git_blob": "bf7faae5d2661635a1e096c51b3c601e1ebee75a",
+          "sha256": "cb4e28e8a55d703bf2fb788e1ecc4e1488ab66a90cbbb0c8b1fd05848886a8fe",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "scripts/occupation-search-validation.ts",
+          "git_blob": "fb88680880a7db2950e01c836b63e34df058b5d8",
+          "sha256": "ba74811af3967b899eabe430d43dda1f1a29ee56716c6cd8c6c7b16f1e3e2588",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/ai-guard.ts",
+          "git_blob": "c698a414bd9262d62b243a1e97b1d927a994a373",
+          "sha256": "e607dbeb28332e6390b540cf92797fde73be0975de61c491f67b98d1371a324a",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/assist.ts",
+          "git_blob": "2ae83890e77bedde636d0f63c76e4392f015aba2",
+          "sha256": "2eca9622e68812dadd5d6d07866d06143001a92e5618c9d3e12cccc11ba5916e",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/dates.ts",
+          "git_blob": "9560ce49fc341f5bd699ad1aeed45363ea858569",
+          "sha256": "6fd594c127f26e6c37a7d47fc2e26e76c0790c7680050580760f8d8a043ad46c",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/validate.ts",
+          "git_blob": "79273c5a52c57355588854a7e46dd110d0a38271",
+          "sha256": "7f0ab7febf82d3b3642c019f83dfd887507ddb1ce8ed032fee2b9720ace76937",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "types.ts",
+          "git_blob": "701fc4bc4ee4177cf4c6576f1419d556a09aa8f6",
+          "sha256": "9364c36d90a2cb3ee346145e0234ce94df2942fd106436c381a36b837fdba176",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "utils/search.ts",
+          "git_blob": "fbbe9ec6132acf07f9c52e4e98492851b4eba78f",
+          "sha256": "57426757602de01c133647e81c2eb1a0a31021ca59cb7b51c49f7b4ae759a508",
+          "checkout_matches_object": true
+        }
+      ],
+      "stdout_sha256": "51177950e07f88e0cbe50f9de1f78cd44a862da7fe2aea1ef30e5a2cbc827295",
+      "stdout_bytes": 38108,
+      "deterministic": true,
+      "tz_utc_same_output": true,
+      "worktree_clean_after_run": true,
+      "summary": {
+        "sample": "context",
+        "catalog_size": 1710,
+        "web": {
+          "determinate": 11,
+          "matched_first": 0,
+          "matched_first_three": 0,
+          "matched_any": 0,
+          "determinate_empty": 11,
+          "ambiguous": 7,
+          "ambiguous_with_results": 0
+        },
+        "server_candidates": {
+          "determinate": 11,
+          "matched_first": 6,
+          "matched_first_three": 7,
+          "matched_any": 10,
+          "determinate_empty": 0,
+          "ambiguous": 7,
+          "ambiguous_with_results": 7
+        },
+        "web_with_lexical_fallback": {
+          "determinate": 11,
+          "matched_first": 6,
+          "matched_first_three": 7,
+          "matched_any": 8,
+          "determinate_empty": 0,
+          "ambiguous": 7,
+          "ambiguous_with_results": 7
+        },
+        "web_with_limited_lexical_fallback": {
+          "determinate": 11,
+          "matched_first": 6,
+          "matched_first_three": 7,
+          "matched_any": 8,
+          "determinate_empty": 0,
+          "ambiguous": 7,
+          "ambiguous_with_results": 7
+        },
+        "web_with_catalog_phrase_fallback": {
+          "determinate": 11,
+          "matched_first": 2,
+          "matched_first_three": 2,
+          "matched_any": 2,
+          "determinate_empty": 8,
+          "ambiguous": 7,
+          "ambiguous_with_results": 1
+        },
+        "web_with_catalog_phrase_terms_fallback": {
+          "determinate": 11,
+          "matched_first": 2,
+          "matched_first_three": 2,
+          "matched_any": 2,
+          "determinate_empty": 8,
+          "ambiguous": 7,
+          "ambiguous_with_results": 3
+        },
+        "web_with_supported_phrase_fallback": {
+          "determinate": 11,
+          "matched_first": 2,
+          "matched_first_three": 2,
+          "matched_any": 2,
+          "determinate_empty": 8,
+          "ambiguous": 7,
+          "ambiguous_with_results": 4
+        },
+        "web_with_supported_phrase_and_intent_guard": {
+          "determinate": 11,
+          "matched_first": 2,
+          "matched_first_three": 2,
+          "matched_any": 2,
+          "determinate_empty": 8,
+          "ambiguous": 7,
+          "ambiguous_with_results": 2
+        },
+        "web_with_focused_lexical_fallback": {
+          "determinate": 11,
+          "matched_first": 10,
+          "matched_first_three": 10,
+          "matched_any": 10,
+          "determinate_empty": 1,
+          "ambiguous": 7,
+          "ambiguous_with_results": 0
+        },
+        "intent_flags": {
+          "determinate": 0,
+          "ambiguous": 2
+        }
+      },
+      "cases_sha256": "63630f1e9a9035f13cf7ac5315b95eb01893daf7e56b961561bb51262a503636"
+    },
+    {
+      "id": "0eef1de:initial",
+      "commit": "0eef1de6a2a8ec04e249902342a1ef56b08ea245",
+      "tree": "99eb0cc57727d59c33cef21409b6abce6c6220ca",
+      "sample": "initial",
+      "command": [
+        "node",
+        "--experimental-transform-types",
+        "scripts/diagnose-occupation-search.ts",
+        "initial"
+      ],
+      "inputs": [
+        {
+          "path": "catalog/areas.json",
+          "git_blob": "25084b837548e997ad7f55360c436bcb17a573d4",
+          "sha256": "e7c72b4b6fbe79ec477f997cdd1bc0caec5687359b67f02e4d0d81b700166035",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "catalog/types.ts",
+          "git_blob": "55723ecc2086fec72b9eef300df6ebc089fd6c2d",
+          "sha256": "503d831e4d0ded1cbd93245d4bd5c9f525db9a08e0248f83cb3695564bc4fc28",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "scripts/diagnose-occupation-search.ts",
+          "git_blob": "724614ae9cfb2da3014d2b76620b8d55d9c5063a",
+          "sha256": "c8c5d4805c21139077ce97be9065ea71d164e4cfafdc55db8385720fc3ba02ed",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "scripts/occupation-search-validation.ts",
+          "git_blob": "23b55e6169076df4ba467c85500599574c71c5cc",
+          "sha256": "582637fa18a700989f502e9f79f09c9a5241f8089a54c46a4c807295ccc4fd7d",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/ai-guard.ts",
+          "git_blob": "c698a414bd9262d62b243a1e97b1d927a994a373",
+          "sha256": "e607dbeb28332e6390b540cf92797fde73be0975de61c491f67b98d1371a324a",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/assist.ts",
+          "git_blob": "2ae83890e77bedde636d0f63c76e4392f015aba2",
+          "sha256": "2eca9622e68812dadd5d6d07866d06143001a92e5618c9d3e12cccc11ba5916e",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/dates.ts",
+          "git_blob": "9560ce49fc341f5bd699ad1aeed45363ea858569",
+          "sha256": "6fd594c127f26e6c37a7d47fc2e26e76c0790c7680050580760f8d8a043ad46c",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/validate.ts",
+          "git_blob": "79273c5a52c57355588854a7e46dd110d0a38271",
+          "sha256": "7f0ab7febf82d3b3642c019f83dfd887507ddb1ce8ed032fee2b9720ace76937",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "types.ts",
+          "git_blob": "701fc4bc4ee4177cf4c6576f1419d556a09aa8f6",
+          "sha256": "9364c36d90a2cb3ee346145e0234ce94df2942fd106436c381a36b837fdba176",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "utils/search.ts",
+          "git_blob": "fbbe9ec6132acf07f9c52e4e98492851b4eba78f",
+          "sha256": "57426757602de01c133647e81c2eb1a0a31021ca59cb7b51c49f7b4ae759a508",
+          "checkout_matches_object": true
+        }
+      ],
+      "stdout_sha256": "7ab7452f64cb05cdd2fba58e50af07f0ea6dfbd8bb345f30d478db2a1bb4d560",
+      "stdout_bytes": 41884,
+      "deterministic": true,
+      "tz_utc_same_output": true,
+      "worktree_clean_after_run": true,
+      "summary": {
+        "sample": "initial",
+        "catalog_size": 1710,
+        "web": {
+          "determinate": 18,
+          "matched_first": 10,
+          "matched_first_three": 10,
+          "matched_any": 10,
+          "determinate_empty": 8,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "server_candidates": {
+          "determinate": 18,
+          "matched_first": 10,
+          "matched_first_three": 14,
+          "matched_any": 16,
+          "determinate_empty": 0,
+          "ambiguous": 6,
+          "ambiguous_with_results": 5
+        },
+        "web_with_lexical_fallback": {
+          "determinate": 18,
+          "matched_first": 12,
+          "matched_first_three": 15,
+          "matched_any": 16,
+          "determinate_empty": 0,
+          "ambiguous": 6,
+          "ambiguous_with_results": 5
+        },
+        "web_with_limited_lexical_fallback": {
+          "determinate": 18,
+          "matched_first": 12,
+          "matched_first_three": 14,
+          "matched_any": 15,
+          "determinate_empty": 1,
+          "ambiguous": 6,
+          "ambiguous_with_results": 3
+        },
+        "web_with_catalog_phrase_fallback": {
+          "determinate": 18,
+          "matched_first": 10,
+          "matched_first_three": 10,
+          "matched_any": 10,
+          "determinate_empty": 8,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "web_with_catalog_phrase_terms_fallback": {
+          "determinate": 18,
+          "matched_first": 11,
+          "matched_first_three": 11,
+          "matched_any": 11,
+          "determinate_empty": 7,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "web_with_supported_phrase_fallback": {
+          "determinate": 18,
+          "matched_first": 11,
+          "matched_first_three": 11,
+          "matched_any": 11,
+          "determinate_empty": 6,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "web_with_supported_phrase_and_intent_guard": {
+          "determinate": 18,
+          "matched_first": 11,
+          "matched_first_three": 11,
+          "matched_any": 11,
+          "determinate_empty": 6,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "web_with_focused_lexical_fallback": {
+          "determinate": 18,
+          "matched_first": 13,
+          "matched_first_three": 13,
+          "matched_any": 13,
+          "determinate_empty": 4,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "web_with_lesson_topic_fallback": {
+          "determinate": 18,
+          "matched_first": 13,
+          "matched_first_three": 13,
+          "matched_any": 13,
+          "determinate_empty": 4,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "intent_flags": {
+          "determinate": 0,
+          "ambiguous": 0
+        }
+      },
+      "cases_sha256": "71af533966c4ac284858346c4520fce841d96195fa19836e68b81db672a42f20"
+    },
+    {
+      "id": "0eef1de:qa",
+      "commit": "0eef1de6a2a8ec04e249902342a1ef56b08ea245",
+      "tree": "99eb0cc57727d59c33cef21409b6abce6c6220ca",
+      "sample": "qa",
+      "command": [
+        "node",
+        "--experimental-transform-types",
+        "scripts/diagnose-occupation-search.ts",
+        "qa"
+      ],
+      "inputs": [
+        {
+          "path": "catalog/areas.json",
+          "git_blob": "25084b837548e997ad7f55360c436bcb17a573d4",
+          "sha256": "e7c72b4b6fbe79ec477f997cdd1bc0caec5687359b67f02e4d0d81b700166035",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "catalog/types.ts",
+          "git_blob": "55723ecc2086fec72b9eef300df6ebc089fd6c2d",
+          "sha256": "503d831e4d0ded1cbd93245d4bd5c9f525db9a08e0248f83cb3695564bc4fc28",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "scripts/diagnose-occupation-search.ts",
+          "git_blob": "724614ae9cfb2da3014d2b76620b8d55d9c5063a",
+          "sha256": "c8c5d4805c21139077ce97be9065ea71d164e4cfafdc55db8385720fc3ba02ed",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "scripts/occupation-search-validation.ts",
+          "git_blob": "23b55e6169076df4ba467c85500599574c71c5cc",
+          "sha256": "582637fa18a700989f502e9f79f09c9a5241f8089a54c46a4c807295ccc4fd7d",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/ai-guard.ts",
+          "git_blob": "c698a414bd9262d62b243a1e97b1d927a994a373",
+          "sha256": "e607dbeb28332e6390b540cf92797fde73be0975de61c491f67b98d1371a324a",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/assist.ts",
+          "git_blob": "2ae83890e77bedde636d0f63c76e4392f015aba2",
+          "sha256": "2eca9622e68812dadd5d6d07866d06143001a92e5618c9d3e12cccc11ba5916e",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/dates.ts",
+          "git_blob": "9560ce49fc341f5bd699ad1aeed45363ea858569",
+          "sha256": "6fd594c127f26e6c37a7d47fc2e26e76c0790c7680050580760f8d8a043ad46c",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/validate.ts",
+          "git_blob": "79273c5a52c57355588854a7e46dd110d0a38271",
+          "sha256": "7f0ab7febf82d3b3642c019f83dfd887507ddb1ce8ed032fee2b9720ace76937",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "types.ts",
+          "git_blob": "701fc4bc4ee4177cf4c6576f1419d556a09aa8f6",
+          "sha256": "9364c36d90a2cb3ee346145e0234ce94df2942fd106436c381a36b837fdba176",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "utils/search.ts",
+          "git_blob": "fbbe9ec6132acf07f9c52e4e98492851b4eba78f",
+          "sha256": "57426757602de01c133647e81c2eb1a0a31021ca59cb7b51c49f7b4ae759a508",
+          "checkout_matches_object": true
+        }
+      ],
+      "stdout_sha256": "25dfbea388267626d559e5b968c6b8ad6bc175af0af402135f2e2fe321c1f210",
+      "stdout_bytes": 39680,
+      "deterministic": true,
+      "tz_utc_same_output": true,
+      "worktree_clean_after_run": true,
+      "summary": {
+        "sample": "qa",
+        "catalog_size": 1710,
+        "web": {
+          "determinate": 12,
+          "matched_first": 0,
+          "matched_first_three": 0,
+          "matched_any": 0,
+          "determinate_empty": 12,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "server_candidates": {
+          "determinate": 12,
+          "matched_first": 8,
+          "matched_first_three": 11,
+          "matched_any": 12,
+          "determinate_empty": 0,
+          "ambiguous": 6,
+          "ambiguous_with_results": 6
+        },
+        "web_with_lexical_fallback": {
+          "determinate": 12,
+          "matched_first": 8,
+          "matched_first_three": 11,
+          "matched_any": 12,
+          "determinate_empty": 0,
+          "ambiguous": 6,
+          "ambiguous_with_results": 6
+        },
+        "web_with_limited_lexical_fallback": {
+          "determinate": 12,
+          "matched_first": 8,
+          "matched_first_three": 11,
+          "matched_any": 12,
+          "determinate_empty": 0,
+          "ambiguous": 6,
+          "ambiguous_with_results": 6
+        },
+        "web_with_catalog_phrase_fallback": {
+          "determinate": 12,
+          "matched_first": 0,
+          "matched_first_three": 0,
+          "matched_any": 0,
+          "determinate_empty": 11,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "web_with_catalog_phrase_terms_fallback": {
+          "determinate": 12,
+          "matched_first": 0,
+          "matched_first_three": 0,
+          "matched_any": 0,
+          "determinate_empty": 11,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "web_with_supported_phrase_fallback": {
+          "determinate": 12,
+          "matched_first": 4,
+          "matched_first_three": 4,
+          "matched_any": 4,
+          "determinate_empty": 8,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "web_with_supported_phrase_and_intent_guard": {
+          "determinate": 12,
+          "matched_first": 4,
+          "matched_first_three": 4,
+          "matched_any": 4,
+          "determinate_empty": 8,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "web_with_focused_lexical_fallback": {
+          "determinate": 12,
+          "matched_first": 6,
+          "matched_first_three": 6,
+          "matched_any": 6,
+          "determinate_empty": 4,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "web_with_lesson_topic_fallback": {
+          "determinate": 12,
+          "matched_first": 8,
+          "matched_first_three": 8,
+          "matched_any": 8,
+          "determinate_empty": 4,
+          "ambiguous": 6,
+          "ambiguous_with_results": 0
+        },
+        "intent_flags": {
+          "determinate": 0,
+          "ambiguous": 0
+        }
+      },
+      "cases_sha256": "14ae956f318b7fb79991818ded2e7babab6bb0fc5067932954d5f3d9c9c7613f"
+    },
+    {
+      "id": "0eef1de:validation",
+      "commit": "0eef1de6a2a8ec04e249902342a1ef56b08ea245",
+      "tree": "99eb0cc57727d59c33cef21409b6abce6c6220ca",
+      "sample": "validation",
+      "command": [
+        "node",
+        "--experimental-transform-types",
+        "scripts/diagnose-occupation-search.ts",
+        "validation"
+      ],
+      "inputs": [
+        {
+          "path": "catalog/areas.json",
+          "git_blob": "25084b837548e997ad7f55360c436bcb17a573d4",
+          "sha256": "e7c72b4b6fbe79ec477f997cdd1bc0caec5687359b67f02e4d0d81b700166035",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "catalog/types.ts",
+          "git_blob": "55723ecc2086fec72b9eef300df6ebc089fd6c2d",
+          "sha256": "503d831e4d0ded1cbd93245d4bd5c9f525db9a08e0248f83cb3695564bc4fc28",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "scripts/diagnose-occupation-search.ts",
+          "git_blob": "724614ae9cfb2da3014d2b76620b8d55d9c5063a",
+          "sha256": "c8c5d4805c21139077ce97be9065ea71d164e4cfafdc55db8385720fc3ba02ed",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "scripts/occupation-search-validation.ts",
+          "git_blob": "23b55e6169076df4ba467c85500599574c71c5cc",
+          "sha256": "582637fa18a700989f502e9f79f09c9a5241f8089a54c46a4c807295ccc4fd7d",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/ai-guard.ts",
+          "git_blob": "c698a414bd9262d62b243a1e97b1d927a994a373",
+          "sha256": "e607dbeb28332e6390b540cf92797fde73be0975de61c491f67b98d1371a324a",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/assist.ts",
+          "git_blob": "2ae83890e77bedde636d0f63c76e4392f015aba2",
+          "sha256": "2eca9622e68812dadd5d6d07866d06143001a92e5618c9d3e12cccc11ba5916e",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/dates.ts",
+          "git_blob": "9560ce49fc341f5bd699ad1aeed45363ea858569",
+          "sha256": "6fd594c127f26e6c37a7d47fc2e26e76c0790c7680050580760f8d8a043ad46c",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/validate.ts",
+          "git_blob": "79273c5a52c57355588854a7e46dd110d0a38271",
+          "sha256": "7f0ab7febf82d3b3642c019f83dfd887507ddb1ce8ed032fee2b9720ace76937",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "types.ts",
+          "git_blob": "701fc4bc4ee4177cf4c6576f1419d556a09aa8f6",
+          "sha256": "9364c36d90a2cb3ee346145e0234ce94df2942fd106436c381a36b837fdba176",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "utils/search.ts",
+          "git_blob": "fbbe9ec6132acf07f9c52e4e98492851b4eba78f",
+          "sha256": "57426757602de01c133647e81c2eb1a0a31021ca59cb7b51c49f7b4ae759a508",
+          "checkout_matches_object": true
+        }
+      ],
+      "stdout_sha256": "a3832722626ac5c6bb442cf19b0bb0b3c2208a243daf4dc4845d92b2b67a2bbd",
+      "stdout_bytes": 63391,
+      "deterministic": true,
+      "tz_utc_same_output": true,
+      "worktree_clean_after_run": true,
+      "summary": {
+        "sample": "validation",
+        "catalog_size": 1710,
+        "web": {
+          "determinate": 20,
+          "matched_first": 3,
+          "matched_first_three": 3,
+          "matched_any": 3,
+          "determinate_empty": 17,
+          "ambiguous": 10,
+          "ambiguous_with_results": 0
+        },
+        "server_candidates": {
+          "determinate": 20,
+          "matched_first": 10,
+          "matched_first_three": 17,
+          "matched_any": 20,
+          "determinate_empty": 0,
+          "ambiguous": 10,
+          "ambiguous_with_results": 10
+        },
+        "web_with_lexical_fallback": {
+          "determinate": 20,
+          "matched_first": 10,
+          "matched_first_three": 17,
+          "matched_any": 19,
+          "determinate_empty": 0,
+          "ambiguous": 10,
+          "ambiguous_with_results": 10
+        },
+        "web_with_limited_lexical_fallback": {
+          "determinate": 20,
+          "matched_first": 10,
+          "matched_first_three": 17,
+          "matched_any": 19,
+          "determinate_empty": 0,
+          "ambiguous": 10,
+          "ambiguous_with_results": 10
+        },
+        "web_with_catalog_phrase_fallback": {
+          "determinate": 20,
+          "matched_first": 6,
+          "matched_first_three": 7,
+          "matched_any": 7,
+          "determinate_empty": 13,
+          "ambiguous": 10,
+          "ambiguous_with_results": 3
+        },
+        "web_with_catalog_phrase_terms_fallback": {
+          "determinate": 20,
+          "matched_first": 9,
+          "matched_first_three": 10,
+          "matched_any": 10,
+          "determinate_empty": 9,
+          "ambiguous": 10,
+          "ambiguous_with_results": 3
+        },
+        "web_with_supported_phrase_fallback": {
+          "determinate": 20,
+          "matched_first": 10,
+          "matched_first_three": 10,
+          "matched_any": 10,
+          "determinate_empty": 9,
+          "ambiguous": 10,
+          "ambiguous_with_results": 3
+        },
+        "web_with_supported_phrase_and_intent_guard": {
+          "determinate": 20,
+          "matched_first": 10,
+          "matched_first_three": 10,
+          "matched_any": 10,
+          "determinate_empty": 9,
+          "ambiguous": 10,
+          "ambiguous_with_results": 0
+        },
+        "web_with_focused_lexical_fallback": {
+          "determinate": 20,
+          "matched_first": 11,
+          "matched_first_three": 11,
+          "matched_any": 11,
+          "determinate_empty": 9,
+          "ambiguous": 10,
+          "ambiguous_with_results": 0
+        },
+        "web_with_lesson_topic_fallback": {
+          "determinate": 20,
+          "matched_first": 11,
+          "matched_first_three": 11,
+          "matched_any": 11,
+          "determinate_empty": 9,
+          "ambiguous": 10,
+          "ambiguous_with_results": 0
+        },
+        "intent_flags": {
+          "determinate": 1,
+          "ambiguous": 3
+        }
+      },
+      "cases_sha256": "7c1e96032686200a7867b1d0fdea64eb429f46b2d09f85b707583209b2ea97bb"
+    },
+    {
+      "id": "0eef1de:intent",
+      "commit": "0eef1de6a2a8ec04e249902342a1ef56b08ea245",
+      "tree": "99eb0cc57727d59c33cef21409b6abce6c6220ca",
+      "sample": "intent",
+      "command": [
+        "node",
+        "--experimental-transform-types",
+        "scripts/diagnose-occupation-search.ts",
+        "intent"
+      ],
+      "inputs": [
+        {
+          "path": "catalog/areas.json",
+          "git_blob": "25084b837548e997ad7f55360c436bcb17a573d4",
+          "sha256": "e7c72b4b6fbe79ec477f997cdd1bc0caec5687359b67f02e4d0d81b700166035",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "catalog/types.ts",
+          "git_blob": "55723ecc2086fec72b9eef300df6ebc089fd6c2d",
+          "sha256": "503d831e4d0ded1cbd93245d4bd5c9f525db9a08e0248f83cb3695564bc4fc28",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "scripts/diagnose-occupation-search.ts",
+          "git_blob": "724614ae9cfb2da3014d2b76620b8d55d9c5063a",
+          "sha256": "c8c5d4805c21139077ce97be9065ea71d164e4cfafdc55db8385720fc3ba02ed",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "scripts/occupation-search-validation.ts",
+          "git_blob": "23b55e6169076df4ba467c85500599574c71c5cc",
+          "sha256": "582637fa18a700989f502e9f79f09c9a5241f8089a54c46a4c807295ccc4fd7d",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/ai-guard.ts",
+          "git_blob": "c698a414bd9262d62b243a1e97b1d927a994a373",
+          "sha256": "e607dbeb28332e6390b540cf92797fde73be0975de61c491f67b98d1371a324a",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/assist.ts",
+          "git_blob": "2ae83890e77bedde636d0f63c76e4392f015aba2",
+          "sha256": "2eca9622e68812dadd5d6d07866d06143001a92e5618c9d3e12cccc11ba5916e",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/dates.ts",
+          "git_blob": "9560ce49fc341f5bd699ad1aeed45363ea858569",
+          "sha256": "6fd594c127f26e6c37a7d47fc2e26e76c0790c7680050580760f8d8a043ad46c",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/validate.ts",
+          "git_blob": "79273c5a52c57355588854a7e46dd110d0a38271",
+          "sha256": "7f0ab7febf82d3b3642c019f83dfd887507ddb1ce8ed032fee2b9720ace76937",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "types.ts",
+          "git_blob": "701fc4bc4ee4177cf4c6576f1419d556a09aa8f6",
+          "sha256": "9364c36d90a2cb3ee346145e0234ce94df2942fd106436c381a36b837fdba176",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "utils/search.ts",
+          "git_blob": "fbbe9ec6132acf07f9c52e4e98492851b4eba78f",
+          "sha256": "57426757602de01c133647e81c2eb1a0a31021ca59cb7b51c49f7b4ae759a508",
+          "checkout_matches_object": true
+        }
+      ],
+      "stdout_sha256": "6f5894a609338ddf3ecc30c1ebd405682354832344008e6499ff482eef1c7c1d",
+      "stdout_bytes": 41106,
+      "deterministic": true,
+      "tz_utc_same_output": true,
+      "worktree_clean_after_run": true,
+      "summary": {
+        "sample": "intent",
+        "catalog_size": 1710,
+        "web": {
+          "determinate": 9,
+          "matched_first": 1,
+          "matched_first_three": 1,
+          "matched_any": 1,
+          "determinate_empty": 8,
+          "ambiguous": 9,
+          "ambiguous_with_results": 0
+        },
+        "server_candidates": {
+          "determinate": 9,
+          "matched_first": 6,
+          "matched_first_three": 8,
+          "matched_any": 8,
+          "determinate_empty": 0,
+          "ambiguous": 9,
+          "ambiguous_with_results": 9
+        },
+        "web_with_lexical_fallback": {
+          "determinate": 9,
+          "matched_first": 6,
+          "matched_first_three": 8,
+          "matched_any": 8,
+          "determinate_empty": 0,
+          "ambiguous": 9,
+          "ambiguous_with_results": 9
+        },
+        "web_with_limited_lexical_fallback": {
+          "determinate": 9,
+          "matched_first": 6,
+          "matched_first_three": 8,
+          "matched_any": 8,
+          "determinate_empty": 0,
+          "ambiguous": 9,
+          "ambiguous_with_results": 9
+        },
+        "web_with_catalog_phrase_fallback": {
+          "determinate": 9,
+          "matched_first": 1,
+          "matched_first_three": 1,
+          "matched_any": 1,
+          "determinate_empty": 7,
+          "ambiguous": 9,
+          "ambiguous_with_results": 2
+        },
+        "web_with_catalog_phrase_terms_fallback": {
+          "determinate": 9,
+          "matched_first": 3,
+          "matched_first_three": 3,
+          "matched_any": 3,
+          "determinate_empty": 5,
+          "ambiguous": 9,
+          "ambiguous_with_results": 2
+        },
+        "web_with_supported_phrase_fallback": {
+          "determinate": 9,
+          "matched_first": 6,
+          "matched_first_three": 6,
+          "matched_any": 6,
+          "determinate_empty": 2,
+          "ambiguous": 9,
+          "ambiguous_with_results": 4
+        },
+        "web_with_supported_phrase_and_intent_guard": {
+          "determinate": 9,
+          "matched_first": 6,
+          "matched_first_three": 6,
+          "matched_any": 6,
+          "determinate_empty": 2,
+          "ambiguous": 9,
+          "ambiguous_with_results": 0
+        },
+        "web_with_focused_lexical_fallback": {
+          "determinate": 9,
+          "matched_first": 7,
+          "matched_first_three": 7,
+          "matched_any": 7,
+          "determinate_empty": 2,
+          "ambiguous": 9,
+          "ambiguous_with_results": 0
+        },
+        "web_with_lesson_topic_fallback": {
+          "determinate": 9,
+          "matched_first": 7,
+          "matched_first_three": 7,
+          "matched_any": 7,
+          "determinate_empty": 2,
+          "ambiguous": 9,
+          "ambiguous_with_results": 0
+        },
+        "intent_flags": {
+          "determinate": 2,
+          "ambiguous": 6
+        }
+      },
+      "cases_sha256": "5a77f8d5589401d89b029c1c0c1be517dc038d3bc337c0a6bfafc9ad543fd715"
+    },
+    {
+      "id": "0eef1de:context",
+      "commit": "0eef1de6a2a8ec04e249902342a1ef56b08ea245",
+      "tree": "99eb0cc57727d59c33cef21409b6abce6c6220ca",
+      "sample": "context",
+      "command": [
+        "node",
+        "--experimental-transform-types",
+        "scripts/diagnose-occupation-search.ts",
+        "context"
+      ],
+      "inputs": [
+        {
+          "path": "catalog/areas.json",
+          "git_blob": "25084b837548e997ad7f55360c436bcb17a573d4",
+          "sha256": "e7c72b4b6fbe79ec477f997cdd1bc0caec5687359b67f02e4d0d81b700166035",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "catalog/types.ts",
+          "git_blob": "55723ecc2086fec72b9eef300df6ebc089fd6c2d",
+          "sha256": "503d831e4d0ded1cbd93245d4bd5c9f525db9a08e0248f83cb3695564bc4fc28",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "scripts/diagnose-occupation-search.ts",
+          "git_blob": "724614ae9cfb2da3014d2b76620b8d55d9c5063a",
+          "sha256": "c8c5d4805c21139077ce97be9065ea71d164e4cfafdc55db8385720fc3ba02ed",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "scripts/occupation-search-validation.ts",
+          "git_blob": "23b55e6169076df4ba467c85500599574c71c5cc",
+          "sha256": "582637fa18a700989f502e9f79f09c9a5241f8089a54c46a4c807295ccc4fd7d",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/ai-guard.ts",
+          "git_blob": "c698a414bd9262d62b243a1e97b1d927a994a373",
+          "sha256": "e607dbeb28332e6390b540cf92797fde73be0975de61c491f67b98d1371a324a",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/assist.ts",
+          "git_blob": "2ae83890e77bedde636d0f63c76e4392f015aba2",
+          "sha256": "2eca9622e68812dadd5d6d07866d06143001a92e5618c9d3e12cccc11ba5916e",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/dates.ts",
+          "git_blob": "9560ce49fc341f5bd699ad1aeed45363ea858569",
+          "sha256": "6fd594c127f26e6c37a7d47fc2e26e76c0790c7680050580760f8d8a043ad46c",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/validate.ts",
+          "git_blob": "79273c5a52c57355588854a7e46dd110d0a38271",
+          "sha256": "7f0ab7febf82d3b3642c019f83dfd887507ddb1ce8ed032fee2b9720ace76937",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "types.ts",
+          "git_blob": "701fc4bc4ee4177cf4c6576f1419d556a09aa8f6",
+          "sha256": "9364c36d90a2cb3ee346145e0234ce94df2942fd106436c381a36b837fdba176",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "utils/search.ts",
+          "git_blob": "fbbe9ec6132acf07f9c52e4e98492851b4eba78f",
+          "sha256": "57426757602de01c133647e81c2eb1a0a31021ca59cb7b51c49f7b4ae759a508",
+          "checkout_matches_object": true
+        }
+      ],
+      "stdout_sha256": "209a74d03c466cad2c0696c7ec13438a6cbfc05320cc109b3befb19157decbda",
+      "stdout_bytes": 39346,
+      "deterministic": true,
+      "tz_utc_same_output": true,
+      "worktree_clean_after_run": true,
+      "summary": {
+        "sample": "context",
+        "catalog_size": 1710,
+        "web": {
+          "determinate": 11,
+          "matched_first": 0,
+          "matched_first_three": 0,
+          "matched_any": 0,
+          "determinate_empty": 11,
+          "ambiguous": 7,
+          "ambiguous_with_results": 0
+        },
+        "server_candidates": {
+          "determinate": 11,
+          "matched_first": 6,
+          "matched_first_three": 7,
+          "matched_any": 10,
+          "determinate_empty": 0,
+          "ambiguous": 7,
+          "ambiguous_with_results": 7
+        },
+        "web_with_lexical_fallback": {
+          "determinate": 11,
+          "matched_first": 6,
+          "matched_first_three": 7,
+          "matched_any": 8,
+          "determinate_empty": 0,
+          "ambiguous": 7,
+          "ambiguous_with_results": 7
+        },
+        "web_with_limited_lexical_fallback": {
+          "determinate": 11,
+          "matched_first": 6,
+          "matched_first_three": 7,
+          "matched_any": 8,
+          "determinate_empty": 0,
+          "ambiguous": 7,
+          "ambiguous_with_results": 7
+        },
+        "web_with_catalog_phrase_fallback": {
+          "determinate": 11,
+          "matched_first": 2,
+          "matched_first_three": 2,
+          "matched_any": 2,
+          "determinate_empty": 8,
+          "ambiguous": 7,
+          "ambiguous_with_results": 1
+        },
+        "web_with_catalog_phrase_terms_fallback": {
+          "determinate": 11,
+          "matched_first": 2,
+          "matched_first_three": 2,
+          "matched_any": 2,
+          "determinate_empty": 8,
+          "ambiguous": 7,
+          "ambiguous_with_results": 3
+        },
+        "web_with_supported_phrase_fallback": {
+          "determinate": 11,
+          "matched_first": 2,
+          "matched_first_three": 2,
+          "matched_any": 2,
+          "determinate_empty": 8,
+          "ambiguous": 7,
+          "ambiguous_with_results": 4
+        },
+        "web_with_supported_phrase_and_intent_guard": {
+          "determinate": 11,
+          "matched_first": 2,
+          "matched_first_three": 2,
+          "matched_any": 2,
+          "determinate_empty": 8,
+          "ambiguous": 7,
+          "ambiguous_with_results": 2
+        },
+        "web_with_focused_lexical_fallback": {
+          "determinate": 11,
+          "matched_first": 10,
+          "matched_first_three": 10,
+          "matched_any": 10,
+          "determinate_empty": 1,
+          "ambiguous": 7,
+          "ambiguous_with_results": 0
+        },
+        "web_with_lesson_topic_fallback": {
+          "determinate": 11,
+          "matched_first": 10,
+          "matched_first_three": 10,
+          "matched_any": 10,
+          "determinate_empty": 1,
+          "ambiguous": 7,
+          "ambiguous_with_results": 0
+        },
+        "intent_flags": {
+          "determinate": 0,
+          "ambiguous": 2
+        }
+      },
+      "cases_sha256": "37cc48e1b6b01e2b07db824dd8b71ce60c29934a9985b7320ca03cccc586d9f4"
+    },
+    {
+      "id": "0eef1de:lessons",
+      "commit": "0eef1de6a2a8ec04e249902342a1ef56b08ea245",
+      "tree": "99eb0cc57727d59c33cef21409b6abce6c6220ca",
+      "sample": "lessons",
+      "command": [
+        "node",
+        "--experimental-transform-types",
+        "scripts/diagnose-occupation-search.ts",
+        "lessons"
+      ],
+      "inputs": [
+        {
+          "path": "catalog/areas.json",
+          "git_blob": "25084b837548e997ad7f55360c436bcb17a573d4",
+          "sha256": "e7c72b4b6fbe79ec477f997cdd1bc0caec5687359b67f02e4d0d81b700166035",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "catalog/types.ts",
+          "git_blob": "55723ecc2086fec72b9eef300df6ebc089fd6c2d",
+          "sha256": "503d831e4d0ded1cbd93245d4bd5c9f525db9a08e0248f83cb3695564bc4fc28",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "scripts/diagnose-occupation-search.ts",
+          "git_blob": "724614ae9cfb2da3014d2b76620b8d55d9c5063a",
+          "sha256": "c8c5d4805c21139077ce97be9065ea71d164e4cfafdc55db8385720fc3ba02ed",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "scripts/occupation-search-validation.ts",
+          "git_blob": "23b55e6169076df4ba467c85500599574c71c5cc",
+          "sha256": "582637fa18a700989f502e9f79f09c9a5241f8089a54c46a4c807295ccc4fd7d",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/ai-guard.ts",
+          "git_blob": "c698a414bd9262d62b243a1e97b1d927a994a373",
+          "sha256": "e607dbeb28332e6390b540cf92797fde73be0975de61c491f67b98d1371a324a",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/assist.ts",
+          "git_blob": "2ae83890e77bedde636d0f63c76e4392f015aba2",
+          "sha256": "2eca9622e68812dadd5d6d07866d06143001a92e5618c9d3e12cccc11ba5916e",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/dates.ts",
+          "git_blob": "9560ce49fc341f5bd699ad1aeed45363ea858569",
+          "sha256": "6fd594c127f26e6c37a7d47fc2e26e76c0790c7680050580760f8d8a043ad46c",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/validate.ts",
+          "git_blob": "79273c5a52c57355588854a7e46dd110d0a38271",
+          "sha256": "7f0ab7febf82d3b3642c019f83dfd887507ddb1ce8ed032fee2b9720ace76937",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "types.ts",
+          "git_blob": "701fc4bc4ee4177cf4c6576f1419d556a09aa8f6",
+          "sha256": "9364c36d90a2cb3ee346145e0234ce94df2942fd106436c381a36b837fdba176",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "utils/search.ts",
+          "git_blob": "fbbe9ec6132acf07f9c52e4e98492851b4eba78f",
+          "sha256": "57426757602de01c133647e81c2eb1a0a31021ca59cb7b51c49f7b4ae759a508",
+          "checkout_matches_object": true
+        }
+      ],
+      "stdout_sha256": "ba31bfc87e75f0fa3b5854bf8a33e5b39ecba88ca041f6d566977b36d518a2d0",
+      "stdout_bytes": 33722,
+      "deterministic": true,
+      "tz_utc_same_output": true,
+      "worktree_clean_after_run": true,
+      "summary": {
+        "sample": "lessons",
+        "catalog_size": 1710,
+        "web": {
+          "determinate": 10,
+          "matched_first": 0,
+          "matched_first_three": 0,
+          "matched_any": 0,
+          "determinate_empty": 10,
+          "ambiguous": 4,
+          "ambiguous_with_results": 0
+        },
+        "server_candidates": {
+          "determinate": 10,
+          "matched_first": 5,
+          "matched_first_three": 8,
+          "matched_any": 10,
+          "determinate_empty": 0,
+          "ambiguous": 4,
+          "ambiguous_with_results": 4
+        },
+        "web_with_lexical_fallback": {
+          "determinate": 10,
+          "matched_first": 5,
+          "matched_first_three": 8,
+          "matched_any": 9,
+          "determinate_empty": 0,
+          "ambiguous": 4,
+          "ambiguous_with_results": 4
+        },
+        "web_with_limited_lexical_fallback": {
+          "determinate": 10,
+          "matched_first": 5,
+          "matched_first_three": 8,
+          "matched_any": 9,
+          "determinate_empty": 0,
+          "ambiguous": 4,
+          "ambiguous_with_results": 4
+        },
+        "web_with_catalog_phrase_fallback": {
+          "determinate": 10,
+          "matched_first": 3,
+          "matched_first_three": 3,
+          "matched_any": 3,
+          "determinate_empty": 2,
+          "ambiguous": 4,
+          "ambiguous_with_results": 1
+        },
+        "web_with_catalog_phrase_terms_fallback": {
+          "determinate": 10,
+          "matched_first": 7,
+          "matched_first_three": 7,
+          "matched_any": 7,
+          "determinate_empty": 2,
+          "ambiguous": 4,
+          "ambiguous_with_results": 1
+        },
+        "web_with_supported_phrase_fallback": {
+          "determinate": 10,
+          "matched_first": 2,
+          "matched_first_three": 2,
+          "matched_any": 2,
+          "determinate_empty": 7,
+          "ambiguous": 4,
+          "ambiguous_with_results": 0
+        },
+        "web_with_supported_phrase_and_intent_guard": {
+          "determinate": 10,
+          "matched_first": 2,
+          "matched_first_three": 2,
+          "matched_any": 2,
+          "determinate_empty": 7,
+          "ambiguous": 4,
+          "ambiguous_with_results": 0
+        },
+        "web_with_focused_lexical_fallback": {
+          "determinate": 10,
+          "matched_first": 3,
+          "matched_first_three": 3,
+          "matched_any": 3,
+          "determinate_empty": 0,
+          "ambiguous": 4,
+          "ambiguous_with_results": 2
+        },
+        "web_with_lesson_topic_fallback": {
+          "determinate": 10,
+          "matched_first": 8,
+          "matched_first_three": 8,
+          "matched_any": 8,
+          "determinate_empty": 0,
+          "ambiguous": 4,
+          "ambiguous_with_results": 0
+        },
+        "intent_flags": {
+          "determinate": 0,
+          "ambiguous": 0
+        }
+      },
+      "cases_sha256": "283588279fc8e78d75cdc37beef0293aa15c2b5af0234b94f6f9d6ea4ecfd7d0"
+    },
+    {
+      "id": "d494eff:care",
+      "commit": "d494eff2867f266960850de9a84116c2b3ce69bb",
+      "tree": "7cd5f9ab629de7df48f1944d86f19832500fb873",
+      "sample": "care",
+      "command": [
+        "node",
+        "scripts/audit-care-summary-fidelity.mjs"
+      ],
+      "inputs": [
+        {
+          "path": "scripts/audit-care-summary-fidelity.mjs",
+          "git_blob": "df81614eac5b0ecf63b86762dbf2159ecfea2c85",
+          "sha256": "0e3f3621ec3c643412eb64aaa497554e8bd6ea47e5eea76fcf89d91b49a94980",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/ai-guard.ts",
+          "git_blob": "c698a414bd9262d62b243a1e97b1d927a994a373",
+          "sha256": "e607dbeb28332e6390b540cf92797fde73be0975de61c491f67b98d1371a324a",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/care-summary.ts",
+          "git_blob": "9486877756d4830226c7f3f377b2a1799b6ad3fb",
+          "sha256": "2f6fdbdfd94cf92652c596fb0cbc5f4dc95084c16c701dd793486e09a1fb3334",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/dates.ts",
+          "git_blob": "9560ce49fc341f5bd699ad1aeed45363ea858569",
+          "sha256": "6fd594c127f26e6c37a7d47fc2e26e76c0790c7680050580760f8d8a043ad46c",
+          "checkout_matches_object": true
+        },
+        {
+          "path": "supabase/functions/_shared/validate.ts",
+          "git_blob": "79273c5a52c57355588854a7e46dd110d0a38271",
+          "sha256": "7f0ab7febf82d3b3642c019f83dfd887507ddb1ce8ed032fee2b9720ace76937",
+          "checkout_matches_object": true
+        }
+      ],
+      "stdout_sha256": "7faa916a3a22345662ee7fb7c2a83eee3817e88b4b795a8962a3cc2f35550620",
+      "stdout_bytes": 1877,
+      "deterministic": true,
+      "tz_utc_same_output": true,
+      "worktree_clean_after_run": true,
+      "summary": {
+        "sustentado/aceitou": {
+          "count": 3
+        },
+        "sem sustentação/aceitou": {
+          "count": 5
+        },
+        "incompatível/rejeitou": {
+          "count": 4
+        }
+      },
+      "cases_sha256": "8fa8308581cc101056a90a9ae06c40b6b871f7c173ccaa35cf169cca25910783"
+    }
+  ]
+}

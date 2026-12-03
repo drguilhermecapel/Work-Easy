@@ -204,6 +204,8 @@ A referência é a hipótese de contexto e termos curtos. Q06 e Q08 passaram a s
 
 Em `apps/web`, execute `node --experimental-transform-types scripts/diagnose-occupation-search.ts lessons`. O relatório mostra a referência e a hipótese para cada consulta.
 
+Os resultados de IA-03.1 e do ensaio de fidelidade de IA-08 estão vinculados aos commits que os registraram e foram reproduzidos em ambiente limpo, com tolerância congelada. [O22 · Rastreabilidade, replay e recuperação](22-rastreabilidade-e-replay-ia.md)
+
 #### Ensaio controlado de IA-03.2
 
 O [teste pgTAP](../../supabase/tests/database/215_provider_selection_shadow.test.sql) compara a busca publicada e uma hipótese de seleção em um bairro sintético, com dia e duração definidos. A busca devolve quatro perfis aprovados. A hipótese conserva dois, na ordem relativa da busca. Um dos perfis excluídos tem apenas um serviço inativo e o outro está sem janela compatível. A hipótese também testa pausa de pedidos, bairro sem oferta, bloqueio entre contas, folga, conflito com plantão e confirmação de registro profissional exigido.

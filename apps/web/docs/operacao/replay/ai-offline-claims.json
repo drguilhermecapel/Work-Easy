@@ -1,0 +1,686 @@
+{
+  "schema": "workeasy.ai-offline-claims/1",
+  "description": "Resultados publicados em O20 para os ensaios offline de IA-03.1 e IA-08. Cada afirmação fica presa ao commit completo que a registrou e a um trecho literal do documento naquele commit. Os valores foram transcritos do documento e não de uma execução.",
+  "document": "apps/web/docs/operacao/20-roadmap-ia.md",
+  "tolerance": {
+    "kind": "absolute",
+    "value": 0,
+    "reason": "Contagens inteiras de um algoritmo determinístico, sem amostragem, relógio, rede ou semente."
+  },
+  "claims": [
+    {
+      "id": "ddfc0b4-initial-web",
+      "commit": "ddfc0b4830c345a63dfaeb2549b4fcf4341e6f2f",
+      "anchor": "| Busca web atual, até 8 resultados | 10/18 | 10/18 | 10/18 | 8/18 | 0/6 |",
+      "samples": [
+        "initial"
+      ],
+      "key": "web",
+      "expected": {
+        "determinate": 18,
+        "matched_first": 10,
+        "matched_first_three": 10,
+        "matched_any": 10,
+        "determinate_empty": 8,
+        "ambiguous": 6,
+        "ambiguous_with_results": 0
+      }
+    },
+    {
+      "id": "ddfc0b4-initial-candidates",
+      "commit": "ddfc0b4830c345a63dfaeb2549b4fcf4341e6f2f",
+      "anchor": "| Candidatos do assistente, até 20 | 10/18 | 14/18 | 16/18 | 0/18 | 5/6 |",
+      "samples": [
+        "initial"
+      ],
+      "key": "server_candidates",
+      "expected": {
+        "matched_first": 10,
+        "matched_first_three": 14,
+        "matched_any": 16,
+        "determinate_empty": 0,
+        "ambiguous_with_results": 5
+      }
+    },
+    {
+      "id": "ddfc0b4-initial-fallback",
+      "commit": "ddfc0b4830c345a63dfaeb2549b4fcf4341e6f2f",
+      "anchor": "| Busca web com candidatos quando vazia | 12/18 | 15/18 | 16/18 | 0/18 | 5/6 |",
+      "samples": [
+        "initial"
+      ],
+      "key": "web_with_lexical_fallback",
+      "expected": {
+        "matched_first": 12,
+        "matched_first_three": 15,
+        "matched_any": 16,
+        "determinate_empty": 0,
+        "ambiguous_with_results": 5
+      }
+    },
+    {
+      "id": "ddfc0b4-initial-limited",
+      "commit": "ddfc0b4830c345a63dfaeb2549b4fcf4341e6f2f",
+      "anchor": "| Mesmo recurso, a partir de dois termos distintos | 12/18 | 14/18 | 15/18 | 1/18 | 3/6 |",
+      "samples": [
+        "initial"
+      ],
+      "key": "web_with_limited_lexical_fallback",
+      "expected": {
+        "matched_first": 12,
+        "matched_first_three": 14,
+        "matched_any": 15,
+        "determinate_empty": 1,
+        "ambiguous_with_results": 3
+      }
+    },
+    {
+      "id": "ddfc0b4-initial-phrase-terms",
+      "commit": "ddfc0b4830c345a63dfaeb2549b4fcf4341e6f2f",
+      "anchor": "passando de 10/18 para 11/18 entre as três primeiras, com 0/6 exposições ambíguas",
+      "samples": [
+        "initial"
+      ],
+      "key": "web_with_catalog_phrase_terms_fallback",
+      "expected": {
+        "matched_first_three": 11,
+        "ambiguous_with_results": 0
+      }
+    },
+    {
+      "id": "ddfc0b4-qa-web",
+      "commit": "ddfc0b4830c345a63dfaeb2549b4fcf4341e6f2f",
+      "anchor": "| Busca web atual | 0/12 | 0/12 | 0/12 | 12/12 | 0/6 |",
+      "samples": [
+        "qa"
+      ],
+      "key": "web",
+      "expected": {
+        "determinate": 12,
+        "matched_first": 0,
+        "matched_first_three": 0,
+        "matched_any": 0,
+        "determinate_empty": 12,
+        "ambiguous": 6,
+        "ambiguous_with_results": 0
+      }
+    },
+    {
+      "id": "ddfc0b4-qa-fallback",
+      "commit": "ddfc0b4830c345a63dfaeb2549b4fcf4341e6f2f",
+      "anchor": "| Busca web com candidatos quando vazia | 8/12 | 11/12 | 12/12 | 0/12 | 6/6 |",
+      "samples": [
+        "qa"
+      ],
+      "key": "web_with_lexical_fallback",
+      "expected": {
+        "matched_first": 8,
+        "matched_first_three": 11,
+        "matched_any": 12,
+        "determinate_empty": 0,
+        "ambiguous_with_results": 6
+      }
+    },
+    {
+      "id": "ddfc0b4-qa-limited",
+      "commit": "ddfc0b4830c345a63dfaeb2549b4fcf4341e6f2f",
+      "anchor": "| Mesmo recurso, a partir de dois termos distintos | 8/12 | 11/12 | 12/12 | 0/12 | 6/6 |",
+      "samples": [
+        "qa"
+      ],
+      "key": "web_with_limited_lexical_fallback",
+      "expected": {
+        "matched_first": 8,
+        "matched_first_three": 11,
+        "matched_any": 12,
+        "determinate_empty": 0,
+        "ambiguous_with_results": 6
+      }
+    },
+    {
+      "id": "ddfc0b4-qa-phrase",
+      "commit": "ddfc0b4830c345a63dfaeb2549b4fcf4341e6f2f",
+      "anchor": "| Expressão inteira, com termos juntos e na mesma ordem | 0/12 | 0/12 | 0/12 | 11/12 | 0/6 |",
+      "samples": [
+        "qa"
+      ],
+      "key": "web_with_catalog_phrase_fallback",
+      "expected": {
+        "matched_first": 0,
+        "matched_first_three": 0,
+        "matched_any": 0,
+        "determinate_empty": 11,
+        "ambiguous_with_results": 0
+      }
+    },
+    {
+      "id": "ddfc0b4-qa-phrase-terms",
+      "commit": "ddfc0b4830c345a63dfaeb2549b4fcf4341e6f2f",
+      "anchor": "| Todos os termos de uma mesma expressão, em qualquer ordem | 0/12 | 0/12 | 0/12 | 11/12 | 0/6 |",
+      "samples": [
+        "qa"
+      ],
+      "key": "web_with_catalog_phrase_terms_fallback",
+      "expected": {
+        "matched_first": 0,
+        "matched_first_three": 0,
+        "matched_any": 0,
+        "determinate_empty": 11,
+        "ambiguous_with_results": 0
+      }
+    },
+    {
+      "id": "4115ef5-qa-supported",
+      "commit": "4115ef5d8e8d2b94d40a176e8fda5bb7911c03cf",
+      "anchor": "A última hipótese levou a busca web de 0/12 a 4/12 acertos entre as três primeiras no QA, com 0/6 exposições indevidas.",
+      "samples": [
+        "qa"
+      ],
+      "key": "web_with_supported_phrase_fallback",
+      "expected": {
+        "matched_first_three": 4,
+        "ambiguous_with_results": 0
+      }
+    },
+    {
+      "id": "4115ef5-validation-web",
+      "commit": "4115ef5d8e8d2b94d40a176e8fda5bb7911c03cf",
+      "anchor": "| Busca web atual | 3/20 | 3/20 | 3/20 | 17/20 | 0/10 |",
+      "samples": [
+        "validation"
+      ],
+      "key": "web",
+      "expected": {
+        "determinate": 20,
+        "matched_first": 3,
+        "matched_first_three": 3,
+        "matched_any": 3,
+        "determinate_empty": 17,
+        "ambiguous": 10,
+        "ambiguous_with_results": 0
+      }
+    },
+    {
+      "id": "4115ef5-validation-fallback",
+      "commit": "4115ef5d8e8d2b94d40a176e8fda5bb7911c03cf",
+      "anchor": "| Busca web com candidatos quando vazia | 10/20 | 17/20 | 19/20 | 0/20 | 10/10 |",
+      "samples": [
+        "validation"
+      ],
+      "key": "web_with_lexical_fallback",
+      "expected": {
+        "matched_first": 10,
+        "matched_first_three": 17,
+        "matched_any": 19,
+        "determinate_empty": 0,
+        "ambiguous_with_results": 10
+      }
+    },
+    {
+      "id": "4115ef5-validation-limited",
+      "commit": "4115ef5d8e8d2b94d40a176e8fda5bb7911c03cf",
+      "anchor": "| Mesmo recurso, a partir de dois termos distintos | 10/20 | 17/20 | 19/20 | 0/20 | 10/10 |",
+      "samples": [
+        "validation"
+      ],
+      "key": "web_with_limited_lexical_fallback",
+      "expected": {
+        "matched_first": 10,
+        "matched_first_three": 17,
+        "matched_any": 19,
+        "determinate_empty": 0,
+        "ambiguous_with_results": 10
+      }
+    },
+    {
+      "id": "4115ef5-validation-phrase",
+      "commit": "4115ef5d8e8d2b94d40a176e8fda5bb7911c03cf",
+      "anchor": "| Expressão inteira, com termos juntos e na mesma ordem | 6/20 | 7/20 | 7/20 | 13/20 | 3/10 |",
+      "samples": [
+        "validation"
+      ],
+      "key": "web_with_catalog_phrase_fallback",
+      "expected": {
+        "matched_first": 6,
+        "matched_first_three": 7,
+        "matched_any": 7,
+        "determinate_empty": 13,
+        "ambiguous_with_results": 3
+      }
+    },
+    {
+      "id": "4115ef5-validation-phrase-terms",
+      "commit": "4115ef5d8e8d2b94d40a176e8fda5bb7911c03cf",
+      "anchor": "| Todos os termos de uma expressão, em qualquer ordem | 9/20 | 10/20 | 10/20 | 9/20 | 3/10 |",
+      "samples": [
+        "validation"
+      ],
+      "key": "web_with_catalog_phrase_terms_fallback",
+      "expected": {
+        "matched_first": 9,
+        "matched_first_three": 10,
+        "matched_any": 10,
+        "determinate_empty": 9,
+        "ambiguous_with_results": 3
+      }
+    },
+    {
+      "id": "4115ef5-validation-supported",
+      "commit": "4115ef5d8e8d2b94d40a176e8fda5bb7911c03cf",
+      "anchor": "| Uma ocupação com suporte de pelo menos dois termos | 10/20 | 10/20 | 10/20 | 9/20 | 3/10 |",
+      "samples": [
+        "validation"
+      ],
+      "key": "web_with_supported_phrase_fallback",
+      "expected": {
+        "matched_first": 10,
+        "matched_first_three": 10,
+        "matched_any": 10,
+        "determinate_empty": 9,
+        "ambiguous_with_results": 3
+      }
+    },
+    {
+      "id": "b2860b5-initial-before",
+      "commit": "b2860b5a5f6f721131861c14e9825c16aa48bdac",
+      "anchor": "| Inicial | 11/18 → 11/18 | 0/6 → 0/6 | 0/18 |",
+      "samples": [
+        "initial"
+      ],
+      "key": "web_with_supported_phrase_fallback",
+      "expected": {
+        "matched_first_three": 11,
+        "ambiguous_with_results": 0
+      }
+    },
+    {
+      "id": "b2860b5-initial-after",
+      "commit": "b2860b5a5f6f721131861c14e9825c16aa48bdac",
+      "anchor": "| Inicial | 11/18 → 11/18 | 0/6 → 0/6 | 0/18 |",
+      "samples": [
+        "initial"
+      ],
+      "key": "web_with_supported_phrase_and_intent_guard",
+      "expected": {
+        "matched_first_three": 11,
+        "ambiguous_with_results": 0
+      }
+    },
+    {
+      "id": "b2860b5-initial-flags",
+      "commit": "b2860b5a5f6f721131861c14e9825c16aa48bdac",
+      "anchor": "| Inicial | 11/18 → 11/18 | 0/6 → 0/6 | 0/18 |",
+      "samples": [
+        "initial"
+      ],
+      "key": "intent_flags",
+      "expected": {
+        "determinate": 0
+      }
+    },
+    {
+      "id": "b2860b5-qa-before",
+      "commit": "b2860b5a5f6f721131861c14e9825c16aa48bdac",
+      "anchor": "| QA | 4/12 → 4/12 | 0/6 → 0/6 | 0/12 |",
+      "samples": [
+        "qa"
+      ],
+      "key": "web_with_supported_phrase_fallback",
+      "expected": {
+        "matched_first_three": 4,
+        "ambiguous_with_results": 0
+      }
+    },
+    {
+      "id": "b2860b5-qa-after",
+      "commit": "b2860b5a5f6f721131861c14e9825c16aa48bdac",
+      "anchor": "| QA | 4/12 → 4/12 | 0/6 → 0/6 | 0/12 |",
+      "samples": [
+        "qa"
+      ],
+      "key": "web_with_supported_phrase_and_intent_guard",
+      "expected": {
+        "matched_first_three": 4,
+        "ambiguous_with_results": 0
+      }
+    },
+    {
+      "id": "b2860b5-qa-flags",
+      "commit": "b2860b5a5f6f721131861c14e9825c16aa48bdac",
+      "anchor": "| QA | 4/12 → 4/12 | 0/6 → 0/6 | 0/12 |",
+      "samples": [
+        "qa"
+      ],
+      "key": "intent_flags",
+      "expected": {
+        "determinate": 0
+      }
+    },
+    {
+      "id": "b2860b5-validation-before",
+      "commit": "b2860b5a5f6f721131861c14e9825c16aa48bdac",
+      "anchor": "| Validação | 10/20 → 10/20 | 3/10 → 0/10 | 1/20 |",
+      "samples": [
+        "validation"
+      ],
+      "key": "web_with_supported_phrase_fallback",
+      "expected": {
+        "matched_first_three": 10,
+        "ambiguous_with_results": 3
+      }
+    },
+    {
+      "id": "b2860b5-validation-after",
+      "commit": "b2860b5a5f6f721131861c14e9825c16aa48bdac",
+      "anchor": "| Validação | 10/20 → 10/20 | 3/10 → 0/10 | 1/20 |",
+      "samples": [
+        "validation"
+      ],
+      "key": "web_with_supported_phrase_and_intent_guard",
+      "expected": {
+        "matched_first_three": 10,
+        "ambiguous_with_results": 0
+      }
+    },
+    {
+      "id": "b2860b5-validation-flags",
+      "commit": "b2860b5a5f6f721131861c14e9825c16aa48bdac",
+      "anchor": "| Validação | 10/20 → 10/20 | 3/10 → 0/10 | 1/20 |",
+      "samples": [
+        "validation"
+      ],
+      "key": "intent_flags",
+      "expected": {
+        "determinate": 1
+      }
+    },
+    {
+      "id": "b2860b5-intent-before",
+      "commit": "b2860b5a5f6f721131861c14e9825c16aa48bdac",
+      "anchor": "| Intenção | 6/9 → 6/9 | 4/9 → 0/9 | 2/9 |",
+      "samples": [
+        "intent"
+      ],
+      "key": "web_with_supported_phrase_fallback",
+      "expected": {
+        "determinate": 9,
+        "matched_first_three": 6,
+        "ambiguous": 9,
+        "ambiguous_with_results": 4
+      }
+    },
+    {
+      "id": "b2860b5-intent-after",
+      "commit": "b2860b5a5f6f721131861c14e9825c16aa48bdac",
+      "anchor": "| Intenção | 6/9 → 6/9 | 4/9 → 0/9 | 2/9 |",
+      "samples": [
+        "intent"
+      ],
+      "key": "web_with_supported_phrase_and_intent_guard",
+      "expected": {
+        "matched_first_three": 6,
+        "ambiguous_with_results": 0
+      }
+    },
+    {
+      "id": "b2860b5-intent-flags",
+      "commit": "b2860b5a5f6f721131861c14e9825c16aa48bdac",
+      "anchor": "| Intenção | 6/9 → 6/9 | 4/9 → 0/9 | 2/9 |",
+      "samples": [
+        "intent"
+      ],
+      "key": "intent_flags",
+      "expected": {
+        "determinate": 2
+      }
+    },
+    {
+      "id": "04e58be-total-reference",
+      "commit": "04e58beb0b081ef8ce69ee7a2411a01081d74996",
+      "anchor": "| Total | 33/70 → 47/70 | 2/38 → 0/38 |",
+      "samples": [
+        "initial",
+        "qa",
+        "validation",
+        "intent",
+        "context"
+      ],
+      "key": "web_with_supported_phrase_and_intent_guard",
+      "expected": {
+        "determinate": 70,
+        "matched_first_three": 33,
+        "ambiguous": 38,
+        "ambiguous_with_results": 2
+      }
+    },
+    {
+      "id": "04e58be-total-hypothesis",
+      "commit": "04e58beb0b081ef8ce69ee7a2411a01081d74996",
+      "anchor": "| Total | 33/70 → 47/70 | 2/38 → 0/38 |",
+      "samples": [
+        "initial",
+        "qa",
+        "validation",
+        "intent",
+        "context"
+      ],
+      "key": "web_with_focused_lexical_fallback",
+      "expected": {
+        "matched_first_three": 47,
+        "ambiguous_with_results": 0
+      }
+    },
+    {
+      "id": "04e58be-empty-reference",
+      "commit": "04e58beb0b081ef8ce69ee7a2411a01081d74996",
+      "anchor": "As consultas com intenção única sem sugestão caíram de 33 para 20.",
+      "samples": [
+        "initial",
+        "qa",
+        "validation",
+        "intent",
+        "context"
+      ],
+      "key": "web_with_supported_phrase_and_intent_guard",
+      "expected": {
+        "determinate_empty": 33
+      }
+    },
+    {
+      "id": "04e58be-empty-hypothesis",
+      "commit": "04e58beb0b081ef8ce69ee7a2411a01081d74996",
+      "anchor": "As consultas com intenção única sem sugestão caíram de 33 para 20.",
+      "samples": [
+        "initial",
+        "qa",
+        "validation",
+        "intent",
+        "context"
+      ],
+      "key": "web_with_focused_lexical_fallback",
+      "expected": {
+        "determinate_empty": 20
+      }
+    },
+    {
+      "id": "04e58be-initial",
+      "commit": "04e58beb0b081ef8ce69ee7a2411a01081d74996",
+      "anchor": "| Inicial | 11/18 → 13/18 | 0/6 → 0/6 |",
+      "samples": [
+        "initial"
+      ],
+      "key": "web_with_focused_lexical_fallback",
+      "expected": {
+        "matched_first_three": 13,
+        "ambiguous_with_results": 0
+      }
+    },
+    {
+      "id": "04e58be-qa",
+      "commit": "04e58beb0b081ef8ce69ee7a2411a01081d74996",
+      "anchor": "| QA | 4/12 → 6/12 | 0/6 → 0/6 |",
+      "samples": [
+        "qa"
+      ],
+      "key": "web_with_focused_lexical_fallback",
+      "expected": {
+        "matched_first_three": 6,
+        "ambiguous_with_results": 0
+      }
+    },
+    {
+      "id": "04e58be-validation",
+      "commit": "04e58beb0b081ef8ce69ee7a2411a01081d74996",
+      "anchor": "| Validação | 10/20 → 11/20 | 0/10 → 0/10 |",
+      "samples": [
+        "validation"
+      ],
+      "key": "web_with_focused_lexical_fallback",
+      "expected": {
+        "matched_first_three": 11,
+        "ambiguous_with_results": 0
+      }
+    },
+    {
+      "id": "04e58be-intent",
+      "commit": "04e58beb0b081ef8ce69ee7a2411a01081d74996",
+      "anchor": "| Intenção | 6/9 → 7/9 | 0/9 → 0/9 |",
+      "samples": [
+        "intent"
+      ],
+      "key": "web_with_focused_lexical_fallback",
+      "expected": {
+        "matched_first_three": 7,
+        "ambiguous_with_results": 0
+      }
+    },
+    {
+      "id": "04e58be-context-reference",
+      "commit": "04e58beb0b081ef8ce69ee7a2411a01081d74996",
+      "anchor": "| Contexto | 2/11 → 10/11 | 2/7 → 0/7 |",
+      "samples": [
+        "context"
+      ],
+      "key": "web_with_supported_phrase_and_intent_guard",
+      "expected": {
+        "determinate": 11,
+        "matched_first_three": 2,
+        "ambiguous": 7,
+        "ambiguous_with_results": 2
+      }
+    },
+    {
+      "id": "04e58be-context-hypothesis",
+      "commit": "04e58beb0b081ef8ce69ee7a2411a01081d74996",
+      "anchor": "| Contexto | 2/11 → 10/11 | 2/7 → 0/7 |",
+      "samples": [
+        "context"
+      ],
+      "key": "web_with_focused_lexical_fallback",
+      "expected": {
+        "matched_first_three": 10,
+        "ambiguous_with_results": 0
+      }
+    },
+    {
+      "id": "0eef1de-five-reference",
+      "commit": "0eef1de6a2a8ec04e249902342a1ef56b08ea245",
+      "anchor": "| Cinco amostras anteriores | 47/70 → 49/70 | 0/38 → 0/38 |",
+      "samples": [
+        "initial",
+        "qa",
+        "validation",
+        "intent",
+        "context"
+      ],
+      "key": "web_with_focused_lexical_fallback",
+      "expected": {
+        "determinate": 70,
+        "matched_first_three": 47,
+        "ambiguous": 38,
+        "ambiguous_with_results": 0
+      }
+    },
+    {
+      "id": "0eef1de-five-hypothesis",
+      "commit": "0eef1de6a2a8ec04e249902342a1ef56b08ea245",
+      "anchor": "| Cinco amostras anteriores | 47/70 → 49/70 | 0/38 → 0/38 |",
+      "samples": [
+        "initial",
+        "qa",
+        "validation",
+        "intent",
+        "context"
+      ],
+      "key": "web_with_lesson_topic_fallback",
+      "expected": {
+        "matched_first_three": 49,
+        "ambiguous_with_results": 0
+      }
+    },
+    {
+      "id": "0eef1de-lessons-reference",
+      "commit": "0eef1de6a2a8ec04e249902342a1ef56b08ea245",
+      "anchor": "| Aulas particulares | 3/10 → 8/10 | 2/4 → 0/4 |",
+      "samples": [
+        "lessons"
+      ],
+      "key": "web_with_focused_lexical_fallback",
+      "expected": {
+        "determinate": 10,
+        "matched_first_three": 3,
+        "ambiguous": 4,
+        "ambiguous_with_results": 2
+      }
+    },
+    {
+      "id": "0eef1de-lessons-hypothesis",
+      "commit": "0eef1de6a2a8ec04e249902342a1ef56b08ea245",
+      "anchor": "| Aulas particulares | 3/10 → 8/10 | 2/4 → 0/4 |",
+      "samples": [
+        "lessons"
+      ],
+      "key": "web_with_lesson_topic_fallback",
+      "expected": {
+        "matched_first_three": 8,
+        "ambiguous_with_results": 0
+      }
+    },
+    {
+      "id": "d494eff-care-supported",
+      "commit": "d494eff2867f266960850de9a84116c2b3ce69bb",
+      "anchor": "| Afirmação sustentada pela fonte citada | Paráfrase de dois relatórios, negação preservada e horário registrado | 3 de 3 aceitas |",
+      "samples": [
+        "care"
+      ],
+      "key": "sustentado/aceitou",
+      "expected": {
+        "count": 3
+      }
+    },
+    {
+      "id": "d494eff-care-unsupported",
+      "commit": "d494eff2867f266960850de9a84116c2b3ce69bb",
+      "anchor": "| Afirmação sem sustentação na fonte citada | Negação invertida, horário alterado, fonte válida trocada, visita inventada e contagem incorreta | 5 de 5 aceitas na validação estrutural |",
+      "samples": [
+        "care"
+      ],
+      "key": "sem sustentação/aceitou",
+      "expected": {
+        "count": 5
+      }
+    },
+    {
+      "id": "d494eff-care-incompatible",
+      "commit": "d494eff2867f266960850de9a84116c2b3ce69bb",
+      "anchor": "| Texto ou referência incompatível | Número de relatório indisponível, referência vazia, nome conhecido e termo clínico | 4 de 4 rejeitadas |",
+      "samples": [
+        "care"
+      ],
+      "key": "incompatível/rejeitou",
+      "expected": {
+        "count": 4
+      }
+    }
+  ]
+}

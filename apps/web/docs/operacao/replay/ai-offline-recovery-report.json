@@ -1,0 +1,172 @@
+{
+  "schema": "workeasy.ai-offline-recovery/1",
+  "environment": {
+    "node": "v22.23.5",
+    "node_major_ok": true,
+    "platform": "linux-x64",
+    "kernel": "6.18.44-fc-v1157",
+    "network_isolation": "unshare -n (sem interfaces além de loopback)",
+    "contract": {
+      "node_major": 22,
+      "tz": "America/Sao_Paulo",
+      "lang": "C.UTF-8",
+      "network": "none",
+      "repeats": 2
+    },
+    "tolerance": {
+      "kind": "absolute",
+      "value": 0,
+      "reason": "Contagens inteiras de um algoritmo determinístico, sem amostragem, relógio, rede ou semente."
+    }
+  },
+  "origin_host": "github.com",
+  "restored": [
+    {
+      "id": "ddfc0b4:initial",
+      "tree_matches": true,
+      "inputs_match": true,
+      "stdout_matches": true
+    },
+    {
+      "id": "ddfc0b4:qa",
+      "tree_matches": true,
+      "inputs_match": true,
+      "stdout_matches": true
+    },
+    {
+      "id": "4115ef5:qa",
+      "tree_matches": true,
+      "inputs_match": true,
+      "stdout_matches": true
+    },
+    {
+      "id": "4115ef5:validation",
+      "tree_matches": true,
+      "inputs_match": true,
+      "stdout_matches": true
+    },
+    {
+      "id": "b2860b5:initial",
+      "tree_matches": true,
+      "inputs_match": true,
+      "stdout_matches": true
+    },
+    {
+      "id": "b2860b5:qa",
+      "tree_matches": true,
+      "inputs_match": true,
+      "stdout_matches": true
+    },
+    {
+      "id": "b2860b5:validation",
+      "tree_matches": true,
+      "inputs_match": true,
+      "stdout_matches": true
+    },
+    {
+      "id": "b2860b5:intent",
+      "tree_matches": true,
+      "inputs_match": true,
+      "stdout_matches": true
+    },
+    {
+      "id": "04e58be:initial",
+      "tree_matches": true,
+      "inputs_match": true,
+      "stdout_matches": true
+    },
+    {
+      "id": "04e58be:qa",
+      "tree_matches": true,
+      "inputs_match": true,
+      "stdout_matches": true
+    },
+    {
+      "id": "04e58be:validation",
+      "tree_matches": true,
+      "inputs_match": true,
+      "stdout_matches": true
+    },
+    {
+      "id": "04e58be:intent",
+      "tree_matches": true,
+      "inputs_match": true,
+      "stdout_matches": true
+    },
+    {
+      "id": "04e58be:context",
+      "tree_matches": true,
+      "inputs_match": true,
+      "stdout_matches": true
+    },
+    {
+      "id": "0eef1de:initial",
+      "tree_matches": true,
+      "inputs_match": true,
+      "stdout_matches": true
+    },
+    {
+      "id": "0eef1de:qa",
+      "tree_matches": true,
+      "inputs_match": true,
+      "stdout_matches": true
+    },
+    {
+      "id": "0eef1de:validation",
+      "tree_matches": true,
+      "inputs_match": true,
+      "stdout_matches": true
+    },
+    {
+      "id": "0eef1de:intent",
+      "tree_matches": true,
+      "inputs_match": true,
+      "stdout_matches": true
+    },
+    {
+      "id": "0eef1de:context",
+      "tree_matches": true,
+      "inputs_match": true,
+      "stdout_matches": true
+    },
+    {
+      "id": "0eef1de:lessons",
+      "tree_matches": true,
+      "inputs_match": true,
+      "stdout_matches": true
+    },
+    {
+      "id": "d494eff:care",
+      "tree_matches": true,
+      "inputs_match": true,
+      "stdout_matches": true
+    }
+  ],
+  "rollback": {
+    "head": "8cf0d5475a38a2b9ebf15ee4bbb3c9528e6b9efa",
+    "rejected_commit": "0eef1de6a2a8ec04e249902342a1ef56b08ea245",
+    "restored_from": "04e58beb0b081ef8ce69ee7a2411a01081d74996",
+    "paths": [
+      "scripts/diagnose-occupation-search.ts",
+      "scripts/occupation-search-validation.ts"
+    ],
+    "rollback_blobs_match_restore": true,
+    "rollback_stdout_matches_frozen": true,
+    "rollback_metrics": {
+      "focused_first_three": 47,
+      "focused_ambiguous_with_results": 0,
+      "focused_determinate_empty": 20,
+      "lesson_key_absent": true
+    },
+    "controls_preserved": {
+      "catalog_blob_unchanged": true,
+      "care_audit_stdout_matches_frozen": true
+    },
+    "roll_forward_blobs_match_head": true,
+    "roll_forward_lessons": {
+      "first_three": 8,
+      "ambiguous_with_results": 0
+    },
+    "worktree_clean_after": true
+  }
+}
