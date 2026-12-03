@@ -4,12 +4,12 @@ Rascunho para revisão de advogado. Não é parecer jurídico.
 
 # Dossiê F10 (fase 4): critérios e candidatas para expansão para outras cidades
 
-**Pesquisa inicial em 08/11/2026.** O estudo cobre critérios de entrada, cinco candidatas fora de São Paulo, riscos por cidade e as condições de expansão. A atualização documental de 03/12/2026 cobre transporte de passageiros por aplicativo, Pix, acesso domiciliar à internet, estabelecimentos formais e perfil demográfico. A pesquisa é de mesa e não mediu liquidez nas cidades candidatas.
+**Pesquisa inicial em 08/11/2026.** O estudo cobre critérios de entrada, cinco candidatas fora de São Paulo, riscos por cidade e as condições de expansão. A atualização documental de 03/12/2026 cobre transporte de passageiros por aplicativo, ISS, Pix, acesso domiciliar à internet, estabelecimentos formais e perfil demográfico. A pesquisa é de mesa e não mediu liquidez nas cidades candidatas.
 
 ## Resumo
 
 - **Candidatas:** Rio de Janeiro (6.731.133 habitantes), Brasília (3.009.996), Fortaleza (2.582.360), Salvador (2.559.945) e Belo Horizonte (2.415.451). A população é estimada pelo IBGE para 2026. A população urbana, a renda domiciliar média e mediana e o PIB per capita constam no [perfil das candidatas](#parte-b-candidatas).
-- **Regulação:** o ISS é municipal e tem teto de 5% (LC 116/2003, art. 8º, inciso II). Não confirmei a alíquota de nenhuma das cinco cidades em fonte primária. Segundo a Agência Câmara (06/01/2026), o IBS entra em transição a partir de 2029 e o ISS deve ser extinto em 2033.
+- **ISS:** as normas das cinco candidatas e de São Paulo trazem alíquotas de referência para as rubricas pesquisadas. O código de serviço, a base e o local da incidência para cada fluxo do WorkEasy dependem da validação fiscal. [Comparação das normas](#iss-para-intermediação-e-transporte)
 - **Transporte por aplicativo:** a atualização de 03/12 localizou referências oficiais nas cinco praças. O DF prevê certificado anual, BH mantém o processo de credenciamento da plataforma, Salvador prevê autorização da operadora e Fortaleza documenta credenciamento e vistoria. No Rio, o TJRJ declarou inconstitucionais partes do decreto de 2021. [Atualização de mobilidade](#transporte-por-aplicativo-em-03122026)
 - **Pix:** o BCB registrou de 75,5 a 235,6 milhões de operações de pagadores pessoa física nas cinco candidatas em outubro de 2026. A comparação com o mesmo mês de 2025 está no [recorte municipal](#uso-de-pix-nas-praças-candidatas).
 - **Conectividade:** no Censo 2022, entre 91,27% e 96,20% dos moradores das cinco candidatas viviam em domicílios com internet. [Recorte municipal](#conectividade-domiciliar-nas-praças-candidatas)
@@ -62,7 +62,22 @@ O levantamento cobre automóveis nas cinco praças candidatas. Os arts. 11-A e 1
 | Salvador | A Lei 9.488/2019 atribui à SEMOB a normatização e fiscalização do STIP. O Decreto 32.318/2020 regulamenta o serviço. [Câmara Municipal](https://www.cms.ba.gov.br/noticias/prefeito-sanciona-lei-dos-aplicativos-aprovada-pela-camara) · [Decreto publicado no Diário Oficial, cópia do Cremeb](https://www.cremeb.org.br/wp-content/uploads/2020/04/lsp_cedb806866f44c8b4b99177fcbdb2b6b_020420-115924.pdf#page=1) | Confirmar com a SEMOB o processo de cadastro e autorização da operadora e os requisitos atuais de veículos. |
 | Belo Horizonte | A SUMOB publica o procedimento de credenciamento da operadora como OTIR, a lista de operadores e as referências ao Decreto 18.363/2023 e à Portaria SUMOB 42/2023. [Credenciamento e atos publicados pela PBH](https://prefeitura.pbh.gov.br/sumob/otir) | Conferir o ato vigente da operadora e as condições aplicáveis ao corredor e aos veículos. |
 
-A comparação mantém em aberto ISS, posturas, conectividade em campo, oferta e demanda local. Antes de escolher praça, Produto e Operações precisam da medição de liquidez do piloto de origem. Antes da primeira oferta de transporte, arquivar o ato aplicável à modalidade, à operadora e à área, junto com as comprovações do primeiro turno. Para transporte contratado, conferir também o contrato do operador e se permite o fluxo do WorkEasy. [Transporte por operador contratado](../../operacao/15-mobilidade-de-prestadores.md) · [Pacote de ativação O18](../../operacao/18-pacote-de-ativacao.md)
+A decisão por praça depende de enquadramento fiscal, posturas, conectividade em campo, oferta e demanda local. Antes de escolher praça, Produto e Operações precisam da medição de liquidez do piloto de origem. Antes da primeira oferta de transporte, arquivar o ato aplicável à modalidade, à operadora e à área, junto com as comprovações do primeiro turno. Para transporte contratado, conferir também o contrato do operador e se permite o fluxo do WorkEasy. [Transporte por operador contratado](../../operacao/15-mobilidade-de-prestadores.md) · [Pacote de ativação O18](../../operacao/18-pacote-de-ativacao.md)
+
+## ISS para intermediação e transporte
+
+Consulta documental de 03/12/2026. A lista da LC 116/2003 inclui a intermediação de contratos no subitem 10.02, a intermediação de bens móveis ou imóveis no 10.05 e outros serviços de transporte de natureza municipal no 16.02. O art. 3º vincula, como regra geral, a incidência ao estabelecimento ou domicílio do prestador. O inciso XIX trata dos serviços do item 16 onde o transporte é executado. Os arts. 8º e 8º-A fixam o teto de 5% e o piso geral de 2%, observadas as exceções legais. A legislação local detalha as rubricas e as alíquotas. [LC 116/2003 compilada](https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp116.htm)
+
+| Praça | Referência para intermediação | Referência para transporte municipal |
+|---|---|---|
+| Rio de Janeiro (RJ) | A alíquota genérica do art. 33, I, é 5%. | O art. 33, II, prevê 2% para hipóteses específicas, entre elas transporte coletivo de passageiros e táxi por cooperativas de autônomos. Conferir o código e a regra da modalidade pretendida. [Lei 691/1984 consolidada até 28/02/2026, art. 33](https://mail.camara.rj.gov.br/APL/Legislativos/contlei.nsf/b24a2da5a077847c032564f4005d4bf2/eda5d6a190cd4993032576ac00738dc8/%24FILE/1%20LEIS%20-%20REDA%C3%87%C3%83O%20ATUAL%20atualizado%20at%C3%A9%2028.02.2026.pdf) |
+| Brasília (DF) | 2% para o 10.05 pelo art. 38, I, alínea i. O 10.02 segue a referência geral de 5% do inciso II. | O 16.02 segue a referência geral de 5%. O art. 38, I, alínea l, trata do transporte público coletivo sob concessão ou permissão no 16.01. [Decreto 25.508/2005, art. 38 e Anexo I](https://www.sinj.df.gov.br/sinj/Norma/46110/Decreto_25508_19_01_2005.html) |
+| Fortaleza (CE) | Os subitens locais 10.2 e 10.5 seguem a referência geral de 5% do art. 245, III. | O subitem local 16.3 descreve outros transportes municipais e segue a referência geral de 5%. Os subitens locais 16.1 e 16.2 tratam do transporte coletivo e têm previsão específica de 2%. [Código Tributário consolidado até a LC 452/2025, art. 245 e Anexo I](https://www.sefin.fortaleza.ce.gov.br/anexoCT/24/fak3yj2cw.3541423/pdf/C%C3%B3digo%20Tribut%C3%A1rio%20do%20Munic%C3%ADpio%20de%20Fortaleza%20atualizado%20at%C3%A9%20Dez-2025%20-%20LC%20452-2025#page=87) · [Portal Sefin](https://www.sefin.fortaleza.ce.gov.br/Canal/16/Generico/18/Ler) |
+| Salvador (BA) | A Sefaz informa 5% como alíquota geral. O CTISS indica 5% para o código 1005-0/01, que descreve intermediação de bens móveis. | Os códigos 1602-0/01 e 1602-0/02 do CTISS trazem 5% e descrevem mudança e transporte de bens. Confirmar o código para passageiros. [Portal Sefaz](https://www2.sefaz.salvador.ba.gov.br/servico/informacoes-iss) · [Decreto 33.434/2021, anexo atualizado até o Decreto 41.037/2025](https://www2.sefaz.salvador.ba.gov.br/storage/9594/Dec-n%C2%BA-33.434--2021--C%C3%B3digo-de-Tributa%C3%A7%C3%A3o-e-NFTS-e-At%C3%A9-Dec.-35.243%2C-39.746-e-41.037.pdf) |
+| Belo Horizonte (MG) | 3% para 10.02 e 10.05 pelo art. 14, III, alínea b. | O art. 14, IV, prevê alíquota residual de 5%. Conferir o código de tributação e o tratamento da modalidade de transporte. [Lei 8.725/2003 consolidada, art. 14](https://fazenda.pbh.gov.br/internet/legislacao/findkey.asp?key=L8725) |
+| São Paulo (referência) | 2% para intermediação, via plataforma digital, de transporte de passageiros no 10.05. Para pessoa jurídica, a tabela vincula a atividade ao código 06301 e à NFS-e. | A referência a 06301 descreve a intermediação. Conferir o código e o regime do prestador que executa o transporte. [Lei 13.701/2003 consolidada, art. 16, I, alínea o](https://legislacao.prefeitura.sp.gov.br/lei-13701-de-24-de-dezembro-de-2003/consolidado) · [Anexo da IN SF/SUREM 19/2021](https://legislacao.prefeitura.sp.gov.br/instrucao-normativa-secretaria-municipal-da-fazenda-sf-surem-19-de-22-de-dezembro-de-2021/anexo/61f1544a1411920679f880ac/Anexo%20da%20Instru%C3%A7%C3%A3o%20Normativa%20SF-SUREM%20n%C2%BA%2019_2021.pdf#page=4) |
+
+Para validar o critério fiscal de entrada, o contador precisa confrontar os contratos e o fluxo financeiro do WorkEasy com a legislação vigente na data de abertura. A validação identifica a atividade, o prestador, o município de incidência, o código na NFS-e, a alíquota, o regime, a base de cálculo e o responsável por eventual retenção para cada componente. Conferir separadamente a remuneração da plataforma, a corrida ou o voucher, a assinatura e o serviço principal do catálogo.
 
 ## Uso de Pix nas praças candidatas
 
@@ -117,7 +132,7 @@ Os limiares abaixo são propostas `[proposta]` ou ficam em aberto. Nenhum limiar
 |---|---|---|---|---|
 | 1 | Contexto da demanda | População total e urbana, renda domiciliar por pessoa e escala econômica municipal | IBGE, estimativa de população de 2026, Censo 2022 (SIDRA 9923 e 10295) e PIB de 2023. | [Perfil comparável das cinco candidatas](#parte-b-candidatas). Demanda e limiar de entrada dependem do piloto. |
 | 2 | Atividade formal por categoria | Unidades locais por classe CNAE no município | CEMPRE 2024, SIDRA 9528, variável 706. Cobre estabelecimentos formais e exclui MEIs. | [Cinco classes nas candidatas](#estabelecimentos-formais-por-atividade). A oferta apta por ocupação e bairro precisa de recrutamento e verificação. |
-| 3 | Regulação municipal | ISS (alíquota e lugar da incidência), código de posturas e, se a categoria incluir transporte, licença de transporte por aplicativo | LC 116/2003 (art. 3º, caput e art. 8º, II), Lei 12.587/2012 (arts. 11-A e 11-B) e painel NFS-e. | Referências de transporte localizadas nas cinco candidatas. ISS, posturas e atos específicos pendentes. [Atualização de mobilidade](#transporte-por-aplicativo-em-03122026) |
+| 3 | Regulação municipal | ISS (enquadramento, alíquota e local de incidência), código de posturas e, se a categoria incluir transporte, licença de transporte por aplicativo | LC 116/2003, Lei 12.587/2012 e normas locais. | [ISS](#iss-para-intermediação-e-transporte) e [transporte](#transporte-por-aplicativo-em-03122026) levantados nas cinco candidatas. Validação fiscal, posturas e atos específicos pendentes. |
 | 4 | Pagamento Pix | Transações Pix liquidadas por pagadores no município | Banco Central, recurso "Transações Pix por Município", por código IBGE e tipo de pagador. | [Contagens de outubro de 2025 e 2026](#uso-de-pix-nas-praças-candidatas). A taxa de uso do Pix pelos clientes do WorkEasy depende do piloto. |
 | 5 | Conectividade | Moradores com internet em casa e condições de conexão em campo | IBGE, Censo 2022, SIDRA 9942, amostra por município. A qualidade da conexão no trajeto depende de teste local. | [Acesso domiciliar nas cinco praças](#conectividade-domiciliar-nas-praças-candidatas). Aceite móvel pendente. |
 | 6 | Liquidez medida no bairro-piloto | Pedidos válidos com proposta qualificada dentro de 2 h (G3, meta interna, nunca prometida ao cliente) | O01, linha 38 e linha 219: G3 de 70% ou mais, com no mínimo 30 pedidos válidos na janela. Regra de expansão de distrito: duas semanas seguidas com G3 de 70% ou mais e ao menos 8 pedidos válidos por semana (O01, linha 180, §3.4, `[proposta]`). Liquidez por categoria e distrito: O03, §6 (rascunho não executado). | Regra existe só para distritos de São Paulo. |
@@ -168,7 +183,7 @@ PIB per capita mede produção econômica por habitante. A renda domiciliar medi
 ### Rio de Janeiro (RJ)
 
 - **Regulação municipal relevante:**
-  - ISS: alíquota da cidade [incerto]. Uma tabela secundária dá 2% a 5% e não cita lei municipal. Outro blog indica 5% para o Rio (só trecho de busca; não abri a página nem a fonte primária).
+  - [Referência normativa de ISS](#iss-para-intermediação-e-transporte).
   - Código de posturas para serviço a domicílio: [incerto]. Não pesquisei.
   - Transporte por aplicativo: conferir o procedimento municipal à luz do acórdão do TJRJ. [Atualização de mobilidade](#transporte-por-aplicativo-em-03122026)
 - **Concorrência observável:**
@@ -181,7 +196,7 @@ PIB per capita mede produção econômica por habitante. A renda domiciliar medi
 ### Brasília (DF)
 
 - **Regulação municipal relevante:**
-  - ISS: [incerto]. A tabela secundária diz que o DF "acumula competência estadual e municipal" e traz só a faixa de 2% a 5%, sem alíquota específica do DF.
+  - [Referência normativa de ISS](#iss-para-intermediação-e-transporte).
   - Transporte por aplicativo: autorização anual da operadora no STIP/DF. [Atualização de mobilidade](#transporte-por-aplicativo-em-03122026)
   - Código de posturas: [incerto].
 - **Concorrência observável:**
@@ -190,12 +205,12 @@ PIB per capita mede produção econômica por habitante. A renda domiciliar medi
   - Maria Brasileira: app de limpeza e cuidados, com contratação pelo celular, segundo a App Store (trecho de busca). Cobertura no DF não confirmada.
   - Clickasa Services: app para cuidar da casa e pequenos reparos, segundo a App Store (trecho de busca). Função e cobertura não confirmadas.
   - Classificados (OLX, Cronoshare) e vagas de diarista dominam os resultados.
-- **Risco principal:** a ausência de apps visíveis nas buscas pode indicar oferta menor ou menor visibilidade, e as fontes não permitem distinguir os dois casos. Soma-se a regra tributária e de regulação do DF, ainda não aberta.
+- **Risco principal:** a ausência de apps visíveis nas buscas pode indicar oferta menor ou menor visibilidade, e as fontes não permitem distinguir os dois casos. O enquadramento tributário e a autorização do DF dependem da estrutura da operadora e do recorte escolhido.
 
 ### Fortaleza (CE)
 
 - **Regulação municipal relevante:**
-  - ISS: [incerto]. Tabela secundária dá 2% a 5% e remete à lista municipal, sem alíquota.
+  - [Referência normativa de ISS](#iss-para-intermediação-e-transporte).
   - Transporte por aplicativo: credenciamento e vistoria pela Etufor. [Atualização de mobilidade](#transporte-por-aplicativo-em-03122026)
   - Código de posturas: [incerto].
 - **Concorrência observável:**
@@ -207,7 +222,7 @@ PIB per capita mede produção econômica por habitante. A renda domiciliar medi
 ### Salvador (BA)
 
 - **Regulação municipal relevante:**
-  - ISS: um PDF da Prefeitura de Salvador (caderno de perguntas e respostas de março de 2026, sucop.salvador.ba.gov.br) cita alíquota de 3%, segundo trecho de busca. Não abri o PDF nesta sessão, então [incerto]. A menção está em documento de licitação, não em tabela geral.
+  - [Referência normativa de ISS](#iss-para-intermediação-e-transporte).
   - Transporte por aplicativo: cadastro e autorização do STIP pela SEMOB. Código de posturas [incerto]. [Atualização de mobilidade](#transporte-por-aplicativo-em-03122026)
 - **Concorrência observável:**
   - GetNinjas tem página de diarista para faxina padrão em Salvador (trecho de busca).
@@ -219,7 +234,7 @@ PIB per capita mede produção econômica por habitante. A renda domiciliar medi
 ### Belo Horizonte (MG)
 
 - **Regulação municipal relevante:**
-  - ISS: [incerto]. Uma tabela secundária dá 2% a 5%, sem alíquota de BH. Outro blog (só trecho de busca, não aberto) cita 5% para BH, sem lei citada. As duas fontes são secundárias: a aberta dá a faixa de 2% a 5%, sem alíquota de BH.
+  - [Referência normativa de ISS](#iss-para-intermediação-e-transporte).
   - Transporte por aplicativo: credenciamento da operadora como OTIR pela SUMOB. [Atualização de mobilidade](#transporte-por-aplicativo-em-03122026)
   - Código de posturas: [incerto].
 - **Concorrência observável:**
@@ -233,11 +248,11 @@ PIB per capita mede produção econômica por habitante. A renda domiciliar medi
 
 A ordem abaixo é uma proposta `[proposta]`, não um ranking estatístico. Ela se apoia em dados parciais; em especial, a primeira posição de Brasília depende da ausência de concorrência encontrada nas buscas, o que é evidência fraca.
 
-1. **Brasília (DF):** escala grande (3,0 milhões de habitantes) e PIB de 2023 de R$ 365,7 bilhões. Nas buscas, não achei app local confirmado. Pesa contra: regra tributária e de regulação do DF não aberta.
+1. **Brasília (DF):** escala grande (3,0 milhões de habitantes) e PIB de 2023 de R$ 365,7 bilhões. Nas buscas, não achei app local confirmado. A ativação exige validação fiscal e certificado da operadora.
 2. **Belo Horizonte (MG):** 2,4 milhões de habitantes e PIB de 2023 de R$ 130,2 bilhões. Há operador local com despacho de eletricista, o que pode indicar demanda e concorrência ao mesmo tempo.
 3. **Rio de Janeiro (RJ):** maior escala (6,7 milhões de habitantes; PIB de 2023 de R$ 418,5 bilhões), mas com plataformas nacionais já presentes. Deve ter o maior custo de aquisição de cliente das cinco, mas isso não foi medido.
 4. **Fortaleza (CE):** 2,6 milhões de habitantes e PIB de 2023 de R$ 86,9 bilhões. Poucas evidências de concorrência local.
-5. **Salvador (BA):** 2,6 milhões de habitantes e PIB de 2023 de R$ 76,7 bilhões. Cobertura de concorrentes não confirmada e ISS em aberto.
+5. **Salvador (BA):** 2,6 milhões de habitantes e PIB de 2023 de R$ 76,7 bilhões. Cobertura de concorrentes e enquadramento de ISS a confirmar.
 
 Pré-condições para qualquer cidade, antes de estudo de campo:
 - Liquidez de São Paulo medida: G3 de 70% ou mais por duas semanas seguidas, com ao menos 8 pedidos válidos por semana (regra `[proposta]` do O01, linha 180).
@@ -254,14 +269,14 @@ Pré-condições para qualquer cidade, antes de estudo de campo:
 ## Perguntas para o profissional
 
 **Advogado (tributário e municipal):**
-1. O art. 3º, caput, da LC 116/2003 diz que o serviço é tributado "no local do estabelecimento prestador ou, na falta do estabelecimento, no local do domicílio do prestador", com exceções nos incisos I a XXII. Quais exceções valem para serviços feitos na casa do cliente? A versão que li é a original de 2003. Quais alterações posteriores valem hoje?
+1. Quais exceções do art. 3º da LC 116/2003 compilada valem para cada ocupação que atende na casa do cliente e para cada modalidade de transporte pretendida?
 2. Como intermediária, a WorkEasy tem obrigação de inscrição ou de retenção de ISS em cada município onde houver pedido?
 3. Como fica a transição do ISS para o IBS (LC 214/2025) para uma plataforma que intermedeia serviços em cidades diferentes?
 4. Para cada modalidade e corredor pretendidos, qual procedimento local e qual ato de autorização da operadora se aplicam na data de abertura, conforme o art. 11-A da Lei 12.587/2012?
 5. Quais leis municipais e códigos de posturas precisam ser checados antes de abrir uma cidade?
 
 **Contador:**
-6. Qual é a alíquota de ISS de cada cidade para os itens da lista da LC 116/2003 que as categorias do catálogo usam? Como conferir no painel NFS-e de cada município?
+6. Como os contratos e a cobrança do WorkEasy se enquadram nos códigos da NFS-e de cada município? Quais alíquota, base, regime e retenção se aplicam a cada componente do fluxo?
 7. Como a cobrança da assinatura e a retenção de tributos afetam a apuração de um prestador que atua em mais de uma cidade?
 
 **Especialista em dados (fonte oficial):**
