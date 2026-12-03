@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { findOccupation } from '../../catalog';
 import { features } from '../../config/features';
 import { useAsync } from '../../lib/useAsync';
@@ -31,6 +31,11 @@ function RequestDraft({ initial, onApply, onManual }: {
   const [urgent, setUrgent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const pending = useRef<{ textChanged: boolean } | null>(null);
+  useLayoutEffect(() => () => {
+    pending.current = null;
+  }, []);
+
   const occupation = findOccupation(result?.occupation_slug);
   const clarification = occupation ? result?.clarification : undefined;
   const when = clarification === 'prazo' ? answer.trim() : '';
@@ -38,18 +43,25 @@ function RequestDraft({ initial, onApply, onManual }: {
   const description = [summary.trim(), details].filter(Boolean).join('\n');
 
   async function ask() {
+    if (pending.current) return;
+    const request = { textChanged: false };
+    pending.current = request;
     setBusy(true);
     setError(null);
     try {
       const suggestion = await suggestRequest(text, taskId);
+      if (pending.current !== request || request.textChanged) return;
       setResult(suggestion);
       setSummary(suggestion.summary);
       setOriginal(suggestion.summary);
       void trackSuggestion(suggestion.suggestion_id, 'shown');
     } catch (err) {
-      setError(err);
+      if (pending.current === request && !request.textChanged) setError(err);
     } finally {
-      setBusy(false);
+      if (pending.current === request) {
+        pending.current = null;
+        setBusy(false);
+      }
     }
   }
 
@@ -76,7 +88,17 @@ function RequestDraft({ initial, onApply, onManual }: {
       ) : (
         <>
           <Field id="pedido-ia-descricao" label="O que você precisa resolver?">
-            <textarea id="pedido-ia-descricao" className={inputClass} rows={4} maxLength={REQUEST_ASSIST_LIMITS.max} value={text} onChange={event => setText(event.target.value)} />
+            <textarea
+              id="pedido-ia-descricao"
+              className={inputClass}
+              rows={4}
+              maxLength={REQUEST_ASSIST_LIMITS.max}
+              value={text}
+              onChange={event => {
+                if (pending.current) pending.current.textChanged = true;
+                setText(event.target.value);
+              }}
+            />
           </Field>
           <ErrorAlert error={error} />
           <button className={secondaryButton} type="button" disabled={busy || text.trim().length < REQUEST_ASSIST_LIMITS.min} onClick={() => void ask()}>
@@ -84,10 +106,11 @@ function RequestDraft({ initial, onApply, onManual }: {
           </button>
         </>
       )}
-      <button type="button" className={secondaryButton} disabled={busy} onClick={() => {
+      <button type="button" className={secondaryButton} onClick={() => {
+        pending.current = null;
         if (result) void trackSuggestion(result.suggestion_id, 'rejected');
         onManual(text);
-      }}>Continuar manualmente</button>
+      }}>{result ? 'Continuar com meu texto' : 'Continuar manualmente'}</button>
     </div>
   );
 }

@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { isEq, profileRow, type FakeSupabase, type TableCall } from './fakeSupabase';
+import { isEq, profileRow, type FakeSupabase, type Result, type TableCall } from './fakeSupabase';
 
 vi.mock('../../lib/supabase', async () => {
   const { createFakeSupabase } = await import('./fakeSupabase');
@@ -140,6 +140,7 @@ describe('/pedido with a backend (simulated Supabase client)', () => {
     await user.type(await screen.findByLabelText('O que você precisa resolver?'), REQUEST.description);
     await user.click(screen.getByRole('button', { name: 'Gerar rascunho' }));
     fireEvent.change(await screen.findByLabelText('Resumo sugerido'), { target: { value: 'Faxina de apartamento com 3 quartos' } });
+    expect(screen.getByRole('button', { name: 'Continuar com meu texto' })).toBeEnabled();
     await user.type(screen.getByLabelText('Quem vai providenciar os materiais?'), 'Eu forneço os produtos.');
     expect(screen.queryByLabelText('Quando você precisa do serviço?')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Usar rascunho no pedido' }));
@@ -174,6 +175,75 @@ describe('/pedido with a backend (simulated Supabase client)', () => {
     await user.selectOptions(await screen.findByLabelText(/Bairro onde/), 'Pinheiros');
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(screen.getByLabelText('Descreva o que você precisa')).toHaveValue(REQUEST.description);
+  });
+
+  it('ignores a suggestion for an earlier description and allows generation with the edited text', async () => {
+    fake.session = { access_token: 't', user: { id: USER_ID, email: 'maria@example.com' } };
+    fake.rpcs.ai_pilot_available = () => ({ data: true, error: null });
+    let respond!: (value: Result) => void;
+    fake.functionsHandlers['request-assist'] = () => new Promise(resolve => { respond = resolve; });
+    const user = userEvent.setup();
+    renderAt('/pedido');
+    await user.click(await screen.findByRole('button', { name: 'Organizar descrição com IA' }));
+    await user.click(await screen.findByRole('button', { name: 'Concordo e quero usar' }));
+    const field = await screen.findByLabelText('O que você precisa resolver?');
+    fireEvent.change(field, { target: { value: REQUEST.description } });
+    await user.click(screen.getByRole('button', { name: 'Gerar rascunho' }));
+
+    const corrected = 'Preciso de uma faxina em uma sala comercial';
+    fireEvent.change(field, { target: { value: corrected } });
+    expect(screen.getByRole('button', { name: 'Organizando…' })).toBeDisabled();
+    await act(async () => respond({
+      data: { ok: true, data: { occupation_slug: 'diarista', summary: REQUEST.description, urgent: false, suggestion_id: 'outdated' } },
+      error: null,
+    }));
+    expect(screen.queryByLabelText('Resumo sugerido')).not.toBeInTheDocument();
+    expect(field).toHaveValue(corrected);
+    expect(fake.rpcCalls.filter(call => call.name === 'record_ai_pilot_event')).toEqual([]);
+
+    await user.click(screen.getByRole('button', { name: 'Gerar rascunho' }));
+    expect(fake.functionCalls.filter(call => call.name === 'request-assist').map(call => call.body)).toEqual([
+      expect.objectContaining({ text: REQUEST.description }),
+      expect.objectContaining({ text: corrected }),
+    ]);
+    await act(async () => respond({
+      data: { ok: true, data: { occupation_slug: 'diarista', summary: corrected, urgent: false, suggestion_id: 'current' } },
+      error: null,
+    }));
+    expect(await screen.findByLabelText('Resumo sugerido')).toHaveValue(corrected);
+    expect(fake.rpcCalls.filter(call => call.name === 'record_ai_pilot_event')).toEqual([
+      { name: 'record_ai_pilot_event', args: { p_id: 'current', p_event: 'shown' } },
+    ]);
+  });
+
+  it('keeps the latest description when the user goes manual while AI is still responding', async () => {
+    fake.session = { access_token: 't', user: { id: USER_ID, email: 'maria@example.com' } };
+    fake.rpcs.ai_pilot_available = () => ({ data: true, error: null });
+    let respond!: (value: Result) => void;
+    fake.functionsHandlers['request-assist'] = () => new Promise(resolve => { respond = resolve; });
+    const user = userEvent.setup();
+    renderAt('/pedido?servico=diarista');
+    await user.click(await screen.findByRole('button', { name: 'Organizar descrição com IA' }));
+    await user.click(await screen.findByRole('button', { name: 'Concordo e quero usar' }));
+    const field = await screen.findByLabelText('O que você precisa resolver?');
+    fireEvent.change(field, { target: { value: REQUEST.description } });
+    await user.click(screen.getByRole('button', { name: 'Gerar rascunho' }));
+
+    const corrected = 'Faxina de apartamento de 2 quartos e uma varanda';
+    fireEvent.change(field, { target: { value: corrected } });
+    await user.click(screen.getByRole('button', { name: 'Continuar manualmente' }));
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    await user.selectOptions(await screen.findByLabelText(/Bairro onde/), 'Pinheiros');
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(screen.getByLabelText('Descreva o que você precisa')).toHaveValue(corrected);
+
+    await act(async () => respond({
+      data: { ok: true, data: { occupation_slug: 'diarista', summary: REQUEST.description, urgent: false, suggestion_id: 'dismissed' } },
+      error: null,
+    }));
+    expect(screen.getByLabelText('Descreva o que você precisa')).toHaveValue(corrected);
+    expect(fake.rpcCalls.filter(call => call.name === 'record_ai_pilot_event')).toEqual([]);
+    expect(fake.tableCalls.some(call => call.table === 'requests' && call.op === 'insert')).toBe(false);
   });
 
   it('creates the request, opens it and accepts a proposal with the chosen period', async () => {
