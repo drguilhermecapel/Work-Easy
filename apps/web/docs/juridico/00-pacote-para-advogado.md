@@ -4,6 +4,8 @@
 
 Consolidado em 2026-11-09 a partir de `apps/web/docs/juridico/`: documentos 01 a 11 e `MATRIZ_CONSELHOS.md`. O arquivo `07-registro-das-operacoes-de-tratamento.csv` não foi lido.
 
+**Acréscimo de 2026-12-03: titularidade e uso pretendido.** A reconciliação de código, dados, mapas, IA, dependências e derivados com origem, autoria, licença e custódia está em `15-rastreabilidade-de-ativos-e-uso-pretendido.md`. As minutas de cessão PF→PJ, a declaração da Pulso Vital, a declaração de autoria e uso de IA, o termo de contribuição, o NDA e o checklist de OEM estão em `16-instrumentos-de-titularidade.md`. A matriz por ativo e operação está em `17-matriz-de-permissoes.csv`. O pedido de revisão está em J15, seção 7. Hoje nenhum instrumento transfere direitos: a PJ não existe, e a Pulso Vital não tem participação documentada.
+
 **Acréscimo de 2026-11-24.** Os textos e tratamentos que entraram no app depois desta consolidação (aceite de IA, página de exclusão de conta, denúncias, bloqueios, lista de espera) estão em `12-textos-propostos-para-aprovacao.md`, seção "Itens novos da rodada de 24/11/2026 para o advogado" (N1 a N3). Não foram incorporados às tabelas abaixo. A linha B09 está superada no código: o menu "Cuidado" só aparece para quem já está na linha (`docs/DECISOES.md`, DD59).
 
 Convenções:

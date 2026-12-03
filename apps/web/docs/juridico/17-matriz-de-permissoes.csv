@@ -1,0 +1,127 @@
+ativo_id,ativo,operacao,status,base_hoje,condicao_operacional,instrumento_para_mudar,setor_responsavel,ancora
+A01,Código do produto (apps/web),pesquisa,permitido,"PF titular: autoria (commits), LICENSE e termos do fornecedor de IA",Sem segredos no código,"Para PJ, Pulso Vital ou terceiro: bloqueado até I-1 (portão G0).",Engenharia,8cf0d54
+A01,Código do produto (apps/web),treinamento,condicionado,PF titular sobre código próprio,Só via provedor cujos termos permitam; sem segredos nem dado pessoal em fixtures,Parecer se o modelo resultante for distribuído,Engenharia,8cf0d54
+A01,Código do produto (apps/web),avaliacao,permitido,PF titular,Dados sintéticos,"Para PJ, Pulso Vital ou terceiro: bloqueado até I-1 (portão G0).",Engenharia,8cf0d54
+A01,Código do produto (apps/web),redistribuicao,condicionado,PF titular; dependências permissivas,"Empacotar avisos de terceiros (npm, Rust, Unicode) e indicar fonte dos arquivos MPL-2.0",I-1 para a PJ distribuir,Engenharia,8cf0d54
+A01,Código do produto (apps/web),publicacao,condicionado,"Repositório já público: Termos do GitHub D.5 permitem ver e fazer fork no GitHub, sem licença de uso",Decidir visibilidade (DD07); não ampliar exposição,Decisão do dono,Engenharia,8cf0d54
+A01,Código do produto (apps/web),acesso,condicionado,PF titular,"Advogado e contador por sigilo profissional; demais só com I-5, leitura e registro",I-5,Engenharia,8cf0d54
+A01,Código do produto (apps/web),integracao_oem,bloqueado,"Sem PJ, sem cessão, sem transação revisada","Só conversa exploratória sob I-5, sem entrega de código",I-1 + I-7 + parecer da transação concreta,Engenharia,8cf0d54
+A02,Shells nativos e identidade de distribuição,pesquisa,permitido,PF titular,—,"Para PJ, Pulso Vital ou terceiro: bloqueado até I-1 (portão G0).",Release e Plataforma,8cf0d54
+A02,Shells nativos e identidade de distribuição,treinamento,nao_se_aplica,—,—,—,Release e Plataforma,8cf0d54
+A02,Shells nativos e identidade de distribuição,avaliacao,permitido,PF titular,Builds de verificação,"Para PJ, Pulso Vital ou terceiro: bloqueado até I-1 (portão G0).",Release e Plataforma,8cf0d54
+A02,Shells nativos e identidade de distribuição,redistribuicao,bloqueado,bundle.copyright em nome da PF; marca sem busca INPI; lojas exigem organização,Não enviar a lojas nem criar nova release pública,I-1 + titular alinhado + busca INPI,Release e Plataforma,8cf0d54
+A02,Shells nativos e identidade de distribuição,publicacao,bloqueado,Idem,Prerelease v0.1.1 já pública: não ampliar,I-1 + titular alinhado,Release e Plataforma,8cf0d54
+A02,Shells nativos e identidade de distribuição,acesso,condicionado,PF titular,I-5,I-5,Release e Plataforma,8cf0d54
+A02,Shells nativos e identidade de distribuição,integracao_oem,bloqueado,Idem R,—,I-1 + I-7,Release e Plataforma,8cf0d54
+A03,"Protótipos legados (services/api, apps/mobile, apps/web-prefeitura)",pesquisa,permitido,PF titular; origem AI Studio [incerto],Demo desligada por padrão,"Para PJ, Pulso Vital ou terceiro: bloqueado até I-1 (portão G0).",Engenharia,8cf0d54
+A03,"Protótipos legados (services/api, apps/mobile, apps/web-prefeitura)",treinamento,nao_se_aplica,—,—,—,Engenharia,8cf0d54
+A03,"Protótipos legados (services/api, apps/mobile, apps/web-prefeitura)",avaliacao,permitido,PF titular,pytest local,"Para PJ, Pulso Vital ou terceiro: bloqueado até I-1 (portão G0).",Engenharia,8cf0d54
+A03,"Protótipos legados (services/api, apps/mobile, apps/web-prefeitura)",redistribuicao,bloqueado,Sem LICENSE; origem e termos do AI Studio não conferidos; KYC envia imagens ao Google,Não distribuir nem implantar,Arquivar (tag arquivo/prototipo-ai-studio),Engenharia,8cf0d54
+A03,"Protótipos legados (services/api, apps/mobile, apps/web-prefeitura)",publicacao,condicionado,Já público no repositório,Manter o aviso de protótipo no README,Decisão do dono sobre arquivamento,Engenharia,8cf0d54
+A03,"Protótipos legados (services/api, apps/mobile, apps/web-prefeitura)",acesso,condicionado,PF titular,I-5,I-5,Engenharia,8cf0d54
+A03,"Protótipos legados (services/api, apps/mobile, apps/web-prefeitura)",integracao_oem,excluido,Fora de qualquer oferta,—,—,Engenharia,8cf0d54
+A04,Catálogo de 1.710 ocupações e políticas,pesquisa,permitido,PF titular; compilação (Lei 9.610 art. 7 XIII); atos oficiais livres (art. 8 IV),—,"Para PJ, Pulso Vital ou terceiro: bloqueado até I-1 (portão G0).",Produto e R,8cf0d54
+A04,Catálogo de 1.710 ocupações e políticas,treinamento,condicionado,PF titular,Somente modelos internos ou via API sem cessão de dados ao fornecedor para treino,Parecer se o modelo for distribuído,Produto e R,8cf0d54
+A04,Catálogo de 1.710 ocupações e políticas,avaliacao,permitido,PF titular,Validação de busca com consultas sintéticas (IA-03.1),"Para PJ, Pulso Vital ou terceiro: bloqueado até I-1 (portão G0).",Produto e R,8cf0d54
+A04,Catálogo de 1.710 ocupações e políticas,redistribuicao,condicionado,Exibido dentro do app,Não exportar o catálogo completo como dataset,I-1 + licença específica,Produto e R,8cf0d54
+A04,Catálogo de 1.710 ocupações e políticas,publicacao,condicionado,Exibido no app e no repositório público,Não publicar como base aberta,Decisão do dono (DD07),Produto e R,8cf0d54
+A04,Catálogo de 1.710 ocupações e políticas,acesso,condicionado,PF titular,I-5,I-5,Produto e R,8cf0d54
+A04,Catálogo de 1.710 ocupações e políticas,integracao_oem,bloqueado,Ativo central da oferta,—,I-1 + I-7,Produto e R,8cf0d54
+A05,"Documentação interna (decisões, jurídico, operação, pesquisa, modelo financeiro)",pesquisa,permitido,PF titular,—,"Para PJ, Pulso Vital ou terceiro: bloqueado até I-1 (portão G0).",R,8cf0d54
+A05,"Documentação interna (decisões, jurídico, operação, pesquisa, modelo financeiro)",treinamento,bloqueado,Contém decisões de negócio e dados de pessoas,Não usar como dado de treino,Decisão do dono,R,8cf0d54
+A05,"Documentação interna (decisões, jurídico, operação, pesquisa, modelo financeiro)",avaliacao,nao_se_aplica,—,—,—,R,8cf0d54
+A05,"Documentação interna (decisões, jurídico, operação, pesquisa, modelo financeiro)",redistribuicao,bloqueado,Material interno,Não enviar a terceiros sem I-5,I-5,R,8cf0d54
+A05,"Documentação interna (decisões, jurídico, operação, pesquisa, modelo financeiro)",publicacao,bloqueado,Material interno hoje exposto (R1),Tornar o repositório privado; manter públicos só termos e política em content/legal,Decisão do dono (DD07),R,8cf0d54
+A05,"Documentação interna (decisões, jurídico, operação, pesquisa, modelo financeiro)",acesso,condicionado,PF titular,Advogado e contador: sigilo profissional; investidor: I-5,I-5,R,8cf0d54
+A05,"Documentação interna (decisões, jurídico, operação, pesquisa, modelo financeiro)",integracao_oem,excluido,Não integra oferta,—,—,R,8cf0d54
+A06,"Marca WorkEasy, logo e ícones",pesquisa,permitido,PF titular do arquivo do logo,—,"Para PJ, Pulso Vital ou terceiro: bloqueado até I-1 (portão G0).",Produto e R,8cf0d54
+A06,"Marca WorkEasy, logo e ícones",treinamento,nao_se_aplica,—,—,—,Produto e R,8cf0d54
+A06,"Marca WorkEasy, logo e ícones",avaliacao,nao_se_aplica,—,—,—,Produto e R,8cf0d54
+A06,"Marca WorkEasy, logo e ícones",redistribuicao,bloqueado,Marca sem busca nem pedido no INPI (art. 129 LPI); homônimo nos EUA,Não enviar às lojas nem fazer material impresso,Busca INPI + pedido + I-1 cl. 4,Produto e R,8cf0d54
+A06,"Marca WorkEasy, logo e ícones",publicacao,condicionado,Em uso no app atual,Sem mídia paga nem registro de perfis com a marca até a busca,Busca INPI,Produto e R,8cf0d54
+A06,"Marca WorkEasy, logo e ícones",acesso,permitido,Exibição normal,—,—,Produto e R,8cf0d54
+A06,"Marca WorkEasy, logo e ícones",integracao_oem,bloqueado,Licença de marca exige titular e pedido,—,Pedido INPI + I-1 + I-7,Produto e R,8cf0d54
+A07,Domínio workeasy.com.br e remetente,pesquisa,condicionado,Uso técnico atual,Titular registrado em 2020 não confirmado,Confirmação do titular,Plataforma,8cf0d54
+A07,Domínio workeasy.com.br e remetente,treinamento,nao_se_aplica,—,—,—,Plataforma,8cf0d54
+A07,Domínio workeasy.com.br e remetente,avaliacao,nao_se_aplica,—,—,—,Plataforma,8cf0d54
+A07,Domínio workeasy.com.br e remetente,redistribuicao,nao_se_aplica,—,—,—,Plataforma,8cf0d54
+A07,Domínio workeasy.com.br e remetente,publicacao,bloqueado,Sem prova de titularidade,"Não ampliar a dependência (lojas, app links novos) até confirmar",Prova Registro.br + I-6,Plataforma,8cf0d54
+A07,Domínio workeasy.com.br e remetente,acesso,nao_se_aplica,—,—,—,Plataforma,8cf0d54
+A07,Domínio workeasy.com.br e remetente,integracao_oem,bloqueado,Idem,—,I-6 + I-7,Plataforma,8cf0d54
+A08,"Extrato OpenStreetMap e derivados (osm.bz2, pmtiles, private.ride_places_osm)",pesquisa,permitido,ODbL 1.0,Manter atribuição,—,Plataforma e Mapas,8cf0d54
+A08,"Extrato OpenStreetMap e derivados (osm.bz2, pmtiles, private.ride_places_osm)",treinamento,condicionado,ODbL 1.0,Resultado pode ser base derivada ou obra produzida; manter atribuição,Parecer sobre ODbL,Plataforma e Mapas,8cf0d54
+A08,"Extrato OpenStreetMap e derivados (osm.bz2, pmtiles, private.ride_places_osm)",avaliacao,permitido,ODbL 1.0,Ensaio local de rotas,—,Plataforma e Mapas,8cf0d54
+A08,"Extrato OpenStreetMap e derivados (osm.bz2, pmtiles, private.ride_places_osm)",redistribuicao,condicionado,ODbL 1.0,Redistribuir com aviso ODbL e atribuição; base derivada sob ODbL,—,Plataforma e Mapas,8cf0d54
+A08,"Extrato OpenStreetMap e derivados (osm.bz2, pmtiles, private.ride_places_osm)",publicacao,condicionado,ODbL 1.0; atribuição já em LocalRideMap.tsx,Base derivada em uso público: oferecer sob ODbL (4.4 e 4.6) [conferir],Parecer sobre ODbL,Plataforma e Mapas,8cf0d54
+A08,"Extrato OpenStreetMap e derivados (osm.bz2, pmtiles, private.ride_places_osm)",acesso,permitido,ODbL 1.0,—,—,Plataforma e Mapas,8cf0d54
+A08,"Extrato OpenStreetMap e derivados (osm.bz2, pmtiles, private.ride_places_osm)",integracao_oem,condicionado,ODbL 1.0,Repassar obrigações ODbL ao parceiro; nunca ceder como ativo exclusivo,I-7 item 5,Plataforma e Mapas,8cf0d54
+A09,Lista de bairros (data/neighborhoods.json),pesquisa,permitido,Fatos sem proteção autoral relevante,Registrar a fonte,—,Produto,8cf0d54
+A09,Lista de bairros (data/neighborhoods.json),treinamento,permitido,Fatos sem proteção autoral relevante,Registrar a fonte,—,Produto,8cf0d54
+A09,Lista de bairros (data/neighborhoods.json),avaliacao,permitido,Fatos sem proteção autoral relevante,Registrar a fonte,—,Produto,8cf0d54
+A09,Lista de bairros (data/neighborhoods.json),redistribuicao,permitido,Fatos sem proteção autoral relevante,Registrar a fonte,—,Produto,8cf0d54
+A09,Lista de bairros (data/neighborhoods.json),publicacao,permitido,Fatos sem proteção autoral relevante,Registrar a fonte,—,Produto,8cf0d54
+A09,Lista de bairros (data/neighborhoods.json),acesso,permitido,Fatos sem proteção autoral relevante,Registrar a fonte,—,Produto,8cf0d54
+A09,Lista de bairros (data/neighborhoods.json),integracao_oem,permitido,Fatos sem proteção autoral relevante,Registrar a fonte,—,Produto,8cf0d54
+A10,Dados pessoais de produção,pesquisa,condicionado,LGPD: finalidades registradas no RoPA (07) e RIPD (06),Só nas finalidades registradas; controlador formal pendente,PJ + termos com controlador identificado,Privacidade,8cf0d54
+A10,Dados pessoais de produção,treinamento,bloqueado,"Sem base legal, aviso nem consentimento para treino; dados sensíveis no Cuidado (LGPD art. 11)",Proibido treinar ou ajustar modelo,Nova base legal + aviso + consentimento + parecer,Privacidade,8cf0d54
+A10,Dados pessoais de produção,avaliacao,condicionado,LGPD,Só métricas agregadas e anonimizadas (art. 12) aprovadas por Privacidade (O08),—,Privacidade,8cf0d54
+A10,Dados pessoais de produção,redistribuicao,excluido,Titulares são donos dos dados,Nunca,—,Privacidade,8cf0d54
+A10,Dados pessoais de produção,publicacao,excluido,Idem,Só agregados anonimizados aprovados,—,Privacidade,8cf0d54
+A10,Dados pessoais de produção,acesso,condicionado,"Operadores contratados (Supabase, Asaas, Anthropic) conforme RoPA",Contrato e DPA com cada operador; nunca a investidor ou parceiro,DPA,Privacidade,8cf0d54
+A10,Dados pessoais de produção,integracao_oem,excluido,Dados não são objeto de licença,Parceiro OEM opera a própria base,—,Privacidade,8cf0d54
+A11,Conteúdo de usuários e profissionais,pesquisa,condicionado,Termos 12.2 e 12.3: só para o serviço funcionar,Moderação e suporte,—,Privacidade e Produto,8cf0d54
+A11,Conteúdo de usuários e profissionais,treinamento,bloqueado,Licença dos termos não cobre treino,Proibido,Nova cláusula aceita + consentimento + parecer,Privacidade e Produto,8cf0d54
+A11,Conteúdo de usuários e profissionais,avaliacao,bloqueado,Idem,Proibido sem anonimização e base,Nova base + aprovação de Privacidade,Privacidade e Produto,8cf0d54
+A11,Conteúdo de usuários e profissionais,redistribuicao,excluido,Autores retêm direitos,Nunca,—,Privacidade e Produto,8cf0d54
+A11,Conteúdo de usuários e profissionais,publicacao,condicionado,Termos 12.2: avaliação publicada é mostrada ao público,"Só dentro do app, como previsto",—,Privacidade e Produto,8cf0d54
+A11,Conteúdo de usuários e profissionais,acesso,condicionado,Equipe para suporte e moderação,Menor acesso,—,Privacidade e Produto,8cf0d54
+A11,Conteúdo de usuários e profissionais,integracao_oem,excluido,Não licenciável,—,—,Privacidade e Produto,8cf0d54
+A12,Entradas e saídas dos assistentes de IA,pesquisa,condicionado,Consentimento ai_assist; termos da Anthropic [conferir],Eventos com expurgo de 1 dia (DD38),—,Dados e IA,8cf0d54
+A12,Entradas e saídas dos assistentes de IA,treinamento,bloqueado,Contêm dados pessoais; termos do fornecedor restringem uso para modelos concorrentes [conferir],Proibido,Nova base legal + parecer + revisão do contrato,Dados e IA,8cf0d54
+A12,Entradas e saídas dos assistentes de IA,avaliacao,condicionado,Termos do fornecedor,Só com entradas sintéticas (IA-00),—,Dados e IA,8cf0d54
+A12,Entradas e saídas dos assistentes de IA,redistribuicao,condicionado,Entregues ao próprio usuário no serviço,Só ao usuário que pediu,—,Dados e IA,8cf0d54
+A12,Entradas e saídas dos assistentes de IA,publicacao,bloqueado,Contêm dados pessoais,Só exemplos sintéticos,—,Dados e IA,8cf0d54
+A12,Entradas e saídas dos assistentes de IA,acesso,condicionado,Operador Anthropic,Contrato comercial em nome do titular da conta,I-6,Dados e IA,8cf0d54
+A12,Entradas e saídas dos assistentes de IA,integracao_oem,bloqueado,Chave e contrato são do WorkEasy,Nunca compartilhar chave; parceiro contrata o próprio provedor,I-7 item 3,Dados e IA,8cf0d54
+A13,Modelos e pesos,pesquisa,excluido,Não há pesos próprios; modelos de terceiros por API,Não declarar modelo próprio,—,Dados e IA,8cf0d54
+A13,Modelos e pesos,treinamento,excluido,Idem,—,—,Dados e IA,8cf0d54
+A13,Modelos e pesos,avaliacao,condicionado,Termos do fornecedor,Avaliar o comportamento do modelo de terceiro com dados sintéticos,—,Dados e IA,8cf0d54
+A13,Modelos e pesos,redistribuicao,excluido,Direitos do fornecedor,—,—,Dados e IA,8cf0d54
+A13,Modelos e pesos,publicacao,excluido,Idem,—,—,Dados e IA,8cf0d54
+A13,Modelos e pesos,acesso,excluido,Idem,—,—,Dados e IA,8cf0d54
+A13,Modelos e pesos,integracao_oem,excluido,Idem,—,—,Dados e IA,8cf0d54
+A14,Conjuntos de avaliação sintéticos e fixtures,pesquisa,permitido,PF titular,—,"Para PJ, Pulso Vital ou terceiro: bloqueado até I-1 (portão G0).",Dados e QA,8cf0d54
+A14,Conjuntos de avaliação sintéticos e fixtures,treinamento,permitido,PF titular; sintético,—,"Para PJ, Pulso Vital ou terceiro: bloqueado até I-1 (portão G0).",Dados e QA,8cf0d54
+A14,Conjuntos de avaliação sintéticos e fixtures,avaliacao,permitido,PF titular,—,"Para PJ, Pulso Vital ou terceiro: bloqueado até I-1 (portão G0).",Dados e QA,8cf0d54
+A14,Conjuntos de avaliação sintéticos e fixtures,redistribuicao,condicionado,PF titular,Varrer em busca de dado real antes,I-1 para a PJ,Dados e QA,8cf0d54
+A14,Conjuntos de avaliação sintéticos e fixtures,publicacao,condicionado,Já no repositório público,Varrer em busca de dado real,—,Dados e QA,8cf0d54
+A14,Conjuntos de avaliação sintéticos e fixtures,acesso,permitido,PF titular,—,—,Dados e QA,8cf0d54
+A14,Conjuntos de avaliação sintéticos e fixtures,integracao_oem,condicionado,PF titular,Entregar só com I-1 e I-7,I-1 + I-7,Dados e QA,8cf0d54
+A15,"Dependências de terceiros (npm, Rust, Deno, Python)",pesquisa,permitido,Licenças permissivas,—,—,Engenharia e Release,8cf0d54
+A15,"Dependências de terceiros (npm, Rust, Deno, Python)",treinamento,nao_se_aplica,—,—,—,Engenharia e Release,8cf0d54
+A15,"Dependências de terceiros (npm, Rust, Deno, Python)",avaliacao,permitido,Licenças permissivas,—,—,Engenharia e Release,8cf0d54
+A15,"Dependências de terceiros (npm, Rust, Deno, Python)",redistribuicao,condicionado,"MIT, ISC, BSD, Apache-2.0, Unicode-3.0, MPL-2.0 (5 crates no binário)","Empacotar avisos; indicar fonte MPL-2.0 (cl. 3.2); sem GPL, AGPL ou SSPL no bundle sem revisão",Arquivo THIRD-PARTY-NOTICES,Engenharia e Release,8cf0d54
+A15,"Dependências de terceiros (npm, Rust, Deno, Python)",publicacao,condicionado,Idem,SBOM já na release,—,Engenharia e Release,8cf0d54
+A15,"Dependências de terceiros (npm, Rust, Deno, Python)",acesso,permitido,Idem,—,—,Engenharia e Release,8cf0d54
+A15,"Dependências de terceiros (npm, Rust, Deno, Python)",integracao_oem,condicionado,Idem,Entregar SBOM e avisos,I-7 item 5,Engenharia e Release,8cf0d54
+A16,Contas e infraestrutura,pesquisa,condicionado,Contratos de adesão do titular da conta,"Titular de cada conta não confirmado, exceto o GitHub (PF)",I-6,Plataforma,8cf0d54
+A16,Contas e infraestrutura,treinamento,nao_se_aplica,—,—,—,Plataforma,8cf0d54
+A16,Contas e infraestrutura,avaliacao,nao_se_aplica,—,—,—,Plataforma,8cf0d54
+A16,Contas e infraestrutura,redistribuicao,excluido,Credenciais não se transferem por cópia,Nunca compartilhar credencial,—,Plataforma,8cf0d54
+A16,Contas e infraestrutura,publicacao,excluido,Idem,—,—,Plataforma,8cf0d54
+A16,Contas e infraestrutura,acesso,condicionado,Titular da conta,Papéis nominais e mínimos; registro de acesso,—,Plataforma,8cf0d54
+A16,Contas e infraestrutura,integracao_oem,excluido,Idem,—,—,Plataforma,8cf0d54
+A17,Histórico Git e metadados,pesquisa,permitido,PF titular,—,—,R,8cf0d54
+A17,Histórico Git e metadados,treinamento,condicionado,PF titular,Sem e-mails ou dados pessoais em conjunto de treino,—,R,8cf0d54
+A17,Histórico Git e metadados,avaliacao,nao_se_aplica,—,—,—,R,8cf0d54
+A17,Histórico Git e metadados,redistribuicao,condicionado,Prova de autoria,Entregar em due diligence com I-5,I-5,R,8cf0d54
+A17,Histórico Git e metadados,publicacao,condicionado,Já público,—,Decisão do dono (DD07),R,8cf0d54
+A17,Histórico Git e metadados,acesso,permitido,PF titular,—,—,R,8cf0d54
+A17,Histórico Git e metadados,integracao_oem,bloqueado,—,—,I-1 + I-7,R,8cf0d54
+A18,"Derivados distribuídos (release v0.1.1, PWA, tiles)",pesquisa,permitido,PF titular,—,"Para PJ, Pulso Vital ou terceiro: bloqueado até I-1 (portão G0).",Release e Plataforma,8cf0d54
+A18,"Derivados distribuídos (release v0.1.1, PWA, tiles)",treinamento,nao_se_aplica,—,—,—,Release e Plataforma,8cf0d54
+A18,"Derivados distribuídos (release v0.1.1, PWA, tiles)",avaliacao,permitido,PF titular,—,"Para PJ, Pulso Vital ou terceiro: bloqueado até I-1 (portão G0).",Release e Plataforma,8cf0d54
+A18,"Derivados distribuídos (release v0.1.1, PWA, tiles)",redistribuicao,condicionado,"Herdam A01, A02, A06, A08 e A15",Avisos de terceiros embutidos; titular alinhado antes de nova release,I-1 + avisos,Release e Plataforma,8cf0d54
+A18,"Derivados distribuídos (release v0.1.1, PWA, tiles)",publicacao,condicionado,Já públicos,Não ampliar até alinhar titular e avisos,I-1 + avisos,Release e Plataforma,8cf0d54
+A18,"Derivados distribuídos (release v0.1.1, PWA, tiles)",acesso,permitido,Download público,—,—,Release e Plataforma,8cf0d54
+A18,"Derivados distribuídos (release v0.1.1, PWA, tiles)",integracao_oem,bloqueado,—,—,I-1 + I-7,Release e Plataforma,8cf0d54
