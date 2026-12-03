@@ -111,7 +111,7 @@ export function handler(req: Request, deps: CareSummaryDeps): Promise<Response> 
       throw aiErrors.unavailable(MESSAGES.incomplete);
     }
     try {
-      const { mentions_health: modelFlag, ...summary } = parseSummaryOutput(result.text, input.names);
+      const { mentions_health: modelFlag, ...summary } = parseSummaryOutput(result.text, input.names, input.sources.length);
       const mentionsHealth = modelFlag || health;
 
       // A household or the account's consent can change while the model runs.

@@ -2,6 +2,7 @@ import { PRICE_UNIT_LABELS } from '../catalog/labels';
 import type { PriceUnit } from '../catalog/types';
 import { AppError, toAppErrorAsync } from '../lib/errors';
 import { isRequestClarification, type RequestClarification } from '../supabase/functions/_shared/assist';
+import type { WeekSummary as GeneratedSummary } from '../supabase/functions/_shared/care-summary';
 import { isoDate, uuid } from '../supabase/functions/_shared/validate';
 import { db, invokeFunction, unwrap } from './client';
 import { serverCodeOf } from './proErrors';
@@ -234,7 +235,7 @@ export interface WeekSummary {
   /** Shifts left out because the week was larger than the limits. */
   reports_truncated: number;
   /** Null when there was nothing to summarize (no call to the AI was made). */
-  summary: { overview: string; activities: string[]; routine: string[]; follow_up: string[] } | null;
+  summary: (Omit<GeneratedSummary, 'mentions_health' | 'references'> & { references?: GeneratedSummary['references'] }) | null;
   /** References returned by servers that support checking the underlying reports. */
   source_reports?: Array<{ shift_id: string; date: string }>;
   mentions_health: boolean;
@@ -259,6 +260,19 @@ const isSourceReports = (value: unknown, count: unknown): boolean => {
   return true;
 };
 
+const hasValidSummaryReferences = (summary: Record<string, unknown>, reports: unknown): boolean => {
+  const refs = summary.references;
+  if (refs === undefined) return true;
+  if (!isRecord(refs) || !Array.isArray(reports)) return false;
+  const validList = (value: unknown): boolean => Array.isArray(value) && value.length >= 1 && value.length <= 3 &&
+    new Set(value).size === value.length && value.every(ref => typeof ref === 'number' && Number.isInteger(ref) && ref >= 1 && ref <= reports.length);
+  return validList(refs.overview) && ['activities', 'routine', 'follow_up'].every(key => {
+    const items = summary[key];
+    const lists = refs[key];
+    return Array.isArray(items) && Array.isArray(lists) && items.length === lists.length && lists.every(validList);
+  });
+};
+
 const isWeekSummary = (value: unknown): value is WeekSummary =>
   isRecord(value) &&
   isRecord(value.period) &&
@@ -274,7 +288,8 @@ const isWeekSummary = (value: unknown): value is WeekSummary =>
       typeof value.summary.overview === 'string' &&
       isStrings(value.summary.activities) &&
       isStrings(value.summary.routine) &&
-      isStrings(value.summary.follow_up)));
+      isStrings(value.summary.follow_up) &&
+      hasValidSummaryReferences(value.summary, value.source_reports)));
 
 /** Asks the server for the summary of the last 7 days of a house of the signed-in family. Nothing is kept. */
 export const summarizeWeek = async (householdId: string): Promise<WeekSummary> => {

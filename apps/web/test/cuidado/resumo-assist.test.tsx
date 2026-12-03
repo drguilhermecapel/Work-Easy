@@ -107,13 +107,30 @@ describe('/cuidado/relatorios: Resumo da semana', () => {
       shifts: 1,
       reports_used: 1,
       source_reports: [{ shift_id: sourceId, date: '2030-01-15' }],
+      summary: { ...SUMMARY.summary, references: { overview: [1], activities: [[1]], routine: [[1], [1]], follow_up: [[1]] } },
     });
     const user = userEvent.setup();
     await user.click(await open());
     const source = await screen.findByRole('link', { name: 'Relatório de 15/01/2030' });
     expect(source).toHaveAttribute('href', `/cuidado/plantoes/${sourceId}`);
-    await user.click(source);
+    const activity = screen.getByText('A pessoa cuidada passeou no jardim com o cuidador.');
+    const activitySource = within(activity).getByRole('link', { name: 'Fonte 1, relatório de 15/01/2030' });
+    expect(activitySource).toHaveAttribute('href', `/cuidado/plantoes/${sourceId}`);
+    await user.click(activitySource);
     expect(await screen.findByRole('heading', { name: 'Relatório do dia' })).toBeInTheDocument();
+    expect(screen.getByText('Sopa no jantar')).toBeInTheDocument();
+  });
+
+  it('keeps the manual reports available when a summary has an invalid citation', async () => {
+    startedWeek();
+    fake.functionsHandlers['care-summary'] = () => functionData({
+      ...SUMMARY,
+      reports_used: 1,
+      source_reports: [{ shift_id: '55555555-4444-4555-8555-555555555555', date: '2030-01-15' }],
+      summary: { ...SUMMARY.summary, references: { overview: [2], activities: [[1]], routine: [[1], [1]], follow_up: [[1]] } },
+    });
+    await userEvent.setup().click(await open());
+    expect(await screen.findByRole('alert')).toHaveTextContent('Erro no servidor. Tente de novo em alguns minutos.');
     expect(screen.getByText('Sopa no jantar')).toBeInTheDocument();
   });
 

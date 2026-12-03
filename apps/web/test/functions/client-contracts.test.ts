@@ -812,6 +812,7 @@ const SUMMARY_ANSWER: ModelResult = {
     activities: ['[PESSOA_CUIDADA] passeou no jardim.'],
     routine: ['Almoço com arroz e frango.'],
     follow_up: ['Perguntar como foi o passeio.'],
+    references: { overview: [1], activities: [[1]], routine: [[1]], follow_up: [[1]] },
     mentions_health: false,
   }),
 };
@@ -827,6 +828,7 @@ describe('care-summary: what summarizeWeek sends and reads', () => {
     expect(week.summary).toMatchObject({ overview: expect.any(String), activities: expect.any(Array), routine: expect.any(Array), follow_up: expect.any(Array) });
     expect(week).toMatchObject({ shifts: 1, reports_used: 1, mentions_health: false, health_notice: null });
     expect(week.source_reports).toEqual([{ shift_id: REPORT_SHIFT, date: '2026-10-18' }]);
+    expect(week.summary?.references?.activities).toEqual([[1]]);
   });
 
   it('accepts the answer for a week with nothing to summarize (no summary, no model call)', async () => {

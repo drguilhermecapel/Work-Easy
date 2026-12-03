@@ -164,7 +164,8 @@ Todas as leituras usam o cliente com o JWT do chamador (`authenticate()` em `_ru
       "overview": "Houve 3 plantões com relatório e a rotina seguiu tranquila.",
       "activities": ["A pessoa cuidada passeou no jardim com o cuidador."],
       "routine": ["Almoço com arroz e frango.", "O humor foi descrito como animado."],
-      "follow_up": ["Perguntar ao cuidador se a pessoa cuidada gostou da novela."]
+      "follow_up": ["Perguntar ao cuidador se a pessoa cuidada gostou da novela."],
+      "references": { "overview": [1, 2, 3], "activities": [[1]], "routine": [[1], [2]], "follow_up": [[3]] }
     },
     "mentions_health": true,
     "notice": "Resumo automático feito por inteligência artificial ...",
@@ -177,6 +178,7 @@ Todas as leituras usam o cliente com o JWT do chamador (`authenticate()` em `_ru
 - `summary` é `null` (e **nenhuma chamada ao modelo, cota ou linha de auditoria** é feita) quando não há texto a resumir: sem plantões
   iniciados, sem relatórios enviados ou todos os relatórios citam saúde.
 - `source_reports` lista os plantões cujos relatórios forneceram texto para o resumo. A lista vem do servidor, contém o UUID do plantão e a data local, e fica vazia quando o resumo é nulo. Os UUIDs ficam fora da entrada do modelo e da auditoria. A tela usa o detalhe autorizado do plantão para abrir o relatório original. O cliente aceita respostas de revisões anteriores sem esse campo.
+- `summary.references` aponta para `source_reports` a partir de 1. Cada trecho pode referenciar de um a três relatórios incluídos. O servidor verifica se os números existem e correspondem à posição dos itens. O cliente aceita respostas anteriores sem referências por trecho. A existência da referência permite conferir o original e a fidelidade do texto exige revisão do conteúdo.
 - Antes de entregar o resumo, o servidor relê as fontes com o JWT do chamador. Se um relatório perder acesso, for removido ou mudar de texto durante a geração, a resposta é descartada com HTTP 409 `assist_sources_changed` e a tela orienta consultar os relatórios disponíveis.
 - `reports_omitted`: relatórios que **não foram enviados ao modelo** porque contêm vocabulário de saúde (`HEALTH_TERMS`
   em `_shared/care-summary.ts`). Aparecem como "(relatório não incluído neste resumo)" e a família lê o original na tela.
