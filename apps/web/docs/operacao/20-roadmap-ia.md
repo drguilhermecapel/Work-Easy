@@ -224,7 +224,11 @@ Na comparação local com FFmpeg, um tom fictício de 1,25 segundo perdeu o come
 
 O [ensaio com arquivos fictícios](../../test/functions/image-metadata.test.ts) prepara JPEG e PNG estáticos em memória. Ele limita a três imagens, com até 4 MiB por foto e 8 MiB no lote, além de 4.096 pixels por lado e 12 milhões de pixels por foto. A preparação verifica o formato pelos bytes e a estrutura dos quadros. Ela descarta metadados, partes privadas e bytes fora do fim da imagem. O JPEG conserva cabeçalhos fixos que ajudam a interpretar a cor e o PNG conserva blocos essenciais de imagem e cor.
 
-O ensaio exercita formato incompatível, resolução excessiva, arquivo truncado e imagem animada. A verificação é estrutural e o conteúdo visual continua dentro dos pixels. Um JPEG e um PNG sintéticos preservaram dimensões e pixels decodificados na comparação local. Orientação e cor em fotos de aparelhos físicos, permissões por conta e retenção de arquivos enviados exigem homologação própria, assim como o uso das fotos para observações.
+O ensaio exercita formato incompatível, resolução excessiva, arquivo truncado e imagem animada. A verificação é estrutural e o conteúdo visual continua dentro dos pixels. Um JPEG e um PNG sintéticos preservaram dimensões e pixels decodificados na comparação local. Permissões por conta, retenção de arquivos enviados e uso das fotos para observações exigem homologação própria.
+
+Na comparação sintética com JPEG e PNG, a retirada do EXIF mudou a orientação exibida de 24 × 40 para 40 × 24 pixels. Retirar o perfil ICC antes da conversão de cor também alterou os valores RGB exibidos. A preparação passa a devolver `orientation` quando a orientação EXIF exige transformar os pixels, `color_profile` quando há perfil ICC ou declaração PNG `cICP` e `structure` para EXIF de orientação malformado. O ensaio preserva os blocos PNG aceitos de cor, como `sRGB`.
+
+Para repetir a preparação nesses casos, o ensaio usou quatro PNGs exportados localmente após aplicar a orientação EXIF aos pixels ou converter a cor para sRGB. Os quatro preservaram dimensões e pixels decodificados após a nova preparação. A normalização e a conferência em aparelhos fazem parte da próxima homologação. [GUI-149](https://linear.app/guilherme-capel/issue/GUI-149/ia-04-avaliar-audio-e-fotos-no-fluxo-de-pedido)
 
 ### IA-05 · Suporte contextual
 
