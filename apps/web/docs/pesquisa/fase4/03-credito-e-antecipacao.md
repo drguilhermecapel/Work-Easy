@@ -4,17 +4,17 @@ Dossiê de pesquisa. Não é parecer jurídico, contábil, tributário nem de pr
 
 Rascunho para revisão de advogado. Não é parecer jurídico.
 
-Data de referência: 2026-11-08. Escopo: fase 4 do plano WorkEasy, oferta de antecipação de recebíveis ou crédito a prestadores por meio do parceiro de pagamentos. Advogado obrigatório antes de qualquer oferta.
+A pesquisa inicial de 08/11/2026 e a atualização documental de 03/12/2026 cobrem a hipótese de antecipação de recebíveis ou crédito a prestadores pelo parceiro de pagamentos na fase 4. O enquadramento do fluxo depende de parecer antes de qualquer oferta.
 
 ## Resumo
 
-- O produto de antecipação descrito é do Asaas, não da WorkEasy. A página oficial diz que o Asaas é "a 31ª instituição de pagamentos autorizada pelo Banco Central", que a antecipação é "sujeita a análise de crédito" e que as taxas partem de 1,25% ao mês no cartão e de 5,79% ao mês no boleto. A página não diz quem financia. O blog do próprio Asaas, em 26/04/2024, diz que uma segunda captação de FIDC (R$ 50 milhões) serve para "acelerar o processo de antecipação de recebíveis de cartão de crédito", com cota sênior adquirida por investidores institucionais.
-- Correções ao pedido: a norma de correspondentes é a Resolução CMN 4.935/2021 (não "BCB"), vigente desde 1/2/2022. A Resolução CMN 4.656/2018 aparece como revogada a partir de 1/1/2025 (pela Resolução CMN 5.177/2024), mas esse dado veio de trecho de busca, não de página aberta. A norma de SCD e SEP que costuma ser citada hoje é a Resolução CMN 5.050/2022, cujo status atual não foi confirmado.
-- Sem licença, o único caminho que as fontes abertas deixam aberto é um encaminhamento neutro ao Asaas, sem comissão, sem receber valores, sem análise de crédito e sem garantia. Se houver comissão por indicação ou um papel de correspondente, o enquadramento muda e nenhuma fonte aberta resolve essa questão. Isso precisa de advogado.
+- O Banco Central identifica a instituição de pagamento Asaas e confirma a mudança da antiga SCD para SCFI. O aditivo público descreve possíveis cessionários, entre eles o FIDC Asaas e a SCFI. O contrato aplicável precisa identificar a instituição, o titular do recebível e as obrigações de cada parte. [Instituições e cessão](#quem-financia)
+- A Resolução CMN 5.050/2022 segue vigente para SCD e SEP. A Resolução CMN 4.935/2021, art. 12, V, prevê o encaminhamento de propostas de crédito por correspondente contratado. A hipótese de divulgação de um link e o arranjo com coleta de propostas ainda dependem de análise do fluxo concreto. [Normas](#22-quadro-das-normas)
+- A documentação do Asaas descreve cartão, boleto e Pix conforme elegibilidade. Em cobrança antecipada, o split é validado ou calculado sobre o líquido após taxas. [Simulação de conciliação](#conciliação-do-split-em-simulação)
 - O CDC exige, na oferta de crédito, informações como a taxa efetiva anual, o custo efetivo total (CET) e a soma total a pagar (arts. 52 e 54-B). Se o prestador é "consumidor" quando toma crédito para a própria atividade é questão aberta. A LGPD exige base legal e transparência para usar dados do app numa análise de crédito (arts. 7, 9 e 20).
-- Recomendação: não ofertar nem integrar antecipação ou crédito agora. Não há volume medido de pagamentos pelo app, a viabilidade não pode ser calculada e não há parecer. Se o dono quiser avançar, a primeira etapa é o parecer de advogado sobre o encaminhamento neutro.
+- A hipótese continua em pesquisa. A decisão depende de parecer sobre o papel da plataforma, condições contratuais para a conta e pelo menos um ciclo de pagamentos reais medido por prestador.
 
-## Método e limites
+## Método e limites da pesquisa inicial
 
 - Como foi lido: buscas (WebSearch) e leituras (WebFetch) em 2026-11-08. O WebFetch devolve texto extraído por ferramenta, não cópia integral. As aspas deste dossiê vêm desse texto extraído e precisam ser conferidas no original antes de qualquer uso jurídico. Cada fonte aberta está listada em "Fontes consultadas", com a data de abertura.
 - Abertas com conteúdo utilizável: página do produto do Asaas; três posts do blog do Asaas; CDC consolidado (Câmara); LGPD consolidada (Câmara, HTML); Lei 4.595/1964 (publicação original, Câmara); Resolução CMN 5.050/2022 (cópia de terceiro, não o DOU); resumo jurídico da Felsberg sobre a Resolução CMN 4.935/2021 (secundária); página de dados da Lei 12.414/2011 (Câmara, sem o texto dos artigos).
@@ -31,7 +31,7 @@ Fonte principal: página oficial https://asaas.com/antecipacao-de-recebiveis, ab
 
 - Cartão de crédito: cobranças à vista ou parceladas (todas as parcelas ou só uma), assinaturas recorrentes e vendas pelo Asaas Tap.
 - Boleto bancário: cobrança à vista, uma parcela ou cobranças recorrentes.
-- Pix, débito e link de pagamento aparecem na página como meios de cobrança, não como recebíveis antecipáveis.
+- A Central de Ajuda do Asaas inclui Pix, boleto e cartão entre os meios com antecipação, conforme a elegibilidade da cobrança e da conta. [Central de Ajuda do Asaas](https://central.ajuda.asaas.com/hc/pt-br/articles/32084513868059-Como-funciona-a-antecipa%C3%A7%C3%A3o-de-receb%C3%ADveis-no-Asaas)
 
 **Quem pode**
 
@@ -41,11 +41,11 @@ Fonte principal: página oficial https://asaas.com/antecipacao-de-recebiveis, ab
 **Requisitos extraídos da página**
 
 - Cartão: vencimento não inferior a 8 dias úteis; cadastro aprovado no Asaas; selfie aprovada ou primeira transferência (Pix ou TED) concluída pela plataforma.
-- Boleto: vencimento superior a 8 dias úteis; vencimento que não pode ser maior que 90 dias (trecho cortado na extração, conferir); cobrança com NF-e ou contrato.
-- Prazo de espera: a extração indica 45 dias após a primeira transferência para PJ (FAQ de boleto) e 90 dias para PF. Trecho truncado, conferir [incerto].
+- Boleto avulso: a ajuda do Asaas informa vencimento mínimo de oito dias úteis e máximo de 90 dias. Exige cadastro aprovado, limite disponível e documento fiscal ou contrato assinado conforme o caso. Para serviço, exige que a execução tenha começado.
+- Para boleto, a pessoa jurídica precisa de 45 dias desde a aprovação da selfie ou a primeira transferência. Para pessoa física, são 180 dias desde a aprovação da selfie ou 90 dias desde a primeira transferência. [Requisitos do Asaas para boleto](https://central.ajuda.asaas.com/hc/pt-br/articles/32087290335131-Quais-s%C3%A3o-os-requisitos-para-antecipar-cobran%C3%A7as-de-boleto)
 - Análise: "Antecipação sujeita a análise de crédito." Um post do blog do Asaas, visto só em resultado de busca, diz que há consulta a bureaus de crédito. Não aberto [incerto].
 
-**Taxas e prazos (extraídos da página, que diz que as taxas são "padrão" e remete à conta Asaas)**
+**Taxas e prazos publicados na página consultada em 08/11/2026**
 
 | Item | Valor informado na página |
 |---|---|
@@ -59,36 +59,40 @@ Fonte principal: página oficial https://asaas.com/antecipacao-de-recebiveis, ab
 
 Exemplo da própria página (texto alternativo de uma imagem): cobrança de R$ 990,00 com vencimento em 32 dias, com opção de antecipar em 2 dias úteis e receber R$ 932,43. Cálculo nosso: a diferença de R$ 57,57 equivale a 5,8% do valor. É o custo total do exemplo, não uma taxa anualizada.
 
-**Quem financia**
+### Quem financia
 
-- A página não informa a origem dos recursos. Afirma que o Asaas é "a 31ª instituição de pagamentos autorizada pelo Banco Central" e menciona uma "licença para atuar como sociedade de crédito, financiamento e investimento". O título "Use seu próprio dinheiro e liberte-se de outras fontes de crédito" é frase de marketing e não responde à pergunta.
-- Blog do Asaas, "Publicado em 26 de abril de 2024" (https://blog.asaas.com/?p=266806): a "segunda captação de Fundo de Investimento em Direitos Creditórios (FIDC), no valor de R$ 50 milhões" serve para "acelerar o processo de antecipação de recebíveis de cartão de crédito". A cota sênior foi "adquirida por investidores institucionais". A página do post mostra também "Atualizado em 13 de agosto de 2026". O Asaas detém "100% da cota subordinada". A estruturação foi do Itaú BBA e a gestão da Oliveira Trust. O post não diz quem é o cedente nem o servicer.
-- Blog do Asaas, "Publicado em 13 de agosto de 2024" (https://blog.asaas.com/release/asaas-sociedade-de-credito-direto/?noamp=mobile): a licença de SCD permite "operações de crédito com recursos próprios". O post não menciona antecipação de recebíveis nem FIDC. Em resultado de busca havia a informação de que essa licença foi em 2022; o post aberto é de 2024, e não abri a fonte de 2022.
-- Blog do Asaas, "Publicado em 20 de janeiro de 2026" (https://blog.asaas.com/release/licenca-scfi/?noamp=mobile): licença de SCFI "concedida pelo Banco Central", com novas fontes de captação (CDB, LC e RDB). Não liga a licença à antecipação.
-- Em resultado de busca, sem abrir a fonte, aparece uma nova emissão de FIDC de R$ 300 milhões noticiada em outubro de 2026. Não verificado [incerto].
-- Conclusão: o post de 2024 do próprio Asaas liga uma captação de FIDC (com cota subordinada do Asaas) à antecipação de recebíveis de cartão. Isso não prova a origem dos recursos das antecipações atuais, pois a página não declara essa origem. Se parte vem de recursos próprios, não está declarado. O registro do fundo na CVM e a licença no BCB não foram verificados.
+- O BCB identifica a Asaas Gestão Financeira Instituição de Pagamento S.A., CNPJ-base 19.540.550. Em ato distinto, o processo 294821 aprovou em 24/12/2025 a mudança de objeto da Asaas Sociedade de Crédito Direto S.A., CNPJ-base 48.786.608, para Asaas Sociedade de Crédito, Financiamento e Investimento S.A. O ato foi publicado no DOU de 30/12/2025. [Comunicado BCB 41.141](https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?numero=41141&tipo=Comunicado) · [Quadro de autorizações do BCB](https://www.bcb.gov.br/content/estabilidadefinanceira/evolucaosfnmes/202512%20-%20Quadro%2004%20-%20Autoriza%C3%A7%C3%B5es%20e%20altera%C3%A7%C3%B5es%20societ%C3%A1rias%20-%20principais%20ocorr%C3%AAncias.pdf#page=1)
+- O aditivo público identifica a instituição de pagamento como parte que operacionaliza a cessão e prevê possíveis cessionários, entre eles o FIDC Asaas e a SCFI. A CVM identifica o FIDC Asaas Responsabilidade Limitada pelo CNPJ 29.828.802/0001-76. O documento da operação precisa identificar o cessionário efetivo e as regras aplicáveis ao título. [Aditivo público do Asaas](https://central.ajuda.asaas.com/hc/pt-br/articles/32098812661275-Termo-Aditivo-Antecipa%C3%A7%C3%A3o-de-Receb%C3%ADveis) · [Consulta CVM](https://cvmweb.cvm.gov.br/swb/sistemas/scw/cpublica/Balancete/CPublicaBalancete.asp?PK_PARTIC=174037&TpConsulta=22&TpPartic=87)
+
+### Conciliação do split em simulação
+
+O Asaas indica que o split percentual incide sobre o líquido final depois das taxas da cobrança e da antecipação. A soma dos valores fixos precisa caber nesse líquido. O provedor pode bloquear valores por divergência. A documentação distingue o evento de antecipação e o de liquidação de cada split. [Split em cobranças antecipadas](https://docs.asaas.com/docs/split-em-cobrancas-antecipadas)
+
+| Cenário | Bruto | Taxa da cobrança | Custo da antecipação | Líquido final | Resultado esperado |
+|---|---:|---:|---:|---:|---|
+| Split fixo dentro do líquido | R$ 100,00 | R$ 3,00 | R$ 7,00 | R$ 90,00 | Repasse de R$ 85,00 e saldo de R$ 5,00 |
+| Split fixo acima do líquido | R$ 100,00 | R$ 3,00 | R$ 7,00 | R$ 90,00 | Split de R$ 95,00 excede o líquido em R$ 5,00 |
+| Split de 40% | R$ 100,00 | R$ 3,00 | R$ 7,00 | R$ 90,00 | Repasse de R$ 36,00 e saldo de R$ 54,00 |
+
+Valores fictícios calculados em centavos. Para homologar uma operação, o Financeiro deve conferir a titularidade da conta e do recebível, a base dos repasses, quem arca com o custo, a elegibilidade por meio de pagamento e os extratos de estorno, contestação e eventual recompra. A conciliação deve identificar cada cobrança e cada beneficiário e conferir a liquidação do split com o extrato do parceiro. [Aditivo público do Asaas](https://central.ajuda.asaas.com/hc/pt-br/articles/32098812661275-Termo-Aditivo-Antecipa%C3%A7%C3%A3o-de-Receb%C3%ADveis)
 
 ## 2. Regulação aplicável (b)
 
-### 2.1 Correções ao pedido
+### 2.1 Normas vigentes consultadas em 03/12/2026
 
-- "Resolução BCB 4.935/2021 sobre correspondentes": o nome correto, nas fontes vistas, é Resolução CMN nº 4.935, de 29/7/2021. Vigência: 1/2/2022 (resumo Felsberg, aberto em 2026-11-08). A numeração BCB não aparece nas fontes.
-- "Resolução CMN 4.656/2018 para SCD": a cópia do BCB em resultado de busca indica "Documento normativo revogado, a partir de 1º/1/2025, pela Resolução CMN nº 5.177, de 26/9/2024". Não consegui abrir essa cópia nem a 5.177 [incerto]. A cópia aberta da 5.050 (art. 34) revoga, desde 1/1/2023, os arts. 1 a 26, 47 e 48 da 4.656 e a Resolução 4.792/2020.
-- A resolução de SCD e SEP vigente hoje não está confirmada. A 5.050/2022 (vigência 1/1/2023, art. 35) pode ter sido revogada ou consolidada pela 5.177/2024; não verifiquei. A 5.159/2024, que alterou a 5.050 para permitir que o SCD financie por cessão de créditos, foi vista só em resultado de busca [incerto].
+O Banco Central confirma a revogação integral da Resolução CMN 4.656/2018 a partir de 01/01/2025. A Resolução CMN 5.177/2024 cuida da remuneração de administradores e concluiu essa revogação. A Resolução CMN 5.050/2022 segue publicada como vigente, com alterações da 5.159/2024 e da Resolução Conjunta 14/2025. A SCFI tem regulação própria na Resolução CMN 5.237/2025. [CMN 4.656](https://normativos.bcb.gov.br/Lists/Normativos/Attachments/50579/Res_4656_v8_L.pdf) · [CMN 5.177](https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?numero=5177&tipo=Resolu%C3%A7%C3%A3o+CMN) · [CMN 5.050](https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?numero=5050&tipo=Resolu%C3%A7%C3%A3o+CMN) · [CMN 5.159](https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?numero=5159&tipo=Resolu%C3%A7%C3%A3o+CMN) · [CMN 5.237](https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?numero=5237&tipo=Resolu%C3%A7%C3%A3o+CMN)
 
 ### 2.2 Quadro das normas
 
-| Norma | O que diz (texto aberto ou trecho) | Situação |
-|---|---|---|
-| Lei 4.595/1964, art. 17 caput | Consideram-se instituições financeiras as pessoas jurídicas "que tenham como atividade principal ou acessória a coleta, intermediação ou aplicação de recursos financeiros próprios ou de terceiros" | Texto da publicação original, aberto. Não é o texto consolidado; alterações posteriores não conferidas |
-| Lei 4.595/1964, art. 18 caput | "As instituições financeiras sòmente poderão funcionar no País mediante prévia autorização do Banco Central" | Mesma observação |
-| Res. CMN 4.656/2018 (SCD e SEP) | Substituída. Arts. 1 a 26, 47 e 48 revogados desde 1/1/2023 (5.050, art. 34) | Revogação integral a partir de 1/1/2025 segundo trecho de busca [incerto] |
-| Res. CMN 5.050/2022 (SCD e SEP) | Art. 7 caput: SCD opera "exclusivamente por meio de plataforma eletrônica", com recursos que tenham como origem "capital próprio". Art. 8: o financiamento pode vir também da cessão de créditos (inciso I). Art. 10, I: SCD não pode "captar recursos do público, exceto mediante emissão de ações". Art. 15 caput: SEP opera "exclusivamente por meio de plataforma eletrônica". Art. 22, I: SEP não pode "realizar operações de empréstimo e de financiamento com recursos próprios". Art. 2, II: plataforma é o "sistema eletrônico que conecta credores e devedores por meio de sítio na internet ou de aplicativo" | Cópia de terceiro (normasbrasil), não o DOU. Vigência em 1/1/2023. Status atual [incerto] |
-| Res. CMN 5.159/2024 | Altera a 5.050 para permitir financiamento de SCD por cessão de créditos | Só em trecho de busca [incerto] |
-| Res. CMN 4.935/2021 (correspondentes) | Resumo Felsberg: instituições contratantes precisam de política escrita aprovada "pelo conselho de administração ou diretoria" (a menção a controles internos não foi reconfirmada na releitura). Atividades citadas, com verbo facultativo ("poderá"): recepção e encaminhamento de propostas de abertura de contas de depósito e de pagamento; movimentação dessas contas; atendimento por sítio, aplicativo ou outra plataforma em rede. O resumo não menciona crédito. Trecho de busca (cópia do DOU, não aberto) indica que o art. 2 §1º exige correspondente no País para serviços "de forma pessoal ou por meio de plataforma eletrônica" e que o art. 2 §2º define a plataforma do correspondente | Texto primário não aberto. Não encontrei no que foi lido que o correspondente possa encaminhar propostas de crédito [incerto] |
-| Lei 12.414/2011 (cadastro positivo) | Página de dados da norma (Câmara) mostra alteração do caput e dos §§ 4º a 8º do art. 4 pela LC 166/2019 e revogação parcial dos §§ 1º e 2º | Texto dos artigos não obtido [incerto] |
-| CDC, Lei 8.078/1990, arts. 2, 7, 25, 34, 52 e 54-B | Ver item 3.2 | Consolidado da Câmara, aberto |
-| LGPD, Lei 13.709/2018, arts. 7, 9 e 20 | Ver item 4 | Consolidado da Câmara (HTML), aberto. Ementa com alteração da Lei 13.853/2019 |
+| Norma | Ponto do fluxo para conferir |
+|---|---|
+| Lei 4.595/1964, arts. 17 e 18 | A definição de instituição financeira e a autorização prévia para funcionamento orientam a análise do papel de cada parte. [Lei 4.595](https://www.planalto.gov.br/ccivil_03/leis/l4595.htm) |
+| Resolução CMN 5.050/2022, arts. 7º, 8º, 15 e 22 | Regula SCD e SEP. A SCD opera por plataforma eletrônica e o texto delimita as fontes dos recursos e formas de financiamento. A SEP tem regras próprias para empréstimo ou financiamento entre pessoas. [CMN 5.050](https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?numero=5050&tipo=Resolu%C3%A7%C3%A3o+CMN) |
+| Resolução CMN 5.237/2025, art. 3º | O funcionamento da SCFI depende de autorização do BCB. [CMN 5.237](https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?numero=5237&tipo=Resolu%C3%A7%C3%A3o+CMN) |
+| Resolução CMN 4.935/2021, arts. 3º, 12, V, 15 e 16 | O correspondente atua por conta e sob as diretrizes da instituição contratante. O contrato pode incluir recepção e encaminhamento de propostas de crédito concedido pela instituição. A norma disciplina as cláusulas do contrato de correspondente para operações de crédito e a qualidade técnica do atendimento. [CMN 4.935](https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?numero=4935&tipo=Resolu%C3%A7%C3%A3o+CMN) |
+| Lei 12.414/2011, arts. 4º e 7º | O cadastro positivo tem finalidades específicas. A disponibilização do histórico de crédito ao consulente exige autorização prévia e específica do cadastrado. [Lei 12.414](https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2011/lei/l12414.htm) |
+| CDC, arts. 2º, 7º, 25, 34, 52 e 54-B | Identificar a relação e as informações aplicáveis à oferta ou ao contrato. Ver item 3.2. |
+| LGPD, arts. 7º, 9º e 20 | Identificar finalidade, base legal, transparência e revisão de decisões automatizadas. Ver item 4. |
 
 ## 3. Encaminhar ou ser parte (c)
 
@@ -98,7 +102,7 @@ Exemplo da própria página (texto alternativo de uma imagem): cobrança de R$ 9
 - A indicação pode cair em três categorias, e nenhuma fonte aberta diz qual é a correta:
   1. Mera informação ou link para o site de terceiro, sem remuneração. A única hipótese que as fontes não contrariam.
   2. Indicação remunerada (comissão por contrato fechado). Aqui cabe a dúvida sobre intermediação de recursos (Lei 4.595, art. 17) e sobre remuneração de correspondente.
-  3. Papel de correspondente, por contrato com o Asaas ou outra instituição autorizada. Exige o cumprimento da Resolução CMN 4.935/2021, incluindo a política e os controles da contratante. Não há no texto lido a extensão ao encaminhamento de crédito.
+  3. Atuação contratada como correspondente. O art. 12, V, da Resolução CMN 4.935/2021 abrange propostas de crédito. O Jurídico precisa verificar se o produto e o fluxo propostos se enquadram e qual instituição poderia contratar. [CMN 4.935](https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?numero=4935&tipo=Resolu%C3%A7%C3%A3o+CMN)
 - Os textos do SCD e do SEP (Res. CMN 5.050) tratam a plataforma como canal da instituição autorizada. Não há regra aberta sobre indicação de prestador por plataforma terceira. Não tomar essa ausência como permissão.
 - A Lei 4.595 (art. 17) define como instituição financeira quem exerce "coleta, intermediação ou aplicação de recursos financeiros", e o art. 18 exige autorização prévia do BCB para funcionar. Se a indicação envolver receber, reter ou repassar recursos do crédito, a análise muda. Esse é o ponto mais sensível, e a fonte aberta não resolve.
 
@@ -115,7 +119,7 @@ Fonte: Código de Defesa do Consumidor, versão consolidada da Câmara dos Deput
 
 **Quem assume o risco**
 
-- No produto do Asaas, a análise e o risco são descritos como da operação do Asaas e do fundo. A página não diz que a WorkEasy tem risco.
+- O aditivo do Asaas prevê deveres do cedente e hipóteses de recompra e compensação em saldo. O contrato aplicável deve indicar quais obrigações alcançam a conta do prestador e se há efeito sobre os repasses da plataforma. [Aditivo público do Asaas](https://central.ajuda.asaas.com/hc/pt-br/articles/32098812661275-Termo-Aditivo-Antecipa%C3%A7%C3%A3o-de-Receb%C3%ADveis)
 - A WorkEasy passaria a ter risco de crédito se garantisse o recebível, pagasse a antecipação, recomprasse o título ou retivesse valores para cobrir inadimplência. Esses cenários estão fora do escopo permitido pelo plano (comissão e escrow desligados).
 
 **Dados do app em uma análise de crédito**
@@ -125,13 +129,13 @@ Os dados do próprio app (atendimentos, valores recebidos, avaliações) são da
 - Art. 7, caput: o tratamento "somente poderá ser realizado nas seguintes hipóteses". Entre elas: I, "mediante o fornecimento de consentimento pelo titular"; II, "para o cumprimento de obrigação legal ou regulatória pelo controlador"; V, "quando necessário para a execução de contrato ou de procedimentos preliminares"; X, "para a proteção do crédito, inclusive quanto ao disposto na legislação pertinente".
 - Art. 9, caput: o titular tem "direito ao acesso facilitado às informações sobre o tratamento de seus dados" (finalidade, forma, duração, controlador, compartilhamento).
 - Art. 20, caput: o titular pode "solicitar a revisão de decisões tomadas unicamente com base em tratamento automatizado", incluídas as que definam perfil "de consumo e de crédito". §1º: o controlador deve fornecer, quando solicitado, "informações claras e adequadas a respeito dos critérios" usados, ressalvados segredos comercial e industrial.
-- Lei 12.414/2011 (cadastro positivo) regula bancos de dados de adimplemento para formação de histórico de crédito. Não sei se uma plataforma não financeira pode consultá-los. Não verificado [incerto].
+- A Lei 12.414/2011 distingue a pontuação do histórico de crédito e limita as finalidades de uso. A condição de consulente depende da relação econômica com o cadastrado. O Jurídico precisa verificar quem pode consultar, para qual finalidade e com qual autorização. [Lei 12.414/2011, arts. 2º, V, 4º, IV, e 7º](https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2011/lei/l12414.htm)
 - Ponto em aberto: a hipótese do art. 7, X (proteção do crédito) não tem, nas fontes lidas, aplicação confirmada a uma plataforma que não é credora. O consentimento específico (art. 7, I) é a base mais conservadora a considerar. A escolha cabe ao advogado.
 
 ## 5. Métricas mínimas (e)
 
 - Nenhuma fonte aberta traz número de viabilidade. Não vou propor um limiar sem base.
-- O cálculo que importa é o volume mensal de recebíveis elegíveis pagos por meio do Asaas, por prestador, multiplicado pelo número de prestadores que atendem aos requisitos do Asaas (cadastro aprovado, primeira transferência, vencimento acima de 8 dias úteis, boleto com NF-e ou contrato) e pela fração que quer antecipar.
+- Por meio de pagamento, somar o valor dos recebíveis elegíveis por prestador na janela e medir o número de prestadores aptos, o valor elegível total e a parcela com interesse observado. Nos ensaios autorizados, conferir o custo e o líquido da antecipação, divergências, cancelamentos, estornos e recompras.
 - Hoje esse dado não existe: os pagamentos não foram testados contra o Asaas real e não há usuários reais (PREAMBLE.md, seção 1).
 - Se algum dia houver remuneração por indicação, a conta muda: entram a receita de comissão, o risco regulatório e o custo de conformidade. Nada disso foi modelado.
 - Gatilho proposto, sem número: só voltar ao tema depois de pagamentos reais em produção, medição de volume por prestador e parecer de advogado.
@@ -142,8 +146,8 @@ Os dados do próprio app (atendimentos, valores recebidos, avaliações) são da
 |---|---|---|
 | Parecer de advogado sobre o papel da WorkEasy (informação, indicação remunerada ou correspondente) | Itens 2 e 3 | Pendente, obrigatório antes de qualquer oferta |
 | Termos do contrato com o Asaas sobre indicação, afiliação e uso de marca | Não foi aberto | Pendente |
-| Status vigente de 4.656, 5.050, 5.159, 5.177 e 4.935 conferido no BCB | Divergências do item 2 | Pendente |
-| Texto primário da Res. CMN 4.935/2021, artigo que lista as atividades de correspondente (número não confirmado; o resumo Felsberg não cita artigo) | Não foi aberto | Pendente |
+| Normas e instituições consultadas nas fontes primárias | Identificar o regime da instituição e o escopo de correspondência | Conferido em 03/12/2026 nos itens 1 e 2 |
+| Cessionário, titular do recebível, repasse e responsabilidade contratual | Conferir o papel de cada conta, taxas e saldo em estorno ou recompra | Pendente de instrumento aplicável e homologação com o parceiro |
 | Base legal LGPD e texto de consentimento específico para análise de crédito | Item 4 | Pendente |
 | Pagamentos reais em produção com volume medido por prestador | Item 5 | Não existe hoje |
 | Comunicação sem promessa de prazo ou taxa em nome da WorkEasy | PREAMBLE.md, seção 2 | A fazer |
@@ -157,7 +161,7 @@ Os dados do próprio app (atendimentos, valores recebidos, avaliações) são da
 - Inadimplência: se a WorkEasy garantir, pagar ou reter valores, passa a ter risco de crédito. Sem garantia, o risco é reputacional, com prestador superendividado. A nota de alteração do art. 54-B cita a Lei 14.181/2021; o alcance sobre superendividamento não foi verificado.
 - Dependência do parceiro: a página diz que as taxas são "padrão" e remete à conta. Mudanças de taxa ou de requisitos ficam fora do controle do app.
 - Comunicação: qualquer promessa de prazo ("em até 2 dias úteis") ou de taxa, se publicada pela WorkEasy, vira oferta da WorkEasy. O PREAMBLE.md proíbe frases como "imediatamente" e "em até N horas".
-- Parceiro: o enquadramento do Asaas (instituição de pagamento e financeira) vem da própria página e dos posts do blog. Não confirmei no registro do BCB [incerto].
+- Parceiro: as fontes oficiais identificam a instituição de pagamento e a SCFI. A contratação depende da identificação da entidade e do cessionário no instrumento aplicável e da validação financeira por cobrança.
 
 ## 8. O que parece possível sem licença (a confirmar)
 
@@ -169,15 +173,11 @@ Fora dessa hipótese, precisa de parecer antes:
 
 - Indicação remunerada; "elegibilidade" ou pré-análise calculada pelo app; simulação de taxa ou prazo; coleta de dados destinada ao parceiro; qualquer papel de correspondente.
 
-Não possível sem licença, segundo as normas lidas:
-
-- Captar recursos do público (Res. CMN 5.050, art. 10, I, na cópia lida).
-- Emprestar com recursos próprios é a atividade que a licença de SCD permite (art. 7, caput, "capital próprio"). O art. 22, I, veda a mesma operação às SEP.
-- Ser parte do contrato de crédito ou reter valores para pagar a antecipação não é norma citada nas fontes lidas. É inferência deste dossiê [incerto] e precisa de parecer.
+Se o fluxo fizer da WorkEasy parte do contrato de crédito, garantidora ou responsável pela retenção de valores, submeter o novo papel a parecer específico à luz dos arts. 17 e 18 da Lei 4.595/1964 e das normas aplicáveis à modalidade. Esses papéis estão fora da hipótese atual.
 
 ## 9. Recomendação
 
-1. Não ofertar nem integrar antecipação ou crédito agora. Motivos: não há parecer, não há volume medido de pagamentos, o produto não foi testado contra o Asaas real e as normas aplicáveis não estão confirmadas.
+1. Manter antecipação e crédito em pesquisa até obter parecer, condições contratuais, homologação do fluxo com o parceiro e um ciclo de pagamentos reais medido.
 2. Antes de qualquer oferta, parecer de advogado com as perguntas abaixo. A ordem sugerida: primeiro o papel da WorkEasy (item 3), depois LGPD (item 4), depois o CDC (item 3.2).
 3. Se o dono decidir avançar depois do parecer, começar pelo encaminhamento neutro do item 8, sem remuneração por indicação. Medir pelo menos um ciclo de pagamentos reais antes de pensar em oferta própria.
 4. Não definir meta numérica sem dados próprios. Não publicar prazo ou taxa em nome da WorkEasy; citar o Asaas como fonte quando a informação for mencionada.
@@ -185,19 +185,19 @@ Não possível sem licença, segundo as normas lidas:
 
 ## Perguntas para o profissional
 
-1. Um link informativo para a página do Asaas, sem comissão e sem participação na contratação, é correspondência (Res. CMN 4.935/2021), intermediação (Lei 4.595, art. 17) ou apenas divulgação de terceiro? Qual o texto vigente do artigo que lista as atividades de correspondente na Res. CMN 4.935/2021 (número a confirmar)?
+1. Como enquadrar um link para a página do Asaas, sem comissão ou participação na contratação? Como o art. 12, V, se aplica se o fluxo passar a receber propostas?
 2. Uma comissão por contrato fechado muda a resposta? Quando a indicação remunerada passa a ser intermediação de recursos ou remuneração de correspondente?
-3. Qual é a norma vigente de SCD e SEP hoje? A Res. CMN 5.050/2022 foi revogada pela 5.177/2024? A Res. CMN 4.656/2018 está integralmente revogada desde 1/1/2025?
+3. Com a transformação da antiga SCD em SCFI, qual entidade contrataria com a WorkEasy e quais regras incidem sobre a cessão no fluxo proposto?
 4. Um prestador que toma crédito para a própria atividade profissional é consumidor (CDC, art. 2)? Se for, valem os deveres dos arts. 52 e 54-B, e em que formato?
 5. Se a WorkEasy for considerada representante do fornecedor de crédito, ou "intermediário" (art. 54-B, caput), a responsabilidade solidária (arts. 7, parágrafo único, 25, §1º, e 34) a alcança?
 6. Qual base legal da LGPD (art. 7, I, II, V ou X) serve para usar dados do app numa análise de crédito? Precisa de consentimento específico? Como cumprir a transparência do art. 9 e a revisão do art. 20?
 7. A plataforma pode consultar bancos de dados de crédito (Lei 12.414/2011, texto vigente após a LC 166/2019)? Quais limites?
 8. O contrato com o Asaas permite indicação de terceiros, comissão de afiliado e uso da marca Asaas na WorkEasy?
-9. Como confirmar, no BCB, o registro do Asaas (instituição de pagamento e SCFI) e do FIDC que financia as antecipações? Quem é o cedente e o servicer?
+9. Quem seria o cedente, o cessionário e o responsável pela cobrança no instrumento aplicável? Como conciliar split, reserva, estorno e eventual recompra por beneficiário?
 10. Quais frases sobre taxa e prazo do Asaas podem aparecer na WorkEasy sem caracterizar oferta própria?
 11. Algum tratamento tributário muda se houver receita por indicação? Isso é para o contador; registrar a dúvida.
 
-## Fontes consultadas
+## Fontes consultadas na pesquisa inicial
 
 Todas as fontes abertas em 2026-11-08, salvo indicação.
 
