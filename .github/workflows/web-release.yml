@@ -266,8 +266,27 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.1-0 libgtk-3-0 libfuse2 xvfb xauth x11-utils dbus-x11
           if [[ ! -c /dev/fuse ]]; then sudo modprobe fuse; fi
           test -c /dev/fuse
-      - name: Instalar e abrir o DEB e abrir o AppImage com FUSE
-        run: dbus-run-session -- xvfb-run -a -s "-screen 0 1600x1000x24" bash scripts/check-linux-installers.sh "$RUNNER_TEMP/workeasy-linux"
+      - name: Obter a pré-release Linux de referência
+        run: |
+          baseline="$RUNNER_TEMP/workeasy-linux-baseline"
+          mkdir -p "$baseline"
+          url='https://github.com/drguilhermecapel/Work-Easy/releases/download/v0.1.1'
+          for asset in WorkEasy_0.1.1_amd64.deb WorkEasy_0.1.1_amd64.AppImage; do
+            curl --proto '=https' --fail --silent --show-error --location --retry 3 --max-time 180 \
+              --output "$baseline/$asset" "$url/$asset"
+          done
+          (
+            cd "$baseline"
+            sha256sum --check <<'SUMS'
+          db5be6714b9acbbe7418be0f68306840c823a15729dd352e18c4c09e4a2ed5b3  WorkEasy_0.1.1_amd64.deb
+          03f643753db4975637f67a10e2e9f77d756d7ee25adbd8509f5fb2129308b0c3  WorkEasy_0.1.1_amd64.AppImage
+          SUMS
+          )
+      - name: Instalar, atualizar e reabrir os pacotes Linux sem rede
+        run: |
+          sudo --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT,RUNNER_OS unshare --net -- \
+            runuser -u "$USER" -- dbus-run-session -- xvfb-run -a -s "-screen 0 1600x1000x24" \
+            bash scripts/check-linux-installers.sh "$RUNNER_TEMP/workeasy-linux" "$RUNNER_TEMP/workeasy-linux-baseline"
 
   windows:
     name: Windows
