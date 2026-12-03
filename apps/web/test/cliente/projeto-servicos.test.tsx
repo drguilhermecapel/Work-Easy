@@ -58,6 +58,7 @@ describe('/pedidos/projeto', () => {
       providers: () => ({ data: null, error: null }),
       requests: () => ({ data: [], error: null }),
       bookings: () => ({ data: [], error: null }),
+      service_project_plans: () => ({ data: null, error: null }),
     };
     fake.rpcs = {
       is_admin: () => ({ data: false, error: null }),
@@ -232,5 +233,57 @@ describe('/pedidos/projeto', () => {
     renderAt('/pedidos/projeto');
     expect(await screen.findByRole('heading', draftHeading)).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: /Diarista/ })).not.toBeInTheDocument();
+  });
+
+  it('saves on the account from an older browser draft and loads it in a new session', async () => {
+    const user = userEvent.setup();
+    const steps = [{ id: 1, occupation: 'diarista', after: [], requestId: null }];
+    sessionStorage.setItem(projectDraftKey(clientId), JSON.stringify(steps));
+    let accountPlan: { revision: number; steps: typeof steps } | null = null;
+    fake.tables.service_project_plans = call => ({ data: isEq(call, 'client_id', clientId) ? accountPlan : null, error: null });
+    fake.rpcs.save_my_service_project = () => {
+      accountPlan = { revision: 1, steps };
+      return { data: { status: 'saved', revision: 1 }, error: null };
+    };
+    const { unmount } = renderAt('/pedidos/projeto');
+    await user.click(await screen.findByRole('button', { name: 'Salvar na minha conta' }));
+    expect(await screen.findByText('Plano salvo na sua conta.')).toBeInTheDocument();
+    expect(fake.rpcCalls.find(call => call.name === 'save_my_service_project')?.args).toEqual({
+      p_expected_revision: 0,
+      p_steps: steps,
+    });
+    unmount();
+    sessionStorage.clear();
+
+    renderAt('/pedidos/projeto');
+    expect(await screen.findByRole('heading', { name: '1. Diarista' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Salvar na minha conta' })).toBeDisabled();
+  });
+
+  it('preserves the local edits on conflict and lets the user explicitly load the account version', async () => {
+    const user = userEvent.setup();
+    const local = [{ id: 1, occupation: 'diarista', after: [], requestId: null }];
+    const newest = [{ id: 1, occupation: 'encanador', after: [], requestId: null }];
+    sessionStorage.setItem(projectDraftKey(clientId), JSON.stringify({ revision: 1, steps: local }));
+    let latest = { revision: 1, steps: [] as typeof newest };
+    fake.tables.service_project_plans = () => ({ data: latest, error: null });
+    fake.rpcs.save_my_service_project = () => {
+      latest = { revision: 2, steps: newest };
+      return { data: { status: 'conflict' }, error: null };
+    };
+    renderAt('/pedidos/projeto');
+    await user.click(await screen.findByRole('button', { name: 'Salvar na minha conta' }));
+    expect(await screen.findByText(/Seu rascunho continua neste navegador/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '1. Diarista' })).toBeInTheDocument();
+    expect(fake.rpcCalls.find(call => call.name === 'save_my_service_project')?.args?.p_expected_revision).toBe(1);
+
+    await user.click(await screen.findByRole('button', { name: 'Carregar plano da conta' }));
+    await user.click(screen.getByRole('button', { name: 'Manter rascunho' }));
+    expect(screen.getByRole('heading', { name: '1. Diarista' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Carregar plano da conta' }));
+    await user.click(screen.getByRole('button', { name: 'Usar plano da conta' }));
+    expect(screen.getByRole('heading', { name: '1. Encanador' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: '1. Diarista' })).not.toBeInTheDocument();
+    expect(JSON.parse(sessionStorage.getItem(projectDraftKey(clientId)) ?? '{}')).toEqual({ revision: 2, steps: newest });
   });
 });

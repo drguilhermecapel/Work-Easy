@@ -1091,6 +1091,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"service_project_plans": {
+                  Row: {
+                    "client_id": string,"revision": number,"steps": NonNullable<Json>,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "client_id": string,"revision"?: number,"steps": NonNullable<Json>,"updated_at"?: string
+                  }
+                  Update: {
+                    "client_id"?: string,"revision"?: number,"steps"?: NonNullable<Json>,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "service_project_plans_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"services": {
                   Row: {
                     "active": boolean,"created_at": string,"description": string | null,"duration_minutes": number | null,"id": string,"occupation_slug": string,"price_max_cents": number | null,"price_min_cents": number,"provider_id": string,"title": string,"unit": Database["public"]['Enums']["price_unit"]
@@ -2742,6 +2762,9 @@ isOneToOne: true
                            },
 "run_retention_purge":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"save_my_service_project":
+{ Args: { "p_expected_revision": number,"p_steps": Json }; Returns: Json
                            },
 "search_providers":
 { Args: { "p_limit"?: number,"p_neighborhood"?: string,"p_occupation": string,"p_offset"?: number }; Returns: {

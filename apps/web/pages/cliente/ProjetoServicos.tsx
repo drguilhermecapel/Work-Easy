@@ -1,15 +1,18 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { findOccupation, OCCUPATIONS } from '../../catalog';
 import BackendNotice from '../../components/BackendNotice';
 import { formatPeriod } from '../../components/cliente/format';
+import ErrorAlert from '../../components/ErrorAlert';
+import PageStatus from '../../components/PageStatus';
 import RequireSession from '../../components/RequireSession';
 import { useAuth } from '../../contexts/AuthContext';
-import { isProjectOrderValid, readProjectDraft, saveProjectDraft, type ProjectStep } from '../../lib/projectDraft';
+import { isProjectOrderValid, readProjectDraft, saveProjectDraft, type ProjectDraft, type ProjectStep } from '../../lib/projectDraft';
 import { backendEnabled } from '../../lib/supabase';
 import { parseTstzRange } from '../../lib/tstzrange';
-import { useAsync } from '../../lib/useAsync';
+import { useAsync, type AsyncState } from '../../lib/useAsync';
 import { listMyRequestBookings, type BookingStatus } from '../../services/bookings';
+import { getMyProjectPlan, saveMyProjectPlan } from '../../services/projectPlans';
 import { listMyRequestSummaries } from '../../services/requests';
 import { searchOccupations } from '../../utils/search';
 import { BOOKING_STATUS_LABELS, formatDate, REQUEST_STATUS_LABELS } from './labels';
@@ -41,10 +44,18 @@ async function loadBookings(accountId: string, requestIds: string[]) {
   return { byRequest, checkedAt: Date.now() };
 }
 
-function ProjectPlan({ accountId }: { accountId: string }) {
-  const [steps, setSteps] = useState(() => readProjectDraft(accountId));
+type RemotePlan = Pick<AsyncState<ProjectDraft>, 'data' | 'loading' | 'reload'> & { error: unknown };
+
+function ProjectPlan({ accountId, remote }: { accountId: string; remote: RemotePlan }) {
+  const [draft, setDraft] = useState(() => readProjectDraft(accountId) ?? remote.data ?? { revision: 0, steps: [] });
+  const { steps } = draft;
   const [query, setQuery] = useState('');
   const [stored, setStored] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [syncMessage, setSyncMessage] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<unknown>();
+  const [confirmLoad, setConfirmLoad] = useState(false);
+  const inFlight = useRef(false);
   const requests = useAsync(() => listMyRequestSummaries(accountId), accountId);
   const available = requests.error || requests.loading ? [] : requests.data ?? [];
   const linkedRequests = steps.flatMap(step => {
@@ -63,12 +74,40 @@ function ProjectPlan({ accountId }: { accountId: string }) {
   }));
   const matches = query.trim().length >= 2 ? searchOccupations(OCCUPATIONS, query, 6) : [];
 
-  const update = (next: ProjectStep[]) => {
-    setSteps(next);
+  const updateDraft = (next: ProjectDraft) => {
+    setDraft(next);
     setStored(saveProjectDraft(accountId, next));
+    setSyncMessage(null);
+    setSaveError(undefined);
+  };
+  const update = (next: ProjectStep[]) => updateDraft({ ...draft, steps: next });
+  const save = async () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setSaving(true);
+    setSaveError(undefined);
+    setSyncMessage(null);
+    try {
+      const result = await saveMyProjectPlan(draft);
+      if (result.status === 'conflict') {
+        setSyncMessage('O plano da conta mudou. Seu rascunho continua neste navegador.');
+      } else {
+        updateDraft({ ...draft, revision: result.revision });
+        setSyncMessage('Plano salvo na sua conta.');
+      }
+      remote.reload();
+    } catch (error) {
+      setSaveError(error);
+    } finally {
+      inFlight.current = false;
+      setSaving(false);
+    }
   };
   const changeStep = (id: number, patch: Partial<Pick<ProjectStep, 'after' | 'requestId'>>) =>
     update(steps.map(step => step.id === id ? { ...step, ...patch } : step));
+  const accountPlan = !remote.error && !remote.loading ? remote.data : undefined;
+  const differs = !!accountPlan && (accountPlan.revision !== draft.revision ||
+    JSON.stringify(accountPlan.steps) !== JSON.stringify(steps));
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 space-y-5 text-gray-800">
@@ -76,9 +115,34 @@ function ProjectPlan({ accountId }: { accountId: string }) {
         <Link to="/pedidos" className={link}>Meus pedidos</Link>
         <h1 className="text-2xl font-bold">Planejar vários serviços</h1>
         <p className="text-sm">Organize as etapas e indique quais precisam terminar primeiro. Cada pedido tem seu próprio orçamento e aceite.</p>
-        <p className="text-sm">{stored ? 'O plano fica nesta sessão do navegador.' : 'O navegador não salvou o plano. Mantenha esta página aberta.'}</p>
+        <p className="text-sm">{stored ? 'Salve na sua conta para abrir o plano em outro dispositivo.' : 'O navegador não guardou o rascunho. Mantenha esta página aberta ou salve na sua conta.'}</p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={control} disabled={saving || !accountPlan || !differs} onClick={() => void save()}>
+            {saving ? 'Salvando…' : 'Salvar na minha conta'}
+          </button>
+          {accountPlan && accountPlan.revision > 0 && differs && !confirmLoad && (
+            <button type="button" className={control} disabled={saving} onClick={() => setConfirmLoad(true)}>Carregar plano da conta</button>
+          )}
+          {(draft.revision > 0 || !!remote.error) && (
+            <button type="button" className={control} disabled={remote.loading || saving} onClick={remote.reload}>Atualizar plano da conta</button>
+          )}
+        </div>
+        {confirmLoad && accountPlan && (
+          <div className="space-y-2 text-sm">
+            <p>Carregar o plano da conta substitui as etapas neste navegador.</p>
+            <button type="button" className={control} disabled={saving} onClick={() => {
+              updateDraft(accountPlan);
+              setConfirmLoad(false);
+            }}>Usar plano da conta</button>
+            <button type="button" className={control} onClick={() => setConfirmLoad(false)}>Manter rascunho</button>
+          </div>
+        )}
+        {!!remote.error && <p role="status" className="text-sm">Plano da conta indisponível. Você pode continuar editando neste navegador.</p>}
+        {syncMessage && <p role="status" className="text-sm">{syncMessage}</p>}
+        <ErrorAlert error={saveError} />
       </header>
 
+      <fieldset disabled={saving} className="space-y-5">
       <section className="rounded-xl border border-gray-200 p-4 space-y-2">
         <label htmlFor="projeto-servico" className="block font-semibold">Adicionar serviço</label>
         <input id="projeto-servico" type="search" className={`${control} w-full`} value={query} onChange={e => setQuery(e.target.value)} autoComplete="off" />
@@ -192,8 +256,19 @@ function ProjectPlan({ accountId }: { accountId: string }) {
           })}
         </ol>
       </section>
+      </fieldset>
     </div>
   );
+}
+
+function ProjectAccount({ accountId }: { accountId: string }) {
+  const result = useAsync(
+    () => getMyProjectPlan(accountId).then(plan => ({ plan, error: null }), (error: unknown) => ({ plan: undefined, error })),
+    accountId,
+  );
+  if (!result.data) return <PageStatus />;
+  const { plan, error } = result.data;
+  return <ProjectPlan accountId={accountId} remote={{ data: plan, error, loading: result.loading, reload: result.reload }} />;
 }
 
 export default function ProjetoServicos() {
@@ -202,5 +277,5 @@ export default function ProjetoServicos() {
     return <BackendNotice title="Planejamento de serviços indisponível"><p>Entre no Work Easy para organizar os seus pedidos.</p></BackendNotice>;
   }
   const accountId = auth.authUser?.id;
-  return <RequireSession>{accountId && <ProjectPlan key={accountId} accountId={accountId} />}</RequireSession>;
+  return <RequireSession>{accountId && <ProjectAccount key={accountId} accountId={accountId} />}</RequireSession>;
 }
