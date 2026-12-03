@@ -43,11 +43,12 @@ verify_window() {
   setsid "$1" > "$launch_log" 2>&1 &
   active_pid=$!
   if ! timeout 30 bash -c '
-    until xdotool search --onlyvisible --name "^WorkEasy$" >/dev/null 2>&1; do
+    until xdotool search --onlyvisible --name "^WorkEasy($|:)" >/dev/null 2>&1; do
       kill -0 "$1" 2>/dev/null || exit 1
       sleep 0.25
     done
   ' bash "$active_pid"; then
+    xdotool search --onlyvisible --name '.*' getwindowname %@ >&2 || true
     cat "$launch_log" >&2
     return 1
   fi
