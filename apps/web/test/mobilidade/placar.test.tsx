@@ -312,6 +312,7 @@ describe('administração · placar da paridade O17', () => {
   it('mostra o placar global e os três resultados lado a lado por ID, sem ler os painéis', async () => {
     open();
     expect(await screen.findByText('0/47')).toBeVisible();
+    expect(screen.getByText('0 de 47 critérios com aceite registrado')).toBeVisible();
     const table = screen.getByRole('table', { name: 'Três resultados por ID' });
     for (const header of ['ID', 'Aceite técnico', 'Prova externa', 'Disponibilidade comercial', 'Placar global'])
       expect(within(table).getByRole('columnheader', { name: header })).toBeVisible();
@@ -320,10 +321,31 @@ describe('administração · placar da paridade O17', () => {
     expect(within(row).getByText('Não creditado')).toBeVisible();
     expect(within(row).queryByText(/Falta critério/)).toBeNull();
     expect(screen.getByText(/Esta implantação é de ensaio/)).toBeVisible();
-    expect(screen.getByText(/Etapa 6: 0\/9/)).toBeVisible();
+    expect(screen.getByText(/Etapa 6: 0\/9$/)).toBeVisible();
     expect(screen.getByRole('button', { name: 'Jornadas e critérios' })).toHaveAttribute('aria-pressed', 'false');
     expect(o17Scoreboard.saveCriterion).not.toHaveBeenCalled();
     expectAccessibleScreen();
+  });
+
+  it('soma os pontos técnicos das etapas antes de arredondar e mantém o crédito global', async () => {
+    const acceptance = {
+      id: 'acceptance', par_id: 'PAR-101', git_sha: 'a'.repeat(40), test_ref: 'CI',
+      platform: 'web' as const, observed: 'Passou', recorded_at: '2026-12-03T08:00:00Z',
+    };
+    vi.mocked(o17Scoreboard.read).mockResolvedValue({
+      ...board,
+      pars: [
+        par('PAR-101', 'Embarque', { accepted: true, acceptances: [acceptance, { ...acceptance, id: 'other' }] }),
+        par('PAR-201', 'Oferta', { accepted: true, acceptances: [{ ...acceptance, par_id: 'PAR-201' }] }),
+        par('PAR-603', 'Táxi e moto', { accepted: true, acceptances: [{ ...acceptance, par_id: 'PAR-603' }] }),
+        par('PAR-604', 'Reserva', { criteria: 1, rehearsal_proofs: 1 }),
+      ],
+    });
+    open();
+    expect(await screen.findByText('7,38')).toBeVisible();
+    expect(screen.getByText('3 de 47 critérios com aceite registrado')).toBeVisible();
+    expect(screen.getByText(/Etapa 6: 1\/9 aceitos/)).toBeVisible();
+    expect(screen.getByText('0/47')).toBeVisible();
   });
 
   it('mostra a modalidade que falta no ID composto e omite o aviso de ensaio na implantação real', async () => {
