@@ -701,6 +701,33 @@ async function flows(stack, fx, fake) {
     const sharedQuote = ok(await asVisitor.rpc('get_quote_by_token', { p_token: ownDraft.public_token }), 'abrir link próprio');
     check('cliente próprio recebe o orçamento por link com total calculado no banco', sharedQuote?.total_cents === 140000);
 
+    const outsideQuote = ok(await client.client.from('quotes').select('id').eq('id', ownDraft.id), 'visibilidade da carteira');
+    const outsideClient = ok(await client.client.from('provider_clients').select('id').eq('id', crm.id), 'visibilidade do cliente próprio');
+    check('outra conta não lê o orçamento privado nem a carteira', outsideQuote.length === 0 && outsideClient.length === 0);
+
+    const callsBeforeAcceptance = fake.calls.length;
+    const acceptance = ok(await asVisitor.rpc('respond_quote', {
+      p_token: ownDraft.public_token, p_accept: true, p_expected_total_cents: sharedQuote.total_cents,
+    }), 'aceite do destinatário pelo link');
+    const acceptedQuote = ok(await provider.client.from('quotes').select('status,provider_client_id').eq('id', ownDraft.id).single(), 'aceite na carteira');
+    const priorBookings = ok(await provider.client.from('bookings').select('id').eq('provider_client_id', crm.id), 'agenda após aceite');
+    check('aceite por link mantém o cliente próprio sem agendar nem disparar envio', acceptance === 'accepted' &&
+      acceptedQuote.status === 'accepted' && acceptedQuote.provider_client_id === crm.id &&
+      priorBookings.length === 1 && priorBookings[0].id === bookingId && fake.calls.length === callsBeforeAcceptance);
+
+    const bookingArgs = {
+      p_provider_client: acceptedQuote.provider_client_id, p_occupation: provider.occupation,
+      p_period: `[${day}T11:00:00-03:00,${day}T12:00:00-03:00)`, p_price_cents: sharedQuote.total_cents,
+    };
+    const conflict = await provider.client.rpc('create_own_booking', {
+      ...bookingArgs, p_period: `[${day}T10:00:00-03:00,${day}T11:30:00-03:00)`,
+    });
+    check('agenda do cliente próprio recusa conflito com atendimento existente', conflict.error?.message === 'slot_unavailable');
+    const scheduledId = ok(await provider.client.rpc('create_own_booking', bookingArgs), 'agendar manualmente no horário livre');
+    const scheduled = ok(await provider.client.from('bookings').select('provider_client_id,status,origin').eq('id', scheduledId).single(), 'agenda do cliente próprio');
+    check('horário livre cria atendimento por confirmação do prestador', scheduled.provider_client_id === crm.id &&
+      scheduled.status === 'accepted' && scheduled.origin === 'own');
+
     const burst = await Promise.all([callFunction(stack, 'request-assist', draftArgs), callFunction(stack, 'request-assist', draftArgs)]);
     check('concorrência consome apenas a última reserva do teto', burst.map(result => result.status).sort().join(',') === '200,429' &&
       vendorCalls() === callsBefore + 4);

@@ -160,8 +160,11 @@ export const quoteShareText = (quote: Pick<QuoteRow, 'title' | 'client_name' | '
 };
 
 /** wa.me link with the text ready; with the client's phone it opens that chat, else the user picks the contact. */
-export const quoteWhatsAppUrl = (quote: Pick<QuoteRow, 'title' | 'client_name' | 'client_phone' | 'total_cents' | 'public_token'>): string => {
+export const quoteWhatsAppUrl = (
+  quote: Pick<QuoteRow, 'title' | 'client_name' | 'client_phone' | 'total_cents' | 'public_token'>,
+  message = quoteShareText(quote),
+): string => {
   const phone = quote.client_phone ? toE164BR(quote.client_phone) : null;
   const target = phone ? phone.replace('+', '') : '';
-  return `https://wa.me/${target}?text=${encodeURIComponent(quoteShareText(quote))}`;
+  return `https://wa.me/${target}?text=${encodeURIComponent(message)}`;
 };

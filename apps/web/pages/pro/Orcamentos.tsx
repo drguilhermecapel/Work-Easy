@@ -103,6 +103,37 @@ const SharePanel: React.FC<{ quote: QuoteRow }> = ({ quote }) => {
   );
 };
 
+const QuoteScheduling: React.FC<{ quote: QuoteRow; clientId: string }> = ({ quote, clientId }) => {
+  const [message, setMessage] = useState(
+    `Olá${quote.client_name ? `, ${quote.client_name}` : ''}! Podemos combinar o horário para o serviço do orçamento "${quote.title}"? Quais dias e horários funcionam para você?`,
+  );
+  return (
+    <Card as="section">
+      <SectionTitle id="orc-agendar">Combinar o atendimento</SectionTitle>
+      <div className="space-y-3">
+        <Field id="orc-agendar-mensagem" label="Mensagem para combinar o horário" hint="Revise o texto antes de enviar pelo WhatsApp.">
+          <textarea
+            id="orc-agendar-mensagem"
+            className={inputClass}
+            rows={3}
+            maxLength={1000}
+            value={message}
+            onChange={event => setMessage(event.target.value)}
+          />
+        </Field>
+        <div className="flex flex-wrap gap-3">
+          {message.trim() && (
+            <a href={quoteWhatsAppUrl(quote, message)} target="_blank" rel="noopener noreferrer" className={secondaryButton}>
+              <MessageCircle size={16} aria-hidden="true" /> Abrir mensagem no WhatsApp
+            </a>
+          )}
+          <Link to={`/pro/agenda?cliente=${encodeURIComponent(clientId)}`} className={secondaryButton}>Abrir agenda com este cliente</Link>
+        </div>
+      </div>
+    </Card>
+  );
+};
+
 // ---- Editor -------------------------------------------------------------------------
 
 const Editor: React.FC<{
@@ -135,6 +166,7 @@ const Editor: React.FC<{
 
   const shown = (quote: QuoteRow) => effectiveQuoteStatus(quote, today);
   const locked = saved !== null && saved.status !== 'draft' && saved.status !== 'sent';
+  const ownClient = clients.find(client => client.origin === 'own' && client.id === saved?.provider_client_id);
 
   const pickClient = (id: string) => {
     setClientId(id);
@@ -352,6 +384,9 @@ const Editor: React.FC<{
               )}
             </div>
           </Card>
+          {saved.status === 'accepted' && !saved.completed_at && ownClient && (
+            <QuoteScheduling quote={saved} clientId={ownClient.id} />
+          )}
           <section aria-labelledby="orc-imprimir" className="space-y-3">
             <SectionTitle
               id="orc-imprimir"

@@ -90,6 +90,8 @@ Os IDs e seus sufixos identificam o trabalho no backlog versionado, seguindo o f
 
 **Medição e liberação.** Tempo até proposta válida, sugestões aproveitadas/editadas, propostas compartilhadas, aceite e retenção Pro, com recorte da origem. Habilitar rascunho para a coorte após O08. Pausar a função diante de preço sem referência, acesso cruzado ou compartilhamento sem confirmação.
 
+Para demanda de outro canal, o profissional abre um orçamento para o cliente da carteira, revisa o conteúdo e compartilha o link. Após o aceite pelo link, um orçamento de cliente próprio com serviço em aberto oferece mensagem editável para combinar o horário e abre o formulário da agenda com o cliente selecionado. A mensagem depende do envio pelo profissional no WhatsApp. O atendimento depende de preenchimento e confirmação na agenda, onde as regras de conflito continuam valendo.
+
 ### IA-03 · Busca e seleção explicável
 
 **P1 · 9–16 dias-pessoa.** Engenharia de busca, Produto, Dados e Operações. Descrições imprecisas e pouca oferta geram buscas vazias ou resultados inviáveis. Reusar catálogo, sinônimos, elegibilidade, [busca](../../services/discovery.ts) e disponibilidade. Depende de diagnóstico de busca atual, dados confiáveis e oferta suficiente por célula. Respeitar políticas por ocupação, incluindo D6.
