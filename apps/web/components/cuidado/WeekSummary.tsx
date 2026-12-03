@@ -117,27 +117,36 @@ const Result: React.FC<{ data: WeekSummaryData }> = ({ data }) => {
  * the last 7 days of one house. The summary is shown, never stored.
  */
 const WeekSummary: React.FC<{ households: Household[] }> = ({ households }) => {
-  const [busy, setBusy] = useState<string | null>(null);
-  const [result, setResult] = useState<{ householdId: string; data: WeekSummaryData } | null>(null);
-  const [error, setError] = useState<unknown>(null);
+  const [state, setState] = useState<{
+    pending: { householdId: string } | null;
+    result: { householdId: string; data: WeekSummaryData } | null;
+    error: unknown;
+  }>({ pending: null, result: null, error: null });
+  const { pending, result, error } = state;
+  const shown = result && households.find(household => household.id === result.householdId);
+  const pendingHousehold = pending && households.find(household => household.id === pending.householdId);
+  if ((pending && !pendingHousehold) || (result && !shown)) {
+    // Discard revoked data before rendering, including the identity of an unsettled request.
+    setState({ pending: pendingHousehold ? pending : null, result: shown ? result : null, error });
+  }
 
   if (households.length === 0) return null;
   const several = households.length > 1;
 
   const ask = async (household: Household) => {
-    setBusy(household.id);
-    setError(null);
+    if (pending) return;
+    const request = { householdId: household.id };
+    setState(current => ({ ...current, pending: request, error: null }));
     try {
-      setResult({ householdId: household.id, data: await summarizeWeek(household.id) });
+      const data = await summarizeWeek(request.householdId);
+      setState(current => current.pending === request
+        ? { pending: null, result: { householdId: request.householdId, data }, error: null }
+        : current);
     } catch (err) {
-      setResult(null);
-      setError(err);
-    } finally {
-      setBusy(null);
+      setState(current => current.pending === request ? { pending: null, result: null, error: err } : current);
     }
   };
 
-  const shown = result && households.find(household => household.id === result.householdId);
   return (
     <section aria-labelledby="resumo-semana" className={`${card} space-y-3`}>
       <h2 id="resumo-semana" className="text-lg font-bold text-gray-800 flex items-center gap-2">
@@ -153,10 +162,10 @@ const WeekSummary: React.FC<{ households: Household[] }> = ({ households }) => {
             key={household.id}
             type="button"
             className={primaryButton}
-            disabled={busy !== null}
+            disabled={pending !== null}
             onClick={() => void ask(household)}
           >
-            {busy === household.id ? 'Gerando…' : several ? `Resumo da semana · ${household.name}` : 'Resumo da semana'}
+            {pending?.householdId === household.id ? 'Gerando…' : several ? `Resumo da semana · ${household.name}` : 'Resumo da semana'}
           </button>
         ))}
       </div>

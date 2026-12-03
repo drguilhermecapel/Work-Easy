@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import WeekSummary from '../../components/cuidado/WeekSummary';
 import { CONSENT_VERSIONS } from '../../config/legal';
@@ -232,7 +232,7 @@ describe('/cuidado/relatorios: Resumo da semana', () => {
     expect(screen.getByRole('button', { name: 'Resumo da semana · Casa da vó' })).toBeInTheDocument();
   });
 
-  it('hides the current summary when its household drops out of the authorized list', async () => {
+  it('discards the current summary when its household drops out of the authorized list', async () => {
     const home: Household = { id: 'house-1', name: 'Casa da vó', neighborhood_id: null, notes: null, created_at: '2030-01-01T10:00:00Z' };
     const other: Household = { ...home, id: 'house-2', name: 'Casa da praia' };
     const view = render(<AuthProvider><WeekSummary households={[home, other]} /></AuthProvider>);
@@ -243,6 +243,33 @@ describe('/cuidado/relatorios: Resumo da semana', () => {
     view.rerender(<AuthProvider><WeekSummary households={[other]} /></AuthProvider>);
     expect(screen.queryByRole('heading', { name: /Resumo de/ })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Resumo da semana' })).toBeEnabled();
+
+    view.rerender(<AuthProvider><WeekSummary households={[home, other]} /></AuthProvider>);
+    expect(screen.queryByRole('heading', { name: /Resumo de/ })).not.toBeInTheDocument();
+  });
+
+  it('discards a pending response when the household is removed and added again', async () => {
+    const home: Household = { id: 'house-1', name: 'Casa da vó', neighborhood_id: null, notes: null, created_at: '2030-01-01T10:00:00Z' };
+    const other: Household = { ...home, id: 'house-2', name: 'Casa da praia' };
+    let finishOldRequest!: (result: ReturnType<typeof functionData>) => void;
+    const oldResponse = new Promise<ReturnType<typeof functionData>>(resolve => { finishOldRequest = resolve; });
+    fake.functionsHandlers['care-summary'] = vi.fn()
+      .mockReturnValueOnce(oldResponse)
+      .mockReturnValueOnce(functionData(SUMMARY));
+    const view = render(<AuthProvider><WeekSummary households={[home, other]} /></AuthProvider>);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Resumo da semana · Casa da vó' }));
+
+    view.rerender(<AuthProvider><WeekSummary households={[other]} /></AuthProvider>);
+    expect(screen.getByRole('button', { name: 'Resumo da semana' })).toBeEnabled();
+    view.rerender(<AuthProvider><WeekSummary households={[home, other]} /></AuthProvider>);
+    await user.click(screen.getByRole('button', { name: 'Resumo da semana · Casa da vó' }));
+    expect(await screen.findByText(SUMMARY.summary.overview)).toBeInTheDocument();
+
+    const outdated = { ...SUMMARY, summary: { ...SUMMARY.summary, overview: 'Resposta da consulta antiga.' } };
+    await act(async () => { finishOldRequest(functionData(outdated)); });
+    expect(screen.queryByText(outdated.summary.overview)).not.toBeInTheDocument();
+    expect(screen.getByText(SUMMARY.summary.overview)).toBeInTheDocument();
   });
 
   it('is not offered while there is no report to summarize', async () => {
