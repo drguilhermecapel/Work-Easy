@@ -125,6 +125,14 @@ Para todos os ensaios, anote data, versão, sistema, arquitetura, dispositivo, S
 
 Nenhuma despesa adicional foi autorizada ou realizada nesta fase. Certificados, contas de loja e capacidade extra dependem de confirmar o que já está contratado pelo proprietário.
 
+### Ensaios públicos em conexão móvel simulada em 03/12/2026
+
+Na revisão publicada `57ceed1`, o Chromium 156 abriu `/pedido` em viewport de 390 × 844 com latência simulada de 150 ms, 1,6 Mbit/s de download e 0,75 Mbit/s de upload. O formulário ficou visível em 2,9 s numa execução com perfil novo. Com dados fictícios, foi possível avançar até a revisão, onde o envio do pedido exigiu login.
+
+Depois que o service worker assumiu a página, `/pedido` abriu sem conexão e conservou a categoria e a descrição do rascunho. `/entrar` mostrou a tela de indisponibilidade offline. Após reconectar, a descrição voltou à revisão. O cadastro profissional encaminhou ao login com retorno para `/pro/cadastro`. A página do SAC exibiu o link público de WhatsApp, que não foi acionado. O menu público de 390 px não exibiu Cuidado. O ensaio não enviou pedido, OTP ou mensagem.
+
+A jornada com sessão autenticada em 4G físico e o atendimento com contatos autorizados continuam pendentes. [Revisão pública](https://workeasy.ia.br/.well-known/workeasy-release.json) · [Aceite de sessão e rede móvel](https://linear.app/guilherme-capel/issue/GUI-115/p3-p6-e-p14-validar-revisao-implantada-e-jornada-no-site)
+
 ## Modelos de e-mail de produção
 
 O ensaio de 25/11/2026 recebeu no alias controlado a confirmação padrão por link. O app pede um código numérico de seis dígitos. O usuário temporário permaneceu sem sessão e foi removido após o ensaio.
