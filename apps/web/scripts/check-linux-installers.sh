@@ -34,25 +34,30 @@ cleanup() {
 }
 trap cleanup EXIT
 
-export XDG_DATA_HOME="$scratch/data" XDG_CONFIG_HOME="$scratch/config" XDG_CACHE_HOME="$scratch/cache"
-export GDK_BACKEND=x11 WEBKIT_DISABLE_DMABUF_RENDERER=1
+mkdir -m 700 "$scratch/runtime" "$scratch/data" "$scratch/config" "$scratch/cache"
+export XDG_RUNTIME_DIR="$scratch/runtime" XDG_DATA_HOME="$scratch/data"
+export XDG_CONFIG_HOME="$scratch/config" XDG_CACHE_HOME="$scratch/cache"
+export GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1 LC_ALL=C
 unset APPIMAGE_EXTRACT_AND_RUN
 
 verify_window() {
   local launch_log="$scratch/launch.log"
   setsid "$1" > "$launch_log" 2>&1 &
   active_pid=$!
-  if ! timeout 30 bash -c '
-    until xdotool search --onlyvisible --name "^WorkEasy($|:)" >/dev/null 2>&1; do
-      kill -0 "$1" 2>/dev/null || exit 1
-      sleep 0.25
-    done
-  ' bash "$active_pid"; then
-    xdotool search --onlyvisible --name '.*' getwindowname %@ >&2 || true
-    cat "$launch_log" >&2
-    return 1
-  fi
-  stop_process
+  local deadline=$((SECONDS + 30)) window geometry
+  while (( SECONDS < deadline )) && kill -0 "$active_pid" 2>/dev/null; do
+    while read -r window; do
+      if geometry="$(xwininfo -id "$window" 2>/dev/null)" && [[ "$geometry" == *'Map State: IsViewable'* ]]; then
+        printf 'Janela WorkEasy visível (%s).\n' "$window"
+        stop_process
+        return 0
+      fi
+    done < <(xwininfo -root -tree | awk '/"WorkEasy([:"])/ && /\("workeasy" / {print $1}')
+    sleep 0.25
+  done
+  xwininfo -root -tree >&2 || true
+  cat "$launch_log" >&2
+  return 1
 }
 
 installed_by_test=true
