@@ -66,6 +66,7 @@ export const LINKED_CHILDREN: Array<{ parent: string; table: string; column: str
   { parent: 'households', table: 'care_recipients', column: 'household_id' },
   { parent: 'households', table: 'shifts', column: 'household_id' },
   { parent: 'bookings', table: 'booking_events', column: 'booking_id' },
+  { parent: 'bookings', table: 'service_project_notices', column: 'booking_id' },
   { parent: 'requests', table: 'proposals', column: 'request_id' },
   { parent: 'shifts', table: 'checkins', column: 'shift_id' },
   { parent: 'shifts', table: 'daily_reports', column: 'shift_id' },

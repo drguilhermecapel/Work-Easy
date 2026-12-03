@@ -11,6 +11,7 @@ import { useAsync } from '../../lib/useAsync';
 import { getBooking, listBookingEvents } from '../../services/bookings';
 import { listBookingPayments } from '../../services/payments';
 import { getBookingReview } from '../../services/reviews';
+import { getServiceProjectNotice } from '../../services/projectPlans';
 import BackendNotice from '../../components/BackendNotice';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
@@ -20,17 +21,19 @@ import BookingStatusBadge from '../../components/cliente/BookingStatusBadge';
 import BookingTimeline from '../../components/cliente/BookingTimeline';
 import PaymentPanel from '../../components/cliente/PaymentPanel';
 import ReviewPanel from '../../components/cliente/ReviewPanel';
-import { formatPeriod } from '../../components/cliente/format';
+import { formatDateTime, formatPeriod } from '../../components/cliente/format';
 
 const BookingDetail: React.FC<{ id: string; userId: string }> = ({ id, userId }) => {
   const result = useAsync(async () => {
     const booking = await getBooking(id, userId);
-    const [events, payments, review, settings, policies] = await Promise.all([
+    const [events, payments, review, settings, policies, projectNotice] = await Promise.all([
       listBookingEvents(id),
       listBookingPayments(id),
       getBookingReview(id),
       loadPublicSettings(),
       loadPolicies(),
+      booking.role && booking.origin === 'platform' && ['accepted', 'paid', 'in_progress'].includes(booking.status)
+        ? getServiceProjectNotice(id).catch(() => null) : null,
     ]);
     // Reference time taken when the data is read (keeps render pure)
     const loadedAt = Date.now();
@@ -39,6 +42,7 @@ const BookingDetail: React.FC<{ id: string; userId: string }> = ({ id, userId })
       events,
       payments,
       review,
+      projectNotice,
       escrowEnabled: settings.escrowEnabled,
       publicRatings: policies[booking.occupation_slug]?.ratingRanking,
       loadedAt,
@@ -57,7 +61,7 @@ const BookingDetail: React.FC<{ id: string; userId: string }> = ({ id, userId })
     );
   }
 
-  const { booking, events, payments, review, escrowEnabled, publicRatings, loadedAt, today } = result.data;
+  const { booking, events, payments, review, projectNotice, escrowEnabled, publicRatings, loadedAt, today } = result.data;
   const refresh = () => result.reload();
   const occupationName = findOccupation(booking.occupation_slug)?.name ?? booking.occupation_slug;
   const counterpartLabel = booking.role === 'provider' ? 'Cliente' : 'Profissional';
@@ -102,6 +106,13 @@ const BookingDetail: React.FC<{ id: string; userId: string }> = ({ id, userId })
         </div>
       )}
       <ErrorAlert error={result.error} />
+      {projectNotice && !result.error && !result.loading && (
+        <section aria-labelledby="aviso-horario" className="space-y-1 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
+          <h2 id="aviso-horario" className="font-semibold">Horário a revisar</h2>
+          <p>{booking.role === 'provider' ? 'O cliente pediu para combinar uma revisão do horário deste atendimento.' : 'Você pediu para combinar uma revisão do horário com o profissional.'}</p>
+          <p>Registrado em {formatDateTime(projectNotice.created_at)}. O horário exibido acima continua valendo até uma alteração confirmada.</p>
+        </section>
+      )}
 
       <BookingActions
         key={booking.status}

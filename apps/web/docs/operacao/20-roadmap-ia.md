@@ -244,7 +244,9 @@ Em **Meus pedidos**, o cliente pode organizar etapas num rascunho da sessão do 
 
 O plano também consulta o atendimento vinculado ao pedido da conta, com horário, estado e acesso à tela original. Uma etapa dependente pede revisão se a anterior for cancelada, contestada ou continuar aberta após o horário previsto. O plano compara os horários e sinaliza conflitos de sequência. Os testes exercitam atualização, cancelamento parcial, horário alterado, consultas restritas à conta e falha de leitura. A revisão é feita pelo cliente ou por Operações.
 
-O cliente pode salvar o plano na conta e abri-lo em outro dispositivo. A gravação exige a revisão de origem. Se outra edição já estiver salva, o servidor preserva a versão da conta e o navegador mantém o rascunho para conferência. O plano inclui apenas as etapas e as referências válidas da conta. A exportação inclui o plano e a exclusão da conta o remove. Avisos a participantes, métricas e homologação com Operações seguem em aberto.
+O cliente pode salvar o plano na conta e abri-lo em outro dispositivo. A gravação exige a revisão de origem. Se outra edição já estiver salva, o servidor preserva a versão da conta e o navegador mantém o rascunho para conferência. O plano inclui apenas as etapas e as referências válidas da conta. A exportação inclui o plano e a exclusão da conta o remove.
+
+Ao identificar uma etapa que precisa de revisão, o cliente pode confirmar um aviso no próprio atendimento. O profissional e o cliente veem o pedido de revisão do horário. O aviso contém apenas a referência do atendimento e a hora em que foi registrado. Ele é único por atendimento ativo e é removido quando o horário muda ou o atendimento é encerrado. A confirmação valida a revisão do plano e o horário vigente. Os testes cobrem escopo por participante, repetição e cancelamento parcial. As métricas e a homologação com Operações e participantes seguem em aberto.
 
 ### IA-08 · Resumos da linha de Cuidado
 

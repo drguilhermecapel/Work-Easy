@@ -11,6 +11,10 @@ const STORE: Record<string, Record<string, unknown>[]> = {
     { id: 'ev-1', booking_id: 'bk-1', to_status: 'accepted' },
     { id: 'ev-2', booking_id: 'bk-9', to_status: 'accepted' },
   ],
+  service_project_notices: [
+    { booking_id: 'bk-1', created_at: '2026-12-03T04:30:00Z' },
+    { booking_id: 'bk-9', created_at: '2026-12-03T04:30:00Z' },
+  ],
   requests: [{ id: 'rq-1', client_id: USER.id }],
   proposals: [
     { id: 'pr-1', request_id: 'rq-1', provider_id: 'p-2' },
@@ -47,6 +51,7 @@ describe('account-export: rows linked to the user through their parents', () => 
     expect(res.status).toBe(200);
     expect(res.body.data.unavailable).toEqual([]);
     expect(res.body.data.data.booking_events.map((row: { id: string }) => row.id)).toEqual(['ev-1']);
+    expect(res.body.data.data.service_project_notices).toEqual([STORE.service_project_notices[0]]);
     expect(res.body.data.data.proposals.map((row: { id: string }) => row.id)).toEqual(['pr-1']);
     expect(res.body.data.data.checkins.map((row: { id: string }) => row.id)).toEqual(['ck-1']);
     expect(res.body.data.data.daily_reports.map((row: { id: string }) => row.id)).toEqual(['dr-1']);
