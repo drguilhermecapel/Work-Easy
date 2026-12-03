@@ -2,6 +2,7 @@ import { useState, type ReactElement } from 'react';
 import { findOccupation } from '../../catalog';
 import { features } from '../../config/features';
 import { useAsync } from '../../lib/useAsync';
+import { useAssistGeneration } from '../../lib/useAssistGeneration';
 import { REQUEST_ASSIST_LIMITS, aiPilotAvailable, suggestRequest, trackSuggestion, type RequestSuggestion } from '../../services/aiAssist';
 import { REQUEST_CLARIFICATION_LABELS } from '../../supabase/functions/_shared/assist';
 import AiConsent from '../AiConsent';
@@ -29,28 +30,26 @@ function RequestDraft({ initial, onApply, onManual }: {
   const [summary, setSummary] = useState('');
   const [answer, setAnswer] = useState('');
   const [urgent, setUrgent] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const { busy, generate, invalidate } = useAssistGeneration();
   const occupation = findOccupation(result?.occupation_slug);
   const clarification = occupation ? result?.clarification : undefined;
   const when = clarification === 'prazo' ? answer.trim() : '';
   const details = clarification && clarification !== 'prazo' ? answer.trim() : '';
   const description = [summary.trim(), details].filter(Boolean).join('\n');
 
-  async function ask() {
-    setBusy(true);
+  function ask() {
     setError(null);
-    try {
-      const suggestion = await suggestRequest(text, taskId);
-      setResult(suggestion);
-      setSummary(suggestion.summary);
-      setOriginal(suggestion.summary);
-      void trackSuggestion(suggestion.suggestion_id, 'shown');
-    } catch (err) {
-      setError(err);
-    } finally {
-      setBusy(false);
-    }
+    void generate(
+      () => suggestRequest(text, taskId),
+      suggestion => {
+        setResult(suggestion);
+        setSummary(suggestion.summary);
+        setOriginal(suggestion.summary);
+        void trackSuggestion(suggestion.suggestion_id, 'shown');
+      },
+      setError,
+    );
   }
 
   return (
@@ -76,18 +75,29 @@ function RequestDraft({ initial, onApply, onManual }: {
       ) : (
         <>
           <Field id="pedido-ia-descricao" label="O que você precisa resolver?">
-            <textarea id="pedido-ia-descricao" className={inputClass} rows={4} maxLength={REQUEST_ASSIST_LIMITS.max} value={text} onChange={event => setText(event.target.value)} />
+            <textarea
+              id="pedido-ia-descricao"
+              className={inputClass}
+              rows={4}
+              maxLength={REQUEST_ASSIST_LIMITS.max}
+              value={text}
+              onChange={event => {
+                invalidate();
+                setText(event.target.value);
+              }}
+            />
           </Field>
           <ErrorAlert error={error} />
-          <button className={secondaryButton} type="button" disabled={busy || text.trim().length < REQUEST_ASSIST_LIMITS.min} onClick={() => void ask()}>
+          <button className={secondaryButton} type="button" disabled={busy || text.trim().length < REQUEST_ASSIST_LIMITS.min} onClick={ask}>
             {busy ? 'Organizando…' : 'Gerar rascunho'}
           </button>
         </>
       )}
-      <button type="button" className={secondaryButton} disabled={busy} onClick={() => {
+      <button type="button" className={secondaryButton} onClick={() => {
+        invalidate();
         if (result) void trackSuggestion(result.suggestion_id, 'rejected');
         onManual(text);
-      }}>Continuar manualmente</button>
+      }}>{result ? 'Continuar com meu texto' : 'Continuar manualmente'}</button>
     </div>
   );
 }

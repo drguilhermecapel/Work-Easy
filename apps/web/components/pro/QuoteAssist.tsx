@@ -3,6 +3,7 @@ import { Sparkles } from 'lucide-react';
 import { PRICE_UNIT_LABELS } from '../../catalog/labels';
 import { formatCents } from '../../lib/money';
 import { useAsync } from '../../lib/useAsync';
+import { useAssistGeneration } from '../../lib/useAssistGeneration';
 import { QUOTE_ASSIST_LIMITS, aiPilotAvailable, suggestQuote, trackSuggestion, type QuoteSuggestion, type ReferencePrice } from '../../services/aiAssist';
 import { listMyOccupations } from '../../services/providers';
 import { listMyServices, type ServiceRow } from '../../services/proServices';
@@ -54,7 +55,7 @@ const Panel: React.FC<QuoteAssistContext & { onClose: () => void }> = ({
   const [pending, setPending] = useState<string[]>([]);
   const prefix = request ? 'prop-ia-' + request.id : 'orc-ia';
   const [chosen, setChosen] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
+  const { busy, generate, invalidate } = useAssistGeneration();
   const [error, setError] = useState<unknown>(null);
   const [applied, setApplied] = useState('');
 
@@ -62,33 +63,34 @@ const Panel: React.FC<QuoteAssistContext & { onClose: () => void }> = ({
   const occupations = context.data?.occupations ?? [];
   const tooShort = description.trim().length < QUOTE_ASSIST_LIMITS.descriptionMin;
 
-  const toggle = (id: string) => setChosen(current => (current.includes(id) ? current.filter(item => item !== id) : [...current, id]));
+  const toggle = (id: string) => {
+    invalidate();
+    setChosen(current => (current.includes(id) ? current.filter(item => item !== id) : [...current, id]));
+  };
 
-  const ask = async () => {
-    setBusy(true);
+  const ask = () => {
     setError(null);
     setApplied('');
     setPending([]);
-    try {
-      const primary = occupations.find(occupation => occupation.is_primary) ?? occupations[0];
-      const suggestion = await suggestQuote({
+    const primary = occupations.find(occupation => occupation.is_primary) ?? occupations[0];
+    void generate(
+      () => suggestQuote({
         description,
         occupationSlug: request?.occupation_slug ?? primary?.occupation_slug ?? null,
         taskId,
         referencePrices: services.filter(service => chosen.includes(service.id)).map(referenceOf),
-      });
-      setPending(suggestion.sections?.questions ?? []);
-      void trackSuggestion(suggestion.suggestion_id, 'shown');
-      onApply(suggestion);
-      void trackSuggestion(suggestion.suggestion_id, 'applied');
-      setApplied(
-        `Sugestão aplicada ao orçamento: ${suggestion.items.length} ${suggestion.items.length === 1 ? 'item' : 'itens'}. Revise tudo antes de salvar; preços em branco são para você preencher.`,
-      );
-    } catch (err) {
-      setError(err);
-    } finally {
-      setBusy(false);
-    }
+      }),
+      suggestion => {
+        setPending(suggestion.sections?.questions ?? []);
+        void trackSuggestion(suggestion.suggestion_id, 'shown');
+        onApply(suggestion);
+        void trackSuggestion(suggestion.suggestion_id, 'applied');
+        setApplied(
+          `Sugestão aplicada ao orçamento: ${suggestion.items.length} ${suggestion.items.length === 1 ? 'item' : 'itens'}. Revise tudo antes de salvar; preços em branco são para você preencher.`,
+        );
+      },
+      setError,
+    );
   };
 
   return (
@@ -110,7 +112,10 @@ const Panel: React.FC<QuoteAssistContext & { onClose: () => void }> = ({
           rows={4}
           maxLength={QUOTE_ASSIST_LIMITS.descriptionMax}
           value={description}
-          onChange={event => setDescription(event.target.value)}
+          onChange={event => {
+            invalidate();
+            setDescription(event.target.value);
+          }}
         />
       </Field>
       {services.length > 0 && (
@@ -141,10 +146,10 @@ const Panel: React.FC<QuoteAssistContext & { onClose: () => void }> = ({
         </div>
       )}
       <div className="flex flex-wrap gap-3">
-        <button type="button" className={primaryButton} disabled={busy || tooShort} onClick={() => void ask()}>
+        <button type="button" className={primaryButton} disabled={busy || tooShort} onClick={ask}>
           {busy ? 'Gerando…' : 'Gerar sugestão'}
         </button>
-        <button type="button" className={secondaryButton} onClick={onClose}>
+        <button type="button" className={secondaryButton} onClick={() => { invalidate(); onClose(); }}>
           Fechar sugestão
         </button>
       </div>

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CONSENT_VERSIONS } from '../../config/legal';
 import { acceptedConsents, aiConsent, baseTables, functionData, functionError, ok, providerRow, signInProvider, type ProFake, type TableCall } from './fake';
@@ -185,6 +185,26 @@ describe('/pro/orcamentos: Sugerir itens com IA', () => {
         },
       },
     ]);
+    expect(savedWrites()).toEqual([]);
+  });
+
+  it.each(['change reference', 'close panel'] as const)('does not apply a pending suggestion after the provider chooses to %s', async action => {
+    let respond!: (value: ReturnType<typeof functionData>) => void;
+    fake.functionsHandlers['quote-assist'] = () => new Promise(resolve => { respond = resolve; });
+    const user = userEvent.setup();
+    await openEditor(user);
+    const reference = await screen.findByLabelText(/Pintura de parede · R\$ 35,00 por m²/);
+    await user.click(reference);
+    await ask(user);
+
+    if (action === 'change reference') await user.click(reference);
+    else await user.click(screen.getByRole('button', { name: 'Fechar sugestão' }));
+    await act(async () => respond(functionData({ ...SUGGESTION, suggestion_id: 'outdated-quote' })));
+
+    expect(screen.getByLabelText('Item 1: descrição')).toHaveValue('');
+    expect(screen.getByLabelText('Item 1: preço unitário (R$)')).toHaveValue('');
+    expect(screen.queryByText(/Sugestão aplicada/)).not.toBeInTheDocument();
+    expect(fake.rpcCalls.filter(call => call.name === 'record_ai_pilot_event')).toEqual([]);
     expect(savedWrites()).toEqual([]);
   });
 
