@@ -1,6 +1,6 @@
 # Alertas e monitor de disponibilidade
 
-> **Ação do dono.** O repositório traz a verificação (`scripts/healthcheck.mjs`), mas não liga nada sozinho: um agendador ou um monitor externo depende de conta, de segredo e do endereço de produção, que ainda não existem. Nenhum valor real aparece aqui; só nomes.
+O [monitor do GitHub](../../../../.github/workflows/web-monitor.yml) verifica a PWA pública do Work Easy a cada duas horas, no minuto 17 UTC. Ele usa a última publicação web bem-sucedida para conferir a revisão e os cabeçalhos que o domínio está servindo.
 
 | Campo | Valor |
 |---|---|
@@ -8,7 +8,7 @@
 | Testes | `apps/web/test/ops/healthcheck.test.ts`, contra um servidor HTTP local |
 | Endereço | `--url`, ou a variável `VITE_SITE_URL` |
 | Resultado | Código de saída 0 (tudo certo), 1 (alguma página falhou), 2 (uso errado) |
-| Criado por esta frente | Nenhum workflow agendado, nenhuma conta, nenhum alerta |
+| Monitor em produção | `web-monitor.yml`, com execução agendada e manual |
 
 ## O que a verificação confere
 
@@ -39,59 +39,21 @@ Healthcheck ok: 2 página(s).
 
 Se `public/_headers` mudar, o script passa a exigir o valor novo: publique o site antes de rodar (ou rode e espere a falha até a publicação terminar).
 
-## Como ligar a um agendador
+## Monitor agendado no GitHub
 
-O repositório **não** traz um workflow com `schedule`: ele dependeria do endereço de produção, que ainda não existe, e geraria uma execução com falha por dia. Duas formas de ligar, quando houver endereço.
+O monitor consulta a última execução bem-sucedida de `deploy-web.yml` na `main`. Confere o SHA público em `/.well-known/workeasy-release.json` e lê o arquivo `public/_headers` desse mesmo commit. Em seguida verifica oito rotas: `/`, `/servicos/`, `/entrar`, `/pedido`, `/sac`, `/privacidade`, `/termos` e `/excluir-conta`.
 
-### Opção A. Monitor externo (recomendado)
+O endereço vem de `VITE_SITE_URL` no nível do repositório. O padrão é `https://workeasy.ia.br`. A execução usa o token do próprio GitHub Actions com acesso de leitura para consultar o histórico de publicações. As consultas ao site são públicas.
 
-Um serviço de monitoramento de terceiros (a escolha e a conta são do dono) consulta o site de fora, de vários pontos, e avisa por e-mail ou mensagem. Configure:
+1. Abra [Actions](https://github.com/drguilhermecapel/Work-Easy/actions/workflows/web-monitor.yml). Use a execução agendada mais recente ou inicie uma execução manual.
+2. Leia no resumo o SHA verificado. Para investigar uma diferença, compare o marcador público com a última [publicação web bem-sucedida](https://github.com/drguilhermecapel/Work-Easy/actions/workflows/deploy-web.yml). Uma publicação aguardando aprovação do ambiente explica por que o site ainda serve a revisão anterior.
+3. Se a execução falhar, abra o passo de verificação para identificar o marcador, a rota ou o cabeçalho divergente. O workflow repete a consulta até três vezes para acomodar a transição de uma publicação. Verifique o destinatário de alertas e confirme o recebimento antes de contar com aviso fora do GitHub.
 
-- URL: `https://<domínio-do-site>/` e `https://<domínio-do-site>/servicos/`;
-- esperado: HTTP 200, intervalo de 1 a 5 minutos, aviso após 2 falhas seguidas;
-- destinatário: um e-mail ou número que o dono leia (não o do repositório).
+Em 03/12/2026, a [execução agendada](https://github.com/drguilhermecapel/Work-Easy/actions/runs/47127512329) passou nas oito rotas. Os domínios `workeasy.ia.br` e `www.workeasy.ia.br` serviram a revisão `57ceed13a73e74faea916e0692227564a3bab4a8`, que coincide com a [publicação web bem-sucedida](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46868077440).
 
-Vantagem: continua avisando se o GitHub estiver fora do ar. Limite: não confere os cabeçalhos de segurança; para isso, use a opção B de vez em quando ou depois de cada publicação.
+### Monitor externo
 
-### Opção B. Workflow agendado no GitHub (desligado por padrão)
-
-Crie o arquivo só quando houver o endereço. Modelo, para o dono revisar antes de usar. O `schedule` é a **única** diferença de um workflow comum e fica comentado:
-
-```yaml
-name: Monitor do site
-
-on:
-  workflow_dispatch:
-  # schedule:
-  #   - cron: '17 */2 * * *'   # a cada 2 horas; descomente só depois de testar com o botão Run workflow
-
-permissions:
-  contents: read
-
-jobs:
-  healthcheck:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Conferir o site
-        working-directory: apps/web
-        env:
-          VITE_SITE_URL: ${{ vars.VITE_SITE_URL }}
-        run: node scripts/healthcheck.mjs --paths /,/servicos/
-```
-
-Notas:
-
-- Nenhum segredo é necessário: a verificação só faz `GET` em páginas públicas. O endereço vem da variável `VITE_SITE_URL`. O `deploy-web.yml` a lê do ambiente `production`, e um job sem `environment` não enxerga variáveis de ambiente: crie a mesma variável também no nível do repositório (Settings, Secrets and variables, Actions, Variables), para o job não esperar a aprovação do ambiente `production`. É um endereço público, não um segredo.
-- Quando o job falha, o GitHub envia e-mail a quem criou ou editou o `schedule` por último, e mostra a falha na aba Actions. Isso é um alerta fraco: confira em Settings, Notifications, se esse e-mail é lido.
-- GitHub pode atrasar ou pular execuções agendadas em horários de pico, e desliga o agendamento de repositórios sem atividade por 60 dias. Por isso a opção A é a recomendada para disponibilidade.
-- O repositório tem um teste que impede o `deploy-supabase.yml` de ganhar `schedule`; o workflow do monitor é um arquivo novo e separado.
+Um monitor externo pode consultar `/` e `/servicos/` a cada 1 a 5 minutos e enviar um aviso após duas falhas seguidas. Ele é útil quando a equipe precisa receber avisos mesmo durante uma indisponibilidade do GitHub. A contratação e a definição do destinatário continuam pendentes.
 
 ## Alertas automáticos do banco
 
@@ -106,8 +68,7 @@ O banco não avisa ninguém sozinho. O que existe é a rotina diária de leitura
 
 | Item | Quem | Observação |
 |---|---|---|
-| Endereço de produção (`VITE_SITE_URL`) | Dono | Sem ele nenhuma das opções liga |
-| Escolher e contratar um monitor externo, ou criar o workflow da opção B | Dono | A opção A não usa o repositório |
-| E-mail ou número que receba os avisos | Dono | |
+| Monitor externo | Dono | Definir se precisa de cobertura independente do GitHub |
+| E-mail ou número que receba os avisos | Dono | Confirmar o recebimento de um alerta |
 | Cadastrar o e-mail de alerta no Asaas | Dono | `RUNBOOKS`, item 1 |
 | Decidir se quer alerta automático do banco (item 4 acima) | Dono e técnico | |
