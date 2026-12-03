@@ -1091,6 +1091,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"service_project_notices": {
+                  Row: {
+                    "booking_id": string,"created_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "booking_id": string,"created_at"?: string
+                  }
+                  Update: {
+                    "booking_id"?: string,"created_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "service_project_notices_booking_id_fkey"
+      columns: ["booking_id"]
+isOneToOne: true
+      referencedRelation: "admin_open_disputes"
+      referencedColumns: ["booking_id"]
+    },{
+      foreignKeyName: "service_project_notices_booking_id_fkey"
+      columns: ["booking_id"]
+isOneToOne: true
+      referencedRelation: "bookings"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"service_project_plans": {
                   Row: {
                     "client_id": string,"revision": number,"steps": NonNullable<Json>,"updated_at": string
@@ -2004,6 +2030,9 @@ isOneToOne: true
                            },
 "open_support_task":
 { Args: { "p_kind": string,"p_payload": Json }; Returns: string
+                           },
+"publish_service_project_notice":
+{ Args: { "p_booking": string,"p_expected_period": unknown,"p_expected_revision": number }; Returns: boolean
                            },
 "record_ai_pilot_event":
 { Args: { "p_event": string,"p_id": string }; Returns: undefined

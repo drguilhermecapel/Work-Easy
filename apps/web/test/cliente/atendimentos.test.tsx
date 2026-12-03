@@ -103,6 +103,26 @@ describe('/atendimentos and /atendimentos/:id with a backend', () => {
   });
 
   describe('detail', () => {
+    it('shows the hired professional an active review notice for this appointment', async () => {
+      signInAs(PROVIDER_ID);
+      world.bookings = [bookingRow()];
+      fake.tables.service_project_notices = () => ({ data: { created_at: '2026-12-03T15:00:00Z' }, error: null });
+      renderAt('/atendimentos/book-1');
+      const notice = await screen.findByRole('region', { name: 'Horário a revisar' });
+      expect(within(notice).getByText(/O cliente pediu para combinar uma revisão/)).toBeInTheDocument();
+      expect(within(notice).getByText(/03\/12\/2026 12:00/)).toBeInTheDocument();
+      expect(fake.tableCalls.find(call => call.table === 'service_project_notices')?.filters)
+        .toEqual([['eq', 'booking_id', 'book-1']]);
+    });
+
+    it('keeps the appointment page usable when the notice service is unavailable', async () => {
+      world.bookings = [bookingRow()];
+      fake.tables.service_project_notices = () => ({ data: null, error: { code: '42501', message: 'permission denied' } });
+      renderAt('/atendimentos/book-1');
+      expect(await screen.findByRole('heading', { level: 1, name: 'Diarista' })).toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'Horário a revisar' })).not.toBeInTheDocument();
+    });
+
     it('shows the booking and its history', async () => {
       world.bookings = [bookingRow({ notes: 'Levar produtos' })];
       world.events = [

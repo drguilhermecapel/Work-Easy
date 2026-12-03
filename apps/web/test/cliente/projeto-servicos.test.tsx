@@ -213,6 +213,33 @@ describe('/pedidos/projeto', () => {
     expect(within(plumbing).queryByRole('link', { name: /Ver atendimento/ })).not.toBeInTheDocument();
   });
 
+  it('publishes an in-app notice only after confirmation from the saved dependent step', async () => {
+    const user = userEvent.setup();
+    const rows = setLinkedSteps();
+    rows[0].status = 'canceled';
+    const steps = JSON.parse(sessionStorage.getItem(projectDraftKey(clientId))!);
+    sessionStorage.removeItem(projectDraftKey(clientId));
+    fake.tables.service_project_plans = () => ({ data: { revision: 2, steps }, error: null });
+    fake.tables.bookings = () => ({ data: rows, error: null });
+    fake.rpcs.publish_service_project_notice = () => ({ data: true, error: null });
+
+    renderAt('/pedidos/projeto');
+    const prepare = await screen.findByRole('button', { name: 'Preparar aviso ao profissional' });
+    expect(screen.getAllByRole('button', { name: 'Preparar aviso ao profissional' })).toHaveLength(1);
+    await user.click(prepare);
+    expect(fake.rpcCalls.some(call => call.name === 'publish_service_project_notice')).toBe(false);
+    expect(screen.getByText(/combine com você uma revisão do horário/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Confirmar aviso no atendimento' }));
+
+    expect(await screen.findByText(/Aviso disponível no atendimento/)).toBeInTheDocument();
+    expect(fake.rpcCalls.filter(call => call.name === 'publish_service_project_notice').map(call => call.args)).toEqual([{
+      p_booking: 'appointment-2',
+      p_expected_revision: 2,
+      p_expected_period: rows[1].period,
+    }]);
+    expect(fake.functionCalls).toHaveLength(0);
+  });
+
   it('redirects after logout and clears the local account plans', async () => {
     const user = userEvent.setup();
     renderAt('/pedidos/projeto');

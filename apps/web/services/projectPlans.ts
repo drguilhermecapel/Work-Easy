@@ -23,3 +23,21 @@ export async function saveMyProjectPlan(draft: ProjectDraft): Promise<SaveResult
   if (result.status !== 'saved' || !Number.isInteger(result.revision) || result.revision < 1) throw new AppError('server_error');
   return result;
 }
+
+export async function publishServiceProjectNotice(bookingId: string, period: string, revision: number) {
+  return unwrap<boolean>(await db().rpc('publish_service_project_notice', {
+    p_booking: bookingId,
+    p_expected_period: period,
+    p_expected_revision: revision,
+  }));
+}
+
+export async function getServiceProjectNotice(bookingId: string) {
+  const result = await db().from('service_project_notices').select('created_at').eq('booking_id', bookingId).maybeSingle();
+  return unwrapMaybe<NonNullable<typeof result.data>>(result);
+}
+
+export async function listServiceProjectNoticeIds() {
+  const rows = unwrap<Array<{ booking_id: string }>>(await db().from('service_project_notices').select('booking_id'));
+  return new Set(rows.map(row => row.booking_id));
+}

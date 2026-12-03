@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { findOccupation, OCCUPATIONS } from '../../catalog';
 import BackendNotice from '../../components/BackendNotice';
 import { formatPeriod } from '../../components/cliente/format';
+import ProjectNoticePublisher from '../../components/cliente/ProjectNoticePublisher';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import RequireSession from '../../components/RequireSession';
@@ -251,6 +252,11 @@ function ProjectPlan({ accountId, remote }: { accountId: string; remote: RemoteP
                     <ul className="list-disc pl-5">{needsReview.map(message => <li key={message}>{message}</li>)}</ul>
                   </div>
                 )}
+                {needsReview.length > 0 && accountPlan && !differs && draft.revision > 0 && booking &&
+                  ['accepted', 'paid', 'in_progress'].includes(booking.status) && (
+                    <ProjectNoticePublisher key={`${booking.id}:${booking.period}:${draft.revision}`}
+                      bookingId={booking.id} period={booking.period} revision={draft.revision} />
+                  )}
               </li>
             );
           })}
