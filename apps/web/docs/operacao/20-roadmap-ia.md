@@ -289,6 +289,24 @@ O banco guarda o plano atual, inclusive quando foi reordenado. Ele ainda não me
 
 **Relatórios usados.** A resposta vincula os relatórios incluídos no resumo ao detalhe de cada plantão. Cada trecho referencia de um a três relatórios. O servidor confere os números de fonte e relê os relatórios com a sessão da família antes de devolver o texto. Se um relatório for retirado ou editado nesse intervalo, o resumo gerado é descartado. A amostra sintética valida os vínculos. O aceite de fidelidade exige comparar o texto e os relatórios com participantes autorizados.
 
+
+#### Ensaio de fidelidade do resumo
+
+O [ensaio local](../../scripts/audit-care-summary-fidelity.mjs) executa a preparação de quatro plantões fictícios e o validador de saída usado por `care-summary`. A entrada contém dois relatórios numerados, um omitido pela triagem e um ausente. O ensaio usa respostas preenchidas à mão e roda com `node scripts/audit-care-summary-fidelity.mjs` em `apps/web`.
+
+| Revisão de mesa | Casos | Resultado do validador |
+|---|---|---|
+| Afirmação sustentada pela fonte citada | Paráfrase de dois relatórios, negação preservada e horário registrado | 3 de 3 aceitas |
+| Afirmação sem sustentação na fonte citada | Negação invertida, horário alterado, fonte válida trocada, visita inventada e contagem incorreta | 5 de 5 aceitas na validação estrutural |
+| Texto ou referência incompatível | Número de relatório indisponível, referência vazia, nome conhecido e termo clínico | 4 de 4 rejeitadas |
+
+O resultado local mede o comportamento das verificações para respostas construídas. O fornecedor e a frequência de erros com participantes exigem medição própria.
+
+Na homologação de IA-08.2, o revisor compara cada afirmação com os relatórios citados. Para cada afirmação factual, registra se a fonte a sustenta, se o relatório contradiz o texto ou se a afirmação extrapola os registros. Conta as sustentadas sobre o total verificado e informa o denominador. Omissões sinalizadas, afirmações contraditas, referências sem sustentação e solicitações de correção recebem contagens próprias. Operações mede também se a pessoa consegue abrir o original e o tempo para localizar a informação por resumo e por leitura direta, com as mesmas tarefas de comparação.
+
+A evidência de participantes fica no recorte de QA autorizado, com controle de acesso. O registro de revisão recebe contagens agregadas e referência restrita. Aplicar a pausa já prevista em IA-08 diante de erro material, conteúdo clínico ou acesso indevido. A homologação segue após o aceite da linha Cuidado e a revisão de privacidade. [GUI-121](https://linear.app/guilherme-capel/issue/GUI-121/p11-habilitar-o-ensaio-de-cuidado-com-parecer-e-seguro) · [GUI-153](https://linear.app/guilherme-capel/issue/GUI-153/ia-08-validar-resumos-nao-clinicos-de-cuidado)
+
+
 ## Sequência e caminho crítico
 
 | Fase | Incremento | Esforço em dias-pessoa e condição de entrada |
