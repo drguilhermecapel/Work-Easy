@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { baseTables, functionError, isEq, occupationRow, ok, policyRow, providerRow, ruleError, signInProvider, type ProFake, type TableCall } from './fake';
 
@@ -157,17 +157,39 @@ describe('/pro/agenda: planning a trip', () => {
 
   it('withdraws a measurement that expires while the agenda is open', async () => {
     // Move the clock independently of userEvent and the real timers used by the test runner.
-    let now = Date.parse('2030-01-15T10:59:50Z');
+    let now = Date.parse(future) - 100;
     const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
     try {
       await openEstimate();
       expect(await screen.findByText('Centro → Jardins · 18 min')).toBeInTheDocument();
       now = Date.parse(future);
-      act(() => document.dispatchEvent(new Event('visibilitychange')));
       expect(await screen.findByText(/Combine o deslocamento manualmente/)).toBeInTheDocument();
       expect(screen.queryByText(/27,80/)).not.toBeInTheDocument();
+      expect(fake.rpcCalls.filter(call => call.name === 'ride_dashboard')).toHaveLength(1);
     } finally {
       clock.mockRestore();
+    }
+  });
+
+  it('rechecks a withdrawn quote when returning to the tab before its original expiry', async () => {
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    try {
+      await openEstimate();
+      expect(await screen.findByText('Centro → Jardins · 18 min')).toBeInTheDocument();
+      fake.rpcs.ride_dashboard = () => ok(dashboard([{ ...quote, status: 'rejected' }]));
+
+      fireEvent(document, new Event('visibilitychange'));
+      expect(fake.rpcCalls.filter(call => call.name === 'ride_dashboard')).toHaveLength(1);
+
+      visibility.mockReturnValue('visible');
+      fireEvent(document, new Event('visibilitychange'));
+      expect(await screen.findByText(/Combine o deslocamento manualmente/)).toBeInTheDocument();
+      expect(screen.queryByText(/27,80|Centro → Jardins/)).not.toBeInTheDocument();
+      expect(fake.rpcCalls.filter(call => call.name.startsWith('ride_')).map(call => call.name)).toEqual([
+        'ride_dashboard', 'ride_route_cases', 'ride_dashboard',
+      ]);
+    } finally {
+      visibility.mockRestore();
     }
   });
 
