@@ -309,6 +309,48 @@ describe('/pro/orcamentos', () => {
     expect(screen.queryByRole('button', { name: 'Excluir rascunho' })).not.toBeInTheDocument();
   });
 
+  it('lets the provider revise a follow-up and open the manual agenda for the accepted quote’s client', async () => {
+    quotes = [quote({ status: 'accepted' })];
+    for (const table of ['bookings', 'availability', 'time_off', 'provider_occupations', 'platform_settings', 'payments']) {
+      fake.tables[table] = () => ok([]);
+    }
+    const user = userEvent.setup();
+    renderPro('/pro/orcamentos');
+    await user.click(await screen.findByRole('button', { name: 'Abrir Pintura da sala' }));
+
+    const message = screen.getByLabelText('Mensagem para combinar o horário');
+    expect((message as HTMLTextAreaElement).value).toContain('Pintura da sala');
+    const revised = 'Podemos agendar na quinta de manhã?';
+    fireEvent.change(message, { target: { value: revised } });
+    const whatsapp = screen.getByRole('link', { name: 'Abrir mensagem no WhatsApp' });
+    expect(whatsapp).toHaveAttribute('href', `https://wa.me/5511987654321?text=${encodeURIComponent(revised)}`);
+    expect(fake.tableCalls.filter(call => call.op !== 'select')).toEqual([]);
+
+    await user.click(screen.getByRole('link', { name: 'Abrir agenda com este cliente' }));
+    expect(await screen.findByLabelText('Cliente')).toHaveValue('cli-1');
+    expect(screen.getByLabelText('Dia')).toHaveValue('');
+    expect(fake.rpcCalls.filter(call => call.name === 'create_own_booking')).toEqual([]);
+  });
+
+  it.each([
+    ['awaiting the recipient', { status: 'sent' }],
+    ['declined', { status: 'declined' }],
+    ['already completed', { status: 'accepted', completed_at: '2030-02-05' }],
+    ['without a CRM client', { status: 'accepted', provider_client_id: null }],
+    ['with a client outside the loaded CRM', { status: 'accepted', provider_client_id: 'outside' }],
+    ['with a platform client', { status: 'accepted', provider_client_id: 'platform-client' }],
+  ])('offers no scheduling action for a quote %s', async (_label, overrides) => {
+    quotes = [quote(overrides)];
+    if ('provider_client_id' in overrides && overrides.provider_client_id === 'platform-client') {
+      fake.tables.provider_clients = () => ok([{ id: 'platform-client', name: 'Cliente da plataforma', origin: 'platform' }]);
+    }
+    const user = userEvent.setup();
+    renderPro('/pro/orcamentos');
+    await user.click(await screen.findByRole('button', { name: 'Abrir Pintura da sala' }));
+    expect(await screen.findByRole('link', { name: 'Ver como o cliente vê' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Abrir agenda com este cliente' })).not.toBeInTheDocument();
+  });
+
   it('starts a quote for the client chosen in the CRM', async () => {
     renderPro('/pro/orcamentos?cliente=cli-1');
     expect(await screen.findByLabelText('Cliente cadastrado')).toHaveValue('cli-1');
