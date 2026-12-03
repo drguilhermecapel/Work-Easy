@@ -475,6 +475,44 @@ describe('/pro/agenda: proposing a new time', () => {
   });
 });
 
+describe('/pro/agenda: confirming a reschedule', () => {
+  it('moves the same booking only after the provider confirms the agreement and the server accepts', async () => {
+    bookings = [booking('b-1')];
+    fake.rpcs.reschedule_own_booking = () => ruleError('slot_unavailable');
+    const user = userEvent.setup();
+    renderPro('/pro/agenda');
+    await user.click(await screen.findByRole('button', { name: 'Preparar reagendamento' }));
+    const form = screen.getByRole('form', { name: 'Proposta de reagendamento' });
+    fireEvent.change(within(form).getByLabelText('Novo dia'), { target: { value: '2030-01-16' } });
+    fireEvent.change(within(form).getByLabelText('Novo início'), { target: { value: '10:00' } });
+    fireEvent.change(within(form).getByLabelText('Novo término'), { target: { value: '12:00' } });
+    await user.click(within(form).getByRole('button', { name: 'Preparar mensagem' }));
+
+    const confirm = within(form).getByRole('button', { name: 'Confirmar novo horário' });
+    expect(confirm).toBeDisabled();
+    expect(fake.rpcCalls.some(call => call.name === 'reschedule_own_booking')).toBe(false);
+    await user.click(within(form).getByRole('checkbox', { name: 'O cliente confirmou esse novo horário.' }));
+    await user.click(confirm);
+    expect(await within(form).findByRole('alert')).toHaveTextContent('Este horário não está mais livre');
+    expect(screen.getByText('15/01/2030, 09:00 às 13:00')).toBeInTheDocument();
+
+    fake.rpcs.reschedule_own_booking = () => {
+      bookings = [booking('b-1', { period: '[2030-01-16T13:00:00Z,2030-01-16T15:00:00Z)' })];
+      return ok('b-1');
+    };
+    await user.click(confirm);
+    expect(await screen.findByText('Atendimento reagendado.')).toBeInTheDocument();
+    expect(await screen.findByText('16/01/2030, 10:00 às 12:00')).toBeInTheDocument();
+    expect(fake.rpcCalls.filter(call => call.name === 'reschedule_own_booking').at(-1)?.args).toEqual({
+      p_booking: 'b-1',
+      p_expected_period: '[2030-01-15T12:00:00.000Z,2030-01-15T16:00:00.000Z)',
+      p_period: '[2030-01-16T13:00:00.000Z,2030-01-16T15:00:00.000Z)',
+      p_client_confirmed: true,
+    });
+    expect(fake.functionCalls).toEqual([]);
+  });
+});
+
 describe('/pro/agenda: review link', () => {
   const finished = (id: string, overrides: Record<string, unknown> = {}) =>
     booking(id, {

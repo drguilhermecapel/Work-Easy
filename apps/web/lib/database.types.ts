@@ -2003,6 +2003,9 @@ isOneToOne: true
 "report_review":
 { Args: { "p_created_at": string,"p_details"?: string,"p_provider": string,"p_reason": string }; Returns: string
                            },
+"reschedule_own_booking":
+{ Args: { "p_booking": string,"p_client_confirmed": boolean,"p_expected_period": unknown,"p_period": unknown }; Returns: string
+                           },
 "respond_quote":
 { Args: { "p_accept": boolean,"p_expected_total_cents"?: number,"p_token": string }; Returns: Database["public"]['Enums']["quote_status"]
                            },

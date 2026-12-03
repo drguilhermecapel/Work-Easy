@@ -183,6 +183,14 @@ export const createOwnBooking = (input: NewOwnBooking): Promise<string | null> =
     return typeof data === 'string' ? data : null;
   });
 
+export const rescheduleOwnBooking = (bookingId: string, expectedPeriod: Period, period: Period): Promise<string> =>
+  guard(async () => unwrap<string>(await db().rpc('reschedule_own_booking', {
+    p_booking: bookingId,
+    p_expected_period: formatTstzRange(expectedPeriod),
+    p_period: formatTstzRange(period),
+    p_client_confirmed: true,
+  })));
+
 /**
  * The only way to change a booking's status (the database checks who may do which move).
  * A cancellation is followed by the cancellation of the open charge (`from`: the status before;
