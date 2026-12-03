@@ -87,8 +87,12 @@ async function waitFor(expression, failure) {
 }
 
 try {
-  const selector = 'input[aria-label="O que você precisa?"]';
-  await waitFor(`document.querySelector('${selector}')?.getBoundingClientRect().height > 0`, 'Campo de busca da Home indisponível');
+  const selector = 'main input#home-service-search';
+  await waitFor(`(() => {
+    const input = document.querySelector('${selector}');
+    return input?.getBoundingClientRect().height > 0 && Array.from(input.labels).some(label =>
+      label.textContent.trim() === 'O que você precisa?' && label.getBoundingClientRect().height > 0);
+  })()`, 'Campo de busca da Home ou rótulo visível indisponível');
   await tap(selector);
   await waitFor(`document.activeElement.matches('${selector}')`, 'O toque não focou a busca');
   execFileSync('adb', ['shell', 'input', 'text', 'limpeza']);
