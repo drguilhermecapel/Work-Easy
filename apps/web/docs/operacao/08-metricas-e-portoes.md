@@ -120,6 +120,79 @@ As metas vêm do O01. As definições operacionais abaixo são as do banco. Cada
 | **3. Dinheiro na plataforma e Cuidado aberto ao público** | Comissão, depois pagamento retido; menu Cuidado divulgado | Comissão: os cinco portões de DECISOES, seção 4 (parecer escrito; conta Asaas de produção aprovada e split real de R$ 1,00 conferido no painel do Asaas; termos e política publicados; ≥ 20 serviços pagos com menos de 10% em disputa; cadastro fiscal coletado). Pagamento retido: parecer, instituição autorizada fazendo a custódia e ≥ 12 meses de operação. Cuidado: pessoa jurídica aberta, seguro de responsabilidade civil cotado, parecer trabalhista e ≥ 3 famílias atendidas em modo concierge (DECISOES, seção 5) `[CONDICIONAL: depende de parecer]` | Q02 (serviços pagos), Q10 (disputas), Q07 e Q08 (Pro), Q09 (famílias) | Só com todos os itens. Nenhum número do banco substitui parecer |
 
 
+### Expansão de distritos e categorias do concierge
+
+A avaliação usa os limiares propostos no O01 §3.4 e no O08. A decisão de continuidade deve constar no D45 antes de qualificar novos recortes. O mínimo de 30 pedidos de D22 a D45 pertence ao G3 do piloto. A expansão territorial usa duas semanas ISO completas e consecutivas, com pelo menos oito pedidos válidos e 70% em cada uma. A expansão de categoria é avaliada por ocupação e distrito, com cinco prestadores aprovados e três pedidos válidos nos 14 dias incluídos até a data de corte. [O01](01-plano-de-45-dias-concierge.md#34-alternativa-b5-e-regras-para-mudar) · [GUI-137](https://linear.app/guilherme-capel/issue/GUI-137/expandir-distritos-e-categorias-do-concierge)
+
+- **Distrito.** Registrar o distrito medido, o distrito candidato e as duas segundas-feiras que iniciam as semanas avaliadas, no fuso de São Paulo. Onde o Q03 cobre o recorte, extrair cada semana separadamente e reconciliar as linhas do distrito por categoria, sem somar subtotais. Para o numerador, confirmar a entrega no prazo e a qualificação da proposta, incluir a Trilha B pela planilha e deduplicar as trilhas por pedido. Resolver as janelas de duas horas ainda abertas antes de concluir a leitura. Para recortes fora do Q03, o Q03b conta demanda fora do escopo em conjunto. Usar evidência conciliada do recorte registrado para medir o G3 semanal.
+- **Categoria.** Confirmar prestadores distintos, aprovados para a ocupação e com cobertura no distrito, além dos pedidos válidos na mesma célula. O Q12 cobre as ocupações e os distritos do recorte atual e omite pares sem aprovados. Para uma nova ocupação ou distrito, conferir o cadastro e o inventário de pedidos no recorte, excluindo testes, cancelamentos e outras invalidações do O01 §5.1.
+- **Decisão e acompanhamento.** Arquivar data, recorte, fonte, numerador, denominador e decisão por candidato. Nos cortes de 30, 60 e 90 dias após a abertura, comparar o mesmo recorte de oferta, pedidos válidos, proporção no prazo e serviços pagos. Registrar o período e o tamanho de cada coorte.
+
+#### Ensaio dos critérios de expansão
+
+A consulta usa agregados fictícios. `conferido` representa a conciliação documental do recorte e da janela; `abertas_s1` e `abertas_s2` contam os prazos de proposta ainda pendentes no encerramento da leitura. Os limiares são comparados com as contagens inteiras, antes de arredondar um percentual para exibição.
+
+```sql
+with distritos (
+  caso, d45, semana1, semana2, validos_s1, qualificados_s1, abertas_s1,
+  validos_s2, qualificados_s2, abertas_s2, conferido
+) as (values
+  ('distrito-limiar', 'continuar', date '2027-02-01', date '2027-02-08', 10, 7, 0, 8, 6, 0, true),
+  ('distrito-volume', 'continuar', date '2027-02-01', date '2027-02-08', 7, 7, 0, 8, 6, 0, true),
+  ('distrito-proposta', 'continuar', date '2027-02-01', date '2027-02-08', 8, 5, 0, 10, 10, 0, true),
+  ('distrito-arredondamento', 'continuar', date '2027-02-01', date '2027-02-08', 999, 699, 0, 8, 6, 0, true),
+  ('distrito-janela', 'continuar', date '2027-02-01', date '2027-02-08', 10, 7, 1, 8, 6, 0, true),
+  ('distrito-semanas', 'continuar', date '2027-02-01', date '2027-02-15', 10, 7, 0, 8, 6, 0, true),
+  ('distrito-contagem', 'continuar', date '2027-02-01', date '2027-02-08', 8, 9, 0, 8, 6, 0, true),
+  ('distrito-d45', 'corrigir', date '2027-02-01', date '2027-02-08', 10, 7, 0, 8, 6, 0, true)
+),
+categorias (caso, d45, corte, aprovados, pedidos_14d, conferido) as (values
+  ('categoria-limiar', 'continuar', date '2027-02-14', 5, 3, true),
+  ('categoria-oferta', 'continuar', date '2027-02-14', 4, 3, true),
+  ('categoria-demanda', 'continuar', date '2027-02-14', 5, 2, true),
+  ('categoria-conferencia', 'continuar', date '2027-02-14', 5, 3, false),
+  ('categoria-sem-contagem', 'continuar', date '2027-02-14', null, 3, true),
+  ('categoria-d45', null, date '2027-02-14', 5, 3, true)
+)
+select caso,
+       case
+         when d45 is distinct from 'continuar' then 'aguarda_d45'
+         when conferido is not true
+           or num_nulls(semana1, semana2, validos_s1, qualificados_s1, abertas_s1,
+                        validos_s2, qualificados_s2, abertas_s2) > 0
+           or extract(isodow from semana1) <> 1
+           or semana2 <> semana1 + 7
+           or qualificados_s1 not between 0 and validos_s1
+           or qualificados_s2 not between 0 and validos_s2
+           or abertas_s1 <> 0 or abertas_s2 <> 0 then 'sem_prova'
+         when validos_s1 >= 8 and 10::bigint * qualificados_s1 >= 7::bigint * validos_s1
+          and validos_s2 >= 8 and 10::bigint * qualificados_s2 >= 7::bigint * validos_s2
+           then 'criterio_atendido'
+         else 'abaixo_do_limiar'
+       end as resultado
+  from distritos
+union all
+select caso,
+       case
+         when d45 is distinct from 'continuar' then 'aguarda_d45'
+         when conferido is not true or num_nulls(corte, aprovados, pedidos_14d) > 0
+           or aprovados < 0 or pedidos_14d < 0 then 'sem_prova'
+         when aprovados >= 5 and pedidos_14d >= 3 then 'criterio_atendido'
+         else 'abaixo_do_limiar'
+       end
+  from categorias
+ order by caso;
+```
+
+| Resultado do ensaio | Casos |
+|---|---|
+| `criterio_atendido` | Distrito com 7/10 e 6/8 nas duas semanas. Categoria com cinco aprovados e três pedidos. |
+| `abaixo_do_limiar` | Distrito com sete pedidos em uma semana 5/8 no prazo em uma semana ou 699/999, que arredonda para 70,0%. Categoria com quatro aprovados ou dois pedidos. |
+| `sem_prova` | Distrito com janela pendente, semanas não consecutivas ou mais propostas qualificadas que pedidos. Categoria com conferência ou contagem ausente. |
+| `aguarda_d45` | D45 registrou corrigir para o cenário de distrito. O cenário de categoria está sem decisão. |
+
+Em campo, `criterio_atendido` indica que os números e a conferência informados satisfazem a regra. Produto e Operações registram o recorte aprovado, a data de abertura e o início das coortes.
+
 ### Transição do Pro para comissão recorrente
 
 A D14 separa a comissão sobre serviços intermediados, a mensalidade Pro e a comissão de cada trecho de corrida. A revisão comercial é por ocupação e versão dos termos, com vigência prospectiva. Abertura e conciliação do transporte seguem os portões próprios do primeiro turno. [D14](../DECISOES.md#d14-rede-direta-de-motoristas-e-comissão-recorrente-de-10) · [GUI-140](https://linear.app/guilherme-capel/issue/GUI-140/validar-transicao-prospectiva-de-pro-para-comissao-recorrente)
