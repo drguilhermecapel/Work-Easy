@@ -26,7 +26,7 @@ O progresso global do produto, tanto **no escopo anterior** quanto **no ampliado
 
 ### Conferência de encerramento em 03/12/2026
 
-O projeto Work Easy no Linear tem 43 cartões, três em `Done` (GUI-112, GUI-119 e GUI-154) e seis marcos em aberto. A reabertura automática de um PR vinculado foi comprovada no cartão de ensaio. A revisão semanal por agente ainda depende de vaga na conta. [Projeto no Linear](https://linear.app/guilherme-capel/project/work-easy-2d28a9e1a492)
+O projeto Work Easy no Linear tem 43 cartões, três em `Done` (GUI-112, GUI-119 e GUI-154) e seis marcos em aberto. A reabertura automática de um PR vinculado foi comprovada no cartão de ensaio. A revisão semanal por agente está agendada para as sextas-feiras pela manhã, no horário de Brasília. A primeira execução está prevista para 4/12/2026 e seu resultado deve ser registrado no [GUI-142](https://linear.app/guilherme-capel/issue/GUI-142/validar-reabertura-por-evento-e-agendar-a-revisao-do-work-easy). [Projeto no Linear](https://linear.app/guilherme-capel/project/work-easy-2d28a9e1a492)
 
 | Frente | Evidência conferida | Aceite que falta |
 |---|---|---|
