@@ -4,16 +4,18 @@ Rascunho para revisão de advogado. Não é parecer jurídico.
 
 # Dossiê F10 (fase 4): critérios e candidatas para expansão para outras cidades
 
-**Pesquisa inicial em 08/11/2026.** O estudo cobre critérios de entrada, cinco candidatas fora de São Paulo, riscos por cidade e as condições de expansão. A atualização documental de 03/12/2026 cobre o transporte de passageiros em automóvel por aplicativo. A pesquisa é de mesa e não mediu liquidez nas cidades candidatas.
+**Pesquisa inicial em 08/11/2026.** O estudo cobre critérios de entrada, cinco candidatas fora de São Paulo, riscos por cidade e as condições de expansão. A atualização documental de 03/12/2026 cobre o transporte de passageiros em automóvel por aplicativo, o uso de Pix e o acesso domiciliar à internet. A pesquisa é de mesa e não mediu liquidez nas cidades candidatas.
 
 ## Resumo
 
 - **Candidatas:** Rio de Janeiro (6.731.133 habitantes), Brasília (3.009.996), Fortaleza (2.582.360), Salvador (2.559.945) e Belo Horizonte (2.415.451). População é estimativa do IBGE, entre as oito cidades que consultei, sem São Paulo. Renda per capita municipal e população urbana não saíram de fonte oficial: marquei [incerto].
 - **Regulação:** o ISS é municipal e tem teto de 5% (LC 116/2003, art. 8º, inciso II). Não confirmei a alíquota de nenhuma das cinco cidades em fonte primária. Segundo a Agência Câmara (06/01/2026), o IBS entra em transição a partir de 2029 e o ISS deve ser extinto em 2033.
 - **Transporte por aplicativo:** a atualização de 03/12 localizou referências oficiais nas cinco praças. O DF prevê certificado anual, BH mantém o processo de credenciamento da plataforma, Salvador prevê autorização da operadora e Fortaleza documenta credenciamento e vistoria. No Rio, o TJRJ declarou inconstitucionais partes do decreto de 2021. [Atualização de mobilidade](#transporte-por-aplicativo-em-03122026)
+- **Pix:** o BCB registrou de 75,5 a 235,6 milhões de operações de pagadores pessoa física nas cinco candidatas em outubro de 2026. A comparação com o mesmo mês de 2025 está no [recorte municipal](#uso-de-pix-nas-praças-candidatas).
+- **Conectividade:** no Censo 2022, entre 91,27% e 96,20% dos moradores das cinco candidatas viviam em domicílios com internet. [Recorte municipal](#conectividade-domiciliar-nas-praças-candidatas)
 - **Concorrência:** as buscas citaram plataformas nacionais (GetNinjas, Parafuzo, Cronoshare, Maria Brasileira, Clickasa) em quatro das cinco cidades, e classificados (OLX, Cronoshare) em quatro; em vários casos a cobertura local não foi confirmada. Em Fortaleza só apareceu o GetNinjas; em Belo Horizonte, operadores locais (Engehall, S.O.S do Lar) e OLX. Apps locais confirmados foram poucos. Ausência nas buscas não prova ausência de concorrente.
 - **Regra do plano:** nenhuma cidade deve entrar antes de medir liquidez num bairro-piloto. A regra escrita no O01 vale para distritos de São Paulo (duas semanas seguidas com G3 de 70% ou mais e ao menos 8 pedidos válidos por semana, `[proposta]`). Para outra cidade, não há regra escrita.
-- **Recomendação:** não expandir agora. Levantar os dados que faltam (CEMPRE por categoria, painel NFS-e de cada município, Pix por município) e revisar a ordem depois que o piloto de São Paulo tiver liquidez medida. A ordem preliminar da parte (c) é provisória.
+- **Recomendação:** não expandir agora. Levantar os dados que faltam (CEMPRE por categoria, painel NFS-e e conectividade móvel nos recortes do piloto) e revisar a ordem depois que o piloto de São Paulo tiver liquidez medida. A ordem preliminar da parte (c) é provisória.
 
 ## Método e limites da pesquisa inicial
 
@@ -59,7 +61,37 @@ O levantamento cobre automóveis nas cinco praças candidatas. Os arts. 11-A e 1
 | Salvador | A Lei 9.488/2019 atribui à SEMOB a normatização e fiscalização do STIP. O Decreto 32.318/2020 regulamenta o serviço. [Câmara Municipal](https://www.cms.ba.gov.br/noticias/prefeito-sanciona-lei-dos-aplicativos-aprovada-pela-camara) · [Decreto publicado no Diário Oficial, cópia do Cremeb](https://www.cremeb.org.br/wp-content/uploads/2020/04/lsp_cedb806866f44c8b4b99177fcbdb2b6b_020420-115924.pdf#page=1) | Confirmar com a SEMOB o processo de cadastro e autorização da operadora e os requisitos atuais de veículos. |
 | Belo Horizonte | A SUMOB publica o procedimento de credenciamento da operadora como OTIR, a lista de operadores e as referências ao Decreto 18.363/2023 e à Portaria SUMOB 42/2023. [Credenciamento e atos publicados pela PBH](https://prefeitura.pbh.gov.br/sumob/otir) | Conferir o ato vigente da operadora e as condições aplicáveis ao corredor e aos veículos. |
 
-A comparação mantém em aberto ISS, posturas, conectividade, oferta e demanda local. Antes de escolher praça, Produto e Operações precisam da medição de liquidez do piloto de origem. Antes da primeira oferta de transporte, arquivar o ato aplicável à modalidade, à operadora e à área, junto com as comprovações do primeiro turno. Para transporte contratado, conferir também o contrato do operador e se permite o fluxo do WorkEasy. [Transporte por operador contratado](../../operacao/15-mobilidade-de-prestadores.md) · [Pacote de ativação O18](../../operacao/18-pacote-de-ativacao.md)
+A comparação mantém em aberto ISS, posturas, conectividade em campo, oferta e demanda local. Antes de escolher praça, Produto e Operações precisam da medição de liquidez do piloto de origem. Antes da primeira oferta de transporte, arquivar o ato aplicável à modalidade, à operadora e à área, junto com as comprovações do primeiro turno. Para transporte contratado, conferir também o contrato do operador e se permite o fluxo do WorkEasy. [Transporte por operador contratado](../../operacao/15-mobilidade-de-prestadores.md) · [Pacote de ativação O18](../../operacao/18-pacote-de-ativacao.md)
+
+## Uso de Pix nas praças candidatas
+
+Consulta ao Banco Central em 03/12/2026. A comparação usa outubro de 2025 e de 2026, com o mesmo mês de referência nas cinco candidatas e em São Paulo. A extração filtra explicitamente `AnoMes` e os códigos IBGE porque o parâmetro `DataBase` também pode retornar meses posteriores. Os seis resultados de outubro de 2026 coincidiram com uma extração mais ampla filtrada localmente. [Catálogo BCB, licença ODbL](https://dadosabertos.bcb.gov.br/dataset/pix) · [Consulta de outubro de 2025](<https://olinda.bcb.gov.br/olinda/servico/Pix_DadosAbertos/versao/v1/odata/TransacoesPixPorMunicipio(DataBase=@DataBase)?@DataBase=%27202510%27&$format=json&$filter=AnoMes%20eq%20202510%20and%20%28Municipio_Ibge%20eq%203304557%20or%20Municipio_Ibge%20eq%205300108%20or%20Municipio_Ibge%20eq%202304400%20or%20Municipio_Ibge%20eq%202927408%20or%20Municipio_Ibge%20eq%203106200%20or%20Municipio_Ibge%20eq%203550308%29&$select=AnoMes,Municipio_Ibge,Municipio,QT_PagadorPF,QT_PagadorPJ,VL_PagadorPF,VL_PagadorPJ,QT_PES_PagadorPF&$top=30>) · [Consulta de outubro de 2026](<https://olinda.bcb.gov.br/olinda/servico/Pix_DadosAbertos/versao/v1/odata/TransacoesPixPorMunicipio(DataBase=@DataBase)?@DataBase=%27202610%27&$format=json&$filter=AnoMes%20eq%20202610%20and%20%28Municipio_Ibge%20eq%203304557%20or%20Municipio_Ibge%20eq%205300108%20or%20Municipio_Ibge%20eq%202304400%20or%20Municipio_Ibge%20eq%202927408%20or%20Municipio_Ibge%20eq%203106200%20or%20Municipio_Ibge%20eq%203550308%29&$select=AnoMes,Municipio_Ibge,Municipio,QT_PagadorPF,QT_PagadorPJ,VL_PagadorPF,VL_PagadorPJ,QT_PES_PagadorPF&$top=30>)
+
+| Praça | Código IBGE | Pix enviados por PF, out/2025 | Pix enviados por PF, out/2026 | Variação anual PF | Pix enviados por PJ, out/2026 |
+|---|---:|---:|---:|---:|---:|
+| Rio de Janeiro (RJ) | 3304557 | 202.504.886 | 235.554.443 | +16,3% | 26.073.980 |
+| Brasília (DF) | 5300108 | 89.430.933 | 101.737.545 | +13,8% | 20.841.164 |
+| Fortaleza (CE) | 2304400 | 95.779.896 | 111.037.108 | +15,9% | 8.041.548 |
+| Salvador (BA) | 2927408 | 102.411.976 | 117.475.070 | +14,7% | 6.973.967 |
+| Belo Horizonte (MG) | 3106200 | 65.959.059 | 75.457.624 | +14,4% | 15.747.728 |
+| São Paulo (referência) | 3550308 | 316.171.743 | 370.002.749 | +17,0% | 263.702.748 |
+
+As colunas usam `QT_PagadorPF` e `QT_PagadorPJ` do Banco Central e medem operações liquidadas no SPI pelo lado pagador. O crescimento compara a contagem de PF entre os dois meses. Esses agregados cobrem pagamentos e transferências de vários tipos e permitem que o mesmo pagador apareça em várias transações. Medir a demanda do WorkEasy e a conversão de pagamento requer dados do piloto.
+
+## Conectividade domiciliar nas praças candidatas
+
+A tabela 9942 do SIDRA traz estimativas preliminares da amostra do Censo 2022. A consulta de 03/12/2026 usa o total de idades e de cor ou raça. O denominador é o número estimado de moradores em domicílios particulares permanentes ocupados de cada município. As seis proporções coincidiram com a divisão entre as contagens publicadas, com diferença de até 0,01 ponto percentual por arredondamento. [Tabela 9942](https://sidra.ibge.gov.br/tabela/9942) · [Consulta por município](https://apisidra.ibge.gov.br/values/t/9942/n6/3304557,5300108,2304400,2927408,3106200,3550308/v/382,1000382/p/2022/c2072/77584,77585/c86/95251/c58/95253) · [Apresentação do IBGE](https://agenciadenoticias.ibge.gov.br/media/com_mediaibge/arquivos/4e756229ac119493b5d359f7f4a0d95f.pdf#page=21)
+
+| Praça | Moradores em domicílios com internet | Proporção dos moradores |
+|---|---:|---:|
+| Rio de Janeiro (RJ) | 5.699.035 | 92,29% |
+| Brasília (DF) | 2.687.429 | 96,20% |
+| Fortaleza (CE) | 2.240.502 | 92,40% |
+| Salvador (BA) | 2.197.787 | 91,27% |
+| Belo Horizonte (MG) | 2.174.796 | 94,30% |
+| São Paulo (referência) | 10.730.555 | 94,11% |
+
+O indicador descreve moradores com conexão em casa em 2022. Qualidade do sinal, disponibilidade de dados móveis e recuperação de sessão no corredor precisam de teste no recorte e nos aparelhos do piloto.
 
 ## Parte (a): critérios de entrada numa cidade
 
@@ -70,8 +102,8 @@ Os limiares abaixo são propostas `[proposta]` ou ficam em aberto. Nenhum limiar
 | 1 | Densidade de demanda | População e renda das famílias que compram serviços residenciais | IBGE, estimativas de população (SIDRA 6579): população total, não demanda. Censo 2022 por município (renda domiciliar): não acessei. Anatel, densidade: PDF não lido. | População obtida. Renda municipal [incerto]. Limiar: a definir pelo dono. |
 | 2 | Prestadores por categoria | Empresas e MEI por CNAE no município | IBGE, CEMPRE. O conteúdo das tabelas 9510 e 9528 não foi verificado (a 9510 falhou com HTTP 400; a 9528 não foi aberta). Limite: CNAE não é ocupação, e parte dos prestadores atua sem CNPJ. | Extração falhou (HTTP 400). [incerto] |
 | 3 | Regulação municipal | ISS (alíquota e lugar da incidência), código de posturas e, se a categoria incluir transporte, licença de transporte por aplicativo | LC 116/2003 (art. 3º, caput e art. 8º, II), Lei 12.587/2012 (arts. 11-A e 11-B) e painel NFS-e. | Referências de transporte localizadas nas cinco candidatas. ISS, posturas e atos específicos pendentes. [Atualização de mobilidade](#transporte-por-aplicativo-em-03122026) |
-| 4 | Pagamento Pix | Volume de transações Pix por município e penetração | BCB, recurso "Transações Pix por Município" (conjunto com atualização mensal, licença ODbL). Dá contagem, não penetração; a penetração exige a população como divisor. Nacional, Cetic 2024: Pix citado por 84% no ambiente digital, contra 66% em 2022 (nota de 31/10/2024). | Fonte existe e é aberta. Números municipais não extraídos. |
-| 5 | Conectividade | Domicílios com internet | Cetic TIC 2024 (nota de 31/10/2024): 85% dos domicílios urbanos e 74% dos rurais. Dado por situação do domicílio, não por município. Anatel: conjunto de acessos existe, leitura não feita. | Nacional, urbano e rural obtidos. Municipal [incerto]. |
+| 4 | Pagamento Pix | Transações Pix liquidadas por pagadores no município | Banco Central, recurso "Transações Pix por Município", por código IBGE e tipo de pagador. | [Contagens de outubro de 2025 e 2026](#uso-de-pix-nas-praças-candidatas). A taxa de uso do Pix pelos clientes do WorkEasy depende do piloto. |
+| 5 | Conectividade | Moradores com internet em casa e condições de conexão em campo | IBGE, Censo 2022, SIDRA 9942, amostra por município. A qualidade da conexão no trajeto depende de teste local. | [Acesso domiciliar nas cinco praças](#conectividade-domiciliar-nas-praças-candidatas). Aceite móvel pendente. |
 | 6 | Liquidez medida no bairro-piloto | Pedidos válidos com proposta qualificada dentro de 2 h (G3, meta interna, nunca prometida ao cliente) | O01, linha 38 e linha 219: G3 de 70% ou mais, com no mínimo 30 pedidos válidos na janela. Regra de expansão de distrito: duas semanas seguidas com G3 de 70% ou mais e ao menos 8 pedidos válidos por semana (O01, linha 180, §3.4, `[proposta]`). Liquidez por categoria e distrito: O03, §6 (rascunho não executado). | Regra existe só para distritos de São Paulo. |
 | 7 | Oferta de prestadores aptos | Quantos prestadores aprovados por ocupação e bairro | O01, linha 201, estimativa do próprio plano: entre 5 e 7,5 aptos por ocupação e distrito para o pedido chegar a 3 propostas (resposta de 40% a 60%). Não há medição. | Ponto de partida, por categoria. |
 | 8 | Concorrência observável | Apps e plataformas que já atendem a categoria no município | Buscas (ver parte c). Não há base que liste isso por cidade. | Só pistas. |
