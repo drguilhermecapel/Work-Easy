@@ -39,8 +39,10 @@ O painel administrativo soma o peso de cada etapa multiplicado pela fração de 
 | PAR-103 | [Opções de classe e capacidade](../../components/mobility/RideClassChoices.tsx) | [Cotação e veículo compatível](../../supabase/tests/database/201_passenger_journeys.test.sql) | Vistoriar veículos e conferir número de lugares, bagagem e oferta por classe na janela. |
 | PAR-104 | [Preço e previsão na cotação](../../pages/mobilidade/Corridas.tsx) | [Preço da classe, aproximação e duração da viagem](../../supabase/tests/database/201_passenger_journeys.test.sql) | Confrontar preço com o livro em centavos e medir erro mediano e P90 da previsão em relação ao limite definido antes da coleta. |
 | PAR-105 | [Acompanhamento do pedido e da reserva](../../components/mobility/PassengerRideUpdates.tsx) | [Sem oferta e reserva atrasada](../../supabase/tests/database/202_driver_dispatch.test.sql) | Confirmar recebimento pelo canal escolhido, tempo para agir e cobertura nos horários de pico e de menor oferta. |
-| PAR-106 | [Mudança de parada ou destino](../../components/mobility/RideAmendmentPanel.tsx) | [Revisão e recusa das alterações](../../supabase/tests/database/201c_ride_route_amendments.test.sql) | Ensaiar alteração recusada e reconexão, conferir caminho e preço vigentes por ator e validar a política de espera. |
+| PAR-106 | [Mudança de parada ou destino](../../components/mobility/RideAmendmentPanel.tsx) | [Revisão e recusa das alterações](../../supabase/tests/database/201c_ride_route_amendments.test.sql) e [releitura após reconexão](../../test/mobilidade/revisao-trecho.test.tsx) | Ensaiar alteração recusada e reconexão, conferir caminho e preço vigentes por ator e validar a política de espera. |
 | PAR-107 | [Cancelamento e remarcação](../../pages/mobilidade/Corridas.tsx) | [Recotação vencida e remarcação](../../supabase/tests/database/201c_ride_route_amendments.test.sql) | Conciliar recotação ou estorno com o PSP e conferir a volta cancelada após o serviço concluído. |
+
+O ensaio de PAR-106 reproduz a perda de rede e uma primeira leitura malsucedida ao reconectar. A tela bloqueia decisões até reler o trecho. A nova leitura substitui percurso e preço exibidos, e o aceite usa somente a revisão atualizada. A homologação no corredor e nos aparelhos autorizados continua pendente.
 
 ## 2. Motorista
 

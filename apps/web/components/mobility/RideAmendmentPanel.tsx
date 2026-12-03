@@ -2,8 +2,9 @@ import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'rea
 import ErrorAlert from '../ErrorAlert';
 import { formatCents } from '../../lib/money';
 import { saoPauloDateTime } from '../../lib/timezone';
-import { amendmentState, decideAmendment, proposeAmendment, type AmendmentState } from '../../services/rideAmendments';
-import { listRideRouteCases, type Draft, type RidePoint, type RideRouteCase } from '../../services/rideRoutes';
+import { amendmentState, decideAmendment, proposeAmendment } from '../../services/rideAmendments';
+import { listRideRouteCases, type Draft, type RidePoint } from '../../services/rideRoutes';
+import { useSafetyPoll } from './safety/state';
 const RidePointInput = lazy(async () => ({ default: (await import('./RidePointInput')).RidePointInput }));
 
 type StopDraft = { id: string; point: Draft };
@@ -23,12 +24,12 @@ export function RideAmendmentPanel({ legId, legStatus, areas = [], onChanged }: 
 }) {
   const activeLeg = ['requested', 'accepted', 'arriving', 'boarded'].includes(legStatus);
   const [open, setOpen] = useState(false);
-  const [epoch, setEpoch] = useState(0);
-  const [state, setState] = useState<AmendmentState | null>(null);
-  const [routes, setRoutes] = useState<RideRouteCase[]>([]);
+  const [{ online, connectionRevision }, setConnection] = useState(() => ({
+    online: navigator.onLine, connectionRevision: 0,
+  }));
   const [routeId, setRouteId] = useState('');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  const [fromDraft, setFrom] = useState<string | null>(null);
+  const [toDraft, setTo] = useState<string | null>(null);
   const [dest, setDest] = useState<Draft>(blank);
   const [stops, setStops] = useState<StopDraft[]>([]);
   const [instruction, setInstruction] = useState('');
@@ -39,30 +40,45 @@ export function RideAmendmentPanel({ legId, legStatus, areas = [], onChanged }: 
   const intent = useRef<{ payload: string; key: string } | null>(null);
   const sending = useRef(false);
   useEffect(() => {
-    if (!open && !activeLeg) return;
-    let active = true;
-    async function load() {
-      try {
-        const next = await amendmentState(legId);
-        if (!active) return;
-        setState(next);
-        setFrom(prev => prev || next.origin_area || '');
-        setTo(prev => prev || next.destination_area || '');
-        if (open && next.can_propose) {
-          const cases = await listRideRouteCases();
-          if (active) setRoutes(cases.filter(c => c.can_quote && c.booking_id === null && c.status === 'verified'));
-        }
-      } catch (err) { if (active) setError(err); }
-    }
-    void load();
-    const timer = setInterval(() => { if (!document.hidden) void load(); }, 20000);
-    return () => { active = false; clearInterval(timer); };
-  }, [open, activeLeg, legId, epoch]);
+    const sync = () => {
+      const connected = navigator.onLine;
+      setConnection(previous => previous.online === connected
+        ? previous
+        : { online: connected, connectionRevision: previous.connectionRevision + 1 });
+    };
+    window.addEventListener('offline', sync);
+    window.addEventListener('online', sync);
+    return () => {
+      window.removeEventListener('offline', sync);
+      window.removeEventListener('online', sync);
+    };
+  }, []);
+  const shouldRead = online && (open || activeLeg);
+  const revision = useSafetyPoll(
+    () => shouldRead ? amendmentState(legId) : Promise.resolve(null),
+    JSON.stringify([legId, connectionRevision, shouldRead]),
+  );
+  const state = revision.data;
+  const canReadRoutes = online && open && state?.can_propose === true;
+  const routeRead = useSafetyPoll(async () => {
+    if (!canReadRoutes) return [];
+    const cases = await listRideRouteCases();
+    return cases.filter(c => c.can_quote && c.booking_id === null && c.status === 'verified');
+  }, JSON.stringify([legId, connectionRevision, canReadRoutes]));
+  const routes = routeRead.data ?? [];
+  const from = fromDraft ?? state?.origin_area ?? '';
+  const to = toDraft ?? state?.destination_area ?? '';
+  const actionsDisabled = !online || !state || revision.loading || revision.error !== null || busy;
 
   async function action(work: () => Promise<void>) {
-    if (sending.current) return;
+    if (actionsDisabled || sending.current) return;
     sending.current = true; setBusy(true); setError(null); setNotice('');
-    try { await work(); onChanged(); } catch (err) { setError(err); } finally { setEpoch(v => v + 1); sending.current = false; setBusy(false); }
+    try { await work(); onChanged(); } catch (err) { setError(err); } finally {
+      revision.reload();
+      routeRead.reload();
+      sending.current = false;
+      setBusy(false);
+    }
   }
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -90,8 +106,12 @@ export function RideAmendmentPanel({ legId, legStatus, areas = [], onChanged }: 
     <button type="button" className={button} aria-expanded={open} onClick={() => setOpen(!open)}>Alterações do trecho</button>
     {!open && state?.changes.some(c => c.status === 'pending' && c.may_decide && !c.accepted_by_me)
       && <p role="status">Uma revisão do trajeto aguarda sua decisão.</p>}
-    {open && <><ErrorAlert error={error} />{notice && <p role="status">{notice}</p>}
-      {!state && !error && <p>Consultando alterações…</p>}
+    {open && <><ErrorAlert error={error ?? revision.error ?? routeRead.error} />{notice && <p role="status">{notice}</p>}
+      {!online && <p role="status">Sem conexão. As alterações do trecho serão conferidas ao reconectar.</p>}
+      {online && !state && revision.loading && <p role="status">Consultando alterações…</p>}
+      {online && revision.error && <button type="button" className={button} disabled={busy || revision.loading} onClick={revision.reload}>
+        Atualizar alterações
+      </button>}
       {state?.changes.map(change => <article key={change.id} className="space-y-2 rounded-lg border p-3">
         <h4 className="font-semibold">Revisão de {dateTime(change.created_at)} · {statuses[change.status]}</h4>
         <p>Embarque previsto para {dateTime(change.pickup_at)} (São Paulo).</p>
@@ -105,11 +125,11 @@ export function RideAmendmentPanel({ legId, legStatus, areas = [], onChanged }: 
         {change.driver_cents != null && <p>Repasse proposto de {formatCents(change.driver_cents)}</p>}
         {change.status === 'pending' && <p>Válida até {dateTime(change.expires_at)}. A corrida vigente segue conforme a última autorização.</p>}
         {change.may_decide && change.status === 'pending' && <div className="flex flex-wrap gap-2">
-          {!change.accepted_by_me && <button className={button} disabled={busy} onClick={() => void action(async () => {
+          {!change.accepted_by_me && <button className={button} disabled={actionsDisabled} onClick={() => void action(async () => {
             const result=await decideAmendment(change.id,true);
             setNotice(result.status === 'applied' ? 'Revisão aplicada à mesma corrida.' : 'Aceite registrado. Aguardando os demais participantes.');
           })}>Aceitar nova rota e condições</button>}
-          <button className={button} disabled={busy} onClick={() => void action(async () => {
+          <button className={button} disabled={actionsDisabled} onClick={() => void action(async () => {
             await decideAmendment(change.id,false); setNotice('Revisão recusada. A última rota aceita continua vigente.');
           })}>{change.accepted_by_me ? 'Retirar aceite da revisão' : 'Recusar revisão'}</button>
         </div>}
@@ -118,8 +138,9 @@ export function RideAmendmentPanel({ legId, legStatus, areas = [], onChanged }: 
       {state?.can_propose && state.anchor && <form onSubmit={submit} className="space-y-3 rounded-lg border p-3">
         <h4 className="font-semibold">Propor destino, paradas ou horário</h4>
         <p>Cálculo a partir de {state.anchor.label}. {state.status === 'boarded' && 'O total inclui o deslocamento já registrado a bordo.'}</p>
-        {!!routes.length && <label className="block">Medição do novo percurso
+        {(routes.length > 0 || routeId) && <label className="block">Medição do novo percurso
           <select className="block border p-2" value={routeId} onChange={e => setRouteId(e.target.value)}><option value="">Calcular novo percurso</option>
+            {routeId && !routes.some(c => c.id === routeId) && <option value={routeId} disabled>Medição indisponível</option>}
             {routes.map(c => <option value={c.id} key={c.id}>{c.origin?.label} → {c.destination?.label} · {c.id.slice(-6)}</option>)}
           </select></label>}
         {!routeId && <Suspense fallback={<p role="status">Carregando os pontos do percurso…</p>}>
@@ -146,7 +167,7 @@ export function RideAmendmentPanel({ legId, legStatus, areas = [], onChanged }: 
         {state.can_reschedule && <label className="block">Novo horário de embarque (São Paulo), se mudar
           <input className="block border p-2" type="datetime-local" value={time} onChange={e=>setTime(e.target.value)} /></label>}
         <p>A espera nas paradas mantém os adicionais já autorizados. Um acréscimo exige nova proposta. O horário do serviço segue a reserva original.</p>
-        <button className={button} disabled={busy}>Cotar revisão do trecho</button>
+        <button className={button} disabled={actionsDisabled || (routeId !== '' && routeRead.loading)}>Cotar revisão do trecho</button>
       </form>}
       {state && !state.can_propose && !state.changes.length && <p>Sem alteração proposta para este trecho.</p>}
     </>}

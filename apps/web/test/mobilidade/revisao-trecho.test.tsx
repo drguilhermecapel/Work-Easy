@@ -58,6 +58,41 @@ describe('alterações no trecho contratado', () => {
     expect(decideAmendment).toHaveBeenCalledWith('revision', false);
     expect(await screen.findByText(/última rota aceita continua vigente/)).toBeVisible();
   });
+  it('aguarda a revisão atualizada após reconectar antes de aceitar novas condições', async () => {
+    const user = userEvent.setup();
+    const connection = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+    vi.mocked(decideAmendment).mockResolvedValue({ status: 'applied' });
+    try {
+      render(<RideAmendmentPanel legId="leg" legStatus="accepted" onChanged={vi.fn()} />);
+      await user.click(screen.getByRole('button', { name: 'Alterações do trecho' }));
+      const accept = 'Aceitar nova rota e condições';
+      expect(await screen.findByRole('button', { name: accept })).toBeEnabled();
+      expect(screen.getByText(/Novo total e limite/)).toHaveTextContent(/20,00/);
+
+      connection.mockReturnValue(false);
+      fireEvent(window, new Event('offline'));
+      expect(screen.queryByRole('button', { name: accept })).not.toBeInTheDocument();
+      expect(screen.getByRole('status')).toHaveTextContent('Sem conexão');
+
+      vi.mocked(amendmentState).mockRejectedValue(new Error('Failed to fetch'));
+      connection.mockReturnValue(true);
+      fireEvent(window, new Event('online'));
+      await screen.findByRole('alert');
+      expect(screen.queryByRole('button', { name: accept })).not.toBeInTheDocument();
+      expect(decideAmendment).not.toHaveBeenCalled();
+
+      vi.mocked(amendmentState).mockResolvedValue({ ...state, changes: [
+        { ...state.changes[0], id: 'revision-new', fare_cents: 2500, destination: 'Destino atualizado' },
+      ] });
+      await user.click(screen.getByRole('button', { name: 'Atualizar alterações' }));
+      expect(await screen.findByText('Destino proposto · Destino atualizado')).toBeVisible();
+      expect(screen.getByText(/Novo total e limite/)).toHaveTextContent(/25,00/);
+      await user.click(screen.getByRole('button', { name: accept }));
+      expect(decideAmendment).toHaveBeenCalledExactlyOnceWith('revision-new', true);
+    } finally {
+      connection.mockRestore();
+    }
+  });
   it('mantém o percurso vigente quando o ponto a bordo perdeu validade', async () => {
     const user = userEvent.setup();
     vi.mocked(amendmentState).mockResolvedValue({ ...state, can_propose: true, status: 'boarded', changes: [] });
