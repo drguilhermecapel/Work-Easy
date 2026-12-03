@@ -2,7 +2,7 @@ import { RideOrderPayments } from '../../components/mobility/RideOrderPayments';
 import { RideSafetyAdmin } from '../../components/mobility/safety/RideSafetyAdmin';
 import { releaseReservation } from '../../services/driverJourney';
 import {DriverCapacityReview} from '../../components/mobility/DriverCapacityReview';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatDateTime, shortId } from '../../components/admin/format';
 import { dangerButton, inputClass, primaryButton, secondaryButton } from '../../components/admin/styles';
@@ -281,7 +281,12 @@ export default function Operacao() {
   return (
     <>
       <DriverConsole title="Operação de corridas" content={OperationsPanel} />
-      {authUser && <><RideSupportQueue key={authUser.id} /><RideSafetyAdmin/></>}
+      {authUser && (
+        <Fragment key={authUser.id}>
+          <RideSupportQueue />
+          <RideSafetyAdmin />
+        </Fragment>
+      )}
     </>
   );
 }

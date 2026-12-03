@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import ErrorAlert from '../../ErrorAlert';
-import { useAsync } from '../../../lib/useAsync';
+import { useAsync, type AsyncOptions } from '../../../lib/useAsync';
 import { formatDateTime } from '../../admin/format';
 export const meanings: Record<string, string> = {
   requested: 'Aguardando motorista',
@@ -90,8 +90,8 @@ export function useAction(refresh?: () => void) {
     ),
   };
 }
-export function useSafetyPoll<T>(load: () => Promise<T>, key: string) {
-  const result = useAsync(load, key);
+export function useSafetyPoll<T>(load: () => Promise<T>, key: string, options?: AsyncOptions) {
+  const result = useAsync(load, key, options);
   const reload = result.reload;
   useEffect(() => {
     const refresh = () => {

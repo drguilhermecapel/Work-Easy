@@ -16,6 +16,9 @@ export interface SafetyCase {
   updates: { code: string; at: string; ref: string | null }[];
   files: { id: string; mime: string; until: string }[];
 }
+export interface SafetyAdminCase extends SafetyCase {
+  can_claim: boolean;
+}
 export interface SafetyStatus {
   lost_checks: { protocol: string; opened: string }[];
   role: 'passenger' | 'driver';
@@ -126,7 +129,7 @@ export const safety = {
     unwrap<boolean>(await db().rpc('ride_block_pair', { p_leg: leg, p_enable: enable })),
   appeal: async (id: string, reason: string) =>
     unwrap<boolean>(await db().rpc('ride_appeal', { p_id: id, p_reason: reason })),
-  cases: async () => unwrap<SafetyCase[]>(await db().rpc('admin_ride_safety_cases')),
+  cases: async () => unwrap<SafetyAdminCase[]>(await db().rpc('admin_ride_safety_cases')),
   appeals: async () => unwrap<Appeal[]>(await db().rpc('admin_ride_appeals')),
   restrict: async (protocol: string, subject: string, reason: string, proof: string, days: number) =>
     unwrap<string>(
