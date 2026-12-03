@@ -76,6 +76,23 @@ after update of deleted_at on public.profiles for each row
 when (new.deleted_at is not null and old.deleted_at is null)
 execute function private.erase_request_media_preference();
 
-select cron.schedule('workeasy-request-media-preference-purge', '22 3 * * *', $job$
-  delete from public.request_media_preferences where recorded_at < now() - interval '30 days'
-$job$);
+create or replace function public.run_retention_purge()
+returns jsonb
+language plpgsql security definer
+set search_path = ''
+as $$
+declare
+  v_consent_proofs bigint;
+  v_access_events bigint;
+begin
+  select count(*) into v_consent_proofs from public.consent_proofs where retain_until <= now();
+  select count(*) into v_access_events from public.access_events where occurred_at < now() - interval '6 months';
+  perform private.purge_expired_consent_proofs();
+  perform private.purge_access_events();
+  delete from public.assist_usage_events where used_at < now() - interval '1 day';
+  delete from private.ai_pilot_calls where started_at < now() - interval '1 day';
+  delete from private.ai_pilot_accounts where expires_at <= now();
+  delete from public.request_media_preferences where recorded_at < now() - interval '30 days';
+  return jsonb_build_object('consent_proofs_removed', v_consent_proofs, 'access_events_removed', v_access_events);
+end;
+$$;

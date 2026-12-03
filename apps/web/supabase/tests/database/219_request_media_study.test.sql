@@ -1,5 +1,5 @@
 begin;
-select plan(17);
+select plan(18);
 select tests.setup_fixture();
 
 insert into private.ai_pilot_accounts(account_id, feature, expires_at)
@@ -41,6 +41,9 @@ select tests.authenticate_as('client_a');
 select is((select count(*) from public.request_media_preferences), 0::bigint, 'an expired answer is no longer readable');
 
 reset role;
+select public.run_retention_purge();
+select is((select count(*) from public.request_media_preferences), 0::bigint, 'the daily purge removes the expired answer');
+insert into public.request_media_preferences(account_id, choice) values (tests.uid('client_a'), 'audio');
 update public.profiles set deleted_at=now() where id=tests.uid('client_a');
 select is((select count(*) from public.request_media_preferences), 0::bigint, 'account erasure removes the response');
 
