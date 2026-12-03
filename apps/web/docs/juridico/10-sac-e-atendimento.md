@@ -289,7 +289,7 @@ Regras comuns a todos:
 ### T11. Reclamação de conselho profissional ou de publicidade regulada
 
 - **Quando usar:** um conselho de classe, um órgão de defesa ou o próprio profissional questiona um anúncio, um perfil ou a oferta de uma ocupação regulada.
-- **Conferir antes:** a ocupação na política (`occupation_policies.regulated`, `regulator_body`); o perfil ou anúncio; o pedido por escrito; a competência do órgão. **A matriz por conselho (Frente A) está em `MATRIZ_CONSELHOS.md`, nesta pasta.** O item do CFN sobre a Res. CFN 856/2026 não foi confirmado em fonte oficial, e a matriz o mantém assim, sem dizer qual código vale. Qualquer afirmação sobre regra de conselho fica `[incerto]`.
+- **Conferir antes de encaminhar.** Verifique a ocupação na política (`occupation_policies.regulated`, `regulator_body`), o perfil ou anúncio, o pedido por escrito e a competência do órgão. Consulte a matriz da Frente A para conferir a norma aplicável na data do caso. A linha do CFN registra a data de vigência da Res. CFN 856/2026 conferida no SisNormas. [Matriz por conselho](MATRIZ_CONSELHOS.md#correções-de-verificação-2026-11-09)
 - **Texto:**
   > Olá, [NOME DO ÓRGÃO]. Recebemos sua comunicação sobre [PERFIL OU ANÚNCIO] [link]. Pedimos que a comunicação seja por escrito e indique o conteúdo e a infração apontada. Analisamos o pedido. Se ele identificar a infração, podemos ocultar o conteúdo, e avisamos o profissional com o motivo. Respondemos em até 5 dias corridos ou no prazo fixado pelo órgão. `[CONDICIONAL: depende de parecer por conselho.]`
 - **Não escrever:** que o WorkEasy "é aprovado" ou "está em conformidade" com um conselho.
