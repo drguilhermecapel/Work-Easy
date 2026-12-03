@@ -115,6 +115,12 @@ jobs:
           PGHOST: 127.0.0.1
           PGPORT: '5432'
         run: node scripts/test-project-kpis.mjs
+      - name: Testar os indicadores da fase A de IA
+        env:
+          RIDE_TEST_DB_CONTAINER: supabase_db_workeasy
+          PGHOST: 127.0.0.1
+          PGPORT: '5432'
+        run: node scripts/test-ai-pilot-kpis.mjs
       - name: Ensaio de restauro de Auth e perfis com dados sintéticos
         env:
           RIDE_TEST_DB_CONTAINER: supabase_db_workeasy

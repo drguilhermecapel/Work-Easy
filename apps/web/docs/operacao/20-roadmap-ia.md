@@ -323,6 +323,8 @@ A implementação proposta cobre o rascunho editável em `/pedido`, a proposta a
 
 O registro de execução acima identifica o CI e as publicações que levaram a fase A ao ambiente hospedado. Homologação com o fornecedor e decisão de ativação ainda exigem suas próprias provas.
 
+O [relatório da fase A](ia-fase-a-indicadores.sql) reúne as últimas 24 horas por assistente. Com acesso administrativo de leitura, execute a consulta no ambiente da coorte e consolide os agregados antes do expurgo. A saída inclui tentativas, desfechos, tarefas com tentativa, uso de sugestões, p95 de latência e custo estimado conhecido em micros de dólar. Tokens e custos ausentes têm contagens próprias. O consumo de uma conta apagada ainda pode aparecer no agregado sem vínculo à conta. A consulta mede apenas tentativas admitidas. Conclusão, abandono e custo por serviço dependem das fontes de O08 e da conciliação com o fornecedor.
+
 O [ensaio ponta a ponta](../../scripts/e2e-functions.mjs) usa contas descartáveis e fornecedor simulado para pausar pedidos e orçamentos de forma independente. Com o fornecedor indisponível, o teste exige uma tentativa por função, registra o erro sem valores de consumo e confirma a gravação manual de um pedido e de um orçamento. Proposta e link já compartilhados continuam acessíveis. A conferência com o fornecedor real e com participantes autorizados permanece pendente.
 
 ### Permissões da jornada de IA
