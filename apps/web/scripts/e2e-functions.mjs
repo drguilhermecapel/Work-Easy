@@ -672,11 +672,12 @@ async function verifyMarketplaceCheckout(stack, fx, fake, buyer, provider, walle
     headers: { 'asaas-access-token': WEBHOOK_TOKEN },
     body: { id: `evt_e2e_${RUN}_concierge`, event: 'PAYMENT_RECEIVED', payment: { id: remote.id } },
   });
-  const finalPayment = ok(await buyer.client.from('payments').select('status, received_at, booking_id').eq('id', payment.id).single(), 'ler confirmação do Pix');
+  const finalPayment = ok(await buyer.client.from('payments').select('status, booking_id').eq('id', payment.id).single(), 'ler confirmação do Pix');
+  const settled = ok(await service.from('payments').select('received_at').eq('id', payment.id).single(), 'conferir registro de conciliação');
   const finalBooking = ok(await buyer.client.from('bookings').select('status').eq('id', bookingId).single(), 'ler atendimento pago');
   check('Webhook confirma o Pix e o cliente vê o mesmo atendimento como pago', received.status === 200 &&
     received.body.data?.booking_status === 'paid' && finalPayment.booking_id === bookingId &&
-    finalPayment.status === 'received' && Boolean(finalPayment.received_at) && finalBooking.status === 'paid', brief(received));
+    finalPayment.status === 'received' && Boolean(settled.received_at) && finalBooking.status === 'paid', brief(received));
 
   fx.ok(await buyer.client.auth.signOut(), 'sair da sessão do concierge');
   check('sessão local termina no logout', fx.ok(await buyer.client.auth.getSession(), 'verificar logout').session === null);
