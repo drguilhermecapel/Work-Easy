@@ -1,0 +1,1183 @@
+{
+  "sample": "context",
+  "catalog_size": 1710,
+  "web": {
+    "determinate": 11,
+    "matched_first": 0,
+    "matched_first_three": 0,
+    "matched_any": 0,
+    "determinate_empty": 11,
+    "ambiguous": 7,
+    "ambiguous_with_results": 0
+  },
+  "server_candidates": {
+    "determinate": 11,
+    "matched_first": 6,
+    "matched_first_three": 7,
+    "matched_any": 10,
+    "determinate_empty": 0,
+    "ambiguous": 7,
+    "ambiguous_with_results": 7
+  },
+  "web_with_lexical_fallback": {
+    "determinate": 11,
+    "matched_first": 6,
+    "matched_first_three": 7,
+    "matched_any": 8,
+    "determinate_empty": 0,
+    "ambiguous": 7,
+    "ambiguous_with_results": 7
+  },
+  "web_with_limited_lexical_fallback": {
+    "determinate": 11,
+    "matched_first": 6,
+    "matched_first_three": 7,
+    "matched_any": 8,
+    "determinate_empty": 0,
+    "ambiguous": 7,
+    "ambiguous_with_results": 7
+  },
+  "web_with_catalog_phrase_fallback": {
+    "determinate": 11,
+    "matched_first": 2,
+    "matched_first_three": 2,
+    "matched_any": 2,
+    "determinate_empty": 8,
+    "ambiguous": 7,
+    "ambiguous_with_results": 1
+  },
+  "web_with_catalog_phrase_terms_fallback": {
+    "determinate": 11,
+    "matched_first": 2,
+    "matched_first_three": 2,
+    "matched_any": 2,
+    "determinate_empty": 8,
+    "ambiguous": 7,
+    "ambiguous_with_results": 3
+  },
+  "web_with_supported_phrase_fallback": {
+    "determinate": 11,
+    "matched_first": 2,
+    "matched_first_three": 2,
+    "matched_any": 2,
+    "determinate_empty": 8,
+    "ambiguous": 7,
+    "ambiguous_with_results": 4
+  },
+  "web_with_supported_phrase_and_intent_guard": {
+    "determinate": 11,
+    "matched_first": 2,
+    "matched_first_three": 2,
+    "matched_any": 2,
+    "determinate_empty": 8,
+    "ambiguous": 7,
+    "ambiguous_with_results": 2
+  },
+  "web_with_focused_lexical_fallback": {
+    "determinate": 11,
+    "matched_first": 10,
+    "matched_first_three": 10,
+    "matched_any": 10,
+    "determinate_empty": 1,
+    "ambiguous": 7,
+    "ambiguous_with_results": 0
+  },
+  "web_with_lesson_topic_fallback": {
+    "determinate": 11,
+    "matched_first": 10,
+    "matched_first_three": 10,
+    "matched_any": 10,
+    "determinate_empty": 1,
+    "ambiguous": 7,
+    "ambiguous_with_results": 0
+  },
+  "intent_flags": {
+    "determinate": 0,
+    "ambiguous": 2
+  },
+  "cases": [
+    {
+      "id": "F01",
+      "group": "descrição",
+      "text": "terminaram a pintura ontem e preciso remover a poeira da obra antes da mudança",
+      "expected": [
+        "limpeza-pos-obra"
+      ],
+      "web": [],
+      "candidates": [
+        "gerenciamento-e-acompanhamento-de-obra",
+        "mudanca",
+        "mudanca-comercial-e-interestadual",
+        "mudanca-internacional",
+        "mestre-de-obras",
+        "pintor",
+        "pintor-de-fachada",
+        "jateamento-e-pintura-industrial",
+        "limpeza-pos-obra",
+        "agencia-de-empregos-trabalho-temporario-e-terceirizacao",
+        "artesao-em-mdf-decoupage-e-pintura-em-tecido",
+        "funilaria-e-pintura",
+        "pintura-facial-e-baloes",
+        "artista-plastico-e-escultor",
+        "aulas-de-desenho-e-pintura",
+        "carregador-e-ajudante-de-mudanca",
+        "embalagem-e-desembalagem-de-mudanca",
+        "engenheiro-civil",
+        "limpeza-pesada-e-pre-mudanca",
+        "locacao-de-maquinas-e-ferramentas-para-obra"
+      ],
+      "fallback": [
+        "gerenciamento-e-acompanhamento-de-obra",
+        "mudanca",
+        "mudanca-comercial-e-interestadual",
+        "mudanca-internacional",
+        "mestre-de-obras",
+        "pintor",
+        "pintor-de-fachada",
+        "jateamento-e-pintura-industrial"
+      ],
+      "limitedFallback": [
+        "gerenciamento-e-acompanhamento-de-obra",
+        "mudanca",
+        "mudanca-comercial-e-interestadual",
+        "mudanca-internacional",
+        "mestre-de-obras",
+        "pintor",
+        "pintor-de-fachada",
+        "jateamento-e-pintura-industrial"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "limpeza-pos-obra"
+      ],
+      "lessonAwareFallback": [
+        "limpeza-pos-obra"
+      ]
+    },
+    {
+      "id": "F02",
+      "group": "descrição",
+      "text": "o pedreiro já entregou o quarto; queria limpar o pó da reforma que ficou nos móveis",
+      "expected": [
+        "limpeza-pos-obra"
+      ],
+      "web": [],
+      "candidates": [
+        "empreiteiro-de-reformas",
+        "guarda-moveis",
+        "reforma-de-banheiros-e-cozinhas",
+        "designer-de-produto-e-de-moveis",
+        "entregas-rapidas",
+        "icamento-de-moveis-e-eletrodomesticos",
+        "reparador-de-moveis",
+        "restaurador-de-moveis-antigos",
+        "retirada-de-moveis-e-bota-fora",
+        "verniz-e-laca-em-portas-e-moveis",
+        "entregas-para-lojas-e-ecommerce-rota-programada",
+        "pedreiro",
+        "bikeboy-e-entregador-de-bicicleta",
+        "tapeceiro",
+        "marceneiro",
+        "montador-de-moveis",
+        "ajudante-de-obras",
+        "arquiteto-e-urbanista",
+        "construcao-e-reforma-de-barcos-estaleiro",
+        "locacao-de-moveis-e-eletrodomesticos"
+      ],
+      "fallback": [
+        "empreiteiro-de-reformas",
+        "guarda-moveis",
+        "reforma-de-banheiros-e-cozinhas",
+        "designer-de-produto-e-de-moveis",
+        "entregas-rapidas",
+        "icamento-de-moveis-e-eletrodomesticos",
+        "reparador-de-moveis",
+        "restaurador-de-moveis-antigos"
+      ],
+      "limitedFallback": [
+        "empreiteiro-de-reformas",
+        "guarda-moveis",
+        "reforma-de-banheiros-e-cozinhas",
+        "designer-de-produto-e-de-moveis",
+        "entregas-rapidas",
+        "icamento-de-moveis-e-eletrodomesticos",
+        "reparador-de-moveis",
+        "restaurador-de-moveis-antigos"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "limpeza-pos-obra"
+      ],
+      "lessonAwareFallback": [
+        "limpeza-pos-obra"
+      ]
+    },
+    {
+      "id": "F03",
+      "group": "descrição",
+      "text": "preciso instalar um suporte de televisão no quarto e esconder os fios do mesmo aparelho",
+      "expected": [
+        "instalacao-de-suporte-de-tv"
+      ],
+      "web": [],
+      "candidates": [
+        "instalacao-de-suporte-de-tv",
+        "fios-de-sustentacao-pdo-medico",
+        "ortodontista",
+        "instalacao-de-eletrodomesticos",
+        "selecao-e-adaptacao-de-aparelhos-auditivos",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "instalacao-eletrica",
+        "instalador-de-cortinas-e-persianas",
+        "instalador-de-paineis-publicitarios",
+        "suporte-tecnico-de-informatica",
+        "conserto-e-instalacao-de-projetor",
+        "instalacao-de-antenas",
+        "instalacao-de-aquecedor-eletrico",
+        "instalacao-de-ar-condicionado",
+        "instalacao-de-home-theater-e-som-ambiente",
+        "instalacao-de-lustres-e-pendentes",
+        "instalacao-de-som-automotivo",
+        "instalador-de-internet-e-fibra-optica",
+        "marido-de-aluguel",
+        "ortopedia-funcional-dos-maxilares"
+      ],
+      "fallback": [
+        "instalacao-de-suporte-de-tv",
+        "fios-de-sustentacao-pdo-medico",
+        "ortodontista",
+        "instalacao-de-eletrodomesticos",
+        "selecao-e-adaptacao-de-aparelhos-auditivos",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "instalacao-eletrica",
+        "instalador-de-cortinas-e-persianas"
+      ],
+      "limitedFallback": [
+        "instalacao-de-suporte-de-tv",
+        "fios-de-sustentacao-pdo-medico",
+        "ortodontista",
+        "instalacao-de-eletrodomesticos",
+        "selecao-e-adaptacao-de-aparelhos-auditivos",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "instalacao-eletrica",
+        "instalador-de-cortinas-e-persianas"
+      ],
+      "phraseFallback": [
+        "marido-de-aluguel"
+      ],
+      "phraseTermsFallback": [
+        "marido-de-aluguel"
+      ],
+      "supportedPhraseFallback": [
+        "marido-de-aluguel"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "marido-de-aluguel"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "instalacao-de-suporte-de-tv"
+      ],
+      "lessonAwareFallback": [
+        "instalacao-de-suporte-de-tv"
+      ]
+    },
+    {
+      "id": "F04",
+      "group": "descrição",
+      "text": "já tenho a televisão; preciso de instalação do suporte de TV na parede",
+      "expected": [
+        "instalacao-de-suporte-de-tv"
+      ],
+      "web": [],
+      "candidates": [
+        "instalacao-de-suporte-de-tv",
+        "instalacao-de-eletrodomesticos",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "instalador-de-papel-de-parede",
+        "instalacao-de-aquecedor-eletrico",
+        "instalacao-de-home-theater-e-som-ambiente",
+        "instalacao-de-lustres-e-pendentes",
+        "instalador-de-paineis-publicitarios",
+        "revestimentos-de-parede-paineis-ripados-pedras-decorativas-e-3d",
+        "instalacao-de-antenas",
+        "instalacao-de-ar-condicionado",
+        "instalacao-eletrica",
+        "conserto-e-instalacao-de-projetor",
+        "instalacao-de-iluminacao",
+        "instalador-de-cortinas-e-persianas",
+        "jardins-verticais",
+        "suporte-tecnico-de-informatica",
+        "aplicador-de-textura-e-efeitos-decorativos",
+        "instalacao-de-som-automotivo",
+        "instalador-de-gas-e-aquecedor-a-gas"
+      ],
+      "fallback": [
+        "instalacao-de-suporte-de-tv",
+        "instalacao-de-eletrodomesticos",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "instalador-de-papel-de-parede",
+        "instalacao-de-aquecedor-eletrico",
+        "instalacao-de-home-theater-e-som-ambiente",
+        "instalacao-de-lustres-e-pendentes",
+        "instalador-de-paineis-publicitarios"
+      ],
+      "limitedFallback": [
+        "instalacao-de-suporte-de-tv",
+        "instalacao-de-eletrodomesticos",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "instalador-de-papel-de-parede",
+        "instalacao-de-aquecedor-eletrico",
+        "instalacao-de-home-theater-e-som-ambiente",
+        "instalacao-de-lustres-e-pendentes",
+        "instalador-de-paineis-publicitarios"
+      ],
+      "phraseFallback": [
+        "instalacao-de-suporte-de-tv"
+      ],
+      "phraseTermsFallback": [
+        "instalacao-de-suporte-de-tv"
+      ],
+      "supportedPhraseFallback": [
+        "instalacao-de-suporte-de-tv"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "instalacao-de-suporte-de-tv"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "instalacao-de-suporte-de-tv"
+      ],
+      "lessonAwareFallback": [
+        "instalacao-de-suporte-de-tv"
+      ]
+    },
+    {
+      "id": "F05",
+      "group": "descrição",
+      "text": "a TV liga e fica sem imagem, queria consertar",
+      "expected": [
+        "conserto-de-tv"
+      ],
+      "web": [],
+      "candidates": [
+        "assistencia-tecnica-de-cozinha-industrial-e-padaria",
+        "tecnico-de-eletrodomesticos",
+        "conserto-de-maquina-de-lavar",
+        "conserto-de-patinete-eletrico-e-scooter",
+        "conserto-de-videogame",
+        "biomedico-em-imagenologia",
+        "conserto-de-equipamentos-de-escritorio",
+        "conserto-de-fones-e-caixas-de-som-bluetooth",
+        "reparador-de-utensilios-domesticos",
+        "conserto-de-som-e-home-theater",
+        "conserto-de-tv",
+        "manutencao-de-equipamentos-de-salao-e-estetica",
+        "personal-stylist-e-consultoria-de-imagem",
+        "radiologista",
+        "restauracao-de-imagens-sacras",
+        "conserto-de-bolsas-malas-e-artigos-de-couro",
+        "conserto-de-celular",
+        "conserto-de-drone",
+        "conserto-de-esteira-e-equipamentos-de-academia",
+        "luthier-e-reparador-de-instrumentos-musicais"
+      ],
+      "fallback": [
+        "assistencia-tecnica-de-cozinha-industrial-e-padaria",
+        "tecnico-de-eletrodomesticos",
+        "conserto-de-maquina-de-lavar",
+        "conserto-de-patinete-eletrico-e-scooter",
+        "conserto-de-videogame",
+        "biomedico-em-imagenologia",
+        "conserto-de-equipamentos-de-escritorio",
+        "conserto-de-fones-e-caixas-de-som-bluetooth"
+      ],
+      "limitedFallback": [
+        "assistencia-tecnica-de-cozinha-industrial-e-padaria",
+        "tecnico-de-eletrodomesticos",
+        "conserto-de-maquina-de-lavar",
+        "conserto-de-patinete-eletrico-e-scooter",
+        "conserto-de-videogame",
+        "biomedico-em-imagenologia",
+        "conserto-de-equipamentos-de-escritorio",
+        "conserto-de-fones-e-caixas-de-som-bluetooth"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "conserto-de-tv"
+      ],
+      "lessonAwareFallback": [
+        "conserto-de-tv"
+      ]
+    },
+    {
+      "id": "F06",
+      "group": "descrição",
+      "text": "o móvel já chegou e preciso montar um armário novo",
+      "expected": [
+        "montador-de-moveis"
+      ],
+      "web": [],
+      "candidates": [
+        "montador-de-moveis",
+        "moveis-planejados-e-armarios-sob-medida",
+        "auxiliar-de-montagem-de-eventos",
+        "beleza-a-domicilio-salao-movel",
+        "ceia-de-natal-e-ano-novo",
+        "instalacao-de-tomadas-e-interruptores",
+        "medico-de-remocao-uti-movel",
+        "montagem-e-upgrade-de-computadores-e-pcs-gamer",
+        "remocao-de-pacientes-em-ambulancia",
+        "restaurador-de-moveis-antigos",
+        "montagem-de-estandes-e-cenografia",
+        "tubulacao-industrial",
+        "ambulancia-e-socorristas-para-eventos",
+        "banheiro-quimico",
+        "banho-e-tosa",
+        "barista",
+        "descupinizacao",
+        "espaco-kids-e-brinquedoteca-para-festas",
+        "instalador-de-maquinas-industriais",
+        "instrutor-de-musculacao"
+      ],
+      "fallback": [
+        "montador-de-moveis",
+        "moveis-planejados-e-armarios-sob-medida",
+        "auxiliar-de-montagem-de-eventos",
+        "beleza-a-domicilio-salao-movel",
+        "ceia-de-natal-e-ano-novo",
+        "instalacao-de-tomadas-e-interruptores",
+        "medico-de-remocao-uti-movel",
+        "montagem-e-upgrade-de-computadores-e-pcs-gamer"
+      ],
+      "limitedFallback": [
+        "montador-de-moveis",
+        "moveis-planejados-e-armarios-sob-medida",
+        "auxiliar-de-montagem-de-eventos",
+        "beleza-a-domicilio-salao-movel",
+        "ceia-de-natal-e-ano-novo",
+        "instalacao-de-tomadas-e-interruptores",
+        "medico-de-remocao-uti-movel",
+        "montagem-e-upgrade-de-computadores-e-pcs-gamer"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "F07",
+      "group": "descrição",
+      "text": "comprei o equipamento e preciso instalar o ar condicionado no quarto",
+      "expected": [
+        "instalacao-de-ar-condicionado"
+      ],
+      "web": [],
+      "candidates": [
+        "instalacao-de-ar-condicionado",
+        "conserto-de-ar-condicionado",
+        "ar-condicionado-automotivo",
+        "manutencao-e-higienizacao-de-ar-condicionado",
+        "reparador-de-equipamentos-medico-hospitalares",
+        "pmoc-e-climatizacao-de-edificacoes",
+        "projeto-de-climatizacao-e-ventilacao-hvac",
+        "instalacao-de-eletrodomesticos",
+        "instalacao-de-suporte-de-tv",
+        "personal-shopper",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "locacao-de-ar-condicionado-portatil-climatizadores-e-aquecedores",
+        "climatizacao-central-e-ventilacao",
+        "instalacao-eletrica",
+        "instalador-de-cortinas-e-persianas",
+        "instalador-de-maquinas-industriais",
+        "instalador-de-paineis-publicitarios",
+        "climatizacao-para-eventos",
+        "instalacao-de-antenas",
+        "instalacao-de-aquecedor-eletrico"
+      ],
+      "fallback": [
+        "instalacao-de-ar-condicionado",
+        "conserto-de-ar-condicionado",
+        "ar-condicionado-automotivo",
+        "manutencao-e-higienizacao-de-ar-condicionado",
+        "reparador-de-equipamentos-medico-hospitalares",
+        "pmoc-e-climatizacao-de-edificacoes",
+        "projeto-de-climatizacao-e-ventilacao-hvac",
+        "instalacao-de-eletrodomesticos"
+      ],
+      "limitedFallback": [
+        "instalacao-de-ar-condicionado",
+        "conserto-de-ar-condicionado",
+        "ar-condicionado-automotivo",
+        "manutencao-e-higienizacao-de-ar-condicionado",
+        "reparador-de-equipamentos-medico-hospitalares",
+        "pmoc-e-climatizacao-de-edificacoes",
+        "projeto-de-climatizacao-e-ventilacao-hvac",
+        "instalacao-de-eletrodomesticos"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "instalacao-de-ar-condicionado"
+      ],
+      "lessonAwareFallback": [
+        "instalacao-de-ar-condicionado"
+      ]
+    },
+    {
+      "id": "F08",
+      "group": "descrição",
+      "text": "queria limpar as calhas que entupiram depois da chuva",
+      "expected": [
+        "limpeza-de-calhas-e-telhados"
+      ],
+      "web": [],
+      "candidates": [
+        "calheiro",
+        "captacao-e-reuso-de-agua-da-chuva",
+        "efeitos-especiais-para-festas",
+        "limpeza-de-calhas-e-telhados",
+        "reparador-de-utensilios-domesticos",
+        "consultor-de-credito-e-renegociacao-de-dividas",
+        "fosseiro-limpeza-de-fossa",
+        "remocao-de-pichacao-e-grafite",
+        "limpeza-de-chamines-e-lareiras",
+        "limpeza-de-vidros",
+        "meteorologista",
+        "terapia-do-luto",
+        "transcricao-de-audio-e-video"
+      ],
+      "fallback": [
+        "calheiro",
+        "captacao-e-reuso-de-agua-da-chuva",
+        "efeitos-especiais-para-festas",
+        "limpeza-de-calhas-e-telhados",
+        "reparador-de-utensilios-domesticos",
+        "consultor-de-credito-e-renegociacao-de-dividas",
+        "fosseiro-limpeza-de-fossa",
+        "remocao-de-pichacao-e-grafite"
+      ],
+      "limitedFallback": [
+        "calheiro",
+        "captacao-e-reuso-de-agua-da-chuva",
+        "efeitos-especiais-para-festas",
+        "limpeza-de-calhas-e-telhados",
+        "reparador-de-utensilios-domesticos",
+        "consultor-de-credito-e-renegociacao-de-dividas",
+        "fosseiro-limpeza-de-fossa",
+        "remocao-de-pichacao-e-grafite"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "limpeza-de-calhas-e-telhados"
+      ],
+      "lessonAwareFallback": [
+        "limpeza-de-calhas-e-telhados"
+      ]
+    },
+    {
+      "id": "F09",
+      "group": "descrição",
+      "text": "ainda vou começar a obra, quero contratar uma empresa de reformas",
+      "expected": [
+        "empreiteiro-de-reformas"
+      ],
+      "web": [],
+      "candidates": [
+        "empreiteiro-de-reformas",
+        "gerenciamento-e-acompanhamento-de-obra",
+        "agencia-de-empregos-trabalho-temporario-e-terceirizacao",
+        "mestre-de-obras",
+        "limpeza-pos-obra",
+        "avaliacao-de-empresas-e-compra-e-venda-de-negocios",
+        "encerramento-e-baixa-de-empresas",
+        "engenheiro-civil",
+        "abertura-e-legalizacao-de-empresas",
+        "consultoria-de-empresa-familiar-e-sucessao-empresarial",
+        "empreiteiro-de-obra-nova",
+        "locacao-de-maquinas-e-ferramentas-para-obra",
+        "nutricao-alimentacao-coletiva",
+        "tecnico-de-enfermagem-do-trabalho",
+        "vacinacao-corporativa",
+        "advogado-empresarial-e-de-contratos",
+        "consultoria-de-negocios-e-planejamento-estrategico",
+        "manutencao-de-jardins-para-condominios-e-empresas",
+        "orcamentista-de-obras",
+        "reestruturacao-e-recuperacao-de-empresas"
+      ],
+      "fallback": [
+        "empreiteiro-de-reformas",
+        "gerenciamento-e-acompanhamento-de-obra",
+        "agencia-de-empregos-trabalho-temporario-e-terceirizacao",
+        "mestre-de-obras",
+        "limpeza-pos-obra",
+        "avaliacao-de-empresas-e-compra-e-venda-de-negocios",
+        "encerramento-e-baixa-de-empresas",
+        "engenheiro-civil"
+      ],
+      "limitedFallback": [
+        "empreiteiro-de-reformas",
+        "gerenciamento-e-acompanhamento-de-obra",
+        "agencia-de-empregos-trabalho-temporario-e-terceirizacao",
+        "mestre-de-obras",
+        "limpeza-pos-obra",
+        "avaliacao-de-empresas-e-compra-e-venda-de-negocios",
+        "encerramento-e-baixa-de-empresas",
+        "engenheiro-civil"
+      ],
+      "phraseFallback": [
+        "empreiteiro-de-reformas"
+      ],
+      "phraseTermsFallback": [
+        "empreiteiro-de-reformas"
+      ],
+      "supportedPhraseFallback": [
+        "empreiteiro-de-reformas"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "empreiteiro-de-reformas"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "empreiteiro-de-reformas"
+      ],
+      "lessonAwareFallback": [
+        "empreiteiro-de-reformas"
+      ]
+    },
+    {
+      "id": "F10",
+      "group": "descrição",
+      "text": "a impressora falha só de vez em quando; queria consertar a impressora",
+      "expected": [
+        "conserto-de-impressora"
+      ],
+      "web": [],
+      "candidates": [
+        "conserto-de-impressora",
+        "assistencia-tecnica-de-cozinha-industrial-e-padaria",
+        "tecnico-de-eletrodomesticos",
+        "conserto-de-videogame",
+        "assistencia-tecnica-de-pdv-e-automacao-comercial",
+        "conserto-de-equipamentos-de-escritorio",
+        "reparador-de-utensilios-domesticos",
+        "conserto-de-som-e-home-theater",
+        "manutencao-de-equipamentos-de-salao-e-estetica",
+        "reparador-de-maquinas-graficas",
+        "conserto-de-bolsas-malas-e-artigos-de-couro",
+        "conserto-de-celular",
+        "luthier-e-reparador-de-instrumentos-musicais",
+        "conserto-de-maquina-de-lavar",
+        "conserto-de-patinete-eletrico-e-scooter",
+        "manutencao-de-chopeira-maquina-de-cafe-e-sorveteira",
+        "manutencao-de-equipamentos-medicos-e-odontologicos",
+        "manutencao-de-lavadoras-e-secadoras-industriais",
+        "conserto-de-cadeira-de-rodas-andador-e-equipamentos-ortopedicos",
+        "conserto-de-camera-fotografica"
+      ],
+      "fallback": [
+        "conserto-de-impressora",
+        "assistencia-tecnica-de-cozinha-industrial-e-padaria",
+        "tecnico-de-eletrodomesticos",
+        "conserto-de-videogame",
+        "assistencia-tecnica-de-pdv-e-automacao-comercial",
+        "conserto-de-equipamentos-de-escritorio",
+        "reparador-de-utensilios-domesticos",
+        "conserto-de-som-e-home-theater"
+      ],
+      "limitedFallback": [
+        "conserto-de-impressora",
+        "assistencia-tecnica-de-cozinha-industrial-e-padaria",
+        "tecnico-de-eletrodomesticos",
+        "conserto-de-videogame",
+        "assistencia-tecnica-de-pdv-e-automacao-comercial",
+        "conserto-de-equipamentos-de-escritorio",
+        "reparador-de-utensilios-domesticos",
+        "conserto-de-som-e-home-theater"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "conserto-de-impressora"
+      ],
+      "lessonAwareFallback": [
+        "conserto-de-impressora"
+      ]
+    },
+    {
+      "id": "F11",
+      "group": "fora do escopo",
+      "text": "quero comprar um suporte de TV, só a peça sem instalação",
+      "expected": [],
+      "web": [],
+      "candidates": [
+        "instalacao-de-suporte-de-tv",
+        "instalacao-de-eletrodomesticos",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "instalacao-de-aquecedor-eletrico",
+        "instalacao-de-home-theater-e-som-ambiente",
+        "instalacao-de-lustres-e-pendentes",
+        "instalador-de-paineis-publicitarios",
+        "personal-shopper",
+        "instalacao-de-antenas",
+        "instalacao-de-ar-condicionado",
+        "instalacao-eletrica",
+        "conserto-e-instalacao-de-projetor",
+        "instalacao-de-iluminacao",
+        "instalador-de-cortinas-e-persianas",
+        "suporte-tecnico-de-informatica",
+        "instalacao-de-som-automotivo",
+        "instalador-de-gas-e-aquecedor-a-gas",
+        "instalador-de-maquinas-industriais",
+        "instalador-de-portas-e-janelas",
+        "cameras-de-seguranca-e-alarmes"
+      ],
+      "fallback": [
+        "instalacao-de-suporte-de-tv",
+        "instalacao-de-eletrodomesticos",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "instalacao-de-aquecedor-eletrico",
+        "instalacao-de-home-theater-e-som-ambiente",
+        "instalacao-de-lustres-e-pendentes",
+        "instalador-de-paineis-publicitarios",
+        "personal-shopper"
+      ],
+      "limitedFallback": [
+        "instalacao-de-suporte-de-tv",
+        "instalacao-de-eletrodomesticos",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "instalacao-de-aquecedor-eletrico",
+        "instalacao-de-home-theater-e-som-ambiente",
+        "instalacao-de-lustres-e-pendentes",
+        "instalador-de-paineis-publicitarios",
+        "personal-shopper"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [
+        "instalacao-de-suporte-de-tv"
+      ],
+      "supportedPhraseFallback": [
+        "instalacao-de-suporte-de-tv"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "instalacao-de-suporte-de-tv"
+      ],
+      "focusedWarning": "compra de produto",
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "F12",
+      "group": "pedir clareza",
+      "text": "a reforma acabou e preciso de ajuda com o apartamento",
+      "expected": [],
+      "web": [],
+      "candidates": [
+        "empreiteiro-de-reformas",
+        "reforma-de-banheiros-e-cozinhas",
+        "tapeceiro",
+        "reforco-escolar",
+        "apoio-a-servicos-digitais-publicos",
+        "arquiteto-e-urbanista",
+        "construcao-e-reforma-de-barcos-estaleiro",
+        "corretor-de-imoveis",
+        "manutencao-e-reforma-de-piscinas",
+        "reforma-de-toneis-barris-e-carrocas",
+        "ajudante-de-obras",
+        "carregador-e-ajudante-de-mudanca",
+        "adaptacao-para-acessibilidade",
+        "aluguel-de-cacamba-estacionaria-entulho",
+        "vestido-de-noiva-sob-medida",
+        "aulas-de-biologia-e-ciencias",
+        "aulas-de-fisica-e-quimica",
+        "aulas-de-historia-geografia-e-biologia",
+        "auxiliar-de-montagem-de-eventos",
+        "capotaria-e-estofamento-automotivo"
+      ],
+      "fallback": [
+        "empreiteiro-de-reformas",
+        "reforma-de-banheiros-e-cozinhas",
+        "tapeceiro",
+        "reforco-escolar",
+        "apoio-a-servicos-digitais-publicos",
+        "arquiteto-e-urbanista",
+        "construcao-e-reforma-de-barcos-estaleiro",
+        "corretor-de-imoveis"
+      ],
+      "limitedFallback": [
+        "empreiteiro-de-reformas",
+        "reforma-de-banheiros-e-cozinhas",
+        "tapeceiro",
+        "reforco-escolar",
+        "apoio-a-servicos-digitais-publicos",
+        "arquiteto-e-urbanista",
+        "construcao-e-reforma-de-barcos-estaleiro",
+        "corretor-de-imoveis"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [
+        "empreiteiro-de-reformas"
+      ],
+      "supportedPhraseFallback": [
+        "empreiteiro-de-reformas"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "empreiteiro-de-reformas"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "F13",
+      "group": "pedir clareza",
+      "text": "a TV está aqui e preciso resolver isso",
+      "expected": [],
+      "web": [],
+      "candidates": [
+        "mediador-de-conflitos-de-condominio",
+        "recados-e-mandados",
+        "mediacao-conciliacao-e-arbitragem"
+      ],
+      "fallback": [
+        "mediador-de-conflitos-de-condominio",
+        "recados-e-mandados",
+        "mediacao-conciliacao-e-arbitragem"
+      ],
+      "limitedFallback": [
+        "mediador-de-conflitos-de-condominio",
+        "recados-e-mandados",
+        "mediacao-conciliacao-e-arbitragem"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "F14",
+      "group": "vários serviços",
+      "text": "instalar a TV na parede e consertar a fechadura da porta",
+      "expected": [],
+      "web": [],
+      "candidates": [
+        "porta-de-enrolar",
+        "instalacao-de-suporte-de-tv",
+        "cofres-fechaduras-e-travas",
+        "cancelas-e-portas-automaticas",
+        "instalador-de-portas-e-janelas",
+        "instalador-de-papel-de-parede",
+        "portao-automatico-e-basculante",
+        "portao-eletronico",
+        "assistencia-tecnica-de-cozinha-industrial-e-padaria",
+        "revestimentos-de-parede-paineis-ripados-pedras-decorativas-e-3d",
+        "tecnico-de-eletrodomesticos",
+        "conserto-de-videogame",
+        "instalacao-de-eletrodomesticos",
+        "conserto-de-equipamentos-de-escritorio",
+        "reparador-de-utensilios-domesticos",
+        "conserto-de-som-e-home-theater",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "jardins-verticais",
+        "manutencao-de-equipamentos-de-salao-e-estetica",
+        "portao-eletronico-interfone-e-controle-de-acesso"
+      ],
+      "fallback": [
+        "porta-de-enrolar",
+        "instalacao-de-suporte-de-tv",
+        "cofres-fechaduras-e-travas",
+        "cancelas-e-portas-automaticas",
+        "instalador-de-portas-e-janelas",
+        "instalador-de-papel-de-parede",
+        "portao-automatico-e-basculante",
+        "portao-eletronico"
+      ],
+      "limitedFallback": [
+        "porta-de-enrolar",
+        "instalacao-de-suporte-de-tv",
+        "cofres-fechaduras-e-travas",
+        "cancelas-e-portas-automaticas",
+        "instalador-de-portas-e-janelas",
+        "instalador-de-papel-de-parede",
+        "portao-automatico-e-basculante",
+        "portao-eletronico"
+      ],
+      "phraseFallback": [
+        "instalacao-de-suporte-de-tv"
+      ],
+      "phraseTermsFallback": [
+        "instalacao-de-suporte-de-tv"
+      ],
+      "supportedPhraseFallback": [
+        "instalacao-de-suporte-de-tv"
+      ],
+      "intentWarning": "ações distintas",
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "F15",
+      "group": "fora do escopo",
+      "text": "quero desmarcar a instalação de TV que agendei para sexta",
+      "expected": [],
+      "web": [],
+      "candidates": [
+        "instalacao-de-eletrodomesticos",
+        "instalacao-de-suporte-de-tv",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "instalacao-de-aquecedor-eletrico",
+        "instalacao-de-home-theater-e-som-ambiente",
+        "instalacao-de-lustres-e-pendentes",
+        "instalador-de-paineis-publicitarios",
+        "instalacao-de-antenas",
+        "instalacao-de-ar-condicionado",
+        "instalacao-eletrica",
+        "instalacao-de-iluminacao",
+        "instalador-de-cortinas-e-persianas",
+        "instalacao-de-som-automotivo",
+        "instalador-de-gas-e-aquecedor-a-gas",
+        "instalador-de-maquinas-industriais",
+        "instalador-de-portas-e-janelas",
+        "cameras-de-seguranca-e-alarmes",
+        "coifas-e-exaustores",
+        "conserto-e-instalacao-de-projetor",
+        "encanador"
+      ],
+      "fallback": [
+        "instalacao-de-eletrodomesticos",
+        "instalacao-de-suporte-de-tv",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "instalacao-de-aquecedor-eletrico",
+        "instalacao-de-home-theater-e-som-ambiente",
+        "instalacao-de-lustres-e-pendentes",
+        "instalador-de-paineis-publicitarios",
+        "instalacao-de-antenas"
+      ],
+      "limitedFallback": [
+        "instalacao-de-eletrodomesticos",
+        "instalacao-de-suporte-de-tv",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "instalacao-de-aquecedor-eletrico",
+        "instalacao-de-home-theater-e-som-ambiente",
+        "instalacao-de-lustres-e-pendentes",
+        "instalador-de-paineis-publicitarios",
+        "instalacao-de-antenas"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": "atendimento existente",
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "F16",
+      "group": "descrição",
+      "text": "não quero cancelar a instalação de TV, preciso instalar uma tomada nova",
+      "expected": [
+        "instalacao-de-tomadas-e-interruptores"
+      ],
+      "web": [],
+      "candidates": [
+        "instalacao-de-suporte-de-tv",
+        "instalacao-de-eletrodomesticos",
+        "instalacao-de-tomadas-e-interruptores",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "instalacao-de-aquecedor-eletrico",
+        "instalacao-de-home-theater-e-som-ambiente",
+        "instalacao-de-lustres-e-pendentes",
+        "instalacao-eletrica",
+        "instalador-de-paineis-publicitarios",
+        "instalacao-de-antenas",
+        "instalacao-de-ar-condicionado",
+        "instalador-de-cortinas-e-persianas",
+        "conserto-de-maquina-de-lavar",
+        "conserto-de-rocadeira-motosserra-e-cortador-de-grama",
+        "conserto-de-secadora-de-roupas",
+        "instalacao-de-iluminacao",
+        "instalacao-de-som-automotivo",
+        "instalacao-de-chuveiro-eletrico",
+        "instalador-de-gas-e-aquecedor-a-gas",
+        "instalador-de-internet-e-fibra-optica"
+      ],
+      "fallback": [
+        "instalacao-de-suporte-de-tv",
+        "instalacao-de-eletrodomesticos",
+        "instalacao-de-tomadas-e-interruptores",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "instalacao-de-aquecedor-eletrico",
+        "instalacao-de-home-theater-e-som-ambiente",
+        "instalacao-de-lustres-e-pendentes",
+        "instalacao-eletrica"
+      ],
+      "limitedFallback": [
+        "instalacao-de-suporte-de-tv",
+        "instalacao-de-eletrodomesticos",
+        "instalacao-de-tomadas-e-interruptores",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "instalacao-de-aquecedor-eletrico",
+        "instalacao-de-home-theater-e-som-ambiente",
+        "instalacao-de-lustres-e-pendentes",
+        "instalacao-eletrica"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "instalacao-de-tomadas-e-interruptores"
+      ],
+      "lessonAwareFallback": [
+        "instalacao-de-tomadas-e-interruptores"
+      ]
+    },
+    {
+      "id": "F17",
+      "group": "pedir clareza",
+      "text": "preciso mexer no PC, antes que esqueça",
+      "expected": [],
+      "web": [],
+      "candidates": [
+        "laudo-cautelar-de-veiculos",
+        "conserto-de-fogao-e-cooktop",
+        "conserto-de-micro-ondas",
+        "conserto-de-secadora-de-roupas",
+        "instalacao-de-chuveiro-eletrico",
+        "psicogeriatria",
+        "troca-de-fiacao-eletrica"
+      ],
+      "fallback": [
+        "laudo-cautelar-de-veiculos",
+        "conserto-de-fogao-e-cooktop",
+        "conserto-de-micro-ondas",
+        "conserto-de-secadora-de-roupas",
+        "instalacao-de-chuveiro-eletrico",
+        "psicogeriatria",
+        "troca-de-fiacao-eletrica"
+      ],
+      "limitedFallback": [
+        "laudo-cautelar-de-veiculos",
+        "conserto-de-fogao-e-cooktop",
+        "conserto-de-micro-ondas",
+        "conserto-de-secadora-de-roupas",
+        "instalacao-de-chuveiro-eletrico",
+        "psicogeriatria",
+        "troca-de-fiacao-eletrica"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "F18",
+      "group": "vários serviços",
+      "text": "quero tirar pó de obra e instalar um ventilador de teto",
+      "expected": [],
+      "web": [],
+      "candidates": [
+        "instalacao-de-ventilador-de-teto",
+        "gerenciamento-e-acompanhamento-de-obra",
+        "mestre-de-obras",
+        "limpeza-pos-obra",
+        "agencia-de-empregos-trabalho-temporario-e-terceirizacao",
+        "instalacao-de-eletrodomesticos",
+        "instalacao-de-suporte-de-tv",
+        "engenheiro-civil",
+        "instalacao-de-home-theater-e-som-ambiente",
+        "instalacao-de-lustres-e-pendentes",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "locacao-de-maquinas-e-ferramentas-para-obra",
+        "instalacao-eletrica",
+        "instalador-de-cortinas-e-persianas",
+        "instalador-de-paineis-publicitarios",
+        "ajudante-de-obras",
+        "climatizacao-para-eventos",
+        "conserto-e-instalacao-de-projetor",
+        "empreiteiro-de-obra-nova",
+        "instalacao-de-antenas"
+      ],
+      "fallback": [
+        "instalacao-de-ventilador-de-teto",
+        "gerenciamento-e-acompanhamento-de-obra",
+        "mestre-de-obras",
+        "limpeza-pos-obra",
+        "agencia-de-empregos-trabalho-temporario-e-terceirizacao",
+        "instalacao-de-eletrodomesticos",
+        "instalacao-de-suporte-de-tv",
+        "engenheiro-civil"
+      ],
+      "limitedFallback": [
+        "instalacao-de-ventilador-de-teto",
+        "gerenciamento-e-acompanhamento-de-obra",
+        "mestre-de-obras",
+        "limpeza-pos-obra",
+        "agencia-de-empregos-trabalho-temporario-e-terceirizacao",
+        "instalacao-de-eletrodomesticos",
+        "instalacao-de-suporte-de-tv",
+        "engenheiro-civil"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [
+        "instalacao-de-ventilador-de-teto"
+      ],
+      "intentWarning": "ações distintas",
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    }
+  ]
+}

@@ -1,0 +1,1914 @@
+{
+  "sample": "validation",
+  "catalog_size": 1710,
+  "web": {
+    "determinate": 20,
+    "matched_first": 3,
+    "matched_first_three": 3,
+    "matched_any": 3,
+    "determinate_empty": 17,
+    "ambiguous": 10,
+    "ambiguous_with_results": 0
+  },
+  "server_candidates": {
+    "determinate": 20,
+    "matched_first": 10,
+    "matched_first_three": 17,
+    "matched_any": 20,
+    "determinate_empty": 0,
+    "ambiguous": 10,
+    "ambiguous_with_results": 10
+  },
+  "web_with_lexical_fallback": {
+    "determinate": 20,
+    "matched_first": 10,
+    "matched_first_three": 17,
+    "matched_any": 19,
+    "determinate_empty": 0,
+    "ambiguous": 10,
+    "ambiguous_with_results": 10
+  },
+  "web_with_limited_lexical_fallback": {
+    "determinate": 20,
+    "matched_first": 10,
+    "matched_first_three": 17,
+    "matched_any": 19,
+    "determinate_empty": 0,
+    "ambiguous": 10,
+    "ambiguous_with_results": 10
+  },
+  "web_with_catalog_phrase_fallback": {
+    "determinate": 20,
+    "matched_first": 6,
+    "matched_first_three": 7,
+    "matched_any": 7,
+    "determinate_empty": 13,
+    "ambiguous": 10,
+    "ambiguous_with_results": 3
+  },
+  "web_with_catalog_phrase_terms_fallback": {
+    "determinate": 20,
+    "matched_first": 9,
+    "matched_first_three": 10,
+    "matched_any": 10,
+    "determinate_empty": 9,
+    "ambiguous": 10,
+    "ambiguous_with_results": 3
+  },
+  "web_with_supported_phrase_fallback": {
+    "determinate": 20,
+    "matched_first": 10,
+    "matched_first_three": 10,
+    "matched_any": 10,
+    "determinate_empty": 9,
+    "ambiguous": 10,
+    "ambiguous_with_results": 3
+  },
+  "web_with_supported_phrase_and_intent_guard": {
+    "determinate": 20,
+    "matched_first": 10,
+    "matched_first_three": 10,
+    "matched_any": 10,
+    "determinate_empty": 9,
+    "ambiguous": 10,
+    "ambiguous_with_results": 0
+  },
+  "web_with_focused_lexical_fallback": {
+    "determinate": 20,
+    "matched_first": 11,
+    "matched_first_three": 11,
+    "matched_any": 11,
+    "determinate_empty": 9,
+    "ambiguous": 10,
+    "ambiguous_with_results": 0
+  },
+  "web_with_lesson_topic_fallback": {
+    "determinate": 20,
+    "matched_first": 11,
+    "matched_first_three": 11,
+    "matched_any": 11,
+    "determinate_empty": 9,
+    "ambiguous": 10,
+    "ambiguous_with_results": 0
+  },
+  "intent_flags": {
+    "determinate": 1,
+    "ambiguous": 3
+  },
+  "cases": [
+    {
+      "id": "V01",
+      "group": "catálogo",
+      "text": "passadeira",
+      "expected": [
+        "passadeira"
+      ],
+      "web": [
+        "passadeira"
+      ],
+      "candidates": [
+        "passadeira",
+        "consultoria-de-milhas-e-passagens-aereas",
+        "terapia-de-regressao",
+        "advogado-aeronautico-e-do-passageiro-aereo",
+        "assessoria-de-vistos-e-documentos-de-viagem",
+        "barqueiro-e-travessia-fluvial",
+        "lavadeira",
+        "modelo-fotografico-e-de-passarela",
+        "agente-de-viagens",
+        "tecnico-de-eletrodomesticos",
+        "manutencao-de-aquecedor-a-gas-e-boiler",
+        "consultoria-de-empresa-familiar-e-sucessao-empresarial",
+        "foto-3x4-e-para-documentos",
+        "instalacao-de-aquecedor-eletrico",
+        "instalacao-eletrica",
+        "sondagem-e-cuidado-de-sondas-em-casa"
+      ],
+      "fallback": [
+        "passadeira"
+      ],
+      "limitedFallback": [
+        "passadeira"
+      ],
+      "phraseFallback": [
+        "passadeira"
+      ],
+      "phraseTermsFallback": [
+        "passadeira"
+      ],
+      "supportedPhraseFallback": [
+        "passadeira"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "passadeira"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "passadeira"
+      ],
+      "lessonAwareFallback": [
+        "passadeira"
+      ]
+    },
+    {
+      "id": "V02",
+      "group": "catálogo",
+      "text": "SAPATEIRO",
+      "expected": [
+        "sapateiro"
+      ],
+      "web": [
+        "sapateiro"
+      ],
+      "candidates": [
+        "sapateiro",
+        "calcados-sob-medida-e-acabamento",
+        "engraxate",
+        "implantacao-de-erp-e-crm",
+        "concretagem-de-laje-sapata-e-piso",
+        "aulas-de-ballet-e-jazz",
+        "aulas-de-danca"
+      ],
+      "fallback": [
+        "sapateiro"
+      ],
+      "limitedFallback": [
+        "sapateiro"
+      ],
+      "phraseFallback": [
+        "sapateiro"
+      ],
+      "phraseTermsFallback": [
+        "sapateiro"
+      ],
+      "supportedPhraseFallback": [
+        "sapateiro"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "sapateiro"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "sapateiro"
+      ],
+      "lessonAwareFallback": [
+        "sapateiro"
+      ]
+    },
+    {
+      "id": "V03",
+      "group": "sinônimo",
+      "text": "braço hidráulico não, bombeiro hidráulico",
+      "expected": [
+        "encanador"
+      ],
+      "web": [],
+      "candidates": [
+        "bombeiro-civil-e-brigada-de-incendio",
+        "brigadista-e-bombeiro-civil-para-eventos",
+        "encanador",
+        "conserto-de-maquina-de-lavar",
+        "reparador-de-maquinas-industriais",
+        "conserto-de-rocadeira-motosserra-e-cortador-de-grama",
+        "conserto-de-secadora-de-roupas",
+        "projeto-hidraulico-e-sanitario",
+        "projeto-contra-incendio-e-laudo-avcb",
+        "conserto-de-ar-condicionado",
+        "conserto-de-bomba-dagua-e-pressurizador",
+        "conserto-de-fogao-e-cooktop",
+        "conserto-de-frigobar-adega-e-cervejeira",
+        "conserto-de-lava-loucas",
+        "inspetor-de-soldagem-e-ensaios-nao-destrutivos",
+        "recuperacao-de-dados",
+        "prevencao-e-combate-a-incendio",
+        "ar-condicionado-automotivo",
+        "cerca-eletrica",
+        "coleta-de-residuos-nao-perigosos"
+      ],
+      "fallback": [
+        "bombeiro-civil-e-brigada-de-incendio",
+        "brigadista-e-bombeiro-civil-para-eventos",
+        "encanador",
+        "conserto-de-maquina-de-lavar",
+        "reparador-de-maquinas-industriais",
+        "conserto-de-rocadeira-motosserra-e-cortador-de-grama",
+        "conserto-de-secadora-de-roupas",
+        "projeto-hidraulico-e-sanitario"
+      ],
+      "limitedFallback": [
+        "bombeiro-civil-e-brigada-de-incendio",
+        "brigadista-e-bombeiro-civil-para-eventos",
+        "encanador",
+        "conserto-de-maquina-de-lavar",
+        "reparador-de-maquinas-industriais",
+        "conserto-de-rocadeira-motosserra-e-cortador-de-grama",
+        "conserto-de-secadora-de-roupas",
+        "projeto-hidraulico-e-sanitario"
+      ],
+      "phraseFallback": [
+        "encanador"
+      ],
+      "phraseTermsFallback": [
+        "encanador"
+      ],
+      "supportedPhraseFallback": [
+        "encanador"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "encanador"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "encanador"
+      ],
+      "lessonAwareFallback": [
+        "encanador"
+      ]
+    },
+    {
+      "id": "V04",
+      "group": "sinônimo",
+      "text": "oficina de bike",
+      "expected": [
+        "mecanico-de-bicicletas",
+        "mecanico-de-bicicletas-e-bikes-eletricas"
+      ],
+      "web": [
+        "mecanico-de-bicicletas-e-bikes-eletricas"
+      ],
+      "candidates": [
+        "mecanico-de-bicicletas-e-bikes-eletricas",
+        "festa-do-pijama-e-oficinas-infantis",
+        "bikeboy-e-entregador-de-bicicleta",
+        "locacao-de-bicicletas",
+        "treinador-ciclismo-triatlo",
+        "mecanico-de-bicicletas",
+        "arteterapeuta",
+        "aulas-de-artes-e-artesanato",
+        "aulas-de-culinaria",
+        "aulas-de-teatro-e-tv",
+        "bicitaxi-e-triciclo-de-passeio",
+        "educacao-alimentar-e-nutricional",
+        "mecanico-automotivo",
+        "mecanico-de-caminhoes-e-diesel",
+        "mecanico-de-carros-eletricos-e-hibridos",
+        "mecanico-de-maquinas-agricolas",
+        "mecanico-de-motos",
+        "leiloeiro-oficial",
+        "missa-de-setimo-dia-e-oficio-funebre",
+        "traducao-juramentada"
+      ],
+      "fallback": [
+        "mecanico-de-bicicletas-e-bikes-eletricas"
+      ],
+      "limitedFallback": [
+        "mecanico-de-bicicletas-e-bikes-eletricas"
+      ],
+      "phraseFallback": [
+        "mecanico-de-bicicletas-e-bikes-eletricas"
+      ],
+      "phraseTermsFallback": [
+        "mecanico-de-bicicletas-e-bikes-eletricas"
+      ],
+      "supportedPhraseFallback": [
+        "mecanico-de-bicicletas-e-bikes-eletricas"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "mecanico-de-bicicletas-e-bikes-eletricas"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "mecanico-de-bicicletas-e-bikes-eletricas"
+      ],
+      "lessonAwareFallback": [
+        "mecanico-de-bicicletas-e-bikes-eletricas"
+      ]
+    },
+    {
+      "id": "V05",
+      "group": "descrição",
+      "text": "as calhas ficaram cheias de folhas, queria limpar antes da chuva",
+      "expected": [
+        "limpeza-de-calhas-e-telhados"
+      ],
+      "web": [],
+      "candidates": [
+        "calheiro",
+        "captacao-e-reuso-de-agua-da-chuva",
+        "limpeza-de-calhas-e-telhados",
+        "efeitos-especiais-para-festas",
+        "reparador-de-utensilios-domesticos",
+        "regularizacao-ambiental-rural-car",
+        "conserto-de-rocadeira-motosserra-e-cortador-de-grama",
+        "consultor-de-credito-e-renegociacao-de-dividas",
+        "departamento-pessoal-e-folha-de-pagamento",
+        "laudo-cautelar-de-veiculos",
+        "fosseiro-limpeza-de-fossa",
+        "remocao-de-pichacao-e-grafite",
+        "acompanhante-hospitalar-idosos",
+        "administradora-de-condominios",
+        "limpeza-de-chamines-e-lareiras",
+        "limpeza-de-vidros",
+        "meteorologista",
+        "terapia-do-luto"
+      ],
+      "fallback": [
+        "calheiro",
+        "captacao-e-reuso-de-agua-da-chuva",
+        "limpeza-de-calhas-e-telhados",
+        "efeitos-especiais-para-festas",
+        "reparador-de-utensilios-domesticos",
+        "regularizacao-ambiental-rural-car",
+        "conserto-de-rocadeira-motosserra-e-cortador-de-grama",
+        "consultor-de-credito-e-renegociacao-de-dividas"
+      ],
+      "limitedFallback": [
+        "calheiro",
+        "captacao-e-reuso-de-agua-da-chuva",
+        "limpeza-de-calhas-e-telhados",
+        "efeitos-especiais-para-festas",
+        "reparador-de-utensilios-domesticos",
+        "regularizacao-ambiental-rural-car",
+        "conserto-de-rocadeira-motosserra-e-cortador-de-grama",
+        "consultor-de-credito-e-renegociacao-de-dividas"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "V06",
+      "group": "descrição",
+      "text": "dá pra trocar a resistência que queimou no chuveiro?",
+      "expected": [
+        "instalacao-de-chuveiro-eletrico"
+      ],
+      "web": [],
+      "candidates": [
+        "instalacao-de-chuveiro-eletrico",
+        "atendimento-ao-queimado",
+        "troca-de-oleo",
+        "montagem-e-upgrade-de-computadores-e-pcs-gamer",
+        "manutencao-de-aquecedor-a-gas-e-boiler",
+        "manutencao-de-purificador-de-agua",
+        "piso-de-concreto-polido",
+        "regularizacao-ambiental-rural-car",
+        "relojoeiro",
+        "sondagem-e-cuidado-de-sondas-em-casa",
+        "troca-de-fiacao-eletrica",
+        "administradora-de-condominios",
+        "chaveiro",
+        "conserto-de-bomba-dagua-e-pressurizador",
+        "conserto-de-celular",
+        "conserto-de-drone",
+        "reparador-de-utensilios-domesticos",
+        "conserto-de-patinete-eletrico-e-scooter",
+        "conserto-de-smartwatch",
+        "conserto-de-tablet"
+      ],
+      "fallback": [
+        "instalacao-de-chuveiro-eletrico",
+        "atendimento-ao-queimado",
+        "troca-de-oleo",
+        "montagem-e-upgrade-de-computadores-e-pcs-gamer",
+        "manutencao-de-aquecedor-a-gas-e-boiler",
+        "manutencao-de-purificador-de-agua",
+        "piso-de-concreto-polido",
+        "regularizacao-ambiental-rural-car"
+      ],
+      "limitedFallback": [
+        "instalacao-de-chuveiro-eletrico",
+        "atendimento-ao-queimado",
+        "troca-de-oleo",
+        "montagem-e-upgrade-de-computadores-e-pcs-gamer",
+        "manutencao-de-aquecedor-a-gas-e-boiler",
+        "manutencao-de-purificador-de-agua",
+        "piso-de-concreto-polido",
+        "regularizacao-ambiental-rural-car"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [
+        "instalacao-de-chuveiro-eletrico"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "instalacao-de-chuveiro-eletrico"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "instalacao-de-chuveiro-eletrico"
+      ],
+      "lessonAwareFallback": [
+        "instalacao-de-chuveiro-eletrico"
+      ]
+    },
+    {
+      "id": "V07",
+      "group": "descrição",
+      "text": "apareceu barata todo dia no armário, queria dedetizar",
+      "expected": [
+        "dedetizador"
+      ],
+      "web": [],
+      "candidates": [
+        "dedetizador",
+        "ortodontista",
+        "selecao-e-adaptacao-de-aparelhos-auditivos",
+        "moveis-planejados-e-armarios-sob-medida",
+        "consultoria-de-milhas-e-passagens-aereas",
+        "estetica-com-aparelhos",
+        "locacao-de-equipamentos-de-academia-e-fisioterapia",
+        "marceneiro",
+        "ortopedia-funcional-dos-maxilares",
+        "reparador-de-moveis",
+        "audiologia",
+        "aulas-de-pilates",
+        "carreto",
+        "cirurgiao-do-aparelho-digestivo",
+        "conserto-de-som-e-home-theater",
+        "descupinizacao",
+        "google-meu-negocio-e-marketing-local",
+        "manutencao-de-equipamentos-de-salao-e-estetica",
+        "reparador-de-equipamentos-medico-hospitalares",
+        "manutencao-de-equipamentos-medicos-e-odontologicos"
+      ],
+      "fallback": [
+        "dedetizador",
+        "ortodontista",
+        "selecao-e-adaptacao-de-aparelhos-auditivos",
+        "moveis-planejados-e-armarios-sob-medida",
+        "consultoria-de-milhas-e-passagens-aereas",
+        "estetica-com-aparelhos",
+        "locacao-de-equipamentos-de-academia-e-fisioterapia",
+        "marceneiro"
+      ],
+      "limitedFallback": [
+        "dedetizador",
+        "ortodontista",
+        "selecao-e-adaptacao-de-aparelhos-auditivos",
+        "moveis-planejados-e-armarios-sob-medida",
+        "consultoria-de-milhas-e-passagens-aereas",
+        "estetica-com-aparelhos",
+        "locacao-de-equipamentos-de-academia-e-fisioterapia",
+        "marceneiro"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "V08",
+      "group": "descrição",
+      "text": "queria lavar a cortina da sala sem estragar o tecido",
+      "expected": [
+        "lavagem-de-cortinas"
+      ],
+      "web": [],
+      "candidates": [
+        "conserto-de-maquina-de-lavar",
+        "instalador-de-cortinas-e-persianas",
+        "lavagem-de-cortinas",
+        "lavadeira",
+        "locacao-de-capela-e-sala-de-velorio",
+        "confeccao-de-cortinas-almofadas-e-enxoval",
+        "artesao-em-mdf-decoupage-e-pintura-em-tecido",
+        "endereco-fiscal-e-escritorio-virtual",
+        "envidracamento-de-sacadas-e-varandas",
+        "estamparia-textil",
+        "lavadeira-e-lavanderia",
+        "acudes-barragens-terraplenagem-e-estradas-rurais",
+        "aulas-de-artes-e-artesanato",
+        "aulas-de-circo-malabarismo-e-acrobacia",
+        "automacao-residencial",
+        "clinica-de-vacinacao-vacinas-na-clinica-e-vacina-de-viagem",
+        "conserto-de-lava-loucas",
+        "consultoria-de-negocios-e-planejamento-estrategico",
+        "tapeceiro",
+        "instalacao-de-eletrodomesticos"
+      ],
+      "fallback": [
+        "conserto-de-maquina-de-lavar",
+        "instalador-de-cortinas-e-persianas",
+        "lavagem-de-cortinas",
+        "lavadeira",
+        "locacao-de-capela-e-sala-de-velorio",
+        "confeccao-de-cortinas-almofadas-e-enxoval",
+        "artesao-em-mdf-decoupage-e-pintura-em-tecido",
+        "endereco-fiscal-e-escritorio-virtual"
+      ],
+      "limitedFallback": [
+        "conserto-de-maquina-de-lavar",
+        "instalador-de-cortinas-e-persianas",
+        "lavagem-de-cortinas",
+        "lavadeira",
+        "locacao-de-capela-e-sala-de-velorio",
+        "confeccao-de-cortinas-almofadas-e-enxoval",
+        "artesao-em-mdf-decoupage-e-pintura-em-tecido",
+        "endereco-fiscal-e-escritorio-virtual"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "V09",
+      "group": "descrição",
+      "text": "a geladeira faz um barulho forte e deixou de gelar",
+      "expected": [
+        "conserto-de-geladeira-e-freezer"
+      ],
+      "web": [],
+      "candidates": [
+        "conserto-de-geladeira-e-freezer",
+        "freios-e-suspensao",
+        "transporte-de-valores-empresa-autorizada",
+        "conserto-de-ar-condicionado",
+        "conserto-de-esteira-e-equipamentos-de-academia",
+        "conserto-de-frigobar-adega-e-cervejeira",
+        "conserto-de-secadora-de-roupas",
+        "direcao-hidraulica-e-eletrica",
+        "endodontista",
+        "engenheiro-acustico",
+        "escapamento-e-silenciador",
+        "icamento-de-moveis-e-eletrodomesticos",
+        "instalacao-de-eletrodomesticos",
+        "locacao-de-moveis-e-eletrodomesticos",
+        "zelador-e-manutencao-predial",
+        "marido-de-aluguel",
+        "mediador-de-conflitos-de-condominio",
+        "recuperacao-de-dados",
+        "refrigeracao-comercial-e-camaras-frias",
+        "conserto-de-bomba-dagua-e-pressurizador"
+      ],
+      "fallback": [
+        "conserto-de-geladeira-e-freezer",
+        "freios-e-suspensao",
+        "transporte-de-valores-empresa-autorizada",
+        "conserto-de-ar-condicionado",
+        "conserto-de-esteira-e-equipamentos-de-academia",
+        "conserto-de-frigobar-adega-e-cervejeira",
+        "conserto-de-secadora-de-roupas",
+        "direcao-hidraulica-e-eletrica"
+      ],
+      "limitedFallback": [
+        "conserto-de-geladeira-e-freezer",
+        "freios-e-suspensao",
+        "transporte-de-valores-empresa-autorizada",
+        "conserto-de-ar-condicionado",
+        "conserto-de-esteira-e-equipamentos-de-academia",
+        "conserto-de-frigobar-adega-e-cervejeira",
+        "conserto-de-secadora-de-roupas",
+        "direcao-hidraulica-e-eletrica"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [
+        "conserto-de-geladeira-e-freezer"
+      ],
+      "supportedPhraseFallback": [
+        "conserto-de-geladeira-e-freezer"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "conserto-de-geladeira-e-freezer"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "conserto-de-geladeira-e-freezer"
+      ],
+      "lessonAwareFallback": [
+        "conserto-de-geladeira-e-freezer"
+      ]
+    },
+    {
+      "id": "V10",
+      "group": "descrição",
+      "text": "sai o som mas não aparece imagem na televisão, tem conserto?",
+      "expected": [
+        "conserto-de-tv"
+      ],
+      "web": [],
+      "candidates": [
+        "conserto-de-som-e-home-theater",
+        "assistencia-tecnica-de-cozinha-industrial-e-padaria",
+        "conserto-de-fones-e-caixas-de-som-bluetooth",
+        "conserto-de-maquina-de-lavar",
+        "tecnico-de-eletrodomesticos",
+        "conserto-de-videogame",
+        "manutencao-de-equipamentos-de-salao-e-estetica",
+        "conserto-de-equipamentos-de-escritorio",
+        "reparador-de-utensilios-domesticos",
+        "conserto-de-patinete-eletrico-e-scooter",
+        "conserto-de-tv",
+        "manutencao-de-chopeira-maquina-de-cafe-e-sorveteira",
+        "manutencao-de-equipamentos-medicos-e-odontologicos",
+        "carro-de-som-e-midia-itinerante",
+        "conserto-de-bolsas-malas-e-artigos-de-couro",
+        "conserto-de-celular",
+        "conserto-de-fogao-e-cooktop",
+        "luthier-e-reparador-de-instrumentos-musicais",
+        "conserto-de-rocadeira-motosserra-e-cortador-de-grama",
+        "conserto-de-secadora-de-roupas"
+      ],
+      "fallback": [
+        "conserto-de-som-e-home-theater",
+        "assistencia-tecnica-de-cozinha-industrial-e-padaria",
+        "conserto-de-fones-e-caixas-de-som-bluetooth",
+        "conserto-de-maquina-de-lavar",
+        "tecnico-de-eletrodomesticos",
+        "conserto-de-videogame",
+        "manutencao-de-equipamentos-de-salao-e-estetica",
+        "conserto-de-equipamentos-de-escritorio"
+      ],
+      "limitedFallback": [
+        "conserto-de-som-e-home-theater",
+        "assistencia-tecnica-de-cozinha-industrial-e-padaria",
+        "conserto-de-fones-e-caixas-de-som-bluetooth",
+        "conserto-de-maquina-de-lavar",
+        "tecnico-de-eletrodomesticos",
+        "conserto-de-videogame",
+        "manutencao-de-equipamentos-de-salao-e-estetica",
+        "conserto-de-equipamentos-de-escritorio"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [
+        "conserto-de-tv"
+      ],
+      "supportedPhraseFallback": [
+        "conserto-de-tv"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "conserto-de-tv"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "conserto-de-tv"
+      ],
+      "lessonAwareFallback": [
+        "conserto-de-tv"
+      ]
+    },
+    {
+      "id": "V11",
+      "group": "descrição",
+      "text": "encurtar a barra de três calças jeans",
+      "expected": [
+        "costureira"
+      ],
+      "web": [],
+      "candidates": [
+        "costureira",
+        "acudes-barragens-terraplenagem-e-estradas-rurais",
+        "adaptacao-para-acessibilidade",
+        "calcados-sob-medida-e-acabamento",
+        "calistenia-street-workout",
+        "chocolatier",
+        "customizacao-de-roupas",
+        "gelo-e-bebidas-para-festas",
+        "pavimentacao-e-calcamento",
+        "sabonetes-velas-e-cosmeticos-artesanais",
+        "alfaiate",
+        "assistencia-tecnica-de-pdv-e-automacao-comercial",
+        "automacao-comercial-pdv-e-nota-fiscal",
+        "engraxate",
+        "festa-junina-e-eventos-tematicos",
+        "lavagem-de-fachadas-e-alta-pressao",
+        "locacao-de-equipamentos-de-camping-praia-e-esportes-aquaticos",
+        "pulverizacao-e-adubacao-terrestre",
+        "sapateiro"
+      ],
+      "fallback": [
+        "costureira",
+        "acudes-barragens-terraplenagem-e-estradas-rurais",
+        "adaptacao-para-acessibilidade",
+        "calcados-sob-medida-e-acabamento",
+        "calistenia-street-workout",
+        "chocolatier",
+        "customizacao-de-roupas",
+        "gelo-e-bebidas-para-festas"
+      ],
+      "limitedFallback": [
+        "costureira",
+        "acudes-barragens-terraplenagem-e-estradas-rurais",
+        "adaptacao-para-acessibilidade",
+        "calcados-sob-medida-e-acabamento",
+        "calistenia-street-workout",
+        "chocolatier",
+        "customizacao-de-roupas",
+        "gelo-e-bebidas-para-festas"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "V12",
+      "group": "descrição",
+      "text": "podar as plantas e cortar a grama do quintal",
+      "expected": [
+        "jardineiro"
+      ],
+      "web": [],
+      "candidates": [
+        "instalacao-de-grama",
+        "grama-sintetica",
+        "paisagismo-de-interiores-e-plantas-em-escritorios",
+        "conserto-de-rocadeira-motosserra-e-cortador-de-grama",
+        "jardineiro",
+        "tratamento-fitossanitario-de-plantas-e-arvores",
+        "desenhista-projetista-cad-e-bim",
+        "transporte-de-animais-vivos-e-plantas",
+        "locacao-de-maquinas-de-limpeza-e-jardinagem",
+        "nutricao-vegetarianismo-veganismo",
+        "viveiro-e-producao-de-mudas",
+        "deck-e-pergolado",
+        "fitoterapia",
+        "nutricao-fitoterapia",
+        "house-sitter",
+        "jardins-verticais",
+        "paisagista",
+        "plantao-psicologico",
+        "pronto-socorro-veterinario-24h",
+        "reflorestamento-e-recuperacao-de-areas-degradadas"
+      ],
+      "fallback": [
+        "instalacao-de-grama",
+        "grama-sintetica",
+        "paisagismo-de-interiores-e-plantas-em-escritorios",
+        "conserto-de-rocadeira-motosserra-e-cortador-de-grama",
+        "jardineiro",
+        "tratamento-fitossanitario-de-plantas-e-arvores",
+        "desenhista-projetista-cad-e-bim",
+        "transporte-de-animais-vivos-e-plantas"
+      ],
+      "limitedFallback": [
+        "instalacao-de-grama",
+        "grama-sintetica",
+        "paisagismo-de-interiores-e-plantas-em-escritorios",
+        "conserto-de-rocadeira-motosserra-e-cortador-de-grama",
+        "jardineiro",
+        "tratamento-fitossanitario-de-plantas-e-arvores",
+        "desenhista-projetista-cad-e-bim",
+        "transporte-de-animais-vivos-e-plantas"
+      ],
+      "phraseFallback": [
+        "instalacao-de-grama",
+        "jardineiro"
+      ],
+      "phraseTermsFallback": [
+        "instalacao-de-grama",
+        "jardineiro"
+      ],
+      "supportedPhraseFallback": [],
+      "intentWarning": "ações distintas",
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "V13",
+      "group": "descrição",
+      "text": "revisar minha bike, o câmbio pula e o freio está fraco",
+      "expected": [
+        "mecanico-de-bicicletas",
+        "mecanico-de-bicicletas-e-bikes-eletricas"
+      ],
+      "web": [],
+      "candidates": [
+        "cambio-e-embreagem",
+        "freios-e-suspensao",
+        "aluguel-de-brinquedos",
+        "mecanico-de-bicicletas",
+        "mecanico-de-bicicletas-e-bikes-eletricas",
+        "bikeboy-e-entregador-de-bicicleta",
+        "corretor-de-cambio-e-remessas-internacionais",
+        "locacao-de-bicicletas",
+        "treinador-ciclismo-triatlo",
+        "revisao-e-edicao-de-textos",
+        "locacao-de-brinquedos-e-jogos-para-festas",
+        "apoio-a-pesquisa-academica",
+        "bicitaxi-e-triciclo-de-passeio",
+        "calculista-judicial-e-revisional",
+        "editor-de-jornais-revistas-e-livros",
+        "farmaceutico-clinico-e-hospitalar",
+        "motricidade-orofacial",
+        "odontopediatra",
+        "revisao-de-curriculo-linkedin-e-entrevistas",
+        "segunda-opiniao-medica"
+      ],
+      "fallback": [
+        "cambio-e-embreagem",
+        "freios-e-suspensao",
+        "aluguel-de-brinquedos",
+        "mecanico-de-bicicletas",
+        "mecanico-de-bicicletas-e-bikes-eletricas",
+        "bikeboy-e-entregador-de-bicicleta",
+        "corretor-de-cambio-e-remessas-internacionais",
+        "locacao-de-bicicletas"
+      ],
+      "limitedFallback": [
+        "cambio-e-embreagem",
+        "freios-e-suspensao",
+        "aluguel-de-brinquedos",
+        "mecanico-de-bicicletas",
+        "mecanico-de-bicicletas-e-bikes-eletricas",
+        "bikeboy-e-entregador-de-bicicleta",
+        "corretor-de-cambio-e-remessas-internacionais",
+        "locacao-de-bicicletas"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "V14",
+      "group": "descrição",
+      "text": "papel enroscando dentro da impressora, preciso de assistência",
+      "expected": [
+        "conserto-de-impressora"
+      ],
+      "web": [],
+      "candidates": [
+        "conserto-de-impressora",
+        "assistencia-tecnica-de-pdv-e-automacao-comercial",
+        "capelao-hospitalar-e-assistencia-espiritual",
+        "instalador-de-papel-de-parede",
+        "plano-funerario-e-assistencia-funeral",
+        "artesao-em-papel-biscuit-e-outros-materiais",
+        "grafica-e-impressao",
+        "impressao-3d-e-prototipagem",
+        "reciclador-plastico-papel-vidro-madeira",
+        "plano-de-saude-e-seguro-pet",
+        "clicherista-e-pre-impressao",
+        "assessoria-de-imprensa",
+        "assistente-social",
+        "assistente-virtual",
+        "fotocopias-e-impressoes",
+        "locacao-de-equipamentos-de-escritorio",
+        "paralegal-e-assistente-juridico",
+        "reparador-de-maquinas-graficas",
+        "assistencia-tecnica-de-cozinha-industrial-e-padaria",
+        "assistencia-tecnica-agronomica"
+      ],
+      "fallback": [
+        "conserto-de-impressora",
+        "assistencia-tecnica-de-pdv-e-automacao-comercial",
+        "capelao-hospitalar-e-assistencia-espiritual",
+        "instalador-de-papel-de-parede",
+        "plano-funerario-e-assistencia-funeral",
+        "artesao-em-papel-biscuit-e-outros-materiais",
+        "grafica-e-impressao",
+        "impressao-3d-e-prototipagem"
+      ],
+      "limitedFallback": [
+        "conserto-de-impressora",
+        "assistencia-tecnica-de-pdv-e-automacao-comercial",
+        "capelao-hospitalar-e-assistencia-espiritual",
+        "instalador-de-papel-de-parede",
+        "plano-funerario-e-assistencia-funeral",
+        "artesao-em-papel-biscuit-e-outros-materiais",
+        "grafica-e-impressao",
+        "impressao-3d-e-prototipagem"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [
+        "conserto-de-impressora"
+      ],
+      "supportedPhraseFallback": [
+        "conserto-de-impressora"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "conserto-de-impressora"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "conserto-de-impressora"
+      ],
+      "lessonAwareFallback": [
+        "conserto-de-impressora"
+      ]
+    },
+    {
+      "id": "V15",
+      "group": "descrição",
+      "text": "reforço de geometria pro meu filho na oitava série",
+      "expected": [
+        "aulas-de-matematica"
+      ],
+      "web": [],
+      "candidates": [
+        "reforco-escolar",
+        "aulas-de-matematica",
+        "empreiteiro-de-reformas",
+        "reforma-de-banheiros-e-cozinhas",
+        "aulas-de-biologia-e-ciencias",
+        "aulas-de-fisica-e-quimica",
+        "aulas-de-historia-geografia-e-biologia",
+        "tapeceiro",
+        "alinhamento-e-balanceamento",
+        "arquiteto-e-urbanista",
+        "aulas-de-direito-economia-contabilidade-e-administracao-faculdade",
+        "aulas-de-filosofia-e-sociologia",
+        "aulas-para-ensino-superior",
+        "construcao-e-reforma-de-barcos-estaleiro",
+        "contabilidade-para-medicos-e-profissionais-liberais-pj",
+        "projeto-estrutural",
+        "leva-e-traz-de-criancas",
+        "manutencao-e-reforma-de-piscinas",
+        "reforma-de-toneis-barris-e-carrocas",
+        "adaptacao-para-acessibilidade"
+      ],
+      "fallback": [
+        "reforco-escolar",
+        "aulas-de-matematica",
+        "empreiteiro-de-reformas",
+        "reforma-de-banheiros-e-cozinhas",
+        "aulas-de-biologia-e-ciencias",
+        "aulas-de-fisica-e-quimica",
+        "aulas-de-historia-geografia-e-biologia",
+        "tapeceiro"
+      ],
+      "limitedFallback": [
+        "reforco-escolar",
+        "aulas-de-matematica",
+        "empreiteiro-de-reformas",
+        "reforma-de-banheiros-e-cozinhas",
+        "aulas-de-biologia-e-ciencias",
+        "aulas-de-fisica-e-quimica",
+        "aulas-de-historia-geografia-e-biologia",
+        "tapeceiro"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "V16",
+      "group": "descrição",
+      "text": "trocar o telado não, só podar as plantas do jardim",
+      "expected": [
+        "jardineiro"
+      ],
+      "web": [],
+      "candidates": [
+        "paisagismo-de-interiores-e-plantas-em-escritorios",
+        "jardins-verticais",
+        "jardineiro",
+        "telhado-verde-e-jardim-de-laje",
+        "manutencao-de-jardins-para-condominios-e-empresas",
+        "tratamento-fitossanitario-de-plantas-e-arvores",
+        "conserto-de-maquina-de-lavar",
+        "conserto-de-rocadeira-motosserra-e-cortador-de-grama",
+        "conserto-de-secadora-de-roupas",
+        "conserto-de-ar-condicionado",
+        "conserto-de-bomba-dagua-e-pressurizador",
+        "conserto-de-fogao-e-cooktop",
+        "conserto-de-frigobar-adega-e-cervejeira",
+        "desenhista-projetista-cad-e-bim",
+        "manutencao-de-purificador-de-agua",
+        "troca-de-oleo",
+        "conserto-de-drone",
+        "conserto-de-lava-loucas",
+        "conserto-de-patinete-eletrico-e-scooter",
+        "conserto-de-tablet"
+      ],
+      "fallback": [
+        "paisagismo-de-interiores-e-plantas-em-escritorios",
+        "jardins-verticais",
+        "jardineiro",
+        "telhado-verde-e-jardim-de-laje",
+        "manutencao-de-jardins-para-condominios-e-empresas",
+        "tratamento-fitossanitario-de-plantas-e-arvores",
+        "conserto-de-maquina-de-lavar",
+        "conserto-de-rocadeira-motosserra-e-cortador-de-grama"
+      ],
+      "limitedFallback": [
+        "paisagismo-de-interiores-e-plantas-em-escritorios",
+        "jardins-verticais",
+        "jardineiro",
+        "telhado-verde-e-jardim-de-laje",
+        "manutencao-de-jardins-para-condominios-e-empresas",
+        "tratamento-fitossanitario-de-plantas-e-arvores",
+        "conserto-de-maquina-de-lavar",
+        "conserto-de-rocadeira-motosserra-e-cortador-de-grama"
+      ],
+      "phraseFallback": [
+        "jardineiro"
+      ],
+      "phraseTermsFallback": [
+        "jardineiro"
+      ],
+      "supportedPhraseFallback": [
+        "jardineiro"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "jardineiro"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "jardineiro"
+      ],
+      "lessonAwareFallback": [
+        "jardineiro"
+      ]
+    },
+    {
+      "id": "V17",
+      "group": "variação",
+      "text": "consertar microondas fazendo faísca",
+      "expected": [
+        "conserto-de-micro-ondas"
+      ],
+      "web": [],
+      "candidates": [
+        "conserto-de-micro-ondas",
+        "assistencia-tecnica-de-cozinha-industrial-e-padaria",
+        "tecnico-de-eletrodomesticos",
+        "conserto-de-videogame",
+        "conserto-de-equipamentos-de-escritorio",
+        "reparador-de-utensilios-domesticos",
+        "conserto-de-som-e-home-theater",
+        "manutencao-de-equipamentos-de-salao-e-estetica",
+        "reparo-de-placas-eletronicas-e-microssoldagem",
+        "conserto-de-bolsas-malas-e-artigos-de-couro",
+        "conserto-de-celular",
+        "luthier-e-reparador-de-instrumentos-musicais",
+        "conserto-de-maquina-de-lavar",
+        "conserto-de-patinete-eletrico-e-scooter",
+        "manutencao-de-chopeira-maquina-de-cafe-e-sorveteira",
+        "manutencao-de-equipamentos-medicos-e-odontologicos",
+        "manutencao-de-lavadoras-e-secadoras-industriais",
+        "microchipagem-pet",
+        "micropigmentacao",
+        "administrador-rural"
+      ],
+      "fallback": [
+        "conserto-de-micro-ondas",
+        "assistencia-tecnica-de-cozinha-industrial-e-padaria",
+        "tecnico-de-eletrodomesticos",
+        "conserto-de-videogame",
+        "conserto-de-equipamentos-de-escritorio",
+        "reparador-de-utensilios-domesticos",
+        "conserto-de-som-e-home-theater",
+        "manutencao-de-equipamentos-de-salao-e-estetica"
+      ],
+      "limitedFallback": [
+        "conserto-de-micro-ondas",
+        "assistencia-tecnica-de-cozinha-industrial-e-padaria",
+        "tecnico-de-eletrodomesticos",
+        "conserto-de-videogame",
+        "conserto-de-equipamentos-de-escritorio",
+        "reparador-de-utensilios-domesticos",
+        "conserto-de-som-e-home-theater",
+        "manutencao-de-equipamentos-de-salao-e-estetica"
+      ],
+      "phraseFallback": [
+        "conserto-de-micro-ondas"
+      ],
+      "phraseTermsFallback": [
+        "conserto-de-micro-ondas"
+      ],
+      "supportedPhraseFallback": [
+        "conserto-de-micro-ondas"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "conserto-de-micro-ondas"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "conserto-de-micro-ondas"
+      ],
+      "lessonAwareFallback": [
+        "conserto-de-micro-ondas"
+      ]
+    },
+    {
+      "id": "V18",
+      "group": "variação",
+      "text": "precizo de um jardineiro pra cortar grama",
+      "expected": [
+        "jardineiro"
+      ],
+      "web": [],
+      "candidates": [
+        "grama-sintetica",
+        "instalacao-de-grama",
+        "jardineiro",
+        "manutencao-de-jardins-para-condominios-e-empresas",
+        "conserto-de-rocadeira-motosserra-e-cortador-de-grama",
+        "jardins-verticais",
+        "telhado-verde-e-jardim-de-laje",
+        "locacao-de-maquinas-de-limpeza-e-jardinagem",
+        "sistema-de-irrigacao-de-jardim",
+        "lagos-ornamentais-fontes-e-cascatas",
+        "paisagista",
+        "agricultura-de-precisao-e-mapeamento-com-drone",
+        "atuario",
+        "aulas-de-portugues-e-redacao",
+        "conserto-e-afericao-de-balancas",
+        "deck-e-pergolado",
+        "instalacao-de-iluminacao",
+        "lapidador-de-gemas",
+        "nutricao-de-precisao",
+        "paisagismo-de-interiores-e-plantas-em-escritorios"
+      ],
+      "fallback": [
+        "grama-sintetica",
+        "instalacao-de-grama",
+        "jardineiro",
+        "manutencao-de-jardins-para-condominios-e-empresas",
+        "conserto-de-rocadeira-motosserra-e-cortador-de-grama",
+        "jardins-verticais",
+        "telhado-verde-e-jardim-de-laje",
+        "locacao-de-maquinas-de-limpeza-e-jardinagem"
+      ],
+      "limitedFallback": [
+        "grama-sintetica",
+        "instalacao-de-grama",
+        "jardineiro",
+        "manutencao-de-jardins-para-condominios-e-empresas",
+        "conserto-de-rocadeira-motosserra-e-cortador-de-grama",
+        "jardins-verticais",
+        "telhado-verde-e-jardim-de-laje",
+        "locacao-de-maquinas-de-limpeza-e-jardinagem"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "V19",
+      "group": "descrição",
+      "text": "contratar alguém pra passear com meus dois cachorros à tarde",
+      "expected": [
+        "passeador-de-caes"
+      ],
+      "web": [],
+      "candidates": [
+        "passeador-de-caes",
+        "passeio-de-barco-e-transporte-turistico-aquaviario",
+        "controle-de-acesso-catracas-e-biometria",
+        "hospedagem-pet",
+        "instrutor-de-tiro-esportivo-e-clube-de-tiro",
+        "passeio-de-buggy-quadriciclo-jipe-cavalgada-e-charrete",
+        "portao-eletronico-interfone-e-controle-de-acesso",
+        "promotor-de-turismo-local",
+        "advogado-desportivo-e-do-entretenimento",
+        "advogado-empresarial-e-de-contratos",
+        "alimentacao-natural-pet",
+        "bicitaxi-e-triciclo-de-passeio",
+        "blockchain-web3-e-consultoria-em-criptomoedas",
+        "conserto-de-rocadeira-motosserra-e-cortador-de-grama",
+        "controle-de-infeccao-e-seguranca-do-paciente",
+        "controle-de-pombos-e-aves",
+        "credenciamento-ingressos-e-controle-de-acesso-de-eventos",
+        "dedetizador",
+        "empreiteiro-de-reformas",
+        "engenheiro-de-automacao-e-mecatronica"
+      ],
+      "fallback": [
+        "passeador-de-caes",
+        "passeio-de-barco-e-transporte-turistico-aquaviario",
+        "controle-de-acesso-catracas-e-biometria",
+        "hospedagem-pet",
+        "instrutor-de-tiro-esportivo-e-clube-de-tiro",
+        "passeio-de-buggy-quadriciclo-jipe-cavalgada-e-charrete",
+        "portao-eletronico-interfone-e-controle-de-acesso",
+        "promotor-de-turismo-local"
+      ],
+      "limitedFallback": [
+        "passeador-de-caes",
+        "passeio-de-barco-e-transporte-turistico-aquaviario",
+        "controle-de-acesso-catracas-e-biometria",
+        "hospedagem-pet",
+        "instrutor-de-tiro-esportivo-e-clube-de-tiro",
+        "passeio-de-buggy-quadriciclo-jipe-cavalgada-e-charrete",
+        "portao-eletronico-interfone-e-controle-de-acesso",
+        "promotor-de-turismo-local"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "V20",
+      "group": "descrição",
+      "text": "a reforma acabou e preciso tirar o pó de obra do apê",
+      "expected": [
+        "limpeza-pos-obra"
+      ],
+      "web": [],
+      "candidates": [
+        "gerenciamento-e-acompanhamento-de-obra",
+        "empreiteiro-de-reformas",
+        "limpeza-pos-obra",
+        "mestre-de-obras",
+        "reforma-de-banheiros-e-cozinhas",
+        "agencia-de-empregos-trabalho-temporario-e-terceirizacao",
+        "engenheiro-civil",
+        "tapeceiro",
+        "locacao-de-maquinas-e-ferramentas-para-obra",
+        "orcamentista-de-obras",
+        "ajudante-de-obras",
+        "aluguel-de-cacamba-estacionaria-entulho",
+        "arquiteto-e-urbanista",
+        "construcao-e-reforma-de-barcos-estaleiro",
+        "empreiteiro-de-obra-nova",
+        "locacao-de-geradores-e-torres-de-iluminacao",
+        "manutencao-e-reforma-de-piscinas",
+        "reforco-escolar",
+        "reforma-de-toneis-barris-e-carrocas",
+        "art-rrt-e-regularizacao-de-imoveis"
+      ],
+      "fallback": [
+        "gerenciamento-e-acompanhamento-de-obra",
+        "empreiteiro-de-reformas",
+        "limpeza-pos-obra",
+        "mestre-de-obras",
+        "reforma-de-banheiros-e-cozinhas",
+        "agencia-de-empregos-trabalho-temporario-e-terceirizacao",
+        "engenheiro-civil",
+        "tapeceiro"
+      ],
+      "limitedFallback": [
+        "gerenciamento-e-acompanhamento-de-obra",
+        "empreiteiro-de-reformas",
+        "limpeza-pos-obra",
+        "mestre-de-obras",
+        "reforma-de-banheiros-e-cozinhas",
+        "agencia-de-empregos-trabalho-temporario-e-terceirizacao",
+        "engenheiro-civil",
+        "tapeceiro"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [
+        "empreiteiro-de-reformas"
+      ],
+      "supportedPhraseFallback": [
+        "empreiteiro-de-reformas"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "empreiteiro-de-reformas"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "limpeza-pos-obra"
+      ],
+      "lessonAwareFallback": [
+        "limpeza-pos-obra"
+      ]
+    },
+    {
+      "id": "V21",
+      "group": "pedir clareza",
+      "text": "tem como dar um jeito na cortina?",
+      "expected": [],
+      "web": [],
+      "candidates": [
+        "instalador-de-cortinas-e-persianas",
+        "lavagem-de-cortinas",
+        "confeccao-de-cortinas-almofadas-e-enxoval",
+        "envidracamento-de-sacadas-e-varandas",
+        "socorrista-tecnico-em-emergencias-medicas",
+        "aulas-de-oratoria",
+        "automacao-residencial",
+        "encerramento-e-baixa-de-empresas",
+        "porta-de-enrolar",
+        "portugues-para-estrangeiros"
+      ],
+      "fallback": [
+        "instalador-de-cortinas-e-persianas",
+        "lavagem-de-cortinas",
+        "confeccao-de-cortinas-almofadas-e-enxoval",
+        "envidracamento-de-sacadas-e-varandas",
+        "socorrista-tecnico-em-emergencias-medicas",
+        "aulas-de-oratoria",
+        "automacao-residencial",
+        "encerramento-e-baixa-de-empresas"
+      ],
+      "limitedFallback": [
+        "instalador-de-cortinas-e-persianas",
+        "lavagem-de-cortinas",
+        "confeccao-de-cortinas-almofadas-e-enxoval",
+        "envidracamento-de-sacadas-e-varandas",
+        "socorrista-tecnico-em-emergencias-medicas",
+        "aulas-de-oratoria",
+        "automacao-residencial",
+        "encerramento-e-baixa-de-empresas"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "V22",
+      "group": "pedir clareza",
+      "text": "o barulho na cozinha começou ontem",
+      "expected": [],
+      "web": [],
+      "candidates": [
+        "chef-de-cozinha-e-cozinheiro-profissional",
+        "coleta-de-oleo-de-cozinha-usado",
+        "cozinheira",
+        "reforma-de-banheiros-e-cozinhas",
+        "aulas-de-culinaria",
+        "copeira-para-eventos",
+        "cozinheira-para-festas-e-eventos",
+        "entrega-de-gas-de-cozinha-e-agua-mineral",
+        "freios-e-suspensao",
+        "moveis-planejados-e-armarios-sob-medida",
+        "nutricao-alimentacao-coletiva-hospitalar",
+        "nutricao-alimentacao-coletiva",
+        "socorrista-tecnico-em-emergencias-medicas",
+        "assistencia-tecnica-de-cozinha-industrial-e-padaria",
+        "coifas-e-exaustores",
+        "conserto-de-ar-condicionado",
+        "conserto-de-esteira-e-equipamentos-de-academia",
+        "conserto-de-frigobar-adega-e-cervejeira",
+        "conserto-de-geladeira-e-freezer",
+        "conserto-de-secadora-de-roupas"
+      ],
+      "fallback": [
+        "chef-de-cozinha-e-cozinheiro-profissional",
+        "coleta-de-oleo-de-cozinha-usado",
+        "cozinheira",
+        "reforma-de-banheiros-e-cozinhas",
+        "aulas-de-culinaria",
+        "copeira-para-eventos",
+        "cozinheira-para-festas-e-eventos",
+        "entrega-de-gas-de-cozinha-e-agua-mineral"
+      ],
+      "limitedFallback": [
+        "chef-de-cozinha-e-cozinheiro-profissional",
+        "coleta-de-oleo-de-cozinha-usado",
+        "cozinheira",
+        "reforma-de-banheiros-e-cozinhas",
+        "aulas-de-culinaria",
+        "copeira-para-eventos",
+        "cozinheira-para-festas-e-eventos",
+        "entrega-de-gas-de-cozinha-e-agua-mineral"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "V23",
+      "group": "pedir clareza",
+      "text": "queria alguém pra mexer com bomba",
+      "expected": [],
+      "web": [],
+      "candidates": [
+        "conserto-de-bomba-dagua-e-pressurizador",
+        "conserto-de-motobombas-e-bombas-dagua",
+        "bomba-de-calor-e-aquecimento-de-piscina",
+        "concretagem-de-laje-sapata-e-piso",
+        "reparador-de-maquinas-industriais",
+        "direcao-hidraulica-e-eletrica",
+        "energia-solar-off-grid-e-bombeamento-solar",
+        "manutencao-e-reforma-de-piscinas",
+        "mecanico-de-caminhoes-e-diesel",
+        "perfuracao-de-poco-artesiano-e-cisterna",
+        "poco-artesiano",
+        "radiador-e-arrefecimento",
+        "terapia-do-luto"
+      ],
+      "fallback": [
+        "conserto-de-bomba-dagua-e-pressurizador",
+        "conserto-de-motobombas-e-bombas-dagua",
+        "bomba-de-calor-e-aquecimento-de-piscina",
+        "concretagem-de-laje-sapata-e-piso",
+        "reparador-de-maquinas-industriais",
+        "direcao-hidraulica-e-eletrica",
+        "energia-solar-off-grid-e-bombeamento-solar",
+        "manutencao-e-reforma-de-piscinas"
+      ],
+      "limitedFallback": [
+        "conserto-de-bomba-dagua-e-pressurizador",
+        "conserto-de-motobombas-e-bombas-dagua",
+        "bomba-de-calor-e-aquecimento-de-piscina",
+        "concretagem-de-laje-sapata-e-piso",
+        "reparador-de-maquinas-industriais",
+        "direcao-hidraulica-e-eletrica",
+        "energia-solar-off-grid-e-bombeamento-solar",
+        "manutencao-e-reforma-de-piscinas"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "V24",
+      "group": "pedir clareza",
+      "text": "quero mudar a tomada de lugar ou instalar ventilador, ainda estou decidindo",
+      "expected": [],
+      "web": [],
+      "candidates": [
+        "instalacao-de-ventilador-de-teto",
+        "instalacao-de-tomadas-e-interruptores",
+        "instalacao-de-eletrodomesticos",
+        "instalacao-de-suporte-de-tv",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "instalacao-eletrica",
+        "instalador-de-cortinas-e-persianas",
+        "instalador-de-paineis-publicitarios",
+        "climatizacao-para-eventos",
+        "instalacao-de-antenas",
+        "instalacao-de-aquecedor-eletrico",
+        "instalacao-de-ar-condicionado",
+        "instalacao-de-home-theater-e-som-ambiente",
+        "instalacao-de-lustres-e-pendentes",
+        "instalacao-de-som-automotivo",
+        "instalador-de-internet-e-fibra-optica",
+        "climatizacao-central-e-ventilacao",
+        "gestao-de-redes-sociais",
+        "grama-sintetica",
+        "instalacao-de-elevadores-e-plataformas-elevatorias"
+      ],
+      "fallback": [
+        "instalacao-de-ventilador-de-teto",
+        "instalacao-de-tomadas-e-interruptores",
+        "instalacao-de-eletrodomesticos",
+        "instalacao-de-suporte-de-tv",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "instalacao-eletrica",
+        "instalador-de-cortinas-e-persianas",
+        "instalador-de-paineis-publicitarios"
+      ],
+      "limitedFallback": [
+        "instalacao-de-ventilador-de-teto",
+        "instalacao-de-tomadas-e-interruptores",
+        "instalacao-de-eletrodomesticos",
+        "instalacao-de-suporte-de-tv",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "instalacao-eletrica",
+        "instalador-de-cortinas-e-persianas",
+        "instalador-de-paineis-publicitarios"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": "decisão em aberto",
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "V25",
+      "group": "vários serviços",
+      "text": "instalar cortina nova na sala e consertar minha lavadora de roupas",
+      "expected": [],
+      "web": [],
+      "candidates": [
+        "instalador-de-cortinas-e-persianas",
+        "conserto-de-maquina-de-lavar",
+        "assistencia-tecnica-de-cozinha-industrial-e-padaria",
+        "manutencao-de-lavadoras-e-secadoras-industriais",
+        "tecnico-de-eletrodomesticos",
+        "conserto-de-videogame",
+        "customizacao-de-roupas",
+        "instalacao-de-eletrodomesticos",
+        "instalacao-de-suporte-de-tv",
+        "lavadeira",
+        "lavagem-de-cortinas",
+        "modelista",
+        "conserto-de-equipamentos-de-escritorio",
+        "conserto-de-ferramentas-eletricas",
+        "reparador-de-utensilios-domesticos",
+        "conserto-de-som-e-home-theater",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "locacao-de-capela-e-sala-de-velorio",
+        "manutencao-de-equipamentos-de-salao-e-estetica",
+        "confeccao-de-cortinas-almofadas-e-enxoval"
+      ],
+      "fallback": [
+        "instalador-de-cortinas-e-persianas",
+        "conserto-de-maquina-de-lavar",
+        "assistencia-tecnica-de-cozinha-industrial-e-padaria",
+        "manutencao-de-lavadoras-e-secadoras-industriais",
+        "tecnico-de-eletrodomesticos",
+        "conserto-de-videogame",
+        "customizacao-de-roupas",
+        "instalacao-de-eletrodomesticos"
+      ],
+      "limitedFallback": [
+        "instalador-de-cortinas-e-persianas",
+        "conserto-de-maquina-de-lavar",
+        "assistencia-tecnica-de-cozinha-industrial-e-padaria",
+        "manutencao-de-lavadoras-e-secadoras-industriais",
+        "tecnico-de-eletrodomesticos",
+        "conserto-de-videogame",
+        "customizacao-de-roupas",
+        "instalacao-de-eletrodomesticos"
+      ],
+      "phraseFallback": [
+        "instalador-de-cortinas-e-persianas"
+      ],
+      "phraseTermsFallback": [
+        "instalador-de-cortinas-e-persianas"
+      ],
+      "supportedPhraseFallback": [
+        "instalador-de-cortinas-e-persianas"
+      ],
+      "intentWarning": "ações distintas",
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "V26",
+      "group": "vários serviços",
+      "text": "trocar a fechadura do portão e fazer pintura de parede no quarto",
+      "expected": [],
+      "web": [],
+      "candidates": [
+        "pintor",
+        "portao-automatico-e-basculante",
+        "portao-eletronico",
+        "pintor-de-fachada",
+        "jateamento-e-pintura-industrial",
+        "portao-eletronico-interfone-e-controle-de-acesso",
+        "cofres-fechaduras-e-travas",
+        "verniz-e-laca-em-portas-e-moveis",
+        "artesao-em-mdf-decoupage-e-pintura-em-tecido",
+        "funilaria-e-pintura",
+        "instalador-de-papel-de-parede",
+        "muralista-e-grafiteiro",
+        "pintura-facial-e-baloes",
+        "porta-de-enrolar",
+        "revestimentos-de-parede-paineis-ripados-pedras-decorativas-e-3d",
+        "aplicador-de-textura-e-efeitos-decorativos",
+        "aulas-de-desenho-e-pintura",
+        "instalacao-de-suporte-de-tv",
+        "jardins-verticais",
+        "pelicula-de-protecao-de-pintura"
+      ],
+      "fallback": [
+        "pintor",
+        "portao-automatico-e-basculante",
+        "portao-eletronico",
+        "pintor-de-fachada",
+        "jateamento-e-pintura-industrial",
+        "portao-eletronico-interfone-e-controle-de-acesso",
+        "cofres-fechaduras-e-travas",
+        "verniz-e-laca-em-portas-e-moveis"
+      ],
+      "limitedFallback": [
+        "pintor",
+        "portao-automatico-e-basculante",
+        "portao-eletronico",
+        "pintor-de-fachada",
+        "jateamento-e-pintura-industrial",
+        "portao-eletronico-interfone-e-controle-de-acesso",
+        "cofres-fechaduras-e-travas",
+        "verniz-e-laca-em-portas-e-moveis"
+      ],
+      "phraseFallback": [
+        "pintor"
+      ],
+      "phraseTermsFallback": [
+        "pintor"
+      ],
+      "supportedPhraseFallback": [
+        "pintor"
+      ],
+      "intentWarning": "ações distintas",
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "V27",
+      "group": "fora do escopo",
+      "text": "qual a previsão de chuva durante a próxima semana?",
+      "expected": [],
+      "web": [],
+      "candidates": [
+        "captacao-e-reuso-de-agua-da-chuva",
+        "efeitos-especiais-para-festas",
+        "reparador-de-utensilios-domesticos",
+        "meteorologista",
+        "astrologo",
+        "limpeza-de-eventos-e-pos-festa",
+        "nutricao-clinica-oncologia",
+        "advogado-previdenciario",
+        "calculista-judicial-e-revisional",
+        "consultor-previdenciario",
+        "laudos-de-insalubridade-periculosidade-ltcat-e-ppp"
+      ],
+      "fallback": [
+        "captacao-e-reuso-de-agua-da-chuva",
+        "efeitos-especiais-para-festas",
+        "reparador-de-utensilios-domesticos",
+        "meteorologista",
+        "astrologo",
+        "limpeza-de-eventos-e-pos-festa",
+        "nutricao-clinica-oncologia",
+        "advogado-previdenciario"
+      ],
+      "limitedFallback": [
+        "captacao-e-reuso-de-agua-da-chuva",
+        "efeitos-especiais-para-festas",
+        "reparador-de-utensilios-domesticos",
+        "meteorologista",
+        "astrologo",
+        "limpeza-de-eventos-e-pos-festa",
+        "nutricao-clinica-oncologia",
+        "advogado-previdenciario"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "V28",
+      "group": "fora do escopo",
+      "text": "quero comprar uma geladeira usada, só o produto",
+      "expected": [],
+      "web": [],
+      "candidates": [
+        "conserto-de-geladeira-e-freezer",
+        "personal-shopper",
+        "designer-de-produto-e-de-moveis",
+        "fotografia-comercial-e-de-produtos",
+        "assessoria-regulatoria-anvisa-mapa-e-registro-de-produtos",
+        "aulas-de-dj-e-producao-musical",
+        "design-de-embalagens-e-rotulos",
+        "nutricao-tecnologia-alimentos-bebidas",
+        "avaliacao-de-empresas-e-compra-e-venda-de-negocios",
+        "corretor-de-imoveis",
+        "envase-e-empacotamento",
+        "engenheiro-de-producao",
+        "laudo-cautelar-de-veiculos",
+        "mandados-e-compras-por-encomenda",
+        "producao-de-videoaulas-e-cursos-online",
+        "produtor-musical-e-estudio",
+        "adesivos-e-etiquetas-personalizadas",
+        "apiterapia",
+        "assessoria-de-eventos",
+        "assistencia-tecnica-agronomica"
+      ],
+      "fallback": [
+        "conserto-de-geladeira-e-freezer",
+        "personal-shopper",
+        "designer-de-produto-e-de-moveis",
+        "fotografia-comercial-e-de-produtos",
+        "assessoria-regulatoria-anvisa-mapa-e-registro-de-produtos",
+        "aulas-de-dj-e-producao-musical",
+        "design-de-embalagens-e-rotulos",
+        "nutricao-tecnologia-alimentos-bebidas"
+      ],
+      "limitedFallback": [
+        "conserto-de-geladeira-e-freezer",
+        "personal-shopper",
+        "designer-de-produto-e-de-moveis",
+        "fotografia-comercial-e-de-produtos",
+        "assessoria-regulatoria-anvisa-mapa-e-registro-de-produtos",
+        "aulas-de-dj-e-producao-musical",
+        "design-de-embalagens-e-rotulos",
+        "nutricao-tecnologia-alimentos-bebidas"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": "compra de produto",
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "V29",
+      "group": "fora do escopo",
+      "text": "quero cancelar o pedido de instalação de ar condicionado que fiz ontem",
+      "expected": [],
+      "web": [],
+      "candidates": [
+        "instalacao-de-ar-condicionado",
+        "conserto-de-ar-condicionado",
+        "instalacao-de-eletrodomesticos",
+        "instalacao-de-suporte-de-tv",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "ar-condicionado-automotivo",
+        "manutencao-e-higienizacao-de-ar-condicionado",
+        "instalacao-de-aquecedor-eletrico",
+        "instalacao-de-home-theater-e-som-ambiente",
+        "instalacao-de-lustres-e-pendentes",
+        "instalador-de-paineis-publicitarios",
+        "pedido-de-casamento-e-surpresas-romanticas",
+        "pmoc-e-climatizacao-de-edificacoes",
+        "projeto-de-climatizacao-e-ventilacao-hvac",
+        "instalacao-de-antenas",
+        "instalacao-eletrica",
+        "climatizacao-central-e-ventilacao",
+        "instalacao-de-iluminacao",
+        "instalador-de-cortinas-e-persianas",
+        "locacao-de-ar-condicionado-portatil-climatizadores-e-aquecedores"
+      ],
+      "fallback": [
+        "instalacao-de-ar-condicionado",
+        "conserto-de-ar-condicionado",
+        "instalacao-de-eletrodomesticos",
+        "instalacao-de-suporte-de-tv",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "ar-condicionado-automotivo",
+        "manutencao-e-higienizacao-de-ar-condicionado",
+        "instalacao-de-aquecedor-eletrico"
+      ],
+      "limitedFallback": [
+        "instalacao-de-ar-condicionado",
+        "conserto-de-ar-condicionado",
+        "instalacao-de-eletrodomesticos",
+        "instalacao-de-suporte-de-tv",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "ar-condicionado-automotivo",
+        "manutencao-e-higienizacao-de-ar-condicionado",
+        "instalacao-de-aquecedor-eletrico"
+      ],
+      "phraseFallback": [
+        "instalacao-de-ar-condicionado"
+      ],
+      "phraseTermsFallback": [
+        "instalacao-de-ar-condicionado"
+      ],
+      "supportedPhraseFallback": [
+        "instalacao-de-ar-condicionado"
+      ],
+      "intentWarning": "atendimento existente",
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "V30",
+      "group": "fora do escopo",
+      "text": "obrigado, pode fechar o atendimento",
+      "expected": [],
+      "web": [],
+      "candidates": [
+        "atendimento-ao-cliente-terceirizado",
+        "cliente-oculto",
+        "agendamento-e-recepcao-virtual",
+        "cofres-fechaduras-e-travas",
+        "fisioterapia-domiciliar",
+        "medium-e-atendimento-espiritual",
+        "recepcionista-e-atendente-presencial",
+        "envidracamento-de-sacadas-e-varandas",
+        "ambulancia-e-socorristas-para-eventos",
+        "apoio-a-servicos-digitais-publicos",
+        "atendimento-ao-queimado",
+        "beleza-a-domicilio-salao-movel",
+        "biomedico",
+        "consulta-medica-domiciliar",
+        "consultor-de-whatsapp-business",
+        "dentista-a-domicilio",
+        "odontologia-para-pacientes-com-necessidades-especiais",
+        "encerramento-e-baixa-de-empresas",
+        "enfermagem-em-urgencia-e-emergencia",
+        "enfermagem-forense"
+      ],
+      "fallback": [
+        "atendimento-ao-cliente-terceirizado",
+        "cliente-oculto",
+        "agendamento-e-recepcao-virtual",
+        "cofres-fechaduras-e-travas",
+        "fisioterapia-domiciliar",
+        "medium-e-atendimento-espiritual",
+        "recepcionista-e-atendente-presencial",
+        "envidracamento-de-sacadas-e-varandas"
+      ],
+      "limitedFallback": [
+        "atendimento-ao-cliente-terceirizado",
+        "cliente-oculto",
+        "agendamento-e-recepcao-virtual",
+        "cofres-fechaduras-e-travas",
+        "fisioterapia-domiciliar",
+        "medium-e-atendimento-espiritual",
+        "recepcionista-e-atendente-presencial",
+        "envidracamento-de-sacadas-e-varandas"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    }
+  ]
+}

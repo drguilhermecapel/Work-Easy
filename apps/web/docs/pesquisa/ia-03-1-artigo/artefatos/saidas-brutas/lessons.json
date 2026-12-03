@@ -1,0 +1,1018 @@
+{
+  "sample": "lessons",
+  "catalog_size": 1710,
+  "web": {
+    "determinate": 10,
+    "matched_first": 0,
+    "matched_first_three": 0,
+    "matched_any": 0,
+    "determinate_empty": 10,
+    "ambiguous": 4,
+    "ambiguous_with_results": 0
+  },
+  "server_candidates": {
+    "determinate": 10,
+    "matched_first": 5,
+    "matched_first_three": 8,
+    "matched_any": 10,
+    "determinate_empty": 0,
+    "ambiguous": 4,
+    "ambiguous_with_results": 4
+  },
+  "web_with_lexical_fallback": {
+    "determinate": 10,
+    "matched_first": 5,
+    "matched_first_three": 8,
+    "matched_any": 9,
+    "determinate_empty": 0,
+    "ambiguous": 4,
+    "ambiguous_with_results": 4
+  },
+  "web_with_limited_lexical_fallback": {
+    "determinate": 10,
+    "matched_first": 5,
+    "matched_first_three": 8,
+    "matched_any": 9,
+    "determinate_empty": 0,
+    "ambiguous": 4,
+    "ambiguous_with_results": 4
+  },
+  "web_with_catalog_phrase_fallback": {
+    "determinate": 10,
+    "matched_first": 3,
+    "matched_first_three": 3,
+    "matched_any": 3,
+    "determinate_empty": 2,
+    "ambiguous": 4,
+    "ambiguous_with_results": 1
+  },
+  "web_with_catalog_phrase_terms_fallback": {
+    "determinate": 10,
+    "matched_first": 7,
+    "matched_first_three": 7,
+    "matched_any": 7,
+    "determinate_empty": 2,
+    "ambiguous": 4,
+    "ambiguous_with_results": 1
+  },
+  "web_with_supported_phrase_fallback": {
+    "determinate": 10,
+    "matched_first": 2,
+    "matched_first_three": 2,
+    "matched_any": 2,
+    "determinate_empty": 7,
+    "ambiguous": 4,
+    "ambiguous_with_results": 0
+  },
+  "web_with_supported_phrase_and_intent_guard": {
+    "determinate": 10,
+    "matched_first": 2,
+    "matched_first_three": 2,
+    "matched_any": 2,
+    "determinate_empty": 7,
+    "ambiguous": 4,
+    "ambiguous_with_results": 0
+  },
+  "web_with_focused_lexical_fallback": {
+    "determinate": 10,
+    "matched_first": 3,
+    "matched_first_three": 3,
+    "matched_any": 3,
+    "determinate_empty": 0,
+    "ambiguous": 4,
+    "ambiguous_with_results": 2
+  },
+  "web_with_lesson_topic_fallback": {
+    "determinate": 10,
+    "matched_first": 8,
+    "matched_first_three": 8,
+    "matched_any": 8,
+    "determinate_empty": 0,
+    "ambiguous": 4,
+    "ambiguous_with_results": 0
+  },
+  "intent_flags": {
+    "determinate": 0,
+    "ambiguous": 0
+  },
+  "cases": [
+    {
+      "id": "L01",
+      "group": "descrição",
+      "text": "procuro professor particular para melhorar minha pronúncia em alemão",
+      "expected": [
+        "aulas-de-frances-alemao-e-italiano"
+      ],
+      "web": [],
+      "candidates": [
+        "aulas-de-frances-alemao-e-italiano",
+        "professor-particular",
+        "aulas-de-japones-mandarim-e-coreano",
+        "creche-e-bercario-particular",
+        "detetive-particular",
+        "aulas-de-filosofia-e-sociologia",
+        "aulas-de-fisica-e-quimica",
+        "aulas-de-historia-geografia-e-biologia",
+        "aulas-de-tenis-beach-tennis",
+        "fonoaudiologia-oratoria-diccao",
+        "instrutor-de-direcao",
+        "educacao-especial-e-inclusiva",
+        "taxi-aereo-e-fretamento-de-aeronaves",
+        "acompanhante-terapeutico-mediador-escolar",
+        "advogado-eleitoral-e-partidario",
+        "alfabetizacao-e-letramento",
+        "assistente-social",
+        "aulas-de-bateria-e-percussao",
+        "aulas-de-biologia-e-ciencias",
+        "aulas-de-canto"
+      ],
+      "fallback": [
+        "aulas-de-frances-alemao-e-italiano",
+        "professor-particular",
+        "aulas-de-japones-mandarim-e-coreano",
+        "creche-e-bercario-particular",
+        "detetive-particular",
+        "aulas-de-filosofia-e-sociologia",
+        "aulas-de-fisica-e-quimica",
+        "aulas-de-historia-geografia-e-biologia"
+      ],
+      "limitedFallback": [
+        "aulas-de-frances-alemao-e-italiano",
+        "professor-particular",
+        "aulas-de-japones-mandarim-e-coreano",
+        "creche-e-bercario-particular",
+        "detetive-particular",
+        "aulas-de-filosofia-e-sociologia",
+        "aulas-de-fisica-e-quimica",
+        "aulas-de-historia-geografia-e-biologia"
+      ],
+      "phraseFallback": [
+        "professor-particular"
+      ],
+      "phraseTermsFallback": [
+        "aulas-de-frances-alemao-e-italiano",
+        "professor-particular"
+      ],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "professor-particular"
+      ],
+      "lessonAwareFallback": [
+        "aulas-de-frances-alemao-e-italiano"
+      ]
+    },
+    {
+      "id": "L02",
+      "group": "descrição",
+      "text": "aula particular de Power BI com base nas tabelas do meu trabalho",
+      "expected": [
+        "aulas-de-power-bi-sql-e-dados"
+      ],
+      "web": [],
+      "candidates": [
+        "instrutor-de-direcao",
+        "aulas-de-baixo-cavaquinho-ukulele-sanfona-e-instrumentos-populares",
+        "professor-particular",
+        "aulas-de-russo-arabe-hebraico-turco-e-outros-idiomas",
+        "aulas-de-artes-e-artesanato",
+        "aulas-de-culinaria",
+        "aulas-de-design-e-edicao-de-video",
+        "aulas-de-musica",
+        "instrutor-de-esportes-nauticos",
+        "aulas-de-programacao",
+        "aulas-de-sopro-saxofone-flauta-trompete-e-clarinete",
+        "aulas-de-esportes",
+        "advogado-trabalhista",
+        "aulas-de-circo-malabarismo-e-acrobacia",
+        "aulas-de-direito-economia-contabilidade-e-administracao-faculdade",
+        "aulas-de-power-bi-sql-e-dados",
+        "aulas-de-violino-violoncelo-e-instrumentos-de-cordas-eruditos",
+        "creche-e-bercario-particular",
+        "detetive-particular",
+        "enfermagem-do-trabalho"
+      ],
+      "fallback": [
+        "instrutor-de-direcao",
+        "aulas-de-baixo-cavaquinho-ukulele-sanfona-e-instrumentos-populares",
+        "professor-particular",
+        "aulas-de-russo-arabe-hebraico-turco-e-outros-idiomas",
+        "aulas-de-artes-e-artesanato",
+        "aulas-de-culinaria",
+        "aulas-de-design-e-edicao-de-video",
+        "aulas-de-musica"
+      ],
+      "limitedFallback": [
+        "instrutor-de-direcao",
+        "aulas-de-baixo-cavaquinho-ukulele-sanfona-e-instrumentos-populares",
+        "professor-particular",
+        "aulas-de-russo-arabe-hebraico-turco-e-outros-idiomas",
+        "aulas-de-artes-e-artesanato",
+        "aulas-de-culinaria",
+        "aulas-de-design-e-edicao-de-video",
+        "aulas-de-musica"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "professor-particular"
+      ],
+      "lessonAwareFallback": [
+        "aulas-de-power-bi-sql-e-dados"
+      ]
+    },
+    {
+      "id": "L03",
+      "group": "descrição",
+      "text": "estou procurando uma aula particular de edição de vídeo pra um projeto da escola",
+      "expected": [
+        "aulas-de-design-e-edicao-de-video"
+      ],
+      "web": [],
+      "candidates": [
+        "edicao-de-video",
+        "aulas-de-design-e-edicao-de-video",
+        "instrutor-de-direcao",
+        "projeto-de-drenagem-pavimentacao-e-terraplenagem",
+        "aulas-de-baixo-cavaquinho-ukulele-sanfona-e-instrumentos-populares",
+        "projeto-hidraulico-e-sanitario",
+        "video-de-homenagem-e-slideshow",
+        "video-publicitario-e-institucional",
+        "professor-particular",
+        "aulas-de-russo-arabe-hebraico-turco-e-outros-idiomas",
+        "projeto-eletrico-residencial-e-predial",
+        "aulas-de-artes-e-artesanato",
+        "aulas-de-culinaria",
+        "aulas-de-musica",
+        "aulas-de-esportes",
+        "instrutor-de-esportes-nauticos",
+        "projeto-de-climatizacao-e-ventilacao-hvac",
+        "arquitetura-comercial-lojas-escritorios-e-consultorios",
+        "enfermagem-escolar",
+        "aulas-de-circo-malabarismo-e-acrobacia"
+      ],
+      "fallback": [
+        "edicao-de-video",
+        "aulas-de-design-e-edicao-de-video",
+        "instrutor-de-direcao",
+        "projeto-de-drenagem-pavimentacao-e-terraplenagem",
+        "aulas-de-baixo-cavaquinho-ukulele-sanfona-e-instrumentos-populares",
+        "projeto-hidraulico-e-sanitario",
+        "video-de-homenagem-e-slideshow",
+        "video-publicitario-e-institucional"
+      ],
+      "limitedFallback": [
+        "edicao-de-video",
+        "aulas-de-design-e-edicao-de-video",
+        "instrutor-de-direcao",
+        "projeto-de-drenagem-pavimentacao-e-terraplenagem",
+        "aulas-de-baixo-cavaquinho-ukulele-sanfona-e-instrumentos-populares",
+        "projeto-hidraulico-e-sanitario",
+        "video-de-homenagem-e-slideshow",
+        "video-publicitario-e-institucional"
+      ],
+      "phraseFallback": [
+        "edicao-de-video"
+      ],
+      "phraseTermsFallback": [
+        "edicao-de-video"
+      ],
+      "supportedPhraseFallback": [
+        "edicao-de-video"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "edicao-de-video"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "edicao-de-video"
+      ],
+      "lessonAwareFallback": [
+        "edicao-de-video"
+      ]
+    },
+    {
+      "id": "L04",
+      "group": "descrição",
+      "text": "quero professor particular pra praticar matemática do ensino médio",
+      "expected": [
+        "aulas-de-matematica"
+      ],
+      "web": [],
+      "candidates": [
+        "professor-particular",
+        "aulas-de-matematica",
+        "aulas-de-frances-alemao-e-italiano",
+        "aulas-de-japones-mandarim-e-coreano",
+        "creche-e-bercario-particular",
+        "detetive-particular",
+        "fisico-matematico-e-astronomo",
+        "preparatorio-para-encceja-eja-e-supletivo",
+        "aulas-de-filosofia-e-sociologia",
+        "aulas-de-fisica-e-quimica",
+        "aulas-de-historia-geografia-e-biologia",
+        "aulas-de-tenis-beach-tennis",
+        "instrutor-de-direcao",
+        "educacao-especial-e-inclusiva",
+        "peeling-quimico-profundo-medico",
+        "taxi-aereo-e-fretamento-de-aeronaves",
+        "alfabetizacao-e-letramento",
+        "regularizacao-ambiental-rural-car",
+        "socorrista-tecnico-em-emergencias-medicas",
+        "acompanhante-terapeutico-mediador-escolar"
+      ],
+      "fallback": [
+        "professor-particular",
+        "aulas-de-matematica",
+        "aulas-de-frances-alemao-e-italiano",
+        "aulas-de-japones-mandarim-e-coreano",
+        "creche-e-bercario-particular",
+        "detetive-particular",
+        "fisico-matematico-e-astronomo",
+        "preparatorio-para-encceja-eja-e-supletivo"
+      ],
+      "limitedFallback": [
+        "professor-particular",
+        "aulas-de-matematica",
+        "aulas-de-frances-alemao-e-italiano",
+        "aulas-de-japones-mandarim-e-coreano",
+        "creche-e-bercario-particular",
+        "detetive-particular",
+        "fisico-matematico-e-astronomo",
+        "preparatorio-para-encceja-eja-e-supletivo"
+      ],
+      "phraseFallback": [
+        "professor-particular"
+      ],
+      "phraseTermsFallback": [
+        "aulas-de-matematica",
+        "professor-particular"
+      ],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "professor-particular"
+      ],
+      "lessonAwareFallback": [
+        "aulas-de-matematica"
+      ]
+    },
+    {
+      "id": "L05",
+      "group": "descrição",
+      "text": "me indica professor particular que faça atendimento individual, eu levo o material",
+      "expected": [
+        "professor-particular"
+      ],
+      "web": [],
+      "candidates": [
+        "professor-particular",
+        "creche-e-bercario-particular",
+        "medicao-individualizada-de-agua-e-gas-em-condominios",
+        "atendimento-ao-cliente-terceirizado",
+        "aulas-de-frances-alemao-e-italiano",
+        "aulas-de-japones-mandarim-e-coreano",
+        "cliente-oculto",
+        "detetive-particular",
+        "educacao-especial-e-inclusiva",
+        "agendamento-e-recepcao-virtual",
+        "aulas-de-filosofia-e-sociologia",
+        "aulas-de-fisica-e-quimica",
+        "aulas-de-historia-geografia-e-biologia",
+        "aulas-de-tenis-beach-tennis",
+        "consulta-medica-domiciliar",
+        "ferreiro-artistico-e-cuteleiro",
+        "fisioterapia-domiciliar",
+        "instrutor-de-direcao",
+        "medium-e-atendimento-espiritual",
+        "psicologo"
+      ],
+      "fallback": [
+        "professor-particular",
+        "creche-e-bercario-particular",
+        "medicao-individualizada-de-agua-e-gas-em-condominios",
+        "atendimento-ao-cliente-terceirizado",
+        "aulas-de-frances-alemao-e-italiano",
+        "aulas-de-japones-mandarim-e-coreano",
+        "cliente-oculto",
+        "detetive-particular"
+      ],
+      "limitedFallback": [
+        "professor-particular",
+        "creche-e-bercario-particular",
+        "medicao-individualizada-de-agua-e-gas-em-condominios",
+        "atendimento-ao-cliente-terceirizado",
+        "aulas-de-frances-alemao-e-italiano",
+        "aulas-de-japones-mandarim-e-coreano",
+        "cliente-oculto",
+        "detetive-particular"
+      ],
+      "phraseFallback": [
+        "professor-particular"
+      ],
+      "phraseTermsFallback": [
+        "professor-particular"
+      ],
+      "supportedPhraseFallback": [
+        "professor-particular"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "professor-particular"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "professor-particular"
+      ],
+      "lessonAwareFallback": [
+        "professor-particular"
+      ]
+    },
+    {
+      "id": "L06",
+      "group": "pedir clareza",
+      "text": "procuro aula particular de Excel ou espanhol, não escolhi ainda",
+      "expected": [],
+      "web": [],
+      "candidates": [
+        "instrutor-de-direcao",
+        "aulas-de-baixo-cavaquinho-ukulele-sanfona-e-instrumentos-populares",
+        "professor-particular",
+        "aulas-de-espanhol",
+        "aulas-de-russo-arabe-hebraico-turco-e-outros-idiomas",
+        "planilhas-e-relatorios",
+        "aulas-de-artes-e-artesanato",
+        "aulas-de-culinaria",
+        "aulas-de-design-e-edicao-de-video",
+        "aulas-de-musica",
+        "aulas-de-esportes",
+        "instrutor-de-esportes-nauticos",
+        "especialista-em-excel-e-planilhas",
+        "aulas-de-excel-e-pacote-office",
+        "aulas-de-programacao",
+        "aulas-de-sopro-saxofone-flauta-trompete-e-clarinete",
+        "aulas-de-circo-malabarismo-e-acrobacia",
+        "creche-e-bercario-particular",
+        "aulas-de-direito-economia-contabilidade-e-administracao-faculdade",
+        "aulas-de-violino-violoncelo-e-instrumentos-de-cordas-eruditos"
+      ],
+      "fallback": [
+        "instrutor-de-direcao",
+        "aulas-de-baixo-cavaquinho-ukulele-sanfona-e-instrumentos-populares",
+        "professor-particular",
+        "aulas-de-espanhol",
+        "aulas-de-russo-arabe-hebraico-turco-e-outros-idiomas",
+        "planilhas-e-relatorios",
+        "aulas-de-artes-e-artesanato",
+        "aulas-de-culinaria"
+      ],
+      "limitedFallback": [
+        "instrutor-de-direcao",
+        "aulas-de-baixo-cavaquinho-ukulele-sanfona-e-instrumentos-populares",
+        "professor-particular",
+        "aulas-de-espanhol",
+        "aulas-de-russo-arabe-hebraico-turco-e-outros-idiomas",
+        "planilhas-e-relatorios",
+        "aulas-de-artes-e-artesanato",
+        "aulas-de-culinaria"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "professor-particular"
+      ],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "L07",
+      "group": "pedir clareza",
+      "text": "preciso de professor particular, era entre xadrez e piano",
+      "expected": [],
+      "web": [],
+      "candidates": [
+        "afinador-de-piano",
+        "aulas-de-piano-e-teclado",
+        "professor-particular",
+        "aulas-de-xadrez",
+        "entregas-rapidas",
+        "entregas-para-lojas-e-ecommerce-rota-programada",
+        "aulas-de-frances-alemao-e-italiano",
+        "aulas-de-japones-mandarim-e-coreano",
+        "bikeboy-e-entregador-de-bicicleta",
+        "creche-e-bercario-particular",
+        "detetive-particular",
+        "transporte-de-obras-de-arte-pianos-e-cofres",
+        "aulas-de-filosofia-e-sociologia",
+        "aulas-de-fisica-e-quimica",
+        "aulas-de-historia-geografia-e-biologia",
+        "aulas-de-tenis-beach-tennis",
+        "instrutor-de-direcao",
+        "educacao-especial-e-inclusiva",
+        "taxi-aereo-e-fretamento-de-aeronaves",
+        "entrega-de-gas-de-cozinha-e-agua-mineral"
+      ],
+      "fallback": [
+        "afinador-de-piano",
+        "aulas-de-piano-e-teclado",
+        "professor-particular",
+        "aulas-de-xadrez",
+        "entregas-rapidas",
+        "entregas-para-lojas-e-ecommerce-rota-programada",
+        "aulas-de-frances-alemao-e-italiano",
+        "aulas-de-japones-mandarim-e-coreano"
+      ],
+      "limitedFallback": [
+        "afinador-de-piano",
+        "aulas-de-piano-e-teclado",
+        "professor-particular",
+        "aulas-de-xadrez",
+        "entregas-rapidas",
+        "entregas-para-lojas-e-ecommerce-rota-programada",
+        "aulas-de-frances-alemao-e-italiano",
+        "aulas-de-japones-mandarim-e-coreano"
+      ],
+      "phraseFallback": [
+        "professor-particular"
+      ],
+      "phraseTermsFallback": [
+        "aulas-de-piano-e-teclado",
+        "aulas-de-xadrez",
+        "professor-particular"
+      ],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "professor-particular"
+      ],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "L08",
+      "group": "pedir clareza",
+      "text": "cancelar a aula particular de espanhol que agendei ontem",
+      "expected": [],
+      "web": [],
+      "candidates": [
+        "instrutor-de-direcao",
+        "aulas-de-baixo-cavaquinho-ukulele-sanfona-e-instrumentos-populares",
+        "professor-particular",
+        "aulas-de-espanhol",
+        "aulas-de-russo-arabe-hebraico-turco-e-outros-idiomas",
+        "aulas-de-artes-e-artesanato",
+        "aulas-de-culinaria",
+        "aulas-de-design-e-edicao-de-video",
+        "aulas-de-musica",
+        "instrutor-de-esportes-nauticos",
+        "aulas-de-programacao",
+        "aulas-de-sopro-saxofone-flauta-trompete-e-clarinete",
+        "aulas-de-esportes",
+        "aulas-de-circo-malabarismo-e-acrobacia",
+        "aulas-de-direito-economia-contabilidade-e-administracao-faculdade",
+        "aulas-de-violino-violoncelo-e-instrumentos-de-cordas-eruditos",
+        "creche-e-bercario-particular",
+        "detetive-particular",
+        "aulas-coletivas-fitness",
+        "aulas-alongamento-mobilidade"
+      ],
+      "fallback": [
+        "instrutor-de-direcao",
+        "aulas-de-baixo-cavaquinho-ukulele-sanfona-e-instrumentos-populares",
+        "professor-particular",
+        "aulas-de-espanhol",
+        "aulas-de-russo-arabe-hebraico-turco-e-outros-idiomas",
+        "aulas-de-artes-e-artesanato",
+        "aulas-de-culinaria",
+        "aulas-de-design-e-edicao-de-video"
+      ],
+      "limitedFallback": [
+        "instrutor-de-direcao",
+        "aulas-de-baixo-cavaquinho-ukulele-sanfona-e-instrumentos-populares",
+        "professor-particular",
+        "aulas-de-espanhol",
+        "aulas-de-russo-arabe-hebraico-turco-e-outros-idiomas",
+        "aulas-de-artes-e-artesanato",
+        "aulas-de-culinaria",
+        "aulas-de-design-e-edicao-de-video"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": "atendimento existente",
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "L09",
+      "group": "descrição",
+      "text": "procurando alguém para montar planilha de excel automática pra controle de estoque",
+      "expected": [
+        "especialista-em-excel-e-planilhas",
+        "planilhas-e-relatorios"
+      ],
+      "web": [],
+      "candidates": [
+        "especialista-em-excel-e-planilhas",
+        "planilhas-e-relatorios",
+        "inventario-de-estoque-e-controle-de-patrimonio",
+        "aulas-de-excel-e-pacote-office",
+        "cancelas-e-portas-automaticas",
+        "engenheiro-de-automacao-e-mecatronica",
+        "montador-de-moveis",
+        "automacao-predial-e-comercial",
+        "portao-eletronico-interfone-e-controle-de-acesso",
+        "automacao-residencial",
+        "controle-de-acesso-catracas-e-biometria",
+        "portao-eletronico",
+        "auxiliar-de-montagem-de-eventos",
+        "controle-de-infeccao-e-seguranca-do-paciente",
+        "credenciamento-ingressos-e-controle-de-acesso-de-eventos",
+        "dedetizador",
+        "sistema-de-irrigacao-de-jardim",
+        "montagem-e-upgrade-de-computadores-e-pcs-gamer",
+        "controle-de-pombos-e-aves",
+        "inteligencia-artificial-e-automacoes"
+      ],
+      "fallback": [
+        "especialista-em-excel-e-planilhas",
+        "planilhas-e-relatorios",
+        "inventario-de-estoque-e-controle-de-patrimonio",
+        "aulas-de-excel-e-pacote-office",
+        "cancelas-e-portas-automaticas",
+        "engenheiro-de-automacao-e-mecatronica",
+        "montador-de-moveis",
+        "automacao-predial-e-comercial"
+      ],
+      "limitedFallback": [
+        "especialista-em-excel-e-planilhas",
+        "planilhas-e-relatorios",
+        "inventario-de-estoque-e-controle-de-patrimonio",
+        "aulas-de-excel-e-pacote-office",
+        "cancelas-e-portas-automaticas",
+        "engenheiro-de-automacao-e-mecatronica",
+        "montador-de-moveis",
+        "automacao-predial-e-comercial"
+      ],
+      "phraseFallback": [
+        "planilhas-e-relatorios"
+      ],
+      "phraseTermsFallback": [
+        "especialista-em-excel-e-planilhas",
+        "planilhas-e-relatorios"
+      ],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "especialista-em-excel-e-planilhas"
+      ],
+      "lessonAwareFallback": [
+        "especialista-em-excel-e-planilhas"
+      ]
+    },
+    {
+      "id": "L10",
+      "group": "pedir clareza",
+      "text": "quero uma aula sobre qualquer assunto",
+      "expected": [],
+      "web": [],
+      "candidates": [
+        "aulas-de-baixo-cavaquinho-ukulele-sanfona-e-instrumentos-populares",
+        "aulas-de-russo-arabe-hebraico-turco-e-outros-idiomas",
+        "instrutor-de-direcao",
+        "aulas-de-artes-e-artesanato",
+        "aulas-de-culinaria",
+        "aulas-de-design-e-edicao-de-video",
+        "aulas-de-musica",
+        "instrutor-de-esportes-nauticos",
+        "aulas-de-programacao",
+        "aulas-de-sopro-saxofone-flauta-trompete-e-clarinete",
+        "aulas-de-esportes",
+        "aulas-de-circo-malabarismo-e-acrobacia",
+        "aulas-de-direito-economia-contabilidade-e-administracao-faculdade",
+        "aulas-de-violino-violoncelo-e-instrumentos-de-cordas-eruditos",
+        "professor-particular",
+        "aulas-coletivas-fitness",
+        "aulas-alongamento-mobilidade",
+        "aulas-de-autocad-sketchup-e-revit",
+        "cursos-de-beleza-e-automaquiagem",
+        "aulas-de-bateria-e-percussao"
+      ],
+      "fallback": [
+        "aulas-de-baixo-cavaquinho-ukulele-sanfona-e-instrumentos-populares",
+        "aulas-de-russo-arabe-hebraico-turco-e-outros-idiomas",
+        "instrutor-de-direcao",
+        "aulas-de-artes-e-artesanato",
+        "aulas-de-culinaria",
+        "aulas-de-design-e-edicao-de-video",
+        "aulas-de-musica",
+        "instrutor-de-esportes-nauticos"
+      ],
+      "limitedFallback": [
+        "aulas-de-baixo-cavaquinho-ukulele-sanfona-e-instrumentos-populares",
+        "aulas-de-russo-arabe-hebraico-turco-e-outros-idiomas",
+        "instrutor-de-direcao",
+        "aulas-de-artes-e-artesanato",
+        "aulas-de-culinaria",
+        "aulas-de-design-e-edicao-de-video",
+        "aulas-de-musica",
+        "instrutor-de-esportes-nauticos"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "L11",
+      "group": "descrição",
+      "text": "busco professor particular de inglês para estudar em casa",
+      "expected": [
+        "aulas-de-ingles"
+      ],
+      "web": [],
+      "candidates": [
+        "aulas-de-ingles",
+        "professor-particular",
+        "aluguel-de-estudio-fotografico-e-de-gravacao",
+        "aulas-de-frances-alemao-e-italiano",
+        "aulas-de-japones-mandarim-e-coreano",
+        "creche-e-bercario-particular",
+        "detetive-particular",
+        "aulas-de-filosofia-e-sociologia",
+        "aulas-de-fisica-e-quimica",
+        "aulas-de-historia-geografia-e-biologia",
+        "aulas-de-tenis-beach-tennis",
+        "instrutor-de-direcao",
+        "educacao-especial-e-inclusiva",
+        "taxi-aereo-e-fretamento-de-aeronaves",
+        "tradutor",
+        "acompanhante-terapeutico-mediador-escolar",
+        "advogado-eleitoral-e-partidario",
+        "alfabetizacao-e-letramento",
+        "antropologo",
+        "assistente-social"
+      ],
+      "fallback": [
+        "aulas-de-ingles",
+        "professor-particular",
+        "aluguel-de-estudio-fotografico-e-de-gravacao",
+        "aulas-de-frances-alemao-e-italiano",
+        "aulas-de-japones-mandarim-e-coreano",
+        "creche-e-bercario-particular",
+        "detetive-particular",
+        "aulas-de-filosofia-e-sociologia"
+      ],
+      "limitedFallback": [
+        "aulas-de-ingles",
+        "professor-particular",
+        "aluguel-de-estudio-fotografico-e-de-gravacao",
+        "aulas-de-frances-alemao-e-italiano",
+        "aulas-de-japones-mandarim-e-coreano",
+        "creche-e-bercario-particular",
+        "detetive-particular",
+        "aulas-de-filosofia-e-sociologia"
+      ],
+      "phraseFallback": [
+        "professor-particular"
+      ],
+      "phraseTermsFallback": [
+        "aulas-de-ingles",
+        "professor-particular"
+      ],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "professor-particular"
+      ],
+      "lessonAwareFallback": [
+        "aulas-de-ingles"
+      ]
+    },
+    {
+      "id": "L12",
+      "group": "descrição",
+      "text": "professor particular de golfe para adultos que nunca jogaram",
+      "expected": [
+        "aulas-tiro-com-arco-esgrima-golfe"
+      ],
+      "web": [],
+      "candidates": [
+        "professor-particular",
+        "aulas-tiro-com-arco-esgrima-golfe",
+        "aulas-de-frances-alemao-e-italiano",
+        "aulas-de-japones-mandarim-e-coreano",
+        "creche-e-bercario-particular",
+        "detetive-particular",
+        "alfabetizacao-e-letramento",
+        "aulas-de-filosofia-e-sociologia",
+        "aulas-de-fisica-e-quimica",
+        "aulas-de-historia-geografia-e-biologia",
+        "aulas-de-natacao",
+        "aulas-de-tenis-beach-tennis",
+        "instrutor-de-direcao",
+        "educacao-especial-e-inclusiva",
+        "taxi-aereo-e-fretamento-de-aeronaves",
+        "acompanhante-terapeutico-mediador-escolar",
+        "advogado-eleitoral-e-partidario",
+        "assistente-social",
+        "aulas-de-bateria-e-percussao",
+        "aulas-de-biologia-e-ciencias"
+      ],
+      "fallback": [
+        "professor-particular",
+        "aulas-tiro-com-arco-esgrima-golfe",
+        "aulas-de-frances-alemao-e-italiano",
+        "aulas-de-japones-mandarim-e-coreano",
+        "creche-e-bercario-particular",
+        "detetive-particular",
+        "alfabetizacao-e-letramento",
+        "aulas-de-filosofia-e-sociologia"
+      ],
+      "limitedFallback": [
+        "professor-particular",
+        "aulas-tiro-com-arco-esgrima-golfe",
+        "aulas-de-frances-alemao-e-italiano",
+        "aulas-de-japones-mandarim-e-coreano",
+        "creche-e-bercario-particular",
+        "detetive-particular",
+        "alfabetizacao-e-letramento",
+        "aulas-de-filosofia-e-sociologia"
+      ],
+      "phraseFallback": [
+        "professor-particular"
+      ],
+      "phraseTermsFallback": [
+        "aulas-tiro-com-arco-esgrima-golfe",
+        "professor-particular"
+      ],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "professor-particular"
+      ],
+      "lessonAwareFallback": [
+        "professor-particular"
+      ]
+    },
+    {
+      "id": "L13",
+      "group": "descrição",
+      "text": "procuro professor particular para acompanhamento, tenho notebook e Excel instalado",
+      "expected": [
+        "professor-particular"
+      ],
+      "web": [],
+      "candidates": [
+        "professor-particular",
+        "planilhas-e-relatorios",
+        "especialista-em-excel-e-planilhas",
+        "aulas-de-excel-e-pacote-office",
+        "acompanhante-terapeutico-mediador-escolar",
+        "instalacao-de-eletrodomesticos",
+        "acompanhante-hospitalar-idosos",
+        "aulas-de-frances-alemao-e-italiano",
+        "aulas-de-japones-mandarim-e-coreano",
+        "creche-e-bercario-particular",
+        "detetive-particular",
+        "instalacao-de-suporte-de-tv",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "doula-de-fim-de-vida",
+        "instalador-de-paineis-publicitarios",
+        "acompanhante-terapeutico",
+        "aulas-de-filosofia-e-sociologia",
+        "aulas-de-fisica-e-quimica",
+        "aulas-de-historia-geografia-e-biologia",
+        "aulas-de-tenis-beach-tennis"
+      ],
+      "fallback": [
+        "professor-particular",
+        "planilhas-e-relatorios",
+        "especialista-em-excel-e-planilhas",
+        "aulas-de-excel-e-pacote-office",
+        "acompanhante-terapeutico-mediador-escolar",
+        "instalacao-de-eletrodomesticos",
+        "acompanhante-hospitalar-idosos",
+        "aulas-de-frances-alemao-e-italiano"
+      ],
+      "limitedFallback": [
+        "professor-particular",
+        "planilhas-e-relatorios",
+        "especialista-em-excel-e-planilhas",
+        "aulas-de-excel-e-pacote-office",
+        "acompanhante-terapeutico-mediador-escolar",
+        "instalacao-de-eletrodomesticos",
+        "acompanhante-hospitalar-idosos",
+        "aulas-de-frances-alemao-e-italiano"
+      ],
+      "phraseFallback": [
+        "professor-particular"
+      ],
+      "phraseTermsFallback": [
+        "professor-particular"
+      ],
+      "supportedPhraseFallback": [
+        "professor-particular"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "professor-particular"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "professor-particular"
+      ],
+      "lessonAwareFallback": [
+        "professor-particular"
+      ]
+    },
+    {
+      "id": "L14",
+      "group": "descrição",
+      "text": "quero aula particular de espanhol, fiz faculdade de direito",
+      "expected": [
+        "aulas-de-espanhol"
+      ],
+      "web": [],
+      "candidates": [
+        "instrutor-de-direcao",
+        "aulas-de-baixo-cavaquinho-ukulele-sanfona-e-instrumentos-populares",
+        "aulas-de-direito-economia-contabilidade-e-administracao-faculdade",
+        "professor-particular",
+        "aulas-de-espanhol",
+        "aulas-de-russo-arabe-hebraico-turco-e-outros-idiomas",
+        "aulas-de-artes-e-artesanato",
+        "aulas-de-culinaria",
+        "aulas-de-design-e-edicao-de-video",
+        "aulas-de-musica",
+        "instrutor-de-esportes-nauticos",
+        "aulas-de-programacao",
+        "aulas-de-sopro-saxofone-flauta-trompete-e-clarinete",
+        "aulas-de-esportes",
+        "advogado-desportivo-e-do-entretenimento",
+        "aulas-de-circo-malabarismo-e-acrobacia",
+        "aulas-de-violino-violoncelo-e-instrumentos-de-cordas-eruditos",
+        "aulas-para-ensino-superior",
+        "creche-e-bercario-particular",
+        "detetive-particular"
+      ],
+      "fallback": [
+        "instrutor-de-direcao",
+        "aulas-de-baixo-cavaquinho-ukulele-sanfona-e-instrumentos-populares",
+        "aulas-de-direito-economia-contabilidade-e-administracao-faculdade",
+        "professor-particular",
+        "aulas-de-espanhol",
+        "aulas-de-russo-arabe-hebraico-turco-e-outros-idiomas",
+        "aulas-de-artes-e-artesanato",
+        "aulas-de-culinaria"
+      ],
+      "limitedFallback": [
+        "instrutor-de-direcao",
+        "aulas-de-baixo-cavaquinho-ukulele-sanfona-e-instrumentos-populares",
+        "aulas-de-direito-economia-contabilidade-e-administracao-faculdade",
+        "professor-particular",
+        "aulas-de-espanhol",
+        "aulas-de-russo-arabe-hebraico-turco-e-outros-idiomas",
+        "aulas-de-artes-e-artesanato",
+        "aulas-de-culinaria"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "professor-particular"
+      ],
+      "lessonAwareFallback": [
+        "aulas-de-espanhol"
+      ]
+    }
+  ]
+}

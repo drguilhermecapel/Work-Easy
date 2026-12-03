@@ -1,0 +1,1396 @@
+{
+  "sample": "initial",
+  "catalog_size": 1710,
+  "web": {
+    "determinate": 18,
+    "matched_first": 10,
+    "matched_first_three": 10,
+    "matched_any": 10,
+    "determinate_empty": 8,
+    "ambiguous": 6,
+    "ambiguous_with_results": 0
+  },
+  "server_candidates": {
+    "determinate": 18,
+    "matched_first": 10,
+    "matched_first_three": 14,
+    "matched_any": 16,
+    "determinate_empty": 0,
+    "ambiguous": 6,
+    "ambiguous_with_results": 5
+  },
+  "web_with_lexical_fallback": {
+    "determinate": 18,
+    "matched_first": 12,
+    "matched_first_three": 15,
+    "matched_any": 16,
+    "determinate_empty": 0,
+    "ambiguous": 6,
+    "ambiguous_with_results": 5
+  },
+  "web_with_limited_lexical_fallback": {
+    "determinate": 18,
+    "matched_first": 12,
+    "matched_first_three": 14,
+    "matched_any": 15,
+    "determinate_empty": 1,
+    "ambiguous": 6,
+    "ambiguous_with_results": 3
+  },
+  "web_with_catalog_phrase_fallback": {
+    "determinate": 18,
+    "matched_first": 10,
+    "matched_first_three": 10,
+    "matched_any": 10,
+    "determinate_empty": 8,
+    "ambiguous": 6,
+    "ambiguous_with_results": 0
+  },
+  "web_with_catalog_phrase_terms_fallback": {
+    "determinate": 18,
+    "matched_first": 11,
+    "matched_first_three": 11,
+    "matched_any": 11,
+    "determinate_empty": 7,
+    "ambiguous": 6,
+    "ambiguous_with_results": 0
+  },
+  "web_with_supported_phrase_fallback": {
+    "determinate": 18,
+    "matched_first": 11,
+    "matched_first_three": 11,
+    "matched_any": 11,
+    "determinate_empty": 6,
+    "ambiguous": 6,
+    "ambiguous_with_results": 0
+  },
+  "web_with_supported_phrase_and_intent_guard": {
+    "determinate": 18,
+    "matched_first": 11,
+    "matched_first_three": 11,
+    "matched_any": 11,
+    "determinate_empty": 6,
+    "ambiguous": 6,
+    "ambiguous_with_results": 0
+  },
+  "web_with_focused_lexical_fallback": {
+    "determinate": 18,
+    "matched_first": 13,
+    "matched_first_three": 13,
+    "matched_any": 13,
+    "determinate_empty": 4,
+    "ambiguous": 6,
+    "ambiguous_with_results": 0
+  },
+  "web_with_lesson_topic_fallback": {
+    "determinate": 18,
+    "matched_first": 13,
+    "matched_first_three": 13,
+    "matched_any": 13,
+    "determinate_empty": 4,
+    "ambiguous": 6,
+    "ambiguous_with_results": 0
+  },
+  "intent_flags": {
+    "determinate": 0,
+    "ambiguous": 0
+  },
+  "cases": [
+    {
+      "id": "C01",
+      "group": "catálogo",
+      "text": "Encanador",
+      "expected": [
+        "encanador"
+      ],
+      "web": [
+        "encanador"
+      ],
+      "candidates": [
+        "encanador",
+        "instalador-de-gas-e-aquecedor-a-gas",
+        "projeto-e-laudo-de-instalacoes-de-gas"
+      ],
+      "fallback": [
+        "encanador"
+      ],
+      "limitedFallback": [
+        "encanador"
+      ],
+      "phraseFallback": [
+        "encanador"
+      ],
+      "phraseTermsFallback": [
+        "encanador"
+      ],
+      "supportedPhraseFallback": [
+        "encanador"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "encanador"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "encanador"
+      ],
+      "lessonAwareFallback": [
+        "encanador"
+      ]
+    },
+    {
+      "id": "C02",
+      "group": "catálogo",
+      "text": "montador de móveis",
+      "expected": [
+        "montador-de-moveis"
+      ],
+      "web": [
+        "montador-de-moveis"
+      ],
+      "candidates": [
+        "montador-de-moveis",
+        "guarda-moveis",
+        "designer-de-produto-e-de-moveis",
+        "icamento-de-moveis-e-eletrodomesticos",
+        "reparador-de-moveis",
+        "retirada-de-moveis-e-bota-fora",
+        "verniz-e-laca-em-portas-e-moveis",
+        "auxiliar-de-montagem-de-eventos",
+        "marceneiro",
+        "restaurador-de-moveis-antigos",
+        "tubulacao-industrial",
+        "locacao-de-moveis-e-eletrodomesticos",
+        "montador-de-andaimes",
+        "montagem-de-estandes-e-cenografia",
+        "montagem-e-upgrade-de-computadores-e-pcs-gamer",
+        "aluguel-de-mesas-cadeiras-e-utensilios",
+        "carregador-e-ajudante-de-mudanca",
+        "carreto",
+        "instalador-de-maquinas-industriais",
+        "moveis-planejados-e-armarios-sob-medida"
+      ],
+      "fallback": [
+        "montador-de-moveis"
+      ],
+      "limitedFallback": [
+        "montador-de-moveis"
+      ],
+      "phraseFallback": [
+        "montador-de-moveis"
+      ],
+      "phraseTermsFallback": [
+        "montador-de-moveis"
+      ],
+      "supportedPhraseFallback": [
+        "montador-de-moveis"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "montador-de-moveis"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "montador-de-moveis"
+      ],
+      "lessonAwareFallback": [
+        "montador-de-moveis"
+      ]
+    },
+    {
+      "id": "C03",
+      "group": "catálogo",
+      "text": "costureira",
+      "expected": [
+        "costureira"
+      ],
+      "web": [
+        "costureira",
+        "costureira-sob-medida",
+        "vestido-de-noiva-sob-medida",
+        "confeccao-de-fantasias-cosplay-e-figurinos"
+      ],
+      "candidates": [
+        "conserto-de-maquina-de-costura",
+        "costureira",
+        "costureira-sob-medida",
+        "faccao-de-costura",
+        "vestido-de-noiva-sob-medida",
+        "confeccao-de-fantasias-cosplay-e-figurinos",
+        "reparador-de-maquinas-de-costura-industriais",
+        "confeccao-de-cortinas-almofadas-e-enxoval",
+        "conserto-de-bolsas-malas-e-artigos-de-couro",
+        "modelista",
+        "sapateiro"
+      ],
+      "fallback": [
+        "costureira",
+        "costureira-sob-medida",
+        "vestido-de-noiva-sob-medida",
+        "confeccao-de-fantasias-cosplay-e-figurinos"
+      ],
+      "limitedFallback": [
+        "costureira",
+        "costureira-sob-medida",
+        "vestido-de-noiva-sob-medida",
+        "confeccao-de-fantasias-cosplay-e-figurinos"
+      ],
+      "phraseFallback": [
+        "costureira",
+        "costureira-sob-medida",
+        "vestido-de-noiva-sob-medida",
+        "confeccao-de-fantasias-cosplay-e-figurinos"
+      ],
+      "phraseTermsFallback": [
+        "costureira",
+        "costureira-sob-medida",
+        "vestido-de-noiva-sob-medida",
+        "confeccao-de-fantasias-cosplay-e-figurinos"
+      ],
+      "supportedPhraseFallback": [
+        "costureira",
+        "costureira-sob-medida",
+        "vestido-de-noiva-sob-medida",
+        "confeccao-de-fantasias-cosplay-e-figurinos"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "costureira",
+        "costureira-sob-medida",
+        "vestido-de-noiva-sob-medida",
+        "confeccao-de-fantasias-cosplay-e-figurinos"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "costureira",
+        "costureira-sob-medida",
+        "vestido-de-noiva-sob-medida",
+        "confeccao-de-fantasias-cosplay-e-figurinos"
+      ],
+      "lessonAwareFallback": [
+        "costureira",
+        "costureira-sob-medida",
+        "vestido-de-noiva-sob-medida",
+        "confeccao-de-fantasias-cosplay-e-figurinos"
+      ]
+    },
+    {
+      "id": "S01",
+      "group": "sinônimo",
+      "text": "faxina",
+      "expected": [
+        "diarista"
+      ],
+      "web": [
+        "diarista",
+        "limpeza-de-escritorios",
+        "limpeza-para-aluguel-por-temporada",
+        "limpeza-pesada-e-pre-mudanca"
+      ],
+      "candidates": [
+        "diarista",
+        "limpeza-de-escritorios",
+        "limpeza-para-aluguel-por-temporada",
+        "limpeza-pesada-e-pre-mudanca"
+      ],
+      "fallback": [
+        "diarista",
+        "limpeza-de-escritorios",
+        "limpeza-para-aluguel-por-temporada",
+        "limpeza-pesada-e-pre-mudanca"
+      ],
+      "limitedFallback": [
+        "diarista",
+        "limpeza-de-escritorios",
+        "limpeza-para-aluguel-por-temporada",
+        "limpeza-pesada-e-pre-mudanca"
+      ],
+      "phraseFallback": [
+        "diarista",
+        "limpeza-de-escritorios",
+        "limpeza-para-aluguel-por-temporada",
+        "limpeza-pesada-e-pre-mudanca"
+      ],
+      "phraseTermsFallback": [
+        "diarista",
+        "limpeza-de-escritorios",
+        "limpeza-para-aluguel-por-temporada",
+        "limpeza-pesada-e-pre-mudanca"
+      ],
+      "supportedPhraseFallback": [
+        "diarista",
+        "limpeza-de-escritorios",
+        "limpeza-para-aluguel-por-temporada",
+        "limpeza-pesada-e-pre-mudanca"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "diarista",
+        "limpeza-de-escritorios",
+        "limpeza-para-aluguel-por-temporada",
+        "limpeza-pesada-e-pre-mudanca"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "diarista",
+        "limpeza-de-escritorios",
+        "limpeza-para-aluguel-por-temporada",
+        "limpeza-pesada-e-pre-mudanca"
+      ],
+      "lessonAwareFallback": [
+        "diarista",
+        "limpeza-de-escritorios",
+        "limpeza-para-aluguel-por-temporada",
+        "limpeza-pesada-e-pre-mudanca"
+      ]
+    },
+    {
+      "id": "S02",
+      "group": "sinônimo",
+      "text": "tratamento de cupim",
+      "expected": [
+        "descupinizacao"
+      ],
+      "web": [
+        "descupinizacao"
+      ],
+      "candidates": [
+        "descupinizacao",
+        "operador-de-eta-ete-e-tratamento-de-efluentes",
+        "fisioterapia-dermatofuncional",
+        "engenheiro-sanitarista",
+        "retifica-industrial-e-tratamento-termico",
+        "retoque-fotografico",
+        "estomaterapia",
+        "tratamento-fitossanitario-de-plantas-e-arvores",
+        "endodontista",
+        "atendimento-ao-queimado",
+        "biomedicina-estetica-e-biofotonica",
+        "toxina-botulinica-botox",
+        "angiorradiologia-cirurgia-endovascular",
+        "clinica-de-recuperacao-e-comunidade-terapeutica-para-dependentes",
+        "podiatria-clinica",
+        "dentista",
+        "edicao-e-retoque-de-fotos",
+        "engenheiro-acustico",
+        "engenheiro-quimico",
+        "estetica-com-aparelhos"
+      ],
+      "fallback": [
+        "descupinizacao"
+      ],
+      "limitedFallback": [
+        "descupinizacao"
+      ],
+      "phraseFallback": [
+        "descupinizacao"
+      ],
+      "phraseTermsFallback": [
+        "descupinizacao"
+      ],
+      "supportedPhraseFallback": [
+        "descupinizacao"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "descupinizacao"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "descupinizacao"
+      ],
+      "lessonAwareFallback": [
+        "descupinizacao"
+      ]
+    },
+    {
+      "id": "S03",
+      "group": "sinônimo",
+      "text": "dog walker",
+      "expected": [
+        "passeador-de-caes"
+      ],
+      "web": [
+        "passeador-de-caes"
+      ],
+      "candidates": [
+        "passeador-de-caes",
+        "hospedagem-pet-em-casa-de-anfitriao",
+        "taxi-dog"
+      ],
+      "fallback": [
+        "passeador-de-caes"
+      ],
+      "limitedFallback": [
+        "passeador-de-caes"
+      ],
+      "phraseFallback": [
+        "passeador-de-caes"
+      ],
+      "phraseTermsFallback": [
+        "passeador-de-caes"
+      ],
+      "supportedPhraseFallback": [
+        "passeador-de-caes"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "passeador-de-caes"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "passeador-de-caes"
+      ],
+      "lessonAwareFallback": [
+        "passeador-de-caes"
+      ]
+    },
+    {
+      "id": "S04",
+      "group": "sinônimo",
+      "text": "higienização de sofá",
+      "expected": [
+        "limpeza-de-estofados"
+      ],
+      "web": [
+        "limpeza-de-estofados"
+      ],
+      "candidates": [
+        "limpeza-de-estofados",
+        "tapeceiro",
+        "higienizacao-automotiva",
+        "manutencao-e-higienizacao-de-ar-condicionado",
+        "higienizacao-de-colchao",
+        "tecnico-em-saude-bucal",
+        "confeccao-de-cortinas-almofadas-e-enxoval",
+        "desinfeccao-e-sanitizacao",
+        "higienista-ocupacional",
+        "icamento-de-moveis-e-eletrodomesticos",
+        "lavagem-de-cortinas",
+        "limpeza-de-caixa-dagua",
+        "limpeza-de-carpetes",
+        "limpeza-de-pele",
+        "restaurador-de-livros",
+        "auxiliar-de-enfermagem",
+        "banho-e-tosa",
+        "odontologia-hospitalar"
+      ],
+      "fallback": [
+        "limpeza-de-estofados"
+      ],
+      "limitedFallback": [
+        "limpeza-de-estofados"
+      ],
+      "phraseFallback": [
+        "limpeza-de-estofados"
+      ],
+      "phraseTermsFallback": [
+        "limpeza-de-estofados"
+      ],
+      "supportedPhraseFallback": [
+        "limpeza-de-estofados"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "limpeza-de-estofados"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "limpeza-de-estofados"
+      ],
+      "lessonAwareFallback": [
+        "limpeza-de-estofados"
+      ]
+    },
+    {
+      "id": "D01",
+      "group": "descrição",
+      "text": "minha pia está vazando",
+      "expected": [
+        "encanador"
+      ],
+      "web": [],
+      "candidates": [
+        "marmoraria-e-granitos",
+        "conserto-de-geladeira-e-freezer",
+        "desentupidor"
+      ],
+      "fallback": [
+        "marmoraria-e-granitos",
+        "conserto-de-geladeira-e-freezer",
+        "desentupidor"
+      ],
+      "limitedFallback": [
+        "marmoraria-e-granitos",
+        "conserto-de-geladeira-e-freezer",
+        "desentupidor"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "D02",
+      "group": "descrição",
+      "text": "preciso pintar duas paredes",
+      "expected": [
+        "pintor"
+      ],
+      "web": [],
+      "candidates": [
+        "cartazista-e-pintor-de-faixas",
+        "instalador-de-papel-de-parede",
+        "revestimentos-de-parede-paineis-ripados-pedras-decorativas-e-3d",
+        "instalacao-de-suporte-de-tv",
+        "jardins-verticais",
+        "aplicador-de-textura-e-efeitos-decorativos",
+        "coloracao-e-luzes",
+        "mosaicista-e-azulejista-artistico",
+        "tratamento-de-trincas-rachaduras-e-recuperacao-estrutural",
+        "azulejista",
+        "caca-vazamento",
+        "demolicao",
+        "dermatologista",
+        "gesseiro",
+        "impermeabilizador",
+        "instalador-de-drywall-e-forros",
+        "muralista-e-grafiteiro",
+        "pedreiro",
+        "pintor",
+        "remocao-de-abelhas-e-marimbondos"
+      ],
+      "fallback": [
+        "cartazista-e-pintor-de-faixas",
+        "instalador-de-papel-de-parede",
+        "revestimentos-de-parede-paineis-ripados-pedras-decorativas-e-3d",
+        "instalacao-de-suporte-de-tv",
+        "jardins-verticais",
+        "aplicador-de-textura-e-efeitos-decorativos",
+        "coloracao-e-luzes",
+        "mosaicista-e-azulejista-artistico"
+      ],
+      "limitedFallback": [
+        "cartazista-e-pintor-de-faixas",
+        "instalador-de-papel-de-parede",
+        "revestimentos-de-parede-paineis-ripados-pedras-decorativas-e-3d",
+        "instalacao-de-suporte-de-tv",
+        "jardins-verticais",
+        "aplicador-de-textura-e-efeitos-decorativos",
+        "coloracao-e-luzes",
+        "mosaicista-e-azulejista-artistico"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "D03",
+      "group": "descrição",
+      "text": "montar um armário de cozinha",
+      "expected": [
+        "montador-de-moveis"
+      ],
+      "web": [],
+      "candidates": [
+        "montador-de-moveis",
+        "moveis-planejados-e-armarios-sob-medida",
+        "chef-de-cozinha-e-cozinheiro-profissional",
+        "coleta-de-oleo-de-cozinha-usado",
+        "cozinheira",
+        "reforma-de-banheiros-e-cozinhas",
+        "aulas-de-culinaria",
+        "auxiliar-de-montagem-de-eventos",
+        "copeira-para-eventos",
+        "cozinheira-para-festas-e-eventos",
+        "entrega-de-gas-de-cozinha-e-agua-mineral",
+        "marceneiro",
+        "montagem-e-upgrade-de-computadores-e-pcs-gamer",
+        "nutricao-alimentacao-coletiva-hospitalar",
+        "nutricao-alimentacao-coletiva",
+        "montagem-de-estandes-e-cenografia",
+        "tubulacao-industrial",
+        "assistencia-tecnica-de-cozinha-industrial-e-padaria",
+        "coifas-e-exaustores",
+        "consultor-seguranca-dos-alimentos"
+      ],
+      "fallback": [
+        "montador-de-moveis",
+        "moveis-planejados-e-armarios-sob-medida",
+        "chef-de-cozinha-e-cozinheiro-profissional",
+        "coleta-de-oleo-de-cozinha-usado",
+        "cozinheira",
+        "reforma-de-banheiros-e-cozinhas",
+        "aulas-de-culinaria",
+        "auxiliar-de-montagem-de-eventos"
+      ],
+      "limitedFallback": [
+        "montador-de-moveis",
+        "moveis-planejados-e-armarios-sob-medida",
+        "chef-de-cozinha-e-cozinheiro-profissional",
+        "coleta-de-oleo-de-cozinha-usado",
+        "cozinheira",
+        "reforma-de-banheiros-e-cozinhas",
+        "aulas-de-culinaria",
+        "auxiliar-de-montagem-de-eventos"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "montador-de-moveis"
+      ],
+      "lessonAwareFallback": [
+        "montador-de-moveis"
+      ]
+    },
+    {
+      "id": "D04",
+      "group": "descrição",
+      "text": "trocar um vidro da janela",
+      "expected": [
+        "vidraceiro"
+      ],
+      "web": [],
+      "candidates": [
+        "artesao-em-vidro-cristal-e-pedras",
+        "vidraceiro",
+        "envidracamento-de-sacadas-e-varandas",
+        "instalador-de-portas-e-janelas",
+        "vidraceiro-automotivo",
+        "limpeza-de-vidros",
+        "calafetador",
+        "aplicador-de-pelicula-para-vidros",
+        "rede-de-protecao-para-janelas-e-varandas",
+        "relojoeiro",
+        "troca-de-oleo",
+        "instalador-de-tela-mosquiteira",
+        "insulfilm",
+        "montagem-e-upgrade-de-computadores-e-pcs-gamer",
+        "reciclador-plastico-papel-vidro-madeira",
+        "blindagem-de-veiculos",
+        "manutencao-de-purificador-de-agua",
+        "regularizacao-ambiental-rural-car",
+        "fabricante-de-esquadrias-metalicas",
+        "sondagem-e-cuidado-de-sondas-em-casa"
+      ],
+      "fallback": [
+        "artesao-em-vidro-cristal-e-pedras",
+        "vidraceiro",
+        "envidracamento-de-sacadas-e-varandas",
+        "instalador-de-portas-e-janelas",
+        "vidraceiro-automotivo",
+        "limpeza-de-vidros",
+        "calafetador",
+        "aplicador-de-pelicula-para-vidros"
+      ],
+      "limitedFallback": [
+        "artesao-em-vidro-cristal-e-pedras",
+        "vidraceiro",
+        "envidracamento-de-sacadas-e-varandas",
+        "instalador-de-portas-e-janelas",
+        "vidraceiro-automotivo",
+        "limpeza-de-vidros",
+        "calafetador",
+        "aplicador-de-pelicula-para-vidros"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [
+        "vidraceiro"
+      ],
+      "supportedPhraseFallback": [
+        "vidraceiro"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "vidraceiro"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "vidraceiro"
+      ],
+      "lessonAwareFallback": [
+        "vidraceiro"
+      ]
+    },
+    {
+      "id": "D05",
+      "group": "descrição",
+      "text": "ar condicionado não gela",
+      "expected": [
+        "conserto-de-ar-condicionado"
+      ],
+      "web": [
+        "conserto-de-ar-condicionado"
+      ],
+      "candidates": [
+        "conserto-de-ar-condicionado",
+        "ar-condicionado-automotivo",
+        "instalacao-de-ar-condicionado",
+        "manutencao-e-higienizacao-de-ar-condicionado",
+        "conserto-de-frigobar-adega-e-cervejeira",
+        "pmoc-e-climatizacao-de-edificacoes",
+        "projeto-de-climatizacao-e-ventilacao-hvac",
+        "conserto-de-maquina-de-lavar",
+        "conserto-de-rocadeira-motosserra-e-cortador-de-grama",
+        "conserto-de-secadora-de-roupas",
+        "locacao-de-ar-condicionado-portatil-climatizadores-e-aquecedores",
+        "climatizacao-central-e-ventilacao",
+        "climatizacao-para-eventos",
+        "conserto-de-bomba-dagua-e-pressurizador",
+        "conserto-de-fogao-e-cooktop",
+        "conserto-de-geladeira-e-freezer",
+        "conserto-de-lava-loucas",
+        "inspetor-de-soldagem-e-ensaios-nao-destrutivos",
+        "manutencao-de-chopeira-maquina-de-cafe-e-sorveteira",
+        "manutencao-de-purificador-de-agua"
+      ],
+      "fallback": [
+        "conserto-de-ar-condicionado"
+      ],
+      "limitedFallback": [
+        "conserto-de-ar-condicionado"
+      ],
+      "phraseFallback": [
+        "conserto-de-ar-condicionado"
+      ],
+      "phraseTermsFallback": [
+        "conserto-de-ar-condicionado"
+      ],
+      "supportedPhraseFallback": [
+        "conserto-de-ar-condicionado"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "conserto-de-ar-condicionado"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "conserto-de-ar-condicionado"
+      ],
+      "lessonAwareFallback": [
+        "conserto-de-ar-condicionado"
+      ]
+    },
+    {
+      "id": "D06",
+      "group": "descrição",
+      "text": "preciso trocar a fechadura da porta da frente",
+      "expected": [
+        "chaveiro"
+      ],
+      "web": [],
+      "candidates": [
+        "porta-de-enrolar",
+        "cofres-fechaduras-e-travas",
+        "cancelas-e-portas-automaticas",
+        "instalador-de-portas-e-janelas",
+        "portao-automatico-e-basculante",
+        "portao-eletronico",
+        "chaveiro",
+        "portao-eletronico-interfone-e-controle-de-acesso",
+        "portaria-remota-e-virtual",
+        "troca-de-oleo",
+        "verniz-e-laca-em-portas-e-moveis",
+        "montagem-e-upgrade-de-computadores-e-pcs-gamer",
+        "porteiro-e-controle-de-acesso",
+        "serralheiro",
+        "fabricante-de-esquadrias-metalicas",
+        "manutencao-de-purificador-de-agua",
+        "regularizacao-ambiental-rural-car",
+        "relojoeiro",
+        "sondagem-e-cuidado-de-sondas-em-casa",
+        "troca-de-fiacao-eletrica"
+      ],
+      "fallback": [
+        "porta-de-enrolar",
+        "cofres-fechaduras-e-travas",
+        "cancelas-e-portas-automaticas",
+        "instalador-de-portas-e-janelas",
+        "portao-automatico-e-basculante",
+        "portao-eletronico",
+        "chaveiro",
+        "portao-eletronico-interfone-e-controle-de-acesso"
+      ],
+      "limitedFallback": [
+        "porta-de-enrolar",
+        "cofres-fechaduras-e-travas",
+        "cancelas-e-portas-automaticas",
+        "instalador-de-portas-e-janelas",
+        "portao-automatico-e-basculante",
+        "portao-eletronico",
+        "chaveiro",
+        "portao-eletronico-interfone-e-controle-de-acesso"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "D07",
+      "group": "descrição",
+      "text": "a máquina de lavar parou de centrifugar",
+      "expected": [
+        "conserto-de-maquina-de-lavar"
+      ],
+      "web": [],
+      "candidates": [
+        "conserto-de-maquina-de-lavar",
+        "conserto-de-maquina-de-costura",
+        "manutencao-de-chopeira-maquina-de-cafe-e-sorveteira",
+        "maquiagem",
+        "reparador-de-maquinas-de-costura-industriais",
+        "instalador-de-maquinas-industriais",
+        "lavadeira",
+        "maquiagem-artistica-e-caracterizacao",
+        "maquiagem-de-debutante-e-formatura",
+        "maquiagem-de-noiva-e-debutante",
+        "maquinas-de-pipoca-e-algodao-doce-para-festas",
+        "reparador-de-maquinas-de-alimentos-e-bebidas",
+        "reparador-de-maquinas-graficas",
+        "conserto-de-lava-loucas",
+        "enfermagem-em-centro-cirurgico",
+        "instalacao-de-eletrodomesticos",
+        "lavadeira-e-lavanderia",
+        "locacao-de-moveis-e-eletrodomesticos",
+        "cursos-de-beleza-e-automaquiagem",
+        "locacao-de-bebedouros-purificadores-e-maquinas-de-cafe"
+      ],
+      "fallback": [
+        "conserto-de-maquina-de-lavar",
+        "conserto-de-maquina-de-costura",
+        "manutencao-de-chopeira-maquina-de-cafe-e-sorveteira",
+        "maquiagem",
+        "reparador-de-maquinas-de-costura-industriais",
+        "instalador-de-maquinas-industriais",
+        "lavadeira",
+        "maquiagem-artistica-e-caracterizacao"
+      ],
+      "limitedFallback": [
+        "conserto-de-maquina-de-lavar",
+        "conserto-de-maquina-de-costura",
+        "manutencao-de-chopeira-maquina-de-cafe-e-sorveteira",
+        "maquiagem",
+        "reparador-de-maquinas-de-costura-industriais",
+        "instalador-de-maquinas-industriais",
+        "lavadeira",
+        "maquiagem-artistica-e-caracterizacao"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "conserto-de-maquina-de-lavar"
+      ],
+      "lessonAwareFallback": [
+        "conserto-de-maquina-de-lavar"
+      ]
+    },
+    {
+      "id": "D08",
+      "group": "descrição",
+      "text": "meu disjuntor desarma toda vez que ligo o chuveiro",
+      "expected": [
+        "eletricista-residencial-e-comercial"
+      ],
+      "web": [],
+      "candidates": [
+        "instalacao-de-chuveiro-eletrico",
+        "eletricista-residencial-e-comercial",
+        "instalacao-eletrica",
+        "motorista-particular-e-motorista-da-vez"
+      ],
+      "fallback": [
+        "instalacao-de-chuveiro-eletrico",
+        "eletricista-residencial-e-comercial",
+        "instalacao-eletrica",
+        "motorista-particular-e-motorista-da-vez"
+      ],
+      "limitedFallback": [
+        "instalacao-de-chuveiro-eletrico",
+        "eletricista-residencial-e-comercial",
+        "instalacao-eletrica",
+        "motorista-particular-e-motorista-da-vez"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [
+        "instalacao-de-chuveiro-eletrico"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "instalacao-de-chuveiro-eletrico"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "instalacao-de-chuveiro-eletrico"
+      ],
+      "lessonAwareFallback": [
+        "instalacao-de-chuveiro-eletrico"
+      ]
+    },
+    {
+      "id": "E01",
+      "group": "variação",
+      "text": "eletrisista",
+      "expected": [
+        "eletricista-residencial-e-comercial",
+        "eletricista-industrial"
+      ],
+      "web": [],
+      "candidates": [
+        "cerca-eletrica",
+        "tecnico-em-eletrotecnica",
+        "eletricista-industrial",
+        "eletricista-residencial-e-comercial",
+        "eletrificacao-rural-e-cerca-eletrica-de-pasto",
+        "projeto-eletrico-residencial-e-predial",
+        "engenheiro-eletricista",
+        "instalacao-de-aquecedor-eletrico",
+        "instalacao-eletrica",
+        "carregador-de-veiculo-eletrico",
+        "laudo-e-inspecao-eletrica",
+        "logistica-reversa-e-descarte-de-eletronicos-pilhas-lampadas-pneus",
+        "mecanico-de-carros-eletricos-e-hibridos",
+        "trio-eletrico-e-carro-de-som",
+        "auto-eletrica",
+        "tecnico-de-eletrodomesticos",
+        "conserto-de-patinete-eletrico-e-scooter",
+        "eletrocardiograma-e-holter",
+        "neurofisiologia-clinica",
+        "eletrofisiologia-clinica-invasiva"
+      ],
+      "fallback": [
+        "cerca-eletrica",
+        "tecnico-em-eletrotecnica",
+        "eletricista-industrial",
+        "eletricista-residencial-e-comercial",
+        "eletrificacao-rural-e-cerca-eletrica-de-pasto",
+        "projeto-eletrico-residencial-e-predial",
+        "engenheiro-eletricista",
+        "instalacao-de-aquecedor-eletrico"
+      ],
+      "limitedFallback": [],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "E02",
+      "group": "variação",
+      "text": "encanadô",
+      "expected": [
+        "encanador"
+      ],
+      "web": [
+        "encanador",
+        "instalador-de-gas-e-aquecedor-a-gas",
+        "projeto-e-laudo-de-instalacoes-de-gas"
+      ],
+      "candidates": [
+        "encanador",
+        "instalador-de-gas-e-aquecedor-a-gas",
+        "projeto-e-laudo-de-instalacoes-de-gas"
+      ],
+      "fallback": [
+        "encanador",
+        "instalador-de-gas-e-aquecedor-a-gas",
+        "projeto-e-laudo-de-instalacoes-de-gas"
+      ],
+      "limitedFallback": [
+        "encanador",
+        "instalador-de-gas-e-aquecedor-a-gas",
+        "projeto-e-laudo-de-instalacoes-de-gas"
+      ],
+      "phraseFallback": [
+        "encanador",
+        "instalador-de-gas-e-aquecedor-a-gas",
+        "projeto-e-laudo-de-instalacoes-de-gas"
+      ],
+      "phraseTermsFallback": [
+        "encanador",
+        "instalador-de-gas-e-aquecedor-a-gas",
+        "projeto-e-laudo-de-instalacoes-de-gas"
+      ],
+      "supportedPhraseFallback": [
+        "encanador",
+        "instalador-de-gas-e-aquecedor-a-gas",
+        "projeto-e-laudo-de-instalacoes-de-gas"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "encanador",
+        "instalador-de-gas-e-aquecedor-a-gas",
+        "projeto-e-laudo-de-instalacoes-de-gas"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "encanador",
+        "instalador-de-gas-e-aquecedor-a-gas",
+        "projeto-e-laudo-de-instalacoes-de-gas"
+      ],
+      "lessonAwareFallback": [
+        "encanador",
+        "instalador-de-gas-e-aquecedor-a-gas",
+        "projeto-e-laudo-de-instalacoes-de-gas"
+      ]
+    },
+    {
+      "id": "E03",
+      "group": "variação",
+      "text": "conserto de interfon",
+      "expected": [
+        "interfone-e-videoporteiro"
+      ],
+      "web": [
+        "interfone-e-videoporteiro"
+      ],
+      "candidates": [
+        "assistencia-tecnica-de-cozinha-industrial-e-padaria",
+        "tecnico-de-eletrodomesticos",
+        "conserto-de-videogame",
+        "conserto-de-equipamentos-de-escritorio",
+        "reparador-de-utensilios-domesticos",
+        "conserto-de-som-e-home-theater",
+        "manutencao-de-equipamentos-de-salao-e-estetica",
+        "conserto-de-bolsas-malas-e-artigos-de-couro",
+        "conserto-de-celular",
+        "luthier-e-reparador-de-instrumentos-musicais",
+        "conserto-de-maquina-de-lavar",
+        "conserto-de-patinete-eletrico-e-scooter",
+        "manutencao-de-chopeira-maquina-de-cafe-e-sorveteira",
+        "manutencao-de-equipamentos-medicos-e-odontologicos",
+        "manutencao-de-lavadoras-e-secadoras-industriais",
+        "interprete-de-idiomas",
+        "conserto-de-cadeira-de-rodas-andador-e-equipamentos-ortopedicos",
+        "conserto-de-camera-fotografica",
+        "conserto-de-ferramentas-eletricas",
+        "conserto-de-fones-e-caixas-de-som-bluetooth"
+      ],
+      "fallback": [
+        "interfone-e-videoporteiro"
+      ],
+      "limitedFallback": [
+        "interfone-e-videoporteiro"
+      ],
+      "phraseFallback": [
+        "interfone-e-videoporteiro"
+      ],
+      "phraseTermsFallback": [
+        "interfone-e-videoporteiro"
+      ],
+      "supportedPhraseFallback": [
+        "interfone-e-videoporteiro"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "interfone-e-videoporteiro"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "interfone-e-videoporteiro"
+      ],
+      "lessonAwareFallback": [
+        "interfone-e-videoporteiro"
+      ]
+    },
+    {
+      "id": "N01",
+      "group": "pedir clareza",
+      "text": "não sei",
+      "expected": [],
+      "web": [],
+      "candidates": [
+        "conserto-de-maquina-de-lavar",
+        "conserto-de-rocadeira-motosserra-e-cortador-de-grama",
+        "conserto-de-secadora-de-roupas",
+        "conserto-de-ar-condicionado",
+        "conserto-de-bomba-dagua-e-pressurizador",
+        "conserto-de-fogao-e-cooktop",
+        "conserto-de-frigobar-adega-e-cervejeira",
+        "conserto-de-lava-loucas",
+        "inspetor-de-soldagem-e-ensaios-nao-destrutivos",
+        "recuperacao-de-dados",
+        "ar-condicionado-automotivo",
+        "cerca-eletrica",
+        "coleta-de-residuos-nao-perigosos",
+        "conserto-de-drone",
+        "conserto-de-esteira-e-equipamentos-de-academia",
+        "conserto-de-fones-e-caixas-de-som-bluetooth",
+        "conserto-de-geladeira-e-freezer",
+        "conserto-de-impressora",
+        "conserto-de-micro-ondas",
+        "conserto-de-monitor-de-computador"
+      ],
+      "fallback": [
+        "conserto-de-maquina-de-lavar",
+        "conserto-de-rocadeira-motosserra-e-cortador-de-grama",
+        "conserto-de-secadora-de-roupas",
+        "conserto-de-ar-condicionado",
+        "conserto-de-bomba-dagua-e-pressurizador",
+        "conserto-de-fogao-e-cooktop",
+        "conserto-de-frigobar-adega-e-cervejeira",
+        "conserto-de-lava-loucas"
+      ],
+      "limitedFallback": [
+        "conserto-de-maquina-de-lavar",
+        "conserto-de-rocadeira-motosserra-e-cortador-de-grama",
+        "conserto-de-secadora-de-roupas",
+        "conserto-de-ar-condicionado",
+        "conserto-de-bomba-dagua-e-pressurizador",
+        "conserto-de-fogao-e-cooktop",
+        "conserto-de-frigobar-adega-e-cervejeira",
+        "conserto-de-lava-loucas"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "N02",
+      "group": "pedir clareza",
+      "text": "ajuda com a porta",
+      "expected": [],
+      "web": [],
+      "candidates": [
+        "porta-de-enrolar",
+        "cancelas-e-portas-automaticas",
+        "portao-automatico-e-basculante",
+        "instalador-de-portas-e-janelas",
+        "portao-eletronico",
+        "portao-eletronico-interfone-e-controle-de-acesso",
+        "portaria-remota-e-virtual",
+        "verniz-e-laca-em-portas-e-moveis",
+        "apoio-a-servicos-digitais-publicos",
+        "porteiro-e-controle-de-acesso",
+        "serralheiro",
+        "fabricante-de-esquadrias-metalicas",
+        "ajudante-de-obras",
+        "carregador-e-ajudante-de-mudanca",
+        "artesao-de-bolsas-mochilas-e-acessorios",
+        "auxiliar-de-montagem-de-eventos",
+        "chaveiro",
+        "climatizacao-para-eventos",
+        "consultora-de-amamentacao",
+        "cuidadora-de-recem-nascido-puerpera"
+      ],
+      "fallback": [
+        "porta-de-enrolar",
+        "cancelas-e-portas-automaticas",
+        "portao-automatico-e-basculante",
+        "instalador-de-portas-e-janelas",
+        "portao-eletronico",
+        "portao-eletronico-interfone-e-controle-de-acesso",
+        "portaria-remota-e-virtual",
+        "verniz-e-laca-em-portas-e-moveis"
+      ],
+      "limitedFallback": [
+        "porta-de-enrolar",
+        "cancelas-e-portas-automaticas",
+        "portao-automatico-e-basculante",
+        "instalador-de-portas-e-janelas",
+        "portao-eletronico",
+        "portao-eletronico-interfone-e-controle-de-acesso",
+        "portaria-remota-e-virtual",
+        "verniz-e-laca-em-portas-e-moveis"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "N03",
+      "group": "pedir clareza",
+      "text": "fazer manutenção",
+      "expected": [],
+      "web": [],
+      "candidates": [
+        "manutencao-industrial",
+        "reparador-de-equipamentos-medico-hospitalares",
+        "zelador-e-manutencao-predial",
+        "manutencao-de-empilhadeiras-pontes-rolantes-e-talhas",
+        "reparador-de-geradores-transformadores-motores",
+        "manutencao-de-jardins-para-condominios-e-empresas",
+        "mecanico-de-aeronaves",
+        "reparador-de-maquinas-de-alimentos-e-bebidas",
+        "reparador-de-maquinas-industriais",
+        "manutencao-de-aquecedor-a-gas-e-boiler",
+        "eletricista-industrial",
+        "gerador-de-energia",
+        "manutencao-de-chopeira-maquina-de-cafe-e-sorveteira",
+        "manutencao-de-elevadores",
+        "manutencao-de-equipamentos-medicos-e-odontologicos",
+        "manutencao-de-lavadoras-e-secadoras-industriais",
+        "manutencao-de-purificador-de-agua",
+        "manutencao-e-higienizacao-de-ar-condicionado",
+        "plano-de-manutencao-predial-e-laudos-do-condominio",
+        "pmoc-e-climatizacao-de-edificacoes"
+      ],
+      "fallback": [
+        "manutencao-industrial",
+        "reparador-de-equipamentos-medico-hospitalares",
+        "zelador-e-manutencao-predial",
+        "manutencao-de-empilhadeiras-pontes-rolantes-e-talhas",
+        "reparador-de-geradores-transformadores-motores",
+        "manutencao-de-jardins-para-condominios-e-empresas",
+        "mecanico-de-aeronaves",
+        "reparador-de-maquinas-de-alimentos-e-bebidas"
+      ],
+      "limitedFallback": [],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "N04",
+      "group": "pedir clareza",
+      "text": "preciso de ajuda",
+      "expected": [],
+      "web": [],
+      "candidates": [
+        "apoio-a-servicos-digitais-publicos",
+        "ajudante-de-obras",
+        "carregador-e-ajudante-de-mudanca",
+        "auxiliar-de-montagem-de-eventos",
+        "consultora-de-amamentacao",
+        "cuidadora-de-recem-nascido-puerpera",
+        "orientacao-de-tcc",
+        "reforco-escolar",
+        "suporte-tecnico-de-informatica",
+        "carregador-de-malas",
+        "trabalhador-rural-peao-e-vaqueiro"
+      ],
+      "fallback": [
+        "apoio-a-servicos-digitais-publicos",
+        "ajudante-de-obras",
+        "carregador-e-ajudante-de-mudanca",
+        "auxiliar-de-montagem-de-eventos",
+        "consultora-de-amamentacao",
+        "cuidadora-de-recem-nascido-puerpera",
+        "orientacao-de-tcc",
+        "reforco-escolar"
+      ],
+      "limitedFallback": [],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "N05",
+      "group": "pedir clareza",
+      "text": "como está o tempo",
+      "expected": [],
+      "web": [],
+      "candidates": [
+        "agencia-de-empregos-trabalho-temporario-e-terceirizacao",
+        "consultor-previdenciario",
+        "gestor-de-aluguel-por-temporada",
+        "taquigrafo-e-estenotipista",
+        "gestao-de-imovel-por-temporada-airbnb",
+        "socorrista-tecnico-em-emergencias-medicas",
+        "aulas-de-oratoria",
+        "limpeza-para-aluguel-por-temporada",
+        "meteorologista",
+        "portugues-para-estrangeiros",
+        "arquivista",
+        "arquivista-e-tecnico-de-arquivo",
+        "dtm-e-dor-orofacial",
+        "conserto-de-rocadeira-motosserra-e-cortador-de-grama",
+        "fisioterapia-orofacial-dtm",
+        "henna-e-tatuagem-temporaria",
+        "jazigos-gavetas-e-nichos"
+      ],
+      "fallback": [
+        "agencia-de-empregos-trabalho-temporario-e-terceirizacao",
+        "consultor-previdenciario",
+        "gestor-de-aluguel-por-temporada",
+        "taquigrafo-e-estenotipista",
+        "gestao-de-imovel-por-temporada-airbnb",
+        "socorrista-tecnico-em-emergencias-medicas",
+        "aulas-de-oratoria",
+        "limpeza-para-aluguel-por-temporada"
+      ],
+      "limitedFallback": [
+        "agencia-de-empregos-trabalho-temporario-e-terceirizacao",
+        "consultor-previdenciario",
+        "gestor-de-aluguel-por-temporada",
+        "taquigrafo-e-estenotipista",
+        "gestao-de-imovel-por-temporada-airbnb",
+        "socorrista-tecnico-em-emergencias-medicas",
+        "aulas-de-oratoria",
+        "limpeza-para-aluguel-por-temporada"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "N06",
+      "group": "pedir clareza",
+      "text": "a",
+      "expected": [],
+      "web": [],
+      "candidates": [],
+      "fallback": [],
+      "limitedFallback": [],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    }
+  ]
+}

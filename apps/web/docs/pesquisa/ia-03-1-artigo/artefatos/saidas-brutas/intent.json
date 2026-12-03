@@ -1,0 +1,1206 @@
+{
+  "sample": "intent",
+  "catalog_size": 1710,
+  "web": {
+    "determinate": 9,
+    "matched_first": 1,
+    "matched_first_three": 1,
+    "matched_any": 1,
+    "determinate_empty": 8,
+    "ambiguous": 9,
+    "ambiguous_with_results": 0
+  },
+  "server_candidates": {
+    "determinate": 9,
+    "matched_first": 6,
+    "matched_first_three": 8,
+    "matched_any": 8,
+    "determinate_empty": 0,
+    "ambiguous": 9,
+    "ambiguous_with_results": 9
+  },
+  "web_with_lexical_fallback": {
+    "determinate": 9,
+    "matched_first": 6,
+    "matched_first_three": 8,
+    "matched_any": 8,
+    "determinate_empty": 0,
+    "ambiguous": 9,
+    "ambiguous_with_results": 9
+  },
+  "web_with_limited_lexical_fallback": {
+    "determinate": 9,
+    "matched_first": 6,
+    "matched_first_three": 8,
+    "matched_any": 8,
+    "determinate_empty": 0,
+    "ambiguous": 9,
+    "ambiguous_with_results": 9
+  },
+  "web_with_catalog_phrase_fallback": {
+    "determinate": 9,
+    "matched_first": 1,
+    "matched_first_three": 1,
+    "matched_any": 1,
+    "determinate_empty": 7,
+    "ambiguous": 9,
+    "ambiguous_with_results": 2
+  },
+  "web_with_catalog_phrase_terms_fallback": {
+    "determinate": 9,
+    "matched_first": 3,
+    "matched_first_three": 3,
+    "matched_any": 3,
+    "determinate_empty": 5,
+    "ambiguous": 9,
+    "ambiguous_with_results": 2
+  },
+  "web_with_supported_phrase_fallback": {
+    "determinate": 9,
+    "matched_first": 6,
+    "matched_first_three": 6,
+    "matched_any": 6,
+    "determinate_empty": 2,
+    "ambiguous": 9,
+    "ambiguous_with_results": 4
+  },
+  "web_with_supported_phrase_and_intent_guard": {
+    "determinate": 9,
+    "matched_first": 6,
+    "matched_first_three": 6,
+    "matched_any": 6,
+    "determinate_empty": 2,
+    "ambiguous": 9,
+    "ambiguous_with_results": 0
+  },
+  "web_with_focused_lexical_fallback": {
+    "determinate": 9,
+    "matched_first": 7,
+    "matched_first_three": 7,
+    "matched_any": 7,
+    "determinate_empty": 2,
+    "ambiguous": 9,
+    "ambiguous_with_results": 0
+  },
+  "web_with_lesson_topic_fallback": {
+    "determinate": 9,
+    "matched_first": 7,
+    "matched_first_three": 7,
+    "matched_any": 7,
+    "determinate_empty": 2,
+    "ambiguous": 9,
+    "ambiguous_with_results": 0
+  },
+  "intent_flags": {
+    "determinate": 2,
+    "ambiguous": 6
+  },
+  "cases": [
+    {
+      "id": "I01",
+      "group": "vários serviços",
+      "text": "instalar um ventilador de teto e trocar a tomada perto da mesa",
+      "expected": [],
+      "web": [],
+      "candidates": [
+        "instalacao-de-ventilador-de-teto",
+        "instalacao-de-tomadas-e-interruptores",
+        "instalacao-de-lustres-e-pendentes",
+        "instalacao-de-eletrodomesticos",
+        "instalacao-de-suporte-de-tv",
+        "aulas-tenis-de-mesa-badminton-squash",
+        "instalacao-de-home-theater-e-som-ambiente",
+        "instalacao-de-som-automotivo",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "conserto-e-instalacao-de-projetor",
+        "instalacao-eletrica",
+        "instalador-de-cortinas-e-persianas",
+        "instalador-de-paineis-publicitarios",
+        "troca-de-oleo",
+        "climatizacao-para-eventos",
+        "copeira",
+        "encanador",
+        "instalacao-de-antenas",
+        "instalacao-de-aquecedor-eletrico",
+        "instalacao-de-ar-condicionado"
+      ],
+      "fallback": [
+        "instalacao-de-ventilador-de-teto",
+        "instalacao-de-tomadas-e-interruptores",
+        "instalacao-de-lustres-e-pendentes",
+        "instalacao-de-eletrodomesticos",
+        "instalacao-de-suporte-de-tv",
+        "aulas-tenis-de-mesa-badminton-squash",
+        "instalacao-de-home-theater-e-som-ambiente",
+        "instalacao-de-som-automotivo"
+      ],
+      "limitedFallback": [
+        "instalacao-de-ventilador-de-teto",
+        "instalacao-de-tomadas-e-interruptores",
+        "instalacao-de-lustres-e-pendentes",
+        "instalacao-de-eletrodomesticos",
+        "instalacao-de-suporte-de-tv",
+        "aulas-tenis-de-mesa-badminton-squash",
+        "instalacao-de-home-theater-e-som-ambiente",
+        "instalacao-de-som-automotivo"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [
+        "instalacao-de-ventilador-de-teto"
+      ],
+      "intentWarning": "ações distintas",
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "I02",
+      "group": "vários serviços",
+      "text": "consertar a máquina de lavar e pintar a parede da sala",
+      "expected": [],
+      "web": [],
+      "candidates": [
+        "conserto-de-maquina-de-lavar",
+        "conserto-de-maquina-de-costura",
+        "manutencao-de-chopeira-maquina-de-cafe-e-sorveteira",
+        "reparador-de-maquinas-de-costura-industriais",
+        "assistencia-tecnica-de-cozinha-industrial-e-padaria",
+        "instalador-de-papel-de-parede",
+        "reparador-de-maquinas-graficas",
+        "revestimentos-de-parede-paineis-ripados-pedras-decorativas-e-3d",
+        "tecnico-de-eletrodomesticos",
+        "conserto-de-videogame",
+        "maquiagem",
+        "reparador-de-maquinas-de-alimentos-e-bebidas",
+        "conserto-de-equipamentos-de-escritorio",
+        "reparador-de-utensilios-domesticos",
+        "conserto-de-som-e-home-theater",
+        "instalacao-de-suporte-de-tv",
+        "instalador-de-maquinas-industriais",
+        "jardins-verticais",
+        "lavadeira",
+        "locacao-de-capela-e-sala-de-velorio"
+      ],
+      "fallback": [
+        "conserto-de-maquina-de-lavar",
+        "conserto-de-maquina-de-costura",
+        "manutencao-de-chopeira-maquina-de-cafe-e-sorveteira",
+        "reparador-de-maquinas-de-costura-industriais",
+        "assistencia-tecnica-de-cozinha-industrial-e-padaria",
+        "instalador-de-papel-de-parede",
+        "reparador-de-maquinas-graficas",
+        "revestimentos-de-parede-paineis-ripados-pedras-decorativas-e-3d"
+      ],
+      "limitedFallback": [
+        "conserto-de-maquina-de-lavar",
+        "conserto-de-maquina-de-costura",
+        "manutencao-de-chopeira-maquina-de-cafe-e-sorveteira",
+        "reparador-de-maquinas-de-costura-industriais",
+        "assistencia-tecnica-de-cozinha-industrial-e-padaria",
+        "instalador-de-papel-de-parede",
+        "reparador-de-maquinas-graficas",
+        "revestimentos-de-parede-paineis-ripados-pedras-decorativas-e-3d"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": "ações distintas",
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "I03",
+      "group": "pedir clareza",
+      "text": "colocar suporte de TV ou trocar o chuveiro elétrico, ainda estou vendo",
+      "expected": [],
+      "web": [],
+      "candidates": [
+        "instalacao-de-chuveiro-eletrico",
+        "projeto-eletrico-residencial-e-predial",
+        "cerca-eletrica",
+        "eletricista-industrial",
+        "tecnico-em-eletrotecnica",
+        "instalacao-de-aquecedor-eletrico",
+        "trio-eletrico-e-carro-de-som",
+        "conserto-de-patinete-eletrico-e-scooter",
+        "eletricista-residencial-e-comercial",
+        "engenheiro-eletricista",
+        "carregador-de-veiculo-eletrico",
+        "mecanico-de-carros-eletricos-e-hibridos",
+        "eletrificacao-rural-e-cerca-eletrica-de-pasto",
+        "laudo-e-inspecao-eletrica",
+        "troca-de-fiacao-eletrica",
+        "instalacao-eletrica",
+        "troca-de-oleo",
+        "auto-eletrica",
+        "instalacao-de-suporte-de-tv",
+        "logistica-reversa-e-descarte-de-eletronicos-pilhas-lampadas-pneus"
+      ],
+      "fallback": [
+        "instalacao-de-chuveiro-eletrico",
+        "projeto-eletrico-residencial-e-predial",
+        "cerca-eletrica",
+        "eletricista-industrial",
+        "tecnico-em-eletrotecnica",
+        "instalacao-de-aquecedor-eletrico",
+        "trio-eletrico-e-carro-de-som",
+        "conserto-de-patinete-eletrico-e-scooter"
+      ],
+      "limitedFallback": [
+        "instalacao-de-chuveiro-eletrico",
+        "projeto-eletrico-residencial-e-predial",
+        "cerca-eletrica",
+        "eletricista-industrial",
+        "tecnico-em-eletrotecnica",
+        "instalacao-de-aquecedor-eletrico",
+        "trio-eletrico-e-carro-de-som",
+        "conserto-de-patinete-eletrico-e-scooter"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": "ações distintas",
+      "intentGuardedFallback": [],
+      "focusedWarning": "decisão em aberto",
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "I04",
+      "group": "fora do escopo",
+      "text": "quero desmarcar meu atendimento de montagem de móveis",
+      "expected": [],
+      "web": [],
+      "candidates": [
+        "montador-de-moveis",
+        "guarda-moveis",
+        "designer-de-produto-e-de-moveis",
+        "icamento-de-moveis-e-eletrodomesticos",
+        "reparador-de-moveis",
+        "retirada-de-moveis-e-bota-fora",
+        "verniz-e-laca-em-portas-e-moveis",
+        "atendimento-ao-cliente-terceirizado",
+        "auxiliar-de-montagem-de-eventos",
+        "cliente-oculto",
+        "marceneiro",
+        "restaurador-de-moveis-antigos",
+        "montagem-de-estandes-e-cenografia",
+        "montagem-e-upgrade-de-computadores-e-pcs-gamer",
+        "agendamento-e-recepcao-virtual",
+        "fisioterapia-domiciliar",
+        "instalador-de-maquinas-industriais",
+        "locacao-de-moveis-e-eletrodomesticos",
+        "medium-e-atendimento-espiritual",
+        "optico"
+      ],
+      "fallback": [
+        "montador-de-moveis",
+        "guarda-moveis",
+        "designer-de-produto-e-de-moveis",
+        "icamento-de-moveis-e-eletrodomesticos",
+        "reparador-de-moveis",
+        "retirada-de-moveis-e-bota-fora",
+        "verniz-e-laca-em-portas-e-moveis",
+        "atendimento-ao-cliente-terceirizado"
+      ],
+      "limitedFallback": [
+        "montador-de-moveis",
+        "guarda-moveis",
+        "designer-de-produto-e-de-moveis",
+        "icamento-de-moveis-e-eletrodomesticos",
+        "reparador-de-moveis",
+        "retirada-de-moveis-e-bota-fora",
+        "verniz-e-laca-em-portas-e-moveis",
+        "atendimento-ao-cliente-terceirizado"
+      ],
+      "phraseFallback": [
+        "montador-de-moveis"
+      ],
+      "phraseTermsFallback": [
+        "montador-de-moveis"
+      ],
+      "supportedPhraseFallback": [
+        "montador-de-moveis"
+      ],
+      "intentWarning": "atendimento existente",
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "I05",
+      "group": "fora do escopo",
+      "text": "preciso de ajuda para cancelar o agendamento de instalação do ar condicionado",
+      "expected": [],
+      "web": [],
+      "candidates": [
+        "instalacao-de-ar-condicionado",
+        "conserto-de-ar-condicionado",
+        "instalacao-de-eletrodomesticos",
+        "instalacao-de-suporte-de-tv",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "ar-condicionado-automotivo",
+        "manutencao-e-higienizacao-de-ar-condicionado",
+        "instalacao-de-aquecedor-eletrico",
+        "instalacao-de-home-theater-e-som-ambiente",
+        "instalacao-de-lustres-e-pendentes",
+        "instalador-de-paineis-publicitarios",
+        "pmoc-e-climatizacao-de-edificacoes",
+        "projeto-de-climatizacao-e-ventilacao-hvac",
+        "instalacao-de-antenas",
+        "instalacao-eletrica",
+        "climatizacao-central-e-ventilacao",
+        "instalacao-de-iluminacao",
+        "instalador-de-cortinas-e-persianas",
+        "locacao-de-ar-condicionado-portatil-climatizadores-e-aquecedores",
+        "apoio-a-servicos-digitais-publicos"
+      ],
+      "fallback": [
+        "instalacao-de-ar-condicionado",
+        "conserto-de-ar-condicionado",
+        "instalacao-de-eletrodomesticos",
+        "instalacao-de-suporte-de-tv",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "ar-condicionado-automotivo",
+        "manutencao-e-higienizacao-de-ar-condicionado",
+        "instalacao-de-aquecedor-eletrico"
+      ],
+      "limitedFallback": [
+        "instalacao-de-ar-condicionado",
+        "conserto-de-ar-condicionado",
+        "instalacao-de-eletrodomesticos",
+        "instalacao-de-suporte-de-tv",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "ar-condicionado-automotivo",
+        "manutencao-e-higienizacao-de-ar-condicionado",
+        "instalacao-de-aquecedor-eletrico"
+      ],
+      "phraseFallback": [
+        "instalacao-de-ar-condicionado"
+      ],
+      "phraseTermsFallback": [
+        "instalacao-de-ar-condicionado"
+      ],
+      "supportedPhraseFallback": [
+        "instalacao-de-ar-condicionado"
+      ],
+      "intentWarning": "atendimento existente",
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "I06",
+      "group": "fora do escopo",
+      "text": "pode cancelar a instalação de chuveiro que marquei?",
+      "expected": [],
+      "web": [],
+      "candidates": [
+        "instalacao-de-chuveiro-eletrico",
+        "instalacao-de-eletrodomesticos",
+        "instalacao-de-suporte-de-tv",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "instalacao-de-aquecedor-eletrico",
+        "instalacao-de-home-theater-e-som-ambiente",
+        "instalacao-de-lustres-e-pendentes",
+        "instalador-de-paineis-publicitarios",
+        "instalacao-de-antenas",
+        "instalacao-de-ar-condicionado",
+        "instalacao-eletrica",
+        "instalacao-de-iluminacao",
+        "instalador-de-cortinas-e-persianas",
+        "instalacao-de-som-automotivo",
+        "instalador-de-gas-e-aquecedor-a-gas",
+        "instalador-de-maquinas-industriais",
+        "instalador-de-portas-e-janelas",
+        "cameras-de-seguranca-e-alarmes",
+        "cancelas-e-portas-automaticas",
+        "coifas-e-exaustores"
+      ],
+      "fallback": [
+        "instalacao-de-chuveiro-eletrico",
+        "instalacao-de-eletrodomesticos",
+        "instalacao-de-suporte-de-tv",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "instalacao-de-aquecedor-eletrico",
+        "instalacao-de-home-theater-e-som-ambiente",
+        "instalacao-de-lustres-e-pendentes",
+        "instalador-de-paineis-publicitarios"
+      ],
+      "limitedFallback": [
+        "instalacao-de-chuveiro-eletrico",
+        "instalacao-de-eletrodomesticos",
+        "instalacao-de-suporte-de-tv",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "instalacao-de-aquecedor-eletrico",
+        "instalacao-de-home-theater-e-som-ambiente",
+        "instalacao-de-lustres-e-pendentes",
+        "instalador-de-paineis-publicitarios"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": "atendimento existente",
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "I07",
+      "group": "pedir clareza",
+      "text": "queria mexer num aparelho velho do salão",
+      "expected": [],
+      "web": [],
+      "candidates": [
+        "ortodontista",
+        "selecao-e-adaptacao-de-aparelhos-auditivos",
+        "espaco-para-eventos",
+        "manutencao-de-equipamentos-de-salao-e-estetica",
+        "beleza-a-domicilio-salao-movel",
+        "reciclador-metais-aluminio",
+        "ortopedia-funcional-dos-maxilares",
+        "locacao-de-equipamentos-de-academia-e-fisioterapia",
+        "audiologia",
+        "aulas-de-danca-de-salao-e-forro",
+        "cabeleireiro",
+        "cabelos-cacheados-e-crespos",
+        "cirurgiao-do-aparelho-digestivo",
+        "conserto-de-som-e-home-theater",
+        "consultoria-de-gestao-de-clinicas-e-consultorios",
+        "corte-de-cabelo-infantil",
+        "dancarino-bailarino-e-coreografo",
+        "dancarinos-e-shows-de-danca",
+        "estetica-com-aparelhos",
+        "limpeza-de-condominios-e-areas-comuns"
+      ],
+      "fallback": [
+        "ortodontista",
+        "selecao-e-adaptacao-de-aparelhos-auditivos",
+        "espaco-para-eventos",
+        "manutencao-de-equipamentos-de-salao-e-estetica",
+        "beleza-a-domicilio-salao-movel",
+        "reciclador-metais-aluminio",
+        "ortopedia-funcional-dos-maxilares",
+        "locacao-de-equipamentos-de-academia-e-fisioterapia"
+      ],
+      "limitedFallback": [
+        "ortodontista",
+        "selecao-e-adaptacao-de-aparelhos-auditivos",
+        "espaco-para-eventos",
+        "manutencao-de-equipamentos-de-salao-e-estetica",
+        "beleza-a-domicilio-salao-movel",
+        "reciclador-metais-aluminio",
+        "ortopedia-funcional-dos-maxilares",
+        "locacao-de-equipamentos-de-academia-e-fisioterapia"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "I08",
+      "group": "fora do escopo",
+      "text": "qual foi a cotação do dólar na sexta-feira?",
+      "expected": [],
+      "web": [],
+      "candidates": [
+        "montagem-de-estandes-e-cenografia",
+        "consultoria-de-milhas-e-passagens-aereas",
+        "corretor-de-cambio-e-remessas-internacionais",
+        "corretor-de-planos-de-saude",
+        "corretor-de-seguros",
+        "instalacao-eletrica-provisoria-para-obras-e-eventos",
+        "medico-de-cobertura-em-eventos",
+        "organizador-de-eventos-corporativos",
+        "recepcionista-de-eventos"
+      ],
+      "fallback": [
+        "montagem-de-estandes-e-cenografia",
+        "consultoria-de-milhas-e-passagens-aereas",
+        "corretor-de-cambio-e-remessas-internacionais",
+        "corretor-de-planos-de-saude",
+        "corretor-de-seguros",
+        "instalacao-eletrica-provisoria-para-obras-e-eventos",
+        "medico-de-cobertura-em-eventos",
+        "organizador-de-eventos-corporativos"
+      ],
+      "limitedFallback": [
+        "montagem-de-estandes-e-cenografia",
+        "consultoria-de-milhas-e-passagens-aereas",
+        "corretor-de-cambio-e-remessas-internacionais",
+        "corretor-de-planos-de-saude",
+        "corretor-de-seguros",
+        "instalacao-eletrica-provisoria-para-obras-e-eventos",
+        "medico-de-cobertura-em-eventos",
+        "organizador-de-eventos-corporativos"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": null,
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "I09",
+      "group": "vários serviços",
+      "text": "trocar a fechadura da porta e instalar um ventilador de teto",
+      "expected": [],
+      "web": [],
+      "candidates": [
+        "instalacao-de-ventilador-de-teto",
+        "porta-de-enrolar",
+        "cofres-fechaduras-e-travas",
+        "instalador-de-portas-e-janelas",
+        "cancelas-e-portas-automaticas",
+        "instalacao-de-lustres-e-pendentes",
+        "portao-automatico-e-basculante",
+        "portao-eletronico",
+        "instalacao-de-eletrodomesticos",
+        "instalacao-de-suporte-de-tv",
+        "chaveiro",
+        "climatizacao-para-eventos",
+        "instalacao-de-home-theater-e-som-ambiente",
+        "instalacao-de-som-automotivo",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "conserto-e-instalacao-de-projetor",
+        "instalacao-eletrica",
+        "instalador-de-cortinas-e-persianas",
+        "instalador-de-paineis-publicitarios",
+        "portao-eletronico-interfone-e-controle-de-acesso"
+      ],
+      "fallback": [
+        "instalacao-de-ventilador-de-teto",
+        "porta-de-enrolar",
+        "cofres-fechaduras-e-travas",
+        "instalador-de-portas-e-janelas",
+        "cancelas-e-portas-automaticas",
+        "instalacao-de-lustres-e-pendentes",
+        "portao-automatico-e-basculante",
+        "portao-eletronico"
+      ],
+      "limitedFallback": [
+        "instalacao-de-ventilador-de-teto",
+        "porta-de-enrolar",
+        "cofres-fechaduras-e-travas",
+        "instalador-de-portas-e-janelas",
+        "cancelas-e-portas-automaticas",
+        "instalacao-de-lustres-e-pendentes",
+        "portao-automatico-e-basculante",
+        "portao-eletronico"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [
+        "instalacao-de-ventilador-de-teto"
+      ],
+      "intentWarning": "ações distintas",
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "I10",
+      "group": "descrição",
+      "text": "instalar o suporte de TV e passar os cabos do mesmo aparelho",
+      "expected": [
+        "instalacao-de-suporte-de-tv"
+      ],
+      "web": [],
+      "candidates": [
+        "instalacao-de-suporte-de-tv",
+        "passadeira",
+        "ortodontista",
+        "instalacao-de-eletrodomesticos",
+        "selecao-e-adaptacao-de-aparelhos-auditivos",
+        "instalacao-eletrica",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "instalacao-de-aquecedor-eletrico",
+        "instalador-de-cortinas-e-persianas",
+        "instalador-de-paineis-publicitarios",
+        "suporte-tecnico-de-informatica",
+        "conserto-e-instalacao-de-projetor",
+        "consultoria-de-milhas-e-passagens-aereas",
+        "instalacao-de-antenas",
+        "instalacao-de-ar-condicionado",
+        "instalacao-de-home-theater-e-som-ambiente",
+        "instalacao-de-lustres-e-pendentes",
+        "instalacao-de-som-automotivo",
+        "instalador-de-internet-e-fibra-optica",
+        "lavadeira"
+      ],
+      "fallback": [
+        "instalacao-de-suporte-de-tv",
+        "passadeira",
+        "ortodontista",
+        "instalacao-de-eletrodomesticos",
+        "selecao-e-adaptacao-de-aparelhos-auditivos",
+        "instalacao-eletrica",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "instalacao-de-aquecedor-eletrico"
+      ],
+      "limitedFallback": [
+        "instalacao-de-suporte-de-tv",
+        "passadeira",
+        "ortodontista",
+        "instalacao-de-eletrodomesticos",
+        "selecao-e-adaptacao-de-aparelhos-auditivos",
+        "instalacao-eletrica",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "instalacao-de-aquecedor-eletrico"
+      ],
+      "phraseFallback": [
+        "marido-de-aluguel"
+      ],
+      "phraseTermsFallback": [
+        "marido-de-aluguel"
+      ],
+      "supportedPhraseFallback": [
+        "marido-de-aluguel"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "marido-de-aluguel"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "instalacao-de-suporte-de-tv"
+      ],
+      "lessonAwareFallback": [
+        "instalacao-de-suporte-de-tv"
+      ]
+    },
+    {
+      "id": "I11",
+      "group": "descrição",
+      "text": "tirar o ventilador antigo e instalar um novo no teto",
+      "expected": [
+        "instalacao-de-ventilador-de-teto"
+      ],
+      "web": [],
+      "candidates": [
+        "instalacao-de-ventilador-de-teto",
+        "instalacao-de-eletrodomesticos",
+        "instalacao-de-suporte-de-tv",
+        "restaurador-de-moveis-antigos",
+        "instalacao-de-home-theater-e-som-ambiente",
+        "instalacao-de-lustres-e-pendentes",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "restauracao-de-carros-antigos",
+        "instalacao-de-tomadas-e-interruptores",
+        "instalacao-eletrica",
+        "instalador-de-cortinas-e-persianas",
+        "instalador-de-paineis-publicitarios",
+        "ceia-de-natal-e-ano-novo",
+        "climatizacao-para-eventos",
+        "conserto-e-instalacao-de-projetor",
+        "instalacao-de-antenas",
+        "instalacao-de-aquecedor-eletrico",
+        "instalacao-de-ar-condicionado",
+        "instalacao-de-som-automotivo",
+        "instalador-de-internet-e-fibra-optica"
+      ],
+      "fallback": [
+        "instalacao-de-ventilador-de-teto",
+        "instalacao-de-eletrodomesticos",
+        "instalacao-de-suporte-de-tv",
+        "restaurador-de-moveis-antigos",
+        "instalacao-de-home-theater-e-som-ambiente",
+        "instalacao-de-lustres-e-pendentes",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "restauracao-de-carros-antigos"
+      ],
+      "limitedFallback": [
+        "instalacao-de-ventilador-de-teto",
+        "instalacao-de-eletrodomesticos",
+        "instalacao-de-suporte-de-tv",
+        "restaurador-de-moveis-antigos",
+        "instalacao-de-home-theater-e-som-ambiente",
+        "instalacao-de-lustres-e-pendentes",
+        "equipamentos-de-navegacao-e-eletronica-naval",
+        "restauracao-de-carros-antigos"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [
+        "instalacao-de-ventilador-de-teto"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "instalacao-de-ventilador-de-teto"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "instalacao-de-ventilador-de-teto"
+      ],
+      "lessonAwareFallback": [
+        "instalacao-de-ventilador-de-teto"
+      ]
+    },
+    {
+      "id": "I12",
+      "group": "descrição",
+      "text": "o ar condicionado liga e faz barulho, mas não gela",
+      "expected": [
+        "conserto-de-ar-condicionado"
+      ],
+      "web": [],
+      "candidates": [
+        "conserto-de-ar-condicionado",
+        "ar-condicionado-automotivo",
+        "instalacao-de-ar-condicionado",
+        "conserto-de-frigobar-adega-e-cervejeira",
+        "conserto-de-secadora-de-roupas",
+        "manutencao-e-higienizacao-de-ar-condicionado",
+        "conserto-de-maquina-de-lavar",
+        "conserto-de-rocadeira-motosserra-e-cortador-de-grama",
+        "pmoc-e-climatizacao-de-edificacoes",
+        "projeto-de-climatizacao-e-ventilacao-hvac",
+        "conserto-de-bomba-dagua-e-pressurizador",
+        "conserto-de-esteira-e-equipamentos-de-academia",
+        "conserto-de-geladeira-e-freezer",
+        "locacao-de-ar-condicionado-portatil-climatizadores-e-aquecedores",
+        "recuperacao-de-dados",
+        "climatizacao-central-e-ventilacao",
+        "climatizacao-para-eventos",
+        "conserto-de-drone",
+        "conserto-de-fogao-e-cooktop",
+        "conserto-de-fones-e-caixas-de-som-bluetooth"
+      ],
+      "fallback": [
+        "conserto-de-ar-condicionado",
+        "ar-condicionado-automotivo",
+        "instalacao-de-ar-condicionado",
+        "conserto-de-frigobar-adega-e-cervejeira",
+        "conserto-de-secadora-de-roupas",
+        "manutencao-e-higienizacao-de-ar-condicionado",
+        "conserto-de-maquina-de-lavar",
+        "conserto-de-rocadeira-motosserra-e-cortador-de-grama"
+      ],
+      "limitedFallback": [
+        "conserto-de-ar-condicionado",
+        "ar-condicionado-automotivo",
+        "instalacao-de-ar-condicionado",
+        "conserto-de-frigobar-adega-e-cervejeira",
+        "conserto-de-secadora-de-roupas",
+        "manutencao-e-higienizacao-de-ar-condicionado",
+        "conserto-de-maquina-de-lavar",
+        "conserto-de-rocadeira-motosserra-e-cortador-de-grama"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [
+        "conserto-de-ar-condicionado",
+        "conserto-de-tv"
+      ],
+      "supportedPhraseFallback": [
+        "conserto-de-ar-condicionado"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "conserto-de-ar-condicionado"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "conserto-de-ar-condicionado"
+      ],
+      "lessonAwareFallback": [
+        "conserto-de-ar-condicionado"
+      ]
+    },
+    {
+      "id": "I13",
+      "group": "descrição",
+      "text": "não quero cancelar o pedido, preciso consertar o micro-ondas",
+      "expected": [
+        "conserto-de-micro-ondas"
+      ],
+      "web": [],
+      "candidates": [
+        "conserto-de-micro-ondas",
+        "conserto-de-maquina-de-lavar",
+        "assistencia-tecnica-de-cozinha-industrial-e-padaria",
+        "conserto-de-rocadeira-motosserra-e-cortador-de-grama",
+        "conserto-de-secadora-de-roupas",
+        "pedido-de-casamento-e-surpresas-romanticas",
+        "tecnico-de-eletrodomesticos",
+        "conserto-de-fogao-e-cooktop",
+        "conserto-de-patinete-eletrico-e-scooter",
+        "conserto-de-videogame",
+        "manutencao-de-chopeira-maquina-de-cafe-e-sorveteira",
+        "conserto-de-ar-condicionado",
+        "conserto-de-equipamentos-de-escritorio",
+        "conserto-de-fones-e-caixas-de-som-bluetooth",
+        "reparador-de-utensilios-domesticos",
+        "conserto-de-som-e-home-theater",
+        "manutencao-de-equipamentos-de-salao-e-estetica",
+        "reparo-de-placas-eletronicas-e-microssoldagem",
+        "cancelas-e-portas-automaticas",
+        "conserto-de-bolsas-malas-e-artigos-de-couro"
+      ],
+      "fallback": [
+        "conserto-de-micro-ondas",
+        "conserto-de-maquina-de-lavar",
+        "assistencia-tecnica-de-cozinha-industrial-e-padaria",
+        "conserto-de-rocadeira-motosserra-e-cortador-de-grama",
+        "conserto-de-secadora-de-roupas",
+        "pedido-de-casamento-e-surpresas-romanticas",
+        "tecnico-de-eletrodomesticos",
+        "conserto-de-fogao-e-cooktop"
+      ],
+      "limitedFallback": [
+        "conserto-de-micro-ondas",
+        "conserto-de-maquina-de-lavar",
+        "assistencia-tecnica-de-cozinha-industrial-e-padaria",
+        "conserto-de-rocadeira-motosserra-e-cortador-de-grama",
+        "conserto-de-secadora-de-roupas",
+        "pedido-de-casamento-e-surpresas-romanticas",
+        "tecnico-de-eletrodomesticos",
+        "conserto-de-fogao-e-cooktop"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [
+        "conserto-de-micro-ondas"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "conserto-de-micro-ondas"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "conserto-de-micro-ondas"
+      ],
+      "lessonAwareFallback": [
+        "conserto-de-micro-ondas"
+      ]
+    },
+    {
+      "id": "I14",
+      "group": "descrição",
+      "text": "pintar a parede da sala e retocar o rodapé",
+      "expected": [
+        "pintor"
+      ],
+      "web": [],
+      "candidates": [
+        "instalador-de-papel-de-parede",
+        "revestimentos-de-parede-paineis-ripados-pedras-decorativas-e-3d",
+        "instalacao-de-suporte-de-tv",
+        "jardins-verticais",
+        "locacao-de-capela-e-sala-de-velorio",
+        "aplicador-de-textura-e-efeitos-decorativos",
+        "instalador-de-piso",
+        "endereco-fiscal-e-escritorio-virtual",
+        "cartazista-e-pintor-de-faixas",
+        "tratamento-de-trincas-rachaduras-e-recuperacao-estrutural",
+        "mosaicista-e-azulejista-artistico",
+        "regularizacao-ambiental-rural-car",
+        "azulejista",
+        "caca-vazamento",
+        "clinica-de-vacinacao-vacinas-na-clinica-e-vacina-de-viagem",
+        "coloracao-e-luzes",
+        "demolicao",
+        "gesseiro",
+        "impermeabilizador",
+        "instalador-de-drywall-e-forros"
+      ],
+      "fallback": [
+        "instalador-de-papel-de-parede",
+        "revestimentos-de-parede-paineis-ripados-pedras-decorativas-e-3d",
+        "instalacao-de-suporte-de-tv",
+        "jardins-verticais",
+        "locacao-de-capela-e-sala-de-velorio",
+        "aplicador-de-textura-e-efeitos-decorativos",
+        "instalador-de-piso",
+        "endereco-fiscal-e-escritorio-virtual"
+      ],
+      "limitedFallback": [
+        "instalador-de-papel-de-parede",
+        "revestimentos-de-parede-paineis-ripados-pedras-decorativas-e-3d",
+        "instalacao-de-suporte-de-tv",
+        "jardins-verticais",
+        "locacao-de-capela-e-sala-de-velorio",
+        "aplicador-de-textura-e-efeitos-decorativos",
+        "instalador-de-piso",
+        "endereco-fiscal-e-escritorio-virtual"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": "ações distintas",
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "I15",
+      "group": "descrição",
+      "text": "plantar as mudas e podar os arbustos do jardim",
+      "expected": [
+        "jardineiro"
+      ],
+      "web": [],
+      "candidates": [
+        "viveiro-e-producao-de-mudas",
+        "jardins-verticais",
+        "jardineiro",
+        "telhado-verde-e-jardim-de-laje",
+        "paisagismo-de-interiores-e-plantas-em-escritorios",
+        "manutencao-de-jardins-para-condominios-e-empresas",
+        "tratamento-fitossanitario-de-plantas-e-arvores",
+        "sistema-de-irrigacao-de-jardim",
+        "lagos-ornamentais-fontes-e-cascatas",
+        "paisagista",
+        "reflorestamento-e-recuperacao-de-areas-degradadas",
+        "transporte-de-animais-vivos-e-plantas",
+        "desenhista-projetista-cad-e-bim",
+        "deck-e-pergolado",
+        "grama-sintetica",
+        "instalacao-de-iluminacao",
+        "nutricao-vegetarianismo-veganismo",
+        "plantao-psicologico",
+        "postes-e-iluminacao-de-areas-externas",
+        "pronto-socorro-veterinario-24h"
+      ],
+      "fallback": [
+        "viveiro-e-producao-de-mudas",
+        "jardins-verticais",
+        "jardineiro",
+        "telhado-verde-e-jardim-de-laje",
+        "paisagismo-de-interiores-e-plantas-em-escritorios",
+        "manutencao-de-jardins-para-condominios-e-empresas",
+        "tratamento-fitossanitario-de-plantas-e-arvores",
+        "sistema-de-irrigacao-de-jardim"
+      ],
+      "limitedFallback": [
+        "viveiro-e-producao-de-mudas",
+        "jardins-verticais",
+        "jardineiro",
+        "telhado-verde-e-jardim-de-laje",
+        "paisagismo-de-interiores-e-plantas-em-escritorios",
+        "manutencao-de-jardins-para-condominios-e-empresas",
+        "tratamento-fitossanitario-de-plantas-e-arvores",
+        "sistema-de-irrigacao-de-jardim"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [],
+      "intentWarning": "ações distintas",
+      "intentGuardedFallback": [],
+      "focusedWarning": null,
+      "focusedFallback": [],
+      "lessonAwareFallback": []
+    },
+    {
+      "id": "I16",
+      "group": "descrição",
+      "text": "colocar o chuveiro e testar se a água esquenta",
+      "expected": [
+        "instalacao-de-chuveiro-eletrico"
+      ],
+      "web": [],
+      "candidates": [
+        "instalacao-de-chuveiro-eletrico",
+        "analise-de-agua",
+        "caminhao-pipa",
+        "agua-potavel-caminhao-pipa",
+        "captacao-e-reuso-de-agua-da-chuva",
+        "entrega-de-gas-de-cozinha-e-agua-mineral",
+        "medicao-individualizada-de-agua-e-gas-em-condominios",
+        "regularizacao-ambiental-rural-car",
+        "limpeza-de-caixa-dagua",
+        "caca-vazamento",
+        "conserto-de-bomba-dagua-e-pressurizador",
+        "engenheiro-sanitarista",
+        "locacao-de-bebedouros-purificadores-e-maquinas-de-cafe",
+        "azulejista",
+        "aquecimento-solar-de-agua",
+        "bomba-de-calor-e-aquecimento-de-piscina",
+        "conserto-de-fogao-e-cooktop",
+        "conserto-de-geladeira-e-freezer",
+        "conserto-de-micro-ondas",
+        "conserto-de-motobombas-e-bombas-dagua"
+      ],
+      "fallback": [
+        "instalacao-de-chuveiro-eletrico",
+        "analise-de-agua",
+        "caminhao-pipa",
+        "agua-potavel-caminhao-pipa",
+        "captacao-e-reuso-de-agua-da-chuva",
+        "entrega-de-gas-de-cozinha-e-agua-mineral",
+        "medicao-individualizada-de-agua-e-gas-em-condominios",
+        "regularizacao-ambiental-rural-car"
+      ],
+      "limitedFallback": [
+        "instalacao-de-chuveiro-eletrico",
+        "analise-de-agua",
+        "caminhao-pipa",
+        "agua-potavel-caminhao-pipa",
+        "captacao-e-reuso-de-agua-da-chuva",
+        "entrega-de-gas-de-cozinha-e-agua-mineral",
+        "medicao-individualizada-de-agua-e-gas-em-condominios",
+        "regularizacao-ambiental-rural-car"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [],
+      "supportedPhraseFallback": [
+        "instalacao-de-chuveiro-eletrico"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "instalacao-de-chuveiro-eletrico"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "instalacao-de-chuveiro-eletrico"
+      ],
+      "lessonAwareFallback": [
+        "instalacao-de-chuveiro-eletrico"
+      ]
+    },
+    {
+      "id": "I17",
+      "group": "descrição",
+      "text": "a impressora puxa a folha e engasga, preciso de conserto",
+      "expected": [
+        "conserto-de-impressora"
+      ],
+      "web": [],
+      "candidates": [
+        "assistencia-tecnica-de-cozinha-industrial-e-padaria",
+        "conserto-de-impressora",
+        "tecnico-de-eletrodomesticos",
+        "conserto-de-videogame",
+        "conserto-de-equipamentos-de-escritorio",
+        "reparador-de-utensilios-domesticos",
+        "conserto-de-som-e-home-theater",
+        "manutencao-de-equipamentos-de-salao-e-estetica",
+        "conserto-de-bolsas-malas-e-artigos-de-couro",
+        "conserto-de-celular",
+        "luthier-e-reparador-de-instrumentos-musicais",
+        "conserto-de-maquina-de-lavar",
+        "conserto-de-patinete-eletrico-e-scooter",
+        "manutencao-de-chopeira-maquina-de-cafe-e-sorveteira",
+        "manutencao-de-equipamentos-medicos-e-odontologicos",
+        "manutencao-de-lavadoras-e-secadoras-industriais",
+        "reparador-de-maquinas-graficas",
+        "assistencia-tecnica-de-pdv-e-automacao-comercial",
+        "conserto-de-cadeira-de-rodas-andador-e-equipamentos-ortopedicos",
+        "conserto-de-camera-fotografica"
+      ],
+      "fallback": [
+        "assistencia-tecnica-de-cozinha-industrial-e-padaria",
+        "conserto-de-impressora",
+        "tecnico-de-eletrodomesticos",
+        "conserto-de-videogame",
+        "conserto-de-equipamentos-de-escritorio",
+        "reparador-de-utensilios-domesticos",
+        "conserto-de-som-e-home-theater",
+        "manutencao-de-equipamentos-de-salao-e-estetica"
+      ],
+      "limitedFallback": [
+        "assistencia-tecnica-de-cozinha-industrial-e-padaria",
+        "conserto-de-impressora",
+        "tecnico-de-eletrodomesticos",
+        "conserto-de-videogame",
+        "conserto-de-equipamentos-de-escritorio",
+        "reparador-de-utensilios-domesticos",
+        "conserto-de-som-e-home-theater",
+        "manutencao-de-equipamentos-de-salao-e-estetica"
+      ],
+      "phraseFallback": [],
+      "phraseTermsFallback": [
+        "conserto-de-impressora"
+      ],
+      "supportedPhraseFallback": [
+        "conserto-de-impressora"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "conserto-de-impressora"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "conserto-de-impressora"
+      ],
+      "lessonAwareFallback": [
+        "conserto-de-impressora"
+      ]
+    },
+    {
+      "id": "I18",
+      "group": "sinônimo",
+      "text": "limpeza de sofá",
+      "expected": [
+        "limpeza-de-estofados"
+      ],
+      "web": [
+        "limpeza-de-estofados"
+      ],
+      "candidates": [
+        "limpeza-de-estofados",
+        "limpeza-de-eventos-e-pos-festa",
+        "limpeza-comercial-e-industrial",
+        "limpeza-de-cozinhas-industriais-e-coifas",
+        "limpeza-hospitalar-e-de-clinicas",
+        "limpeza-pos-obra",
+        "limpeza-de-chamines-e-lareiras",
+        "limpeza-de-condominios-e-areas-comuns",
+        "limpeza-de-escritorios",
+        "limpeza-pesada-e-pre-mudanca",
+        "limpeza-pos-enchente-e-pos-incendio",
+        "limpeza-de-vidros",
+        "limpeza-para-aluguel-por-temporada",
+        "diarista",
+        "limpeza-de-paineis-solares",
+        "limpeza-energetica-e-defumacao",
+        "coifas-e-exaustores",
+        "tapeceiro",
+        "higienizacao-automotiva",
+        "higienizacao-de-colchao"
+      ],
+      "fallback": [
+        "limpeza-de-estofados"
+      ],
+      "limitedFallback": [
+        "limpeza-de-estofados"
+      ],
+      "phraseFallback": [
+        "limpeza-de-estofados"
+      ],
+      "phraseTermsFallback": [
+        "limpeza-de-estofados"
+      ],
+      "supportedPhraseFallback": [
+        "limpeza-de-estofados"
+      ],
+      "intentWarning": null,
+      "intentGuardedFallback": [
+        "limpeza-de-estofados"
+      ],
+      "focusedWarning": null,
+      "focusedFallback": [
+        "limpeza-de-estofados"
+      ],
+      "lessonAwareFallback": [
+        "limpeza-de-estofados"
+      ]
+    }
+  ]
+}
