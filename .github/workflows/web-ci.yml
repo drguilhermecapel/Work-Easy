@@ -100,7 +100,8 @@ jobs:
       # Aplica as migrations e o seed.sql do zero. Sem Edge Functions, Studio, Realtime e
       # os serviços de log: o banco, o Auth, a API e o Storage bastam para os testes.
       - name: Subir a stack local
-        run: supabase start -x studio,imgproxy,logflare,vector,supavisor,realtime,edge-runtime
+        # A integração autentica contas já confirmadas. O Mailpit fica no ponta a ponta de OTP.
+        run: supabase start -x studio,imgproxy,logflare,vector,supavisor,realtime,edge-runtime,mailpit
       - name: pgTAP
         run: supabase test db
       - name: Testar a elegibilidade e o corte das métricas do concierge
