@@ -418,6 +418,17 @@ Para repetir a conferência, abrir `/admin/corridas/piloto`, incluir a referênc
 
 Para o fechamento, usar os resultados da janela aprovada. A janela reúne todas as inclusões do grupo desde o início até o fim da vigência, mesmo quando atravessa a virada do mês. O histórico mensal fica disponível para conferência.
 
+### Recompra no ensaio da janela
+
+O ensaio de 28 dias faz um corte de observação no dia 35. Cada cliente entra uma vez, a partir do primeiro serviço concluído no grupo. Entre os clientes com 30 dias completos desde esse serviço, a recompra conta quando há outro serviço concluído até o D+30. Os clientes com janela aberta aparecem em uma contagem própria. Sem clientes com janela completa, a taxa fica sem valor.
+
+| Braço fictício | Clientes com janela completa | Clientes ainda em observação | Clientes com recompra | Taxa entre clientes com janela completa |
+|---|---:|---:|---:|---:|
+| Oferta | 17 | 4 | 6 | 35,29% |
+| Comparação | 17 | 3 | 5 | 29,41% |
+
+Os cenários exercitam registro repetido, recompra no D+30, conclusão depois do prazo e ausência de denominador. A decisão simulada permanece encerrar a janela sem expandir, com sete clientes ainda em observação e intervalo da contribuição incremental incluindo zero. A apuração de campo exige datas de conclusão e o vínculo de cada cliente com o grupo original na base autorizada. [Ensaio reproduzível](../../scripts/rehearse-mobility-o08.mjs) · [GUI-136](https://linear.app/guilherme-capel/issue/GUI-136/medir-piloto-de-mobilidade-e-decidir-expansao)
+
 ## Piloto de IA
 
 Protocolo proposto para a fase A de [O20](20-roadmap-ia.md). Operações e Dados selecionam uma região e até duas categorias após observar demanda, prestadores elegíveis e disponibilidade por horário. Recrutar também profissionais com carteira própria. Congelar proporção de alocação, janela, critérios de inclusão, tamanho mínimo e guardas antes de expor. Começar na web autenticada. A análise de carteira própria e a do marketplace usam denominadores distintos. Cuidado segue os portões de sua linha. Os portões de transporte se aplicam quando a jornada inclui transporte.
