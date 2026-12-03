@@ -38,6 +38,7 @@ export const EXPORT_PLAN: ExportQuery[] = [
   { table: 'time_off', ownerColumns: ['provider_id'] },
   { table: 'provider_clients', ownerColumns: ['provider_id', 'client_id'] },
   { table: 'requests', ownerColumns: ['client_id'] },
+  { table: 'service_project_plans', ownerColumns: ['client_id'], columns: ['client_id', 'revision', 'steps', 'updated_at'] },
   { table: 'proposals', ownerColumns: ['provider_id'] },
   { table: 'bookings', ownerColumns: ['client_id', 'provider_id'] },
   { table: 'provider_payment_accounts', ownerColumns: ['provider_id'], columns: PROVIDER_PAYMENT_ACCOUNT_COLUMNS, omit: ['api_key_secret_id'] },
