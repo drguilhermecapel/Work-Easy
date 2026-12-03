@@ -119,6 +119,22 @@ As metas vêm do O01. As definições operacionais abaixo são as do banco. Cada
 | **2. Ampliação de território e categorias** (só se a Fase 1 disse "continuar") | Crescer a oferta e a demanda sem mexer em dinheiro | Novo distrito: 2 semanas seguidas com G3 ≥ 70% e ≥ 8 pedidos válidos por semana (regra do O01, 3.4, que ele marca como proposta). Nova categoria: ≥ 5 aprovados na ocupação e no distrito e ≥ 3 pedidos em 14 dias `[proposta]` | Q03, Q03b, Q12 | Por distrito ou categoria, com o mesmo semáforo |
 | **3. Dinheiro na plataforma e Cuidado aberto ao público** | Comissão, depois pagamento retido; menu Cuidado divulgado | Comissão: os cinco portões de DECISOES, seção 4 (parecer escrito; conta Asaas de produção aprovada e split real de R$ 1,00 conferido no painel do Asaas; termos e política publicados; ≥ 20 serviços pagos com menos de 10% em disputa; cadastro fiscal coletado). Pagamento retido: parecer, instituição autorizada fazendo a custódia e ≥ 12 meses de operação. Cuidado: pessoa jurídica aberta, seguro de responsabilidade civil cotado, parecer trabalhista e ≥ 3 famílias atendidas em modo concierge (DECISOES, seção 5) `[CONDICIONAL: depende de parecer]` | Q02 (serviços pagos), Q10 (disputas), Q07 e Q08 (Pro), Q09 (famílias) | Só com todos os itens. Nenhum número do banco substitui parecer |
 
+
+### Transição do Pro para comissão recorrente
+
+A D14 separa a comissão sobre serviços intermediados, a mensalidade Pro e a comissão de cada trecho de corrida. A revisão comercial é por ocupação e versão dos termos, com vigência prospectiva. Abertura e conciliação do transporte seguem os portões próprios do primeiro turno. [D14](../DECISOES.md#d14-rede-direta-de-motoristas-e-comissão-recorrente-de-10) · [GUI-140](https://linear.app/guilherme-capel/issue/GUI-140/validar-transicao-prospectiva-de-pro-para-comissao-recorrente)
+
+| Verificação | Evidência técnica | Evidência de aceite |
+|---|---|---|
+| Ocupação, versão e adesão | A política deve estar conferida e permitir comissão. O servidor registra o aceite por versão e impede sobreposição de vigências. Um pedido ou proposta anterior mantém a condição contratada. | Jurídico e Financeiro documentam a lista de ocupações, o fundamento, a versão dos termos, a vigência e o aceite do prestador. |
+| Renovação ou saldo Pro | A última ocupação legada só migra após cancelar a renovação quando houver assinatura remota. O período pago é preservado sem comissão sobre serviços cobertos. Em conta mista, o Pro continua disponível para ocupações legadas. | Conferir no Asaas o fim da renovação, o período já pago, eventual ajuste de saldo e a comunicação e o aceite do prestador. |
+| Cobrança, repasse e alertas | O valor recorrente usa 10% em centavos inteiros na contratação. O checkout verifica a cobertura do repasse fixo. Divergência bloqueia a emissão ou reuso da cobrança e aparece para o Financeiro. | Conciliar o split real controlado de R$ 1,00 no WorkEasy e no Asaas, incluindo bruto, tarifa, líquido, repasse e status. Registrar assinatura, serviço e cada trecho de corrida nas trilhas respectivas. |
+| Portões da seção 4 de DECISÕES | Q02 conta serviços pagos e Q10 calcula a taxa de disputa da coorte de atendimentos pagos. Aplicar os mesmos cortes de data e excluir as contas e os pagamentos de ensaio pelas referências conciliadas. | Parecer escrito, conta de produção aprovada e split conciliado, termos e privacidade publicados, pelo menos 20 serviços pagos com menos de 10% em disputa e cadastro fiscal coletado. |
+
+A leitura de 03/12/2026 às 04h18 BRT encontrou `commission_enabled`, `service_recurring_commission_enabled` e `escrow_enabled` desligados. Havia zero versões vigentes, zero adesões, zero carteiras de prestador ativas com ID no PSP e zero pagamentos de serviços com estado `received` ou `confirmed`. Com denominador vazio, a taxa de disputa fica sem valor. A prova de cobrança com o Asaas real continua pendente.
+
+A suíte pgTAP da `main` em `64b619f` aprovou os casos de transição, incluindo o período Pro, a ocupação restrita, a recorrência e o congelamento de valores já aceitos. As suítes focadas de pagamento, webhook e assinatura passaram em 185 testes. [pgTAP de comissão](../../supabase/tests/database/20261127_service_commission.test.sql) · [CI de banco](https://github.com/drguilhermecapel/Work-Easy/actions/runs/47055950404/job/144079230434) · [Consultas Q02 e Q10](kpis.sql)
+
 ---
 
 ## 4. Painel da revisão semanal
