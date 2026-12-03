@@ -197,11 +197,17 @@ select is((select count(*) from private.ride_voucher_holds where benefit_id=pg_t
 select tests.authenticate_as('client_b');
 select throws_ok($$select public.ride_open_payment_order(pg_temp.u('l_c'),'cash')$$,'P0001','ride_voucher_on_hold','na nova retenção o dinheiro segue recusado');
 select tests.clear_authentication();
+update private.ride_benefits set valid_until=now() where id=pg_temp.u('ben_c');
 select pg_temp.benefit(true);
 select tests.authenticate_as('admin');
+select results_eq($$select x->>'reason',(x->>'ready')::boolean from (select pg_temp.item(pg_temp.u('l_c')) x) s$$,
+ $$values ('benefit_expired'::text,true)$$,'o voucher parcial vencido permanece na fila com a liberação reaberta');
 select is((public.admin_resolve_ride_voucher_hold(pg_temp.u('l_c'),'apply','ficticio-dd124-f',gen_random_uuid())->>'payer_choice')::boolean,true,
- 'a nova retenção também é liberada sem escolher por quem paga');
+ 'a operação libera o voucher vencido para a escolha de quem paga');
 select tests.clear_authentication();
+select results_eq($$select valid_until,available_cents from private.ride_benefits where id=pg_temp.u('ben_c')$$,
+ $$select now()+interval '30 days',pg_temp.n('part')$$,'a aplicação tardia reabre 30 dias com o mesmo valor reservado');
+select is((select count(*) from private.ride_payment_orders where leg_id=pg_temp.u('l_c')),0::bigint,'a reabertura do voucher vencido também não abre pedido');
 select tests.authenticate_as('client_b');
 select is((public.ride_voucher_hold(pg_temp.u('l_c'))->>'state'),'ready','quem paga lê que pode usar o voucher');
 select results_eq($$select (x->>'applied_cents')::int,(x->>'remainder_cents')::int,x->>'method' from (select public.ride_redeem_voucher(pg_temp.u('l_c'),'card') x) s$$,
