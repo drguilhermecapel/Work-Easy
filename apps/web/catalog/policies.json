@@ -96,7 +96,10 @@
   ],
   "notes": "Reparos e instalações hidráulicas em casas e comércios. Rede de gás exige profissional habilitado e tem item próprio; desentupimento e caça-vazamento também.",
   "confidence": "a_confirmar",
-  "sources": []
+  "sources": [
+   "https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/cbo/servicos/downloads/downloads",
+   "https://prefeitura.sp.gov.br/web/licenciamento/w/servicos/6295"
+  ]
  },
  "gesseiro": {
   "regulated": false,
@@ -1304,7 +1307,10 @@
   ],
   "notes": "Montagem e desmontagem de móveis de qualquer marca. Furos em parede exigem cuidado com tubulação e fiação; o cliente indica os pontos de risco conhecidos.",
   "confidence": "a_confirmar",
-  "sources": []
+  "sources": [
+   "https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/cbo/servicos/downloads/downloads",
+   "https://www2.camara.leg.br/legin/fed/lei/1990/lei-8078-11-setembro-1990-365086-normaatualizada-pl.html"
+  ]
  },
  "instalador-de-cortinas-e-persianas": {
   "regulated": false,
@@ -2276,7 +2282,10 @@
   ],
   "notes": "Higienização de sofás, poltronas e cadeiras com extratora, no local. Produto usado e tempo de secagem constam do orçamento.",
   "confidence": "a_confirmar",
-  "sources": []
+  "sources": [
+   "https://www.gov.br/anvisa/pt-br/assuntos/noticias-anvisa/2018/quer-saber-se-um-produto-tem-registro",
+   "https://www2.camara.leg.br/legin/fed/lei/1990/lei-8078-11-setembro-1990-365086-normaatualizada-pl.html"
+  ]
  },
  "limpeza-de-piscina": {
   "regulated": false,
@@ -2589,7 +2598,10 @@
   ],
   "notes": "Limpeza profunda de imóveis vazios ou antes de mudança e entrega de chaves. Contratação por serviço único, com cômodos e m² no orçamento.",
   "confidence": "a_confirmar",
-  "sources": []
+  "sources": [
+   "https://www.gov.br/anvisa/pt-br/assuntos/noticias-anvisa/2018/quer-saber-se-um-produto-tem-registro",
+   "https://visa.jundiai.sp.gov.br/wp-content/uploads/2023/03/RDC_622_2022-controle-de-pragas-produtos.pdf"
+  ]
  },
  "limpeza-comercial-e-industrial": {
   "regulated": false,
