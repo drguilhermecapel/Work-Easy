@@ -627,19 +627,21 @@ async function verifyDossierRetention(stack, fx) {
 
 async function verifyMarketplaceCheckout(stack, fx, fake, buyer, provider, walletId) {
   const { ok, service } = fx;
-  const request = ok(await buyer.client.from('requests').insert({
+  must(provider.occupation && provider.neighborhood, 'O prestador do ensaio precisa de ocupação e bairro aprovados.');
+  const request = ok(await buyer.client.from('requests').insert([{
+    id: randomUUID(), client_id: buyer.id,
     occupation_slug: provider.occupation, neighborhood_id: provider.neighborhood,
     description: `Pedido fictício de manutenção para o ensaio concierge ${RUN}`,
-  }).select('id, client_id, status').single(), 'publicar pedido pela sessão do OTP');
+  }]).select('id, client_id, status').single(), 'publicar pedido pela sessão do OTP');
   check('A sessão aberta pelo OTP publica o pedido para o cliente certo', request.client_id === buyer.id && request.status === 'open');
 
   const matches = ok(await provider.client.rpc('open_requests_for_me'), 'listar pedidos do prestador aprovado');
   check('Prestador aprovado encontra o pedido no bairro e na ocupação do ensaio', matches.some(row => row.id === request.id &&
     row.neighborhood_id === provider.neighborhood && row.occupation_slug === provider.occupation));
   const amountCents = 18000;
-  const proposal = ok(await provider.client.from('proposals').insert({
-    request_id: request.id, price_cents: amountCents,
-  }).select('id').single(), 'enviar proposta pelo prestador');
+  const proposal = ok(await provider.client.from('proposals').insert([{
+    request_id: request.id, provider_id: provider.id, price_cents: amountCents,
+  }]).select('id').single(), 'enviar proposta pelo prestador');
   const day = spDate(38);
   const bookingId = ok(await buyer.client.rpc('accept_proposal', {
     p_proposal: proposal.id, p_period: `[${day}T09:00:00-03:00,${day}T11:00:00-03:00)`,
