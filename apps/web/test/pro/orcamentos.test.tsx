@@ -341,7 +341,7 @@ describe('/pro/orcamentos', () => {
     ['with a platform client', { status: 'accepted', provider_client_id: 'platform-client' }],
   ])('offers no scheduling action for a quote %s', async (_label, overrides) => {
     quotes = [quote(overrides)];
-    if (overrides.provider_client_id === 'platform-client') {
+    if ('provider_client_id' in overrides && overrides.provider_client_id === 'platform-client') {
       fake.tables.provider_clients = () => ok([{ id: 'platform-client', name: 'Cliente da plataforma', origin: 'platform' }]);
     }
     const user = userEvent.setup();
