@@ -1,5 +1,11 @@
 -- A reminder belongs to a specific start time. A sent reminder stays in history;
 -- a queued reminder discarded by a change does not block a later schedule.
+alter table public.notifications add constraint notifications_booking_reminder_start_check check (
+  template <> 'lembrete_atendimento' or status not in ('queued', 'sending')
+  or (params ->> 'reminder_hours') is null
+  or pg_input_is_valid(params ->> 'starts_at', 'timestamp with time zone') is true
+) not valid;
+
 create unique index notifications_booking_reminder_start_once_idx
   on public.notifications (user_id, (params ->> 'booking_id'), (params ->> 'starts_at'), (params ->> 'reminder_hours'))
   where template = 'lembrete_atendimento' and (params ->> 'reminder_hours') is not null

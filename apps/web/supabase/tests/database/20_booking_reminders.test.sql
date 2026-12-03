@@ -3,7 +3,7 @@
 -- only for accepted or paid bookings and only for contacts confirmed by Auth.
 -- The sweep takes the current time as a parameter, so every case runs at a chosen instant.
 begin;
-select plan(34);
+select plan(35);
 select has_function('tests', 'setup_fixture', 'test helpers are installed (run 00_helpers first)');
 select tests.setup_fixture();
 
@@ -111,9 +111,15 @@ select is(private.enqueue_booking_reminders(tests.sp('2030-07-08 06:45')), 1, 'a
 -- ---------------------------------------------------------------- dedupe key and privileges
 select throws_ok(
   format($$insert into public.notifications (user_id, channel, template, params)
+           values (%L, 'email', 'lembrete_atendimento',
+                   jsonb_build_object('booking_id', %L, 'starts_at', tests.sp('2030-07-01 09:00'), 'reminder_hours', 2))$$,
+         tests.uid('client_a'), (select id from ids where name = 'b1')),
+  '23505', null, 'the database refuses a second 2 h reminder for the same user, booking and start');
+select throws_ok(
+  format($$insert into public.notifications (user_id, channel, template, params)
            values (%L, 'email', 'lembrete_atendimento', jsonb_build_object('booking_id', %L, 'reminder_hours', 2))$$,
          tests.uid('client_a'), (select id from ids where name = 'b1')),
-  '23505', null, 'the database refuses a second 2 h reminder for the same user and booking');
+  '23514', null, 'a queued sweep reminder must identify the start of the booking');
 
 select tests.authenticate_as('client_a');
 select throws_ok($$select private.enqueue_booking_reminders()$$, '42501', null, 'users cannot run the sweep');

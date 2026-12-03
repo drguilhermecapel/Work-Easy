@@ -70,8 +70,8 @@ with inserted as (
     environment, actor_id, request_key, booking_id, passenger_id, request_legs, legs, required_users, tariff_id, expires_at, status, total_cents
   )
   select 'simulation', tests.uid('provider_a'), gen_random_uuid(), s.id, tests.uid('provider_a'),
-         '[]', '[]', array[tests.uid('provider_a')], (select id from private.ride_tariffs order by valid_from limit 1),
-         now() + interval '1 hour', 'awaiting_consent', 1000
+         '[]', '[]', array[tests.uid('provider_a')], (select id from private.ride_tariffs where environment = 'simulation' order by valid_from limit 1),
+         now() + interval '1 hour', 'requested', 1000
   from scenario s where key = 'booking' returning id
 )
 insert into scenario select 'ride', id, null from inserted;
