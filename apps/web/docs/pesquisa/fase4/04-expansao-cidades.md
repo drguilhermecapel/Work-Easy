@@ -4,17 +4,18 @@ Rascunho para revisão de advogado. Não é parecer jurídico.
 
 # Dossiê F10 (fase 4): critérios e candidatas para expansão para outras cidades
 
-**Data da pesquisa:** 08/11/2026. **Escopo:** (a) critérios de entrada numa cidade; (b) cinco candidatas fora de São Paulo; (c) regulação municipal, concorrência observável e risco principal de cada candidata; (d) regra do plano para expansão. **Situação:** pesquisa de mesa. Não houve contato com prestadores, famílias, prefeituras, contadores nem advogados. O WorkEasy não está em produção, então não existe liquidez medida em nenhuma outra cidade.
+**Pesquisa inicial em 08/11/2026.** O estudo cobre critérios de entrada, cinco candidatas fora de São Paulo, riscos por cidade e as condições de expansão. A atualização documental de 03/12/2026 cobre o transporte de passageiros em automóvel por aplicativo. A pesquisa é de mesa e não mediu liquidez nas cidades candidatas.
 
 ## Resumo
 
 - **Candidatas:** Rio de Janeiro (6.731.133 habitantes), Brasília (3.009.996), Fortaleza (2.582.360), Salvador (2.559.945) e Belo Horizonte (2.415.451). População é estimativa do IBGE, entre as oito cidades que consultei, sem São Paulo. Renda per capita municipal e população urbana não saíram de fonte oficial: marquei [incerto].
 - **Regulação:** o ISS é municipal e tem teto de 5% (LC 116/2003, art. 8º, inciso II). Não confirmei a alíquota de nenhuma das cinco cidades em fonte primária. Segundo a Agência Câmara (06/01/2026), o IBS entra em transição a partir de 2029 e o ISS deve ser extinto em 2033.
+- **Transporte por aplicativo:** a atualização de 03/12 localizou referências oficiais nas cinco praças. O DF prevê certificado anual, BH mantém o processo de credenciamento da plataforma, Salvador prevê autorização da operadora e Fortaleza documenta credenciamento e vistoria. No Rio, o TJRJ declarou inconstitucionais partes do decreto de 2021. [Atualização de mobilidade](#transporte-por-aplicativo-em-03122026)
 - **Concorrência:** as buscas citaram plataformas nacionais (GetNinjas, Parafuzo, Cronoshare, Maria Brasileira, Clickasa) em quatro das cinco cidades, e classificados (OLX, Cronoshare) em quatro; em vários casos a cobertura local não foi confirmada. Em Fortaleza só apareceu o GetNinjas; em Belo Horizonte, operadores locais (Engehall, S.O.S do Lar) e OLX. Apps locais confirmados foram poucos. Ausência nas buscas não prova ausência de concorrente.
 - **Regra do plano:** nenhuma cidade deve entrar antes de medir liquidez num bairro-piloto. A regra escrita no O01 vale para distritos de São Paulo (duas semanas seguidas com G3 de 70% ou mais e ao menos 8 pedidos válidos por semana, `[proposta]`). Para outra cidade, não há regra escrita.
 - **Recomendação:** não expandir agora. Levantar os dados que faltam (CEMPRE por categoria, painel NFS-e de cada município, Pix por município) e revisar a ordem depois que o piloto de São Paulo tiver liquidez medida. A ordem preliminar da parte (c) é provisória.
 
-## Método e limites
+## Método e limites da pesquisa inicial
 
 **Abri e li (08/11/2026):**
 - IBGE, SIDRA (API), tabela 6579 (estimativas de população), para as cinco candidatas e três reservas. Li a resposta por leitura de página, não o JSON completo. O ano de referência indicado pela tabela é 2026.
@@ -46,6 +47,20 @@ Rascunho para revisão de advogado. Não é parecer jurídico.
 - jurisprudência.
 - O08: no repositório, o O08 é citado como `operacao/kpis.sql` (O01, linha 334, no D22, "lista do kpis.sql, O08"). Li apenas as referências a ele nos documentos da pasta `operacao/`; não li as consultas SQL. A liquidez por bairro e categoria aparece no O03, §6, como rascunho não executado.
 
+## Transporte por aplicativo em 03/12/2026
+
+O levantamento cobre automóveis nas cinco praças candidatas. Os arts. 11-A e 11-B da Lei 12.587/2012 são a referência federal para competência local e requisitos do motorista. A Lei 15.432/2026 foi publicada em 14/06/2026. Seu art. 38 altera a definição do art. 4º, X, da Lei 12.587, e seu art. 44 fixa a entrada em vigor após um ano da publicação. A revisão da expansão deve conferir a redação aplicável à data da operação. [Lei 12.587 consolidada](https://www2.camara.leg.br/legin/fed/lei/2012/lei-12587-3-janeiro-2012-612248-normaatualizada-pl.html) · [Lei 15.432](https://www2.camara.leg.br/legin/fed/lei/2026/lei-15432-13-junho-2026-799355-publicacaooriginal-179916-pl.html)
+
+| Praça | Evidência documental | Verificação para um recorte comercial |
+|---|---|---|
+| Rio de Janeiro | O Decreto Rio 48.612/2021 tratou do credenciamento de aplicativos e motoristas. Na representação 0055524-16.2019.8.19.0000, o TJRJ declarou inconstitucionais partes do decreto, incluindo a previsão de preço público percentual no art. 6º. [Acórdão do TJRJ](https://www3.tjrj.jus.br/gedcacheweb/default.aspx?GEDID=00044D3923CE29B7551F96BE6831F2D1B5DAC513181D1B4C&UZIP=1#page=22) | Confirmar com a SMTR o procedimento atual de credenciamento, os dispositivos aplicados e as cobranças vigentes antes de estimar o custo. |
+| Brasília | A Lei Distrital 5.691/2016 e o Decreto 42.011/2021 tratam do STIP/DF. Os arts. 9º a 12 do decreto preveem autorização prévia, matriz ou filial no DF, cadastro fiscal e Certificado Anual de Autorização da operadora. [Lei distrital](https://www.sinj.df.gov.br/sinj/Norma/505697248c404143ae288de24a79d1e3/Lei_5691_02_08_2016.html) · [Decreto distrital](https://www.sinj.df.gov.br/sinj/Norma/573a1935fcbe4663a8741a3e707a217f/Decreto_42011_19_04_2021.html) | Verificar se a estrutura da operadora atende ao procedimento da SEMOB/DF e arquivar o certificado válido para o recorte. |
+| Fortaleza | A Etufor aponta a Lei 10.751/2018 e o Decreto 14.285/2018 para o credenciamento das plataformas. A orientação publicada em 2026 informa vistoria anual de automóveis e atendimento a quem começa a operar. [Legislação citada pela Etufor](https://www.fortaleza.ce.gov.br/noticias/etufor-divulga-calendario-de-vistorias-para-veiculos-por-aplicativo-em-2021) · [Vistoria em 2026](https://www.fortaleza.ce.gov.br/noticias/etufor-convoca-motoristas-de-aplicativos-com-placa-final-2-para-vistoria-em-abril-processo-pode-ser-feito-on-line) | Confirmar o procedimento atual da plataforma e a validade da vistoria de cada veículo do piloto. |
+| Salvador | A Lei 9.488/2019 atribui à SEMOB a normatização e fiscalização do STIP. O Decreto 32.318/2020 regulamenta o serviço. [Câmara Municipal](https://www.cms.ba.gov.br/noticias/prefeito-sanciona-lei-dos-aplicativos-aprovada-pela-camara) · [Decreto publicado no Diário Oficial, cópia do Cremeb](https://www.cremeb.org.br/wp-content/uploads/2020/04/lsp_cedb806866f44c8b4b99177fcbdb2b6b_020420-115924.pdf#page=1) | Confirmar com a SEMOB o processo de cadastro e autorização da operadora e os requisitos atuais de veículos. |
+| Belo Horizonte | A SUMOB publica o procedimento de credenciamento da operadora como OTIR, a lista de operadores e as referências ao Decreto 18.363/2023 e à Portaria SUMOB 42/2023. [Credenciamento e atos publicados pela PBH](https://prefeitura.pbh.gov.br/sumob/otir) | Conferir o ato vigente da operadora e as condições aplicáveis ao corredor e aos veículos. |
+
+A comparação mantém em aberto ISS, posturas, conectividade, oferta e demanda local. Antes de escolher praça, Produto e Operações precisam da medição de liquidez do piloto de origem. Antes da primeira oferta de transporte, arquivar o ato aplicável à modalidade, à operadora e à área, junto com as comprovações do primeiro turno. Para transporte contratado, conferir também o contrato do operador e se permite o fluxo do WorkEasy. [Transporte por operador contratado](../../operacao/15-mobilidade-de-prestadores.md) · [Pacote de ativação O18](../../operacao/18-pacote-de-ativacao.md)
+
 ## Parte (a): critérios de entrada numa cidade
 
 Os limiares abaixo são propostas `[proposta]` ou ficam em aberto. Nenhum limiar veio de fonte externa.
@@ -54,7 +69,7 @@ Os limiares abaixo são propostas `[proposta]` ou ficam em aberto. Nenhum limiar
 |---|---|---|---|---|
 | 1 | Densidade de demanda | População e renda das famílias que compram serviços residenciais | IBGE, estimativas de população (SIDRA 6579): população total, não demanda. Censo 2022 por município (renda domiciliar): não acessei. Anatel, densidade: PDF não lido. | População obtida. Renda municipal [incerto]. Limiar: a definir pelo dono. |
 | 2 | Prestadores por categoria | Empresas e MEI por CNAE no município | IBGE, CEMPRE. O conteúdo das tabelas 9510 e 9528 não foi verificado (a 9510 falhou com HTTP 400; a 9528 não foi aberta). Limite: CNAE não é ocupação, e parte dos prestadores atua sem CNPJ. | Extração falhou (HTTP 400). [incerto] |
-| 3 | Regulação municipal | ISS (alíquota e lugar da incidência), código de posturas e, se a categoria incluir transporte, licença de transporte por aplicativo | LC 116/2003 (art. 3º, caput; art. 8º, II); Lei 13.640/2018 (art. 11-A: competência exclusiva dos Municípios e do Distrito Federal); painel NFS-e (alíquota por município). Leis municipais não abertas. | Parcial. Ver parte (c). |
+| 3 | Regulação municipal | ISS (alíquota e lugar da incidência), código de posturas e, se a categoria incluir transporte, licença de transporte por aplicativo | LC 116/2003 (art. 3º, caput e art. 8º, II), Lei 12.587/2012 (arts. 11-A e 11-B) e painel NFS-e. | Referências de transporte localizadas nas cinco candidatas. ISS, posturas e atos específicos pendentes. [Atualização de mobilidade](#transporte-por-aplicativo-em-03122026) |
 | 4 | Pagamento Pix | Volume de transações Pix por município e penetração | BCB, recurso "Transações Pix por Município" (conjunto com atualização mensal, licença ODbL). Dá contagem, não penetração; a penetração exige a população como divisor. Nacional, Cetic 2024: Pix citado por 84% no ambiente digital, contra 66% em 2022 (nota de 31/10/2024). | Fonte existe e é aberta. Números municipais não extraídos. |
 | 5 | Conectividade | Domicílios com internet | Cetic TIC 2024 (nota de 31/10/2024): 85% dos domicílios urbanos e 74% dos rurais. Dado por situação do domicílio, não por município. Anatel: conjunto de acessos existe, leitura não feita. | Nacional, urbano e rural obtidos. Municipal [incerto]. |
 | 6 | Liquidez medida no bairro-piloto | Pedidos válidos com proposta qualificada dentro de 2 h (G3, meta interna, nunca prometida ao cliente) | O01, linha 38 e linha 219: G3 de 70% ou mais, com no mínimo 30 pedidos válidos na janela. Regra de expansão de distrito: duas semanas seguidas com G3 de 70% ou mais e ao menos 8 pedidos válidos por semana (O01, linha 180, §3.4, `[proposta]`). Liquidez por categoria e distrito: O03, §6 (rascunho não executado). | Regra existe só para distritos de São Paulo. |
@@ -96,7 +111,7 @@ Notas:
 - **Regulação municipal relevante:**
   - ISS: alíquota da cidade [incerto]. Uma tabela secundária dá 2% a 5% e não cita lei municipal. Outro blog indica 5% para o Rio (só trecho de busca; não abri a página nem a fonte primária).
   - Código de posturas para serviço a domicílio: [incerto]. Não pesquisei.
-  - Transporte por aplicativo: a competência é exclusiva dos Municípios e do Distrito Federal, cada um em seu território (Lei 13.640/2018, art. 11-A, caput). A lei carioca não foi aberta.
+  - Transporte por aplicativo: conferir o procedimento municipal à luz do acórdão do TJRJ. [Atualização de mobilidade](#transporte-por-aplicativo-em-03122026)
 - **Concorrência observável:**
   - GetNinjas tem páginas de diarista e de eletricista no Rio (trechos de busca). As páginas mostram média de avaliação e número de avaliações, que são declarações da própria empresa; não conferi.
   - Parafuzo aparece em loja de app com diarista e menção a eletricista e encanador (mwm.ai, trecho de busca).
@@ -108,7 +123,7 @@ Notas:
 
 - **Regulação municipal relevante:**
   - ISS: [incerto]. A tabela secundária diz que o DF "acumula competência estadual e municipal" e traz só a faixa de 2% a 5%, sem alíquota específica do DF.
-  - Transporte por aplicativo: a Lei 13.640/2018, art. 11-A, dá competência exclusiva de regulamentação e fiscalização aos Municípios e ao Distrito Federal, no âmbito de cada território. Regra distrital não aberta.
+  - Transporte por aplicativo: autorização anual da operadora no STIP/DF. [Atualização de mobilidade](#transporte-por-aplicativo-em-03122026)
   - Código de posturas: [incerto].
 - **Concorrência observável:**
   - Não achei app local confirmado de eletricista ou diarista no DF.
@@ -122,7 +137,7 @@ Notas:
 
 - **Regulação municipal relevante:**
   - ISS: [incerto]. Tabela secundária dá 2% a 5% e remete à lista municipal, sem alíquota.
-  - Transporte por aplicativo: competência municipal (Lei 13.640/2018, art. 11-A). Lei de Fortaleza não aberta.
+  - Transporte por aplicativo: credenciamento e vistoria pela Etufor. [Atualização de mobilidade](#transporte-por-aplicativo-em-03122026)
   - Código de posturas: [incerto].
 - **Concorrência observável:**
   - GetNinjas é um site nacional de diaristas e outros serviços, e declara mais de 250 mil pedidos por mês (declaração própria, trecho de busca). Não achei página específica de Fortaleza nos resultados.
@@ -134,7 +149,7 @@ Notas:
 
 - **Regulação municipal relevante:**
   - ISS: um PDF da Prefeitura de Salvador (caderno de perguntas e respostas de março de 2026, sucop.salvador.ba.gov.br) cita alíquota de 3%, segundo trecho de busca. Não abri o PDF nesta sessão, então [incerto]. A menção está em documento de licitação, não em tabela geral.
-  - Transporte por aplicativo e código de posturas: [incerto].
+  - Transporte por aplicativo: cadastro e autorização do STIP pela SEMOB. Código de posturas [incerto]. [Atualização de mobilidade](#transporte-por-aplicativo-em-03122026)
 - **Concorrência observável:**
   - GetNinjas tem página de diarista para faxina padrão em Salvador (trecho de busca).
   - Cronoshare tem página de faxineira em Salvador com estimativa de preço da própria plataforma: mediana perto de R$ 87, faixa de R$ 69 a R$ 108 (trecho de busca). Não conferi.
@@ -146,7 +161,7 @@ Notas:
 
 - **Regulação municipal relevante:**
   - ISS: [incerto]. Uma tabela secundária dá 2% a 5%, sem alíquota de BH. Outro blog (só trecho de busca, não aberto) cita 5% para BH, sem lei citada. As duas fontes são secundárias: a aberta dá a faixa de 2% a 5%, sem alíquota de BH.
-  - Transporte por aplicativo: competência municipal (Lei 13.640/2018, art. 11-A). Lei de BH não aberta.
+  - Transporte por aplicativo: credenciamento da operadora como OTIR pela SUMOB. [Atualização de mobilidade](#transporte-por-aplicativo-em-03122026)
   - Código de posturas: [incerto].
 - **Concorrência observável:**
   - Engehall oferece função de despacho "Eletricista Perto de Mim" (site próprio, trecho de busca). A empresa declara chegada média de 60 a 90 minutos. É dado dela; não conferi.
@@ -183,7 +198,7 @@ Pré-condições para qualquer cidade, antes de estudo de campo:
 1. O art. 3º, caput, da LC 116/2003 diz que o serviço é tributado "no local do estabelecimento prestador ou, na falta do estabelecimento, no local do domicílio do prestador", com exceções nos incisos I a XXII. Quais exceções valem para serviços feitos na casa do cliente? A versão que li é a original de 2003. Quais alterações posteriores valem hoje?
 2. Como intermediária, a WorkEasy tem obrigação de inscrição ou de retenção de ISS em cada município onde houver pedido?
 3. Como fica a transição do ISS para o IBS (LC 214/2025) para uma plataforma que intermedeia serviços em cidades diferentes?
-4. Se alguma categoria incluir transporte, qual lei municipal exige licença, conforme o art. 11-A da Lei 13.640/2018?
+4. Para cada modalidade e corredor pretendidos, qual procedimento local e qual ato de autorização da operadora se aplicam na data de abertura, conforme o art. 11-A da Lei 12.587/2012?
 5. Quais leis municipais e códigos de posturas precisam ser checados antes de abrir uma cidade?
 
 **Contador:**
