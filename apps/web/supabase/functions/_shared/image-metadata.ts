@@ -19,9 +19,9 @@ export type MetadataType = 'image/jpeg' | 'image/png' | 'image/webp' | 'applicat
 /** Every type the detector names. HEIC is named so the caller can refuse it with its own message. */
 export type DetectedType = MetadataType | 'image/heic';
 
-/** The bytes do not have the structure of their type: truncated, or a segment or chunk that does not fit. */
+/** The file has invalid structure or needs visual normalization before static photo preparation. */
 export class ImageMetadataError extends Error {
-  constructor(message: string) {
+  constructor(message: string, readonly problem: 'structure' | 'orientation' | 'color_profile' = 'structure') {
     super(message);
     this.name = 'ImageMetadataError';
   }
@@ -85,6 +85,29 @@ function checkPhotoFrame(photo: StaticPhoto, width: number, height: number): voi
   photo.checkDimensions(width, height);
   photo.width = width;
   photo.height = height;
+}
+
+// EXIF stores the main image orientation in IFD0. Read it before discarding
+// the metadata, so this byte-only path can require upright pixels.
+function checkExifOrientation(exif: Uint8Array): void {
+  need(exif, 0, 8, 'exif');
+  const littleEndian = hasAscii(exif, 0, 'II');
+  if (!littleEndian && !hasAscii(exif, 0, 'MM')) throw new ImageMetadataError('exif: invalid byte order');
+  const tiff = new DataView(exif.buffer, exif.byteOffset, exif.byteLength);
+  const ifd = tiff.getUint32(4, littleEndian);
+  if (tiff.getUint16(2, littleEndian) !== 42 || ifd < 8) throw new ImageMetadataError('exif: invalid TIFF header');
+  need(exif, ifd, 2, 'exif');
+  const count = tiff.getUint16(ifd, littleEndian);
+  need(exif, ifd + 2, count * 12 + 4, 'exif');
+  for (let entry = ifd + 2; entry < ifd + 2 + count * 12; entry += 12) {
+    if (tiff.getUint16(entry, littleEndian) !== 0x0112) continue;
+    if (tiff.getUint16(entry + 2, littleEndian) !== 3 || tiff.getUint32(entry + 4, littleEndian) !== 1) {
+      throw new ImageMetadataError('exif: invalid orientation entry');
+    }
+    const orientation = tiff.getUint16(entry + 8, littleEndian);
+    if (orientation < 1 || orientation > 8) throw new ImageMetadataError('exif: invalid orientation value');
+    if (orientation !== 1) throw new ImageMetadataError('photo: orient pixels before preparation', 'orientation');
+  }
 }
 
 // ---- helpers ------------------------------------------------------------------
@@ -215,12 +238,18 @@ function stripJpeg(bytes: Uint8Array, photo?: StaticPhoto): Uint8Array {
       if (![0xc0, 0xc1, 0xc2].includes(marker) || length < 11) throw new ImageMetadataError('jpeg: unsupported frame');
       checkPhotoFrame(photo, u16be(bytes, position + 7), u16be(bytes, position + 5));
     }
+    const dataStart = position + 4;
+    const iccProfile = marker === APP2 && isIccProfile(bytes, dataStart, segmentEnd);
+    if (photo && iccProfile) throw new ImageMetadataError('photo: normalize the ICC profile before preparation', 'color_profile');
+    if (photo && marker === 0xe1 && segmentEnd >= dataStart + 6 && hasAscii(bytes, dataStart, 'Exif\0\0')) {
+      checkExifOrientation(bytes.subarray(dataStart + 6, segmentEnd));
+    }
     const colorHeader = (marker === 0xe0 && length === 16 && hasAscii(bytes, position + 4, 'JFIF\0') &&
       bytes[segmentEnd - 2] === 0 && bytes[segmentEnd - 1] === 0) ||
       (marker === 0xee && length === 14 && hasAscii(bytes, position + 4, 'Adobe'));
     const dropped = photo
       ? marker === 0xfe || (marker >= 0xe0 && marker <= 0xef && !colorHeader)
-      : JPEG_DROPPED_MARKERS.has(marker) || (marker === APP2 && !isIccProfile(bytes, position + 4, segmentEnd));
+      : JPEG_DROPPED_MARKERS.has(marker) || (marker === APP2 && !iccProfile);
     if (dropped) copy.drop(position, segmentEnd);
     position = segmentEnd;
   }
@@ -251,6 +280,10 @@ function stripPng(bytes: Uint8Array, photo?: StaticPhoto): Uint8Array {
         checkPhotoFrame(photo, u32be(bytes, position + 8), u32be(bytes, position + 12));
       }
       if (PNG_ANIMATION_CHUNKS.has(type)) throw new ImageMetadataError('png: animated file');
+      if (type === 'iCCP' || type === 'cICP') {
+        throw new ImageMetadataError('photo: normalize the declared color space before preparation', 'color_profile');
+      }
+      if (type === 'eXIf') checkExifOrientation(bytes.subarray(position + 8, chunkEnd - 4));
       if (type === 'IEND' && length !== 0) throw new ImageMetadataError('png: invalid IEND');
       if ((type === 'PLTE' && (length < 3 || length > 768 || length % 3 !== 0)) ||
         (type === 'tRNS' && (length < 1 || length > 256)) ||

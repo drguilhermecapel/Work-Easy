@@ -216,10 +216,25 @@ describe('detectDocumentType', () => {
 });
 
 describe('request photo rehearsal', () => {
-  const jpegFile = new Blob([jpeg(APP0, APP1_EXIF, APP2_ICC, jpegSegment(0xeb, GPS), DQT, SOF0, SOS, SCAN)], { type: 'image/jpeg' });
-  const file = new Blob([png(IHDR, pngChunk('eXIf', GPS), pngChunk('vpAg', GPS), pngChunk('IDAT', SCAN), pngChunk('IEND', []))], {
-    type: 'image/png',
-  });
+  function exifOrientation(orientation: number, littleEndian: boolean): number[] {
+    const data = new Uint8Array(26);
+    data.set(text(littleEndian ? 'II' : 'MM'));
+    const view = new DataView(data.buffer);
+    view.setUint16(2, 42, littleEndian);
+    view.setUint32(4, 8, littleEndian);
+    view.setUint16(8, 1, littleEndian);
+    view.setUint16(10, 0x0112, littleEndian);
+    view.setUint16(12, 3, littleEndian);
+    view.setUint32(14, 1, littleEndian);
+    view.setUint16(18, orientation, littleEndian);
+    return [...data];
+  }
+
+  const exifSegment = (data: number[]) => jpegSegment(0xe1, [...text('Exif\0\0'), ...data]);
+  const staticJpeg = (...metadata: number[][]) => new Blob([jpeg(APP0, ...metadata, DQT, SOF0, SOS, SCAN)], { type: 'image/jpeg' });
+  const staticPng = (...metadata: number[][]) => new Blob([png(IHDR, ...metadata, pngChunk('IDAT', SCAN), pngChunk('IEND', []))], { type: 'image/png' });
+  const jpegFile = staticJpeg(exifSegment(exifOrientation(1, true)), jpegSegment(0xeb, GPS));
+  const file = staticPng(pngChunk('eXIf', exifOrientation(1, false)), pngChunk('vpAg', GPS));
 
   it('prepares a mixed batch from its bytes, retaining image data and dropping private photo metadata', async () => {
     const [first, second] = await prepareRequestPhotos([jpegFile, file]);
@@ -262,5 +277,26 @@ describe('request photo rehearsal', () => {
   it('does not pass unchecked data through color chunks in a PNG', async () => {
     const invalid = png(IHDR, pngChunk('pHYs', GPS), pngChunk('IDAT', SCAN), pngChunk('IEND', []));
     await expect(prepareRequestPhotos([new Blob([invalid])])).rejects.toMatchObject({ problem: 'structure' });
+  });
+
+  it.each([2, 6, 8])('requires upright pixels when JPEG or PNG EXIF uses orientation %i', async orientation => {
+    const rotated = staticJpeg(exifSegment(exifOrientation(orientation, true)));
+    const rotatedPng = staticPng(pngChunk('eXIf', exifOrientation(orientation, false)));
+    await expect(prepareRequestPhotos([rotated])).rejects.toMatchObject({ problem: 'orientation' });
+    await expect(prepareRequestPhotos([file, rotatedPng])).rejects.toMatchObject({ problem: 'orientation' });
+  });
+
+  it('refuses incomplete EXIF instead of assuming the image is upright', async () => {
+    const incomplete = exifOrientation(1, true).slice(0, -5);
+    await expect(prepareRequestPhotos([staticJpeg(exifSegment(incomplete))])).rejects.toMatchObject({ problem: 'structure' });
+    await expect(prepareRequestPhotos([staticPng(pngChunk('eXIf', incomplete))])).rejects.toMatchObject({ problem: 'structure' });
+  });
+
+  it('requires normalized color for embedded ICC profiles and PNG cICP', async () => {
+    await expect(prepareRequestPhotos([staticJpeg(APP2_ICC)])).rejects.toMatchObject({ problem: 'color_profile' });
+    await expect(prepareRequestPhotos([staticPng(pngChunk('iCCP', [1, 2, 3]))])).rejects.toMatchObject({ problem: 'color_profile' });
+    await expect(prepareRequestPhotos([staticPng(pngChunk('cICP', [9, 16, 0, 1]))])).rejects.toMatchObject({ problem: 'color_profile' });
+    const [srgb] = await prepareRequestPhotos([staticPng(pngChunk('sRGB', [0]))]);
+    expect(pngTypes(srgb.bytes)).toContain('sRGB');
   });
 });
