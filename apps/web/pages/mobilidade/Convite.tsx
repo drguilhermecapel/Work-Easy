@@ -23,10 +23,15 @@ const TOKEN = /^[a-f0-9]{64}$/;
 function Invitation({ token }: { token: string }) {
   const { authUser } = useAuth();
   const [now, setNow] = useState(Date.now);
-  const [online, setOnline] = useState(() => navigator.onLine);
+  const [{ online, revision }, setConnection] = useState(() => ({ online: navigator.onLine, revision: 0 }));
   useEffect(() => {
     const tick = window.setInterval(() => setNow(Date.now()), 1000);
-    const sync = () => setOnline(navigator.onLine);
+    const sync = () => {
+      const connected = navigator.onLine;
+      setConnection(previous => previous.online === connected
+        ? previous
+        : { online: connected, revision: previous.revision + 1 });
+    };
     window.addEventListener('offline', sync);
     window.addEventListener('online', sync);
     return () => {
@@ -35,7 +40,11 @@ function Invitation({ token }: { token: string }) {
       window.removeEventListener('online', sync);
     };
   }, []);
-  const result = useSafetyPoll(() => safety.shared(token), (authUser?.id ?? '') + ':' + token);
+  // A new connection has to confirm the invitation before displaying trip data again.
+  const result = useSafetyPoll(
+    () => online ? safety.shared(token) : Promise.resolve(null),
+    `${authUser?.id ?? ''}:${token}:${revision}`,
+  );
   const available = online && !result.error && result.data && Date.parse(result.data.expires_at) > now;
   const d = available ? result.data : null;
   return (
@@ -56,16 +65,14 @@ function Invitation({ token }: { token: string }) {
           )}
           <p>Convite válido até {when(d.expires_at)}</p>
         </>
+      ) : !online ? (
+        <p role="status">Sem conexão. Reconecte para confirmar se o convite continua válido.</p>
+      ) : result.loading ? (
+        <p role="status">Conferindo o convite.</p>
       ) : (
-        !result.loading && (
-          <p>
-            {online
-              ? 'Convite indisponível para esta conta ou encerrado.'
-              : 'Sem conexão. Reconecte para confirmar se o convite continua válido.'}
-          </p>
-        )
+        <p>Convite indisponível para esta conta ou encerrado.</p>
       )}
-      <TaskButton onClick={result.reload}>Atualizar situação</TaskButton>
+      <TaskButton onClick={result.reload} disabled={!online || result.loading}>Atualizar situação</TaskButton>
       <ErrorAlert error={result.error} />
     </main>
   );
