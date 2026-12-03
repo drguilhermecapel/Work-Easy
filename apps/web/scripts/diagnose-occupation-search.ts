@@ -1,9 +1,9 @@
 // IA-03.1. Run from apps/web with Node >=22. The cases are synthetic and have no provider data.
 import { readFileSync } from 'node:fs';
-import { searchOccupations } from '../utils/search.ts';
+import { normalize, searchOccupations } from '../utils/search.ts';
 import { rankOccupations, tokens } from '../supabase/functions/_shared/assist.ts';
 import type { Occupation } from '../catalog/types.ts';
-import { validationCases } from './occupation-search-validation.ts';
+import { intentCases, validationCases } from './occupation-search-validation.ts';
 
 const catalog = JSON.parse(readFileSync(new URL('../catalog/areas.json', import.meta.url), 'utf8')) as {
   areas: { slug: string; occupations: Omit<Occupation, 'areaSlug'>[] }[];
@@ -60,9 +60,9 @@ const qaCases = [
 ].map(item => ({ ...item, group: item.expected.length > 0 ? 'descrição' : 'pedir clareza' }));
 
 const [sample = 'initial', ...extraArgs] = process.argv.slice(2);
-const samples = { initial: initialCases, qa: qaCases, validation: validationCases };
-if (extraArgs.length || (sample !== 'initial' && sample !== 'qa' && sample !== 'validation')) {
-  throw new Error('Informe initial, qa ou validation para escolher o conjunto de consultas.');
+const samples = { initial: initialCases, qa: qaCases, validation: validationCases, intent: intentCases };
+if (extraArgs.length || (sample !== 'initial' && sample !== 'qa' && sample !== 'validation' && sample !== 'intent')) {
+  throw new Error('Informe initial, qa, validation ou intent para escolher o conjunto de consultas.');
 }
 const cases = samples[sample];
 
@@ -112,10 +112,39 @@ function findSupportedPhrase(terms: string[]): string[] {
   return best && best.score !== runnerUp?.score ? [best.slug] : [];
 }
 
+const supportAction = /\b(?:cancelar|cancele|cancelamento|desmarcar|desmarque|remarcar|reagendar)\s+(?:(?:o|a|do|da|meu|minha|nosso|nossa)\s+)?(?:pedido|atendimento|agendamento|reserva|servico)\b/;
+const negatedSupportAction = /\bnao\s+(?:(?:quero|vou|pretendo|preciso)\s+)?(?:cancelar|desmarcar|remarcar|reagendar)\b/;
+const serviceAction = /\b(?:ajustar|colocar|consertar|cortar|desmontar|fazer|instalar|lavar|limpar|montar|pendurar|pintar|plantar|podar|remover|reparar|retocar|tirar|trocar)\b/;
+const refersToSameObject = /^\s*(?:(?:um|uma|o|a)\s+)?(?:novo|nova|outro|outra|mesmo|mesma|isso|isto)\b/;
+
+// Diagnostic only. Distinct actions with disjoint shortlists are evidence to
+// ask for clarification. They can still be parts of a single service.
+function inspectIntent(text: string): 'atendimento existente' | 'ações distintas' | null {
+  const normalized = normalize(text);
+  const sentences = normalized.split(/[,.!?;:\n]+/);
+  if (sentences.some(sentence => supportAction.test(sentence) && !negatedSupportAction.test(sentence))) {
+    return 'atendimento existente';
+  }
+  const clauses = sentences.flatMap(sentence => sentence.split(/\b(?:e|ou|tambem|alem de)\b/));
+  const candidates = clauses.flatMap(clause => {
+    const action = serviceAction.exec(clause);
+    if (!action || /\bnao\s*$/.test(clause)) return [];
+    const object = clause.slice(action.index + action[0].length);
+    if (refersToSameObject.test(object) || !tokens(object).length) return [];
+    const slugs = rankOccupations(clause, occupations, 3).map(occupation => occupation.slug);
+    return slugs.length ? [new Set(slugs)] : [];
+  });
+  return candidates.some((first, index) =>
+    candidates.slice(index + 1).some(second => [...second].every(slug => !first.has(slug))),
+  ) ? 'ações distintas' : null;
+}
+
 const searchResults = cases.map(item => {
   const terms = tokens(item.text);
   const web = searchOccupations(occupations, item.text, 8).map(occupation => occupation.slug);
   const candidates = rankOccupations(item.text, occupations).map(occupation => occupation.slug);
+  const supportedPhraseFallback = web.length ? web : findSupportedPhrase(terms);
+  const intentWarning = inspectIntent(item.text);
   return {
     ...item,
     web,
@@ -124,11 +153,13 @@ const searchResults = cases.map(item => {
     limitedFallback: web.length || new Set(terms).size < 2 ? web : candidates.slice(0, 8),
     phraseFallback: web.length ? web : findCatalogPhrases(terms, true),
     phraseTermsFallback: web.length ? web : findCatalogPhrases(terms, false),
-    supportedPhraseFallback: web.length ? web : findSupportedPhrase(terms),
+    supportedPhraseFallback,
+    intentWarning,
+    intentGuardedFallback: intentWarning ? [] : supportedPhraseFallback,
   };
 });
 
-type ResultList = Exclude<keyof typeof searchResults[number], 'id' | 'group' | 'text' | 'expected'>;
+type ResultList = Exclude<keyof typeof searchResults[number], 'id' | 'group' | 'text' | 'expected' | 'intentWarning'>;
 
 function evaluate(key: ResultList) {
   const determinate = searchResults.filter(item => item.expected.length > 0);
@@ -157,5 +188,10 @@ console.log(JSON.stringify({
   web_with_catalog_phrase_fallback: evaluate('phraseFallback'),
   web_with_catalog_phrase_terms_fallback: evaluate('phraseTermsFallback'),
   web_with_supported_phrase_fallback: evaluate('supportedPhraseFallback'),
+  web_with_supported_phrase_and_intent_guard: evaluate('intentGuardedFallback'),
+  intent_flags: {
+    determinate: searchResults.filter(item => item.expected.length > 0 && item.intentWarning).length,
+    ambiguous: searchResults.filter(item => item.expected.length === 0 && item.intentWarning).length,
+  },
   cases: searchResults,
 }, null, 2));
