@@ -4,7 +4,7 @@ Rascunho para revisão de advogado. Não é parecer jurídico.
 
 Dossiê de pesquisa. Não é parecer jurídico, contábil, tributário nem de propriedade intelectual; serve de base para a conversa com o profissional competente.
 
-Data da pesquisa: 08/11/2026. Escopo: viabilidade de um produto de seguro ou garantia ligado a serviços contratados pelo app (fase 4 do plano). Todas as citações abaixo vêm de fontes abertas nesta sessão, salvo quando marcadas como [secundária] ou [não aberta].
+Pesquisa inicial em 08/11/2026 e atualização documental em 03/12/2026. O estudo examina a viabilidade de seguro ou garantia para serviços contratados pelo app na fase 4.
 
 ## Resumo
 
@@ -12,9 +12,10 @@ Data da pesquisa: 08/11/2026. Escopo: viabilidade de um produto de seguro ou gar
 - Seguro e garantia estendida exigem seguradora autorizada. A garantia estendida tem regra própria da SUSEP (Circular 659/2022), mas o escopo literal é a "aquisição de bens" (art. 1º). Não encontrei norma da SUSEP que cubra a execução de um serviço a domicílio.
 - O formato mais próximo de garantir a execução de um serviço é o seguro garantia (Circular 662/2022), cujo objeto principal pode ser relação "jurídica, contratual, editalícia, processual ou de qualquer outra natureza" (art. 2º, II). Não encontrei produto desse tipo para serviços contratados por marketplace.
 - Pela Resolução CNSP 431/2021, a plataforma atuaria como representante de uma seguradora, "agente autorizado" sem poder de representar o segurado (art. 1º, §§ 1º e 2º). Assumir riscos seguráveis é atividade privativa da seguradora (art. 7º, § 1º, XII, e § 2º). No mesmo contrato de seguro, não pode figurar como representante e como estipulante (art. 3º). Uma "Garantia WorkEasy" paga com recursos próprios ou retidos seria, na prática, assunção de risco [CONDICIONAL: depende de parecer].
-- Recomendação: adiar. Manter o modelo C (sem seguro e sem garantia própria, como a L04 já diz). Corrigir a citação do prazo de arrependimento (CDC, art. 49, e não Decreto 7.962, art. 5º). Reabrir só com parecer, com uma seguradora interessada e com dados da operação.
+- A Susep confirma a vigência da Lei 15.040/2024 em 11/12/2025, a Circular 637/2021 como referência para RC Profissional e a transição dos seguros de danos à Resolução CNSP 496/2026. [Atualização normativa](#atualização-normativa-de-03122026)
+- A oferta de proteção adicional depende de parecer, dados de disputas e interesse formal de seguradora com clausulado aplicável.
 
-## Método e limites
+## Método e limites da pesquisa inicial
 
 **Abertos e lidos nesta sessão (08/11/2026):**
 - Lei Complementar 126/2007, ementa e art. 1º, pela cópia da Câmara (portal legin). Resumo do art. 4º, 6º, 8º, 12, 14, 19 e 20 vindo da mesma ferramenta.
@@ -43,7 +44,24 @@ Data da pesquisa: 08/11/2026. Escopo: viabilidade de um produto de seguro ou gar
 - Contratos públicos com seguro garantia (comprasnet, TRE-PI, STM, Senado): só em busca [secundária].
 - Reportagens sobre o seguro de entregadores do iFood: só em busca [secundária].
 
-**Não pesquisado (fica [incerto]):** capital mínimo e exigências de capital para seguradora; custo de nota técnica; taxas de comissão de representantes; preço de mercado de seguro de responsabilidade civil profissional; estado atual do PLP 519/2018 e da consulta da SUSEP sobre representante-estipulante; qual circular de RC profissional está vigente (Circular 437/2012 ou 637/2021, citadas em busca [secundária] e sem conflito resolvido).
+**Não pesquisado (fica [incerto]):** capital mínimo e exigências de capital para seguradora; custo de nota técnica; taxas de comissão de representantes; preço de mercado de seguro de responsabilidade civil profissional; estado atual do PLP 519/2018 e da consulta da SUSEP sobre representante-estipulante; referência de RC profissional, conferida na atualização abaixo.
+
+## Atualização normativa de 03/12/2026
+
+- A Susep registra que a Lei 15.040/2024 entrou em vigor em **11/12/2025**. Os arts. 133 e 134 tratam, respectivamente, das revogações e da vigência. [Comunicado da Susep](https://www.gov.br/susep/pt-br/central-de-conteudos/noticias/2025/dezembro/lei-do-contrato-de-seguro-entra-em-vigor-trazendo-mais-clareza-e-seguranca-juridica-ao-mercado) · [Lei 15.040/2024](https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2024/lei/l15040.htm)
+- A Circular Susep 637/2021 enquadra no RC Profissional a responsabilidade civil vinculada aos serviços profissionais do segurado (art. 4º, II) e revoga a Circular 437/2012 (art. 27, III). A cobertura aplicável depende do clausulado, da ocupação segurada, do fato gerador, do limite e das exclusões. [Circular 637/2021](https://www2.susep.gov.br/safe/scripts/bnweb/bnmapi.exe?router=upload%2F25074) · [Orientação da Susep](https://www.gov.br/susep/pt-br/copy_of_planos-e-produtos/seguros/seguro-de-responsabilidade)
+- A Susep identifica a Circular 662/2022 para seguro garantia e a Circular 659/2022 para a garantia estendida de bens. Para a distribuição como representante, o art. 3º da Resolução CNSP 431/2021 veda a cumulação, no mesmo contrato, com o papel de estipulante ou subestipulante. [Seguro garantia](https://www.gov.br/susep/pt-br/copy_of_planos-e-produtos/seguros/seguro-garantia-2/seguro-garantia/) · [Garantia estendida](https://www.gov.br/susep/pt-br/assuntos/meu-futuro-seguro/seguros-previdencia-e-capitalizacao/seguros/seguro-de-garantia-estendida) · [Resolução CNSP 431/2021](https://www2.susep.gov.br/safe/scripts/bnweb/bnmapi.exe?router=upload%2F25491)
+- A Resolução CNSP 496/2026 estabelece regras gerais para seguros de danos. A Susep informa adaptação dos planos anteriores até 04/01/2027 e aplicação obrigatória aos contratos formados ou renovados a partir de 05/01/2027, com aplicação anterior possível para planos já adaptados. O jurídico deve conferir a regra aplicável ao produto proposto, à data do plano e à data de contratação ou renovação. [Comunicado da Susep](https://www.gov.br/susep/pt-br/central-de-conteudos/noticias/2026/agosto/nova-norma-do-cnsp-estabelece-regras-gerais-para-contratos-de-seguros-de-danos) · [Resolução no DOU](https://www.in.gov.br/web/dou/-/resolucao-cnsp-n-496-de-17-de-agosto-de-2026-726174976)
+
+### Evidência para reabrir a avaliação
+
+| Hipótese | Caso de teste documental | Evidência a obter |
+|---|---|---|
+| Seguro garantia de execução | Prestador abandona uma obrigação coberta após iniciar o serviço. | Interesse por escrito de seguradora licenciada, condições registradas e enquadramento expresso da obrigação, do segurado, do tomador, das exclusões e do procedimento de aviso. |
+| RC Profissional | Terceiro reclama de dano atribuído a um ato no serviço. | Condições registradas para a ocupação, identificação do segurado, limites, franquias, fatos cobertos, exclusões e datas aplicáveis à reclamação. |
+| Atendimento e garantia legal | Cliente relata vício de execução e pede reexecução ou restituição. | Jornada de atendimento e redação revisadas pelo Jurídico conforme o CDC, com identificação do responsável e do canal. |
+
+Os casos são fictícios e servem para examinar o clausulado e o fluxo de atendimento. A decisão comercial ainda depende de disputas de execução medidas, parecer sobre o papel do WorkEasy e cobertura formalmente oferecida para o recorte. Conferir a entidade e o processo do produto nas consultas públicas da Susep. [Entidades licenciadas](https://www.gov.br/pt-br/servicos/consultar-entidades-licenciadas-pela-susep) · [Condições contratuais](https://www2.susep.gov.br/safe/menumercado/REP2/Produto/Consultar)
 
 ## Corpo
 
@@ -92,7 +110,7 @@ Não encontrei, nesta pesquisa, seguro de execução de serviço a domicílio co
 
 **Política L04 (juridico/04-politica-de-cancelamento-e-reembolso.md).**
 - §7.1 diz que o WorkEasy "não oferece garantia própria". §7.4 diz que a mediação "não substitui" os direitos do consumidor. Qualquer produto novo muda o §7.1 e a linha "Quero que o WorkEasy refaça o serviço ou me devolva o valor" do resumo.
-- §6.7 cita o Decreto 7.962/2013, art. 5º, para o arrependimento. No texto aberto, o art. 5º traz os meios para exercer o direito, mas não o prazo. O prazo de 7 dias está no CDC, art. 49, que trata de contratação "fora do estabelecimento comercial, especialmente por telefone ou a domicílio" (contagem a partir da assinatura ou do recebimento do serviço). Sugestão, sem editar a L04: no §6.7, remeter ao art. 49 do CDC, que a própria L04 já cita nos §§ 6.1 e 6.2 e no resumo. O Decreto 7.962, art. 5º, trata dos meios de exercício, não do prazo. Conferência do advogado.
+- Na minuta L04, os §§ 6.1 e 6.4 já atribuem o prazo de sete dias ao art. 49 do CDC. O § 6.7 descreve os meios e as providências do art. 5º do Decreto 7.962/2013. O início da contagem e o tratamento de um serviço já iniciado continuam para revisão jurídica. [Minuta L04](../../juridico/04-politica-de-cancelamento-e-reembolso.md#6-direito-de-arrependimento) · [CDC, art. 49](https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm#art49) · [Decreto 7.962, art. 5º](https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2013/decreto/d7962.htm#art5)
 - §7.3 (30 e 90 dias) confere com o CDC, art. 26, I e II.
 - A desistência do seguro é outro prazo. Na Circular 659, art. 7º, são 7 dias corridos a partir da assinatura da proposta ou da emissão do bilhete. No pagamento conjunto com o produto, a contagem vai até o pagamento efetivo do prêmio, se for posterior (art. 11). Cancelar o serviço (L04 §3) e desistir do seguro são coisas diferentes, e a tela precisa separar as duas.
 
@@ -129,7 +147,7 @@ Não encontrei, nesta pesquisa, seguro de execução de serviço a domicílio co
 - Quem é o fornecedor responsável (plataforma, profissional ou ambos): CDC, arts. 14, 25 § 1º, 30, 34 e 50.
 - Redação da L04 §6.7 (arrependimento, CDC art. 49) e §7.1 (garantia).
 - Efeito da Lei 15.040/2024 sobre o Código Civil: os arts. 757 a 802 estão revogados pelo art. 133. A CNSP 431 cita os arts. 710 e 775 do Código Civil como base. Confirmar se ainda valem e se o art. 775 foi afetado [CONDICIONAL].
-- Vigência da Lei 15.040/2024: o art. 134 fixa um ano após a publicação oficial (DOU de 10/12/2024, segundo a cópia da Câmara). Pela conta direta, a vigência começaria em 10/12/2025 (cálculo do dossiê, não consta da página). Uma anotação "Vigência Condicionada", vista em leitura anterior, não apareceu na nova abertura de 08/11/2026 e não foi confirmada [incerto]. Conferir no DOU.
+- Para eventual oferta, confirmar a regra de transição aplicável ao plano e ao contrato, com a data de emissão ou renovação. [Atualização normativa](#atualização-normativa-de-03122026)
 - Qualquer "Garantia WorkEasy" com recursos próprios ou retidos.
 - Publicidade do app sobre seguro, garantia ou proteção.
 
@@ -140,9 +158,9 @@ Não encontrei, nesta pesquisa, seguro de execução de serviço a domicílio co
 3. O seguro garantia da Circular 662 pode ser contratado pelo profissional em favor do cliente, com a plataforma como representante? Quem paga o prêmio, e como fica a avaliação do profissional (art. 28)?
 4. Se houver uma "Garantia WorkEasy", ela é garantia contratual do fornecedor (CDC, art. 50)? Quem é o fornecedor: a plataforma, o profissional ou ambos (CDC, arts. 25 § 1º e 34)?
 5. Como o prazo de desistência do seguro (Circular 659, art. 7º) convive com o cancelamento do serviço na L04? Qual texto a tela deve usar?
-6. A L04 §6.7 deve citar o CDC, art. 49, em vez do Decreto 7.962, art. 5º? O prazo de 7 dias vale para o serviço contratado pelo app e para o seguro?
+6. Como se aplica o prazo do CDC ao serviço contratado pelo app e, separadamente, a um eventual seguro? Como tratar o início da execução?
 7. Depois da revogação dos arts. 757 a 802 do Código Civil (Lei 15.040/2024, art. 133), o que muda nos termos de uso que citam o Código Civil? A CNSP 431 ainda se sustenta nos arts. 710 e 775?
-8. A vigência da Lei 15.040/2024 é mesmo a de um ano do art. 134, em 10/12/2025, pela conta direta? A anotação "Vigência Condicionada", vista numa leitura anterior, não foi reconfirmada. Conferir no DOU.
+8. Como as normas de seguros de danos e a transição da CNSP 496/2026 se aplicam ao plano e ao contrato propostos?
 9. A LC 126/2007 traz alguma exigência de autorização para produto de seguro ao consumidor, ou ela não se aplica? O PLP 519/2018 altera isso?
 10. Há outros documentos internos que citam a Circular 477/2013 (revogada pela Circular 662, art. 37, I) ou o Decreto 7.962, art. 5º, como base de arrependimento?
 11. Se a plataforma exigir RC Profissional do prestador, quem é o segurado e quem paga? Como a exclusão 5.20 (sem registro profissional) se encaixa no cadastro por ocupação, com 1.057 de 1.710 políticas ainda `a_confirmar`?
