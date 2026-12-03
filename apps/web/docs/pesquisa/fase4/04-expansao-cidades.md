@@ -4,7 +4,7 @@ Rascunho para revisão de advogado. Não é parecer jurídico.
 
 # Dossiê F10 (fase 4): critérios e candidatas para expansão para outras cidades
 
-**Pesquisa inicial em 08/11/2026.** O estudo cobre critérios de entrada, cinco candidatas fora de São Paulo, riscos por cidade e as condições de expansão. A atualização documental de 03/12/2026 cobre o transporte de passageiros em automóvel por aplicativo, o uso de Pix e o acesso domiciliar à internet. A pesquisa é de mesa e não mediu liquidez nas cidades candidatas.
+**Pesquisa inicial em 08/11/2026.** O estudo cobre critérios de entrada, cinco candidatas fora de São Paulo, riscos por cidade e as condições de expansão. A atualização documental de 03/12/2026 cobre transporte de passageiros por aplicativo, Pix, acesso domiciliar à internet e estabelecimentos formais por atividade. A pesquisa é de mesa e não mediu liquidez nas cidades candidatas.
 
 ## Resumo
 
@@ -13,9 +13,10 @@ Rascunho para revisão de advogado. Não é parecer jurídico.
 - **Transporte por aplicativo:** a atualização de 03/12 localizou referências oficiais nas cinco praças. O DF prevê certificado anual, BH mantém o processo de credenciamento da plataforma, Salvador prevê autorização da operadora e Fortaleza documenta credenciamento e vistoria. No Rio, o TJRJ declarou inconstitucionais partes do decreto de 2021. [Atualização de mobilidade](#transporte-por-aplicativo-em-03122026)
 - **Pix:** o BCB registrou de 75,5 a 235,6 milhões de operações de pagadores pessoa física nas cinco candidatas em outubro de 2026. A comparação com o mesmo mês de 2025 está no [recorte municipal](#uso-de-pix-nas-praças-candidatas).
 - **Conectividade:** no Censo 2022, entre 91,27% e 96,20% dos moradores das cinco candidatas viviam em domicílios com internet. [Recorte municipal](#conectividade-domiciliar-nas-praças-candidatas)
+- **Atividade formal:** o CEMPRE 2024 fornece contagens comparáveis de unidades locais em cinco classes CNAE nas candidatas. [Recorte de estabelecimentos](#estabelecimentos-formais-por-atividade)
 - **Concorrência:** as buscas citaram plataformas nacionais (GetNinjas, Parafuzo, Cronoshare, Maria Brasileira, Clickasa) em quatro das cinco cidades, e classificados (OLX, Cronoshare) em quatro; em vários casos a cobertura local não foi confirmada. Em Fortaleza só apareceu o GetNinjas; em Belo Horizonte, operadores locais (Engehall, S.O.S do Lar) e OLX. Apps locais confirmados foram poucos. Ausência nas buscas não prova ausência de concorrente.
 - **Regra do plano:** nenhuma cidade deve entrar antes de medir liquidez num bairro-piloto. A regra escrita no O01 vale para distritos de São Paulo (duas semanas seguidas com G3 de 70% ou mais e ao menos 8 pedidos válidos por semana, `[proposta]`). Para outra cidade, não há regra escrita.
-- **Recomendação:** não expandir agora. Levantar os dados que faltam (CEMPRE por categoria, painel NFS-e e conectividade móvel nos recortes do piloto) e revisar a ordem depois que o piloto de São Paulo tiver liquidez medida. A ordem preliminar da parte (c) é provisória.
+- **Recomendação:** não expandir agora. Levantar os dados que faltam (oferta disponível, painel NFS-e e conectividade móvel nos recortes do piloto) e revisar a ordem depois que o piloto de São Paulo tiver liquidez medida. A ordem preliminar da parte (c) é provisória.
 
 ## Método e limites da pesquisa inicial
 
@@ -93,6 +94,21 @@ A tabela 9942 do SIDRA traz estimativas preliminares da amostra do Censo 2022. A
 
 O indicador descreve moradores com conexão em casa em 2022. Qualidade do sinal, disponibilidade de dados móveis e recuperação de sessão no corredor precisam de teste no recorte e nos aparelhos do piloto.
 
+## Estabelecimentos formais por atividade
+
+Consulta em 03/12/2026 à tabela 9528 do SIDRA, variável 706 (unidades locais), para 2024. A extração usa cinco classes CNAE 2.0 e os mesmos seis códigos IBGE do recorte de Pix. A API Agregados do IBGE retornou as mesmas 30 contagens. A tabela 9510 também permite o recorte municipal, com detalhe até divisão CNAE. [Consulta SIDRA 9528](https://apisidra.ibge.gov.br/values/t/9528/n6/3304557,5300108,2304400,2927408,3106200,3550308/v/706/p/2024/c12762/117757,117355,117356,117295,117492) · [API Agregados 9528](https://servicodados.ibge.gov.br/api/v3/agregados/9528/metadados) · [CEMPRE 2024, notas técnicas](https://biblioteca.ibge.gov.br/visualizacao/livros/liv102287.pdf)
+
+| Praça | Limpeza 81.21-4 | Elétrica 43.21-5 | Hidráulica e afins 43.22-3 | Instalação de equipamentos 33.29-5 | Táxi 49.23-0 |
+|---|---:|---:|---:|---:|---:|
+| Rio de Janeiro (RJ) | 1.204 | 1.903 | 1.631 | 274 | 465 |
+| Brasília (DF) | 541 | 1.160 | 592 | 136 | 163 |
+| Fortaleza (CE) | 156 | 684 | 389 | 158 | 129 |
+| Salvador (BA) | 181 | 592 | 378 | 99 | 159 |
+| Belo Horizonte (MG) | 538 | 892 | 596 | 147 | 161 |
+| São Paulo (referência) | 2.086 | 5.420 | 4.061 | 1.140 | 739 |
+
+A tabela conta estabelecimentos pela atividade econômica principal. A classe 43.22-3 inclui ventilação e refrigeração. A classe 33.29-5 abrange montagem de móveis e instalação de outros equipamentos. A classe 49.23-0 reúne unidades em transporte rodoviário de táxi. O CEMPRE exclui MEIs e cobre atividade formal. O recrutamento ainda precisa medir pessoas habilitadas e disponíveis por ocupação, corredor, bairro e janela. [Detalhamento de montagem de móveis na CNAE](https://ftp.ibge.gov.br/Informacoes_Gerais_e_Referencia/Classificacoes/CNAE/cnae2_2/cnae2_2_subclasses_20150609.pdf#page=298)
+
 ## Parte (a): critérios de entrada numa cidade
 
 Os limiares abaixo são propostas `[proposta]` ou ficam em aberto. Nenhum limiar veio de fonte externa.
@@ -100,7 +116,7 @@ Os limiares abaixo são propostas `[proposta]` ou ficam em aberto. Nenhum limiar
 | # | Critério | O que mede | Fonte e limite | Situação nesta pesquisa |
 |---|---|---|---|---|
 | 1 | Densidade de demanda | População e renda das famílias que compram serviços residenciais | IBGE, estimativas de população (SIDRA 6579): população total, não demanda. Censo 2022 por município (renda domiciliar): não acessei. Anatel, densidade: PDF não lido. | População obtida. Renda municipal [incerto]. Limiar: a definir pelo dono. |
-| 2 | Prestadores por categoria | Empresas e MEI por CNAE no município | IBGE, CEMPRE. O conteúdo das tabelas 9510 e 9528 não foi verificado (a 9510 falhou com HTTP 400; a 9528 não foi aberta). Limite: CNAE não é ocupação, e parte dos prestadores atua sem CNPJ. | Extração falhou (HTTP 400). [incerto] |
+| 2 | Atividade formal por categoria | Unidades locais por classe CNAE no município | CEMPRE 2024, SIDRA 9528, variável 706. Cobre estabelecimentos formais e exclui MEIs. | [Cinco classes nas candidatas](#estabelecimentos-formais-por-atividade). A oferta apta por ocupação e bairro precisa de recrutamento e verificação. |
 | 3 | Regulação municipal | ISS (alíquota e lugar da incidência), código de posturas e, se a categoria incluir transporte, licença de transporte por aplicativo | LC 116/2003 (art. 3º, caput e art. 8º, II), Lei 12.587/2012 (arts. 11-A e 11-B) e painel NFS-e. | Referências de transporte localizadas nas cinco candidatas. ISS, posturas e atos específicos pendentes. [Atualização de mobilidade](#transporte-por-aplicativo-em-03122026) |
 | 4 | Pagamento Pix | Transações Pix liquidadas por pagadores no município | Banco Central, recurso "Transações Pix por Município", por código IBGE e tipo de pagador. | [Contagens de outubro de 2025 e 2026](#uso-de-pix-nas-praças-candidatas). A taxa de uso do Pix pelos clientes do WorkEasy depende do piloto. |
 | 5 | Conectividade | Moradores com internet em casa e condições de conexão em campo | IBGE, Censo 2022, SIDRA 9942, amostra por município. A qualidade da conexão no trajeto depende de teste local. | [Acesso domiciliar nas cinco praças](#conectividade-domiciliar-nas-praças-candidatas). Aceite móvel pendente. |
@@ -214,7 +230,7 @@ A ordem abaixo é uma proposta `[proposta]`, não um ranking estatístico. Ela s
 
 Pré-condições para qualquer cidade, antes de estudo de campo:
 - Liquidez de São Paulo medida: G3 de 70% ou mais por duas semanas seguidas, com ao menos 8 pedidos válidos por semana (regra `[proposta]` do O01, linha 180).
-- Dados municipais que faltam: contagem de prestadores por categoria (CEMPRE), alíquota de ISS confirmada em fonte primária, Pix e conectividade por município.
+- Dados em aberto para a decisão de praça incluem a contagem de prestadores disponíveis por ocupação e bairro, a alíquota de ISS confirmada e a conectividade móvel no recorte do piloto.
 - Parecer sobre ISS e intermediação (ver perguntas).
 
 ## Parte (d): regra do plano
@@ -239,7 +255,7 @@ Pré-condições para qualquer cidade, antes de estudo de campo:
 
 **Especialista em dados (fonte oficial):**
 8. Qual tabela do IBGE dá renda domiciliar per capita e população urbana por município, no Censo 2022? Qual variável de PIB per capita existe na tabela 5938?
-9. A tabela 9510 do CEMPRE permite contar prestadores por classe de CNAE nas cinco candidatas? Se não, qual tabulação personalizada usar?
+9. Quais fontes municipais complementam o CEMPRE 2024 na medição de MEIs e prestadores que atuam nas ocupações e bairros do piloto?
 
 **Dono (decisões, não parecer):**
 10. Qual o limiar de população, de prestadores e de Pix para entrar numa cidade? Hoje está em aberto.
