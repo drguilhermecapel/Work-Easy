@@ -9,6 +9,7 @@ import { baseDeps, post, read, USER } from './helpers.ts';
 const GRANTED: Record<string, string[]> = {
   my_ride_data_export: ['id', 'mobility'],
   service_project_plans: ['client_id', 'revision', 'steps', 'updated_at'],
+  request_media_preferences: ['choice', 'recorded_at'],
   payments: [
     'id', 'booking_id', 'quote_id', 'provider_id', 'payer_id', 'asaas_payment_id', 'method', 'amount_cents',
     'platform_fee_cents', 'status', 'escrow', 'invoice_url', 'pix_qr_code', 'pix_payload', 'due_date',
@@ -23,6 +24,7 @@ const ROWS: Record<string, Record<string, unknown>[]> = {
     client_id: USER.id, revision: 1, updated_at: '2026-12-03T04:00:00Z',
     steps: [{ id: 1, occupation: 'diarista', after: [], requestId: null }],
   }],
+  request_media_preferences: [{ choice: 'audio', recorded_at: '2026-12-03T04:00:00Z' }],
   payments: [{
     id: 'pay-1', payer_id: USER.id, provider_id: 'p-2', amount_cents: 15000, status: 'received', escrow: false,
     raw: { customer: { cpfCnpj: '52998224725', name: 'Ana' } }, pix_qr_code: null,
@@ -81,6 +83,13 @@ describe('account-export: granted columns of payments', () => {
     const res = await read(await accountExport(post('account-export', {}), deps));
     expect(res.body.data.data.service_project_plans).toEqual(ROWS.service_project_plans);
     expect(EXPORT_PLAN.find(query => query.table === 'service_project_plans')?.ownerColumns).toEqual(['client_id']);
+  });
+
+  it('includes only the account’s answer and timestamp from the media survey', async () => {
+    const { deps } = grantedSession();
+    const res = await read(await accountExport(post('account-export', {}), deps));
+    expect(res.body.data.data.request_media_preferences).toEqual(ROWS.request_media_preferences);
+    expect(EXPORT_PLAN.find(query => query.table === 'request_media_preferences')?.ownerColumns).toEqual(['account_id']);
   });
 
   it('never reads the raw gateway payload or the Vault reference', async () => {

@@ -18,6 +18,7 @@ import BackendNotice from '../../components/BackendNotice';
 import ErrorAlert from '../../components/ErrorAlert';
 import TermsGate from '../../components/TermsGate';
 import RequestAssist from '../../components/cliente/RequestAssist';
+import RequestMediaStudy from '../../components/cliente/RequestMediaStudy';
 import { trackSuggestion } from '../../services/aiAssist';
 import PilotWaitlist from '../../components/cliente/PilotWaitlist';
 import { externalLinkProps } from '../../platform/external';
@@ -423,6 +424,7 @@ const Pedido: React.FC = () => {
                 nem dados de saúde.
               </p>
             </div>
+            {online && auth.authUser && <RequestMediaStudy key={auth.authUser.id} accountId={auth.authUser.id} />}
             <div>
               <label htmlFor="pedido-quando" className="block text-sm font-medium text-gray-700 mb-1">
                 Quando? <span className="font-normal text-gray-500">(opcional)</span>

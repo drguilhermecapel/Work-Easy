@@ -124,6 +124,46 @@ describe('/pedido with a backend (simulated Supabase client)', () => {
     });
   });
 
+  it('records an optional media choice without transmitting the request text or blocking publication', async () => {
+    fake.session = { access_token: 't', user: { id: USER_ID, email: 'maria@example.com' } };
+    let response: unknown = null;
+    fake.rpcs.request_media_study = args => {
+      if (args?.p_choice === 'clear') response = null;
+      else if (args?.p_choice) response = args.p_choice;
+      return { data: { available: true, choice: response }, error: null };
+    };
+    const user = userEvent.setup();
+    renderAt('/pedido?servico=diarista');
+    await user.click(await screen.findByRole('button', { name: 'Continuar' }));
+    await user.selectOptions(await screen.findByLabelText(/Bairro onde/), 'Pinheiros');
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    fireEvent.change(screen.getByLabelText('Descreva o que você precisa'), { target: { value: 'Limpar o apartamento de dois quartos' } });
+    await user.click(await screen.findByRole('radio', { name: 'Áudio e fotos' }));
+    expect(fake.rpcCalls.filter(call => call.name === 'request_media_study').map(call => call.args)).toEqual([{}]);
+    await user.click(screen.getByRole('button', { name: 'Registrar preferência' }));
+    expect(await screen.findByText('Preferência registrada.')).toBeInTheDocument();
+    expect(fake.rpcCalls.filter(call => call.name === 'request_media_study').at(-1)?.args).toEqual({ p_choice: 'both' });
+    await user.click(screen.getByRole('button', { name: 'Remover preferência' }));
+    expect(await screen.findByText('Preferência removida.')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    await user.click(await screen.findByRole('button', { name: /Enviar pedido/ }));
+    await waitFor(() => expect(fake.tableCalls.find(call => call.table === 'requests' && call.op === 'insert')?.payload)
+      .toMatchObject({ description: 'Limpar o apartamento de dois quartos' }));
+    expect(fake.functionCalls).toHaveLength(0);
+  });
+
+  it('keeps the form usable when the media study is closed or unavailable', async () => {
+    fake.session = { access_token: 't', user: { id: USER_ID, email: 'maria@example.com' } };
+    fake.rpcs.request_media_study = () => ({ data: { available: false, choice: null }, error: null });
+    const user = userEvent.setup();
+    renderAt('/pedido?servico=diarista');
+    await fillRequest(user);
+    expect(screen.queryByText(/Qual formato ajudaria/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Enviar pedido/ })).toBeEnabled();
+    expect(fake.rpcCalls.filter(call => call.name === 'request_media_study').map(call => call.args)).toEqual([{}]);
+  });
+
   it('reviews an assisted draft before publishing through the usual form', async () => {
     fake.session = { access_token: 't', user: { id: USER_ID, email: 'maria@example.com' } };
     fake.rpcs.ai_pilot_available = () => ({ data: true, error: null });
