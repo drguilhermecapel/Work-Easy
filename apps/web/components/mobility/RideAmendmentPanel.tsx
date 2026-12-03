@@ -140,6 +140,7 @@ export function RideAmendmentPanel({ legId, legStatus, areas = [], onChanged }: 
         <p>Cálculo a partir de {state.anchor.label}. {state.status === 'boarded' && 'O total inclui o deslocamento já registrado a bordo.'}</p>
         {(routes.length > 0 || routeId) && <label className="block">Medição do novo percurso
           <select className="block border p-2" value={routeId} onChange={e => setRouteId(e.target.value)}><option value="">Calcular novo percurso</option>
+            {routeId && !routes.some(c => c.id === routeId) && <option value={routeId} disabled>Medição indisponível</option>}
             {routes.map(c => <option value={c.id} key={c.id}>{c.origin?.label} → {c.destination?.label} · {c.id.slice(-6)}</option>)}
           </select></label>}
         {!routeId && <Suspense fallback={<p role="status">Carregando os pontos do percurso…</p>}>
