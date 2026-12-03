@@ -911,6 +911,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"request_media_preferences": {
+                  Row: {
+                    "account_id": string,"choice": string,"recorded_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_id": string,"choice": string,"recorded_at"?: string
+                  }
+                  Update: {
+                    "account_id"?: string,"choice"?: string,"recorded_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "request_media_preferences_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"requests": {
                   Row: {
                     "client_id": string,"created_at": string,"description": string,"expires_at": string,"id": string,"neighborhood_id": string,"occupation_slug": string,"preferred_dates": string | null,"status": Database["public"]['Enums']["request_status"],"urgent": boolean
@@ -2051,6 +2071,9 @@ isOneToOne: true
                            },
 "report_review":
 { Args: { "p_created_at": string,"p_details"?: string,"p_provider": string,"p_reason": string }; Returns: string
+                           },
+"request_media_study":
+{ Args: { "p_choice"?: string }; Returns: Json
                            },
 "reschedule_own_booking":
 { Args: { "p_booking": string,"p_client_confirmed": boolean,"p_expected_period": unknown,"p_period": unknown }; Returns: string

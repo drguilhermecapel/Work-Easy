@@ -189,6 +189,10 @@ O ensaio usa uma página de até 100 perfis e dados fictícios. A comparação o
 
 **Medição e liberação.** Uso de mídia por início, correções, conclusão, tempo e esclarecimentos em comparação com texto. Abrir cada modalidade separadamente após comprovar ganho suficiente para cobrir a complexidade. Pausar a modalidade se estourar custo, falhar o isolamento ou perder qualidade.
 
+No campo de descrição, uma pesquisa opcional pode consultar a preferência por texto, áudio, fotos ou ambos. Ela exige a coorte vigente de pedidos e a chave própria `request_media_study_enabled`, desligada por padrão e independente de credenciais ou faturamento de IA. A opção só é registrada após confirmação do participante. O banco mantém uma resposta por conta, permite revisão e retirada, inclui a resposta no download de dados e a remove na exclusão da conta. A leitura expira em 30 dias e a rotina diária elimina os registros vencidos.
+
+A [consulta de preferências](pedido-preferencia-midia.sql) calcula a distribuição das respostas válidas e permite excluir contas de ensaio. A participação é voluntária. Os totais descrevem quem respondeu. A comparação de conclusão, desistência, correções e custo por modalidade ainda exige a amostra controlada e a homologação do fornecedor de mídia.
+
 ### IA-05 · Suporte contextual
 
 **P2 · 10–18 dias-pessoa.** Operações de suporte, Engenharia e Privacidade. Buscar informações dispersas aumenta recontatos. Reusar [manual de suporte](07-suporte-disputas-e-moderacao.md), políticas vigentes e estados de pedido, proposta, agenda e pagamento. Depende de fontes atualizadas, permissões por vínculo e equipe humana disponível.
