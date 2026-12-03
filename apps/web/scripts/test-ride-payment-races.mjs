@@ -4,7 +4,7 @@
  * The source has the project's migrations and 00_helpers.test.sql installed. No provider requests. */
 import { randomUUID } from 'node:crypto';
 import assert from 'node:assert/strict';
-import { run, withRaceDatabase } from './ride-race-harness.mjs';
+import { act, overlap, run, withRaceDatabase } from './ride-race-harness.mjs';
 
 const as = (role, sql) =>
   'begin; select tests.authenticate_' +
@@ -122,4 +122,37 @@ await withRaceDatabase({ prefix: 'ride_order_test_', fixture: './fixtures/204_ri
       (benefit.status === 'fulfilled' ? 'benefício' : 'provedor') +
       ' venceu).',
   );
+});
+
+await withRaceDatabase({ prefix: 'ride_enrollment_test_' }, async (database) => {
+  await run(database, `begin;
+    select tests.setup_fixture();
+    insert into private.ride_deployment(environment) values ('live');
+    insert into private.ride_pilot(period, approved_ref, budget_cents)
+    values (tstzrange(now() - interval '7 days', now() + interval '21 days'), 'last-seat-fixture', 10000);
+    insert into private.ride_pilot_entries(id, environment, market, stratum, arm, entered_at, recorded_by)
+    select gen_random_uuid(), 'live', 'services', 'Corredor de ensaio', 'comparison', now(), tests.uid('admin')
+    from generate_series(1, 99);
+    insert into private.ride_pilot_entries(id, environment, market, stratum, arm, entered_at, recorded_by)
+    values
+      (gen_random_uuid(), 'live', 'services', 'Corredor de ensaio', 'comparison', now() - interval '8 days', tests.uid('admin')),
+      (gen_random_uuid(), 'simulation', 'services', 'Corredor de ensaio', 'comparison', now(), tests.uid('admin'));
+    commit;`);
+
+  const first = randomUUID();
+  const second = randomUUID();
+  const enroll = (reference, market = 'services') => `select public.ride_enroll('${reference}', '${market}', 'Corredor de ensaio')`;
+  const windowTotal = `select sum((row->>'eligible')::int)
+    from jsonb_array_elements(public.ride_pilot_report()->'windows') win
+    cross join lateral jsonb_array_elements(win->'rows') row`;
+  assert.equal(await act(database, 'admin', windowTotal), '99');
+
+  const [accepted, refused] = await overlap(database, ['admin', enroll(first)], ['admin', enroll(second, 'public')]);
+  assert.ok(['offer', 'comparison'].includes(accepted.value));
+  assert.equal(refused.status, 'rejected');
+  assert.match(refused.reason.message, /ride_pilot_closed/);
+  assert.equal(await act(database, 'admin', enroll(first)), accepted.value);
+  await assert.rejects(act(database, 'admin', enroll(second, 'public')), /ride_pilot_closed/);
+  assert.equal(await act(database, 'admin', windowTotal), '100');
+  console.log('Última inclusão do piloto: uma vaga ocupada, concorrente recusado e reenvio preservou o braço (99 → 100).');
 });
