@@ -133,6 +133,14 @@ Depois que o service worker assumiu a página, `/pedido` abriu sem conexão e co
 
 A jornada com sessão autenticada em 4G físico e o atendimento com contatos autorizados continuam pendentes. [Revisão pública](https://workeasy.ia.br/.well-known/workeasy-release.json) · [Aceite de sessão e rede móvel](https://linear.app/guilherme-capel/issue/GUI-115/p3-p6-e-p14-validar-revisao-implantada-e-jornada-no-site)
 
+### Publicação de `d6d58e1` em 03/12/2026
+
+O [workflow protegido](https://github.com/drguilhermecapel/Work-Easy/actions/runs/47142077405) publicou a revisão no Cloudflare Pages após a aprovação do ambiente. Os domínios `workeasy.ia.br` e `www.workeasy.ia.br` serviram `d6d58e16261ece642aba9ee97a0bade170826e2b` no [marcador público](https://workeasy.ia.br/.well-known/workeasy-release.json). O mesmo commit já havia sido [publicado no Supabase](https://github.com/drguilhermecapel/Work-Easy/actions/runs/47141815625).
+
+O healthcheck independente conferiu HTML, HTTP 200 e os cabeçalhos da revisão em 13 rotas: `/`, `/servicos/`, `/entrar`, `/pedido`, `/pedidos/projeto`, `/sac`, `/privacidade`, `/termos`, `/excluir-conta`, `/corridas`, `/corridas/convite`, `/corridas/motorista` e `/pro/cadastro`. Em Chromium com viewport de 390 × 844, o pedido manual e o SAC renderizaram. O convite exigiu login e manteve o retorno para a própria rota. A página de projeto encaminhou a sessão anônima ao login, também com retorno preservado. Em perfil novo, o service worker instalado pelo aplicativo foi ativado e serviu uma recarga de `/pedido` em modo offline.
+
+A conferência técnica da revisão está registrada no [GUI-115](https://linear.app/guilherme-capel/issue/GUI-115/p3-p6-e-p14-validar-revisao-implantada-e-jornada-no-site). A sessão autenticada, o ensaio em 4G físico e o atendimento pelos contatos autorizados continuam pendentes.
+
 ## Modelos de e-mail de produção
 
 O ensaio de 25/11/2026 recebeu no alias controlado a confirmação padrão por link. O app pede um código numérico de seis dígitos. O usuário temporário permaneceu sem sessão e foi removido após o ensaio.
