@@ -12,6 +12,8 @@ Solicitamos orientação sobre o rito de credenciamento da plataforma, atos vige
 
 Sobre as remessas previstas no art. 7º e no Anexo II da Resolução CMUV 1/2016, pedimos confirmar o contato técnico da DAF, o leiaute e a homologação do SFTP, a relação entre arquivos diários e fechamento mensal, e o procedimento para confirmação de recebimento, rejeição e reenvio. [Referências conferidas](13-rede-direta-de-motoristas.md#remessas-à-prefeitura)
 
+Sobre o Selo de Acessibilidade Digital previsto no art. 5º, II, da mesma resolução, pedimos confirmar quando o Certificado Oficial deve ser apresentado ao CMUV e quais comprovantes devem identificar a PWA e os aplicativos de passageiro e motorista no recorte avaliado pela CPA Digital. [Certificação da plataforma](13-rede-direta-de-motoristas.md#selo-de-acessibilidade-digital)
+
 **Responsável interno:** Jurídico. Conferir pessoa jurídica e instrumento de representação antes de protocolar eventual pedido. Canal publicado para credenciamento: cmuv.credenciamento@prefeitura.sp.gov.br. [CMUV](https://prefeitura.sp.gov.br/web/mobilidade/w/participacao_social/conselhos_e_orgaos_colegiados/301026)
 
 ## À equipe comercial e de conformidade do prestador de pagamentos
