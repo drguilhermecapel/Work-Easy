@@ -192,8 +192,8 @@ describe('the guard on the real catalog', () => {
 
   it('keeps every neighborhood page noindex unless its pair is listed in data/seo-local.json', () => {
     const inputs = mod.loadInputs(ROOT, () => {});
-    const listed = new Set((inputs as unknown as { localPairs: string[] }).localPairs);
-    const pages = mod.buildPages({ ...inputs, localPairs: [...listed], siteUrl: SITE, warn: () => {} });
+    const listed = new Set(inputs.localPages?.map(page => page.pair));
+    const pages = mod.buildPages({ ...inputs, siteUrl: SITE, warn: () => {} });
     const neighborhoods = pages.filter(p => p.kind === 'bairro');
     expect(neighborhoods.length).toBeGreaterThan(0);
     for (const p of neighborhoods) {

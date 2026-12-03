@@ -132,7 +132,7 @@ Cada página tem `<title>`, descrição e `canonical` próprios, Open Graph, JSO
 
 - Sem `VITE_SITE_URL`, o canonical usa caminho relativo, não há sitemap e o script avisa no console. Em produção, defina a variável.
 - `npm run build:native` e `--mode native` não geram páginas.
-- **Páginas por bairro saem `noindex` e fora do sitemap.** Sem dado local (profissionais ou pedidos naquele bairro), elas são o mesmo texto com o nome trocado, e o Google trata isso como página de entrada sem valor. Para indexar um par, liste `"<ocupação>/<bairro>"` em `data/seo-local.json` (hoje `[]`) quando houver cadastro aprovado ou demanda real ali.
+- **Páginas por bairro saem `noindex` e fora do sitemap** enquanto o par estiver ausente de `data/seo-local.json`. Depois de conferir oferta e demanda locais, registre `pair` como `<ocupação>/<bairro>`, `reviewedOn` como a data `AAAA-MM-DD` e `paragraphs` com pelo menos dois parágrafos públicos e revisados. O mesmo texto aparece no HTML inicial e no aplicativo. Guarde a prova operacional no registro de revisão de O03. A lista inicial está vazia.
 - Testes: `npx vitest run test/seo`.
 
 ## Segurança e alegações

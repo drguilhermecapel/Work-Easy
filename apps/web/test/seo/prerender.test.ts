@@ -33,6 +33,14 @@ beforeEach(async () => {
 
 const tmp = trackTmpDirs();
 const makeProject = (inputs: Inputs): { root: string; dist: string } => makeProjectIn(tmp(), inputs);
+const localPage = {
+  pair: 'encanador/moema',
+  reviewedOn: '2026-11-01',
+  paragraphs: [
+    'O levantamento de teste em Moema registra pedidos de reparo em torneiras e sifões.',
+    'No cenário de teste, os moradores informam se o reparo é na cozinha ou na área de serviço.',
+  ],
+};
 
 describe('prerender: pages of the real catalog', () => {
   let inputs: Inputs;
@@ -232,13 +240,30 @@ describe('prerender: neighborhood pages need local data to be indexed', () => {
     expect(result.sitemapPaths).toContain('/servicos/encanador');
   });
 
-  it('indexes only the pairs listed in data/seo-local.json', async () => {
+  it('publishes the reviewed text and indexes only its neighborhood pair', async () => {
     const { root, dist } = makeProject(smallInputs());
-    writeFileSync(join(root, 'data', 'seo-local.json'), JSON.stringify(['encanador/moema']));
+    writeFileSync(join(root, 'data', 'seo-local.json'), JSON.stringify([localPage]));
     const result = await mod.prerender({ root, distDir: dist, siteUrl: SITE, buildDate: DATE, ...quiet });
-    expect(readFileSync(join(dist, 'servicos', 'encanador', 'moema', 'index.html'), 'utf8')).not.toContain('noindex');
+    const html = readFileSync(join(dist, 'servicos', 'encanador', 'moema', 'index.html'), 'utf8');
+    expect(html).not.toContain('noindex');
+    expect(html).toContain('Atendimento no bairro');
+    expect(html).toContain('Texto revisado em 01/11/2026.');
+    for (const paragraph of localPage.paragraphs) expect(html).toContain(paragraph);
     expect(result.sitemapPaths).toContain('/servicos/encanador/moema');
     expect(result.sitemapPaths).not.toContain('/servicos/pintor/moema');
+  });
+
+  it.each([
+    { entries: [localPage.pair], error: /pair, reviewedOn e paragraphs/ },
+    { entries: [{ ...localPage, paragraphs: [localPage.paragraphs[0]] }], error: /dois parágrafos/ },
+    { entries: [{ ...localPage, reviewedOn: '2026-02-30' }], error: /data de revisão inválida/ },
+    { entries: [localPage, localPage], error: /par inválido ou repetido/ },
+    { entries: [{ ...localPage, pair: 'encanador/bairro-inexistente' }], error: /pares locais sem página gerada/ },
+  ])('fails the build before publishing a malformed local entry: %j', async ({ entries, error }) => {
+    const { root, dist } = makeProject(smallInputs());
+    writeFileSync(join(root, 'data', 'seo-local.json'), JSON.stringify(entries));
+    await expect(mod.prerender({ root, distDir: dist, siteUrl: SITE, buildDate: DATE, ...quiet })).rejects.toThrow(error);
+    expect(existsSync(join(dist, 'sitemap.xml'))).toBe(false);
   });
 });
 

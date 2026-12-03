@@ -6,7 +6,10 @@ import type { Area, Occupation } from '../catalog/types';
 import { DEFAULT_CITY, LOCAL_NEIGHBORHOODS } from '../config/neighborhoods';
 import type { LocalNeighborhood } from '../config/neighborhoods';
 import { features } from '../config/features';
-import { SECTION, neighborhoodIntro, neighborhoodMeta, occupationSentences, requestHref, rotateNeighbors, zoneLabel } from '../catalog/prose.mjs';
+import {
+  SECTION, localSeoByPair, localSeoParagraphs, neighborhoodIntro, neighborhoodMeta, occupationSentences, requestHref, rotateNeighbors, zoneLabel,
+} from '../catalog/prose.mjs';
+import seoLocal from '../data/seo-local.json';
 import { LinkList, Notice, Paragraphs, PolicySections, ProseSection } from '../components/seo/Prose';
 import { labelOf } from '../components/seo/launch';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
@@ -15,6 +18,8 @@ import { HandoffPending } from '../components/HandoffMarks';
 // /servicos/:slug/:bairro. The static copy of this page for the launch
 // categories is written by scripts/prerender.mjs; this one serves anyone
 // navigating inside the app. Both say the same thing (catalog/prose.mjs).
+
+const localPages = localSeoByPair(seoLocal);
 
 const Requirements: React.FC<{ occupation: Occupation; area: Area | undefined; neighborhood: LocalNeighborhood }> = ({ occupation, area, neighborhood }) => {
   const policy = use(loadAreaPolicies(occupation.areaSlug))[occupation.slug];
@@ -55,6 +60,7 @@ const OccupationNeighborhoodPage: React.FC = () => {
     neighborhood.slug,
   );
   const requestTo = requestHref(occupation.slug, neighborhood.slug);
+  const localPage = localPages.get(`${occupation.slug}/${neighborhood.slug}`);
   const secondary = 'inline-flex items-center min-h-11 text-sm font-semibold bg-white border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl hover:bg-gray-50';
 
   return (
@@ -117,6 +123,12 @@ const OccupationNeighborhoodPage: React.FC = () => {
       >
         <Requirements occupation={occupation} area={area} neighborhood={neighborhood} />
       </Suspense>
+
+      {localPage && (
+        <ProseSection title={SECTION.localEvidence}>
+          <Paragraphs texts={localSeoParagraphs(localPage)} />
+        </ProseSection>
+      )}
 
       {neighbors.length > 0 && (
         <ProseSection title={SECTION.otherNeighborhoods(occupation.name)}>

@@ -108,9 +108,7 @@ Números do catálogo atual (1.710 ocupações): **1.144 passam** (3 ou mais fra
 quase todas porque o `notes` tem uma ou duas frases. A saída é editorial: escrever mais frases próprias em `notes`
 (o que cada serviço faz e o que não faz); a página volta ao sitemap no build seguinte, sem mexer em código.
 
-Páginas de bairro seguem a regra de páginas-porta: o texto é o da ocupação com outro nome, então saem `noindex` e fora
-do sitemap. Para indexar um par, liste `"<ocupação>/<bairro>"` em `data/seo-local.json` quando houver cadastro
-aprovado ou pedido real naquele bairro. Uma ocupação indexável não torna indexáveis as suas páginas de bairro.
+As páginas de bairro saem com `noindex` e ficam fora do sitemap enquanto o par estiver ausente de `data/seo-local.json`. A entrada contém `pair` (`<ocupação>/<bairro>`), `reviewedOn` (`AAAA-MM-DD`) e `paragraphs` com pelo menos dois parágrafos públicos e distintos. A data e o texto aparecem no HTML estático e no React. O build recusa entradas incompletas, repetidas ou que não correspondam a uma página gerada. A revisão em O03 comprova a oferta, a demanda e a procedência do texto antes de incluir o par.
 
 ## 6. Dados estruturados (JSON-LD)
 

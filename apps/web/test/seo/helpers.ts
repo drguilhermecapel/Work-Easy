@@ -42,6 +42,7 @@ export interface Inputs {
   areas: Area[];
   policies: Record<string, Policy>;
   neighborhoods: Neighborhood[] | null;
+  localPages?: Array<{ pair: string; reviewedOn: string; paragraphs: string[] }>;
   staticPages?: StaticEntry[];
   legalDocs?: LegalDoc[];
 }
@@ -84,7 +85,7 @@ export interface PrerenderModule {
   BILLING_TEXT: Record<string, unknown>;
   loadInputs: (root: string, warn?: (message: string) => void) => Inputs;
   buildPages: (
-    input: Inputs & { localPairs?: string[]; legalStatus?: string; siteUrl?: string; canRequest?: boolean; warn?: (message: string) => void },
+    input: Inputs & { legalStatus?: string; siteUrl?: string; canRequest?: boolean; warn?: (message: string) => void },
   ) => Page[];
   renderPage: (template: string, page: Page, siteUrl?: string, options?: { preload?: string[] }) => string;
   renderHome: (template: string, siteUrl?: string) => string;
