@@ -27,6 +27,7 @@ on:
       - 'apps/web/scripts/release-config.*'
       - 'apps/web/scripts/test-ci.sh'
       - 'apps/web/scripts/check-android-install.sh'
+      - 'apps/web/scripts/check-linux-installers.sh'
       - 'apps/web/scripts/check-android-search.mjs'
       - 'apps/web/scripts/check-ios-simulator.sh'
       - 'apps/web/scripts/android-release.sh'
@@ -244,6 +245,29 @@ jobs:
             apps/web/src-tauri/target/release/bundle/appimage/*.AppImage
             WorkEasy-rust-licenses.json
           retention-days: 7
+
+  linux-install:
+    name: Instalação Linux (DEB e AppImage)
+    if: ${{ !cancelled() && github.ref_type != 'tag' && needs.linux-web-android.result == 'success' }}
+    runs-on: ubuntu-22.04
+    needs: linux-web-android
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: workeasy-linux
+          path: ${{ runner.temp }}/workeasy-linux
+      - name: Preparar FUSE e a sessão gráfica descartável
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-0 libgtk-3-0 libfuse2 xvfb xauth x11-utils dbus-x11
+          if [[ ! -c /dev/fuse ]]; then sudo modprobe fuse; fi
+          test -c /dev/fuse
+      - name: Instalar e abrir o DEB e abrir o AppImage com FUSE
+        run: dbus-run-session -- xvfb-run -a -s "-screen 0 1600x1000x24" bash scripts/check-linux-installers.sh "$RUNNER_TEMP/workeasy-linux"
 
   windows:
     name: Windows
