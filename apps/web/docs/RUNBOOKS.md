@@ -81,7 +81,8 @@ Não abertos ou não localizados (ficam como **[incerto]** no texto):
 | Token `asaas-access-token` errado ou ausente | 401 | Nada. Asaas reenvia. |
 | `ASAAS_WEBHOOK_TOKEN` ou `ASAAS_API_KEY` não configurado | 503 | Nada. Asaas reenvia. |
 | Evento já concluído | 200, `duplicate: true` | Nada muda. |
-| Evento sem efeito (`unknown_payment`, `unknown_event`, `account_mismatch`) | 200 | Linha em `payment_events` com `processed_at` preenchido e `payment_id` nulo. Não se reaplica. |
+| Evento financeiro sem cobrança local | 200, `ignored: unknown_payment` e `pending: true` | Linha em `payment_events` com `processed_at` e `payment_id` nulos. O `audit_log` registra `payment_event.unknown_payment`. Uma nova entrega pode aplicar o efeito após a conciliação da cobrança. |
+| Evento sem efeito (`unknown_event`, `account_mismatch` ou `unknown_payment` sem transição financeira) | 200 | Linha concluída com `payment_id` nulo. |
 | Cobrança não verificada no Asaas (`unverifiable`) | 200 | Linha concluída e `payment_event.unverified` no `audit_log`. |
 | Erro que se repetiria (SQLSTATE 22, 23, 42, P0, PGRST1 e PGRST2; Asaas 400 ou 422) | 200 | `payment_event.failed` no `audit_log`. |
 | Falha transitória (rede, timeout, Asaas 5xx, banco) | 500 | Linha sem `processed_at`. Asaas reenvia. |
@@ -95,7 +96,7 @@ Regras do Asaas (página "Sobre os webhooks"):
 
 **Diagnóstico.**
 
-1. Eventos gravados e não concluídos (falha transitória, ou a função morreu no meio):
+1. Eventos gravados e ainda pendentes (falha transitória, processamento interrompido ou evento financeiro sem cobrança local):
 
 ```sql
 select asaas_event_id, event_type, payment_id, created_at
@@ -123,7 +124,7 @@ select asaas_event_id, event_type, created_at, processed_at,
 select at, action, entity_id as asaas_event_id, data ->> 'event' as event,
        data ->> 'code' as code, data ->> 'reason' as reason, data ->> 'message' as message
   from public.audit_log
- where action in ('payment_event.failed', 'payment_event.unverified')
+  where action in ('payment_event.failed', 'payment_event.unverified', 'payment_event.unknown_payment')
  order by at desc
  limit 100;
 ```
@@ -146,15 +147,16 @@ Entrega repetida do **mesmo** evento não cria linha nova, porque `asaas_event_i
 
 - **Falha transitória (S01 com linhas).** Corrija a causa (secret ausente, banco, Asaas indisponível). Confirme nos Logs de Webhooks que a entrega voltou a 200. Se a fila do Asaas ainda estiver tentando, espere.
 - **Fila pausada no Asaas.** Antes de reativar, a página "Fila pausada" pede: conferir os Logs de Webhooks, identificar a causa, corrigir o endpoint, validar que ele recebe e grava o evento, e só então reativar a fila. Reative pelo painel ou pela API, seguindo o guia "Como reativar uma fila interrompida", que não foi aberto **[incerto]**. Eventos com mais de 14 dias são excluídos e não se recuperam; resolva dentro desse prazo.
-- **Evento sem efeito que precisa ser reaplicado** (por exemplo, `unknown_payment` porque a cobrança foi gravada depois do evento):
-  1. Confirme no Asaas que a cobrança está no status que sustenta o evento.
-  2. Reabra a linha, trocando `evt_exemplo` pelo id do evento:
+- **Evento que precisa ser reaplicado** (por exemplo, `unknown_payment` porque a cobrança foi gravada depois do evento):
+  1. Confirme no Asaas o estado, valor, pagador e vínculo da cobrança. Confira a correspondência em `payments` e reconcilie a linha ausente com Financeiro e Engenharia.
+  2. Confira `processed_at`. O evento pendente pode receber nova entrega diretamente. Para um evento antigo concluído sem vínculo, confirme a ausência de efeito antes de reabrir a linha específica:
 
 ```sql
 begin;
 update public.payment_events
    set processed_at = null
  where asaas_event_id = 'evt_exemplo'
+   and payment_id is null
    and processed_at is not null;
 commit;
 ```
@@ -239,7 +241,7 @@ Como ler o resultado:
 | O que aparece | Causa provável | Ação |
 |---|---|---|
 | Nenhum evento em `payment_events` | O webhook não chegou ou foi rejeitado antes de gravar | Item 1, reenvio |
-| Evento com `processed_at` e `payment_id` nulo | `unknown_payment`: a cobrança foi gravada depois do evento | Item 1, reprocessamento |
+| Evento com `processed_at` e `payment_id` nulos e auditoria `payment_event.unknown_payment` | A cobrança ainda não estava no banco quando o evento chegou | Item 1, conciliar a cobrança e reenviar o evento pendente |
 | Evento concluído, pagamento `received`, atendimento `accepted` | Transição recusada por regra do banco (`booking_transition_refused`). **Esse caso não grava nada no `audit_log`.** Só aparece na resposta ao Asaas e nos logs da função. | Logs da função `asaas-webhook` no painel do Supabase; depois o reparo manual abaixo |
 | Atendimento `canceled` e pagamento `received` | Pagamento depois do cancelamento. A função pede reembolso total. | S43 e a fila "Exigem atenção" em `/admin/pagamentos` |
 
@@ -684,7 +686,7 @@ select a.provider_id, a.status
 ```
 
 4. **Reconcilie o que aconteceu entre o ponto restaurado e o incidente:**
-   - Cobranças criadas no Asaas depois do ponto restaurado não existem no banco. O webhook delas responde 200 como `unknown_payment` e não se reaplica (item 1).
+   - Cobranças criadas no Asaas depois do ponto restaurado podem estar ausentes no banco. Para um evento financeiro sem cobrança local, o webhook responde 200 com `unknown_payment` e `pending: true`, registra a ocorrência e mantém o evento pendente. Reconcilie a cobrança antes de reenviar o mesmo ID de evento pelo procedimento do item 1.
    - Liste no Asaas as cobranças com referência externa `booking:<id>` (campo gravado por `payments-create`). A forma exata de busca no painel **[incerto]**.
    - Para cada cobrança paga, siga o item 2 com o id do atendimento. Se a linha de `payments` não existe, recriá-la exige valor, método e id que só o Asaas tem. Faça com o time técnico, sem SQL padronizado aqui.
    - Assinaturas: rode S14 e compare com a tabela do item 4.
@@ -694,6 +696,7 @@ select a.provider_id, a.status
 
 **Prevenção.**
 - O CI web ensaia um restauro parcial com contas sintéticas em dois bancos descartáveis. O teste recria Auth e perfis no ponto exportado, verifica o vínculo e acesso por conta e confirma que novos cadastros continuam criando perfis. A restauração hospedada ainda precisa de um backup autorizado e das verificações deste item.
+- O [ensaio ponta a ponta](../scripts/e2e-functions.mjs) simula uma cobrança ausente no ponto de recuperação. O evento do Asaas simulado aguarda a reposição do vínculo fictício. A nova entrega concilia o mesmo evento, confirma o valor em centavos e avança o atendimento. Uma entrega adicional é reconhecida como duplicada e preserva um único efeito no histórico.
 - Escolha a retenção de PITR conforme a janela de perda aceitável. Não encontrei um RPO definido no repositório nesta revisão **[lacuna]**.
 - Exporte periodicamente com `supabase db dump --remote -f <caminho fora do repositório>` (o dump tem dados pessoais: não o versione).
 - Ensaie um restauro em projeto novo antes de precisar. Não encontrei frequência definida no repositório nesta revisão.
@@ -1164,7 +1167,7 @@ select asaas_event_id, event_type, created_at
 
 **O que fazer.**
 
-1. Procure a cobrança (`data ->> 'asaas_payment_id'`) em `payments.asaas_payment_id`. Se a linha existe agora, basta o evento chegar de novo: o Asaas reentrega por conta própria em caso de falha, mas aqui ele recebeu 200, então reenvie o evento pelo painel do Asaas (o caminho no painel não foi conferido [incerto]).
+1. Procure a cobrança (`data ->> 'asaas_payment_id'`) em `payments.asaas_payment_id`. Quando o vínculo estiver conferido, reenvie o mesmo evento pelo procedimento do item 1. Use os [Logs de Webhooks do Asaas](https://docs.asaas.com/docs/logs-de-webhooks) para conferir as tentativas do provedor.
 2. Se a linha não existe, a cobrança foi criada no Asaas e não foi gravada aqui. Não crie a linha à mão sem conferir no Asaas valor, pagador e a que atendimento ou orçamento ela pertence; trate como o caso 2 deste documento (cobrança paga, atendimento não avançou).
 
 Um evento que fica sem processar não bloqueia a fila do Asaas e não é reaplicado sozinho.

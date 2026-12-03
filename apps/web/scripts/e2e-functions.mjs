@@ -710,7 +710,7 @@ async function verifyMarketplaceCheckout(stack, fx, fake, buyer, provider, walle
   const charge = await createPix({ cpf_cnpj: randomCpf() });
   check('Cliente recebe Pix do atendimento no valor da proposta', charge.status === 201 && charge.body.data?.status === 'pending' &&
     charge.body.data?.amount_cents === amountCents && Boolean(charge.body.data?.pix?.payload), brief(charge));
-  const payment = ok(await service.from('payments').select('id, asaas_payment_id, payer_id, provider_id, escrow').eq('booking_id', bookingId).single(), 'ler vínculo do Pix');
+  const payment = ok(await service.from('payments').select('*').eq('booking_id', bookingId).single(), 'ler vínculo do Pix');
   const chargesForBooking = () => fake.calls.filter(call => call.host === ASAAS_HOST && call.method === 'POST' &&
     call.path === '/v3/payments' && call.body?.externalReference === `booking:${bookingId}`);
   const [written] = chargesForBooking();
@@ -724,16 +724,47 @@ async function verifyMarketplaceCheckout(stack, fx, fake, buyer, provider, walle
   const remote = fake.state.payments.get(payment.asaas_payment_id);
   must(remote, 'O Asaas falso não recebeu a cobrança do concierge.');
   remote.status = 'RECEIVED';
-  const received = await callFunction(stack, 'asaas-webhook', {
+  const event = { id: `evt_e2e_${RUN}_concierge`, event: 'PAYMENT_RECEIVED', payment: { id: remote.id } };
+  const deliver = () => callFunction(stack, 'asaas-webhook', {
     headers: { 'asaas-access-token': WEBHOOK_TOKEN },
-    body: { id: `evt_e2e_${RUN}_concierge`, event: 'PAYMENT_RECEIVED', payment: { id: remote.id } },
+    body: event,
   });
+  const readEvent = async () => ok(await service.from('payment_events').select('id, payment_id, processed_at')
+    .eq('asaas_event_id', event.id).single(), 'ler evento de conciliação');
+  const readBooking = async () => ok(await buyer.client.from('bookings').select('status').eq('id', bookingId).single(), 'ler estado do atendimento');
+
+  // Simulate restoring to before the charge was written locally. The provider has already received it.
+  ok(await service.from('payments').delete().eq('id', payment.id).select('id').single(), 'simular cobrança ausente após restauro');
+  const unmatched = await deliver();
+  const pendingEvent = await readEvent();
+  const pendingAudit = ok(await service.from('audit_log').select('data')
+    .eq('action', 'payment_event.unknown_payment').eq('entity_id', event.id).single(), 'ler sinal de cobrança ausente');
+  check('Após o ponto simulado de restauro, o evento sem cobrança fica pendente e o atendimento não avança',
+    unmatched.status === 200 && unmatched.body.data?.ignored === 'unknown_payment' && unmatched.body.data?.pending === true &&
+    pendingEvent.payment_id === null && pendingEvent.processed_at === null &&
+    pendingAudit.data?.asaas_payment_id === remote.id && (await readBooking()).status === 'accepted', brief(unmatched));
+
+  // Reintroduce the exact fixture to stand in for the charge link verified by Operations.
+  ok(await service.from('payments').insert(payment), 'repor vínculo da cobrança fictícia conferida');
+  const received = await deliver();
   const finalPayment = ok(await buyer.client.from('payments').select('status, booking_id').eq('id', payment.id).single(), 'ler confirmação do Pix');
-  const settled = ok(await service.from('payments').select('received_at').eq('id', payment.id).single(), 'conferir registro de conciliação');
-  const finalBooking = ok(await buyer.client.from('bookings').select('status').eq('id', bookingId).single(), 'ler atendimento pago');
-  check('Webhook confirma o Pix e o cliente vê o mesmo atendimento como pago', received.status === 200 &&
+  const settled = ok(await service.from('payments').select('received_at, amount_cents').eq('id', payment.id).single(), 'conferir registro de conciliação');
+  const reconciledEvent = await readEvent();
+  const finalBooking = await readBooking();
+  check('Reenvio concilia o mesmo evento e o cliente vê o atendimento como pago', received.status === 200 &&
     received.body.data?.booking_status === 'paid' && finalPayment.booking_id === bookingId &&
-    finalPayment.status === 'received' && Boolean(settled.received_at) && finalBooking.status === 'paid', brief(received));
+    finalPayment.status === 'received' && settled.amount_cents === amountCents && Boolean(settled.received_at) &&
+    reconciledEvent.id === pendingEvent.id && reconciledEvent.payment_id === payment.id &&
+    Boolean(reconciledEvent.processed_at) && finalBooking.status === 'paid', brief(received));
+
+  const duplicate = await deliver();
+  const duplicateEvent = await readEvent();
+  const effects = ok(await service.from('audit_log').select('id').eq('action', 'payment.status')
+    .eq('entity_id', payment.id).eq('data->>asaas_event_id', event.id), 'contar efeitos da conciliação');
+  check('Nova entrega do evento conciliado é duplicada e preserva o efeito único', duplicate.status === 200 &&
+    duplicate.body.data?.duplicate === true && duplicateEvent.id === reconciledEvent.id &&
+    duplicateEvent.processed_at === reconciledEvent.processed_at && effects.length === 1 &&
+    chargesForBooking().length === 1, brief(duplicate));
 
   fx.ok(await buyer.client.auth.signOut(), 'sair da sessão do concierge');
   check('sessão local termina no logout', fx.ok(await buyer.client.auth.getSession(), 'verificar logout').session === null);
