@@ -61,6 +61,32 @@ export function stripPhotoMetadata(bytes: Uint8Array, type: MetadataType): Uint8
   }
 }
 
+interface StaticPhoto {
+  width: number;
+  height: number;
+  sawImageData: boolean;
+  checkDimensions: (width: number, height: number) => void;
+}
+
+/** Stricter preparation for request photos. Keeps the compressed pixels without decoding them. */
+export function stripStaticPhoto(
+  bytes: Uint8Array,
+  type: 'image/jpeg' | 'image/png',
+  checkDimensions: StaticPhoto['checkDimensions'],
+): { bytes: Uint8Array; width: number; height: number } {
+  const photo: StaticPhoto = { width: 0, height: 0, sawImageData: false, checkDimensions };
+  const clean = type === 'image/jpeg' ? stripJpeg(bytes, photo) : stripPng(bytes, photo);
+  if (!photo.width || !photo.height || !photo.sawImageData) throw new ImageMetadataError('photo: missing frame or image data');
+  return { bytes: clean, width: photo.width, height: photo.height };
+}
+
+function checkPhotoFrame(photo: StaticPhoto, width: number, height: number): void {
+  if (photo.width || !width || !height) throw new ImageMetadataError('photo: invalid frame');
+  photo.checkDimensions(width, height);
+  photo.width = width;
+  photo.height = height;
+}
+
 // ---- helpers ------------------------------------------------------------------
 
 const need = (bytes: Uint8Array, offset: number, count: number, what: string): void => {
@@ -150,7 +176,7 @@ function nextMarker(bytes: Uint8Array, from: number): number {
   throw new ImageMetadataError('jpeg: truncated in image data');
 }
 
-function stripJpeg(bytes: Uint8Array): Uint8Array {
+function stripJpeg(bytes: Uint8Array, photo?: StaticPhoto): Uint8Array {
   if (bytes[0] !== 0xff || bytes[1] !== 0xd8) throw new ImageMetadataError('jpeg: no SOI marker');
   const out = new Parts();
   const copy = new Copier(bytes, out);
@@ -179,9 +205,22 @@ function stripJpeg(bytes: Uint8Array): Uint8Array {
     if (marker === 0xda) {
       // Start of scan: the entropy-coded data follows, up to the next marker
       position = nextMarker(bytes, segmentEnd);
+      if (photo) {
+        if (!photo.width || position === segmentEnd) throw new ImageMetadataError('jpeg: scan without image data');
+        photo.sawImageData = true;
+      }
       continue;
     }
-    const dropped = JPEG_DROPPED_MARKERS.has(marker) || (marker === APP2 && !isIccProfile(bytes, position + 4, segmentEnd));
+    if (photo && marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+      if (![0xc0, 0xc1, 0xc2].includes(marker) || length < 11) throw new ImageMetadataError('jpeg: unsupported frame');
+      checkPhotoFrame(photo, u16be(bytes, position + 7), u16be(bytes, position + 5));
+    }
+    const colorHeader = (marker === 0xe0 && length === 16 && hasAscii(bytes, position + 4, 'JFIF\0') &&
+      bytes[segmentEnd - 2] === 0 && bytes[segmentEnd - 1] === 0) ||
+      (marker === 0xee && length === 14 && hasAscii(bytes, position + 4, 'Adobe'));
+    const dropped = photo
+      ? marker === 0xfe || (marker >= 0xe0 && marker <= 0xef && !colorHeader)
+      : JPEG_DROPPED_MARKERS.has(marker) || (marker === APP2 && !isIccProfile(bytes, position + 4, segmentEnd));
     if (dropped) copy.drop(position, segmentEnd);
     position = segmentEnd;
   }
@@ -190,8 +229,11 @@ function stripJpeg(bytes: Uint8Array): Uint8Array {
 // ---- PNG ----------------------------------------------------------------------
 
 const PNG_DROPPED_CHUNKS = new Set(['eXIf', 'tEXt', 'zTXt', 'iTXt', 'tIME']);
+const PNG_PIXEL_CHUNKS = new Set(['IHDR', 'PLTE', 'IDAT', 'IEND', 'tRNS', 'gAMA', 'cHRM', 'sRGB', 'pHYs', 'sBIT', 'bKGD']);
+const PNG_ANIMATION_CHUNKS = new Set(['acTL', 'fcTL', 'fdAT']);
+const PNG_COLOR_SIZES: Record<string, number[]> = { gAMA: [4], cHRM: [32], sRGB: [1], pHYs: [9], sBIT: [1, 2, 3, 4], bKGD: [1, 2, 6] };
 
-function stripPng(bytes: Uint8Array): Uint8Array {
+function stripPng(bytes: Uint8Array, photo?: StaticPhoto): Uint8Array {
   if (!PNG_SIGNATURE.every((byte, index) => bytes[index] === byte)) throw new ImageMetadataError('png: no signature');
   const out = new Parts();
   const copy = new Copier(bytes, out);
@@ -202,7 +244,25 @@ function stripPng(bytes: Uint8Array): Uint8Array {
     const chunkEnd = position + 12 + length;
     need(bytes, position, chunkEnd - position, 'png');
     const type = ascii(bytes, position + 4, 4);
-    if (PNG_DROPPED_CHUNKS.has(type)) copy.drop(position, chunkEnd);
+    if (photo) {
+      if (position === PNG_SIGNATURE.length && type !== 'IHDR') throw new ImageMetadataError('png: IHDR must be first');
+      if (type === 'IHDR') {
+        if (length !== 13) throw new ImageMetadataError('png: invalid IHDR');
+        checkPhotoFrame(photo, u32be(bytes, position + 8), u32be(bytes, position + 12));
+      }
+      if (PNG_ANIMATION_CHUNKS.has(type)) throw new ImageMetadataError('png: animated file');
+      if (type === 'IEND' && length !== 0) throw new ImageMetadataError('png: invalid IEND');
+      if ((type === 'PLTE' && (length < 3 || length > 768 || length % 3 !== 0)) ||
+        (type === 'tRNS' && (length < 1 || length > 256)) ||
+        (Object.hasOwn(PNG_COLOR_SIZES, type) && !PNG_COLOR_SIZES[type].includes(length))) {
+        throw new ImageMetadataError('png: invalid color chunk size');
+      }
+      if (type === 'IDAT' && length > 0) photo.sawImageData = true;
+      if (!PNG_PIXEL_CHUNKS.has(type)) {
+        if ((bytes[position + 4] & 0x20) === 0) throw new ImageMetadataError('png: unknown critical chunk');
+        copy.drop(position, chunkEnd);
+      }
+    } else if (PNG_DROPPED_CHUNKS.has(type)) copy.drop(position, chunkEnd);
     position = chunkEnd;
     if (type === 'IEND') return copy.finish(chunkEnd);
   }

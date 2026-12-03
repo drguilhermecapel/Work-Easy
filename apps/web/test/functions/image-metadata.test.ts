@@ -1,13 +1,14 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { detectDocumentType, ImageMetadataError, stripPhotoMetadata } from '../../supabase/functions/_shared/image-metadata.ts';
+import { prepareRequestPhotos, REQUEST_PHOTO_LIMITS } from '../../supabase/functions/_shared/request-photo-preparation.ts';
 
 // Synthetic files: the module reads structure, not picture data, so the picture parts are stand-ins.
 const text = (value: string): number[] => [...new TextEncoder().encode(value)];
 const be16 = (n: number): number[] => [(n >> 8) & 0xff, n & 0xff];
 const be32 = (n: number): number[] => [(n >>> 24) & 0xff, (n >>> 16) & 0xff, (n >>> 8) & 0xff, n & 0xff];
 const le32 = (n: number): number[] => [n & 0xff, (n >>> 8) & 0xff, (n >>> 16) & 0xff, (n >>> 24) & 0xff];
-const bytesOf = (...parts: number[][]): Uint8Array => Uint8Array.from(parts.flat());
+const bytesOf = (...parts: number[][]) => Uint8Array.from(parts.flat());
 const asText = (bytes: Uint8Array): string => new TextDecoder('latin1').decode(bytes);
 
 const GPS = text('GPSLatitude 23 33 12 S GPSLongitude 46 38 12 W Model SM-G991B');
@@ -17,7 +18,7 @@ const GPS = text('GPSLatitude 23 33 12 S GPSLongitude 46 38 12 W Model SM-G991B'
 const jpegSegment = (marker: number, data: number[]): number[] => [0xff, marker, ...be16(data.length + 2), ...data];
 const SCAN = [0x12, 0x34, 0xff, 0x00, 0x56, 0x78]; // entropy-coded data with a stuffed 0xFF 0x00
 const SOS = jpegSegment(0xda, [1, 1, 0, 0, 63, 0]);
-const jpeg = (...parts: number[][]): Uint8Array => bytesOf([0xff, 0xd8], ...parts, [0xff, 0xd9]);
+const jpeg = (...parts: number[][]) => bytesOf([0xff, 0xd8], ...parts, [0xff, 0xd9]);
 
 const APP0 = jpegSegment(0xe0, text('JFIF\0\x01\x01\x00\x00\x01\x00\x01\x00\x00'));
 const APP1_EXIF = jpegSegment(0xe1, [...text('Exif\0\0'), ...GPS]);
@@ -97,7 +98,7 @@ const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 // CRC bytes are zero: a kept chunk is copied whole, so its CRC is not checked here
 const pngChunk = (type: string, data: number[]): number[] => [...be32(data.length), ...text(type), ...data, 0, 0, 0, 0];
 const IHDR = pngChunk('IHDR', [...be32(1), ...be32(1), 8, 2, 0, 0, 0]);
-const png = (...chunks: number[][]): Uint8Array => bytesOf(PNG_SIGNATURE, ...chunks);
+const png = (...chunks: number[][]) => bytesOf(PNG_SIGNATURE, ...chunks);
 
 function pngTypes(bytes: Uint8Array): string[] {
   const types: string[] = [];
@@ -141,7 +142,7 @@ describe('stripPhotoMetadata: PNG', () => {
 // ---- WebP ---------------------------------------------------------------------
 
 const webpChunk = (type: string, data: number[]): number[] => [...text(type), ...le32(data.length), ...data, ...(data.length % 2 ? [0] : [])];
-const webp = (...chunks: number[][]): Uint8Array => {
+const webp = (...chunks: number[][]) => {
   const payload = chunks.flat();
   return bytesOf(text('RIFF'), le32(4 + payload.length), text('WEBP'), payload);
 };
@@ -211,5 +212,55 @@ describe('detectDocumentType', () => {
     expect(detectDocumentType(new Uint8Array())).toBeNull();
     // A PNG declared as a JPEG is detected as PNG, so the caller can refuse the mismatch
     expect(detectDocumentType(png(IHDR))).not.toBe('image/jpeg');
+  });
+});
+
+describe('request photo rehearsal', () => {
+  const jpegFile = new Blob([jpeg(APP0, APP1_EXIF, APP2_ICC, jpegSegment(0xeb, GPS), DQT, SOF0, SOS, SCAN)], { type: 'image/jpeg' });
+  const file = new Blob([png(IHDR, pngChunk('eXIf', GPS), pngChunk('vpAg', GPS), pngChunk('IDAT', SCAN), pngChunk('IEND', []))], {
+    type: 'image/png',
+  });
+
+  it('prepares a mixed batch from its bytes, retaining image data and dropping private photo metadata', async () => {
+    const [first, second] = await prepareRequestPhotos([jpegFile, file]);
+    expect({ type: first.type, width: first.width, height: first.height }).toEqual({ type: 'image/jpeg', width: 1, height: 1 });
+    expect({ type: second.type, width: second.width, height: second.height }).toEqual({ type: 'image/png', width: 1, height: 1 });
+    expect(jpegMarkers(first.bytes)).toEqual(['E0', 'DB', 'C0', 'DA', 'D9']);
+    expect(Array.from(first.bytes.subarray(first.bytes.length - SCAN.length - 2))).toEqual([...SCAN, 0xff, 0xd9]);
+    expect(pngTypes(second.bytes)).toEqual(['IHDR', 'IDAT', 'IEND']);
+    expect(asText(first.bytes)).not.toContain('GPSLatitude');
+    expect(asText(second.bytes)).not.toContain('GPSLatitude');
+  });
+
+  it('enforces batch count and the individual and total byte limits before parsing any photo', async () => {
+    const tooLarge = new Blob([new Uint8Array(REQUEST_PHOTO_LIMITS.fileBytes + 1)]);
+    const nearLimit = new Blob([new Uint8Array(REQUEST_PHOTO_LIMITS.fileBytes)]);
+    await expect(prepareRequestPhotos([])).rejects.toMatchObject({ problem: 'quantity' });
+    await expect(prepareRequestPhotos([file, file, file, file])).rejects.toMatchObject({ problem: 'quantity' });
+    await expect(prepareRequestPhotos([new Blob()])).rejects.toMatchObject({ problem: 'file_size' });
+    await expect(prepareRequestPhotos([tooLarge])).rejects.toMatchObject({ problem: 'file_size' });
+    await expect(prepareRequestPhotos([nearLimit, nearLimit, file])).rejects.toMatchObject({ problem: 'batch_size' });
+  });
+
+  it('rejects a mismatch, PDF, unsupported encoding and a malformed photo', async () => {
+    await expect(prepareRequestPhotos([new Blob([file], { type: 'image/jpeg' })])).rejects.toMatchObject({ problem: 'format' });
+    await expect(prepareRequestPhotos([new Blob(['%PDF-1.7'])])).rejects.toMatchObject({ problem: 'format' });
+    await expect(prepareRequestPhotos([new Blob([webp(VP8X)])])).rejects.toMatchObject({ problem: 'format' });
+    await expect(prepareRequestPhotos([file.slice(0, -3)])).rejects.toMatchObject({ problem: 'structure' });
+    await expect(prepareRequestPhotos([new Blob([jpeg(APP0, SOS, SCAN)])])).rejects.toMatchObject({ problem: 'structure' });
+  });
+
+  it('checks width and total pixels and refuses animated PNGs', async () => {
+    const wide = jpegSegment(0xc0, [8, 0, 1, ...be16(REQUEST_PHOTO_LIMITS.side + 1), 1, 1, 0x11, 0]);
+    const large = pngChunk('IHDR', [...be32(4000), ...be32(4000), 8, 2, 0, 0, 0]);
+    await expect(prepareRequestPhotos([new Blob([jpeg(wide, SOS, SCAN)])])).rejects.toMatchObject({ problem: 'resolution' });
+    await expect(prepareRequestPhotos([new Blob([png(large, pngChunk('IDAT', SCAN), pngChunk('IEND', []))])])).rejects.toMatchObject({ problem: 'resolution' });
+    await expect(prepareRequestPhotos([new Blob([png(IHDR, pngChunk('acTL', [0, 0, 0, 2]), pngChunk('IDAT', SCAN), pngChunk('IEND', []))])]))
+      .rejects.toMatchObject({ problem: 'structure' });
+  });
+
+  it('does not pass unchecked data through color chunks in a PNG', async () => {
+    const invalid = png(IHDR, pngChunk('pHYs', GPS), pngChunk('IDAT', SCAN), pngChunk('IEND', []));
+    await expect(prepareRequestPhotos([new Blob([invalid])])).rejects.toMatchObject({ problem: 'structure' });
   });
 });

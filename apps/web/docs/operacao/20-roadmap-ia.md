@@ -193,6 +193,12 @@ No campo de descrição, uma pesquisa opcional pode consultar a preferência por
 
 A [consulta de preferências](pedido-preferencia-midia.sql) calcula a distribuição das respostas válidas e permite excluir contas de ensaio. A participação é voluntária. Os totais descrevem quem respondeu. A comparação de conclusão, desistência, correções e custo por modalidade ainda exige a amostra controlada e a homologação do fornecedor de mídia.
 
+#### Ensaio de preparação das fotos
+
+O [ensaio com arquivos fictícios](../../test/functions/image-metadata.test.ts) prepara JPEG e PNG estáticos em memória. Ele limita a três imagens, com até 4 MiB por foto e 8 MiB no lote, além de 4.096 pixels por lado e 12 milhões de pixels por foto. A preparação verifica o formato pelos bytes e a estrutura dos quadros. Ela descarta metadados, partes privadas e bytes fora do fim da imagem. O JPEG conserva cabeçalhos fixos que ajudam a interpretar a cor e o PNG conserva blocos essenciais de imagem e cor.
+
+O ensaio exercita formato incompatível, resolução excessiva, arquivo truncado e imagem animada. A verificação é estrutural e o conteúdo visual continua dentro dos pixels. Um JPEG e um PNG sintéticos preservaram dimensões e pixels decodificados na comparação local. Orientação e cor em fotos de aparelhos físicos, permissões por conta e retenção de arquivos enviados exigem homologação própria, assim como o uso das fotos para observações.
+
 ### IA-05 · Suporte contextual
 
 **P2 · 10–18 dias-pessoa.** Operações de suporte, Engenharia e Privacidade. Buscar informações dispersas aumenta recontatos. Reusar [manual de suporte](07-suporte-disputas-e-moderacao.md), políticas vigentes e estados de pedido, proposta, agenda e pagamento. Depende de fontes atualizadas, permissões por vínculo e equipe humana disponível.
