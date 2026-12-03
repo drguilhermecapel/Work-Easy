@@ -19,7 +19,7 @@
 // charges-create (body of the app; `customer` refused) -> asaas-webhook (wrong token refused;
 // PAYMENT_RECEIVED with the subaccount token) -> payments.status 'received' and received_at;
 // asaas-webhooks-sync (403 for a provider, dry_run for the admin, nothing written in Asaas);
-// email OTP with local Auth and Mailpit; quote-assist (fake Anthropic); notify-dispatch (fake WhatsApp and Resend, only when the queue holds
+// email OTP with local Auth and Mailpit; SMS OTP with Auth's local test number; quote-assist (fake Anthropic); notify-dispatch (fake WhatsApp and Resend, only when the queue holds
 // no row of anyone else); mobility scheduler authentication; account-delete.
 //
 // Usage: node scripts/e2e-functions.mjs   (npm run test:e2e-functions)
@@ -324,9 +324,11 @@ function fixtures(stack) {
     return response.data;
   };
 
-  async function createUser(label) {
+  async function createUser(label, phone) {
     const email = `e2e-${RUN}-${label}@example.com`;
-    const created = ok(await service.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true, user_metadata: { full_name: `E2E ${label}` } }), `usuário ${label}`);
+    const created = ok(await service.auth.admin.createUser({
+      email, password: PASSWORD, email_confirm: true, ...(phone ? { phone } : {}), user_metadata: { full_name: `E2E ${label}` },
+    }), `usuário ${label}`);
     const client = newClient(stack.url, stack.anonKey);
     const session = ok(await client.auth.signInWithPassword({ email, password: PASSWORD }), `login ${label}`).session;
     const user = { id: created.user.id, label, email, client, jwt: session.access_token };
@@ -447,6 +449,38 @@ async function verifyLocalEmailOtp(stack, fx) {
   check('Auth local recusa reutilizar OTP', Boolean((await secondClient.auth.verifyOtp({ email: account.email, token: code, type: 'email' })).error));
   fx.ok(await auth.signOut(), 'sair da sessão de OTP');
   check('sessão local termina no logout', fx.ok(await auth.getSession(), 'verificar logout').session === null);
+}
+
+async function verifyLocalSmsOtp(stack, fx) {
+  const section = /^\[auth\.sms\.test_otp\]\s*\n([^[]*)/m.exec(configToml)?.[1] ?? '';
+  const fixture = /^(\d{10,15})\s*=\s*"(\d{6})"\s*$/m.exec(section);
+  must(fixture, 'Número de teste SMS ausente do config.toml local.');
+  const [, digits, code] = fixture;
+
+  // Confirm that the running Auth matches the local fixture before requesting any SMS.
+  const [provider, token, testOtps, expiresAt] = sh('docker', [
+    'exec', `supabase_auth_${PROJECT_ID}`, 'sh', '-c',
+    'printf "%s\\n" "$GOTRUE_SMS_PROVIDER" "$GOTRUE_SMS_TWILIO_AUTH_TOKEN" "$GOTRUE_SMS_TEST_OTP" "$GOTRUE_SMS_TEST_OTP_VALID_UNTIL"',
+  ]).split('\n');
+  must(provider === 'twilio' && token === 'local-placeholder' &&
+    testOtps?.split(',').some(entry => entry.replace(/^\+/, '') === `${digits}:${code}`) && !expiresAt,
+  'Auth local sem a configuração de SMS exclusivamente de teste.');
+
+  const occupied = psql(stack.dbUrl, `select exists(select from auth.users where ltrim(phone, '+') = '${digits}')`);
+  must(occupied === 'f', 'O número de teste SMS já está associado a uma conta na stack local.');
+  const phone = `+${digits}`;
+  const account = await fx.createUser('sms-otp', phone);
+  const auth = newClient(stack.url, stack.anonKey).auth;
+  fx.ok(await auth.signInWithOtp({ phone, options: { shouldCreateUser: false, channel: 'sms' } }), 'solicitar código SMS local');
+
+  const wrong = code === '000000' ? '111111' : '000000';
+  check('Auth local recusa código SMS incorreto', Boolean((await auth.verifyOtp({ phone, token: wrong, type: 'sms' })).error));
+  const verified = fx.ok(await auth.verifyOtp({ phone, token: code, type: 'sms' }), 'validar código SMS de teste');
+  const current = fx.ok(await auth.getUser(), 'ler sessão SMS local').user;
+  check('Código SMS de teste autentica e confirma a conta certa', verified.session?.user.id === account.id &&
+    current?.id === account.id && current.phone?.replace(/^\+/, '') === digits && Boolean(current.phone_confirmed_at));
+  fx.ok(await auth.signOut(), 'sair da sessão SMS local');
+  check('Sessão SMS local termina no logout', fx.ok(await auth.getSession(), 'verificar logout SMS').session === null);
 }
 
 // ---- flows ------------------------------------------------------------------------------------------
@@ -784,6 +818,7 @@ async function main() {
     // endpoint and cause Auth to send the built-in link-only email (supabase/cli#5905).
     try {
       await verifyLocalEmailOtp(stack, fx);
+      await verifyLocalSmsOtp(stack, fx);
     } catch (error) {
       if (process.env.GITHUB_ACTIONS === 'true' && error instanceof Error) {
         console.error('::error title=OTP local::' + error.message.split('\n')[0].replace(/%/g, '%25'));
