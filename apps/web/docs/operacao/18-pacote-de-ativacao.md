@@ -36,6 +36,7 @@ As tabelas de liberação ficam no banco, no esquema `private`, e são gravadas 
 4. Jurídico obtém a lista vigente de requisitos do condutor e do veículo (CONDUAPP ou CONDUTAX, CSVAPP, CNH com EAR, CRLV, vistoria). A forma de comprovar cada um deve ser confirmada com DTP/CMUV antes de pedir documentos pessoais.
 5. Jurídico registra a resposta da DAF sobre o canal de homologação, o leiaute, o fechamento mensal e o recebimento das remessas. Os arts. 4º e 35 do Decreto 56.981/2016 e o art. 7º e Anexo II da Resolução CMUV 1/2016 constam na [conferência das remessas à Prefeitura](../juridico/13-rede-direta-de-motoristas.md#remessas-à-prefeitura).
 6. Operações confere cada motorista e cada veículo com fonte, validade e revisor.
+7. Jurídico confirma com CMUV e CPA Digital como apresentar a certificação de acessibilidade da plataforma. Produto e QA preparam o diagnóstico e a avaliação das jornadas e arquivam o Certificado Oficial com sua abrangência e validade. [Selo de Acessibilidade Digital](../juridico/13-rede-direta-de-motoristas.md#selo-de-acessibilidade-digital)
 
 **Evidência a arquivar.**
 
@@ -43,6 +44,7 @@ As tabelas de liberação ficam no banco, no esquema `private`, e são gravadas 
 |---|---|---|
 | Publicação do deferimento no Diário Oficial | Prefeitura de São Paulo | Vigência, manutenção e renovação a confirmar com o CMUV (Jurídico) |
 | Protocolo do requerimento | CMUV | Só indica análise. Não libera o turno |
+| Selo de Acessibilidade Digital e Certificado Oficial da plataforma | SMPED, por meio da CPA Digital | Vigência e abrangência do certificado emitido |
 | Parecer de enquadramento do corredor e da modalidade econômica | Jurídico | Até mudança do ato municipal ou do corredor |
 | Ficha de habilitação por motorista e por veículo | Operações de motoristas, com revisor independente | Data de vencimento de cada comprovante |
 
