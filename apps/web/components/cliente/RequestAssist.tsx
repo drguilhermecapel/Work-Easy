@@ -1,7 +1,8 @@
-import { useLayoutEffect, useRef, useState, type ReactElement } from 'react';
+import { useState, type ReactElement } from 'react';
 import { findOccupation } from '../../catalog';
 import { features } from '../../config/features';
 import { useAsync } from '../../lib/useAsync';
+import { useAssistGeneration } from '../../lib/useAssistGeneration';
 import { REQUEST_ASSIST_LIMITS, aiPilotAvailable, suggestRequest, trackSuggestion, type RequestSuggestion } from '../../services/aiAssist';
 import { REQUEST_CLARIFICATION_LABELS } from '../../supabase/functions/_shared/assist';
 import AiConsent from '../AiConsent';
@@ -29,40 +30,26 @@ function RequestDraft({ initial, onApply, onManual }: {
   const [summary, setSummary] = useState('');
   const [answer, setAnswer] = useState('');
   const [urgent, setUrgent] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const pending = useRef<{ textChanged: boolean } | null>(null);
-  useLayoutEffect(() => () => {
-    pending.current = null;
-  }, []);
-
+  const { busy, generate, invalidate } = useAssistGeneration();
   const occupation = findOccupation(result?.occupation_slug);
   const clarification = occupation ? result?.clarification : undefined;
   const when = clarification === 'prazo' ? answer.trim() : '';
   const details = clarification && clarification !== 'prazo' ? answer.trim() : '';
   const description = [summary.trim(), details].filter(Boolean).join('\n');
 
-  async function ask() {
-    if (pending.current) return;
-    const request = { textChanged: false };
-    pending.current = request;
-    setBusy(true);
+  function ask() {
     setError(null);
-    try {
-      const suggestion = await suggestRequest(text, taskId);
-      if (pending.current !== request || request.textChanged) return;
-      setResult(suggestion);
-      setSummary(suggestion.summary);
-      setOriginal(suggestion.summary);
-      void trackSuggestion(suggestion.suggestion_id, 'shown');
-    } catch (err) {
-      if (pending.current === request && !request.textChanged) setError(err);
-    } finally {
-      if (pending.current === request) {
-        pending.current = null;
-        setBusy(false);
-      }
-    }
+    void generate(
+      () => suggestRequest(text, taskId),
+      suggestion => {
+        setResult(suggestion);
+        setSummary(suggestion.summary);
+        setOriginal(suggestion.summary);
+        void trackSuggestion(suggestion.suggestion_id, 'shown');
+      },
+      setError,
+    );
   }
 
   return (
@@ -95,19 +82,19 @@ function RequestDraft({ initial, onApply, onManual }: {
               maxLength={REQUEST_ASSIST_LIMITS.max}
               value={text}
               onChange={event => {
-                if (pending.current) pending.current.textChanged = true;
+                invalidate();
                 setText(event.target.value);
               }}
             />
           </Field>
           <ErrorAlert error={error} />
-          <button className={secondaryButton} type="button" disabled={busy || text.trim().length < REQUEST_ASSIST_LIMITS.min} onClick={() => void ask()}>
+          <button className={secondaryButton} type="button" disabled={busy || text.trim().length < REQUEST_ASSIST_LIMITS.min} onClick={ask}>
             {busy ? 'Organizando…' : 'Gerar rascunho'}
           </button>
         </>
       )}
       <button type="button" className={secondaryButton} onClick={() => {
-        pending.current = null;
+        invalidate();
         if (result) void trackSuggestion(result.suggestion_id, 'rejected');
         onManual(text);
       }}>{result ? 'Continuar com meu texto' : 'Continuar manualmente'}</button>
