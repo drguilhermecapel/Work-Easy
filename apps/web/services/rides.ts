@@ -73,6 +73,7 @@ export interface RideLeg extends PricedLeg {
 export interface RideQuote {
   id: string;
   booking_id: string | null;
+  environment?: 'simulation' | 'live';
   expires_at: string;
   /** Null for a rider whose ride somebody else pays: the price stays with the payer. */
   total_cents: number | null;

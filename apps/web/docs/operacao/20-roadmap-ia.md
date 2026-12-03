@@ -223,6 +223,8 @@ Depois de combinar o novo horário com o cliente, o profissional registra o acei
 
 O profissional pode escolher um intervalo de uma, duas ou quatro semanas a partir de um atendimento concluído. A agenda apresenta até três próximas datas no mesmo horário de Brasília, sinalizando conflitos e horários fora das janelas cadastradas. A escolha preenche o formulário. Cada visita exige um valor e a confirmação do acordo com o cliente. O servidor valida a reserva individual. A homologação com uma coorte e as integrações externas de deslocamento seguem em recortes próprios.
 
+Na agenda, o profissional pode consultar a proposta de deslocamento de um atendimento da plataforma. A consulta reúne os trechos da cotação e as medições verificadas de cada trajeto no mesmo atendimento e ambiente. Ela mostra as regiões, a duração medida, o total autorizado para a pessoa que consulta e o primeiro vencimento entre a cotação e as medições. As cotações de ensaio são identificadas como simulação. Quando falta uma fonte válida ou a consulta falha, a agenda orienta a combinar o deslocamento manualmente. Reservas e aceites continuam na mobilidade. Os testes exercitam esse recuo e o vencimento com a agenda aberta. A homologação com um corredor, dados de campo e as autorizações de transporte seguem em O18.
+
 ### IA-07 · Projetos com vários serviços
 
 **P3 · 18–30 dias-pessoa.** Produto, Engenharia e Operações. Uma mudança pode exigir desmontagem, transporte, montagem e limpeza, com responsáveis e horários distintos. Reusar pedido, orçamento e agenda unitários. Depende da maturidade de IA-01/02/06, volume de demanda composta e oferta suficiente em cada etapa. Transporte depende dos portões da modalidade contratada.
