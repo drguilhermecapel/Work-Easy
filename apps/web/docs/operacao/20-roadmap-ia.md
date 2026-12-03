@@ -238,7 +238,9 @@ Na agenda, o profissional pode consultar a proposta de deslocamento de um atendi
 
 **Medição e liberação.** Projetos iniciados, serviços aceitos por projeto, conclusão integral, atrasos, retrabalho e custo de coordenação. Começar com coordenação humana em uma jornada. Pausar a entrada de novos projetos diante de oferta insuficiente ou falha em propagar mudanças.
 
-O [ensaio transacional com dados fictícios](../../supabase/tests/database/216_project_service_acceptance.test.sql) usa três serviços. A montagem depende da desmontagem, e o reparo de uma maçaneta segue em paralelo. Diante de um atraso informado por Operações, o cliente cancela somente a montagem que ainda está sem pagamento. Novo escopo, preço e horário passam por outro aceite. A coordenação da sequência e o aviso do atraso são tratados como decisões humanas no ensaio. A visão única de projeto, a propagação de mudanças e o aceite com participantes exigem validação própria.
+O [ensaio transacional com dados fictícios](../../supabase/tests/database/216_project_service_acceptance.test.sql) usa três serviços. A montagem depende da desmontagem, e o reparo de uma maçaneta segue em paralelo. Diante de um atraso informado por Operações, o cliente cancela somente a montagem que ainda está sem pagamento. Novo escopo, preço e horário passam por outro aceite. A coordenação da sequência e o aviso do atraso são tratados como decisões humanas no ensaio.
+
+Em **Meus pedidos**, o cliente pode organizar etapas num plano da sessão do navegador. Cada etapa pode depender de uma ou mais etapas anteriores. A ordem e a remoção respeitam essas dependências. O cliente pode associar um pedido próprio por etapa e consultar seu estado, inclusive quando cancelado. A associação recupera apenas referências e estados da conta. A criação, o orçamento e o aceite de cada pedido seguem no fluxo individual. O plano local sai ao encerrar a sessão da conta. A propagação de mudanças a participantes autorizados, o acompanhamento entre dispositivos e o aceite com a operação exigem validação própria.
 
 ### IA-08 · Resumos da linha de Cuidado
 

@@ -21,9 +21,12 @@ const RequestList: React.FC<{ userId: string }> = ({ userId }) => {
     <div className="max-w-3xl mx-auto px-4 py-8 space-y-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-gray-800">Meus pedidos</h1>
-        <Link to="/pedido" className="inline-flex items-center gap-1 text-sm font-semibold bg-primary text-white px-4 py-2.5 rounded-xl hover:bg-purple-700">
-          <Plus size={16} aria-hidden="true" /> Novo pedido
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link to="/pedidos/projeto" className="text-sm font-semibold text-primary underline">Planejar vários serviços</Link>
+          <Link to="/pedido" className="inline-flex items-center gap-1 text-sm font-semibold bg-primary text-white px-4 py-2.5 rounded-xl hover:bg-purple-700">
+            <Plus size={16} aria-hidden="true" /> Novo pedido
+          </Link>
+        </div>
       </header>
       <ErrorAlert error={requests.error} />
       {requests.data && requests.data.length === 0 && (

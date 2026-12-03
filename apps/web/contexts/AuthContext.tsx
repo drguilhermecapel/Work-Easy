@@ -5,7 +5,7 @@ import { supabase, type AppSupabaseClient } from '../lib/supabase';
 import { features } from '../config/features';
 import { useAsync } from '../lib/useAsync';
 import { fetchCareAccess, fetchIsAdmin, getMyProvider, getProfile } from '../services/account';
-import { clearRequestDraft } from '../lib/requestDraft';
+import { clearAccountDrafts } from '../lib/requestDraft';
 import { sendOtp, signOut as signOutService, verifyOtp as verifyOtpService, type OtpTarget } from '../services/auth';
 import type { ProfileRow, ProviderRow } from '../services/types';
 
@@ -150,7 +150,7 @@ const BackendAuthProvider: React.FC<{ client: AppSupabaseClient; children: React
     const { data } = client.auth.onAuthStateChange((event, next) => {
       if (!active) return;
       // Also covers a session ended elsewhere (another tab, expiry)
-      if (event === 'SIGNED_OUT') clearRequestDraft();
+      if (event === 'SIGNED_OUT') clearAccountDrafts();
       setSession(next);
       setSessionReady(true);
     });
@@ -168,7 +168,7 @@ const BackendAuthProvider: React.FC<{ client: AppSupabaseClient; children: React
   const signInWithOtp = useCallback((target: OtpTarget) => sendOtp(target), []);
   const verifyOtp = useCallback((target: OtpTarget, code: string) => verifyOtpService(target, code), []);
   const signOut = useCallback(async () => {
-    clearRequestDraft();
+    clearAccountDrafts();
     await signOutService();
   }, []);
   const { user, switchRole } = useDemoPersona();
