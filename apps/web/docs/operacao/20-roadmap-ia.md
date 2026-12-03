@@ -193,6 +193,12 @@ No campo de descrição, uma pesquisa opcional pode consultar a preferência por
 
 A [consulta de preferências](pedido-preferencia-midia.sql) calcula a distribuição das respostas válidas e permite excluir contas de ensaio. A participação é voluntária. Os totais descrevem quem respondeu. A comparação de conclusão, desistência, correções e custo por modalidade ainda exige a amostra controlada e a homologação do fornecedor de mídia.
 
+#### Ensaio de preparação do áudio
+
+O [ensaio com clipes fictícios](../../test/functions/request-audio-preparation.test.ts) prepara em memória um WAV PCM de 16 bits, mono ou estéreo, com taxa entre 8 e 48 kHz. O limite é de um clipe, até 30 segundos e 6 MiB. A duração vem da quantidade de amostras e da taxa validada, após a conferência dos tamanhos e do alinhamento. A saída mantém as amostras e recria o cabeçalho sem blocos de metadados. Arquivos truncados, formatos incompatíveis, blocos duplicados e clipes acima dos limites são recusados.
+
+Na comparação local com FFmpeg, um tom fictício de 1,25 segundo perdeu o comentário do arquivo e manteve todas as amostras decodificadas, byte a byte. Captura em aparelhos, transcrição em PT-BR com ruído e sotaques, revisão editável, custo e retenção aguardam homologação própria.
+
 #### Ensaio de preparação das fotos
 
 O [ensaio com arquivos fictícios](../../test/functions/image-metadata.test.ts) prepara JPEG e PNG estáticos em memória. Ele limita a três imagens, com até 4 MiB por foto e 8 MiB no lote, além de 4.096 pixels por lado e 12 milhões de pixels por foto. A preparação verifica o formato pelos bytes e a estrutura dos quadros. Ela descarta metadados, partes privadas e bytes fora do fim da imagem. O JPEG conserva cabeçalhos fixos que ajudam a interpretar a cor e o PNG conserva blocos essenciais de imagem e cor.
