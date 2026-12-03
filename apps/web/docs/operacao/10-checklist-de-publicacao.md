@@ -144,6 +144,8 @@ Configuração de Auth (o que o `config.toml` descreve x o que deve existir no p
 | MFA para administradores | TOTP desligado (linhas 336 e 337) | exigir em produção? | **Pendente** (`RUNBOOKS`, apêndice A, item 15) |
 | Validade do token | 3600 s (linha 176) | padrão | Feito |
 
+O ensaio de SMS no Web CI usa a stack local e a configuração de Auth de teste já versionada. Valida a solicitação do código, a rejeição de um código incorreto, a confirmação da sessão para a conta esperada e o logout. A homologação hospedada exige configurar o provedor e verificar entrega, expiração e uso único com um número autorizado. A versão pública observada usa `VITE_LOGIN_METHODS=email`.
+
 ---
 
 ## 3. Asaas
