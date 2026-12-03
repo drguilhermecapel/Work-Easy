@@ -172,6 +172,25 @@ Em validação, a variante removeu as sugestões de V25, V26 e V29. Na amostra d
 
 Reproduza em `apps/web` com `node --experimental-transform-types scripts/diagnose-occupation-search.ts intent`. O relatório discrimina os sinais e as sugestões por consulta.
 
+#### Contexto e termos curtos
+
+O diagnóstico acrescenta uma hipótese que preserva termos curtos do catálogo como `TV`, `PC`, `ar` e `pó`, aproxima algumas formas verbais e nominais e usa o último pedido explícito quando ele tem evidência lexical suficiente. A pontuação exige pelo menos dois termos compartilhados com o nome ou um sinônimo de catálogo, usa a correspondência com o nome para desempatar e se abstém quando persiste o empate. Sinais adicionais cobrem cancelamento de serviço já marcado, indecisão explícita e compra avulsa de produto.
+
+| Amostra sintética | Acertos entre as três primeiras, referência → hipótese | Consultas sem intenção única com sugestão, referência → hipótese |
+|---|---:|---:|
+| Inicial | 11/18 → 13/18 | 0/6 → 0/6 |
+| QA | 4/12 → 6/12 | 0/6 → 0/6 |
+| Validação | 10/20 → 11/20 | 0/10 → 0/10 |
+| Intenção | 6/9 → 7/9 | 0/9 → 0/9 |
+| Contexto | 2/11 → 10/11 | 2/7 → 0/7 |
+| Total | 33/70 → 47/70 | 2/38 → 0/38 |
+
+A referência é a variante de expressões do catálogo com verificação de intenção. As consultas com intenção única sem sugestão caíram de 33 para 20. A hipótese recuperou a limpeza pós-obra em V20 e a instalação de suporte de TV em I10. Sinalizou I06 como cancelamento de atendimento existente e manteve a lista vazia. Passou a sugerir indevidamente professor particular em Q06 e Q08, rotulados como aulas específicas de Excel e espanhol.
+
+A amostra Contexto é sintética e foi consultada durante o ajuste da hipótese. O resultado mede o comportamento offline das regras conhecidas. O aceite em modo sombra requer amostra de campo anotada, autorização para o uso dos dados e revisão de Produto e Operações. [GUI-146](https://linear.app/guilherme-capel/issue/GUI-146/ia-031-validar-a-classificacao-lexical-da-busca-de-ocupacoes)
+
+Em `apps/web`, execute `node --experimental-transform-types scripts/diagnose-occupation-search.ts context`. Os conjuntos anteriores seguem disponíveis como `initial`, `qa`, `validation` e `intent`. [Diagnóstico](../../scripts/diagnose-occupation-search.ts)
+
 #### Ensaio controlado de IA-03.2
 
 O [teste pgTAP](../../supabase/tests/database/215_provider_selection_shadow.test.sql) compara a busca publicada e uma hipótese de seleção em um bairro sintético, com dia e duração definidos. A busca devolve quatro perfis aprovados. A hipótese conserva dois, na ordem relativa da busca. Um dos perfis excluídos tem apenas um serviço inativo e o outro está sem janela compatível. A hipótese também testa pausa de pedidos, bairro sem oferta, bloqueio entre contas, folga, conflito com plantão e confirmação de registro profissional exigido.
