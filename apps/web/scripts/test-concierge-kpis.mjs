@@ -9,6 +9,7 @@ const params = {
   desde: '2026-12-04',
   ate: '2026-12-04',
   janela_g3: '2026-12-04',
+  semana_ref: '2026-12-07',
   contas_teste: `{${id(299)}}`,
   pagamentos_teste: `{${id(401)},${id(406)}}`,
 };
@@ -38,11 +39,15 @@ create temp table requests (id uuid primary key, occupation_slug text, neighborh
   status text, client_id uuid, created_at timestamptz);
 create temp table proposals (request_id uuid, provider_id uuid, created_at timestamptz, available_from date);
 create temp table bookings (id uuid primary key, origin text, provider_id uuid, client_id uuid, occupation_slug text);
-create temp table booking_events (booking_id uuid, at timestamptz, to_status text);
+create temp table booking_events (booking_id uuid, at timestamptz, to_status text, actor_id uuid);
 create temp table quotes (id uuid primary key, provider_id uuid, status text);
 create temp table payments (id uuid primary key, booking_id uuid, quote_id uuid, payer_id uuid,
   status text, amount_cents integer, updated_at timestamptz, received_at timestamptz);
 create temp table audit_log (entity_id text, action text, at timestamptz, data jsonb);
+create temp table providers (id uuid primary key, status text, display_name text);
+create temp table availability (provider_id uuid, created_at timestamptz);
+create temp table time_off (provider_id uuid, created_at timestamptz);
+create temp table provider_occupations (provider_id uuid, occupation_slug text, approved boolean);
 
 insert into neighborhoods values ('${id(101)}', 'moema');
 insert into requests values
@@ -65,7 +70,7 @@ insert into proposals values
 insert into bookings values
   ('${id(31)}','platform','${id(202)}','${id(201)}','diarista'),
   ('${id(32)}','platform','${id(202)}','${id(299)}','diarista');
-insert into booking_events select id, '${serviceDate}'::timestamptz, 'paid' from bookings;
+insert into booking_events (booking_id, at, to_status) select id, '${serviceDate}'::timestamptz, 'paid' from bookings;
 insert into quotes values
   ('${id(21)}','${id(202)}','accepted'), ('${id(22)}','${id(202)}','accepted'),
   ('${id(23)}','${id(202)}','accepted'), ('${id(24)}','${id(202)}','accepted'),
@@ -83,6 +88,30 @@ insert into payments values
   ('${id(408)}',null,'${id(24)}',null,'received',500,'${serviceDate}','2026-12-03 16:00Z'),
   ('${id(409)}',null,'${id(25)}',null,'received',500,'${serviceDate}','${serviceDate}');
 
+insert into providers values
+  ('${id(202)}','approved','Aceitou'), ('${id(203)}','approved','Comprou'),
+  ('${id(204)}','approved','Cancelou'), ('${id(205)}','approved','Cadastrou horário'),
+  ('${id(206)}','approved','Cadastrou folga'), ('${id(207)}','approved','Primeiro evento na semana seguinte'),
+  ('${id(208)}','approved','Atendeu conta de teste'), ('${id(209)}','suspended','Suspenso'),
+  ('${id(210)}','approved','Criou atendimento'), ('${id(299)}','approved','Conta de teste');
+insert into bookings values
+  ('${id(33)}','platform','${id(202)}','${id(203)}','diarista'),
+  ('${id(34)}','platform','${id(204)}','${id(201)}','diarista'),
+  ('${id(35)}','platform','${id(208)}','${id(299)}','diarista'),
+  ('${id(36)}','own','${id(210)}',null,'diarista');
+insert into booking_events values
+  ('${id(33)}','2026-12-07 02:59:59Z','accepted','${id(202)}'),
+  ('${id(33)}','2026-12-08 12:00Z','requested','${id(203)}'),
+  ('${id(33)}','2026-12-09 12:00Z','in_progress','${id(202)}'),
+  ('${id(33)}','2026-12-10 12:00Z','completed','${id(202)}'),
+  ('${id(34)}','2026-12-09 12:00Z','canceled','${id(204)}'),
+  ('${id(35)}','2026-12-09 12:00Z','accepted','${id(208)}'),
+  ('${id(36)}','2026-12-07 03:00Z','accepted','${id(210)}');
+insert into availability values
+  ('${id(205)}','2026-12-08 12:00Z'), ('${id(209)}','2026-12-08 12:00Z'),
+  ('${id(299)}','2026-12-08 12:00Z'), ('${id(207)}','2026-12-14 03:00Z');
+insert into time_off values ('${id(206)}','2026-12-14 02:59:59Z'), ('${id(205)}','2026-12-09 12:00Z');
+
 create temp view g2 as ${query('Q02')};
 create temp view g2_without_payment_exclusions as ${query('Q02', { pagamentos_teste: '{}' })};
 create temp view q11 as ${query('Q11')};
@@ -90,6 +119,8 @@ create temp view q11_without_payment_exclusions as ${query('Q11', { pagamentos_t
 create temp view g3_partial as ${proposalsAt('2026-12-04', '2026-12-04 12:10Z')};
 create temp view g3_friday as ${proposalsAt('2026-12-04', '2026-12-06 14:00Z')};
 create temp view g3_saturday as ${proposalsAt('2026-12-05', '2026-12-06 14:00Z')};
+create temp view g1 as ${query('Q04', { desde: '2026-12-06', ate: '2026-12-14' })};
+create temp view ativacao as ${query('Q04b')};
 
 do $$
 declare item record;
@@ -118,9 +149,18 @@ begin
      is distinct from row(5::bigint,3::bigint,2::bigint,0::bigint) then
     raise exception 'G3 de sábado deve incorporar a proposta válida e fechar a janela.';
   end if;
+
+  if (select array_agg(semana_inicio || ':' || prestadores_ativos order by semana_inicio) from g1)
+     is distinct from array['2026-11-30:1', '2026-12-07:4', '2026-12-14:1'] then
+    raise exception 'G1 deve contar apenas ações de agenda elegíveis e separar as semanas pela hora de São Paulo.';
+  end if;
+  if (select array_agg(prestador_id order by prestador_id) from ativacao)
+     is distinct from array['${id(203)}','${id(204)}','${id(207)}','${id(208)}']::uuid[] then
+    raise exception 'Q04b deve listar aprovados sem atividade elegível na semana, excluindo contas de teste.';
+  end if;
 end $$;
 
-select 'Regressões de G2, G3 e Q11 verificadas com dados sintéticos.';
+select 'Regressões de G1, G2, G3, Q04b e Q11 verificadas com dados sintéticos.';
 rollback;
 `;
 
