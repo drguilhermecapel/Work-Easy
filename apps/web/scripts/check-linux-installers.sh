@@ -5,6 +5,11 @@ set -euo pipefail
 [[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted && "${RUNNER_OS:-}" == Linux ]]
 [[ -n "${DISPLAY:-}" && -c /dev/fuse ]]
 bundle_dir="$(realpath "${1:?Informe o diretório dos pacotes Linux}")"
+baseline_dir="$(realpath "${2:?Informe o diretório dos pacotes da pré-release}")"
+baseline_deb="$baseline_dir/WorkEasy_0.1.1_amd64.deb"
+baseline_appimage="$baseline_dir/WorkEasy_0.1.1_amd64.AppImage"
+[[ -f "$baseline_deb" && -f "$baseline_appimage" ]]
+[[ -z "$(ip route show default)" && -z "$(ip -6 route show default)" ]]
 mapfile -d '' debs < <(find "$bundle_dir" -type f -name '*.deb' -print0)
 mapfile -d '' appimages < <(find "$bundle_dir" -type f -name '*.AppImage' -print0)
 [[ "${#debs[@]}" == 1 && "${#appimages[@]}" == 1 ]]
@@ -12,10 +17,15 @@ deb="${debs[0]}"
 appimage="${appimages[0]}"
 package="$(dpkg-deb -f "$deb" Package)"
 version="$(dpkg-deb -f "$deb" Version)"
+baseline_version="$(dpkg-deb -f "$baseline_deb" Version)"
 [[ "$package" == work-easy && ! -e /usr/bin/workeasy ]]
 [[ "$(dpkg-query -W -f='${db:Status-Status}' "$package" 2>/dev/null || true)" != installed ]]
+[[ "$(dpkg-deb -f "$baseline_deb" Package)" == "$package" ]]
+[[ "$(dpkg-deb -f "$baseline_deb" Architecture)" == "$(dpkg-deb -f "$deb" Architecture)" ]]
+[[ "$baseline_version" == 0.1.1 ]]
+dpkg --compare-versions "$version" ge "$baseline_version"
 printf 'Linux %s, arquitetura %s, DEB %s %s\n' "$(uname -r)" "$(uname -m)" "$package" "$version"
-sha256sum "$deb" "$appimage"
+sha256sum "$baseline_deb" "$baseline_appimage" "$deb" "$appimage"
 
 scratch="$(mktemp -d)"
 active_pid=''
@@ -34,9 +44,12 @@ cleanup() {
 }
 trap cleanup EXIT
 
-mkdir -m 700 "$scratch/runtime" "$scratch/data" "$scratch/config" "$scratch/cache"
-export XDG_RUNTIME_DIR="$scratch/runtime" XDG_DATA_HOME="$scratch/data"
-export XDG_CONFIG_HOME="$scratch/config" XDG_CACHE_HOME="$scratch/cache"
+use_profile() {
+  local profile="$scratch/$1"
+  mkdir -m 700 "$profile" "$profile/runtime" "$profile/data" "$profile/config" "$profile/cache"
+  export XDG_RUNTIME_DIR="$profile/runtime" XDG_DATA_HOME="$profile/data"
+  export XDG_CONFIG_HOME="$profile/config" XDG_CACHE_HOME="$profile/cache"
+}
 export GDK_BACKEND=x11 LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1 LC_ALL=C
 unset APPIMAGE_EXTRACT_AND_RUN
 
@@ -60,6 +73,45 @@ verify_window() {
   return 1
 }
 
+verify_appimage() {
+  local image="$1" mounted_at filesystem
+  setsid "$image" --appimage-mount > "$scratch/mount.out" 2> "$scratch/mount.err" &
+  active_pid=$!
+  if ! timeout 15 bash -c 'until [[ -s "$1" ]]; do kill -0 "$2" 2>/dev/null || exit 1; sleep 0.25; done' bash "$scratch/mount.out" "$active_pid"; then
+    cat "$scratch/mount.err" >&2
+    return 1
+  fi
+  IFS= read -r mounted_at < "$scratch/mount.out"
+  [[ -x "$mounted_at/AppRun" ]]
+  filesystem="$(findmnt --noheadings --output FSTYPE --mountpoint "$mounted_at")"
+  [[ "$filesystem" == fuse* ]]
+  stop_process
+  verify_window "$image"
+  printf 'AppImage montado via %s e aberto diretamente.\n' "$filesystem"
+}
+
+record_profile_marker() {
+  # Tauri creates this directory when the native WebView opens for the first time.
+  local app_data="$XDG_DATA_HOME/br.com.workeasy"
+  [[ -d "$app_data" ]]
+  printf 'workeasy-upgrade-smoke:%s\n' "$1" > "$app_data/upgrade-smoke.txt"
+}
+
+verify_profile_marker() {
+  [[ "$(cat "$XDG_DATA_HOME/br.com.workeasy/upgrade-smoke.txt")" == "workeasy-upgrade-smoke:$1" ]]
+}
+
+if [[ "$version" == "$baseline_version" ]]; then
+  # Mark only the published baseline as an earlier package for dpkg. The payload stays intact.
+  dpkg-deb --raw-extract "$baseline_deb" "$scratch/baseline-deb"
+  sed -i '/^Version:/s/$/~upgrade-smoke/' "$scratch/baseline-deb/DEBIAN/control"
+  baseline_deb="$scratch/baseline-smoke.deb"
+  dpkg-deb --build --root-owner-group "$scratch/baseline-deb" "$baseline_deb"
+  baseline_version="$(dpkg-deb -f "$baseline_deb" Version)"
+fi
+dpkg --compare-versions "$version" gt "$baseline_version"
+
+use_profile clean-deb
 installed_by_test=true
 sudo dpkg -i "$deb"
 [[ "$(dpkg-query -W -f='${Version}' "$package")" == "$version" ]]
@@ -67,19 +119,31 @@ verify_window /usr/bin/workeasy
 sudo dpkg --purge "$package"
 installed_by_test=false
 [[ ! -e /usr/bin/workeasy ]]
-printf 'DEB instalado, aberto e removido.\n'
+printf 'DEB candidato instalado do zero, aberto e removido.\n'
 
-chmod u+x "$appimage"
-setsid "$appimage" --appimage-mount > "$scratch/mount.out" 2> "$scratch/mount.err" &
-active_pid=$!
-if ! timeout 15 bash -c 'until [[ -s "$1" ]]; do kill -0 "$2" 2>/dev/null || exit 1; sleep 0.25; done' bash "$scratch/mount.out" "$active_pid"; then
-  cat "$scratch/mount.err" >&2
-  exit 1
-fi
-IFS= read -r mounted_at < "$scratch/mount.out"
-[[ -x "$mounted_at/AppRun" ]]
-filesystem="$(findmnt --noheadings --output FSTYPE --mountpoint "$mounted_at")"
-[[ "$filesystem" == fuse* ]]
-stop_process
-verify_window "$appimage"
-printf 'AppImage montado via %s e aberto diretamente.\n' "$filesystem"
+use_profile deb
+installed_by_test=true
+sudo dpkg -i "$baseline_deb"
+[[ "$(dpkg-query -W -f='${Version}' "$package")" == "$baseline_version" ]]
+verify_window /usr/bin/workeasy
+record_profile_marker deb
+sudo dpkg -i "$deb"
+[[ "$(dpkg-query -W -f='${Version}' "$package")" == "$version" ]]
+verify_window /usr/bin/workeasy
+verify_profile_marker deb
+printf 'DEB atualizado de %s para %s e reaberto com o marcador do perfil.\n' "$baseline_version" "$version"
+sudo dpkg --purge "$package"
+installed_by_test=false
+[[ ! -e /usr/bin/workeasy ]]
+printf 'DEB removido.\n'
+
+use_profile appimage
+installed_image="$scratch/WorkEasy.AppImage"
+install -m 755 "$baseline_appimage" "$installed_image"
+verify_appimage "$installed_image"
+record_profile_marker appimage
+install -m 755 "$appimage" "$scratch/WorkEasy-next.AppImage"
+mv -f "$scratch/WorkEasy-next.AppImage" "$installed_image"
+verify_appimage "$installed_image"
+verify_profile_marker appimage
+printf 'AppImage substituído e reaberto com o marcador do perfil.\n'
