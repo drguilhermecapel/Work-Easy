@@ -20,13 +20,13 @@
 // PAYMENT_RECEIVED with the subaccount token) -> payments.status 'received' and received_at;
 // asaas-webhooks-sync (403 for a provider, dry_run for the admin, nothing written in Asaas);
 // email OTP with local Auth and Mailpit; SMS OTP with Auth's local test number; quote-assist (fake Anthropic); notify-dispatch (fake WhatsApp and Resend, only when the queue holds
-// no row of anyone else); mobility scheduler authentication; account-delete.
+// no row of anyone else); mobility scheduler authentication and dossier retention; account-delete.
 //
 // Usage: node scripts/e2e-functions.mjs   (npm run test:e2e-functions)
 // Env: E2E_KEEP=1 keeps the temporary folder (log of the runtime) for inspection.
 
 import { execFileSync, spawn } from 'node:child_process';
-import { createHmac, randomBytes, randomInt } from 'node:crypto';
+import { createHmac, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:https';
 import { tmpdir } from 'node:os';
@@ -503,12 +503,16 @@ async function callFunction(stack, name, { jwt, body, headers = {}, query = '', 
 
 const brief = result => `${result.status} ${JSON.stringify(result.body).slice(0, 220)}`;
 
-async function verifyMobilitySchedulers(stack) {
+async function verifyMobilitySchedulers(stack, fx) {
   const safeFixture = psql(stack.dbUrl, `select private.ride_env() = 'simulation'
     and not exists (select from private.ride_signal_settings where push_enabled)
-    and not exists (select from private.ride_dossiers where expires_at <= now())`);
+    and not exists (select from private.ride_dossiers)
+    and not exists (select from storage.objects where bucket_id = 'ride-driver-files')
+    and not exists (select from vault.secrets where name = 'ride_dossier_purge_url')`);
   if (safeFixture !== 't') {
-    log('agendadores de mobilidade não exercitados: o ensaio requer simulação sem push e sem dossiês vencidos');
+    const reason = 'os agendadores exigem simulação sem push, sem dossiês, com bucket vazio e sem endpoint de expurgo no Vault';
+    if (process.env.GITHUB_ACTIONS === 'true') throw new Error(reason);
+    log(`agendadores de mobilidade não exercitados: ${reason}`);
     return;
   }
 
@@ -530,6 +534,70 @@ async function verifyMobilitySchedulers(stack) {
     check(`${name} exige autenticação na checagem HEAD`, anonymousCheck.status === 401, brief(anonymousCheck));
     const authenticatedCheck = await callFunction(stack, name, { method: 'HEAD', jwt: RIDE_CRON_SECRET });
     check(`${name} confirma a autenticação com HEAD`, authenticatedCheck.status === 204, brief(authenticatedCheck));
+  }
+  await verifyDossierRetention(stack, fx);
+}
+
+async function verifyDossierRetention(stack, fx) {
+  const driver = await fx.createUser('driver-retention');
+  const removeId = randomUUID();
+  const holdId = randomUUID();
+  const filename = 'driver_photo-ensaio.png';
+  const removeFolder = `${driver.id}/${removeId}`;
+  const holdFolder = `${driver.id}/${holdId}`;
+  const paths = [`${removeFolder}/${filename}`, `${holdFolder}/${filename}`];
+  const bucket = fx.service.storage.from('ride-driver-files');
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX9sAAAAASUVORK5CYII=', 'base64');
+  const listFiles = async folder => fx.ok(await bucket.list(folder), 'listar arquivos fictícios do dossiê');
+  const countDossier = id => psql(stack.dbUrl, `select count(*) from private.ride_dossiers where id = '${id}'`);
+  const countFileRows = id => psql(stack.dbUrl, `select count(*) from private.ride_dossier_files where dossier_id = '${id}'`);
+  const callPurge = method => callFunction(stack, 'ride-dossier-purge', { method, jwt: RIDE_CRON_SECRET });
+
+  try {
+    for (const path of paths) {
+      fx.ok(await bucket.upload(path, png, { contentType: 'image/png' }), 'enviar imagem fictícia do dossiê');
+    }
+    psql(stack.dbUrl, `begin;
+      insert into public.ride_drivers(id,environment,vehicle,status) values ('${driver.id}','simulation','compact','pending');
+      insert into private.ride_dossiers(id,driver_id,status,display_name,vehicle_model,vehicle_plate,public_driver_number,vehicle_category,privacy_version,expires_at)
+      select id,'${driver.id}','rejected','Dossiê de ensaio','Veículo de ensaio','ABC1D23','E2E','compact','e2e',now()-interval '1 hour'
+        from unnest(array['${removeId}'::uuid,'${holdId}'::uuid]) as fixture(id);
+      insert into private.ride_dossier_files(dossier_id,kind,path)
+      values ('${removeId}','driver_photo','${paths[0]}'), ('${holdId}','driver_photo','${paths[1]}');
+      insert into private.ride_dossier_holds(dossier_id,evidence_ref,until_at)
+      values ('${holdId}','E2E: retenção restrita',now()+interval '1 hour');
+      commit;`);
+
+    const head = await callPurge('HEAD');
+    check('HEAD mantém os dois dossiês fictícios e seus arquivos', head.status === 204 &&
+      countDossier(removeId) === '1' && countDossier(holdId) === '1' &&
+      (await listFiles(removeFolder)).some(file => file.name === filename) &&
+      (await listFiles(holdFolder)).some(file => file.name === filename), brief(head));
+
+    const first = await callPurge('POST');
+    check('Expurgo remove um arquivo vencido no Storage e encerra os registros correspondentes',
+      first.status === 200 && first.body?.purged === 1 && (await listFiles(removeFolder)).length === 0 &&
+      countDossier(removeId) === '0' && countFileRows(removeId) === '0', brief(first));
+    const held = fx.ok(await bucket.download(paths[1]), 'baixar imagem fictícia sob retenção');
+    check('Retenção vigente preserva o dossiê e os bytes da imagem', countDossier(holdId) === '1' &&
+      countFileRows(holdId) === '1' && Buffer.from(await held.arrayBuffer()).equals(png));
+
+    psql(stack.dbUrl, `update private.ride_dossier_holds set until_at = now()-interval '1 second' where dossier_id = '${holdId}'`);
+    const released = await callPurge('POST');
+    check('Retenção vencida devolve o arquivo e o dossiê à rotina de expurgo',
+      released.status === 200 && released.body?.purged === 1 && (await listFiles(holdFolder)).length === 0 &&
+      countDossier(holdId) === '0' && countFileRows(holdId) === '0', brief(released));
+    const retry = await callPurge('POST');
+    check('Repetir o expurgo não encontra arquivos após a limpeza', retry.status === 200 && retry.body?.purged === 0, brief(retry));
+  } finally {
+    try {
+      fx.ok(await bucket.remove(paths), 'limpar imagens de ensaio que tenham sobrado');
+    } finally {
+      psql(stack.dbUrl, `begin;
+        delete from private.ride_dossiers where id in ('${removeId}','${holdId}');
+        delete from public.ride_drivers where id = '${driver.id}';
+        commit;`);
+    }
   }
 }
 
@@ -854,7 +922,7 @@ async function main() {
     }
     log('subindo supabase functions serve');
     serve = await startServe(dir, envFile, certificates.bundle);
-    await verifyMobilitySchedulers(stack);
+    await verifyMobilitySchedulers(stack, fx);
     await flows(stack, fx, fake);
   } catch (error) {
     failure = error;
