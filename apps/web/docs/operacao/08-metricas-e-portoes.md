@@ -28,7 +28,7 @@ Documento O08 · métricas do concierge de 08/11 e protocolo de mobilidade propo
 | 30/11 (D22) | `kpis.sql` com `semana_ref=2026-11-23` | Q04b, lista de ativação de quem não teve agenda na semana anterior |
 | CP2, CP3... (O01 §5.3) | `kpis.sql` com `janela_g3=2026-11-09` | G3 acumulado desde o D1 (a janela padrão começa no D22) |
 | 21/12 (D43) | `kpis.sql` com `ate=2026-12-20` | semanas 5 e 6 fechadas: G1 e tabela de semanas |
-| 23/12 (D45) | `kpis.sql` com `ate=2026-12-23` | os quatro portões (seção 2) e a decisão (seção 5) |
+| 23/12 (D45) | `kpis.sql` com `ate=2026-12-23` | os portões aplicáveis (seção 2) e a decisão (seção 5) |
 
 Comando (guarde a URL do banco fora do repositório e do histórico do shell):
 
