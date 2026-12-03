@@ -441,7 +441,7 @@ async function verifyLocalEmailOtp(stack, fx) {
   must(hasWorkEasyBody && code,
     `E-mail local sem código do modelo WorkEasy (HTML recebido: ${Boolean(html)}, corpo WorkEasy: ${hasWorkEasyBody}, assunto WorkEasy: ${message.Subject === 'Seu código de acesso ao WorkEasy'}).`);
 
-  const emailConfig = /^\[auth\.email\]\s*\n([^[]*)/m.exec(configToml)?.[1] ?? '';
+  const emailConfig = configToml.split(/^\[auth\.email\]\s*$/m)[1]?.split(/^\[/m, 1)[0] ?? '';
   const expirySeconds = Number(/^otp_expiry\s*=\s*(\d+)\s*$/m.exec(emailConfig)?.[1]);
   must(Number.isSafeInteger(expirySeconds) && expirySeconds > 0, 'Prazo do OTP por e-mail ausente do config.toml local.');
   const sentEpoch = psql(stack.dbUrl, `with issued as (
