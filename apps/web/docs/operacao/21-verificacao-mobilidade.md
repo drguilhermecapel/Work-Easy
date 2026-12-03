@@ -12,6 +12,24 @@ Os 25 critérios dessa janela são PAR-101 a 107, PAR-201 a 203, PAR-206 e 207, 
 
 O dossiê do corredor continua em preparação. Jurídico tem a minuta de credenciamento, Operações tem a consulta à seguradora e Finanças tem a consulta ao prestador de pagamentos. Os responsáveis arquivam os documentos emitidos no repositório restrito e registram a referência e a validade no console. A escolha do corredor e do turno depende da aferição de demanda e oferta nos dois sentidos. [Minutas para credenciamento, seguro e PSP](../juridico/14-minutas-rede-direta.md) · [Levantamento dos corredores candidatos](15-evidencias-m0.md) · [Atos e responsáveis](18-pacote-de-ativacao.md#1-resumo-dos-atos-externos)
 
+### Conferência do placar em 3 de dezembro de 2026
+
+As matrizes O17 e O21 têm os mesmos 47 IDs, na mesma ordem, nas seis etapas abaixo. Os 74 destinos locais citados nas linhas existem no repositório. Cada ligação identifica uma implementação ou uma regressão representativa.
+
+| Etapa | IDs na matriz | Peso técnico em pontos | IDs com aceite registrado |
+|---|---:|---:|---:|
+| Passageiro | 7 | 20 | 0 |
+| Motorista | 7 | 20 | 0 |
+| Segurança, acessibilidade e suporte | 8 | 20 | 0 |
+| Pagamentos e pós-viagem | 8 | 15 | 0 |
+| Família e empresas | 8 | 10 | 0 |
+| Modalidades regionais | 9 | 15 | 0 |
+| **Total** | **47** | **100** | **0** |
+
+A leitura agregada do placar em produção confirmou **0 de 47 IDs com aceite técnico**, equivalentes a **0 de 100 pontos**, e nenhum critério local cadastrado ou denominador congelado. O placar também registrou zero provas externas, disponibilidades vigentes e primeiras viagens. O ensaio A1–A9 tem evidência no workflow de homologação. Para cada jornada inicial, O18 prevê 25 critérios locais ainda a cadastrar e congelar antes do turno. [Ensaio A1–A9](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46933326096/job/143648062495) · [Aceite e registro em O18](18-pacote-de-ativacao.md#5-registro-no-placar-o17)
+
+O painel administrativo soma o peso de cada etapa multiplicado pela fração de critérios com aceite registrado e arredonda o total ao exibir. Um critério com várias referências de aceite conta uma vez. O crédito global continua calculado pelo servidor para o ambiente e o recorte da evidência. [Regras do placar O17](17-paridade-funcional-de-mobilidade.md#placar-e-evid%C3%AAncia-por-pra%C3%A7a)
+
 ## 1. Passageiro
 
 | ID | Implementação verificável | Cenário no repositório | Evidência a obter |
