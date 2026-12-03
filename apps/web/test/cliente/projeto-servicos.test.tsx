@@ -57,6 +57,7 @@ describe('/pedidos/projeto', () => {
       profiles: () => ({ data: profileRow(clientId), error: null }),
       providers: () => ({ data: null, error: null }),
       requests: () => ({ data: [], error: null }),
+      bookings: () => ({ data: [], error: null }),
     };
     fake.rpcs = {
       is_admin: () => ({ data: false, error: null }),
@@ -115,6 +116,100 @@ describe('/pedidos/projeto', () => {
     expect(fake.tableCalls.filter(call => call.table === 'requests').every(call =>
       call.op === 'select' && call.columns === 'id, occupation_slug, status, created_at' && isEq(call, 'client_id', clientId),
     )).toBe(true);
+  });
+
+  function setLinkedSteps() {
+    const requests = [
+      { ...request, id: 'req-plumbing', occupation_slug: 'encanador', status: 'matched' },
+      { ...request, id: 'req-cleaning', status: 'matched' },
+      { ...request, id: 'req-electric', occupation_slug: 'eletricista-residencial-e-comercial', status: 'matched' },
+    ];
+    sessionStorage.setItem(projectDraftKey(clientId), JSON.stringify(requests.map((row, index) => ({
+      id: index + 1,
+      occupation: row.occupation_slug,
+      after: index === 1 ? [1] : [],
+      requestId: row.id,
+    }))));
+    fake.tables.requests = call => ({ data: requests.filter(row => isEq(call, 'client_id', row.client_id)), error: null });
+    return requests.map((row, index) => ({
+      id: `appointment-${index + 1}`,
+      client_id: clientId,
+      request_id: row.id,
+      origin: 'platform',
+      status: 'accepted',
+      period: index === 0 ? '[2030-08-19T12:00:00Z,2030-08-19T13:00:00Z)' : '[2030-08-19T13:00:00Z,2030-08-19T15:00:00Z)',
+    }));
+  }
+
+  it('flags a changed schedule and a partial cancellation on the dependent step only', async () => {
+    const user = userEvent.setup();
+    const rows = setLinkedSteps();
+    rows.push({ ...rows[0], id: 'other-appointment', client_id: otherId });
+    fake.tables.bookings = call => {
+      const ids = call.filters.find(([op, column]) => op === 'in' && column === 'request_id')?.[2] as string[];
+      return { data: rows.filter(row => ids?.includes(row.request_id) && isEq(call, 'client_id', row.client_id)), error: null };
+    };
+    renderAt('/pedidos/projeto');
+    const plumbing = (await screen.findByRole('heading', { name: '1. Encanador' })).closest('li')!;
+    const cleaning = screen.getByRole('heading', { name: '2. Diarista' }).closest('li')!;
+    const unrelated = screen.getByRole('heading', { name: /^3. Eletricista/ }).closest('li')!;
+    expect(await within(plumbing).findByRole('link', { name: 'Ver atendimento · Aceito' })).toHaveAttribute('href', '/atendimentos/appointment-1');
+    expect(within(cleaning).queryByRole('status')).not.toBeInTheDocument();
+    expect(within(unrelated).getByRole('link', { name: 'Ver atendimento · Aceito' })).toHaveAttribute('href', '/atendimentos/appointment-3');
+
+    rows[0].period = '[2030-08-19T12:00:00Z,2030-08-19T14:00:00Z)';
+    await user.click(screen.getByRole('button', { name: 'Atualizar pedidos' }));
+    expect(await within(cleaning).findByText(/começa antes do término previsto/)).toBeInTheDocument();
+    expect(within(unrelated).queryByRole('status')).not.toBeInTheDocument();
+
+    rows[0].status = 'canceled';
+    await user.click(screen.getByRole('button', { name: 'Atualizar pedidos' }));
+    expect(await within(cleaning).findByText('Etapa cancelada — 1. Encanador.')).toBeInTheDocument();
+    expect(within(plumbing).getByRole('link', { name: 'Ver atendimento · Cancelado' })).toBeInTheDocument();
+    expect(within(cleaning).getByRole('link', { name: 'Ver atendimento · Aceito' })).toBeInTheDocument();
+    expect(within(unrelated).queryByRole('status')).not.toBeInTheDocument();
+    expect(fake.tableCalls.filter(call => call.table === 'bookings').every(call =>
+      call.op === 'select' && call.columns === 'id, request_id, period, status' &&
+      isEq(call, 'client_id', clientId) && isEq(call, 'origin', 'platform'),
+    )).toBe(true);
+    expect(fake.rpcCalls.every(call => ['is_admin', 'care_access'].includes(call.name))).toBe(true);
+    expect(fake.functionCalls).toHaveLength(0);
+  });
+
+  it('reports a past forecast only while the prerequisite is open and withdraws stale calendar data', async () => {
+    const user = userEvent.setup();
+    const rows = setLinkedSteps();
+    rows[0].period = '[2020-08-19T12:00:00Z,2020-08-19T14:00:00Z)';
+    fake.tables.bookings = () => ({ data: rows, error: null });
+    renderAt('/pedidos/projeto');
+    expect(await screen.findByText('Horário previsto passou e a etapa segue em aberto — 1. Encanador.')).toBeInTheDocument();
+    rows[0].status = 'completed';
+    await user.click(screen.getByRole('button', { name: 'Atualizar pedidos' }));
+    expect(await screen.findByRole('link', { name: 'Ver atendimento · Concluído' })).toBeInTheDocument();
+    expect(screen.queryByText(/Horário previsto passou/)).not.toBeInTheDocument();
+
+    fake.tables.bookings = () => ({ data: null, error: { code: '42501', message: 'permission denied' } });
+    await user.click(screen.getByRole('button', { name: 'Atualizar pedidos' }));
+    expect(await screen.findByText(/Agenda indisponível/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Ver atendimento/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('searchbox', { name: 'Adicionar serviço' })).toBeEnabled();
+  });
+
+  it('uses one replacement appointment and calls for review if more than one candidate remains', async () => {
+    const user = userEvent.setup();
+    const rows = setLinkedSteps();
+    rows[0].status = 'canceled';
+    rows.push({ ...rows[0], id: 'replacement', status: 'accepted' });
+    fake.tables.bookings = () => ({ data: rows, error: null });
+    renderAt('/pedidos/projeto');
+    const plumbing = (await screen.findByRole('heading', { name: '1. Encanador' })).closest('li')!;
+    expect(await within(plumbing).findByRole('link', { name: 'Ver atendimento · Aceito' })).toHaveAttribute('href', '/atendimentos/replacement');
+    expect(within(plumbing).queryByRole('link', { name: 'Ver atendimento · Cancelado' })).not.toBeInTheDocument();
+
+    rows[0].status = 'accepted';
+    await user.click(screen.getByRole('button', { name: 'Atualizar pedidos' }));
+    expect(await within(plumbing).findByText(/mais de um atendimento/)).toBeInTheDocument();
+    expect(within(plumbing).queryByRole('link', { name: /Ver atendimento/ })).not.toBeInTheDocument();
   });
 
   it('redirects after logout and clears the local account plans', async () => {

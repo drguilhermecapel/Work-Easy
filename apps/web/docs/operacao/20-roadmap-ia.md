@@ -242,6 +242,8 @@ O [ensaio transacional com dados fictícios](../../supabase/tests/database/216_p
 
 Em **Meus pedidos**, o cliente pode organizar etapas num plano da sessão do navegador. Cada etapa pode depender de uma ou mais etapas anteriores. A ordem e a remoção respeitam essas dependências. O cliente pode associar um pedido próprio por etapa e consultar seu estado, inclusive quando cancelado. A associação recupera apenas referências e estados da conta. A criação, o orçamento e o aceite de cada pedido seguem no fluxo individual. O plano local sai ao encerrar a sessão da conta. A propagação de mudanças a participantes autorizados, o acompanhamento entre dispositivos e o aceite com a operação exigem validação própria.
 
+O plano também consulta o atendimento vinculado ao pedido da conta, com horário, estado e acesso à tela original. Uma etapa dependente pede revisão se a anterior for cancelada, contestada ou continuar aberta após o horário previsto. O plano compara os horários e sinaliza conflitos de sequência. Os testes exercitam atualização, cancelamento parcial, horário alterado, consultas restritas à conta e falha de leitura. A revisão é feita pelo cliente ou por Operações. Avisos a participantes, persistência compartilhada e métricas aguardam validação própria.
+
 ### IA-08 · Resumos da linha de Cuidado
 
 **Prioridade condicionada · 7–12 dias-pessoa.** Operações de Cuidado, Engenharia, Privacidade e QA. Famílias precisam acompanhar a rotina e localizar relatórios. Reusar [`care-summary`](../../supabase/functions/care-summary/), [`WeekSummary`](../../components/cuidado/WeekSummary.tsx) e [manual do Cuidado](06-manual-do-cuidado.md). Depende de IA-00 no recorte de Cuidado, aceite da operação, revisão jurídica/privacidade e permissão por domicílio.
