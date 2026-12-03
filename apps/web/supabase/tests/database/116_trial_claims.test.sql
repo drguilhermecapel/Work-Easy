@@ -72,8 +72,8 @@ select is(
   'the claim is kept for the service role'
 );
 select lives_ok(
-  $delete from public.trial_claims
-    where cpf_hash = 'hash-116-a' and provider_id = '99999999-9999-4999-8999-999999999991'$,
+  $$delete from public.trial_claims
+    where cpf_hash = 'hash-116-a' and provider_id = '99999999-9999-4999-8999-999999999991'$$,
   'the service role can release a claim after a failed checkout'
 );
 select is(
