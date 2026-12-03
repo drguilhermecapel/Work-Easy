@@ -113,14 +113,26 @@ function summaryDeps(result: ModelResult | (() => ModelResult) | null, over: Ove
   return { deps, requests, audits, errorsLogged, loads, looked, reread, usage };
 }
 
-const summary = (over: Record<string, unknown> = {}) => ({
-  overview: 'Houve 2 plantões com relatório e a rotina seguiu tranquila.',
-  activities: ['[PESSOA_CUIDADA] passeou no jardim com [CUIDADOR].'],
-  routine: ['Almoço com arroz e frango; jantar com sopa.', 'O humor foi descrito como animado.'],
-  follow_up: ['Perguntar ao cuidador se [PESSOA_CUIDADA] gostou da novela.'],
-  mentions_health: false,
-  ...over,
-});
+const summary = ({ references, ...over }: Record<string, unknown> = {}) => {
+  const output = {
+    overview: 'Houve 2 plantões com relatório e a rotina seguiu tranquila.',
+    activities: ['[PESSOA_CUIDADA] passeou no jardim com [CUIDADOR].'],
+    routine: ['Almoço com arroz e frango; jantar com sopa.', 'O humor foi descrito como animado.'],
+    follow_up: ['Perguntar ao cuidador se [PESSOA_CUIDADA] gostou da novela.'],
+    mentions_health: false,
+    ...over,
+  };
+  const refsFor = (items: unknown) => Array.isArray(items) ? items.map(() => [1]) : [];
+  return {
+    ...output,
+    references: references ?? {
+      overview: [1],
+      activities: refsFor(output.activities),
+      routine: refsFor(output.routine),
+      follow_up: refsFor(output.follow_up),
+    },
+  };
+};
 const answer = (value: unknown): ModelResult => ({ kind: 'ok', text: JSON.stringify(value) });
 const without = (value: Record<string, unknown>, key: string) => Object.fromEntries(Object.entries(value).filter(([name]) => name !== key));
 const CLEAN = answer(summary());
@@ -232,7 +244,7 @@ describe('care-summary: what is sent to the model', () => {
     expect(request.user).toContain('Passeou no jardim com a [CUIDADOR].');
     expect(request.user).toContain('<periodo>\nDe 12/10/2026 a 19/10/2026 (7 dias).\n</periodo>');
     expect(request.user).toContain('Plantões no período: 2. Com relatório neste resumo: 2. Sem relatório enviado: 0. Relatórios não incluídos: 0.');
-    expect(request.user).toContain('<plantao dia="sáb 17/10" horario="08:00 às 20:00" situacao="concluído" pessoa_cuidada="[PESSOA_CUIDADA]" cuidador="[CUIDADOR]">');
+    expect(request.user).toContain('<plantao fonte="2" dia="sáb 17/10" horario="08:00 às 20:00" situacao="concluído" pessoa_cuidada="[PESSOA_CUIDADA]" cuidador="[CUIDADOR]">');
     // nothing but the reports: no household name, no ids, no money, no coordinates
     expect(request.user).not.toMatch(/s1|s2|rec-1|cg-1|house|casa/i);
     // the instructions never carry data
@@ -253,7 +265,7 @@ describe('care-summary: what is sent to the model', () => {
     await call(deps);
     const schema = requests[0].schema as { additionalProperties: boolean; required: string[]; properties: Record<string, unknown> };
     expect(schema.additionalProperties).toBe(false);
-    expect(schema.required.sort()).toEqual(['activities', 'follow_up', 'mentions_health', 'overview', 'routine']);
+    expect(schema.required.sort()).toEqual(['activities', 'follow_up', 'mentions_health', 'overview', 'references', 'routine']);
     expect(Object.keys(schema.properties).sort()).toEqual(schema.required.sort());
   });
 
@@ -283,6 +295,7 @@ describe('care-summary: what is sent to the model', () => {
     expect(res.status).toBe(200);
     expect(requests[0].user).not.toMatch(/rem[eé]dio|dor nas costas|Almoçou bem/);
     expect(requests[0].user).toContain('(relatório não incluído neste resumo)');
+    expect(requests[0].user.match(/<plantao fonte=/g)).toHaveLength(2);
     expect(res.body.data).toMatchObject({ shifts: 3, reports_used: 2, reports_omitted: 1, reports_missing: 0, mentions_health: true, health_notice: HEALTH_NOTICE });
     expect(res.body.data.source_reports).toEqual([{ shift_id: 's2', date: '2026-10-18' }, { shift_id: 's1', date: '2026-10-17' }]);
     expect(reread).toEqual([['s2', 's1']]);
@@ -377,6 +390,7 @@ describe('care-summary: the summary', () => {
         activities: ['a pessoa cuidada passeou no jardim com o cuidador.'],
         routine: ['Almoço com arroz e frango; jantar com sopa.', 'O humor foi descrito como animado.'],
         follow_up: ['Perguntar ao cuidador se a pessoa cuidada gostou da novela.'],
+        references: { overview: [1], activities: [[1]], routine: [[1], [1]], follow_up: [[1]] },
       },
       mentions_health: false,
       health_notice: null,
@@ -407,8 +421,22 @@ describe('care-summary: the summary', () => {
     const { deps, requests } = summaryDeps(CLEAN, { week });
     const res = await call(deps);
     expect(res.body.data.source_reports).toEqual([{ shift_id: id, date: '2026-10-18' }]);
+    expect(requests[0].user).toContain('fonte="1"');
     expect(requests[0].user).not.toContain(id);
     expect(requests[0].user).toContain('Jogou dominó');
+  });
+
+  it.each([
+    ['no overview references', { overview: [], activities: [[1]], routine: [[1], [1]], follow_up: [[1]] }],
+    ['a source outside the input', { overview: [3], activities: [[1]], routine: [[1], [1]], follow_up: [[1]] }],
+    ['a repeated source index', { overview: [1, 1], activities: [[1]], routine: [[1], [1]], follow_up: [[1]] }],
+    ['references not aligned to their text', { overview: [1], activities: [], routine: [[1], [1]], follow_up: [[1]] }],
+  ])('rejects %s', async (_name, references) => {
+    const { deps } = summaryDeps(answer(summary({ references })));
+    const res = await call(deps);
+    expect(res.status).toBe(502);
+    expect(res.body.error.code).toBe('assist_unavailable');
+    expect(res.body.data).toBeUndefined();
   });
 
   it('does not send reports to the model when consent was already revoked', async () => {
@@ -475,12 +503,19 @@ describe('care-summary: the summary', () => {
       activities: ['', '  ', ...Array.from({ length: 9 }, (_, index) => `Atividade ${index}`)],
       routine: [],
       follow_up: ['x'.repeat(400)],
+      references: {
+        overview: [1],
+        activities: [[], [], ...Array.from({ length: 9 }, (_, index) => [index % 2 + 1])],
+        routine: [],
+        follow_up: [[1]],
+      },
     })));
     const res = await call(deps);
     expect(res.status).toBe(200);
     expect(res.body.data.summary.overview).toBe('Semana tranquila.');
     expect(res.body.data.summary.activities).toHaveLength(6);
     expect(res.body.data.summary.activities[0]).toBe('Atividade 0');
+    expect(res.body.data.summary.references.activities).toEqual([[1], [2], [1], [2], [1], [2]]);
     expect(res.body.data.summary.routine).toEqual([]);
     expect(res.body.data.summary.follow_up[0]).toHaveLength(300);
     expect(res.body.data.summary.follow_up[0].endsWith('…')).toBe(true);

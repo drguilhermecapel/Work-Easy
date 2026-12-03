@@ -218,7 +218,7 @@ O ensaio usa uma página de até 100 perfis e dados fictícios. A comparação o
 
 **Revogação durante a geração.** Antes de devolver o resumo, o servidor confere novamente o consentimento e o acesso ao domicílio. Se o acesso terminar enquanto o fornecedor responde, a função descarta o resultado e registra apenas o desfecho e os metadados do ensaio. A revogação impede novas chamadas. A conferência final bloqueia a entrega de um resumo já gerado, cujo envio ao fornecedor pode ter ocorrido antes da revogação. A tela deixa de exibir o resumo se o domicílio sair da lista carregada. Os testes usam relatórios sintéticos. O aceite com participantes autorizados e a conferência das fontes seguem no [GUI-153](https://linear.app/guilherme-capel/issue/GUI-153/ia-08-validar-resumos-nao-clinicos-de-cuidado).
 
-**Relatórios usados.** A resposta vincula os relatórios incluídos no resumo ao detalhe de cada plantão. O servidor gera as referências a partir dos dados já autorizados e relê as fontes antes de devolver o texto. A geração é descartada se algum desses relatórios for retirado ou editado nesse intervalo. As referências permitem conferir os relatórios do conjunto e a validação de cada afirmação com as fontes segue no aceite de fidelidade.
+**Relatórios usados.** A resposta vincula os relatórios incluídos no resumo ao detalhe de cada plantão. Cada trecho referencia de um a três relatórios. O servidor confere os números de fonte e relê os relatórios com a sessão da família antes de devolver o texto. Se um relatório for retirado ou editado nesse intervalo, o resumo gerado é descartado. A amostra sintética valida os vínculos. O aceite de fidelidade exige comparar o texto e os relatórios com participantes autorizados.
 
 ## Sequência e caminho crítico
 

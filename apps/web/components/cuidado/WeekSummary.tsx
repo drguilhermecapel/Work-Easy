@@ -21,7 +21,27 @@ const nothingToSummarize = (data: WeekSummaryData): string => {
   return 'Nenhum relatório foi enviado nos últimos 7 dias, então não há o que resumir.';
 };
 
-const Section: React.FC<{ title: string; items: string[] }> = ({ title, items }) =>
+type ReportSources = NonNullable<WeekSummaryData['source_reports']>;
+
+const SourceLinks: React.FC<{ refs?: number[]; sources: ReportSources }> = ({ refs, sources }) => (
+  <>
+    {refs?.map(ref => {
+      const source = sources[ref - 1];
+      return (
+        <Link
+          key={ref}
+          className="ml-1 inline-flex min-h-6 min-w-6 items-center justify-center text-xs text-primary underline"
+          to={`/cuidado/plantoes/${source.shift_id}`}
+          aria-label={`Fonte ${ref}, relatório de ${formatDateBR(source.date)}`}
+        >
+          [{ref}]
+        </Link>
+      );
+    })}
+  </>
+);
+
+const Section: React.FC<{ title: string; items: string[]; refs?: number[][]; sources: ReportSources }> = ({ title, items, refs, sources }) =>
   items.length === 0 ? null : (
     <div>
       <h4 className="font-semibold text-gray-800">{title}</h4>
@@ -29,6 +49,7 @@ const Section: React.FC<{ title: string; items: string[] }> = ({ title, items })
         {items.map((item, index) => (
           <li key={`${index}-${item}`} className="break-words">
             {item}
+            <SourceLinks refs={refs?.[index]} sources={sources} />
           </li>
         ))}
       </ul>
@@ -36,6 +57,7 @@ const Section: React.FC<{ title: string; items: string[] }> = ({ title, items })
   );
 
 const Result: React.FC<{ data: WeekSummaryData }> = ({ data }) => {
+  const sources = data.source_reports ?? [];
   const notes = [
     data.reports_missing > 0 ? `${plural(data.reports_missing, 'plantão sem relatório enviado', 'plantões sem relatório enviado')}` : null,
     data.reports_omitted > 0
@@ -50,10 +72,13 @@ const Result: React.FC<{ data: WeekSummaryData }> = ({ data }) => {
       </h3>
       {data.summary ? (
         <>
-          <p className="text-gray-700 break-words">{data.summary.overview}</p>
-          <Section title="Atividades" items={data.summary.activities} />
-          <Section title="Rotina" items={data.summary.routine} />
-          <Section title="O que combinar ou perguntar ao cuidador" items={data.summary.follow_up} />
+          <p className="text-gray-700 break-words">
+            {data.summary.overview}
+            <SourceLinks refs={data.summary.references?.overview} sources={sources} />
+          </p>
+          <Section title="Atividades" items={data.summary.activities} refs={data.summary.references?.activities} sources={sources} />
+          <Section title="Rotina" items={data.summary.routine} refs={data.summary.references?.routine} sources={sources} />
+          <Section title="O que combinar ou perguntar ao cuidador" items={data.summary.follow_up} refs={data.summary.references?.follow_up} sources={sources} />
           <p className="text-xs text-gray-500">
             Feito a partir de {plural(data.reports_used, 'relatório', 'relatórios')} de {plural(data.shifts, 'plantão', 'plantões')}.
             {notes.length > 0 && ` ${notes.join('; ')}.`}
