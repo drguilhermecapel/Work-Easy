@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { normalize, searchOccupations } from '../utils/search.ts';
 import { rankOccupations, tokens } from '../supabase/functions/_shared/assist.ts';
 import type { Occupation } from '../catalog/types.ts';
-import { intentCases, validationCases } from './occupation-search-validation.ts';
+import { contextCases, intentCases, validationCases } from './occupation-search-validation.ts';
 
 const catalog = JSON.parse(readFileSync(new URL('../catalog/areas.json', import.meta.url), 'utf8')) as {
   areas: { slug: string; occupations: Omit<Occupation, 'areaSlug'>[] }[];
@@ -60,9 +60,9 @@ const qaCases = [
 ].map(item => ({ ...item, group: item.expected.length > 0 ? 'descrição' : 'pedir clareza' }));
 
 const [sample = 'initial', ...extraArgs] = process.argv.slice(2);
-const samples = { initial: initialCases, qa: qaCases, validation: validationCases, intent: intentCases };
-if (extraArgs.length || (sample !== 'initial' && sample !== 'qa' && sample !== 'validation' && sample !== 'intent')) {
-  throw new Error('Informe initial, qa, validation ou intent para escolher o conjunto de consultas.');
+const samples = { initial: initialCases, qa: qaCases, validation: validationCases, intent: intentCases, context: contextCases };
+if (extraArgs.length || (sample !== 'initial' && sample !== 'qa' && sample !== 'validation' && sample !== 'intent' && sample !== 'context')) {
+  throw new Error('Informe initial, qa, validation, intent ou context para escolher o conjunto de consultas.');
 }
 const cases = samples[sample];
 
@@ -139,12 +139,67 @@ function inspectIntent(text: string): 'atendimento existente' | 'ações distint
   ) ? 'ações distintas' : null;
 }
 
+const shortObjects = new Set(['ar', 'pc', 'po', 'tv']);
+const lexicalForms: Record<string, string> = {
+  calhas: 'calha', consertar: 'conserto', instalar: 'instalacao', instala: 'instalacao',
+  limpar: 'limpeza', montar: 'montagem', poeira: 'po', televisao: 'tv', televisor: 'tv', tomadas: 'tomada',
+};
+
+function focusedTerms(text: string): string[] {
+  return [...new Set(normalize(text).split(/[^a-z0-9]+/)
+    .map(word => Object.hasOwn(lexicalForms, word) ? lexicalForms[word] : word)
+    .filter(word => shortObjects.has(word) || tokens(word).length > 0))];
+}
+
+const focusedIndex = occupations.map(occupation => ({
+  slug: occupation.slug,
+  name: focusedTerms(occupation.name),
+  phrases: [occupation.name, ...occupation.synonyms].map(focusedTerms).filter(words => words.length >= 2),
+}));
+const explicitRequest = /(?:^|[,.!?;:\n]|\be\b)\s*(?:preciso|quero|queria|gostaria)\s+/g;
+const previouslyBooked = /\b(?:cancelar|cancele|desmarcar|desmarque|remarcar|reagendar)\b[^,.!?;:\n]*\bque\s+(?:eu\s+)?(?:agendei|marquei|contratei|reservei|pedi)\b/;
+const undecidedChoice = /\b(?:ainda\s+(?:estou\s+)?(?:decidindo|vendo|pensando)|estou\s+em\s+duvida)\b/;
+const productOnly = /\b(?:so|apenas|somente)\s+(?:o|a)\s+(?:produto|peca|equipamento)\b|\bsem\s+(?:instalacao|montagem|servico)\b/;
+
+function inspectFocusedIntent(text: string): 'atendimento existente' | 'decisão em aberto' | 'compra de produto' | null {
+  const normalized = normalize(text);
+  if (previouslyBooked.test(normalized) && !negatedSupportAction.test(normalized)) return 'atendimento existente';
+  if (/\bou\b/.test(normalized) && undecidedChoice.test(normalized)) return 'decisão em aberto';
+  if (/\b(?:comprar|adquirir)\b/.test(normalized) && productOnly.test(normalized)) return 'compra de produto';
+  return null;
+}
+
+// Compare the last explicit request when it has its own evidence, then break
+// equal phrase scores by overlap with the catalog name. Exact ties abstain.
+function findFocusedOccupation(text: string): string[] {
+  const normalized = normalize(text);
+  const last = [...normalized.matchAll(explicitRequest)].at(-1);
+  const request = last ? normalized.slice(last.index + last[0].length) : normalized;
+  const requestTerms = focusedTerms(request);
+  const query = new Set(requestTerms.length >= 2 ? requestTerms : focusedTerms(normalized));
+  const matches = focusedIndex.flatMap(({ slug, name, phrases }) => {
+    let phraseScore = 0;
+    for (const words of phrases) {
+      const hits = words.filter(word => query.has(word)).length;
+      if (hits >= 2 && words.length - hits <= 1) {
+        phraseScore = Math.max(phraseScore, hits + (hits === words.length ? 0.5 : 0));
+      }
+    }
+    const nameHits = name.filter(word => query.has(word)).length;
+    return phraseScore > 0 ? [{ slug, phraseScore, nameHits }] : [];
+  }).sort((a, b) => b.phraseScore - a.phraseScore || b.nameHits - a.nameHits);
+  const [best, next] = matches;
+  if (!best || (best.phraseScore === next?.phraseScore && best.nameHits === next.nameHits)) return [];
+  return [best.slug];
+}
+
 const searchResults = cases.map(item => {
   const terms = tokens(item.text);
   const web = searchOccupations(occupations, item.text, 8).map(occupation => occupation.slug);
   const candidates = rankOccupations(item.text, occupations).map(occupation => occupation.slug);
   const supportedPhraseFallback = web.length ? web : findSupportedPhrase(terms);
   const intentWarning = inspectIntent(item.text);
+  const focusedWarning = inspectFocusedIntent(item.text);
   return {
     ...item,
     web,
@@ -156,10 +211,12 @@ const searchResults = cases.map(item => {
     supportedPhraseFallback,
     intentWarning,
     intentGuardedFallback: intentWarning ? [] : supportedPhraseFallback,
+    focusedWarning,
+    focusedFallback: intentWarning || focusedWarning ? [] : web.length ? web : findFocusedOccupation(item.text),
   };
 });
 
-type ResultList = Exclude<keyof typeof searchResults[number], 'id' | 'group' | 'text' | 'expected' | 'intentWarning'>;
+type ResultList = Exclude<keyof typeof searchResults[number], 'id' | 'group' | 'text' | 'expected' | 'intentWarning' | 'focusedWarning'>;
 
 function evaluate(key: ResultList) {
   const determinate = searchResults.filter(item => item.expected.length > 0);
@@ -189,6 +246,7 @@ console.log(JSON.stringify({
   web_with_catalog_phrase_terms_fallback: evaluate('phraseTermsFallback'),
   web_with_supported_phrase_fallback: evaluate('supportedPhraseFallback'),
   web_with_supported_phrase_and_intent_guard: evaluate('intentGuardedFallback'),
+  web_with_focused_lexical_fallback: evaluate('focusedFallback'),
   intent_flags: {
     determinate: searchResults.filter(item => item.expected.length > 0 && item.intentWarning).length,
     ambiguous: searchResults.filter(item => item.expected.length === 0 && item.intentWarning).length,
