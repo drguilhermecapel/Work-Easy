@@ -19,7 +19,8 @@
 // charges-create (body of the app; `customer` refused) -> asaas-webhook (wrong token refused;
 // PAYMENT_RECEIVED with the subaccount token) -> payments.status 'received' and received_at;
 // asaas-webhooks-sync (403 for a provider, dry_run for the admin, nothing written in Asaas);
-// email OTP with local Auth and Mailpit; SMS OTP with Auth's local test number; quote-assist (fake Anthropic); notify-dispatch (fake WhatsApp and Resend, only when the queue holds
+// email OTP with local Auth and Mailpit -> marketplace request, proposal and Pix checkout with fake Asaas;
+// SMS OTP with Auth's local test number; quote-assist (fake Anthropic); notify-dispatch (fake WhatsApp and Resend, only when the queue holds
 // no row of anyone else); mobility scheduler authentication and dossier retention; account-delete.
 //
 // Usage: node scripts/e2e-functions.mjs   (npm run test:e2e-functions)
@@ -416,7 +417,8 @@ function fixtures(stack) {
 
 async function verifyLocalEmailOtp(stack, fx) {
   const account = await fx.createUser('otp');
-  const auth = newClient(stack.url, stack.anonKey).auth;
+  const otpClient = newClient(stack.url, stack.anonKey);
+  const { auth } = otpClient;
   fx.ok(await auth.signInWithOtp({
     email: account.email, options: { shouldCreateUser: false, emailRedirectTo: 'http://localhost:3000/conta' },
   }), 'solicitar código por e-mail');
@@ -469,8 +471,8 @@ async function verifyLocalEmailOtp(stack, fx) {
   check('OTP entregue no Mailpit autentica a conta certa no Auth local', verified.session?.user.id === account.id && user.user?.id === account.id);
   const secondClient = newClient(stack.url, stack.anonKey);
   check('Auth local recusa reutilizar OTP', Boolean((await secondClient.auth.verifyOtp({ email: account.email, token: code, type: 'email' })).error));
-  fx.ok(await auth.signOut(), 'sair da sessão de OTP');
-  check('sessão local termina no logout', fx.ok(await auth.getSession(), 'verificar logout').session === null);
+  must(verified.session?.user.id === account.id, 'O OTP precisa abrir a sessão do cliente para o ensaio de pagamento.');
+  return { id: account.id, client: otpClient, jwt: verified.session.access_token };
 }
 
 async function verifyLocalSmsOtp(stack, fx) {
@@ -623,7 +625,65 @@ async function verifyDossierRetention(stack, fx) {
   }
 }
 
-async function flows(stack, fx, fake) {
+async function verifyMarketplaceCheckout(stack, fx, fake, buyer, provider, walletId) {
+  const { ok, service } = fx;
+  must(provider.occupation && provider.neighborhood, 'O prestador do ensaio precisa de ocupação e bairro aprovados.');
+  const request = ok(await buyer.client.from('requests').insert({
+    id: randomUUID(), client_id: buyer.id,
+    occupation_slug: provider.occupation, neighborhood_id: provider.neighborhood,
+    description: `Pedido fictício de manutenção para o ensaio concierge ${RUN}`,
+  }).select('id, client_id, status').single(), 'publicar pedido pela sessão do OTP');
+  check('A sessão aberta pelo OTP publica o pedido para o cliente certo', request.client_id === buyer.id && request.status === 'open');
+
+  const matches = ok(await provider.client.rpc('open_requests_for_me'), 'listar pedidos do prestador aprovado');
+  check('Prestador aprovado encontra o pedido no bairro e na ocupação do ensaio', matches.some(row => row.id === request.id &&
+    row.neighborhood_id === provider.neighborhood && row.occupation_slug === provider.occupation));
+  const amountCents = 18000;
+  const proposal = ok(await provider.client.from('proposals').insert({
+    request_id: request.id, provider_id: provider.id, price_cents: amountCents,
+  }).select('id').single(), 'enviar proposta pelo prestador');
+  const day = spDate(38);
+  const bookingId = ok(await buyer.client.rpc('accept_proposal', {
+    p_proposal: proposal.id, p_period: `[${day}T09:00:00-03:00,${day}T11:00:00-03:00)`,
+  }), 'aceitar proposta pela sessão do OTP');
+  const booking = ok(await buyer.client.from('bookings').select('status, origin, price_cents, request_id, proposal_id').eq('id', bookingId).single(), 'ler atendimento aceito');
+  check('Aceite vincula pedido e proposta a um atendimento da plataforma', booking.status === 'accepted' && booking.origin === 'platform' &&
+    booking.price_cents === amountCents && booking.request_id === request.id && booking.proposal_id === proposal.id);
+
+  const createPix = body => callFunction(stack, 'payments-create', { jwt: buyer.jwt, body: { booking_id: bookingId, method: 'pix', ...body } });
+  const charge = await createPix({ cpf_cnpj: randomCpf() });
+  check('Cliente recebe Pix do atendimento no valor da proposta', charge.status === 201 && charge.body.data?.status === 'pending' &&
+    charge.body.data?.amount_cents === amountCents && Boolean(charge.body.data?.pix?.payload), brief(charge));
+  const payment = ok(await service.from('payments').select('id, asaas_payment_id, payer_id, provider_id, escrow').eq('booking_id', bookingId).single(), 'ler vínculo do Pix');
+  const chargesForBooking = () => fake.calls.filter(call => call.host === ASAAS_HOST && call.method === 'POST' &&
+    call.path === '/v3/payments' && call.body?.externalReference === `booking:${bookingId}`);
+  const [written] = chargesForBooking();
+  check('A cobrança usa a carteira fictícia do prestador e os vínculos corretos', Boolean(walletId) &&
+    written?.headers.access_token === ROOT_KEY && written?.body?.split?.length === 1 && written.body.split[0].walletId === walletId &&
+    payment.payer_id === buyer.id && payment.provider_id === provider.id && payment.escrow === false);
+  const repeated = await createPix({});
+  check('Pedir o mesmo Pix reaproveita a cobrança aberta', repeated.status === 200 && repeated.body.data?.reused === true &&
+    repeated.body.data?.payment_id === payment.id && chargesForBooking().length === 1, brief(repeated));
+
+  const remote = fake.state.payments.get(payment.asaas_payment_id);
+  must(remote, 'O Asaas falso não recebeu a cobrança do concierge.');
+  remote.status = 'RECEIVED';
+  const received = await callFunction(stack, 'asaas-webhook', {
+    headers: { 'asaas-access-token': WEBHOOK_TOKEN },
+    body: { id: `evt_e2e_${RUN}_concierge`, event: 'PAYMENT_RECEIVED', payment: { id: remote.id } },
+  });
+  const finalPayment = ok(await buyer.client.from('payments').select('status, booking_id').eq('id', payment.id).single(), 'ler confirmação do Pix');
+  const settled = ok(await service.from('payments').select('received_at').eq('id', payment.id).single(), 'conferir registro de conciliação');
+  const finalBooking = ok(await buyer.client.from('bookings').select('status').eq('id', bookingId).single(), 'ler atendimento pago');
+  check('Webhook confirma o Pix e o cliente vê o mesmo atendimento como pago', received.status === 200 &&
+    received.body.data?.booking_status === 'paid' && finalPayment.booking_id === bookingId &&
+    finalPayment.status === 'received' && Boolean(settled.received_at) && finalBooking.status === 'paid', brief(received));
+
+  fx.ok(await buyer.client.auth.signOut(), 'sair da sessão do concierge');
+  check('sessão local termina no logout', fx.ok(await buyer.client.auth.getSession(), 'verificar logout').session === null);
+}
+
+async function flows(stack, fx, fake, conciergeBuyer) {
   const { service, ok } = fx;
   const asaasCalls = filter => fake.calls.filter(call => call.host === ASAAS_HOST && filter(call));
 
@@ -643,7 +703,7 @@ async function flows(stack, fx, fake) {
     },
   });
   check('asaas-onboard abre a subconta', onboard.status === 201 && onboard.body.data?.status === 'active', brief(onboard));
-  const account = (await service.from('provider_payment_accounts').select('asaas_account_id, api_key_secret_id').eq('provider_id', provider.id).maybeSingle()).data;
+  const account = (await service.from('provider_payment_accounts').select('asaas_account_id, api_key_secret_id, asaas_wallet_id').eq('provider_id', provider.id).maybeSingle()).data;
   check('asaas-onboard grava a conta e a chave no Vault', Boolean(account?.asaas_account_id && account?.api_key_secret_id));
   const subKey = [...fake.state.subKeys][0];
 
@@ -706,6 +766,7 @@ async function flows(stack, fx, fake) {
   check('payments.status = received e received_at preenchido', after?.status === 'received' && Boolean(after?.received_at), JSON.stringify(after));
   const verified = asaasCalls(call => call.method === 'GET' && call.path === `/v3/payments/${paymentRow?.asaas_payment_id}`);
   check('o webhook conferiu a cobrança no Asaas com a chave da subconta', verified.length > 0 && verified.every(call => call.headers.access_token === subKey));
+  await verifyMarketplaceCheckout(stack, fx, fake, conciergeBuyer, provider, account?.asaas_wallet_id);
 
   // asaas-webhooks-sync: admin only; dry_run reads and writes nothing in Asaas
   const denied = await callFunction(stack, 'asaas-webhooks-sync', { jwt: provider.jwt, body: { provider_id: provider.id, dry_run: true } });
@@ -930,11 +991,12 @@ async function main() {
   const fx = fixtures(stack);
   let serve = null;
   let failure = null;
+  let conciergeBuyer;
   try {
     // Test Auth before functions serve reloads Kong, which can disable its email template
     // endpoint and cause Auth to send the built-in link-only email (supabase/cli#5905).
     try {
-      await verifyLocalEmailOtp(stack, fx);
+      conciergeBuyer = await verifyLocalEmailOtp(stack, fx);
       await verifyLocalSmsOtp(stack, fx);
     } catch (error) {
       if (process.env.GITHUB_ACTIONS === 'true' && error instanceof Error) {
@@ -945,7 +1007,7 @@ async function main() {
     log('subindo supabase functions serve');
     serve = await startServe(dir, envFile, certificates.bundle);
     await verifyMobilitySchedulers(stack, fx);
-    await flows(stack, fx, fake);
+    await flows(stack, fx, fake, conciergeBuyer);
   } catch (error) {
     failure = error;
     console.error(`[e2e] erro: ${error.stack ?? error}`);
