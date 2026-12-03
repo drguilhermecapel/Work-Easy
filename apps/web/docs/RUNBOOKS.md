@@ -589,6 +589,7 @@ commit;
 - Configure os canais antes de publicar a primeira notificação. Sem credencial, a mensagem vira `skipped` e não volta sozinha.
 - Antes de rotacionar WhatsApp ou Resend, leia o item 6: 401 durante a troca gera `failed` definitivo.
 - **Risco conhecido (ver Apêndice A, item 8):** se a linha não consegue gravar o resultado depois do envio, ela fica em `sending` e é enviada de novo depois de 10 minutos. WhatsApp: não confirmei se a Cloud API aceita chave de idempotência **[incerto]**. O Resend recebe `Idempotency-Key: notification-<id>` (`notify-dispatch`), com janela de deduplicação de 24 horas (página "Idempotency keys" do Resend, aberta em 2026-11-08).
+- O [ensaio ponta a ponta](../scripts/e2e-functions.mjs) mantém um e-mail fictício em `sending` depois de o Resend simulado aceitar a primeira entrega. A reivindicação recente fica intacta. Após o vencimento, o despachante repete a chave e o conteúdo, preserva o contador de tentativas e grava `sent`. As duas chamadas recebem a mesma entrega simulada. A garantia do provedor exige o mesmo conteúdo dentro da janela de 24 horas. [Idempotência do Resend](https://resend.com/docs/dashboard/emails/idempotency-keys)
 
 ---
 

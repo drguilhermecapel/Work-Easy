@@ -132,7 +132,10 @@ function makeCertificates(dir) {
 
 function fakeApis() {
   const calls = [];
-  const state = { n: 0, subKeys: new Set(), payments: new Map(), subscriptions: new Map(), webhooks: new Map(), unknown: [], anthropicUnavailable: false };
+  const state = {
+    n: 0, subKeys: new Set(), payments: new Map(), subscriptions: new Map(), webhooks: new Map(),
+    resendDeliveries: new Map(), unknown: [], anthropicUnavailable: false,
+  };
   const next = prefix => `${prefix}_e2e_${RUN}_${++state.n}`;
 
   const asaas = (call, key) => {
@@ -241,7 +244,19 @@ function fakeApis() {
       let status;
       let answer;
       if (host === ASAAS_HOST) [status, answer] = asaas(call, String(req.headers.access_token ?? ''));
-      else if (host === 'api.resend.com' && call.method === 'POST' && call.path === '/emails') [status, answer] = [200, { id: next('email') }];
+      else if (host === 'api.resend.com' && call.method === 'POST' && call.path === '/emails') {
+        const key = call.headers['idempotency-key'];
+        const delivery = state.resendDeliveries.get(key);
+        if (delivery) {
+          [status, answer] = delivery.body === raw
+            ? [200, { id: delivery.id }]
+            : [409, { message: 'Chave já usada para outro conteúdo' }];
+        } else {
+          const id = next('email');
+          if (key) state.resendDeliveries.set(key, { id, body: raw });
+          [status, answer] = [200, { id }];
+        }
+      }
       else if (host === 'graph.facebook.com' && call.method === 'POST' && call.path.endsWith(`/${WHATSAPP_PHONE_ID}/messages`)) {
         [status, answer] = [200, { messaging_product: 'whatsapp', messages: [{ id: next('wamid') }] }];
       } else if (host === 'api.anthropic.com' && call.method === 'POST' && call.path === '/v1/messages') {
@@ -1049,29 +1064,58 @@ async function flows(stack, fx, fake, conciergeBuyer) {
   // (never claimed, or claimed more than 10 minutes ago). notify-dispatch has no user filter.
   const nowIso = new Date().toISOString();
   const staleIso = new Date(Date.now() - 10 * 60_000).toISOString();
-  const { data: due } = await service
+  const due = ok(await service
     .from('notifications')
     .select('id, user_id')
-    .or(`and(status.eq.queued,scheduled_for.lte.${nowIso}),and(status.eq.sending,or(claimed_at.is.null,claimed_at.lt.${staleIso}))`);
-  const foreign = (due ?? []).filter(row => !mine.includes(row.user_id));
+    .or(`and(status.eq.queued,scheduled_for.lte.${nowIso}),and(status.eq.sending,or(claimed_at.is.null,claimed_at.lt.${staleIso}))`), 'conferir destinatários elegíveis');
+  const foreign = due.filter(row => !mine.includes(row.user_id));
   if (foreign.length > 0) {
     log(`notify-dispatch não exercitado: a fila tem ${foreign.length} notificação(ões) de outros usuários (na fila ou reivindicáveis)`);
   } else {
     ok(await service.from('profiles').update({ phone: '+5511987654321' }).eq('id', provider.id), 'telefone');
     const params = { amount_cents: 15000, client_name: 'Dona Maria' };
-    ok(
+    const fixtures = ok(
       await service.from('notifications').insert([
         { user_id: provider.id, channel: 'whatsapp', phone: '+5511987654321', template: 'pagamento_recebido', params },
         { user_id: provider.id, channel: 'email', email: provider.email, template: 'pagamento_recebido', params },
-      ]),
+      ]).select('id, channel'),
       'notificações',
     );
-    const queued = ((await service.from('notifications').select('id').eq('status', 'queued').in('user_id', mine)).data ?? []).length;
-    const dispatch = await callFunction(stack, 'notify-dispatch', { headers: { 'x-cron-secret': CRON_SECRET }, body: { limit: queued } });
+    const email = fixtures.find(row => row.channel === 'email');
+    must(email, 'Notificação fictícia de e-mail não encontrada.');
+    const queued = ok(await service.from('notifications').select('id').eq('status', 'queued').in('user_id', mine), 'ler fila do ensaio').length;
+    const dispatchDue = limit => callFunction(stack, 'notify-dispatch', { headers: { 'x-cron-secret': CRON_SECRET }, body: { limit } });
+    const dispatch = await dispatchDue(queued);
     check('notify-dispatch processa a fila', dispatch.status === 200, brief(dispatch));
-    const sent = (await service.from('notifications').select('channel, status').eq('user_id', provider.id)).data ?? [];
-    check('WhatsApp e e-mail enviados aos falsos', ['whatsapp', 'email'].every(channel => sent.some(row => row.channel === channel && row.status === 'sent')), JSON.stringify(sent));
+    const sent = ok(await service.from('notifications').select('channel, status').in('id', fixtures.map(row => row.id)), 'ler entrega das duas notificações');
+    check('WhatsApp e e-mail enviados aos falsos', sent.length === 2 && sent.every(row => row.status === 'sent'), JSON.stringify(sent));
     check('o WhatsApp e o Resend falsos receberam', fake.calls.some(call => call.host === 'graph.facebook.com') && fake.calls.some(call => call.host === 'api.resend.com'));
+
+    const key = `notification-${email.id}`;
+    const delivery = fake.state.resendDeliveries.get(key);
+    must(delivery, 'O Resend falso não recebeu a chave do e-mail.');
+    const requests = () => fake.calls.filter(call => call.host === 'api.resend.com' && call.headers['idempotency-key'] === key);
+    const readEmail = async () => ok(await service.from('notifications').select('status, attempts, sent_at')
+      .eq('id', email.id).single(), 'conferir estado do e-mail');
+    const original = await readEmail();
+    const markSending = async minutesAgo => ok(await service.from('notifications')
+      .update({ status: 'sending', claimed_at: new Date(Date.now() - minutesAgo * 60_000).toISOString(), sent_at: null })
+      .eq('id', email.id), 'simular interrupção antes de gravar a entrega');
+    await markSending(2);
+    const early = await dispatchDue(1);
+    const recent = await readEmail();
+    check('O agendador preserva a reivindicação recente sem repetir o e-mail', early.status === 200 &&
+      recent.status === 'sending' && recent.sent_at === null && recent.attempts === original.attempts && requests().length === 1, brief(early));
+
+    await markSending(11);
+    const recovered = await dispatchDue(1);
+    const final = await readEmail();
+    const deliveries = requests();
+    check('A reivindicação vencida reaplica a mesma chave do Resend e preserva uma entrega', recovered.status === 200 &&
+      recovered.body.data?.claimed === 1 && recovered.body.data?.sent === 1 &&
+      final.status === 'sent' && Boolean(final.sent_at) && final.attempts === original.attempts &&
+      deliveries.length === 2 && JSON.stringify(deliveries[0].body) === JSON.stringify(deliveries[1].body) &&
+      fake.state.resendDeliveries.get(key)?.id === delivery.id, brief(recovered));
   }
 
   // account-delete: the client erases the account
