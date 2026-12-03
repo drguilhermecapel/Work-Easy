@@ -8,7 +8,7 @@ export const REQUEST_PHOTO_LIMITS = {
   pixels: 12_000_000,
 } as const;
 
-type PhotoProblem = 'quantity' | 'file_size' | 'batch_size' | 'format' | 'resolution' | 'structure';
+type PhotoProblem = 'quantity' | 'file_size' | 'batch_size' | 'format' | 'resolution' | ImageMetadataError['problem'];
 export class RequestPhotoError extends Error {
   constructor(readonly problem: PhotoProblem) {
     super(problem);
@@ -45,7 +45,7 @@ export async function prepareRequestPhotos(files: readonly Blob[]): Promise<Prep
       });
       result.push({ type, ...clean });
     } catch (error) {
-      if (error instanceof ImageMetadataError) throw new RequestPhotoError('structure');
+      if (error instanceof ImageMetadataError) throw new RequestPhotoError(error.problem);
       throw error;
     }
   }
