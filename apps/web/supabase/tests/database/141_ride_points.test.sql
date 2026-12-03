@@ -2,6 +2,31 @@
 -- reviewer's distance to these exact endpoints through consent and dispatch.
 begin;
 select no_plan();
+select ok(
+  has_function_privilege('authenticated', signature, 'execute')
+  and not has_function_privilege('anon', signature, 'execute')
+  and not has_function_privilege('service_role', signature, 'execute'),
+  format('%s is executable only by an authenticated API session', signature)
+)
+from unnest(array[
+  'public.ride_prepare_route(uuid,uuid,text,text,jsonb,jsonb,text)'::regprocedure,
+  'public.ride_complete_route(uuid,jsonb,jsonb)'::regprocedure,
+  'public.ride_claim_route(uuid)'::regprocedure,
+  'public.ride_verify_route(uuid,integer,integer,text)'::regprocedure,
+  'public.ride_route_cases()'::regprocedure,
+  'public.ride_configure_shift(text,timestamptz,timestamptz)'::regprocedure,
+  'public.ride_remove_shift(uuid)'::regprocedure
+]) as routines(signature);
+select ok(
+  has_function_privilege('service_role', signature, 'execute')
+  and not has_function_privilege('anon', signature, 'execute')
+  and not has_function_privilege('authenticated', signature, 'execute'),
+  format('%s is executable only by the automatic measurement backend', signature)
+)
+from unnest(array[
+  'public.ride_measure_input(uuid,uuid)'::regprocedure,
+  'public.ride_measure_commit(uuid,uuid,bigint,integer,integer,jsonb)'::regprocedure
+]) as routines(signature);
 select tests.setup_fixture();
 update private.ride_network set module_enabled=true, quote_enabled=true,dispatch_enabled=true where environment='simulation';
 create temporary table route_test(k text primary key,v uuid not null);
