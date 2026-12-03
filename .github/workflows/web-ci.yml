@@ -109,6 +109,12 @@ jobs:
           PGHOST: 127.0.0.1
           PGPORT: '5432'
         run: node scripts/test-concierge-kpis.mjs
+      - name: Testar as métricas de projetos com vários serviços
+        env:
+          RIDE_TEST_DB_CONTAINER: supabase_db_workeasy
+          PGHOST: 127.0.0.1
+          PGPORT: '5432'
+        run: node scripts/test-project-kpis.mjs
       - name: Ensaio de restauro de Auth e perfis com dados sintéticos
         env:
           RIDE_TEST_DB_CONTAINER: supabase_db_workeasy
