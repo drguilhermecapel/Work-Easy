@@ -221,6 +221,8 @@ Para preparar uma mudança em um compromisso futuro com cliente próprio, o prof
 
 Depois de combinar o novo horário com o cliente, o profissional registra o aceite e aplica a mudança. O servidor preserva o identificador, o escopo e o preço do atendimento próprio aceito. Ele revalida o horário anterior e os conflitos de agenda. Cobranças ou viagens vinculadas exigem o fluxo de conciliação correspondente. A mudança de início substitui os lembretes na fila e preserva o histórico de comunicação. Recorrência automática e aceite com participantes seguem em ensaios próprios.
 
+O profissional pode escolher um intervalo de uma, duas ou quatro semanas a partir de um atendimento concluído. A agenda apresenta até três próximas datas no mesmo horário de Brasília, sinalizando conflitos e horários fora das janelas cadastradas. A escolha preenche o formulário. Cada visita exige um valor e a confirmação do acordo com o cliente. O servidor valida a reserva individual. A homologação com uma coorte e as integrações externas de deslocamento seguem em recortes próprios.
+
 ### IA-07 · Projetos com vários serviços
 
 **P3 · 18–30 dias-pessoa.** Produto, Engenharia e Operações. Uma mudança pode exigir desmontagem, transporte, montagem e limpeza, com responsáveis e horários distintos. Reusar pedido, orçamento e agenda unitários. Depende da maturidade de IA-01/02/06, volume de demanda composta e oferta suficiente em cada etapa. Transporte depende dos portões da modalidade contratada.

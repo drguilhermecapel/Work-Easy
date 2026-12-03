@@ -95,7 +95,7 @@ export const formatDateTimeBR = (instant: Date | string): string => {
   });
 };
 
-const timeOf = (instant: Date): string =>
+export const timeOf = (instant: Date): string =>
   instant.toLocaleTimeString('pt-BR', { timeZone: APP_TIME_ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 /** The same-day form can only represent a duration that ends on that day at a whole minute. */

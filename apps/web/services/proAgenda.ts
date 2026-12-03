@@ -6,7 +6,7 @@ import type { Tables } from '../lib/database.types';
 import { voidOpenCharges } from './bookings';
 import { db, nullable, unwrap, unwrapMaybe } from './client';
 import { guard } from './proErrors';
-import { addDays, overlaps, shortTime, toPeriod } from './proFormat';
+import { addDays, dayOf, overlaps, periodForDuration, shortTime, timeOf, toPeriod, weekdayOf } from './proFormat';
 
 export type AvailabilityRow = Pick<Tables<'availability'>, 'id' | 'weekday' | 'start_time' | 'end_time'>;
 
@@ -50,6 +50,41 @@ export function hasCalendarConflict(
   return bookings.some(booking =>
     booking.id !== exceptBookingId && HELD_BOOKINGS.includes(booking.status) && overlaps(booking.period, period),
   ) || timeOff.some(entry => overlaps(entry.period, period));
+}
+
+export const REPEAT_INTERVALS = [
+  { days: 7, label: 'Toda semana' },
+  { days: 14, label: 'A cada duas semanas' },
+  { days: 28, label: 'A cada quatro semanas' },
+] as const;
+
+export type RepeatInterval = (typeof REPEAT_INTERVALS)[number]['days'];
+
+export function recurringBookingOptions(
+  reference: Period,
+  interval: RepeatInterval,
+  now: Date,
+  calendar: { bookings: BookingView[]; timeOff: TimeOffEntry[]; availability: AvailabilityRow[] },
+) {
+  const anchor = dayOf(reference.start);
+  const elapsedDays = (Date.parse(dayOf(now)) - Date.parse(anchor)) / 86_400_000;
+  const firstOccurrence = Math.max(1, Math.ceil(elapsedDays / interval));
+  const start = timeOf(reference.start);
+  const duration = (reference.end.getTime() - reference.start.getTime()) / 60_000;
+
+  return Array.from({ length: 4 }, (_, offset) => addDays(anchor, (firstOccurrence + offset) * interval))
+    .flatMap(day => {
+      const suggestion = periodForDuration(day, start, duration);
+      if (!suggestion || suggestion.period.start <= now) return [];
+      const end = suggestion.endTime;
+      const outsideAvailability = calendar.availability.length > 0 && !calendar.availability.some(window =>
+        window.weekday === weekdayOf(day) && shortTime(window.start_time) <= start && end <= shortTime(window.end_time),
+      );
+      const conflict = hasCalendarConflict(calendar.bookings, calendar.timeOff, suggestion.period);
+      const unavailable = conflict ? 'Conflito com atendimento ou folga' : outsideAvailability ? 'Fora da disponibilidade cadastrada' : null;
+      return [{ day, start, end, period: suggestion.period, unavailable }];
+    })
+    .slice(0, 3);
 }
 
 const BOOKING_COLUMNS =

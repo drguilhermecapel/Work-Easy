@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { baseTables, functionError, isEq, occupationRow, ok, policyRow, providerRow, ruleError, signInProvider, type ProFake, type TableCall } from './fake';
@@ -335,6 +335,87 @@ describe('/pro/agenda: preparing a repeat appointment', () => {
     fireEvent.change(screen.getByLabelText('Término'), { target: { value: '23:00' } });
     expect(screen.getByLabelText('Término')).toHaveValue('23:00');
     expect(fake.rpcCalls.filter(call => call.name === 'create_own_booking')).toEqual([]);
+  });
+});
+
+describe('/pro/agenda: recurring appointment suggestions', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2030-01-08T14:00:00Z'));
+    bookings = [booking('b-reference', { status: 'completed', period: '[2030-01-07T12:00:00Z,2030-01-07T14:30:00Z)' })];
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  it('suggests upcoming weekly dates and requires a new agreement and submission for each visit', async () => {
+    availability = [{ id: 'a-1', weekday: 1, start_time: '09:00', end_time: '13:00' }];
+    timeOff = [{ id: 't-off', period: '[2030-01-14T03:00:00Z,2030-01-15T03:00:00Z)' }];
+    fake.rpcs.create_own_booking = args => {
+      const id = `b-new-${bookings.length}`;
+      bookings = [...bookings, booking(id, { period: args?.p_period, price_cents: args?.p_price_cents })];
+      return ok(id);
+    };
+    const user = userEvent.setup();
+    renderPro('/pro/agenda');
+
+    await user.selectOptions(await screen.findByLabelText('Atendimento anterior (opcional)'), 'b-reference');
+    await user.selectOptions(screen.getByLabelText('Intervalo entre visitas (opcional)'), '7');
+    const suggestions = screen.getByRole('list', { name: 'Próximos horários sugeridos' });
+    expect(within(suggestions).getByRole('button', { name: '14/01/2030, 09:00 às 11:30' })).toBeDisabled();
+    expect(within(suggestions).getByText('Conflito com atendimento ou folga')).toBeInTheDocument();
+
+    await user.click(within(suggestions).getByRole('button', { name: '21/01/2030, 09:00 às 11:30' }));
+    expect(screen.getByLabelText('Dia')).toHaveValue('2030-01-21');
+    expect(screen.getByLabelText('Início')).toHaveValue('09:00');
+    expect(screen.getByLabelText('Término')).toHaveValue('11:30');
+    await user.type(screen.getByLabelText('Valor combinado (R$)'), '180,00');
+    const create = screen.getByRole('button', { name: 'Criar atendimento' });
+    const agreed = screen.getByRole('checkbox', { name: 'O cliente confirmou esta visita.' });
+    expect(create).toBeDisabled();
+    await user.click(agreed);
+    fireEvent.change(screen.getByLabelText('Valor combinado (R$)'), { target: { value: '185,00' } });
+    expect(agreed).not.toBeChecked();
+    expect(create).toBeDisabled();
+    expect(fake.rpcCalls.filter(call => call.name === 'create_own_booking')).toHaveLength(0);
+
+    await user.click(agreed);
+    await user.click(create);
+    expect(await screen.findByText('Atendimento criado.')).toBeInTheDocument();
+    await waitFor(() => expect(within(suggestions).getByRole('button', { name: '21/01/2030, 09:00 às 11:30' })).toBeDisabled());
+    expect(screen.getByLabelText('Intervalo entre visitas (opcional)')).toHaveValue('7');
+
+    await user.click(within(suggestions).getByRole('button', { name: '28/01/2030, 09:00 às 11:30' }));
+    expect(agreed).not.toBeChecked();
+    expect(screen.getByLabelText('Valor combinado (R$)')).toHaveValue('');
+    expect(fake.rpcCalls.filter(call => call.name === 'create_own_booking')).toHaveLength(1);
+    await user.type(screen.getByLabelText('Valor combinado (R$)'), '185,00');
+    await user.click(agreed);
+    await user.click(create);
+    expect(fake.rpcCalls.filter(call => call.name === 'create_own_booking').map(call => call.args)).toEqual([
+      expect.objectContaining({ p_period: '[2030-01-21T12:00:00.000Z,2030-01-21T14:30:00.000Z)', p_price_cents: 18500 }),
+      expect.objectContaining({ p_period: '[2030-01-28T12:00:00.000Z,2030-01-28T14:30:00.000Z)', p_price_cents: 18500 }),
+    ]);
+    expect(fake.functionCalls).toEqual([]);
+  });
+
+  it('skips elapsed slots, shows declared availability and keeps manual scheduling accessible', async () => {
+    vi.setSystemTime(new Date('2030-01-21T14:00:00Z'));
+    availability = [{ id: 'a-2', weekday: 2, start_time: '09:00', end_time: '13:00' }];
+    const user = userEvent.setup();
+    renderPro('/pro/agenda');
+    await user.selectOptions(await screen.findByLabelText('Atendimento anterior (opcional)'), 'b-reference');
+    const interval = screen.getByLabelText('Intervalo entre visitas (opcional)');
+    await user.selectOptions(interval, '14');
+
+    const suggestions = screen.getByRole('list', { name: 'Próximos horários sugeridos' });
+    expect(within(suggestions).queryByRole('button', { name: /21\/01\/2030/ })).not.toBeInTheDocument();
+    expect(within(suggestions).getByRole('button', { name: '04/02/2030, 09:00 às 11:30' })).toBeDisabled();
+    expect(within(suggestions).getAllByText('Fora da disponibilidade cadastrada')).toHaveLength(3);
+    await user.selectOptions(interval, '');
+    expect(screen.queryByRole('list', { name: 'Próximos horários sugeridos' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'O cliente confirmou esta visita.' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Criar atendimento' })).toBeEnabled();
+    expect(fake.rpcCalls.filter(call => call.name === 'create_own_booking')).toHaveLength(0);
   });
 });
 
