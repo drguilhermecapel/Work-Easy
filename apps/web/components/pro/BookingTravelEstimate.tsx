@@ -50,16 +50,24 @@ async function loadEstimate(bookingId: string) {
 
 function TravelEstimate({ bookingId }: { bookingId: string }) {
   const result = useAsync(() => loadEstimate(bookingId), bookingId);
+  const { reload } = result;
   const [expiredUntil, setExpiredUntil] = useState<number | null>(null);
   const estimate = result.loading || result.error ? null : result.data?.estimate;
   const until = estimate?.validUntil;
+
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === 'visible') reload();
+    };
+    document.addEventListener('visibilitychange', refresh);
+    return () => document.removeEventListener('visibilitychange', refresh);
+  }, [reload]);
 
   useEffect(() => {
     if (until === undefined) return;
     const expire = () => {
       if (Date.now() >= until) setExpiredUntil(until);
     };
-    // Recheck on returning to the tab as background timers can be throttled.
     let timer: number;
     const schedule = () => {
       const remaining = until - Date.now();
@@ -70,11 +78,7 @@ function TravelEstimate({ bookingId }: { bookingId: string }) {
       timer = window.setTimeout(schedule, Math.min(remaining, 2_147_483_647));
     };
     timer = window.setTimeout(schedule, Math.min(Math.max(0, until - Date.now()), 2_147_483_647));
-    document.addEventListener('visibilitychange', expire);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener('visibilitychange', expire);
-    };
+    return () => window.clearTimeout(timer);
   }, [until]);
 
   if (result.loading) return <p role="status">Consultando deslocamento…</p>;
