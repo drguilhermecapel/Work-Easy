@@ -417,7 +417,7 @@ Calendário de referência: **D1 = segunda 09/11/2026**. Feriados nacionais na j
 | Dia | Foco | Feito quando |
 |---|---|---|
 | **D43** Seg 21/12 | Fechar as semanas 5 e 6 (G1). Rodar o `kpis.sql` (O08). Exportar as evidências (seção 11.4) | Arquivo de evidências datado |
-| **D44** Ter 22/12 | Calcular os quatro portões com as regras da seção 5.1; rever as exclusões. Memorando de uma página: resultado, causas, decisão proposta. Pedir leitura crítica de uma pessoa de confiança (advogado, contador ou mentor) | Memorando v1 |
+| **D44** Ter 22/12 | Calcular os portões aplicáveis com as regras da seção 5.1; rever as exclusões. Memorando de uma página: resultado, causas, decisão proposta. Pedir leitura crítica de uma pessoa de confiança (advogado, contador ou mentor) | Memorando v1 |
 | **D45** Qua 23/12 | **Decisão** (seção 13): continuar, corrigir, pivotar ou parar. Avisar prestadores e clientes ativos do que acontece depois. Agradecer | Decisão e próximos 30 dias escritos |
 
 ---
@@ -688,15 +688,17 @@ As metas dos portões vêm do plano; as faixas abaixo são `[proposta]`, escrita
 | CP3 (D19) | A demanda chega e as 2 h são possíveis? (22 pedidos; 50% ou mais em 2 h) | Demanda baixa: canais do plano B do O03. Proposta lenta: acionar 5 em vez de 3, encurtar a janela, trocar quem responde devagar, rever o aviso automático (seção 9) |
 | CP4 (D26) | Há densidade e hábito? (22 ativos na agenda; 9 serviços pagos; família 1 concluída) | Campanha de ativação; trocar vagas de reparos por profissões de agenda recorrente; revisar a escala do Cuidado |
 | CP5 (D33) | Regra dos 30% de DECISOES, seção 7: se menos de 30% dos aprovados deram resposta qualificada, o problema é demanda ou onboarding, **não preço** | Não mexa em preço, teste de 30 dias nem limite de propostas; ache a causa (oferta sem pedido ou pedido sem resposta) |
-| CP6 (D40) | Os quatro portões fecham até o D45? | Para o que não fecha, decida já a extensão (13.3) |
+| CP6 (D40) | Os portões aplicáveis fecham até o D45? | Para o que não fecha, decida já a extensão (13.3) |
 
 ### 13.3 Decisão do D45
 
-Defina **g** = número de portões verdes (um portão "não testado" por falta de P11 sai da conta) e **m** = o menor percentual da meta entre os portões que não ficaram verdes (G1: prestadores ÷ 30; G2: serviços ÷ 20; G3: percentual ÷ 70%; G4: famílias ÷ 3).
+Defina **n** como o número de portões aplicáveis e **g** como o número desses portões que ficaram verdes. Use **n = 4** quando G4 faz parte do piloto e **n = 3** quando a decisão registrada deixa Cuidado fora por falta de P11 no CP2 (D11) ou pelo corte da seção 13.5. Calcule **m** pelo menor percentual da meta entre os portões aplicáveis medidos que não ficaram verdes. Para G1, divida por 30 o menor total entre as semanas 5 e 6. Para G2, divida os serviços por 20. Para G3, divida o percentual por 70%. Para G4, divida as famílias por 3.
+
+Se faltar evidência de um portão aplicável ou se G3 tiver menos de 30 pedidos válidos, registre **sem prova** e deixe a decisão do D45 pendente. Os gatilhos imediatos da seção 13.4 seguem valendo.
 
 | Decisão | Regra `[proposta]` | O que fazer |
 |---|---|---|
-| **Continuar** | g = 4 | Fase seguinte do plano (fora deste documento): segundo conjunto de distritos ou novas categorias. Comissão e pagamento retido seguem desligados até os portões de DECISOES, seção 4 |
+| **Continuar** | g = n | Fase seguinte do plano (fora deste documento): segundo conjunto de distritos ou novas categorias. Comissão e pagamento retido seguem desligados até os portões de DECISOES, seção 4 |
 | **Corrigir** (uma vez, até 15 dias, uma única alavanca) | g ≥ 2 **e** m ≥ 50% (G1 ≥ 15; G2 ≥ 10; G3 ≥ 35%; G4 ≥ 2 famílias) | Defina a alavanca no D45; nenhum escopo novo; ao fim, reavalie com a mesma regra; se ainda falhar, pivotar ou parar |
 | **Pivotar** | g ≤ 1 **ou** m < 50% | Mude **uma** variável estrutural (conjunto de distritos, mistura de categorias, canal ou modelo) e rode um ciclo de 30 dias com os mesmos portões |
 | **Parar ou hibernar** | a regra de pivotar **e** vermelho nas últimas 3 revisões **e** nenhuma hipótese testável dentro do orçamento; ou um gatilho imediato (13.4) | Pare de captar; atenda quem já está no app; preserve dados e caixa; releia em 30 dias e decida por escrito |
