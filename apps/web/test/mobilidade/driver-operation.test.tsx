@@ -154,6 +154,42 @@ describe('rede de motoristas', () => {
     expect(screen.queryByText('Ativar alertas do motorista')).not.toBeInTheDocument();
   });
 
+  it('mantém ações de ofertas suspensas até uma releitura bem-sucedida após reconectar', async () => {
+    const connection = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+    dashboard.driver = { status: 'approved', vehicle: 'compact', valid_until: '2099-12-31', online: true };
+    const original = { leg_id: 'oferta-anterior', origin: 'Área antiga', destination: 'B', pickup_at: null, driver_cents: 1800 };
+    dashboard.offers = [original];
+    try {
+      renderDriver();
+      const accept = await screen.findByRole('button', { name: 'Aceitar trecho' });
+      expect(accept).toBeEnabled();
+
+      connection.mockReturnValue(false);
+      fireEvent(window, new Event('offline'));
+      expect(accept).toBeDisabled();
+
+      vi.mocked(rides.getRideDashboard).mockRejectedValueOnce(new Error('Failed to fetch'));
+      connection.mockReturnValue(true);
+      fireEvent(window, new Event('online'));
+      expect(accept).toBeDisabled();
+      await screen.findByRole('alert');
+      expect(accept).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Recusar oferta' })).toBeDisabled();
+      expect(rides.acceptRideOffer).not.toHaveBeenCalled();
+
+      const refresh = screen.getByRole('button', { name: 'Atualizar' });
+      expect(refresh).toBeEnabled();
+      dashboard = { ...dashboard, offers: [{ ...original, leg_id: 'oferta-confirmada', origin: 'Área atualizada' }] };
+      await userEvent.click(refresh);
+      expect(await screen.findByText('Área atualizada → B')).toBeVisible();
+      expect(screen.queryByText('Área antiga → B')).toBeNull();
+      await userEvent.click(screen.getByRole('button', { name: 'Aceitar trecho' }));
+      expect(rides.acceptRideOffer).toHaveBeenCalledExactlyOnceWith('oferta-confirmada', expect.any(String));
+    } finally {
+      connection.mockRestore();
+    }
+  });
+
   it('envia o turno em UTC a partir do horário de São Paulo e distingue ETA aproximada', async () => {
     dashboard.driver = { status: 'approved', vehicle: 'compact', valid_until: '2099-12-31', online: true, shifts: [] };
     dashboard.areas = ['Saúde', 'Vila Mariana'];

@@ -59,8 +59,10 @@ function SessionConsole({ title, content: Content, userId }: ConsoleProps & { us
     };
   }, [data?.enabled, reload]);
 
+  const refreshDisabled = offline || loading || working;
+  const busy = refreshDisabled || loadError !== null;
   const run: ConsoleActions['run'] = async (intent, action) => {
-    if (offline || pending.current || !data?.enabled) return;
+    if (busy || pending.current || !data?.enabled) return;
     pending.current = true;
     setWorking(true);
     setError(null);
@@ -93,17 +95,19 @@ function SessionConsole({ title, content: Content, userId }: ConsoleProps & { us
     }
   };
 
-  const busy = offline || working || loading;
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-gray-900">{title}</h1>
-        <button type="button" className={secondaryButton} disabled={busy} onClick={reload}>
+        <button type="button" className={secondaryButton} disabled={refreshDisabled} onClick={reload}>
           Atualizar
         </button>
       </div>
       {offline && <p role="status">Sem conexão. A etapa será conferida no servidor ao reconectar.</p>}
       <ErrorAlert error={loadError ?? error} />
+      {loadError && data && !offline && (
+        <p role="status">Atualize o painel para retomar as ações de ofertas e trechos.</p>
+      )}
       {loading && !data && <PageStatus />}
       {data?.simulation && (
         <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
