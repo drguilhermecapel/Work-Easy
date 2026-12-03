@@ -34,7 +34,7 @@ As tabelas de liberação ficam no banco, no esquema `private`, e são gravadas 
 2. O representante legal decide o envio. Canal publicado: o e-mail de credenciamento citado na minuta.
 3. Jurídico protocola o pedido com o formulário do Anexo I e os documentos do art. 4º da Resolução CMUV 1. Conferir a redação vigente, inclusive os dispositivos atingidos pela ADI citada em [juridico/13](../juridico/13-rede-direta-de-motoristas.md#habilitação-em-são-paulo).
 4. Jurídico obtém a lista vigente de requisitos do condutor e do veículo (CONDUAPP ou CONDUTAX, CSVAPP, CNH com EAR, CRLV, vistoria). A forma de comprovar cada um deve ser confirmada com DTP/CMUV antes de pedir documentos pessoais.
-5. Jurídico registra canal, formato e frequência das remessas de dados à Prefeitura. A remessa consta do art. 4º citado em [juridico/13](../juridico/13-rede-direta-de-motoristas.md#habilitação-em-são-paulo), que não nomeia o ato. Jurídico deve confirmar a qual ato esse artigo pertence. Esses pontos estão em aberto no repositório.
+5. Jurídico registra a resposta da DAF sobre o canal de homologação, o leiaute, o fechamento mensal e o recebimento das remessas. Os arts. 4º e 35 do Decreto 56.981/2016 e o art. 7º e Anexo II da Resolução CMUV 1/2016 constam na [conferência das remessas à Prefeitura](../juridico/13-rede-direta-de-motoristas.md#remessas-à-prefeitura).
 6. Operações confere cada motorista e cada veículo com fonte, validade e revisor.
 
 **Evidência a arquivar.**

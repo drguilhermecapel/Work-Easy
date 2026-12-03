@@ -10,6 +10,8 @@ A WorkEasy estuda lançar uma rede em que motoristas se cadastram diretamente pa
 
 Solicitamos orientação sobre o rito de credenciamento da plataforma, atos vigentes, requisitos do Anexo I, documentos empresariais e publicação do deferimento. Como verificar habilitação de motorista e veículo, validade de CONDUAPP/CONDUTAX e CSVAPP, seguros e documentos a guardar, considerando a redação consolidada e as decisões judiciais aplicáveis? Quais são as exigências atuais de tarifa e limites, recibo ao passageiro, identificação, mapas, remessas à Prefeitura, conteúdo, frequência, retenção e fiscalização? Qual o rito para atualização, renovação e suspensão? Para a etapa inicial, prevemos protótipo isolado e pré-cadastro de interesse sem operação em via pública.
 
+Sobre as remessas previstas no art. 7º e no Anexo II da Resolução CMUV 1/2016, pedimos confirmar o contato técnico da DAF, o leiaute e a homologação do SFTP, a relação entre arquivos diários e fechamento mensal, e o procedimento para confirmação de recebimento, rejeição e reenvio. [Referências conferidas](13-rede-direta-de-motoristas.md#remessas-à-prefeitura)
+
 **Responsável interno:** Jurídico. Conferir pessoa jurídica e instrumento de representação antes de protocolar eventual pedido. Canal publicado para credenciamento: cmuv.credenciamento@prefeitura.sp.gov.br. [CMUV](https://prefeitura.sp.gov.br/web/mobilidade/w/participacao_social/conselhos_e_orgaos_colegiados/301026)
 
 ## À equipe comercial e de conformidade do prestador de pagamentos
