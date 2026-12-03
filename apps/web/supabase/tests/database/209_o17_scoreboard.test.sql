@@ -210,10 +210,15 @@ select throws_ok(format($$select public.admin_o17_record_proof(%L,%L,'live','Seg
 select lives_ok(format($$select public.admin_o17_freeze_criteria(%L,'BR','Campinas','corrida_avulsa','ATO-209-CPS')$$,pg_temp.id('k-fzcps')),'Campinas congela o próprio denominador');
 select throws_ok(format($$select public.admin_o17_record_availability(%L,%L,now()-interval '1 day',now()+interval '30 days','8h às 20h',null)$$,pg_temp.id('k-avm'),pg_temp.c('moto')),
  'P0001','o17_live_proof_required','a moto não tem disponibilidade sem prova própria');
-select is(public.admin_o17_record_availability(pg_temp.id('k-av'),pg_temp.c('taxi'),now()-interval '1 day',now()+interval '30 days','8h às 20h',null)->>'current','true',
+select is(public.admin_o17_record_availability(pg_temp.id('k-av'),pg_temp.c('taxi'),now()-interval '1 day',now()+interval '30 days','8h às 20h',pg_temp.today())->>'current','true',
  'com prova real o táxi registra o intervalo autorizado e o horário de suporte');
 select throws_ok(format($$select public.admin_o17_record_availability(%L,%L,now()-interval '1 day',now()+interval '30 days','8h às 20h',current_date+3)$$,pg_temp.id('k-avf'),pg_temp.c('taxi')),
  'P0001','invalid_input','a primeira viagem real não fica no futuro');
+select throws_ok(format($$select public.admin_o17_record_availability(%L,%L,
+   (pg_temp.today()-2)::timestamp at time zone 'America/Sao_Paulo',
+   (pg_temp.today()-1)::timestamp at time zone 'America/Sao_Paulo','8h às 20h',pg_temp.today()-1)$$,
+   pg_temp.id('k-av-end'),pg_temp.c('taxi')),
+ 'P0001','invalid_input','meia-noite no fim exclusivo da janela não autoriza viagens naquele dia');
 select lives_ok(format($$select public.admin_o17_record_proof(%L,%L,'live','Segurança','DOC-209-MOTO',pg_temp.today(),null)$$,pg_temp.id('k-lm'),pg_temp.c('moto')),
  'a moto recebe a própria prova real');
 select is(pg_temp.score(),'1/47','o placar lê 1/47 quando todo critério do PAR-603, táxi e moto, tem prova real');
@@ -223,7 +228,23 @@ select tests.clear_authentication();
 update private.ride_deployment set environment='simulation';
 select tests.authenticate_as('admin');
 select is(pg_temp.score(),'0/47','numa implantação de ensaio nenhuma prova real credita o placar');
+select is(pg_temp.par('PAR-603')->'available','0'::jsonb,'o PAR não conta janela comercial em ensaio');
+select is(pg_temp.par('PAR-603')->'first_trips','0'::jsonb,'o PAR não conta primeira viagem real em ensaio');
+select is((select jsonb_build_array(j->'available',j->'first_trips') from jsonb_array_elements(public.admin_o17_scoreboard()->'journeys') j
+   where j->>'city'='São Paulo'),'[0,0]'::jsonb,'a jornada não conta janela comercial nem primeira viagem real em ensaio');
+select is((select c->'availability' from jsonb_array_elements(public.admin_o17_scoreboard()->'journeys') j,
+   jsonb_array_elements(j->'criteria') c where c->>'id'=pg_temp.c('taxi')::text),
+ '[]'::jsonb,'o critério não exibe a janela real em ensaio');
+select throws_ok(format($$select public.admin_o17_record_availability(%L,%L,now()-interval '1 day',now()+interval '30 days','8h às 20h',null)$$,
+   pg_temp.id('k-av-sim'),pg_temp.c('taxi')),
+ 'P0001','o17_live_deployment_required','o ensaio não registra uma janela comercial mesmo com prova real anterior');
+select throws_ok(format($$select public.admin_o17_record_availability(%L,%L,now()-interval '1 day',now()+interval '30 days','8h às 20h',pg_temp.today())$$,
+   pg_temp.id('k-av'),pg_temp.c('taxi')),
+ 'P0001','o17_live_deployment_required','a repetição de uma operação real também é recusada em ensaio');
 select tests.clear_authentication();
+select throws_ok(format($$insert into private.o17_availability(criterion_id,authorized,support_hours,recorded_by)
+   values(%L,tstzrange(now(),now()+interval '1 day','[)'),'8h às 20h',%L)$$,pg_temp.c('taxi'),tests.uid('admin')),
+ 'P0001','o17_live_deployment_required','a tabela também recusa registro comercial em ensaio');
 update private.ride_deployment set environment='live';
 select tests.authenticate_as('admin');
 
@@ -239,6 +260,8 @@ select is((select (j->>'live_proofs')::int from jsonb_array_elements(public.admi
  'dois critérios de São Paulo têm prova real; o mapa bloqueado segue no denominador');
 select is((select (j->>'available')::int from jsonb_array_elements(public.admin_o17_scoreboard()->'journeys') j where j->>'city'='São Paulo'),1,
  'só o táxi está disponível comercialmente em São Paulo');
+select is((select (j->>'first_trips')::int from jsonb_array_elements(public.admin_o17_scoreboard()->'journeys') j where j->>'city'='São Paulo'),1,
+ 'o histórico da primeira viagem permanece ao voltar ao ambiente real');
 select is((select (p->>'credited')::boolean from jsonb_array_elements(public.admin_o17_scoreboard()->'pars') p where p->>'id'='PAR-102'),false,
  'o PAR-102 sem prova real fica sem crédito');
 select is((select jsonb_array_length(p->'acceptances') from jsonb_array_elements(public.admin_o17_scoreboard()->'pars') p where p->>'id'='PAR-603'),1,
