@@ -59,4 +59,8 @@ O cálculo unitário divide o déficit por elegível pela fração de elegíveis
 | Financeiro e responsável pelo orçamento | Cotação real por trecho, tarifa e prazo do PSP, recebível e forma fiscal, custo da escala, caixa bruto e giro. Aprovar o limite de M1 por escrito. |
 | Engenharia, Produto e Operações | Com as evidências anteriores, pré-registrar análise, validar o canal de atendimento, ensaiar consentimento, cancelamento incerto e conciliação, e obter a decisão de abertura de M1. M2 depende também de acesso homologado. M3 e M4 dependem da evidência operacional e econômica prevista no roadmap. |
 
-Nesta rodada, MOB-01 tem publicação verificada. MOB-03 tem diagnóstico inicial do banco e conferência da planilha do concierge, ainda sem dados de campo para selecionar o corredor. MOB-04 tem simulação conferida, ainda sem preços e condições de um parceiro. Os demais cartões mantêm as dependências de O15. [Critérios do roadmap](15-mobilidade-de-prestadores.md)
+Na primeira rodada, MOB-01 teve publicação verificada. MOB-03 registrou o diagnóstico inicial do banco e da planilha do concierge. MOB-04 registrou a simulação econômica. [Critérios do roadmap](15-mobilidade-de-prestadores.md)
+
+### Retorno das consultas em 03/12/2026
+
+O dossiê interno registra a proposta e as estimativas de tarifa de um operador e a confirmação, pelo suporte de outro, de que sua modalidade para convidados atende a prestadores independentes. Para comparar os dois, Comercial e Jurídico ainda precisam completar as cotações por trecho da mesma cesta, verificar a cobertura e as contingências e confirmar as condições do pagador e do operador. A escolha do corredor depende da medição de demanda e oferta nos dois sentidos. M0 segue aberto.
