@@ -24,7 +24,7 @@ vi.mock('../../services/client', async (importOriginal) => ({
       world.calls.push([name, args]);
       const answer = world.answers[name];
       if (answer instanceof Error) return { data: null, error: { code: 'P0001', message: answer.message } };
-      return { data: typeof answer === 'function' ? answer(args) : (answer ?? null), error: null };
+      return { data: typeof answer === 'function' ? await answer(args) : (answer ?? null), error: null };
     },
   }),
 }));
@@ -399,6 +399,48 @@ describe('página de convite · despacho pelo fragmento', () => {
     at('/corridas/convite');
     expect(await screen.findByText(/Convite indisponível para esta conta ou encerrado/)).toBeVisible();
     expect(called('ride_rider_invite')).toHaveLength(0);
+  });
+
+  it.each([
+    { state: 'revogado', valid: false },
+    { state: 'vigente', valid: true },
+  ])('revalida o convite $state na reconexão antes de mostrar uma posição', async ({ valid }) => {
+    const connection = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+    const initial = {
+      status: 'boarded', eta: null, approximate_position: { lat: -23.5, lng: -46.6, at: '2026-12-03T15:00:00Z' },
+      expires_at: '2090-12-01T16:00:00Z', simulation: true,
+    };
+    world.answers.ride_shared_progress = initial;
+    let finish = () => {};
+    try {
+      at('/corridas/convite#convite=' + TOKEN);
+      expect(await screen.findByText(/Posição aproximada/)).toBeVisible();
+
+      connection.mockReturnValue(false);
+      fireEvent(window, new Event('offline'));
+      expect(screen.queryByText(/Posição aproximada/)).toBeNull();
+      expect(screen.getByText(/Sem conexão/)).toBeVisible();
+      expect(called('ride_shared_progress')).toHaveLength(1);
+
+      const revalidated = valid ? { ...initial, approximate_position: { ...initial.approximate_position, lat: -23.4 } } : null;
+      world.answers.ride_shared_progress = () => new Promise(resolve => { finish = () => resolve(revalidated); });
+      connection.mockReturnValue(true);
+      fireEvent(window, new Event('online'));
+      expect(screen.queryByText(/Posição aproximada/)).toBeNull();
+      expect(screen.getByText('Conferindo o convite.')).toBeVisible();
+      await waitFor(() => expect(called('ride_shared_progress')).toHaveLength(2));
+
+      finish();
+      if (valid) {
+        expect(await screen.findByText(/Posição aproximada/)).toHaveTextContent('-23.4°');
+      } else {
+        expect(await screen.findByText(/Convite indisponível para esta conta ou encerrado/)).toBeVisible();
+        expect(screen.queryByText(/Posição aproximada/)).toBeNull();
+      }
+    } finally {
+      finish();
+      connection.mockRestore();
+    }
   });
 });
 
