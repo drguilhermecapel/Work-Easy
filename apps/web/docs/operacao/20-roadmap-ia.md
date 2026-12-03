@@ -183,6 +183,10 @@ O ensaio usa uma página de até 100 perfis e dados fictícios. A comparação o
 
 **Medição e liberação.** Resolução por caso, recontato, satisfação e custo por resolução. Começar com rascunho para operadores. Pausar resposta automática se houver divulgação indevida, informação operacional materialmente incorreta ou piora acima da guarda de recontato.
 
+Com acesso autorizado, execute a [consulta agregada de suporte](suporte-linha-de-base.sql) para contar, separadamente, as tarefas da fila do servidor e as contestações. A consulta retorna aberturas e resoluções dos 30 dias anteriores, além das pendências no corte. Uma tarefa do servidor e uma contestação podem decorrer do mesmo caso. As contagens podem incluir registros de ensaio quando existirem.
+
+Para medir as lacunas de atendimento, Operações consolida também o registro autorizado dos canais humanos conforme o [playbook de suporte](07-suporte-disputas-e-moderacao.md#2-canais-de-entrada). Registre categoria, fonte consultada, tempo de atendimento, recontato e desfecho para cada caso elegível. O relatório de decisão usa agregados. Sem casos elegíveis, taxas de resolução e recontato e custo por resolução ficam sem denominador. O primeiro recorte ainda depende dessa amostra, da revisão das fontes e da comprovação de encaminhamento humano. [GUI-151](https://linear.app/guilherme-capel/issue/GUI-151/ia-05-avaliar-suporte-assistido-com-fontes-e-escalada-humana)
+
 ### IA-06 · Agenda, deslocamento e recorrência
 
 **P2 para agenda/recorrência · 8–14 dias-pessoa. P3 para deslocamento com terceiros · 6–11 dias-pessoa.** Engenharia de agenda e mobilidade, Operações e QA. Intervalos e deslocamentos mal avaliados geram faltas e reduzem margem. Reusar agenda, compromissos e regras de serviço. Vincular a logística a [O17](17-paridade-funcional-de-mobilidade.md) e aos atos aplicáveis de [O18](18-pacote-de-ativacao.md).
