@@ -191,6 +191,19 @@ A amostra Contexto é sintética e foi consultada durante o ajuste da hipótese.
 
 Em `apps/web`, execute `node --experimental-transform-types scripts/diagnose-occupation-search.ts context`. Os conjuntos anteriores seguem disponíveis como `initial`, `qa`, `validation` e `intent`. [Diagnóstico](../../scripts/diagnose-occupation-search.ts)
 
+#### Tema de aulas particulares
+
+A hipótese adicional refina a sugestão genérica de professor particular quando o pedido liga um tema a uma aula. Ela procura o tema no início do trecho após a menção a aula ou professor particular e usa os nomes das ocupações da área Aulas. Se houver mais de uma ocupação possível pela escolha de temas, a lista fica vazia.
+
+| Amostra sintética | Acertos entre as três primeiras, referência → hipótese | Consultas sem intenção única com sugestão, referência → hipótese |
+|---|---:|---:|
+| Cinco amostras anteriores | 47/70 → 49/70 | 0/38 → 0/38 |
+| Aulas particulares | 3/10 → 8/10 | 2/4 → 0/4 |
+
+A referência é a hipótese de contexto e termos curtos. Q06 e Q08 passaram a sugerir as aulas de Excel e espanhol anotadas. Na nova amostra, o pedido de aula de edição de vídeo em L03 ainda trouxe o serviço de edição, e o pedido de aula de golfe em L12 manteve a sugestão genérica. A amostra sintética de 14 casos foi usada durante o ajuste. O aceite em modo sombra depende de dados de campo autorizados e de revisão de Produto e Operações. [GUI-146](https://linear.app/guilherme-capel/issue/GUI-146/ia-031-validar-a-classificacao-lexical-da-busca-de-ocupacoes)
+
+Em `apps/web`, execute `node --experimental-transform-types scripts/diagnose-occupation-search.ts lessons`. O relatório mostra a referência e a hipótese para cada consulta.
+
 #### Ensaio controlado de IA-03.2
 
 O [teste pgTAP](../../supabase/tests/database/215_provider_selection_shadow.test.sql) compara a busca publicada e uma hipótese de seleção em um bairro sintético, com dia e duração definidos. A busca devolve quatro perfis aprovados. A hipótese conserva dois, na ordem relativa da busca. Um dos perfis excluídos tem apenas um serviço inativo e o outro está sem janela compatível. A hipótese também testa pausa de pedidos, bairro sem oferta, bloqueio entre contas, folga, conflito com plantão e confirmação de registro profissional exigido.

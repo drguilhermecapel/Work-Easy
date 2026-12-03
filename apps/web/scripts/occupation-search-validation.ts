@@ -77,3 +77,20 @@ export const contextCases = [
   { id: 'F17', group: 'pedir clareza', text: 'preciso mexer no PC, antes que esqueça', expected: [] },
   { id: 'F18', group: 'vários serviços', text: 'quero tirar pó de obra e instalar um ventilador de teto', expected: [] },
 ] as const;
+
+export const lessonCases = [
+  { id: 'L01', group: 'descrição', text: 'procuro professor particular para melhorar minha pronúncia em alemão', expected: ['aulas-de-frances-alemao-e-italiano'] },
+  { id: 'L02', group: 'descrição', text: 'aula particular de Power BI com base nas tabelas do meu trabalho', expected: ['aulas-de-power-bi-sql-e-dados'] },
+  { id: 'L03', group: 'descrição', text: 'estou procurando uma aula particular de edição de vídeo pra um projeto da escola', expected: ['aulas-de-design-e-edicao-de-video'] },
+  { id: 'L04', group: 'descrição', text: 'quero professor particular pra praticar matemática do ensino médio', expected: ['aulas-de-matematica'] },
+  { id: 'L05', group: 'descrição', text: 'me indica professor particular que faça atendimento individual, eu levo o material', expected: ['professor-particular'] },
+  { id: 'L06', group: 'pedir clareza', text: 'procuro aula particular de Excel ou espanhol, não escolhi ainda', expected: [] },
+  { id: 'L07', group: 'pedir clareza', text: 'preciso de professor particular, era entre xadrez e piano', expected: [] },
+  { id: 'L08', group: 'pedir clareza', text: 'cancelar a aula particular de espanhol que agendei ontem', expected: [] },
+  { id: 'L09', group: 'descrição', text: 'procurando alguém para montar planilha de excel automática pra controle de estoque', expected: ['especialista-em-excel-e-planilhas', 'planilhas-e-relatorios'] },
+  { id: 'L10', group: 'pedir clareza', text: 'quero uma aula sobre qualquer assunto', expected: [] },
+  { id: 'L11', group: 'descrição', text: 'busco professor particular de inglês para estudar em casa', expected: ['aulas-de-ingles'] },
+  { id: 'L12', group: 'descrição', text: 'professor particular de golfe para adultos que nunca jogaram', expected: ['aulas-tiro-com-arco-esgrima-golfe'] },
+  { id: 'L13', group: 'descrição', text: 'procuro professor particular para acompanhamento, tenho notebook e Excel instalado', expected: ['professor-particular'] },
+  { id: 'L14', group: 'descrição', text: 'quero aula particular de espanhol, fiz faculdade de direito', expected: ['aulas-de-espanhol'] },
+] as const;

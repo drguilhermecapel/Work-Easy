@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { normalize, searchOccupations } from '../utils/search.ts';
 import { rankOccupations, tokens } from '../supabase/functions/_shared/assist.ts';
 import type { Occupation } from '../catalog/types.ts';
-import { contextCases, intentCases, validationCases } from './occupation-search-validation.ts';
+import { contextCases, intentCases, lessonCases, validationCases } from './occupation-search-validation.ts';
 
 const catalog = JSON.parse(readFileSync(new URL('../catalog/areas.json', import.meta.url), 'utf8')) as {
   areas: { slug: string; occupations: Omit<Occupation, 'areaSlug'>[] }[];
@@ -60,11 +60,11 @@ const qaCases = [
 ].map(item => ({ ...item, group: item.expected.length > 0 ? 'descrição' : 'pedir clareza' }));
 
 const [sample = 'initial', ...extraArgs] = process.argv.slice(2);
-const samples = { initial: initialCases, qa: qaCases, validation: validationCases, intent: intentCases, context: contextCases };
-if (extraArgs.length || (sample !== 'initial' && sample !== 'qa' && sample !== 'validation' && sample !== 'intent' && sample !== 'context')) {
-  throw new Error('Informe initial, qa, validation, intent ou context para escolher o conjunto de consultas.');
+const samples = { initial: initialCases, qa: qaCases, validation: validationCases, intent: intentCases, context: contextCases, lessons: lessonCases };
+if (extraArgs.length || !Object.hasOwn(samples, sample)) {
+  throw new Error(`Escolha o conjunto de consultas entre ${Object.keys(samples).join(', ')}.`);
 }
-const cases = samples[sample];
+const cases = samples[sample as keyof typeof samples];
 
 const knownSlugs = new Set(occupations.map(occupation => occupation.slug));
 for (const item of cases) {
@@ -193,6 +193,35 @@ function findFocusedOccupation(text: string): string[] {
   return [best.slug];
 }
 
+const lessonTopics = occupations.filter(occupation => occupation.areaSlug === 'aulas').flatMap(occupation => {
+  const name = /^aulas de (.+)/.exec(normalize(occupation.name))?.[1];
+  if (!name) return [];
+  const topics = name.split(/[,:]|\s+e\s+/).map(topic => topic.replace(/\s*\([^)]*\)/g, '').trim()).filter(Boolean);
+  return [{ slug: occupation.slug, topics }];
+});
+const privateLesson = /\b(?:aulas? particular(?:es)?|professor(?:a)? particular)\b/g;
+const subjectConnectors = ['de', 'em', 'aprender', 'estudar', 'praticar', 'entre'];
+
+// Refine only the generic private-teacher suggestion, using topics written in
+// the lesson names and an explicit link from the request to the topic.
+function refinePrivateLesson(text: string, fallback: string[]): string[] {
+  if (fallback[0] !== 'professor-particular') return fallback;
+  const normalized = normalize(text);
+  const lesson = [...normalized.matchAll(privateLesson)].at(-1);
+  if (!lesson) return fallback;
+  const clause = normalized.slice(lesson.index + lesson[0].length).trimStart().replace(/^,\s*/, '').split(/[,.!?;:\n]/, 1)[0];
+  const padded = ` ${clause.replace(/[^a-z0-9]+/g, ' ').trim()} `;
+  const matches = lessonTopics.filter(({ topics }) =>
+    topics.some(topic => subjectConnectors.some(connector => padded.includes(` ${connector} ${topic} `))),
+  );
+  if (!matches.length) return fallback;
+  if (matches.length > 1) return [];
+  const [matched] = matches;
+  const alternative = lessonTopics.some(({ slug, topics }) => slug !== matched.slug &&
+    topics.some(topic => padded.includes(` ou ${topic} `) || padded.includes(` e ${topic} `)));
+  return alternative ? [] : [matched.slug];
+}
+
 const searchResults = cases.map(item => {
   const terms = tokens(item.text);
   const web = searchOccupations(occupations, item.text, 8).map(occupation => occupation.slug);
@@ -200,6 +229,7 @@ const searchResults = cases.map(item => {
   const supportedPhraseFallback = web.length ? web : findSupportedPhrase(terms);
   const intentWarning = inspectIntent(item.text);
   const focusedWarning = inspectFocusedIntent(item.text);
+  const focusedFallback = intentWarning || focusedWarning ? [] : web.length ? web : findFocusedOccupation(item.text);
   return {
     ...item,
     web,
@@ -212,7 +242,8 @@ const searchResults = cases.map(item => {
     intentWarning,
     intentGuardedFallback: intentWarning ? [] : supportedPhraseFallback,
     focusedWarning,
-    focusedFallback: intentWarning || focusedWarning ? [] : web.length ? web : findFocusedOccupation(item.text),
+    focusedFallback,
+    lessonAwareFallback: web.length ? focusedFallback : refinePrivateLesson(item.text, focusedFallback),
   };
 });
 
@@ -247,6 +278,7 @@ console.log(JSON.stringify({
   web_with_supported_phrase_fallback: evaluate('supportedPhraseFallback'),
   web_with_supported_phrase_and_intent_guard: evaluate('intentGuardedFallback'),
   web_with_focused_lexical_fallback: evaluate('focusedFallback'),
+  web_with_lesson_topic_fallback: evaluate('lessonAwareFallback'),
   intent_flags: {
     determinate: searchResults.filter(item => item.expected.length > 0 && item.intentWarning).length,
     ambiguous: searchResults.filter(item => item.expected.length === 0 && item.intentWarning).length,
