@@ -4,9 +4,12 @@ import assert from 'node:assert/strict';
 // read. The normal interval is suitable for illustrating the decision rule,
 // with paired or clustered analysis reserved for the design of the real pilot.
 const serviceArms = {
-  offer: { completed: 21, confirmed: 22, onTime: 20, contributionBase: 2800, failedCost: 300, support: 12, repurchases: 6 },
-  comparison: { completed: 20, confirmed: 21, onTime: 20, contributionBase: 2900, failedCost: 200, support: 8, repurchases: 5 },
+  offer: { completed: 21, confirmed: 22, onTime: 20, contributionBase: 2800, failedCost: 300, support: 12, repurchases: 6, mature: 17 },
+  comparison: { completed: 20, confirmed: 21, onTime: 20, contributionBase: 2900, failedCost: 200, support: 8, repurchases: 5, mature: 17 },
 };
+const pilotDays = 28;
+const observedThroughDay = 35;
+const repurchaseDays = 30;
 const average = values => values.reduce((sum, value) => sum + value, 0) / values.length;
 const variance = values => {
   const mean = average(values);
@@ -21,6 +24,8 @@ const round = ratio => Number(ratio.toFixed(2));
 const percent = ratio => round(ratio * 100);
 const makeGroup = (name, specification) => Array.from({ length: 30 }, (_, index) => ({
   id: `FICTICIO-O08-${name}-${index + 1}`,
+  client: `FICTICIO-CLIENTE-${name}-${index + 1}`,
+  completedOn: index >= specification.completed ? null : index < specification.mature ? 5 : pilotDays - 1,
   completed: index < specification.completed,
   confirmed: index < specification.confirmed,
   onTime: index < specification.onTime,
@@ -29,27 +34,55 @@ const makeGroup = (name, specification) => Array.from({ length: 30 }, (_, index)
     : index < specification.completed + 3 ? -specification.failedCost : 0,
   supportMinutes: specification.support,
   netHourlyIncome: (name === 'offer' ? 4900 : 5000) + 100 * (index % 5),
-  repurchased: index < specification.repurchases,
 }));
+const followUps = (group, count) => group.slice(0, count).map((row, index) => ({
+  id: `${row.id}-recompra`,
+  client: row.client,
+  completedOn: row.completedOn + (index === 0 ? repurchaseDays : 12),
+}));
+
+// The first completed service in the cohort anchors each client's observation
+// window. Subsequent services may complete after enrollment ends.
+function measureRepurchase(group, subsequentServices, throughDay) {
+  const firstByClient = new Map();
+  const completed = group.filter(row => row.completedOn !== null && row.completedOn <= throughDay);
+  for (const row of completed) {
+    const previous = firstByClient.get(row.client);
+    if (!previous || row.completedOn < previous.completedOn) firstByClient.set(row.client, row);
+  }
+  const mature = [...firstByClient.values()].filter(row => row.completedOn + repurchaseDays <= throughDay);
+  const services = [...completed, ...subsequentServices];
+  const repeated = mature.filter(first => services.some(row => row.client === first.client && row.id !== first.id
+    && row.completedOn !== null && row.completedOn > first.completedOn && row.completedOn <= first.completedOn + repurchaseDays));
+  return {
+    matureClients: mature.length,
+    pendingClients: firstByClient.size - mature.length,
+    repeatClients: repeated.length,
+  };
+}
+
 const offer = makeGroup('oferta', serviceArms.offer);
 const comparison = makeGroup('controle', serviceArms.comparison);
-const summarize = group => ({
+const summarize = (group, subsequentServices) => ({
   eligible: group.length,
   completed: group.filter(row => row.completed).length,
   punctuality: group.filter(row => row.onTime).length / group.filter(row => row.confirmed).length,
   income: median(group.filter(row => row.completed).map(row => row.netHourlyIncome)),
   support: average(group.map(row => row.supportMinutes)),
   contribution: average(group.map(row => row.contribution)),
-  repurchases: group.filter(row => row.repurchased).length,
+  repurchase: measureRepurchase(group, subsequentServices, observedThroughDay),
 });
-const display = ({ eligible, completed, punctuality, income, support, contribution, repurchases }) => ({
+const display = ({ eligible, completed, punctuality, income, support, contribution, repurchase }) => ({
   elegiveis: eligible, concluidos: completed, conversaoPct: percent(completed / eligible),
   pontualidadePct: percent(punctuality), rendaLiquidaMedianaPorHoraReais: money(income),
   minutosSuportePorElegivel: support, contribuicaoPorElegivelReais: money(contribution),
-  recompraEm30DiasPct: percent(repurchases / completed),
+  clientesComJanelaDeRecompraCompleta: repurchase.matureClients,
+  clientesAguardandoJanelaDeRecompra: repurchase.pendingClients,
+  clientesComRecompra: repurchase.repeatClients,
+  recompraEm30DiasPct: repurchase.matureClients ? percent(repurchase.repeatClients / repurchase.matureClients) : null,
 });
-const offerResult = summarize(offer);
-const comparisonResult = summarize(comparison);
+const offerResult = summarize(offer, followUps(offer, serviceArms.offer.repurchases));
+const comparisonResult = summarize(comparison, followUps(comparison, serviceArms.comparison.repurchases));
 const difference = offerResult.contribution - comparisonResult.contribution;
 const standardError = Math.sqrt(
   variance(offer.map(row => row.contribution)) / offer.length
@@ -82,8 +115,31 @@ const checks = {
   pisoAvulsa: publicIncome >= publicIncomeFloor,
   margemAvulsa: commission - pspFee > 0,
   teto: canReserve(0),
+  horizonteDeRecompraCompleto: [offerResult, comparisonResult].every(({ repurchase }) =>
+    repurchase.matureClients > 0 && repurchase.pendingClients === 0),
   contribuicaoIncrementalPositiva: lower > 0,
 };
+const boundaryCohort = [
+  { id: 'a1', client: 'a', completedOn: 5 },
+  { id: 'a1', client: 'a', completedOn: 5 },
+  { id: 'b1', client: 'b', completedOn: 5 },
+  { id: 'c1', client: 'c', completedOn: 6 },
+  { id: 'd1', client: 'd', completedOn: null },
+];
+const boundaryFollowUps = [
+  { id: 'a2', client: 'a', completedOn: 35 },
+  { id: 'a2', client: 'a', completedOn: 35 },
+  { id: 'b2', client: 'b', completedOn: 36 },
+  { id: 'c2', client: 'c', completedOn: 29 },
+  { id: 'd2', client: 'd', completedOn: 13 },
+];
+assert.deepEqual(measureRepurchase(boundaryCohort, boundaryFollowUps, 35), { matureClients: 2, pendingClients: 1, repeatClients: 1 });
+assert.deepEqual(measureRepurchase(boundaryCohort, boundaryFollowUps, 36), { matureClients: 3, pendingClients: 0, repeatClients: 2 });
+const immature = measureRepurchase(boundaryCohort, boundaryFollowUps, 34);
+assert.deepEqual(immature, { matureClients: 0, pendingClients: 3, repeatClients: 0 });
+assert.equal(display({ ...offerResult, repurchase: immature }).recompraEm30DiasPct, null);
+assert.deepEqual(offerResult.repurchase, { matureClients: 17, pendingClients: 4, repeatClients: 6 });
+assert.deepEqual(comparisonResult.repurchase, { matureClients: 17, pendingClients: 3, repeatClients: 5 });
 assert.equal(eligible, 72);
 assert.ok(lower < 0 && upper > 0);
 assert.equal(fare, pspFee + driverSplit + (commission - pspFee));
@@ -94,7 +150,8 @@ assert.equal(Object.values(checks).every(Boolean), false);
 
 console.log(JSON.stringify({
   ambiente: 'SIMULAÇÃO — DADOS FICTÍCIOS',
-  janelaDias: 28,
+  janelaDias: pilotDays,
+  diaDeCorteDaObservacao: observedThroughDay,
   elegiveis: eligible,
   transporteVinculado: {
     oferta: display(offerResult),
