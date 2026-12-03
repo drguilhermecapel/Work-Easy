@@ -57,6 +57,16 @@ const BOOKING_COLUMNS =
   'id, client_id, provider_id, occupation_slug, service_id, period, price_cents, status, origin, notes, canceled_reason, created_at';
 const EVENT_COLUMNS = 'id, booking_id, from_status, to_status, actor_id, reason, at';
 
+type RequestBooking = Pick<BookingRow, 'id' | 'period' | 'status'> & { request_id: string | null };
+
+/** Linked appointments for the client's project, without party details or notes. */
+export const listMyRequestBookings = async (clientId: string, requestIds: string[]): Promise<RequestBooking[]> => {
+  if (!requestIds.length) return [];
+  return unwrap<RequestBooking[]>(await db().from('bookings').select('id, request_id, period, status')
+    .eq('client_id', clientId).eq('origin', 'platform').in('request_id', requestIds)
+    .order('created_at', { ascending: false }).order('id', { ascending: false }));
+};
+
 export const roleIn = (booking: Pick<BookingRow, 'client_id' | 'provider_id'>, userId: string): BookingRole | null => {
   if (booking.client_id === userId) return 'client';
   if (booking.provider_id === userId) return 'provider';
