@@ -3,6 +3,20 @@
 // the next person on a shared computer does not see it.
 
 const DRAFT_KEY = 'workeasy:pedido-rascunho';
+const PROJECT_PREFIX = 'workeasy:projeto:';
+export const projectDraftKey = (accountId: string) => `${PROJECT_PREFIX}${accountId}`;
+
+export const clearAccountDrafts = (): void => {
+  clearRequestDraft();
+  try {
+    for (let index = sessionStorage.length - 1; index >= 0; index--) {
+      const key = sessionStorage.key(index);
+      if (key?.startsWith(PROJECT_PREFIX)) sessionStorage.removeItem(key);
+    }
+  } catch {
+    // Storage unavailable.
+  }
+};
 
 export const readRequestDraft = (): Record<string, unknown> => {
   try {

@@ -11,6 +11,7 @@ const Modalidades = lazy(() => import('../mobilidade/Modalidades'));
 const Motorista = lazy(() => import('../mobilidade/Motorista'));
 const Pedido = lazy(() => import('./Pedido'));
 const Pedidos = lazy(() => import('./Pedidos'));
+const ProjetoServicos = lazy(() => import('./ProjetoServicos'));
 const PedidoDetalhe = lazy(() => import('./PedidoDetalhe'));
 const Atendimentos = lazy(() => import('./Atendimentos'));
 const AtendimentoDetalhe = lazy(() => import('./AtendimentoDetalhe'));
@@ -28,6 +29,7 @@ export const clienteRoutes = (
     <Route path="/atendimentos/:id/mobilidade" element={<Corridas />} />
     <Route path="/pedido" element={<Pedido />} />
     <Route path="/pedidos" element={<Pedidos />} />
+    <Route path="/pedidos/projeto" element={<ProjetoServicos />} />
     <Route path="/pedidos/:id" element={<PedidoDetalhe />} />
     <Route path="/atendimentos" element={<Atendimentos />} />
     <Route path="/atendimentos/:id" element={<AtendimentoDetalhe />} />

@@ -64,6 +64,13 @@ export const joinWaitlist = async (input: { userId: string; neighborhoodId: stri
 export const listMyRequests = async (): Promise<RequestRow[]> =>
   unwrap<RequestRow[]>(await db().from('requests').select(REQUEST_COLUMNS).order('created_at', { ascending: false }));
 
+/** A selection list for the account's project, without descriptions or contact details. */
+export const listMyRequestSummaries = async (clientId: string) =>
+  unwrap<Array<Pick<RequestRow, 'id' | 'occupation_slug' | 'status' | 'created_at'>>>(
+    await db().from('requests').select('id, occupation_slug, status, created_at')
+      .eq('client_id', clientId).order('created_at', { ascending: false }),
+  );
+
 export const getRequest = async (id: string): Promise<RequestRow> => {
   const row = unwrapMaybe<RequestRow>(await db().from('requests').select(REQUEST_COLUMNS).eq('id', id).maybeSingle());
   if (!row) throw new AppError('not_found');
