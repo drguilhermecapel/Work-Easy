@@ -440,6 +440,28 @@ async function verifyLocalEmailOtp(stack, fx) {
   const code = /<p\b[^>]*>\s*(\d{6})\s*<\/p>/i.exec(html)?.[1];
   must(hasWorkEasyBody && code,
     `E-mail local sem código do modelo WorkEasy (HTML recebido: ${Boolean(html)}, corpo WorkEasy: ${hasWorkEasyBody}, assunto WorkEasy: ${message.Subject === 'Seu código de acesso ao WorkEasy'}).`);
+
+  const emailConfig = configToml.split(/^\[auth\.email\]\s*$/m)[1]?.split(/^\[/m, 1)[0] ?? '';
+  const expirySeconds = Number(/^otp_expiry\s*=\s*(\d+)\s*$/m.exec(emailConfig)?.[1]);
+  must(Number.isSafeInteger(expirySeconds) && expirySeconds > 0, 'Prazo do OTP por e-mail ausente do config.toml local.');
+  const sentEpoch = psql(stack.dbUrl, `with issued as (
+      select id, recovery_sent_at from auth.users
+      where id = '${account.id}' and recovery_sent_at is not null and recovery_token <> ''
+    ), aged as (
+      update auth.users u set recovery_sent_at = now() - make_interval(secs => ${expirySeconds + 120})
+        from issued where u.id = issued.id returning issued.recovery_sent_at
+    ) select extract(epoch from recovery_sent_at)::text from aged`);
+  must(/^\d+(\.\d+)?$/.test(sentEpoch), 'O Auth local não registrou o envio do código para a conta fictícia.');
+  try {
+    const expired = await auth.verifyOtp({ email: account.email, token: code, type: 'email' });
+    const sessionAfterExpiry = fx.ok(await auth.getSession(), 'ler sessão após expiração do OTP');
+    check('Auth local recusa OTP de e-mail vencido e não abre sessão', expired.error?.code === 'otp_expired' &&
+      !expired.data?.session && sessionAfterExpiry.session === null);
+  } finally {
+    psql(stack.dbUrl, `update auth.users set recovery_sent_at = to_timestamp(${sentEpoch}) where id = '${account.id}'`);
+  }
+
+  // The same delivered code must work with its original timestamp, isolating expiration from invalid input.
   const wrong = code === '000000' ? '111111' : '000000';
   check('Auth local recusa OTP incorreto', Boolean((await auth.verifyOtp({ email: account.email, token: wrong, type: 'email' })).error));
   const verified = fx.ok(await auth.verifyOtp({ email: account.email, token: code, type: 'email' }), 'validar OTP correto');
