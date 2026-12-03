@@ -773,9 +773,13 @@ describe('charges-create: every optional field createCharge sends is one the fun
 // ---- care-summary (family) ---------------------------------------------------------------------------
 
 const HOUSE = '55555555-5555-4555-8555-555555555555';
+const REPORT_SHIFT = '55555555-4444-4555-8555-555555555555';
 
 function summaryDeps(result: ModelResult | null, over: { owner?: string; reports?: boolean } = {}): CareSummaryDeps {
   const start = new Date(Date.UTC(2026, 9, 18, 11));
+  const reports = over.reports === false ? [] : [
+    { shift_id: REPORT_SHIFT, meals: 'Almoço: arroz e frango.', activities: 'Passeou no jardim.', mood: 'animada', notes: null },
+  ];
   return {
     ...baseDeps,
     model: 'test-model',
@@ -786,6 +790,7 @@ function summaryDeps(result: ModelResult | null, over: { owner?: string; reports
     session: async () => ({
       user: USER,
       getHousehold: async id => ({ id, owner_id: over.owner ?? USER.id }),
+      readReports: async ids => reports.filter(report => ids.includes(report.shift_id)),
       loadWeek: async () => ({
         ownerName: 'Maria Família',
         recipients: [{ id: 'rec-1', first_name: 'Lúcia' }],
@@ -793,9 +798,8 @@ function summaryDeps(result: ModelResult | null, over: { owner?: string; reports
         shifts:
           over.reports === false
             ? []
-            : [{ id: 's1', start, end: new Date(start.getTime() + 12 * 3_600_000), status: 'completed', care_recipient_id: 'rec-1', provider_id: 'cg-1' }],
-        reports:
-          over.reports === false ? [] : [{ shift_id: 's1', meals: 'Almoço: arroz e frango.', activities: 'Passeou no jardim.', mood: 'animada', notes: null }],
+            : [{ id: REPORT_SHIFT, start, end: new Date(start.getTime() + 12 * 3_600_000), status: 'completed', care_recipient_id: 'rec-1', provider_id: 'cg-1' }],
+        reports,
       }),
     }),
   };
@@ -822,12 +826,14 @@ describe('care-summary: what summarizeWeek sends and reads', () => {
     expect(sentOptions()).toEqual({ method: 'POST', headers: undefined });
     expect(week.summary).toMatchObject({ overview: expect.any(String), activities: expect.any(Array), routine: expect.any(Array), follow_up: expect.any(Array) });
     expect(week).toMatchObject({ shifts: 1, reports_used: 1, mentions_health: false, health_notice: null });
+    expect(week.source_reports).toEqual([{ shift_id: REPORT_SHIFT, date: '2026-10-18' }]);
   });
 
   it('accepts the answer for a week with nothing to summarize (no summary, no model call)', async () => {
     serveFunction(fake, 'care-summary', request => careSummary(request, summaryDeps(SUMMARY_ANSWER, { reports: false })));
     const week = await summarizeWeek(HOUSE);
     expect(week.summary).toBeNull();
+    expect(week.source_reports).toEqual([]);
   });
 
   it('says a house of someone else is not allowed, in the app words', async () => {

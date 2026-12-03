@@ -52,6 +52,7 @@ interface Over {
   noSession?: boolean;
   noHouse?: boolean;
   noConsent?: boolean;
+  currentReports?: WeekData['reports'];
 }
 
 function summaryDeps(result: ModelResult | (() => ModelResult) | null, over: Over = {}) {
@@ -60,6 +61,7 @@ function summaryDeps(result: ModelResult | (() => ModelResult) | null, over: Ove
   const errorsLogged: unknown[] = [];
   const loads: Array<{ householdId: string; window: { from: Date; to: Date } }> = [];
   const looked: string[] = [];
+  const reread: string[][] = [];
   const usage = { takes: [] as Array<{ userId: string; limit: number }>, used: over.used ?? 0 };
   const deps: CareSummaryDeps = {
     ...baseDeps,
@@ -102,9 +104,13 @@ function summaryDeps(result: ModelResult | (() => ModelResult) | null, over: Ove
               loads.push({ householdId, window });
               return over.week ?? baseWeek();
             },
+            readReports: async ids => {
+              reread.push(ids);
+              return (over.currentReports ?? over.week?.reports ?? baseWeek().reports).filter(report => ids.includes(report.shift_id));
+            },
           },
   };
-  return { deps, requests, audits, errorsLogged, loads, looked, usage };
+  return { deps, requests, audits, errorsLogged, loads, looked, reread, usage };
 }
 
 const summary = (over: Record<string, unknown> = {}) => ({
@@ -272,21 +278,25 @@ describe('care-summary: what is sent to the model', () => {
     const week = baseWeek();
     week.shifts.push(shift('s3', 0.5));
     week.reports.push(report('s3', { meals: 'Almoçou bem', notes: 'Tomou o remédio das 8h e reclamou de dor nas costas' }));
-    const { deps, requests } = summaryDeps(answer(summary()), { week });
+    const { deps, requests, reread } = summaryDeps(answer(summary()), { week });
     const res = await call(deps);
     expect(res.status).toBe(200);
     expect(requests[0].user).not.toMatch(/rem[eé]dio|dor nas costas|Almoçou bem/);
     expect(requests[0].user).toContain('(relatório não incluído neste resumo)');
     expect(res.body.data).toMatchObject({ shifts: 3, reports_used: 2, reports_omitted: 1, reports_missing: 0, mentions_health: true, health_notice: HEALTH_NOTICE });
+    expect(res.body.data.source_reports).toEqual([{ shift_id: 's2', date: '2026-10-18' }, { shift_id: 's1', date: '2026-10-17' }]);
+    expect(reread).toEqual([['s2', 's1']]);
     expect(HEALTH_NOTICE).toContain('192 (SAMU)');
   });
 
   it('answers without calling the model when every report mentions health', async () => {
     const week: WeekData = { ...baseWeek(), reports: [report('s1', { notes: 'Febre à noite' }), report('s2', { mood: 'com muita dor' })] };
-    const { deps, requests, usage, audits } = summaryDeps(CLEAN, { week });
+    const { deps, requests, usage, audits, reread } = summaryDeps(CLEAN, { week });
     const res = await call(deps);
     expect(res.status).toBe(200);
     expect(res.body.data).toMatchObject({ summary: null, reports_used: 0, reports_omitted: 2, mentions_health: true, health_notice: HEALTH_NOTICE });
+    expect(res.body.data.source_reports).toEqual([]);
+    expect(reread).toEqual([]);
     expect(requests).toEqual([]);
     expect(usage.takes).toEqual([]);
     expect(audits).toEqual([]);
@@ -334,6 +344,7 @@ describe('care-summary: what is sent to the model', () => {
     expect(input.user.match(/<plantao /g)).toHaveLength(MAX_SHIFTS);
     expect(input.user).toContain('Atividade 0');
     expect(input.user).not.toContain(`Atividade ${MAX_SHIFTS + 3}`);
+    expect(input.sources.map(source => source.report.shift_id)).toEqual(Array.from({ length: MAX_SHIFTS }, (_, index) => `s${index}`));
 
     const heavy: WeekData = {
       ...baseWeek(),
@@ -358,6 +369,7 @@ describe('care-summary: the summary', () => {
       reports_omitted: 0,
       reports_missing: 0,
       reports_truncated: 0,
+      source_reports: [{ shift_id: 's2', date: '2026-10-18' }, { shift_id: 's1', date: '2026-10-17' }],
       ai_generated: true,
       notice: SUMMARY_NOTICE,
       summary: {
@@ -369,6 +381,34 @@ describe('care-summary: the summary', () => {
       mentions_health: false,
       health_notice: null,
     });
+  });
+
+  it.each(['edited', 'deleted'])('does not return a summary after a source is %s', async change => {
+    const week = baseWeek();
+    const options: Over = { week };
+    const { deps, audits } = summaryDeps(() => {
+      options.currentReports = change === 'edited'
+        ? [{ ...week.reports[0], meals: 'Registro atualizado' }, week.reports[1]]
+        : [week.reports[1]];
+      return CLEAN;
+    }, options);
+
+    const res = await call(deps);
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('assist_sources_changed');
+    expect(res.body.data).toBeUndefined();
+    expect(audits.map(entry => entry.data?.outcome)).toEqual(['sources_changed']);
+    expect(JSON.stringify(audits)).not.toContain('Registro atualizado');
+  });
+
+  it('builds report references without sending shift identifiers to the model', async () => {
+    const id = '20300000-0000-4000-8000-000000000001';
+    const week = { ...baseWeek(), shifts: [shift(id, 1)], reports: [report(id, { activities: 'Jogou dominó' })] };
+    const { deps, requests } = summaryDeps(CLEAN, { week });
+    const res = await call(deps);
+    expect(res.body.data.source_reports).toEqual([{ shift_id: id, date: '2026-10-18' }]);
+    expect(requests[0].user).not.toContain(id);
+    expect(requests[0].user).toContain('Jogou dominó');
   });
 
   it('does not send reports to the model when consent was already revoked', async () => {

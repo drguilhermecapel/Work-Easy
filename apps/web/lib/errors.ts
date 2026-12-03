@@ -704,6 +704,7 @@ const FUNCTION_CODES: Record<string, ErrorCode> = {
   assist_declined: 'invalid_input',
   upstream_error: 'function_unavailable',
   assist_unavailable: 'function_unavailable',
+  assist_sources_changed: 'function_unavailable',
   assist_busy: 'function_unavailable',
   upstream_timeout: 'timeout',
   assist_timeout: 'timeout',

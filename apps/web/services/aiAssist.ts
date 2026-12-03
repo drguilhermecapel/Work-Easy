@@ -2,6 +2,7 @@ import { PRICE_UNIT_LABELS } from '../catalog/labels';
 import type { PriceUnit } from '../catalog/types';
 import { AppError, toAppErrorAsync } from '../lib/errors';
 import { isRequestClarification, type RequestClarification } from '../supabase/functions/_shared/assist';
+import { isoDate, uuid } from '../supabase/functions/_shared/validate';
 import { db, invokeFunction, unwrap } from './client';
 import { serverCodeOf } from './proErrors';
 import { centsToInput } from './proFormat';
@@ -23,6 +24,7 @@ const ASSIST_MESSAGES: Record<string, string> = {
   assist_busy: 'A IA está ocupada no momento. Tente de novo em instantes.',
   assist_timeout: 'A IA demorou para responder.',
   assist_consent_required: 'Falta a sua concordância com o envio do texto à IA de terceiros.',
+  assist_sources_changed: 'Os relatórios usados no resumo foram alterados ou removidos.',
 };
 
 const assistError = async (err: unknown, instead: string): Promise<AppError> => {
@@ -233,6 +235,8 @@ export interface WeekSummary {
   reports_truncated: number;
   /** Null when there was nothing to summarize (no call to the AI was made). */
   summary: { overview: string; activities: string[]; routine: string[]; follow_up: string[] } | null;
+  /** References returned by servers that support checking the underlying reports. */
+  source_reports?: Array<{ shift_id: string; date: string }>;
   mentions_health: boolean;
   notice: string;
   /** The 192/SAMU guidance, written by the server, when a report touches health. */
@@ -240,6 +244,20 @@ export interface WeekSummary {
 }
 
 const isStrings = (value: unknown): value is string[] => Array.isArray(value) && value.every(item => typeof item === 'string');
+const sourceId = uuid();
+const sourceDate = isoDate();
+
+const isSourceReports = (value: unknown, count: unknown): boolean => {
+  if (!Array.isArray(value) || value.length !== count) return false;
+  const ids = new Set<string>();
+  for (const source of value) {
+    if (!isRecord(source) || !sourceDate(source.date, 'date').ok) return false;
+    const id = sourceId(source.shift_id, 'shift_id');
+    if (!id.ok || ids.has(id.value)) return false;
+    ids.add(id.value);
+  }
+  return true;
+};
 
 const isWeekSummary = (value: unknown): value is WeekSummary =>
   isRecord(value) &&
@@ -250,6 +268,7 @@ const isWeekSummary = (value: unknown): value is WeekSummary =>
   typeof value.mentions_health === 'boolean' &&
   typeof value.notice === 'string' &&
   (value.health_notice === null || typeof value.health_notice === 'string') &&
+  (value.source_reports === undefined || isSourceReports(value.source_reports, value.summary === null ? 0 : value.reports_used)) &&
   (value.summary === null ||
     (isRecord(value.summary) &&
       typeof value.summary.overview === 'string' &&

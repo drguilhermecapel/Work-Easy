@@ -5,7 +5,7 @@
 import { createClassifier } from '../_runtime/anthropic.ts';
 import { aiConsentGranted, audit, authenticate, config, logError, must, now, serve, serviceClient } from '../_runtime/supabase.ts';
 import { quotaGranted } from '../_shared/assist.ts';
-import { parseRange, SUMMARY_STATUSES, type WeekData, type WeekShift } from '../_shared/care-summary.ts';
+import { parseRange, SUMMARY_STATUSES, type WeekData, type WeekReport, type WeekShift } from '../_shared/care-summary.ts';
 import { type CareSummaryDeps, handler } from './handler.ts';
 
 const MODEL = 'claude-haiku-5-5';
@@ -45,8 +45,12 @@ const deps: CareSummaryDeps = {
     const caller = await authenticate(req);
     if (!caller) return null;
     const { db, user } = caller;
+    const readReports = (shiftIds: string[]): Promise<WeekReport[]> => shiftIds.length > 0
+      ? read(db.from('daily_reports').select('shift_id, meals, activities, mood, notes').in('shift_id', shiftIds))
+      : Promise.resolve([]);
     return {
       user,
+      readReports,
       async getHousehold(id) {
         return must(await db.from('households').select('id, owner_id').eq('id', id).maybeSingle()) as { id: string; owner_id: string } | null;
       },
@@ -74,11 +78,7 @@ const deps: CareSummaryDeps = {
         const providerIds = [...new Set(shifts.flatMap(shift => (shift.provider_id ? [shift.provider_id] : [])))];
 
         const [reports, providers, profiles] = await Promise.all([
-          shiftIds.length > 0
-            ? read<{ shift_id: string; meals: string | null; activities: string | null; mood: string | null; notes: string | null }>(
-                db.from('daily_reports').select('shift_id, meals, activities, mood, notes').in('shift_id', shiftIds),
-              )
-            : [],
+          readReports(shiftIds),
           providerIds.length > 0
             ? read<{ id: string; display_name: string | null }>(db.from('providers').select('id, display_name').in('id', providerIds))
             : [],
