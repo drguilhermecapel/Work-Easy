@@ -84,7 +84,7 @@ As metas vêm do O01. As definições operacionais abaixo são as do banco. Cada
 | **G3** | ≥ 70% dos pedidos válidos com proposta qualificada em até 2 h, com no mínimo 30 pedidos válidos | Pedido válido em categoria de lançamento e distrito do piloto. O relógio começa no recebimento durante o atendimento ou na próxima abertura. Considere a primeira proposta de prestador elegível com preço e disponibilidade, entregue ao cliente. Use Q03 para a Trilha A e a planilha para a Trilha B. | Pedido de ensaio, de cliente que cancelou ou deixou uma pergunta sem resposta por 2 h, e pedido fora do escopo. Registre os motivos na planilha. | D22 a D45 (30/11 a 23/12) | Q03, linha `TOTAL`, e conferência na planilha |
 | **G4** | ≥ 3 famílias na linha Cuidado | Casa (`households`) com ao menos um plantão `completed` no período, com check-in `in` e check-out `out` (`checkins`) e relatório do dia (`daily_reports`) | Casa de teste ou de familiar seu; incidente grave aberto (não está no banco: confira a planilha `cuidado` antes de contar) | D1 a D45 | Q09: primeira linha |
 
-**Regra de conta (O01, 13.3).** g = número de portões verdes. Um portão não testado por falta de P11 sai da conta. m = menor percentual da meta entre os portões que não ficaram verdes (G1: prestadores ÷ 30; G2: serviços ÷ 20; G3: percentual ÷ 70; G4: famílias ÷ 3).
+**Regra de conta (O01, 13.3).** **n** é o número de portões aplicáveis (quatro com G4 e três quando a decisão registrada deixa Cuidado fora). **g** conta os portões aplicáveis verdes. **m** é o menor percentual da meta entre os portões aplicáveis medidos que não ficaram verdes. Em G1, use o menor total entre as duas semanas e divida por 30. Em G2, divida os serviços por 20. Em G3, divida o percentual por 70%. Em G4, divida as famílias por 3. A falta de evidência de um portão aplicável ou de 30 pedidos válidos em G3 deixa o D45 **sem prova**. Os gatilhos imediatos continuam aplicáveis.
 
 ### 2.2 Como ler G3
 
@@ -161,10 +161,21 @@ Layout para a revisão de sexta (O01, seção 12). Uma tela, na ordem de leitura
 
 | Decisão | Regra | O que fazer |
 |---|---|---|
-| **Continuar** | g = 4 | Abrir a Fase 2 (seção 3). Comissão e pagamento retido seguem desligados até os portões do DECISOES, seção 4 |
+| **Continuar** | g = n | Abrir a Fase 2 (seção 3). Comissão e pagamento retido seguem desligados até os portões do DECISOES, seção 4 |
 | **Corrigir** (uma vez, até 15 dias, uma alavanca) | g ≥ 2 **e** m ≥ 50% | Escolher uma alavanca no D45. Nenhum escopo novo. Reavaliar com a mesma regra |
 | **Pivotar** | g ≤ 1 **ou** m < 50% | Mudar uma variável estrutural (distritos, mistura de categorias, canal ou modelo). Um ciclo de 30 dias com os mesmos portões |
 | **Parar ou hibernar** | pivotar **e** vermelho nas últimas três revisões **e** nenhuma hipótese testável dentro do orçamento; ou um gatilho imediato (5.3) | Parar de captar. Atender quem já está no app. Preservar dados e caixa. Reler em 30 dias |
+
+Exemplos de ensaio com dados fictícios. Em todos, as semanas 5 e 6 atingiram 30 prestadores e o total de serviços pagos foi 20.
+
+| Cuidado no piloto | Pedidos válidos · propostas qualificadas em até 2 h | Famílias elegíveis | Resultado |
+|---|---|---|---|
+| Fora por decisão registrada | 30 · 21 (70%) | Fora da avaliação | **Continuar** com 3 de 3 portões verdes |
+| Incluído | 30 · 21 (70%) | 3 | **Continuar** com 4 de 4 portões verdes |
+| Incluído | 30 · 21 (70%) | 2 | **Corrigir**, com 3 verdes e cerca de 67% da meta de G4 |
+| Incluído | 30 · 21 (70%) | 1 | **Pivotar**, com 3 verdes e cerca de 33% da meta de G4 |
+| Fora por decisão registrada | 29 · 21 (cerca de 72%) | Fora da avaliação | **Sem prova**, com menos de 30 pedidos válidos |
+| Decisão de P11 ausente | 30 · 21 (70%) | Sem evidência | **Sem prova**, com escopo de G4 ainda indefinido |
 
 ### 5.2 Leitura de cada resultado
 
