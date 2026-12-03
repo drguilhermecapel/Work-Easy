@@ -111,6 +111,16 @@ if [[ "$version" == "$baseline_version" ]]; then
 fi
 dpkg --compare-versions "$version" gt "$baseline_version"
 
+use_profile clean-deb
+installed_by_test=true
+sudo dpkg -i "$deb"
+[[ "$(dpkg-query -W -f='${Version}' "$package")" == "$version" ]]
+verify_window /usr/bin/workeasy
+sudo dpkg --purge "$package"
+installed_by_test=false
+[[ ! -e /usr/bin/workeasy ]]
+printf 'DEB candidato instalado do zero, aberto e removido.\n'
+
 use_profile deb
 installed_by_test=true
 sudo dpkg -i "$baseline_deb"
