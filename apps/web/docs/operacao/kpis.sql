@@ -356,7 +356,7 @@ select to_char(date_trunc('week', (r.created_at at time zone 'America/Sao_Paulo'
 --   Ativo na semana = prestador APROVADO com ao menos um evento de agenda na semana:
 --     booking_events.actor_id = prestador (criou, aceitou, iniciou ou concluiu um atendimento);
 --     availability.created_at (horário cadastrado); time_off.created_at (folga cadastrada).
---   Não conta: ação do cliente, eventos de atendimentos de contas de teste (cliente ou prestador
+--   Não conta: ação do cliente, cancelamento, eventos de atendimentos de contas de teste (cliente ou prestador
 --   na lista), plantão do Cuidado (shifts), evento feito por você no aparelho do prestador.
 --   Aprovação é a atual (providers.status = 'approved'): não há histórico.
 --   Desde 24/11/2026 existe providers.approved_at (primeira aprovação); a consulta ainda usa a
@@ -382,7 +382,8 @@ eventos_agenda as (
     from booking_events e
     join bookings b on b.id = e.booking_id
    cross join teste t
-   where e.actor_id is not null
+   where e.actor_id = b.provider_id
+     and e.to_status in ('requested', 'accepted', 'in_progress', 'completed')
      and not coalesce((b.client_id = any (t.ids)) or (b.provider_id = any (t.ids)), false)
   union all
   select a.provider_id, a.created_at from availability a
@@ -414,7 +415,8 @@ eventos_agenda as (
     from booking_events e
     join bookings b on b.id = e.booking_id
    cross join teste t
-   where e.actor_id is not null
+   where e.actor_id = b.provider_id
+     and e.to_status in ('requested', 'accepted', 'in_progress', 'completed')
      and not coalesce((b.client_id = any (t.ids)) or (b.provider_id = any (t.ids)), false)
   union all
   select a.provider_id, a.created_at from availability a
