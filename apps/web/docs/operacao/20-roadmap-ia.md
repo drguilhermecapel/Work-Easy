@@ -323,6 +323,8 @@ A implementação proposta cobre o rascunho editável em `/pedido`, a proposta a
 
 O registro de execução acima identifica o CI e as publicações que levaram a fase A ao ambiente hospedado. Homologação com o fornecedor e decisão de ativação ainda exigem suas próprias provas.
 
+O [ensaio ponta a ponta](../../scripts/e2e-functions.mjs) usa contas descartáveis e fornecedor simulado para pausar pedidos e orçamentos de forma independente. Com o fornecedor indisponível, o teste exige uma tentativa por função, registra o erro sem valores de consumo e confirma a gravação manual de um pedido e de um orçamento. Proposta e link já compartilhados continuam acessíveis. A conferência com o fornecedor real e com participantes autorizados permanece pendente.
+
 ### Permissões da jornada de IA
 
 Recorte da [auditoria #61](https://github.com/drguilhermecapel/Work-Easy/issues/61). Conferência de catálogo em produção em 29/11/2026, com releitura das quatro RPCs da fase A em 2/12, em modo de leitura. A coluna de teste aponta para a cobertura existente na revisão do [PR #80](https://github.com/drguilhermecapel/Work-Easy/pull/80).

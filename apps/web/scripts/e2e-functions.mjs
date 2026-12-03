@@ -132,7 +132,7 @@ function makeCertificates(dir) {
 
 function fakeApis() {
   const calls = [];
-  const state = { n: 0, subKeys: new Set(), payments: new Map(), subscriptions: new Map(), webhooks: new Map(), unknown: [] };
+  const state = { n: 0, subKeys: new Set(), payments: new Map(), subscriptions: new Map(), webhooks: new Map(), unknown: [], anthropicUnavailable: false };
   const next = prefix => `${prefix}_e2e_${RUN}_${++state.n}`;
 
   const asaas = (call, key) => {
@@ -244,8 +244,11 @@ function fakeApis() {
       else if (host === 'api.resend.com' && call.method === 'POST' && call.path === '/emails') [status, answer] = [200, { id: next('email') }];
       else if (host === 'graph.facebook.com' && call.method === 'POST' && call.path.endsWith(`/${WHATSAPP_PHONE_ID}/messages`)) {
         [status, answer] = [200, { messaging_product: 'whatsapp', messages: [{ id: next('wamid') }] }];
-      } else if (host === 'api.anthropic.com' && call.method === 'POST' && call.path === '/v1/messages') [status, answer] = [200, anthropicAnswer(body)];
-      else {
+      } else if (host === 'api.anthropic.com' && call.method === 'POST' && call.path === '/v1/messages') {
+        [status, answer] = state.anthropicUnavailable
+          ? [503, { type: 'error', error: { type: 'api_error', message: 'indisponibilidade simulada' } }]
+          : [200, anthropicAnswer(body)];
+      } else {
         state.unknown.push(`${host} ${call.method} ${call.path}`);
         [status, answer] = [404, { error: 'rota falsa ausente' }];
       }
@@ -830,9 +833,10 @@ async function flows(stack, fx, fake, conciergeBuyer) {
     const receivedOffer = ok(await client.client.from('proposals').select('id,message,price_cents').eq('id', proposal.id).single(), 'abrir proposta autenticada');
     check('pedido assistido chega à proposta compartilhada no pedido original', receivedOffer.price_cents === 18000 && receivedOffer.message.includes('Escopo revisado'));
 
-    const assist = await callFunction(stack, 'quote-assist', {
+    const quoteArgs = {
       jwt: provider.jwt, body: { description: 'Pintar a sala, uns 40 m² de parede, com duas demãos e material incluso' },
-    });
+    };
+    const assist = await callFunction(stack, 'quote-assist', quoteArgs);
     check('orçamento assistido entrega itens e dúvidas com o fornecedor simulado', assist.status === 200 &&
       assist.body.data?.items?.[0]?.unit_price_cents === null && assist.body.data?.sections?.questions?.length === 1, brief(assist));
 
@@ -883,9 +887,55 @@ async function flows(stack, fx, fake, conciergeBuyer) {
     check('concorrência consome apenas a última reserva do teto', burst.map(result => result.status).sort().join(',') === '200,429' &&
       vendorCalls() === callsBefore + 4);
 
+    await setPilot('ai_pilot_daily_usd_micros', 110_000);
     await setPilot('request_assist_enabled', false);
     const afterPause = await callFunction(stack, 'request-assist', draftArgs);
-    check('desligamento do pedido impede nova chamada', afterPause.status === 503 && vendorCalls() === callsBefore + 4, brief(afterPause));
+    check('desligamento do pedido impede nova chamada', afterPause.status === 503 &&
+      afterPause.body.error?.code === 'feature_disabled' && vendorCalls() === callsBefore + 4, brief(afterPause));
+    const quoteWhileRequestPaused = await callFunction(stack, 'quote-assist', quoteArgs);
+    check('pausa do pedido mantém orçamento disponível para a coorte', quoteWhileRequestPaused.status === 200 &&
+      vendorCalls() === callsBefore + 5, brief(quoteWhileRequestPaused));
+
+    await setPilot('quote_assist_enabled', false);
+    await setPilot('request_assist_enabled', true);
+    const pausedQuote = await callFunction(stack, 'quote-assist', quoteArgs);
+    check('desligamento do orçamento impede nova chamada', pausedQuote.status === 429 &&
+      pausedQuote.body.error?.code === 'assist_rate_limited' && vendorCalls() === callsBefore + 5, brief(pausedQuote));
+    const requestWhileQuotePaused = await callFunction(stack, 'request-assist', draftArgs);
+    check('pausa do orçamento mantém pedido disponível para a coorte', requestWhileQuotePaused.status === 200 &&
+      vendorCalls() === callsBefore + 6, brief(requestWhileQuotePaused));
+
+    await setPilot('quote_assist_enabled', true);
+    fake.state.anthropicUnavailable = true;
+    const failures = await Promise.all([
+      callFunction(stack, 'request-assist', draftArgs),
+      callFunction(stack, 'quote-assist', quoteArgs),
+    ]);
+    check('falha do fornecedor não devolve sugestão nem dispara reenvio', failures.every(result =>
+      result.status === 502 && result.body.error?.code === 'assist_unavailable' && !result.body.data) &&
+      vendorCalls() === callsBefore + 8, failures.map(brief).join(' · '));
+    check('falha registra uma tentativa por assistente sem inventar consumo', psql(stack.dbUrl, `select
+      count(*) = 2 and count(distinct feature) = 2 and
+      bool_and(latency_ms is not null and input_tokens is null and output_tokens is null and cost_usd_micros is null)
+      from private.ai_pilot_calls where account_id in ('${client.id}','${provider.id}') and outcome = 'error'`) === 't');
+
+    const manualRequest = ok(await client.client.from('requests').insert({
+      occupation_slug: provider.occupation, neighborhood_id: provider.neighborhood,
+      description: 'Pedido preenchido manualmente depois da falha da assistência.',
+    }).select('description').single(), 'continuar pedido manual');
+    const manualQuote = ok(await provider.client.from('quotes').insert({
+      title: 'Orçamento preenchido manualmente', client_name: 'Outro cliente do ensaio',
+      items: [{ description: 'Item escolhido no formulário manual', quantity: 2, unit_price_cents: 9_000 }],
+      status: 'draft',
+    }).select('title,total_cents').single(), 'continuar orçamento manual');
+    check('os formulários manuais gravam após indisponibilidade da IA', manualRequest.description.includes('manualmente') &&
+      manualQuote.title.includes('manualmente') && manualQuote.total_cents === 18_000 && vendorCalls() === callsBefore + 8);
+    const preservedProposal = ok(await client.client.from('proposals').select('id,message,price_cents')
+      .eq('id', proposal.id).single(), 'proposta já compartilhada');
+    const preservedLink = ok(await asVisitor.rpc('get_quote_by_token', { p_token: ownDraft.public_token }), 'link já compartilhado');
+    check('pausas e falhas preservam proposta e orçamento já compartilhados', preservedProposal.message === receivedOffer.message &&
+      preservedProposal.price_cents === receivedOffer.price_cents && preservedLink?.total_cents === sharedQuote.total_cents &&
+      preservedLink?.status === 'accepted');
     check('conta sem coorte não vê orçamento com IA', ok(await client.client.rpc('ai_pilot_available', { p_feature: 'quote_assist' }), 'coorte') === false);
     const failedPilotChecks = results.slice(pilotCheckStart).filter(result => !result.ok);
     must(failedPilotChecks.length === 0, failedPilotChecks.map(result => result.name).join('; '));
@@ -896,6 +946,7 @@ async function flows(stack, fx, fake, conciergeBuyer) {
     }
     throw error;
   } finally {
+    fake.state.anthropicUnavailable = false;
     ok(await service.from('platform_settings').delete().in('key', pilotKeys), 'restaurar controles do piloto');
     if (oldPilotSettings.length) ok(await service.from('platform_settings').upsert(oldPilotSettings), 'restaurar controles anteriores');
     // Capture IDs before account deletion clears the owner on these short-lived reservations.
