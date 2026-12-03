@@ -24,6 +24,21 @@ Calcular O20 somando as parcelas das fases com precisão total antes de arredond
 
 O progresso global do produto, tanto **no escopo anterior** quanto **no ampliado**, permanece **não calculado**. Faltam inventário ponderado para os serviços em geral, matriz consolidada de aceites e regra aprovada de agregação entre frentes. Os percentuais publicados mantêm seus denominadores históricos. A inclusão de entregas pendentes pode reduzir um futuro percentual agregado ao aumentar seu denominador, com o mesmo trabalho já aceito. Não somar percentuais de mobilidade, do concierge e de IA.
 
+### Conferência de encerramento em 03/12/2026
+
+O projeto Work Easy no Linear tem 43 cartões, três em `Done` (GUI-112, GUI-119 e GUI-154) e seis marcos em aberto. A reabertura automática de um PR vinculado foi comprovada no cartão de ensaio. A revisão semanal por agente ainda depende de vaga na conta. [Projeto no Linear](https://linear.app/guilherme-capel/project/work-easy-2d28a9e1a492)
+
+| Frente | Evidência conferida | Aceite que falta |
+|---|---|---|
+| Semana 0 e concierge de 45 dias | O monitor público identifica a revisão `57ceed1`. A instrumentação do funil e o painel de D45 têm ensaios com dados fictícios. | Fechar os portões de partida de O01, comprovar a jornada controlada e declarar D1. Em D45, decidir com as métricas e os mínimos de O08 na coorte real. [O01](01-plano-de-45-dias-concierge.md) · [O08](08-metricas-e-portoes.md) |
+| Transporte vinculado por operador contratado, O15/D13 | O plano e o diagnóstico registram a alternativa de contratar um operador para o deslocamento de prestadores. | Demonstrar demanda, contrato permissivo, preço e conciliação no arranjo do operador antes de oferecer corridas. [O15](15-mobilidade-de-prestadores.md) |
+| Rede direta e paridade, O16–O19 | A1–A9 encerrados em simulação. As jornadas de corrida avulsa e vinculada chegaram ao recibo após Pix fictício conciliado. O21 identifica código, regressão e evidência de campo para os 47 critérios O17. | Registrar corredor e janela, credenciamento, apólice, contratos, PSP, Android e iPhone físicos, plantão, teto e revisão dupla. Homologar a primeira corrida real e conciliar por trecho e pagador. [O18](18-pacote-de-ativacao.md) · [O21](21-verificacao-mobilidade.md) · [Ensaio A1–A9](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46933326096/job/143648062495) |
+| Piloto econômico de mobilidade | Na janela fictícia de 28 dias, a análise de 72 elegíveis levou à decisão simulada de encerrar sem expandir. | Validar o protocolo e os limites antes da primeira oferta, medir a janela real e registrar a decisão de expansão por praça e modalidade. [O08](08-metricas-e-portoes.md#rede-direta) · [GUI-136](https://linear.app/guilherme-capel/issue/GUI-136/medir-piloto-de-mobilidade-e-decidir-expansao) |
+| IA, O20 | A fase A está implantada na revisão web `57ceed1`, com zero contas vigentes na última leitura hospedada. O20 registra os ensaios dos incrementos posteriores. | Conciliar o consumo com o fornecedor e comprovar sessão, fluxos e oferta com a coorte autorizada. Cada fase e a linha Cuidado têm critérios próprios de aceite. [O20](20-roadmap-ia.md) |
+| Distribuição, Cuidado e expansão | Há builds candidatos por canal e ensaios com emuladores e simuladores. Os estudos de fase 4 cobrem B2B, seguro, antecipação e novas cidades. | Homologar a distribuição assinada nos canais alvo, cumprir P11 e as condições de abertura de Cuidado, e comprovar demanda, conformidade e viabilidade antes de abrir novas frentes comerciais. [O14](14-entrega-multiplataforma.md) · [O06](06-manual-do-cuidado.md) · [Estudos da fase 4](../pesquisa/fase4/) |
+
+A publicação do Supabase em `eb74e3a` ainda aguardava revisão do ambiente `production`. O marcador público web identificou `57ceed1`. Os critérios de campo, a prontidão comercial e os denominadores da tabela anterior conservam suas próprias evidências. [Publicação Supabase](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46974388485) · [Marcador web](https://workeasy.ia.br/.well-known/workeasy-release.json)
+
 ## Onde consultar
 
 | Decisão | Fonte principal |
