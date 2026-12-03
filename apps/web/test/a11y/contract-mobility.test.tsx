@@ -565,7 +565,9 @@ describe('the stage 6 modalities keep the accessibility contract', () => {
     fireEvent.change(screen.getByLabelText('Área do desembarque final'), { target: { value: 'Jabaquara' } });
     fireEvent.change(screen.getByLabelText('Início do bloco (São Paulo)'), { target: { value: '2090-12-01T12:00' } });
     fireEvent.click(await screen.findByRole('radio', { name: /3 horas · 60 km incluídos/ }));
-    fireEvent.change(screen.getByLabelText('Trajeto medido para o bloco'), { target: { value: 'trajeto-bloco' } });
+    const hourlyRoute = screen.getByLabelText('Trajeto medido para o bloco');
+    await within(hourlyRoute).findByRole('option', { name: /Entrada A → Entrada B/ });
+    fireEvent.change(hourlyRoute, { target: { value: 'trajeto-bloco' } });
     expectAccessibleScreen();
     fireEvent.click(screen.getByRole('button', { name: 'Consultar preço do bloco' }));
     expect(await screen.findByRole('heading', { level: 3, name: /Bloco de 3 horas/ })).toBeInTheDocument();
@@ -590,7 +592,9 @@ describe('the stage 6 modalities keep the accessibility contract', () => {
     fireEvent.change(screen.getByLabelText('Área de destino'), { target: { value: 'Município vizinho (ensaio)' } });
     expect(screen.getByText(/esse retorno custa/)).toBeInTheDocument();
     expectAccessibleScreen();
-    fireEvent.change(screen.getByLabelText('Trajeto medido entre municípios'), { target: { value: 'trajeto-corredor' } });
+    const intercityRoute = screen.getByLabelText('Trajeto medido entre municípios');
+    await within(intercityRoute).findByRole('option', { name: /Embarque → Destino/ });
+    fireEvent.change(intercityRoute, { target: { value: 'trajeto-corredor' } });
     fireEvent.change(screen.getByLabelText('Data e hora da saída (São Paulo)'), { target: { value: '2090-12-01T12:00' } });
     fireEvent.click(screen.getByRole('button', { name: 'Consultar preço da viagem' }));
     expect(await screen.findByRole('heading', { level: 3, name: /Viagem entre municípios/ })).toBeInTheDocument();
