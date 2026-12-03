@@ -212,6 +212,10 @@ Só duas decisões estão marcadas "segue a confirmação do financeiro" em [DEC
 
 **O que conferir no produto.** DD124: em `/admin/corridas/contas`, a fila **Vouchers retidos**. DD120: cotação de bloco e de corredor entre municípios, cadastrados em `/admin/corridas/modalidades`.
 
+**Resultados do ensaio.** Na DD120, a cotação fictícia de R$ 144,15 separa R$ 92,15 pelo trajeto e R$ 52,00 pelo retorno. A comissão é R$ 14,41 e o motorista recebe R$ 129,74. A agenda inclui 55 minutos de retorno. Na DD124, Operações devolve um voucher integral vencido ao programa. Em outro trecho, a aplicação tardia do voucher parcial reabre 30 dias, preserva o valor reservado e mantém a escolha do meio de pagamento com a pessoa, que paga R$ 5,00 de diferença no cartão no ensaio. [DD120, pgTAP](../../supabase/tests/database/206d_ride_hourly_intercity.test.sql) · [DD124, pgTAP](../../supabase/tests/database/207a_ride_voucher_release_hold.test.sql)
+
+**Manifestação pendente.** Na DD120, indicar se os R$ 52,00 de retorno do exemplo comporiam a base no contrato aplicável. Na DD124, informar o prazo máximo de retenção, quando e por qual canal avisar empresa e viajante, e se o contrato admite os 30 dias do ensaio. Registrar recorte, referência do contrato, data e responsável para cada resposta.
+
 **Regra de parada.** Sem a confirmação, PAR-506 e PAR-606 ficam sem prova externa no placar. O primeiro turno não depende delas.
 
 ### A9 · Primeira corrida real
