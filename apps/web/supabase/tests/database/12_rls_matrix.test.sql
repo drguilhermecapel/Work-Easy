@@ -11,7 +11,7 @@ select tests.setup_fixture();
 select is(
   (select coalesce(array_agg(c.relname::text order by c.relname), '{}')
      from pg_class c
-    where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and not c.relrowsecurity),
+    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') and not c.relrowsecurity),
   '{}'::text[], 'every table in public has RLS enabled');
 
 select is(
@@ -97,21 +97,22 @@ select is(
   '{}'::text[], 'every view runs with the rights of the caller (security_invoker)');
 
 select is(
-  (select coalesce(array_agg(p.oid::regprocedure::text order by 1), '{}')
+  (select coalesce(array_agg(p.oid::regprocedure::text order by p.oid::regprocedure::text), '{}')
      from pg_proc p
     where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace)
       and p.prosecdef
-      and not (p.proconfig && array['search_path=""', 'search_path=pg_catalog, public'])),
+      and not coalesce(p.proconfig && array['search_path=""', 'search_path=pg_catalog, public'], false)),
   '{}'::text[], 'every security definer function pins search_path to empty (or pg_catalog, public)');
 
 select is(
-  (select coalesce(array_agg(p.oid::regprocedure::text order by 1), '{}')
+  (select coalesce(array_agg((p.proname || '(' || oidvectortypes(p.proargtypes) || ')') order by p.proname, p.proargtypes), '{}')
      from pg_proc p
     where p.pronamespace = 'public'::regnamespace
-      and has_function_privilege('anon', p.oid, 'execute')
-      and p.proname not in ('is_admin', 'is_provider_approved', 'search_providers', 'get_provider_page', 'slug_available',
-                            'available_slots', 'get_quote_by_token', 'respond_quote')),
-  '{}'::text[], 'anon executes only the public RPCs');
+      and has_function_privilege('anon', p.oid, 'execute')),
+  array['available_slots(uuid, date, integer)', 'get_provider_page(text)', 'get_quote_by_token(uuid)',
+        'is_admin()', 'is_provider_approved(uuid)', 'respond_quote(uuid, boolean, integer)',
+        'search_providers(text, uuid, integer, integer)', 'slug_available(text)'],
+  'anon executes exactly the approved public RPC signatures');
 
 select is(
   (select coalesce(array_agg(p.proname::text order by 1), '{}')
