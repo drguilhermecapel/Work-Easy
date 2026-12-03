@@ -263,11 +263,11 @@ jobs:
       - name: Preparar FUSE e a sessão gráfica descartável
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-0 libgtk-3-0 libfuse2 xvfb xauth xdotool
+          sudo apt-get install -y libwebkit2gtk-4.1-0 libgtk-3-0 libfuse2 xvfb xauth x11-utils dbus-x11
           if [[ ! -c /dev/fuse ]]; then sudo modprobe fuse; fi
           test -c /dev/fuse
       - name: Instalar e abrir o DEB e abrir o AppImage com FUSE
-        run: xvfb-run -a bash scripts/check-linux-installers.sh "$RUNNER_TEMP/workeasy-linux"
+        run: dbus-run-session -- xvfb-run -a -s "-screen 0 1600x1000x24" bash scripts/check-linux-installers.sh "$RUNNER_TEMP/workeasy-linux"
 
   windows:
     name: Windows
