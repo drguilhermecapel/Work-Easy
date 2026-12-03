@@ -27,7 +27,7 @@
 // Env: E2E_KEEP=1 keeps the temporary folder (log of the runtime) for inspection.
 
 import { execFileSync, spawn } from 'node:child_process';
-import { createHmac, randomBytes, randomInt, randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:https';
 import { tmpdir } from 'node:os';
@@ -529,6 +529,59 @@ async function callFunction(stack, name, { jwt, body, headers = {}, query = '', 
 }
 
 const brief = result => `${result.status} ${JSON.stringify(result.body).slice(0, 220)}`;
+
+async function verifyPrivateStorageRestore(stack, fx, scratch) {
+  const { storage } = fx.service;
+  const buckets = [];
+  const path = 'ensaio/antes.bin';
+  const after = 'ensaio/depois.bin';
+  const payload = Buffer.from([0, 1, 127, 128, 255]);
+  const contentType = 'application/octet-stream';
+  const digest = bytes => createHash('sha256').update(bytes).digest('hex');
+  const sourceName = `e2e-restore-source-${RUN}`;
+  const targetName = `e2e-restore-target-${RUN}`;
+  try {
+    for (const name of [sourceName, targetName]) {
+      fx.ok(await storage.createBucket(name, { public: false }), 'criar bucket privado do ensaio');
+      buckets.push(name);
+    }
+    const source = storage.from(sourceName);
+    const target = storage.from(targetName);
+    fx.ok(await source.upload(path, payload, { contentType }), 'gravar arquivo anterior ao ponto da cópia');
+    const downloaded = fx.ok(await source.download(path), 'baixar arquivo para a cópia');
+    const bytes = Buffer.from(await downloaded.arrayBuffer());
+    const snapshotPath = join(scratch, 'restore-object.bin');
+    const manifestPath = join(scratch, 'restore-object.json');
+    writeFileSync(snapshotPath, bytes, { mode: 0o600 });
+    writeFileSync(manifestPath, JSON.stringify({ path, contentType: downloaded.type, sha256: digest(bytes) }), { mode: 0o600 });
+
+    fx.ok(await source.upload(after, Buffer.from('objeto posterior à cópia'), { contentType }), 'gravar arquivo posterior ao ponto da cópia');
+    fx.ok(await source.remove([path]), 'simular perda do arquivo original');
+    const remaining = fx.ok(await source.list('ensaio'), 'conferir estado da origem após perder arquivo');
+    check('a origem perdeu o arquivo após a cópia e contém o arquivo posterior', remaining.length === 1 && remaining[0].name === 'depois.bin');
+
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+    const saved = readFileSync(snapshotPath);
+    must(digest(saved) === manifest.sha256 && manifest.sha256 === digest(payload), 'SHA-256 da cópia do ensaio não confere');
+    fx.ok(await target.upload(manifest.path, saved, { contentType: manifest.contentType }), 'restaurar a cópia no bucket de destino');
+    const restored = fx.ok(await target.download(path), 'baixar arquivo restaurado');
+    const files = fx.ok(await target.list('ensaio'), 'listar arquivos restaurados');
+    check('Storage recupera somente o arquivo do ponto da cópia, com SHA-256 e tipo originais',
+      files.length === 1 && files[0].name === 'antes.bin' && restored.type === contentType &&
+      digest(Buffer.from(await restored.arrayBuffer())) === manifest.sha256);
+
+    const targetInfo = fx.ok(await storage.getBucket(targetName), 'conferir configuração do destino');
+    const anonymous = newClient(stack.url, stack.anonKey).storage.from(targetName);
+    const denied = await anonymous.download(path);
+    check('o arquivo recuperado permanece privado no destino', targetInfo.public === false && Boolean(denied.error) && !denied.data);
+  } finally {
+    for (const bucket of buckets) {
+      const emptied = await storage.emptyBucket(bucket);
+      const deleted = await storage.deleteBucket(bucket);
+      check('limpeza do bucket privado do ensaio', !emptied.error && !deleted.error, emptied.error?.message ?? deleted.error?.message);
+    }
+  }
+}
 
 async function verifyMobilitySchedulers(stack, fx) {
   const safeFixture = psql(stack.dbUrl, `select private.ride_env() = 'simulation'
@@ -1057,6 +1110,7 @@ async function main() {
     }
     log('subindo supabase functions serve');
     serve = await startServe(dir, envFile, certificates.bundle);
+    await verifyPrivateStorageRestore(stack, fx, dir);
     await verifyMobilitySchedulers(stack, fx);
     await flows(stack, fx, fake, conciergeBuyer);
   } catch (error) {
