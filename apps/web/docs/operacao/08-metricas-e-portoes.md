@@ -418,6 +418,8 @@ Para repetir a conferência, abrir `/admin/corridas/piloto`, incluir a referênc
 
 Para o fechamento, usar os resultados da janela aprovada. A janela reúne todas as inclusões do grupo desde o início até o fim da vigência, mesmo quando atravessa a virada do mês. O histórico mensal fica disponível para conferência.
 
+O [ensaio concorrente de inclusão](../../scripts/test-ride-payment-races.mjs) parte de 99 solicitações na janela fictícia em banco descartável. Uma inclusão de serviços e uma de corrida avulsa disputam a última vaga. A janela chega a 100, a inclusão concorrente é recusada, e o reenvio da vencedora preserva o braço e o total. Uma inclusão histórica e outra de simulação ficam fora do denominador da janela.
+
 ### Recompra no ensaio da janela
 
 O ensaio de 28 dias faz um corte de observação no dia 35. Cada cliente entra uma vez, a partir do primeiro serviço concluído no grupo. Entre os clientes com 30 dias completos desde esse serviço, a recompra conta quando há outro serviço concluído até o D+30. Os clientes com janela aberta aparecem em uma contagem própria. Sem clientes com janela completa, a taxa fica sem valor.
