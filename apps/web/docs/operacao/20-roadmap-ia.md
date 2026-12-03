@@ -217,7 +217,9 @@ Para medir as lacunas de atendimento, Operações consolida também o registro a
 
 A agenda permite usar um atendimento concluído de cliente próprio como referência de cliente, ocupação e duração. O profissional informa dia, início e valor e pode aplicar a duração anterior para preencher o término. A agenda sinaliza sobreposição com compromissos carregados e o servidor valida a reserva na confirmação. Se a duração atravessar a meia-noite, o término segue manual. Cada criação é individual.
 
-Para preparar uma mudança em um compromisso futuro com cliente próprio, o profissional escolhe um novo intervalo. A agenda confere outros atendimentos e folgas carregados, e prepara uma mensagem editável com os dois horários para pedir o aceite do cliente. A ação mantém o compromisso original reservado. A aplicação da mudança no sistema ainda precisa do fluxo de aceite e da conciliação com lembretes, cobranças e viagens vinculadas. Recorrência automática e logística externa têm aceites próprios.
+Para preparar uma mudança em um compromisso futuro com cliente próprio, o profissional escolhe um novo intervalo. A agenda confere outros atendimentos e folgas carregados e prepara uma mensagem editável com os dois horários para pedir o aceite do cliente. O compromisso original continua reservado durante essa conversa.
+
+Depois de combinar o novo horário com o cliente, o profissional registra o aceite e aplica a mudança. O servidor preserva o identificador, o escopo e o preço do atendimento próprio aceito. Ele revalida o horário anterior e os conflitos de agenda. Cobranças ou viagens vinculadas exigem o fluxo de conciliação correspondente. A mudança de início substitui os lembretes na fila e preserva o histórico de comunicação. Recorrência automática e aceite com participantes seguem em ensaios próprios.
 
 ### IA-07 · Projetos com vários serviços
 

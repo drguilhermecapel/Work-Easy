@@ -70,7 +70,8 @@ const load = async (providerId: string) => {
   ]);
   const policies = await getPolicies(occupations.map(item => item.occupation_slug));
   const reviewable = await reviewableBookings(bookings, payments);
-  return { bookings, availability, timeOff, clients, occupations, policies, settings, reviewable, now: Date.now(), today: todayInSaoPaulo() };
+  const chargedBookings = new Set(payments.map(item => item.booking_id));
+  return { bookings, availability, timeOff, clients, occupations, policies, settings, reviewable, chargedBookings, now: Date.now(), today: todayInSaoPaulo() };
 };
 
 type Data = Awaited<ReturnType<typeof load>>;
@@ -469,7 +470,11 @@ const BookingItem: React.FC<{
   </Card>
 );
 
-const BookingsSection: React.FC<{ data: Data; onMove: (id: string, to: BookingStatus, reason?: string) => Promise<void> }> = ({ data, onMove }) => {
+const BookingsSection: React.FC<{
+  data: Data;
+  onMove: (id: string, to: BookingStatus, reason?: string) => Promise<void>;
+  onRescheduled: () => void;
+}> = ({ data, onMove, onRescheduled }) => {
   const { provider } = useProvider();
   const upcoming = data.bookings.filter(item => !ENDED.includes(item.status) && item.period.end.getTime() > data.now);
   const past = data.bookings.filter(item => !upcoming.includes(item)).reverse().slice(0, 20);
@@ -494,6 +499,8 @@ const BookingsSection: React.FC<{ data: Data; onMove: (id: string, to: BookingSt
                     bookings={data.bookings}
                     timeOff={data.timeOff}
                     today={data.today}
+                    canConfirm={item.status === 'accepted' && item.client_id === null && !data.chargedBookings.has(item.id)}
+                    onSaved={onRescheduled}
                   />
                 )}
               </BookingItem>
@@ -523,12 +530,14 @@ const Agenda: React.FC = () => {
   const data = useAsync(() => load(provider.id), provider.id);
   const [error, setError] = useState<unknown>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [rescheduled, setRescheduled] = useState(false);
 
   if (data.loading && !data.data) return <PageStatus />;
 
   const move = async (id: string, to: BookingStatus, reason?: string) => {
     setError(null);
     setNotice(null);
+    setRescheduled(false);
     try {
       const from = data.data?.bookings.find(item => item.id === id)?.status;
       setNotice(await transitionBooking(id, to, reason, from));
@@ -547,10 +556,11 @@ const Agenda: React.FC = () => {
           Atendimento cancelado. {notice}
         </p>
       )}
+      {rescheduled && <p role="status" className="text-sm text-green-700">Atendimento reagendado.</p>}
       {data.data && (
         <>
           <LaborLockNotice data={data.data} />
-          <BookingsSection data={data.data} onMove={move} />
+          <BookingsSection data={data.data} onMove={move} onRescheduled={() => { setRescheduled(true); data.reload(); }} />
           <NewBookingSection data={data.data} initialClient={params.get('cliente') ?? ''} onCreated={data.reload} />
           <AvailabilitySection providerId={provider.id} data={data.data} onChanged={data.reload} />
           <TimeOffSection providerId={provider.id} data={data.data} onChanged={data.reload} />
