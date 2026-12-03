@@ -215,7 +215,9 @@ Para medir as lacunas de atendimento, Operações consolida também o registro a
 
 **Medição e liberação.** Pontualidade e faltas por compromisso, cancelamento, reagendamento aceito, recorrência e margem por atendimento. Piloto de agenda pode preceder logística. Suspender sugestões de fonte desatualizada ou que conflitem com compromisso confirmado.
 
-A agenda permite usar um atendimento concluído de cliente próprio como referência de cliente, ocupação e duração. O profissional informa dia, início e valor e pode aplicar a duração anterior para preencher o término. A agenda sinaliza sobreposição com compromissos carregados e o servidor valida a reserva na confirmação. Se a duração atravessar a meia-noite, o término segue manual. Cada criação é individual. Reagendamento de compromissos existentes, recorrência automática e logística externa têm aceites próprios.
+A agenda permite usar um atendimento concluído de cliente próprio como referência de cliente, ocupação e duração. O profissional informa dia, início e valor e pode aplicar a duração anterior para preencher o término. A agenda sinaliza sobreposição com compromissos carregados e o servidor valida a reserva na confirmação. Se a duração atravessar a meia-noite, o término segue manual. Cada criação é individual.
+
+Para preparar uma mudança em um compromisso futuro com cliente próprio, o profissional escolhe um novo intervalo. A agenda confere outros atendimentos e folgas carregados, e prepara uma mensagem editável com os dois horários para pedir o aceite do cliente. A ação mantém o compromisso original reservado. A aplicação da mudança no sistema ainda precisa do fluxo de aceite e da conciliação com lembretes, cobranças e viagens vinculadas. Recorrência automática e logística externa têm aceites próprios.
 
 ### IA-07 · Projetos com vários serviços
 

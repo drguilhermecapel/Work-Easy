@@ -14,6 +14,7 @@ import {
   addTimeOff,
   createOwnBooking,
   FINISHED_STATUSES,
+  hasCalendarConflict,
   listAvailability,
   listMyBookings,
   listRatingAllowedSlugs,
@@ -25,13 +26,14 @@ import {
   type BookingView,
 } from '../../services/proAgenda';
 import { listClients } from '../../services/proClients';
-import { WEEKDAY_LABELS, formatDaysBR, formatPeriodBR, overlaps, parseReaisToCents, periodForDuration } from '../../services/proFormat';
+import { WEEKDAY_LABELS, formatDaysBR, formatPeriodBR, parseReaisToCents, periodForDuration } from '../../services/proFormat';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import { formatDuration } from '../../components/cliente/format';
 import ProPage from '../../components/pro/ProPage';
 import { useProvider } from '../../components/pro/proContext';
 import ReviewRequest from '../../components/pro/ReviewRequest';
+import RescheduleBooking from '../../components/pro/RescheduleBooking';
 import { BOOKING_STATUS_LABELS, BOOKING_STATUS_STYLES } from '../../components/pro/labels';
 import { Badge, Card, ConfirmButton, EmptyState, Field, SectionTitle } from '../../components/pro/ui';
 import { inputClass, linkClass, primaryButton, secondaryButton } from '../../components/pro/styles';
@@ -41,7 +43,6 @@ const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
 
 /** Same statuses the database accepts for a review (check_review): the money was received, confirmed or released. */
 const PAID_IN_APP: PaymentRow['status'][] = ['received', 'confirmed', 'released'];
-const HELD_BOOKINGS: BookingStatus[] = ['requested', 'accepted', 'paid', 'in_progress'];
 
 /**
  * Finished jobs the client can review: they came through the platform, were paid in the app and the occupation's policy
@@ -279,9 +280,7 @@ const NewBookingSection: React.FC<{ data: Data; initialClient: string; onCreated
   const reference = repeatable.find(booking => booking.id === referenceId);
   const previousMinutes = reference ? (reference.period.end.getTime() - reference.period.start.getTime()) / 60_000 : 0;
   const suggestion = periodForDuration(day, start, previousMinutes);
-  const conflicts = suggestion && data.bookings.some(booking =>
-    HELD_BOOKINGS.includes(booking.status) && overlaps(booking.period, suggestion.period),
-  );
+  const conflicts = suggestion && hasCalendarConflict(data.bookings, data.timeOff, suggestion.period);
 
   const pickReference = (id: string) => {
     setReferenceId(id);
@@ -389,7 +388,7 @@ const NewBookingSection: React.FC<{ data: Data; initialClient: string; onCreated
                 Usar duração anterior de {formatDuration(previousMinutes)}
               </button>
               {!suggestion && <p className="text-sm text-gray-600">Para usar essa duração, escolha um dia e um horário de início. O término precisa cair no mesmo dia.</p>}
-              {conflicts && <p role="status" className="text-sm text-amber-800">O horário sugerido conflita com outro atendimento na agenda. Escolha outro início ou ajuste o término manualmente.</p>}
+              {conflicts && <p role="status" className="text-sm text-amber-800">O horário sugerido conflita com um atendimento ou uma folga na agenda. Escolha outro início ou ajuste o término manualmente.</p>}
             </div>
           )}
           <Field id="atd-notas" label="Observações (opcional)">
@@ -452,7 +451,8 @@ const BookingItem: React.FC<{
   booking: BookingView;
   reviewable: boolean;
   onMove: (id: string, to: BookingStatus, reason?: string) => Promise<void>;
-}> = ({ booking, reviewable, onMove }) => (
+  children?: React.ReactNode;
+}> = ({ booking, reviewable, onMove, children }) => (
   <Card as="li">
     <div className="flex flex-wrap items-center gap-2 mb-1">
       <span className="font-semibold text-gray-900">{formatPeriodBR(booking.period)}</span>
@@ -465,12 +465,18 @@ const BookingItem: React.FC<{
     {booking.notes && <p className="text-sm text-gray-500 mt-1 break-words">{booking.notes}</p>}
     <BookingActions booking={booking} onMove={(to, reason) => onMove(booking.id, to, reason)} />
     {reviewable && <ReviewRequest bookingId={booking.id} clientName={booking.clientName} />}
+    {children}
   </Card>
 );
 
 const BookingsSection: React.FC<{ data: Data; onMove: (id: string, to: BookingStatus, reason?: string) => Promise<void> }> = ({ data, onMove }) => {
+  const { provider } = useProvider();
   const upcoming = data.bookings.filter(item => !ENDED.includes(item.status) && item.period.end.getTime() > data.now);
   const past = data.bookings.filter(item => !upcoming.includes(item)).reverse().slice(0, 20);
+  const canPrepareReschedule = (item: BookingView) =>
+    provider.status === 'approved' && item.origin === 'own' && item.period.start.getTime() > data.now &&
+    (item.status === 'accepted' || item.status === 'paid') &&
+    data.clients.some(client => client.id === item.provider_client_id && client.origin === 'own');
   return (
     <div className="space-y-4">
       <section aria-labelledby="agenda-proximos" className="space-y-3">
@@ -480,7 +486,17 @@ const BookingsSection: React.FC<{ data: Data; onMove: (id: string, to: BookingSt
         ) : (
           <ul className="space-y-3">
             {upcoming.map(item => (
-              <BookingItem key={item.id} booking={item} reviewable={data.reviewable.has(item.id)} onMove={onMove} />
+              <BookingItem key={item.id} booking={item} reviewable={data.reviewable.has(item.id)} onMove={onMove}>
+                {canPrepareReschedule(item) && (
+                  <RescheduleBooking
+                    key={`${item.period.start.getTime()}:${item.period.end.getTime()}`}
+                    booking={item}
+                    bookings={data.bookings}
+                    timeOff={data.timeOff}
+                    today={data.today}
+                  />
+                )}
+              </BookingItem>
             ))}
           </ul>
         )}

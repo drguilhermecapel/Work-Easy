@@ -413,6 +413,68 @@ describe('/pro/agenda: bookings', () => {
   });
 });
 
+describe('/pro/agenda: proposing a new time', () => {
+  it('lets the provider edit and copy the proposal while keeping the original booking', async () => {
+    bookings = [booking('b-1')];
+    const user = userEvent.setup();
+    renderPro('/pro/agenda');
+    const item = (await screen.findByText('15/01/2030, 09:00 às 13:00')).closest('li') as HTMLElement;
+    await user.click(within(item).getByRole('button', { name: 'Preparar reagendamento' }));
+    fireEvent.change(within(item).getByLabelText('Novo dia'), { target: { value: '2030-01-15' } });
+    fireEvent.change(within(item).getByLabelText('Novo início'), { target: { value: '09:00' } });
+    fireEvent.change(within(item).getByLabelText('Novo término'), { target: { value: '13:00' } });
+    await user.click(within(item).getByRole('button', { name: 'Preparar mensagem' }));
+    expect(await within(item).findByRole('alert')).toHaveTextContent('Escolha um horário diferente do horário atual.');
+
+    fireEvent.change(within(item).getByLabelText('Novo início'), { target: { value: '10:00' } });
+    fireEvent.change(within(item).getByLabelText('Novo término'), { target: { value: '14:00' } });
+    await user.click(within(item).getByRole('button', { name: 'Preparar mensagem' }));
+
+    const message = within(item).getByLabelText('Mensagem de reagendamento') as HTMLTextAreaElement;
+    expect(message.value).toContain('15/01/2030, 09:00 às 13:00');
+    expect(message.value).toContain('15/01/2030, 10:00 às 14:00');
+    expect(message.value).toContain('Você confirma o novo horário?');
+    const edited = 'Carlos, você pode confirmar o novo horário das 10h às 14h?';
+    fireEvent.change(message, { target: { value: edited } });
+    await user.click(within(item).getByRole('button', { name: 'Copiar proposta' }));
+    expect(await navigator.clipboard.readText()).toBe(edited);
+    expect(within(item).getByText('15/01/2030, 09:00 às 13:00')).toBeInTheDocument();
+    expect(fake.rpcCalls.some(call => ['create_own_booking', 'transition_booking'].includes(call.name))).toBe(false);
+    expect(fake.tableCalls.filter(call => call.op !== 'select')).toEqual([]);
+    expect(fake.functionCalls).toEqual([]);
+
+    fireEvent.change(within(item).getByLabelText('Novo início'), { target: { value: '11:00' } });
+    expect(within(item).queryByRole('button', { name: 'Copiar proposta' })).not.toBeInTheDocument();
+  });
+
+  it('checks other appointments and time off and offers proposals only for a future own booking', async () => {
+    bookings = [
+      booking('b-1'),
+      booking('b-platform', { origin: 'platform', period: '[2030-01-16T14:00:00Z,2030-01-16T17:00:00Z)' }),
+      booking('b-started', { status: 'in_progress', period: '[2030-01-17T14:00:00Z,2030-01-17T17:00:00Z)' }),
+      booking('b-missing-client', { provider_client_id: 'missing', period: '[2030-01-18T14:00:00Z,2030-01-18T17:00:00Z)' }),
+    ];
+    timeOff = [{ id: 't-off', period: '[2030-01-19T03:00:00Z,2030-01-20T03:00:00Z)' }];
+    const user = userEvent.setup();
+    renderPro('/pro/agenda');
+    const action = await screen.findByRole('button', { name: 'Preparar reagendamento' });
+    expect(screen.getAllByRole('button', { name: 'Preparar reagendamento' })).toHaveLength(1);
+    await user.click(action);
+    const form = screen.getByRole('form', { name: 'Proposta de reagendamento' });
+    fireEvent.change(within(form).getByLabelText('Novo dia'), { target: { value: '2030-01-16' } });
+    fireEvent.change(within(form).getByLabelText('Novo início'), { target: { value: '10:00' } });
+    fireEvent.change(within(form).getByLabelText('Novo término'), { target: { value: '12:00' } });
+    await user.click(within(form).getByRole('button', { name: 'Preparar mensagem' }));
+    expect(await within(form).findByRole('alert')).toHaveTextContent('Este horário não está mais livre');
+    expect(within(form).queryByRole('button', { name: 'Copiar proposta' })).not.toBeInTheDocument();
+
+    fireEvent.change(within(form).getByLabelText('Novo dia'), { target: { value: '2030-01-19' } });
+    await user.click(within(form).getByRole('button', { name: 'Preparar mensagem' }));
+    expect(await within(form).findByRole('alert')).toHaveTextContent('Este horário não está mais livre');
+    expect(within(form).queryByLabelText('Mensagem de reagendamento')).not.toBeInTheDocument();
+  });
+});
+
 describe('/pro/agenda: review link', () => {
   const finished = (id: string, overrides: Record<string, unknown> = {}) =>
     booking(id, {
