@@ -1,11 +1,13 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BoardingPin, RideCommunication } from '../../components/mobility/safety/RideCommunication';
 import { Incident } from '../../components/mobility/safety/Incident';
+import { RideSafetyAdmin } from '../../components/mobility/safety/RideSafetyAdmin';
 import { RideDisplayMode } from '../../components/mobility/safety/common';
 import { RideTrust } from '../../components/mobility/safety/Trust';
-import { safety, type SafetyStatus, type TrustStatus } from '../../services/rideSafety';
+import { safety, type SafetyAdminCase, type SafetyStatus, type TrustStatus } from '../../services/rideSafety';
+import { claimSupportRequest } from '../../services/rideSupport';
 
 vi.mock('../../services/rideSafety', async (importOriginal) => {
   const original = await importOriginal<typeof import('../../services/rideSafety')>();
@@ -20,9 +22,12 @@ vi.mock('../../services/rideSafety', async (importOriginal) => {
       report: vi.fn(),
       block: vi.fn(),
       access: vi.fn(),
+      cases: vi.fn(),
+      appeals: vi.fn(),
     },
   };
 });
+vi.mock('../../services/rideSupport', () => ({ claimSupportRequest: vi.fn() }));
 const refresh = vi.fn();
 const status: SafetyStatus = {
   role: 'passenger',
@@ -115,6 +120,50 @@ describe('Segurança por trecho', () => {
     expect(screen.getByText(/Nenhuma chamada foi iniciada/)).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Preciso de ajuda do plantão' }));
     expect(await screen.findByText(/PROTOCOLO-TESTE/)).toBeVisible();
+  });
+  it('só oferece a atribuição autorizada e oculta as ocorrências se a releitura falhar', async () => {
+    const available: SafetyAdminCase = {
+      protocol: 'LIVRE-TESTE',
+      leg: 'leg-a',
+      category: 'accident',
+      severity: 'urgent',
+      opened: '2026-12-03T12:00:00Z',
+      due_at: null,
+      first_response: null,
+      resolved_at: null,
+      insurance: false,
+      claimed_by_me: false,
+      can_claim: true,
+      updates: [],
+      files: [],
+    };
+    const assigned = { ...available, protocol: 'ATRIBUIDO-TESTE', can_claim: false };
+    const claimed = { ...available, claimed_by_me: true, can_claim: false };
+    let finishReload!: (cases: SafetyAdminCase[]) => void;
+    const pendingReload = new Promise<SafetyAdminCase[]>((resolve) => { finishReload = resolve; });
+    vi.mocked(safety.cases)
+      .mockResolvedValueOnce([available, assigned])
+      .mockRejectedValueOnce(new Error('Não foi possível consultar o plantão.'))
+      .mockReturnValueOnce(pendingReload);
+    vi.mocked(safety.appeals).mockResolvedValue([]);
+    vi.mocked(claimSupportRequest).mockResolvedValue(available.protocol);
+    render(<RideSafetyAdmin />);
+    fireEvent.click(screen.getByRole('button', { name: 'Segurança, sinistros e recursos do plantão' }));
+
+    const assignedCard = (await screen.findByText(/Protocolo ATRIBUIDO-TESTE/)).closest('article')!;
+    expect(within(assignedCard).getByText('Atribuído a outro plantonista.')).toBeVisible();
+    expect(within(assignedCard).queryByRole('button', { name: 'Assumir ocorrência' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Assumir ocorrência' }));
+
+    const reload = await screen.findByRole('button', { name: 'Recarregar plantão' });
+    expect(claimSupportRequest).toHaveBeenCalledExactlyOnceWith(available.protocol);
+    expect(screen.queryByRole('article')).toBeNull();
+    fireEvent.click(reload);
+    expect(screen.getByRole('status')).toHaveTextContent('Consultando o plantão');
+    expect(screen.queryByRole('article')).toBeNull();
+    await act(async () => finishReload([claimed, assigned]));
+    const claimedCard = (await screen.findByText(/Protocolo LIVRE-TESTE/)).closest('article')!;
+    expect(within(claimedCard).getByRole('button', { name: 'Equipe em atendimento' })).toBeVisible();
   });
   it('classifica indisponibilidade adaptada e bloqueia somente novas combinações', async () => {
     vi.mocked(safety.access).mockResolvedValue({ available: false });

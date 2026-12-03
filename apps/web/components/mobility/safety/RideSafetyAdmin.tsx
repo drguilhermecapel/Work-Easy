@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { downloadIncident, safety, type SafetyCase } from '../../../services/rideSafety';
+import { downloadIncident, safety, type SafetyAdminCase } from '../../../services/rideSafety';
 import { claimSupportRequest } from '../../../services/rideSupport';
 import ErrorAlert from '../../ErrorAlert';
 import { inputClass } from '../../admin/styles';
 import { Options, TaskButton } from './common';
 import { label, useAction, useSafetyPoll, when } from './state';
-function AdminCase({ c, refresh }: { c: SafetyCase; refresh: () => void }) {
+function AdminCase({ c, refresh }: { c: SafetyAdminCase; refresh: () => void }) {
   const a = useAction(refresh);
   const [proof, setProof] = useState('');
   const [subject, setSubject] = useState('driver');
@@ -33,7 +33,8 @@ function AdminCase({ c, refresh }: { c: SafetyCase; refresh: () => void }) {
           {when(u.at)} · {label(u.code)} {u.ref}
         </p>
       ))}
-      {!c.resolved_at && !c.claimed_by_me && (
+      {!c.resolved_at && !c.claimed_by_me && c.can_claim === false && <p>Atribuído a outro plantonista.</p>}
+      {c.can_claim && (
         <TaskButton
           disabled={a.busy}
           onClick={() =>
@@ -126,15 +127,23 @@ function AdminCase({ c, refresh }: { c: SafetyCase; refresh: () => void }) {
   );
 }
 function Desk() {
-  const result = useSafetyPoll(() => Promise.all([safety.cases(), safety.appeals()]), 'safety-desk');
+  const result = useSafetyPoll(() => Promise.all([safety.cases(), safety.appeals()]), 'safety-desk', { keepDataOnError: false });
   const a = useAction(result.reload);
   const [leg, setLeg] = useState('');
   const [protocol, setProtocol] = useState('');
   const [proof, setProof] = useState('');
   const [pin, setPin] = useState('');
+  if (result.error) {
+    return (
+      <div className="space-y-3">
+        <ErrorAlert error={result.error} />
+        <TaskButton onClick={result.reload}>Recarregar plantão</TaskButton>
+      </div>
+    );
+  }
+  if (!result.data) return <p role="status">Consultando o plantão…</p>;
   return (
     <div className="space-y-3">
-      <ErrorAlert error={result.error} />
       <details>
         <summary>Recuperação de embarque assistida</summary>
         <p>Verifique a identidade pelo canal homologado e assuma o protocolo do próprio passageiro antes da emissão.</p>
@@ -163,14 +172,14 @@ function Desk() {
         {pin && <p aria-live="polite">{pin}</p>}
       </details>
       <h3>Ocorrências do plantão</h3>
-      {result.data?.[0].map((c) => (
+      {result.data[0].map((c) => (
         <AdminCase key={c.protocol} c={c} refresh={result.reload} />
       ))}
       <h3>Recursos para revisão independente</h3>
       <label className="block">
         Referência da revisão <input className={inputClass} value={proof} onChange={(e) => setProof(e.target.value)} />
       </label>
-      {result.data?.[1].map((r) => (
+      {result.data[1].map((r) => (
         <article key={r.id}>
           <p>
             {r.protocol} · {label(r.reason)} · {label(r.appeal_reason)} · prova {r.evidence_ref}

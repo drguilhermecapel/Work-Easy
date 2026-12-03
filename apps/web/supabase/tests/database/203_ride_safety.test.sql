@@ -94,7 +94,13 @@ select is(public.ride_incident_file(current_setting('tests.media203')::uuid)->>'
 select tests.authenticate_as('client_b');
 select throws_ok($$select public.ride_incident_file(current_setting('tests.media203')::uuid)$$,'P0001','not_allowed','Other payer cannot read incident media');
 select tests.authenticate_as('admin');
+select is((select c->>'can_claim' from jsonb_array_elements(public.admin_ride_safety_cases()) c
+  where c->>'protocol'=current_setting('tests.inc203')),'true','The incident desk lets an on-duty operator claim an unassigned case');
 select public.admin_ride_support_action(current_setting('tests.inc203')::uuid,'claim',null);
+select tests.authenticate_as('safety_reviewer');
+select is((select c->>'can_claim' from jsonb_array_elements(public.admin_ride_safety_cases()) c
+  where c->>'protocol'=current_setting('tests.inc203')),'false','The incident desk hides claim while another operator on duty owns the case');
+select tests.authenticate_as('admin');
 select lives_ok($$select public.ride_case_update(current_setting('tests.inc203')::uuid,'claim_registered','SIM-PROTOCOL',pg_temp.key('claim'))$$,'Staff records an external training claim reference with consent');
 select set_config('tests.restrict203',public.admin_ride_restrict(current_setting('tests.inc203')::uuid,'driver','safety','EVID-203',3)::text,true);
 select tests.authenticate_as('provider_c');
