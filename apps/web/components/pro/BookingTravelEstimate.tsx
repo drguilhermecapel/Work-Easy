@@ -60,7 +60,16 @@ function TravelEstimate({ bookingId }: { bookingId: string }) {
       if (Date.now() >= until) setExpiredUntil(until);
     };
     // Recheck on returning to the tab as background timers can be throttled.
-    const timer = window.setTimeout(expire, Math.max(0, until - Date.now()));
+    let timer: number;
+    const schedule = () => {
+      const remaining = until - Date.now();
+      if (remaining <= 0) {
+        expire();
+        return;
+      }
+      timer = window.setTimeout(schedule, Math.min(remaining, 2_147_483_647));
+    };
+    timer = window.setTimeout(schedule, Math.min(Math.max(0, until - Date.now()), 2_147_483_647));
     document.addEventListener('visibilitychange', expire);
     return () => {
       window.clearTimeout(timer);
@@ -81,11 +90,11 @@ function TravelEstimate({ bookingId }: { bookingId: string }) {
             ))}
           </ul>
           <p>{estimate.totalCents === null ? 'Valor reservado ao pagador.' : <>Total da cotação {formatCents(estimate.totalCents)}</>}</p>
-          <p>Trajeto e duração medidos e verificados pela mobilidade.</p>
+          <p>Trajeto e duração da medição aprovada pela operação de mobilidade.</p>
           <p>Válida até <time dateTime={new Date(estimate.validUntil).toISOString()}>{expiryFormat.format(estimate.validUntil)}</time>, horário de São Paulo.</p>
         </>
       ) : (
-        <p>Estimativa verificada indisponível. Combine o deslocamento manualmente para este atendimento.</p>
+        <p>Estimativa indisponível. Combine o deslocamento manualmente para este atendimento.</p>
       )}
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={secondaryButton} onClick={result.reload}>Atualizar estimativa</button>

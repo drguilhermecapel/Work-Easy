@@ -141,7 +141,7 @@ describe('/pro/agenda: planning a trip', () => {
     expect(await screen.findByText('Centro → Jardins · 18 min')).toBeInTheDocument();
     expect(screen.getByText('Simulação de deslocamento')).toBeInTheDocument();
     expect(screen.getByText(/Total da cotação R\$\s*27,80/)).toBeInTheDocument();
-    expect(screen.getByText(/Trajeto e duração medidos/)).toBeInTheDocument();
+    expect(screen.getByText(/Trajeto e duração da medição/)).toBeInTheDocument();
     expect(screen.getByText('Válida até', { exact: false }).querySelector('time')).toHaveAttribute('datetime', new Date(future).toISOString());
     expect(screen.queryByText('Endereço reservado')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Abrir mobilidade do atendimento' })).toHaveAttribute('href', '/atendimentos/platform-1/mobilidade');
