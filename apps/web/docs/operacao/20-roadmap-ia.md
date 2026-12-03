@@ -155,6 +155,21 @@ A última hipótese levou a busca web de 0/12 a 4/12 acertos entre as três prim
 
 Em `apps/web`, execute `node --experimental-transform-types scripts/diagnose-occupation-search.ts validation` para reproduzir os resultados por consulta.
 
+#### Sinais de intenção múltipla e de atendimento existente
+
+O diagnóstico offline compara a variante de expressões do catálogo com e sem uma verificação adicional. A verificação sinaliza pedidos de cancelamento ou reagendamento de um atendimento existente quando o texto explicita o alvo. Também sinaliza ações de serviço em partes distintas do texto quando as listas de até três ocupações mais bem pontuadas por parte são disjuntas. Quando surge um sinal, a variante retorna uma lista vazia.
+
+| Amostra sintética | Acertos entre as três primeiras, antes → depois | Consultas sem intenção única com sugestão, antes → depois | Sinais em consultas com intenção única |
+|---|---:|---:|---:|
+| Inicial | 11/18 → 11/18 | 0/6 → 0/6 | 0/18 |
+| QA | 4/12 → 4/12 | 0/6 → 0/6 | 0/12 |
+| Validação | 10/20 → 10/20 | 3/10 → 0/10 | 1/20 |
+| Intenção | 6/9 → 6/9 | 4/9 → 0/9 | 2/9 |
+
+Em validação, a variante removeu as sugestões de V25, V26 e V29. Na amostra de intenção, removeu as de I01, I04, I05 e I09. As listas de ocupações também divergiram em três consultas com um único serviço (V12, I14 e I15). A variante anterior já retornava lista vazia nesses casos, o que explica a ausência de perda medida de acertos. O cancelamento implícito em I06 passou sem sinal, e a classificação incorreta de V20 e I10 persistiu. Esses casos mantêm a hipótese no diagnóstico. O modo sombra ainda depende de amostra de campo anotada e de revisão de Produto e Operações. [GUI-146](https://linear.app/guilherme-capel/issue/GUI-146/ia-031-validar-a-classificacao-lexical-da-busca-de-ocupacoes)
+
+Reproduza em `apps/web` com `node --experimental-transform-types scripts/diagnose-occupation-search.ts intent`. O relatório discrimina os sinais e as sugestões por consulta.
+
 #### Ensaio controlado de IA-03.2
 
 O [teste pgTAP](../../supabase/tests/database/215_provider_selection_shadow.test.sql) compara a busca publicada e uma hipótese de seleção em um bairro sintético, com dia e duração definidos. A busca devolve quatro perfis aprovados. A hipótese conserva dois, na ordem relativa da busca. Um dos perfis excluídos tem apenas um serviço inativo e o outro está sem janela compatível. A hipótese também testa pausa de pedidos, bairro sem oferta, bloqueio entre contas, folga, conflito com plantão e confirmação de registro profissional exigido.

@@ -32,3 +32,25 @@ export const validationCases = [
   { id: 'V29', group: 'fora do escopo', text: 'quero cancelar o pedido de instalação de ar condicionado que fiz ontem', expected: [] },
   { id: 'V30', group: 'fora do escopo', text: 'obrigado, pode fechar o atendimento', expected: [] },
 ] as const;
+
+// Fixed synthetic probes for compound intent, support intent and legitimate coordinations.
+export const intentCases = [
+  { id: 'I01', group: 'vários serviços', text: 'instalar um ventilador de teto e trocar a tomada perto da mesa', expected: [] },
+  { id: 'I02', group: 'vários serviços', text: 'consertar a máquina de lavar e pintar a parede da sala', expected: [] },
+  { id: 'I03', group: 'pedir clareza', text: 'colocar suporte de TV ou trocar o chuveiro elétrico, ainda estou vendo', expected: [] },
+  { id: 'I04', group: 'fora do escopo', text: 'quero desmarcar meu atendimento de montagem de móveis', expected: [] },
+  { id: 'I05', group: 'fora do escopo', text: 'preciso de ajuda para cancelar o agendamento de instalação do ar condicionado', expected: [] },
+  { id: 'I06', group: 'fora do escopo', text: 'pode cancelar a instalação de chuveiro que marquei?', expected: [] },
+  { id: 'I07', group: 'pedir clareza', text: 'queria mexer num aparelho velho do salão', expected: [] },
+  { id: 'I08', group: 'fora do escopo', text: 'qual foi a cotação do dólar na sexta-feira?', expected: [] },
+  { id: 'I09', group: 'vários serviços', text: 'trocar a fechadura da porta e instalar um ventilador de teto', expected: [] },
+  { id: 'I10', group: 'descrição', text: 'instalar o suporte de TV e passar os cabos do mesmo aparelho', expected: ['instalacao-de-suporte-de-tv'] },
+  { id: 'I11', group: 'descrição', text: 'tirar o ventilador antigo e instalar um novo no teto', expected: ['instalacao-de-ventilador-de-teto'] },
+  { id: 'I12', group: 'descrição', text: 'o ar condicionado liga e faz barulho, mas não gela', expected: ['conserto-de-ar-condicionado'] },
+  { id: 'I13', group: 'descrição', text: 'não quero cancelar o pedido, preciso consertar o micro-ondas', expected: ['conserto-de-micro-ondas'] },
+  { id: 'I14', group: 'descrição', text: 'pintar a parede da sala e retocar o rodapé', expected: ['pintor'] },
+  { id: 'I15', group: 'descrição', text: 'plantar as mudas e podar os arbustos do jardim', expected: ['jardineiro'] },
+  { id: 'I16', group: 'descrição', text: 'colocar o chuveiro e testar se a água esquenta', expected: ['instalacao-de-chuveiro-eletrico'] },
+  { id: 'I17', group: 'descrição', text: 'a impressora puxa a folha e engasga, preciso de conserto', expected: ['conserto-de-impressora'] },
+  { id: 'I18', group: 'sinônimo', text: 'limpeza de sofá', expected: ['limpeza-de-estofados'] },
+] as const;
