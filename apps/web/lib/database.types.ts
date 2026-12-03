@@ -1093,14 +1093,14 @@ isOneToOne: false
                   ]
                 },"service_project_plans": {
                   Row: {
-                    "client_id": string,"revision": number,"steps": Json,"updated_at": string
+                    "client_id": string,"revision": number,"steps": NonNullable<Json>,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "client_id": string,"revision"?: number,"steps": Json,"updated_at"?: string
+                    "client_id": string,"revision"?: number,"steps": NonNullable<Json>,"updated_at"?: string
                   }
                   Update: {
-                    "client_id"?: string,"revision"?: number,"steps"?: Json,"updated_at"?: string
+                    "client_id"?: string,"revision"?: number,"steps"?: NonNullable<Json>,"updated_at"?: string
                   }
                   Relationships: [
                     {
