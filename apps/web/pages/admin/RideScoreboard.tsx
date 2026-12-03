@@ -14,6 +14,34 @@ const PANELS = [
   { id: 'evidencias', label: 'Aceites, provas e disponibilidade', Panel: lazy(() => import('./RideScoreboardEvidence')) },
 ];
 
+// O17 v1 weights, in stage order. Stages and their denominators come from the scoreboard RPC.
+const TECHNICAL_WEIGHTS = [20, 20, 20, 15, 10, 15];
+
+function TechnicalScore({ board }: { board: Scoreboard }) {
+  const stages = board.stages.map((stage) => ({
+    ...stage,
+    accepted: board.pars.filter((par) => par.stage === stage.stage && par.accepted).length,
+  }));
+  const accepted = stages.reduce((total, stage) => total + stage.accepted, 0);
+  const points = stages.reduce((total, stage) => (
+    total + (TECHNICAL_WEIGHTS[stage.stage - 1] ?? 0) * stage.accepted / stage.total
+  ), 0);
+
+  return (
+    <Card className="space-y-2">
+      <h2 className="font-semibold text-gray-900">Progresso técnico O17</h2>
+      <p className="text-3xl font-bold text-gray-900">
+        {points.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}{' '}
+        <span className="text-base font-normal text-gray-700">de 100 pontos</span>
+      </p>
+      <p className="text-sm text-gray-700">{accepted} de {board.total} critérios com aceite registrado</p>
+      <p className="text-sm text-gray-700">
+        {stages.map((stage) => `Etapa ${stage.stage}: ${stage.accepted}/${stage.total} aceitos`).join(' · ')}
+      </p>
+    </Card>
+  );
+}
+
 const acceptanceText = (par: ScorePar) => {
   const last = par.acceptances[par.acceptances.length - 1];
   if (!last) return 'Sem aceite';
@@ -86,6 +114,7 @@ export default function RideScoreboard() {
       {!board && result.loading && <p role="status">Consultando o placar…</p>}
       {board && (
         <>
+          <TechnicalScore board={board} />
           <Card className="space-y-2">
             <h2 className="font-semibold text-gray-900">Placar global</h2>
             <p className="text-3xl font-bold text-gray-900">
