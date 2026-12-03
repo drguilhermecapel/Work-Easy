@@ -6,7 +6,7 @@ import type { Tables } from '../lib/database.types';
 import { voidOpenCharges } from './bookings';
 import { db, nullable, unwrap, unwrapMaybe } from './client';
 import { guard } from './proErrors';
-import { addDays, shortTime, toPeriod } from './proFormat';
+import { addDays, overlaps, shortTime, toPeriod } from './proFormat';
 
 export type AvailabilityRow = Pick<Tables<'availability'>, 'id' | 'weekday' | 'start_time' | 'end_time'>;
 
@@ -36,6 +36,20 @@ export interface BookingRow {
 export interface BookingView extends Omit<BookingRow, 'period'> {
   period: Period;
   clientName: string | null;
+}
+
+// Keep the states that occupy the provider's booking calendar in sync with bookings_no_overlap.
+const HELD_BOOKINGS: BookingStatus[] = ['requested', 'accepted', 'paid', 'in_progress'];
+
+export function hasCalendarConflict(
+  bookings: BookingView[],
+  timeOff: TimeOffEntry[],
+  period: Period,
+  exceptBookingId?: string,
+): boolean {
+  return bookings.some(booking =>
+    booking.id !== exceptBookingId && HELD_BOOKINGS.includes(booking.status) && overlaps(booking.period, period),
+  ) || timeOff.some(entry => overlaps(entry.period, period));
 }
 
 const BOOKING_COLUMNS =
