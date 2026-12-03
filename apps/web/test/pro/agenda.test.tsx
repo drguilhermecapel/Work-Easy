@@ -249,6 +249,95 @@ describe('/pro/agenda: own booking', () => {
   });
 });
 
+describe('/pro/agenda: preparing a repeat appointment', () => {
+  const finishedOwn = (overrides: Record<string, unknown> = {}) => booking('b-finished', {
+    status: 'completed',
+    period: '[2026-10-15T12:00:00Z,2026-10-15T14:30:00Z)',
+    notes: 'Um detalhe do atendimento anterior',
+    ...overrides,
+  });
+
+  it('uses the client and duration as draft inputs, preserves the new terms on conflict and requires confirmation again', async () => {
+    bookings = [finishedOwn()];
+    fake.rpcs.create_own_booking = () => ruleError('slot_unavailable');
+    const user = userEvent.setup();
+    renderPro('/pro/agenda');
+
+    await user.selectOptions(await screen.findByLabelText('Atendimento anterior (opcional)'), 'b-finished');
+    expect(screen.getByLabelText('Cliente')).toHaveValue('cli-1');
+    expect(screen.getByLabelText('Ocupação')).toHaveValue('diarista');
+    expect(screen.getByLabelText('Dia')).toHaveValue('');
+    expect(screen.getByLabelText('Valor combinado (R$)')).toHaveValue('');
+    expect(screen.getByLabelText('Observações (opcional)')).toHaveValue('');
+    const duration = screen.getByRole('button', { name: 'Usar duração anterior de 2 h 30 min' });
+    expect(duration).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText('Dia'), { target: { value: '2030-02-04' } });
+    fireEvent.change(screen.getByLabelText('Início'), { target: { value: '10:15' } });
+    await user.click(duration);
+    expect(screen.getByLabelText('Término')).toHaveValue('12:45');
+    await user.type(screen.getByLabelText('Valor combinado (R$)'), '175,00');
+    expect(fake.rpcCalls.filter(call => call.name === 'create_own_booking')).toEqual([]);
+
+    await user.click(screen.getByRole('button', { name: 'Criar atendimento' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Este horário não está mais livre');
+    expect(screen.getByLabelText('Atendimento anterior (opcional)')).toHaveValue('b-finished');
+    expect(screen.getByLabelText('Término')).toHaveValue('12:45');
+    expect(screen.getByLabelText('Valor combinado (R$)')).toHaveValue('175,00');
+
+    fake.rpcs.create_own_booking = () => ok('b-new');
+    fireEvent.change(screen.getByLabelText('Início'), { target: { value: '13:00' } });
+    await user.click(duration);
+    await user.click(screen.getByRole('button', { name: 'Criar atendimento' }));
+    expect(await screen.findByText('Atendimento criado.')).toBeInTheDocument();
+    expect(fake.rpcCalls.filter(call => call.name === 'create_own_booking').map(call => call.args)).toEqual([
+      expect.objectContaining({ p_period: '[2030-02-04T13:15:00.000Z,2030-02-04T15:45:00.000Z)', p_price_cents: 17500, p_notes: null }),
+      expect.objectContaining({
+        p_provider_client: 'cli-1', p_occupation: 'diarista',
+        p_period: '[2030-02-04T16:00:00.000Z,2030-02-04T18:30:00.000Z)', p_price_cents: 17500, p_notes: null,
+      }),
+    ]);
+    expect(fake.functionCalls).toEqual([]);
+  });
+
+  it('limits references to finished own bookings and leaves a manual end when the slot conflicts or crosses midnight', async () => {
+    bookings = [
+      finishedOwn(),
+      booking('b-platform', { status: 'completed', origin: 'platform' }),
+      booking('b-canceled', { status: 'canceled' }),
+      booking('b-missing-client', { status: 'released', provider_client_id: 'not-in-crm' }),
+      booking('b-no-approval', { status: 'completed', occupation_slug: 'pintor' }),
+      booking('b-rejected', { status: 'completed', occupation_slug: 'eletricista' }),
+      booking('b-occupied', { period: '[2030-02-04T14:00:00Z,2030-02-04T16:00:00Z)' }),
+    ];
+    fake.tables.provider_occupations = () => ok([
+      occupationRow('diarista'),
+      occupationRow('pintor', { approved: false }),
+      occupationRow('eletricista', { registry_status: 'rejected' }),
+    ]);
+    const user = userEvent.setup();
+    renderPro('/pro/agenda');
+
+    const reference = await screen.findByLabelText('Atendimento anterior (opcional)');
+    expect(within(reference).getAllByRole('option').map(option => (option as HTMLOptionElement).value)).toEqual(['', 'b-finished']);
+    await user.selectOptions(reference, 'b-finished');
+    fireEvent.change(screen.getByLabelText('Dia'), { target: { value: '2030-02-04' } });
+    fireEvent.change(screen.getByLabelText('Início'), { target: { value: '10:15' } });
+    const duration = screen.getByRole('button', { name: 'Usar duração anterior de 2 h 30 min' });
+    expect(duration).toBeDisabled();
+    expect(screen.getByText(/horário sugerido conflita/)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Início'), { target: { value: '22:30' } });
+    expect(duration).toBeDisabled();
+    expect(screen.getByText(/término precisa cair no mesmo dia/)).toBeInTheDocument();
+    await user.selectOptions(reference, '');
+    expect(screen.queryByRole('button', { name: 'Usar duração anterior de 2 h 30 min' })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Término'), { target: { value: '23:00' } });
+    expect(screen.getByLabelText('Término')).toHaveValue('23:00');
+    expect(fake.rpcCalls.filter(call => call.name === 'create_own_booking')).toEqual([]);
+  });
+});
+
 describe('/pro/agenda: bookings', () => {
   it('moves a booking along with transition_booking and translates a refusal', async () => {
     bookings = [booking('b-1', { status: 'accepted' }), booking('b-2', { status: 'requested', origin: 'platform', period: '[2030-01-16T12:00:00Z,2030-01-16T14:00:00Z)' })];

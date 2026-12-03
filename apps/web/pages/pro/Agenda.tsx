@@ -25,9 +25,10 @@ import {
   type BookingView,
 } from '../../services/proAgenda';
 import { listClients } from '../../services/proClients';
-import { WEEKDAY_LABELS, formatDaysBR, formatPeriodBR, parseReaisToCents } from '../../services/proFormat';
+import { WEEKDAY_LABELS, formatDaysBR, formatPeriodBR, overlaps, parseReaisToCents, periodForDuration } from '../../services/proFormat';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
+import { formatDuration } from '../../components/cliente/format';
 import ProPage from '../../components/pro/ProPage';
 import { useProvider } from '../../components/pro/proContext';
 import ReviewRequest from '../../components/pro/ReviewRequest';
@@ -40,6 +41,7 @@ const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
 
 /** Same statuses the database accepts for a review (check_review): the money was received, confirmed or released. */
 const PAID_IN_APP: PaymentRow['status'][] = ['received', 'confirmed', 'released'];
+const HELD_BOOKINGS: BookingStatus[] = ['requested', 'accepted', 'paid', 'in_progress'];
 
 /**
  * Finished jobs the client can review: they came through the platform, were paid in the app and the occupation's policy
@@ -254,6 +256,7 @@ const TimeOffSection: React.FC<{ providerId: string; data: Data; onChanged: () =
 // ---- New own booking ----------------------------------------------------------------
 
 const NewBookingSection: React.FC<{ data: Data; initialClient: string; onCreated: () => void }> = ({ data, initialClient, onCreated }) => {
+  const { provider } = useProvider();
   // create_own_booking only takes CRM entries the provider brought (origin 'own'); the others came by the platform
   const ownClients = data.clients.filter(client => client.origin === 'own');
   const knownClient = ownClients.some(client => client.id === initialClient) ? initialClient : '';
@@ -267,9 +270,35 @@ const NewBookingSection: React.FC<{ data: Data; initialClient: string; onCreated
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const [referenceId, setReferenceId] = useState('');
+  const repeatable = provider.status === 'approved' ? data.bookings.filter(booking =>
+    booking.origin === 'own' && FINISHED_STATUSES.includes(booking.status) &&
+    ownClients.some(item => item.id === booking.provider_client_id) &&
+    data.occupations.some(item => item.approved && item.registry_status !== 'rejected' && item.occupation_slug === booking.occupation_slug),
+  ).slice(-20).reverse() : [];
+  const reference = repeatable.find(booking => booking.id === referenceId);
+  const previousMinutes = reference ? (reference.period.end.getTime() - reference.period.start.getTime()) / 60_000 : 0;
+  const suggestion = periodForDuration(day, start, previousMinutes);
+  const conflicts = suggestion && data.bookings.some(booking =>
+    HELD_BOOKINGS.includes(booking.status) && overlaps(booking.period, suggestion.period),
+  );
+
+  const pickReference = (id: string) => {
+    setReferenceId(id);
+    const booking = repeatable.find(item => item.id === id);
+    if (!booking?.provider_client_id) return;
+    setClient(booking.provider_client_id);
+    setOccupation(booking.occupation_slug);
+    setEnd('');
+    setPrice('');
+    setNotes('');
+    setCreated(false);
+    setError(null);
+  };
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (busy) return;
     setBusy(true);
     setError(null);
     setCreated(false);
@@ -283,6 +312,7 @@ const NewBookingSection: React.FC<{ data: Data; initialClient: string; onCreated
       setEnd('');
       setPrice('');
       setNotes('');
+      setReferenceId('');
       onCreated();
     } catch (err) {
       setError(err);
@@ -306,9 +336,21 @@ const NewBookingSection: React.FC<{ data: Data; initialClient: string; onCreated
             Atendimento com cliente que você trouxe: não tem comissão. O horário vale para a sua agenda e o limite semanal do trabalho
             doméstico também vale aqui.
           </p>
+          {repeatable.length > 0 && (
+            <Field id="atd-referencia" label="Atendimento anterior (opcional)" hint="Reaproveite o cliente e a ocupação. Combine o dia, o horário e o valor do novo atendimento.">
+              <select id="atd-referencia" className={inputClass} value={reference?.id ?? ''} disabled={busy} onChange={event => pickReference(event.target.value)}>
+                <option value="">Sem referência</option>
+                {repeatable.map(booking => (
+                  <option key={booking.id} value={booking.id}>
+                    {booking.clientName ?? 'Cliente'} · {findOccupation(booking.occupation_slug)?.name ?? booking.occupation_slug} · {formatPeriodBR(booking.period)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Field id="atd-cliente" label="Cliente">
-              <select id="atd-cliente" className={inputClass} value={client} onChange={e => setClient(e.target.value)}>
+              <select id="atd-cliente" className={inputClass} value={client} onChange={event => { setClient(event.target.value); setReferenceId(''); }}>
                 <option value="">Escolha…</option>
                 {ownClients.map(item => (
                   <option key={item.id} value={item.id}>
@@ -318,7 +360,7 @@ const NewBookingSection: React.FC<{ data: Data; initialClient: string; onCreated
               </select>
             </Field>
             <Field id="atd-ocupacao" label="Ocupação">
-              <select id="atd-ocupacao" className={inputClass} value={occupation} onChange={e => setOccupation(e.target.value)}>
+              <select id="atd-ocupacao" className={inputClass} value={occupation} onChange={event => { setOccupation(event.target.value); setReferenceId(''); }}>
                 {data.occupations.map(item => (
                   <option key={item.occupation_slug} value={item.occupation_slug}>
                     {findOccupation(item.occupation_slug)?.name ?? item.occupation_slug}
@@ -341,6 +383,15 @@ const NewBookingSection: React.FC<{ data: Data; initialClient: string; onCreated
               <input id="atd-valor" className={inputClass} inputMode="decimal" placeholder="150,00" value={price} onChange={e => setPrice(e.target.value)} />
             </Field>
           </div>
+          {previousMinutes > 0 && Number.isInteger(previousMinutes) && (
+            <div className="space-y-1">
+              <button type="button" className={secondaryButton} disabled={busy || !suggestion || conflicts === true} onClick={() => { if (suggestion) setEnd(suggestion.endTime); }}>
+                Usar duração anterior de {formatDuration(previousMinutes)}
+              </button>
+              {!suggestion && <p className="text-sm text-gray-600">Para usar essa duração, escolha um dia e um horário de início. O término precisa cair no mesmo dia.</p>}
+              {conflicts && <p role="status" className="text-sm text-amber-800">O horário sugerido conflita com outro atendimento na agenda. Escolha outro início ou ajuste o término manualmente.</p>}
+            </div>
+          )}
           <Field id="atd-notas" label="Observações (opcional)">
             <textarea id="atd-notas" className={inputClass} rows={2} maxLength={1000} value={notes} onChange={e => setNotes(e.target.value)} />
           </Field>

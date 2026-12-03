@@ -98,6 +98,17 @@ export const formatDateTimeBR = (instant: Date | string): string => {
 const timeOf = (instant: Date): string =>
   instant.toLocaleTimeString('pt-BR', { timeZone: APP_TIME_ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
+/** The same-day form can only represent a duration that ends on that day at a whole minute. */
+export const periodForDuration = (day: string, start: string, durationMinutes: number): { period: Period; endTime: string } | null => {
+  if (!Number.isInteger(durationMinutes) || durationMinutes <= 0 || durationMinutes >= 24 * 60) return null;
+  const from = saoPauloDateTime(day, start);
+  if (!from) return null;
+  const end = new Date(from.getTime() + durationMinutes * 60_000);
+  const endTime = timeOf(end);
+  if (dayOf(end) !== day || saoPauloDateTime(day, endTime)?.getTime() !== end.getTime()) return null;
+  return { period: { start: from, end }, endTime };
+};
+
 /** "22/10/2026, 09:00 às 11:00" (an end on another day repeats the date). */
 export const formatPeriodBR = ({ start, end }: Period): string => {
   const sameDay = dayOf(start) === dayOf(new Date(end.getTime() - 1));

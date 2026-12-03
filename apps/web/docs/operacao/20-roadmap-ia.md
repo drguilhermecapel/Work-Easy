@@ -215,6 +215,8 @@ Para medir as lacunas de atendimento, Operações consolida também o registro a
 
 **Medição e liberação.** Pontualidade e faltas por compromisso, cancelamento, reagendamento aceito, recorrência e margem por atendimento. Piloto de agenda pode preceder logística. Suspender sugestões de fonte desatualizada ou que conflitem com compromisso confirmado.
 
+A agenda permite usar um atendimento concluído de cliente próprio como referência de cliente, ocupação e duração. O profissional informa dia, início e valor e pode aplicar a duração anterior para preencher o término. A agenda sinaliza sobreposição com compromissos carregados e o servidor valida a reserva na confirmação. Se a duração atravessar a meia-noite, o término segue manual. Cada criação é individual. Reagendamento de compromissos existentes, recorrência automática e logística externa têm aceites próprios.
+
 ### IA-07 · Projetos com vários serviços
 
 **P3 · 18–30 dias-pessoa.** Produto, Engenharia e Operações. Uma mudança pode exigir desmontagem, transporte, montagem e limpeza, com responsáveis e horários distintos. Reusar pedido, orçamento e agenda unitários. Depende da maturidade de IA-01/02/06, volume de demanda composta e oferta suficiente em cada etapa. Transporte depende dos portões da modalidade contratada.
