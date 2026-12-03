@@ -8,6 +8,7 @@ import { resolveDispute, type AdminPaymentStatus, type DisputeRow } from '../../
 import { listBookingEvents, type BookingEventRow } from '../../services/bookings';
 import ErrorAlert from '../ErrorAlert';
 import { ActionButton } from './ConfirmAction';
+import DisputeHandoff from './DisputeHandoff';
 import { formatDateTime, formatPeriod, shortId } from './format';
 import { METRIC_STATUS_LABELS, PAYMENT_STATUS_LABELS } from './labels';
 import { linkClass } from './styles';
@@ -96,6 +97,7 @@ const DisputeCard: React.FC<{ dispute: DisputeRow; onResolved: () => void }> = (
       </dl>
 
       <Events dispute={dispute} />
+      <DisputeHandoff bookingId={dispute.booking_id} />
 
       <div className="flex flex-wrap gap-2 mt-4">
         <ActionButton

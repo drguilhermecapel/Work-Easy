@@ -664,6 +664,20 @@ export const listOpenDisputes = async (): Promise<DisputeRow[]> =>
     payment_statuses: row.payment_statuses ?? [],
   }));
 
+/** Current context for one open dispute. The admin view checks access again on each read. */
+export const getOpenDisputeContext = async (bookingId: string) =>
+  unwrapMaybe<Pick<DisputeRow, 'period' | 'price_cents' | 'disputed_at' | 'payment_statuses'>>(
+    await db().from('admin_open_disputes').select('period, price_cents, disputed_at, payment_statuses')
+      .eq('booking_id', bookingId).maybeSingle(),
+  );
+
+/** Only state and time are needed for the handoff, which omits actors and free-form reasons. */
+export const getRecentDisputeStates = async (bookingId: string) =>
+  unwrap<Array<{ to_status: BookingStatus; at: string }>>(
+    await db().from('booking_events').select('to_status, at').eq('booking_id', bookingId)
+      .order('at', { ascending: false }).order('id', { ascending: false }).range(0, 1),
+  );
+
 /** How an administrator may close a dispute. */
 export type DisputeOutcome = Extract<BookingStatus, 'released' | 'canceled'>;
 

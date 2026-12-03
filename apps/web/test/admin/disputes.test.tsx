@@ -8,7 +8,7 @@ vi.mock('../../lib/supabase', async () => {
   return { supabase: createAdminFake(() => current.world), backendEnabled: true };
 });
 
-const { callsOf, renderAdmin, resetWorld } = await import('./harness');
+const { callsOf, fake, renderAdmin, resetWorld } = await import('./harness');
 
 describe('disputas', () => {
   const user = userEvent.setup();
@@ -38,6 +38,53 @@ describe('disputas', () => {
     await open();
     expect(screen.getByRole('link', { name: 'Dr. Paulo Cardio' })).toHaveAttribute('href', `/admin/prestadores/${PROVIDER_ID}`);
   });
+
+  it('prepares a minimal handoff from current booking and payment sources without taking action', async () => {
+    const world = resetWorld();
+    await open();
+    expect(screen.queryByRole('textbox', { name: 'Rascunho para atendimento humano' })).not.toBeInTheDocument();
+    world.tables.admin_open_disputes[0].payment_statuses = ['confirmed', 'confirmed'];
+    world.tables.booking_events.push({
+      id: 'ev-other', booking_id: 'other-booking', to_status: 'canceled', at: '2026-10-13T14:00:00Z',
+    });
+    await user.click(screen.getByRole('button', { name: 'Preparar encaminhamento' }));
+
+    const draft = await screen.findByRole<HTMLTextAreaElement>('textbox', { name: 'Rascunho para atendimento humano' });
+    expect(draft).toHaveAttribute('readonly');
+    expect(draft.value).toContain(BOOKING_ID);
+    expect(draft.value).toContain('Valor registrado do serviço — R$');
+    expect(draft.value).toContain('Pagamentos no app — Confirmado');
+    expect(draft.value).not.toContain('Confirmado, Confirmado');
+    expect(draft.value).toContain('Evento anterior — Solicitado');
+    expect(draft.value).toContain('Em contestação desde 12/10/2026 11:00');
+    expect(draft.value).toContain('Fontes — Disputas abertas e eventos do atendimento');
+    expect(draft.value).not.toMatch(/Cris Cliente|Paulo Cardio|O serviço não foi feito|other-booking|Cancelado/);
+    expect(fake.tableCalls.find(call => call.table === 'admin_open_disputes' && call.single)?.filters).toEqual([['eq', 'booking_id', BOOKING_ID]]);
+    const lookup = fake.tableCalls.find(call => call.table === 'booking_events' && call.columns === 'to_status, at');
+    expect(lookup?.filters).toEqual([['eq', 'booking_id', BOOKING_ID]]);
+    expect(callsOf('admin_resolve_dispute')).toHaveLength(0);
+    expect(fake.functionCalls).toHaveLength(0);
+  });
+
+  it.each(['closed', 'events changed', 'access denied', 'missing timestamp'])(
+    'drops the previous draft when a refresh cannot confirm the context (%s)', async change => {
+      const world = resetWorld();
+      await open();
+      await user.click(screen.getByRole('button', { name: 'Preparar encaminhamento' }));
+      await screen.findByRole('textbox', { name: 'Rascunho para atendimento humano' });
+
+      if (change === 'closed') world.tables.admin_open_disputes = [];
+      if (change === 'events changed') {
+        world.tables.booking_events.push({ id: 'ev-closed', booking_id: BOOKING_ID, to_status: 'released', at: '2026-10-13T14:00:00Z' });
+      }
+      if (change === 'access denied') world.errors.admin_open_disputes = { code: '42501', message: 'permission denied' };
+      if (change === 'missing timestamp') world.tables.admin_open_disputes[0].disputed_at = null;
+      await user.click(screen.getByRole('button', { name: 'Atualizar contexto' }));
+      expect(await screen.findByText(/Contexto indisponível/)).toBeInTheDocument();
+      expect(screen.queryByRole('textbox', { name: 'Rascunho para atendimento humano' })).not.toBeInTheDocument();
+      expect(callsOf('admin_resolve_dispute')).toHaveLength(0);
+    },
+  );
 
   it('refuses to resolve a dispute without a reason, in the interface', async () => {
     await open();
@@ -80,7 +127,6 @@ describe('disputas', () => {
   });
 
   it('shows the translated server error when the booking is no longer disputed', async () => {
-    const { fake } = await import('./harness');
     fake.rpcs.admin_resolve_dispute = () => ({ data: null, error: { code: 'P0001', message: 'invalid_transition' } });
     await open();
     await user.click(screen.getByRole('button', { name: 'Liberar a favor do profissional' }));
