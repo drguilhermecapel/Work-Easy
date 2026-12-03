@@ -34,6 +34,7 @@ import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import { formatDuration } from '../../components/cliente/format';
 import ProPage from '../../components/pro/ProPage';
+import BookingTravelEstimate from '../../components/pro/BookingTravelEstimate';
 import { useProvider } from '../../components/pro/proContext';
 import ReviewRequest from '../../components/pro/ReviewRequest';
 import RescheduleBooking from '../../components/pro/RescheduleBooking';
@@ -569,6 +570,10 @@ const BookingsSection: React.FC<{
           <ul className="space-y-3">
             {upcoming.map(item => (
               <BookingItem key={item.id} booking={item} reviewable={data.reviewable.has(item.id)} onMove={onMove}>
+                {provider.status === 'approved' && item.origin === 'platform' &&
+                  (item.status === 'accepted' || item.status === 'paid' || item.status === 'in_progress') && (
+                    <BookingTravelEstimate key={item.period.start.getTime()} bookingId={item.id} />
+                  )}
                 {canPrepareReschedule(item) && (
                   <RescheduleBooking
                     key={`${item.period.start.getTime()}:${item.period.end.getTime()}`}

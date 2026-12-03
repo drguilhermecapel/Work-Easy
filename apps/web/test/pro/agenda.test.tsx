@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { baseTables, functionError, isEq, occupationRow, ok, policyRow, providerRow, ruleError, signInProvider, type ProFake, type TableCall } from './fake';
 
@@ -95,6 +95,103 @@ const fillBooking = async (user: ReturnType<typeof userEvent.setup>, overrides: 
   fireEvent.change(screen.getByLabelText('Término'), { target: { value: '13:00' } });
   await user.type(screen.getByLabelText('Valor combinado (R$)'), overrides.price ?? '150,00');
 };
+
+describe('/pro/agenda: planning a trip', () => {
+  const future = '2030-01-15T11:00:00Z';
+  const route = {
+    id: 'route-1',
+    booking_id: 'platform-1',
+    status: 'verified',
+    can_quote: true,
+    origin_area: 'Centro',
+    destination_area: 'Jardins',
+    minutes: 18,
+    meters: 3500,
+    valid_until: future,
+    origin: { label: 'Endereço reservado', lat: 0, lng: 0 },
+  };
+  const quote = {
+    booking_id: 'platform-1',
+    environment: 'simulation',
+    expires_at: '2030-01-15T11:15:00Z',
+    status: 'awaiting_consent',
+    total_cents: 2780,
+    legs: [{ seq: 1, route_id: 'route-1', origin: 'Centro', destination: 'Jardins', duration_minutes: 18, meters: 3500 }],
+  };
+  const dashboard = (quotes: Array<Record<string, unknown>>, overrides: Record<string, unknown> = {}) => ({
+    enabled: true, quote_enabled: true, simulation: true, quotes, ...overrides,
+  });
+  const openEstimate = async () => {
+    const user = userEvent.setup();
+    renderPro('/pro/agenda');
+    const button = await screen.findByRole('button', { name: 'Conferir deslocamento' });
+    expect(fake.rpcCalls.some(call => call.name.startsWith('ride_'))).toBe(false);
+    await user.click(button);
+    return user;
+  };
+
+  beforeEach(() => {
+    bookings = [booking('platform-1', { origin: 'platform', client_id: 'client-1', provider_client_id: null })];
+    fake.rpcs.ride_dashboard = () => ok(dashboard([quote]));
+    fake.rpcs.ride_route_cases = () => ok([route]);
+  });
+
+  it('shows only the matching measured trip and respects a price reserved to the payer', async () => {
+    const user = await openEstimate();
+    expect(await screen.findByText('Centro → Jardins · 18 min')).toBeInTheDocument();
+    expect(screen.getByText('Simulação de deslocamento')).toBeInTheDocument();
+    expect(screen.getByText(/Total da cotação R\$\s*27,80/)).toBeInTheDocument();
+    expect(screen.getByText(/Trajeto e duração da medição/)).toBeInTheDocument();
+    expect(screen.getByText('Válida até', { exact: false }).querySelector('time')).toHaveAttribute('datetime', new Date(future).toISOString());
+    expect(screen.queryByText('Endereço reservado')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Abrir mobilidade do atendimento' })).toHaveAttribute('href', '/atendimentos/platform-1/mobilidade');
+
+    fake.rpcs.ride_dashboard = () => ok(dashboard([{ ...quote, total_cents: null }]));
+    await user.click(screen.getByRole('button', { name: 'Atualizar estimativa' }));
+    expect(await screen.findByText('Valor reservado ao pagador.')).toBeInTheDocument();
+    expect(screen.queryByText(/27,80/)).not.toBeInTheDocument();
+    expect(fake.rpcCalls.filter(call => call.name.startsWith('ride_')).map(call => call.name)).toEqual([
+      'ride_dashboard', 'ride_route_cases', 'ride_dashboard', 'ride_route_cases',
+    ]);
+  });
+
+  it('withdraws a measurement that expires while the agenda is open', async () => {
+    // Move the clock independently of userEvent and the real timers used by the test runner.
+    let now = Date.parse('2030-01-15T10:59:50Z');
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
+    try {
+      await openEstimate();
+      expect(await screen.findByText('Centro → Jardins · 18 min')).toBeInTheDocument();
+      now = Date.parse(future);
+      act(() => document.dispatchEvent(new Event('visibilitychange')));
+      expect(await screen.findByText(/Combine o deslocamento manualmente/)).toBeInTheDocument();
+      expect(screen.queryByText(/27,80/)).not.toBeInTheDocument();
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it.each([
+    ['módulo desativado', dashboard([quote], { enabled: false }), route],
+    ['cotação vencida', dashboard([{ ...quote, expires_at: '2020-01-01T00:00:00Z' }]), route],
+    ['cotação substituída', dashboard([{ ...quote, status: 'rejected' }, quote]), route],
+    ['cotação de outro atendimento', dashboard([{ ...quote, booking_id: 'other' }]), route],
+    ['cotação de outro ambiente', dashboard([{ ...quote, environment: 'live' }]), route],
+    ['trecho sem medição individual', dashboard([{ ...quote, legs: [{ ...quote.legs[0], route_id: null }] }]), route],
+    ['medição vencida', dashboard([quote]), { ...route, valid_until: '2020-01-01T00:00:00Z' }],
+    ['medição de outro atendimento', dashboard([quote]), { ...route, booking_id: 'other' }],
+    ['medição divergente', dashboard([quote]), { ...route, minutes: 27 }],
+    ['falha de consulta', null, route],
+  ])('preserves manual scheduling when the estimate cannot be shown (%s)', async (_scenario, response, routeResponse) => {
+    fake.rpcs.ride_dashboard = () => response ? ok(response) : ruleError('not_allowed');
+    fake.rpcs.ride_route_cases = () => ok([routeResponse]);
+    await openEstimate();
+    expect(await screen.findByText(/Combine o deslocamento manualmente/)).toBeInTheDocument();
+    expect(screen.queryByText(/27,80|Centro → Jardins/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Cliente')).toBeEnabled();
+    expect(fake.rpcCalls.some(call => ['ride_quote', 'ride_consent'].includes(call.name))).toBe(false);
+  });
+});
 
 describe('/pro/agenda: labor rule notice', () => {
   it('warns about the weekly limit of domestic occupations, with the number from the settings', async () => {
