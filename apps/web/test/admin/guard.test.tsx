@@ -44,6 +44,8 @@ describe('route guard of /admin (backend)', () => {
     expect(fake.rpcCalls.every(call => call.name === 'is_admin' || call.name === 'care_access')).toBe(true);
     expect(queried('platform_settings')).toBe(false);
     expect(queried('audit_log')).toBe(false);
+    expect(queried('admin_open_disputes')).toBe(false);
+    expect(queried('booking_events')).toBe(false);
   });
 
   it('does not call a failed read of the access "Acesso restrito": it offers to try again, and lets the administrator in', async () => {
