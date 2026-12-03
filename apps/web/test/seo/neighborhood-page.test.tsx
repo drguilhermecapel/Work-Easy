@@ -6,6 +6,13 @@ import AppShell from '../../AppShell';
 
 // Demo mode even when a developer's .env.local configures Supabase (Vitest loads it like Vite)
 vi.mock('../../lib/supabase', () => ({ supabase: null, backendEnabled: false }));
+vi.mock('../../data/seo-local.json', () => ({
+  default: [{
+    pair: 'encanador/vila-mariana',
+    reviewedOn: '2026-11-01',
+    paragraphs: ['Texto de teste sobre os pedidos no bairro.', 'Texto de teste sobre a oferta no bairro.'],
+  }],
+}));
 
 const renderAt = (path: string) =>
   render(
@@ -31,6 +38,7 @@ describe('/servicos/:slug/:bairro', () => {
     expect(document.title).toBe('Diarista em Moema, São Paulo | WorkEasy');
     // Same rule as the occupation page: no request button while /pedido has nothing to offer
     expect(screen.queryByRole('link', { name: 'Pedir este serviço' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Atendimento no bairro' })).not.toBeInTheDocument();
   });
 
   it('sends the request with the service and the neighborhood when /pedido is available', async () => {
@@ -39,6 +47,9 @@ describe('/servicos/:slug/:bairro', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Encanador em Vila Mariana' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Pedir este serviço' })).toHaveAttribute('href', '/pedido?servico=encanador&bairro=vila-mariana');
     expect(screen.getByRole('link', { name: 'Ver Encanador' })).toHaveAttribute('href', '/servicos/encanador');
+    expect(screen.getByRole('heading', { name: 'Atendimento no bairro' })).toBeInTheDocument();
+    expect(screen.getByText('Texto de teste sobre os pedidos no bairro.')).toBeInTheDocument();
+    expect(screen.getByText('Texto revisado em 01/11/2026.')).toBeInTheDocument();
   });
 
   it('links to other neighborhoods of the same zone', async () => {

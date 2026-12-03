@@ -90,6 +90,7 @@ export const SECTION = {
   hiringIn: bairro => `Como se contrata em ${bairro}`,
   requirements: 'O que o WorkEasy vai pedir de quem presta este serviço',
   requirementsLocal: 'O que será exigido do profissional',
+  localEvidence: 'Atendimento no bairro',
   regulation: 'Profissão regulamentada?',
   byNeighborhood: name => `${name} por bairro`,
   related: areaName => `Outros serviços de ${areaName}`,
@@ -99,6 +100,39 @@ export const SECTION = {
 };
 
 // ---------------------------------------------------------------- helpers
+
+/** Only public, reviewed editorial text belongs in the local SEO catalog. */
+export function localSeoByPair(entries) {
+  if (!Array.isArray(entries)) throw new Error('data/seo-local.json deve ser uma lista de páginas locais.');
+  const pages = new Map();
+  for (const [index, entry] of entries.entries()) {
+    const label = `data/seo-local.json item ${index + 1}`;
+    if (!entry || typeof entry !== 'object' || Object.keys(entry).some(key => !['pair', 'reviewedOn', 'paragraphs'].includes(key))) {
+      throw new Error(`${label} deve conter pair, reviewedOn e paragraphs.`);
+    }
+    const { pair, reviewedOn, paragraphs } = entry;
+    const parts = typeof pair === 'string' ? pair.split('/') : [];
+    if (parts.length !== 2 || !parts.every(part => SLUG.test(part)) || pages.has(pair)) {
+      throw new Error(`${label} tem par inválido ou repetido.`);
+    }
+    const date = typeof reviewedOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(reviewedOn) ? new Date(`${reviewedOn}T00:00:00Z`) : null;
+    if (!date || !Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== reviewedOn) {
+      throw new Error(`${label} tem data de revisão inválida.`);
+    }
+    const clean = Array.isArray(paragraphs) && paragraphs.every(value => typeof value === 'string')
+      ? paragraphs.map(value => value.replace(/\s+/g, ' ').trim()) : [];
+    if (clean.length < 2 || clean.some(value => !value) || new Set(clean.map(value => value.toLowerCase())).size !== clean.length) {
+      throw new Error(`${label} precisa de pelo menos dois parágrafos locais distintos.`);
+    }
+    pages.set(pair, { pair, reviewedOn, paragraphs: clean });
+  }
+  return pages;
+}
+
+export function localSeoParagraphs(page) {
+  const [year, month, day] = page.reviewedOn.split('-');
+  return [...page.paragraphs, `Texto revisado em ${day}/${month}/${year}.`];
+}
 
 /** "a", "a e b", "a, b e c" (or "ou" with `word`). */
 export const joinPt = (items, word = 'e') => {

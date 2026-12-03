@@ -17,7 +17,7 @@
 1. **Demanda sem anúncio pago começa no bairro, com permissão escrita de quem administra o local** (síndico, associação, comércio). Nada de lista comprada, raspada ou exportada de grupo.
 2. **Piloto:** os cinco distritos do O01 (Moema, Vila Mariana, Saúde, Campo Belo, Jabaquara). Abre-se primeiro o núcleo de demanda: Moema, Vila Mariana, Saúde e Campo Belo (como no O01, §3.1). Jabaquara entra só para recrutamento de prestadores (seção 2).
 3. **Até o pedido virar proposta, a operação atende pelo WhatsApp**, com mensagens prontas da seção 4. Depois, o cliente segue a Trilha A (pedido e aceite no app) ou a Trilha B (orçamento por link e cobrança na conta do próprio profissional), como no O01, §10.
-4. **Páginas por bairro continuam `noindex`.** A regra do README e de `data/seo-local.json` exige dado local real. Hoje a página não tem texto local próprio, então o critério da seção 5 depende de uma mudança de produto antes de ser cumprido.
+4. **Páginas por bairro continuam `noindex`.** A lista em `data/seo-local.json` está vazia. O HTML já aceita texto revisado por par. A inclusão depende de oferta, demanda e revisão conforme a seção 5.
 5. **Liquidez** se mede pelo relógio de 2 horas entre `requests.created_at` e a primeira `proposals.created_at` (mesma regra do G3 do O01). O banco não entrega esse recorte por bairro e categoria hoje. A consulta da seção 6.3 roda no stack local (só leitura, com ROLLBACK), mas a base local não tem pedidos: o resultado ainda não foi testado com dados reais.
 6. **Vazamento para fora do app se trata com clareza, não com contrato ou pressão.** O app mostra o contato só depois que o atendimento existe, e o pagamento combinado por fora é descrito honestamente nos termos (seção 7).
 7. **Cuidado:** nenhum contato com hospital antes do P11 verde e do checklist da seção 8. O primeiro contato planejado é D25 (quinta, 03/12/2026), como no O01, e só se P11 estiver verde.
@@ -272,7 +272,7 @@ Fonte: ARQUITETURA, "Contato (perfil)".
 ### 5.1 Estado hoje
 
 - `data/seo-local.json` contém `[]`. Todas as 11.250 páginas por bairro saem com `<meta name="robots" content="noindex,follow" />` e não entram no sitemap (`scripts/prerender.mjs`, `indexable`; `README.md`, "SEO").
-- Testes: `npx vitest run test/seo`. O teste `indexes only the pairs listed in data/seo-local.json` usa o par `encanador/moema`.
+- Testes: `npx vitest run test/seo`. O ensaio de indexação usa conteúdo fictício para `encanador/moema` em um build descartável.
 
 ### 5.2 O que o próprio produto exige
 
@@ -290,13 +290,13 @@ Todos os cinco critérios precisam valer ao mesmo tempo. Nenhum é número de pr
 | **C4. Registro** | Uma linha por par em planilha: quem revisou, data, dados usados, critério atingido | Permite reverter e explicar a decisão |
 | **C5. Saída** | Se o par cair abaixo de C1 ou C2 por dois meses seguidos, sai da lista | Mantém o índice alinhado com a oferta |
 
-### 5.4 Limitação do produto que impede C3 hoje
+### 5.4 Conteúdo local publicado
 
-O texto pré-renderizado da página por bairro é só o do template (seção 1). Os profissionais aparecem na tela do cliente, depois que a página carrega, e não entram no HTML que o rastreador lê. Por isso, mesmo com C1 e C2 atendidos, **não há como cumprir C3 sem uma mudança de produto**. Isso vai para a seção 13 e não é resolvido aqui.
+O HTML e o aplicativo exibem os parágrafos revisados do par com a data da revisão. A lista de profissionais continua carregando no cliente. A evidência que sustenta os parágrafos fica no registro de C4, separado do conteúdo público.
 
 ### 5.5 Como abrir um par, quando C1 a C4 estiverem cumpridos
 
-1. Adicionar `"<ocupação>/<bairro>"` em `data/seo-local.json` (formato de `test/seo/prerender.test.ts`).
+1. Adicionar uma entrada com `pair` no formato `<ocupação>/<bairro>`, `reviewedOn` no formato `AAAA-MM-DD` e `paragraphs` com pelo menos dois parágrafos públicos, distintos e revisados.
 2. Rodar `npx vitest run test/seo`. Não avance se algum teste falhar.
 3. Confirmar no build que só os pares listados saem sem `noindex` e entram no sitemap.
 4. Anotar a decisão na planilha de C4.
@@ -571,7 +571,7 @@ Pré-condição de tudo: **D1 só começa se os itens bloqueantes do O01 (seçã
 
 ## 13. Pendências e lacunas do produto (não corrigidas aqui)
 
-1. **Páginas por bairro sem texto local.** O HTML pré-renderizado usa só o template. Os profissionais aparecem no cliente, não no HTML. C3 (seção 5.3) não se cumpre sem mudança de produto.
+1. **Texto local por bairro.** O HTML pré-renderizado aceita o texto revisado. A inclusão do primeiro par depende dos critérios de oferta, demanda e revisão da seção 5.
 2. **Geração em massa.** `prerender.mjs` gera 11.250 páginas por bairro com texto de template, todas `noindex`. Avaliar se só os pares de `seo-local.json` devem ser gerados. Não alterei o gerador.
 3. **Páginas de bairro levam a `/pedido`.** O botão "Pedir este serviço" funciona como funil, o padrão de passagem que o Google descreve.
 4. **Páginas de ocupação indexáveis** (`/servicos/<slug>`) são geradas a partir do texto da política. Não avaliei se a qualidade delas é suficiente para o critério de conteúdo em escala.

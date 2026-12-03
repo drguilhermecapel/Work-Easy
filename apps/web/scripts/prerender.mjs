@@ -54,6 +54,8 @@ import {
   inZone,
   joinPt,
   launchNeighborhoods,
+  localSeoByPair,
+  localSeoParagraphs,
   neighborhoodIntro,
   neighborhoodMeta,
   occupationLabel,
@@ -211,11 +213,9 @@ export const loadInputs = (root, warn = console.warn) => {
   } else {
     warn('[prerender] data/neighborhoods.json não existe: páginas por bairro não foram geradas.');
   }
-  // "<ocupacao>/<bairro>" pairs that have real local data (providers or requests there). Only those
-  // neighborhood pages are indexable: without local data they are the same text with another name.
   const localPath = join(root, 'data', 'seo-local.json');
-  const localPairs = existsSync(localPath) ? readJson(localPath) : [];
-  return { areas, policies, neighborhoods, localPairs, staticPages: loadStaticPages(root), legalDocs: loadLegalDocs(root, warn) };
+  const localPages = existsSync(localPath) ? readJson(localPath) : [];
+  return { areas, policies, neighborhoods, localPages, staticPages: loadStaticPages(root), legalDocs: loadLegalDocs(root, warn) };
 };
 
 /** data/static-pages.json: an array of { path, title, description, h1, paragraphs, links }. Absent file: no pages. */
@@ -491,7 +491,7 @@ export const buildPages = ({
   areas,
   policies,
   neighborhoods,
-  localPairs = [],
+  localPages = [],
   staticPages = [],
   legalDocs = [],
   legalStatus = '',
@@ -500,7 +500,8 @@ export const buildPages = ({
   warn = console.warn,
 }) => {
   const pages = [];
-  const withLocalData = new Set(localPairs);
+  const withLocalData = localSeoByPair(localPages);
+  const unusedLocalPairs = new Set(withLocalData.keys());
   const usableAreas = areas.filter(area => {
     requireName(area.name, `área ${area.slug}`);
     if (SLUG.test(area.slug)) return true;
@@ -724,6 +725,9 @@ export const buildPages = ({
       for (const n of areaBairros) {
         const city = n.city || CITY;
         const bairroPath = `${path}/${n.slug}`;
+        const localPair = `${occupation.slug}/${n.slug}`;
+        const localPage = withLocalData.get(localPair);
+        unusedLocalPairs.delete(localPair);
         const neighbors = rotateNeighbors(
           areaBairros.filter(b => b.zone === n.zone),
           n.slug,
@@ -734,7 +738,7 @@ export const buildPages = ({
           kind: 'bairro',
           owner,
           masks: [label, name, area.name, n.name, zoneLabel(n.zone), city],
-          indexable: withLocalData.has(`${occupation.slug}/${n.slug}`),
+          indexable: localPage !== undefined,
           path: bairroPath,
           title: bairroMeta.title,
           description: bairroMeta.description,
@@ -756,7 +760,7 @@ export const buildPages = ({
             )}${paragraphs(neighborhoodIntro({ name, policy, bairro: n.name, zone: n.zone, city }))}</header>${cta(occupation, n)}${policySections(s, {
               hiring: SECTION.hiringIn(n.name),
               requirements: SECTION.requirementsLocal,
-            })}${
+            })}${localPage ? section(SECTION.localEvidence, paragraphs(localSeoParagraphs(localPage))) : ''}${
               neighbors.length > 0
                 ? section(SECTION.otherNeighborhoods(name), list(neighbors.map(b => link(`${path}/${b.slug}`, `${name} em ${b.name}`))))
                 : ''
@@ -818,6 +822,8 @@ export const buildPages = ({
       body: main('legal', `<article class="space-y-4">${/<h1[\s>]/.test(html) ? '' : `<h1 class="${H1_CLASS}">${escapeHtml(title)}</h1>`}${html}</article>`),
     });
   }
+
+  if (unusedLocalPairs.size > 0) throw new Error(`[prerender] pares locais sem página gerada: ${[...unusedLocalPairs].join(', ')}`);
 
   assertUnique(pages, 'path');
   assertUnique(pages, 'title');

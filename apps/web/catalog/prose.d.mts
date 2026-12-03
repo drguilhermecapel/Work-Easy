@@ -80,6 +80,7 @@ export const SECTION: {
   hiringIn: (bairro: string) => string;
   requirements: string;
   requirementsLocal: string;
+  localEvidence: string;
   regulation: string;
   byNeighborhood: (name: string) => string;
   related: (areaName: string) => string;
@@ -87,6 +88,14 @@ export const SECTION: {
   seeAlso: string;
   areaServices: string;
 };
+
+export interface LocalSeoPage {
+  pair: string;
+  reviewedOn: string;
+  paragraphs: string[];
+}
+export function localSeoByPair(entries: unknown): Map<string, LocalSeoPage>;
+export function localSeoParagraphs(page: LocalSeoPage): string[];
 
 export function joinPt(items: ReadonlyArray<string | false | null | undefined>, word?: string): string;
 export function capitalize(text: string): string;
