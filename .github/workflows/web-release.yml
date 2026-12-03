@@ -248,7 +248,7 @@ jobs:
 
   linux-install:
     name: Instalação Linux (DEB e AppImage)
-    if: github.ref_type != 'tag'
+    if: ${{ !cancelled() && github.ref_type != 'tag' && needs.linux-web-android.result == 'success' }}
     runs-on: ubuntu-22.04
     needs: linux-web-android
     timeout-minutes: 12
