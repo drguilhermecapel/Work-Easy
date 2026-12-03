@@ -54,21 +54,25 @@ const Home: React.FC = () => {
             Serviços de todas as áreas e profissionais liberais. <br className="hidden md:block"/> Encontre quem sabe fazer perto de você.
           </p>
 
-          <form onSubmit={handleSearch} className="bg-white p-2 rounded-2xl shadow-lg flex items-center max-w-md mx-auto">
-            <div className="pl-3 text-gray-400">
-              <Search size={20} />
+          <form onSubmit={handleSearch} className="max-w-md mx-auto">
+            <label htmlFor="home-service-search" className="mb-2 block px-2 text-left text-sm font-semibold">
+              O que você precisa?
+            </label>
+            <div className="flex items-center rounded-2xl bg-white p-2 shadow-lg">
+              <div className="pl-3 text-gray-400">
+                <Search size={20} />
+              </div>
+              <input
+                id="home-service-search"
+                type="text"
+                className="min-w-0 flex-1 rounded-lg bg-transparent p-3 text-gray-800"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+              <button type="submit" className="shrink-0 bg-secondary text-white p-3 rounded-xl font-semibold hover:bg-purple-800 transition-colors">
+                Buscar
+              </button>
             </div>
-            <input
-              type="text"
-              placeholder="O que você precisa?"
-              aria-label="O que você precisa?"
-              className="flex-1 min-w-0 p-3 text-gray-800 placeholder-gray-400 outline-hidden bg-transparent"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-            <button type="submit" className="shrink-0 bg-secondary text-white p-3 rounded-xl font-semibold hover:bg-purple-800 transition-colors">
-              Buscar
-            </button>
           </form>
 
           {suggestions.length > 0 && (

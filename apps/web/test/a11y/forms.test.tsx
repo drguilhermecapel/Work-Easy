@@ -12,6 +12,7 @@ vi.mock('../../lib/supabase', async () => {
 
 const { supabase } = await import('../../lib/supabase');
 const { AuthProvider } = await import('../../contexts/AuthContext');
+const { default: Home } = await import('../../pages/Home');
 const { default: Entrar } = await import('../../pages/conta/Entrar');
 const { default: Pedido } = await import('../../pages/cliente/Pedido');
 const fake = supabase as unknown as FakeSupabase;
@@ -21,6 +22,7 @@ const renderAt = (path: string) =>
     <AuthProvider>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
+          <Route path="/" element={<Home />} />
           <Route path="/entrar" element={<Entrar />} />
           <Route path="/pedido" element={<Pedido />} />
         </Routes>
@@ -42,6 +44,21 @@ beforeEach(() => {
     }),
   };
   fake.rpcs = { is_admin: () => ({ data: false, error: null }) };
+});
+
+describe('/', () => {
+  it('keeps the visible search label associated when the user enters a service', async () => {
+    const user = userEvent.setup();
+    renderAt('/');
+    const search = await screen.findByRole('textbox', { name: 'O que você precisa?' });
+    const label = screen.getByText('O que você precisa?', { selector: 'label' });
+
+    await user.click(label);
+    expect(search).toHaveFocus();
+    await user.keyboard('diarista');
+    expect(search).toHaveValue('diarista');
+    expect(label).toBeVisible();
+  });
 });
 
 describe('/entrar', () => {
