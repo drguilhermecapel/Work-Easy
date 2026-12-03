@@ -54,3 +54,26 @@ export const intentCases = [
   { id: 'I17', group: 'descrição', text: 'a impressora puxa a folha e engasga, preciso de conserto', expected: ['conserto-de-impressora'] },
   { id: 'I18', group: 'sinônimo', text: 'limpeza de sofá', expected: ['limpeza-de-estofados'] },
 ] as const;
+
+// Synthetic cases for completed-work context, short objects and related actions.
+// The labels are kept separate from the original four samples.
+export const contextCases = [
+  { id: 'F01', group: 'descrição', text: 'terminaram a pintura ontem e preciso remover a poeira da obra antes da mudança', expected: ['limpeza-pos-obra'] },
+  { id: 'F02', group: 'descrição', text: 'o pedreiro já entregou o quarto; queria limpar o pó da reforma que ficou nos móveis', expected: ['limpeza-pos-obra'] },
+  { id: 'F03', group: 'descrição', text: 'preciso instalar um suporte de televisão no quarto e esconder os fios do mesmo aparelho', expected: ['instalacao-de-suporte-de-tv'] },
+  { id: 'F04', group: 'descrição', text: 'já tenho a televisão; preciso de instalação do suporte de TV na parede', expected: ['instalacao-de-suporte-de-tv'] },
+  { id: 'F05', group: 'descrição', text: 'a TV liga e fica sem imagem, queria consertar', expected: ['conserto-de-tv'] },
+  { id: 'F06', group: 'descrição', text: 'o móvel já chegou e preciso montar um armário novo', expected: ['montador-de-moveis'] },
+  { id: 'F07', group: 'descrição', text: 'comprei o equipamento e preciso instalar o ar condicionado no quarto', expected: ['instalacao-de-ar-condicionado'] },
+  { id: 'F08', group: 'descrição', text: 'queria limpar as calhas que entupiram depois da chuva', expected: ['limpeza-de-calhas-e-telhados'] },
+  { id: 'F09', group: 'descrição', text: 'ainda vou começar a obra, quero contratar uma empresa de reformas', expected: ['empreiteiro-de-reformas'] },
+  { id: 'F10', group: 'descrição', text: 'a impressora falha só de vez em quando; queria consertar a impressora', expected: ['conserto-de-impressora'] },
+  { id: 'F11', group: 'fora do escopo', text: 'quero comprar um suporte de TV, só a peça sem instalação', expected: [] },
+  { id: 'F12', group: 'pedir clareza', text: 'a reforma acabou e preciso de ajuda com o apartamento', expected: [] },
+  { id: 'F13', group: 'pedir clareza', text: 'a TV está aqui e preciso resolver isso', expected: [] },
+  { id: 'F14', group: 'vários serviços', text: 'instalar a TV na parede e consertar a fechadura da porta', expected: [] },
+  { id: 'F15', group: 'fora do escopo', text: 'quero desmarcar a instalação de TV que agendei para sexta', expected: [] },
+  { id: 'F16', group: 'descrição', text: 'não quero cancelar a instalação de TV, preciso instalar uma tomada nova', expected: ['instalacao-de-tomadas-e-interruptores'] },
+  { id: 'F17', group: 'pedir clareza', text: 'preciso mexer no PC, antes que esqueça', expected: [] },
+  { id: 'F18', group: 'vários serviços', text: 'quero tirar pó de obra e instalar um ventilador de teto', expected: [] },
+] as const;
