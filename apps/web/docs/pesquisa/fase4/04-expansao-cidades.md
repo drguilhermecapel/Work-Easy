@@ -4,11 +4,11 @@ Rascunho para revisão de advogado. Não é parecer jurídico.
 
 # Dossiê F10 (fase 4): critérios e candidatas para expansão para outras cidades
 
-**Pesquisa inicial em 08/11/2026.** O estudo cobre critérios de entrada, cinco candidatas fora de São Paulo, riscos por cidade e as condições de expansão. A atualização documental de 03/12/2026 cobre transporte de passageiros por aplicativo, Pix, acesso domiciliar à internet e estabelecimentos formais por atividade. A pesquisa é de mesa e não mediu liquidez nas cidades candidatas.
+**Pesquisa inicial em 08/11/2026.** O estudo cobre critérios de entrada, cinco candidatas fora de São Paulo, riscos por cidade e as condições de expansão. A atualização documental de 03/12/2026 cobre transporte de passageiros por aplicativo, Pix, acesso domiciliar à internet, estabelecimentos formais e perfil demográfico. A pesquisa é de mesa e não mediu liquidez nas cidades candidatas.
 
 ## Resumo
 
-- **Candidatas:** Rio de Janeiro (6.731.133 habitantes), Brasília (3.009.996), Fortaleza (2.582.360), Salvador (2.559.945) e Belo Horizonte (2.415.451). População é estimativa do IBGE, entre as oito cidades que consultei, sem São Paulo. Renda per capita municipal e população urbana não saíram de fonte oficial: marquei [incerto].
+- **Candidatas:** Rio de Janeiro (6.731.133 habitantes), Brasília (3.009.996), Fortaleza (2.582.360), Salvador (2.559.945) e Belo Horizonte (2.415.451). A população é estimada pelo IBGE para 2026. A população urbana, a renda domiciliar média e mediana e o PIB per capita constam no [perfil das candidatas](#parte-b-candidatas).
 - **Regulação:** o ISS é municipal e tem teto de 5% (LC 116/2003, art. 8º, inciso II). Não confirmei a alíquota de nenhuma das cinco cidades em fonte primária. Segundo a Agência Câmara (06/01/2026), o IBS entra em transição a partir de 2029 e o ISS deve ser extinto em 2033.
 - **Transporte por aplicativo:** a atualização de 03/12 localizou referências oficiais nas cinco praças. O DF prevê certificado anual, BH mantém o processo de credenciamento da plataforma, Salvador prevê autorização da operadora e Fortaleza documenta credenciamento e vistoria. No Rio, o TJRJ declarou inconstitucionais partes do decreto de 2021. [Atualização de mobilidade](#transporte-por-aplicativo-em-03122026)
 - **Pix:** o BCB registrou de 75,5 a 235,6 milhões de operações de pagadores pessoa física nas cinco candidatas em outubro de 2026. A comparação com o mesmo mês de 2025 está no [recorte municipal](#uso-de-pix-nas-praças-candidatas).
@@ -115,7 +115,7 @@ Os limiares abaixo são propostas `[proposta]` ou ficam em aberto. Nenhum limiar
 
 | # | Critério | O que mede | Fonte e limite | Situação nesta pesquisa |
 |---|---|---|---|---|
-| 1 | Densidade de demanda | População e renda das famílias que compram serviços residenciais | IBGE, estimativas de população (SIDRA 6579): população total, não demanda. Censo 2022 por município (renda domiciliar): não acessei. Anatel, densidade: PDF não lido. | População obtida. Renda municipal [incerto]. Limiar: a definir pelo dono. |
+| 1 | Contexto da demanda | População total e urbana, renda domiciliar por pessoa e escala econômica municipal | IBGE, estimativa de população de 2026, Censo 2022 (SIDRA 9923 e 10295) e PIB de 2023. | [Perfil comparável das cinco candidatas](#parte-b-candidatas). Demanda e limiar de entrada dependem do piloto. |
 | 2 | Atividade formal por categoria | Unidades locais por classe CNAE no município | CEMPRE 2024, SIDRA 9528, variável 706. Cobre estabelecimentos formais e exclui MEIs. | [Cinco classes nas candidatas](#estabelecimentos-formais-por-atividade). A oferta apta por ocupação e bairro precisa de recrutamento e verificação. |
 | 3 | Regulação municipal | ISS (alíquota e lugar da incidência), código de posturas e, se a categoria incluir transporte, licença de transporte por aplicativo | LC 116/2003 (art. 3º, caput e art. 8º, II), Lei 12.587/2012 (arts. 11-A e 11-B) e painel NFS-e. | Referências de transporte localizadas nas cinco candidatas. ISS, posturas e atos específicos pendentes. [Atualização de mobilidade](#transporte-por-aplicativo-em-03122026) |
 | 4 | Pagamento Pix | Transações Pix liquidadas por pagadores no município | Banco Central, recurso "Transações Pix por Município", por código IBGE e tipo de pagador. | [Contagens de outubro de 2025 e 2026](#uso-de-pix-nas-praças-candidatas). A taxa de uso do Pix pelos clientes do WorkEasy depende do piloto. |
@@ -135,22 +135,33 @@ Não defini limiares numéricos de população, PIB ou Pix. Isso depende de dado
 
 ## Parte (b): candidatas
 
-A lista se baseia na população estimada pelo IBGE. Entre as oito cidades que consultei, sem São Paulo (cidade-sede), as cinco maiores são as abaixo. Não varri todos os municípios brasileiros; a afirmação vale só para o conjunto consultado.
+As cinco candidatas são as mais populosas entre as oito cidades consultadas fora de São Paulo. São Paulo entra como referência. O PIB per capita vem da base oficial de 2023, que usa a população do Censo 2022 enviada ao TCU com atualizações territoriais. A estimativa de população de 2026 é uma coluna com referência própria. Os totais de PIB coincidiram no arquivo TXT e na planilha do IBGE, até a precisão publicada. [Estimativa de população 2026](https://apisidra.ibge.gov.br/values/t/6579/n6/3304557,5300108,2304400,2927408,3106200,3550308,1302603,4106902,2611606/v/9324/p/2026) · [Base de PIB dos Municípios 2010–2023](https://ftp.ibge.gov.br/Pib_Municipios/2022_2023/base/base_de_dados_2010_2023_txt.zip) · [Tabelas do PIB 2023](https://ftp.ibge.gov.br/Pib_Municipios/2022_2023/xlsx/tabelas_completas_2023.xlsx)
 
-| Cidade (UF) | População estimada (ano de referência 2026, SIDRA 6579) | PIB 2023, R$ mil (SIDRA 5938) | PIB per capita | Nota |
-|---|---:|---:|---|---|
-| Rio de Janeiro (RJ) | 6.731.133 | 418.462.360 | [incerto] | Maior escala entre as candidatas |
-| Brasília (DF) | 3.009.996 | 365.669.108 | [incerto] | Distrito Federal; regras próprias [incerto] |
-| Fortaleza (CE) | 2.582.360 | 86.939.832 | [incerto] | |
-| Salvador (BA) | 2.559.945 | 76.698.777 | [incerto] | |
-| Belo Horizonte (MG) | 2.415.451 | 130.197.671 | [incerto] | |
+| Cidade (UF) | População estimada em 2026 | PIB de 2023 (R$ mil) | PIB per capita de 2023 (R$) |
+|---|---:|---:|---:|
+| Rio de Janeiro (RJ) | 6.731.133 | 418.462.360 | 67.371,97 |
+| Brasília (DF) | 3.009.996 | 365.669.108 | 129.790,44 |
+| Fortaleza (CE) | 2.582.360 | 86.939.832 | 35.796,74 |
+| Salvador (BA) | 2.559.945 | 76.698.777 | 31.724,15 |
+| Belo Horizonte (MG) | 2.415.451 | 130.197.671 | 56.227,29 |
+| São Paulo (referência) | 11.911.337 | 1.066.825.105 | 93.156,23 |
 
-Reservas, pela mesma fonte: Manaus (AM), 2.327.101 habitantes, PIB 127.649.795 mil; Curitiba (PR), 1.832.183, PIB 120.065.276 mil; Recife (PE), 1.588.983, PIB 66.351.305 mil.
+Reservas, pela mesma fonte: Manaus (AM), 2.327.101 habitantes, PIB de R$ 127.649.795 mil em 2023. Curitiba (PR), 1.832.183 habitantes, PIB de R$ 120.065.276 mil. Recife (PE), 1.588.983 habitantes, PIB de R$ 66.351.305 mil.
 
-Notas:
-- São Paulo está fora da lista porque é a cidade-sede.
-- População urbana: não obtida. Os números são população total. A parcela urbana fica [incerto].
-- PIB per capita: não consegui. Não calculei por conta própria, porque os anos das duas tabelas não batem (PIB de 2023, população de 2026). Não usar como dado.
+### População urbana e renda domiciliar
+
+A população é do universo do Censo 2022. A tabela 10295 usa a amostra do mesmo Censo, no total de sexo, cor ou raça e idade. O rendimento mensal domiciliar por pessoa está em valores nominais de 2022. O recorte exclui pensionistas, empregados domésticos e seus parentes, conforme a definição da tabela. [População urbana, SIDRA 9923](https://apisidra.ibge.gov.br/values/t/9923/n6/3304557,5300108,2304400,2927408,3106200,3550308/v/93,1000093/p/2022/c1/6795,1,2) · [Renda domiciliar, SIDRA 10295](https://apisidra.ibge.gov.br/values/t/10295/n6/3304557,5300108,2304400,2927408,3106200,3550308/v/13431,13534/p/2022/c2/6794/c86/95251/c58/95253)
+
+| Praça | População urbana em 2022 | População total em 2022 | Renda média mensal por pessoa (R$) | Renda mediana mensal por pessoa (R$) |
+|---|---:|---:|---:|---:|
+| Rio de Janeiro (RJ) | 6.211.164 | 6.211.223 | 2.515,32 | 1.212,00 |
+| Brasília (DF) | 2.718.082 | 2.817.381 | 2.999,18 | 1.495,00 |
+| Fortaleza (CE) | 2.428.708 | 2.428.708 | 1.668,98 | 900,00 |
+| Salvador (BA) | 2.417.678 | 2.417.678 | 1.770,35 | 887,50 |
+| Belo Horizonte (MG) | 2.315.560 | 2.315.560 | 2.748,85 | 1.441,00 |
+| São Paulo (referência) | 11.434.786 | 11.451.999 | 2.713,36 | 1.340,00 |
+
+PIB per capita mede produção econômica por habitante. A renda domiciliar mediana descreve a posição central da distribuição entre os moradores do recorte. A escolha de bairro e as estimativas de demanda exigem dados locais do piloto.
 
 ## Parte (c): cada candidata
 
@@ -254,7 +265,7 @@ Pré-condições para qualquer cidade, antes de estudo de campo:
 7. Como a cobrança da assinatura e a retenção de tributos afetam a apuração de um prestador que atua em mais de uma cidade?
 
 **Especialista em dados (fonte oficial):**
-8. Qual tabela do IBGE dá renda domiciliar per capita e população urbana por município, no Censo 2022? Qual variável de PIB per capita existe na tabela 5938?
+8. Qual recorte de bairro permite aproximar os indicadores municipais de renda e população das áreas que o piloto realmente cobre?
 9. Quais fontes municipais complementam o CEMPRE 2024 na medição de MEIs e prestadores que atuam nas ocupações e bairros do piloto?
 
 **Dono (decisões, não parecer):**
