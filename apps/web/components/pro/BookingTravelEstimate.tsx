@@ -69,7 +69,7 @@ function TravelEstimate({ bookingId }: { bookingId: string }) {
   }, [until]);
 
   if (result.loading) return <p role="status">Consultando deslocamento…</p>;
-  const current = estimate && Date.now() < estimate.validUntil && expiredUntil !== estimate.validUntil;
+  const current = estimate && expiredUntil !== estimate.validUntil;
   return (
     <div className="space-y-2" aria-live="polite">
       {current ? (
