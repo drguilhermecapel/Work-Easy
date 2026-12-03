@@ -248,6 +248,14 @@ O cliente pode salvar o plano na conta e abri-lo em outro dispositivo. A gravaç
 
 Ao identificar uma etapa que precisa de revisão, o cliente pode confirmar um aviso no próprio atendimento. O profissional e o cliente veem o pedido de revisão do horário. O aviso contém apenas a referência do atendimento e a hora em que foi registrado. Ele é único por atendimento ativo e é removido quando o horário muda ou o atendimento é encerrado. A confirmação valida a revisão do plano e o horário vigente. Os testes cobrem escopo por participante, repetição e cancelamento parcial. As métricas e a homologação com Operações e participantes seguem em aberto.
 
+#### Indicadores operacionais de IA-07
+
+A [consulta de indicadores](projetos-indicadores.sql) devolve uma fotografia dos planos salvos de dois ou mais serviços. Pode ser limitada à coorte e excluir contas de ensaio de clientes e prestadores. Quando um plano tem atendimento vinculado a um prestador da lista de ensaio, o plano inteiro sai dos totais para preservar o denominador. A saída não inclui identificadores.
+
+O aceite usa os eventos dos atendimentos de cada pedido. Um plano está integralmente concluído nessa fotografia se todas as etapas têm um único atendimento vigente e ele está concluído ou liberado. Cancelamentos e vínculos com múltiplos atendimentos vigentes aparecem em contagens próprias. Horário vencido indica uma etapa com compromisso ainda aberto no corte. A substituição exige cancelamento anterior e um novo atendimento aceito para o mesmo pedido. Quando o recorte não contém planos, a média de etapas com aceite fica sem denominador.
+
+O banco guarda o plano atual, inclusive quando foi reordenado. Ele ainda não mede início histórico do plano, atraso efetivo em campo, retrabalho entre pedidos diferentes ou custo de coordenação. Na homologação, Operações registra início, horários observados, retrabalho confirmado e tempo de coordenação no recorte privado da coorte. O ensaio da consulta usa dados fictícios e cobre recorte vazio, exclusão de contas, conclusão, prazo vencido, cancelamento e substituição.
+
 ### IA-08 · Resumos da linha de Cuidado
 
 **Prioridade condicionada · 7–12 dias-pessoa.** Operações de Cuidado, Engenharia, Privacidade e QA. Famílias precisam acompanhar a rotina e localizar relatórios. Reusar [`care-summary`](../../supabase/functions/care-summary/), [`WeekSummary`](../../components/cuidado/WeekSummary.tsx) e [manual do Cuidado](06-manual-do-cuidado.md). Depende de IA-00 no recorte de Cuidado, aceite da operação, revisão jurídica/privacidade e permissão por domicílio.
