@@ -80,3 +80,11 @@ Em `trial_claims`, a função de assinatura lê, insere e libera a reserva de te
 O catálogo de produção confirmou RLS nas duas tabelas de quota de IA. `service_role` tinha privilégios diretos em `public.assist_usage`, `public.assist_usage_events` e na sequência de identidade dos eventos. As quatro rotinas que referenciam essas tabelas no catálogo são `expire_stale`, `begin_ai_pilot_call`, `run_retention_purge` e `take_assist_quota`. Todas executam com os direitos de seu dono, `postgres`. As Edge Functions usam as RPCs de quota.
 
 A migração revoga as concessões diretas das tabelas e da sequência para `service_role`. O pgTAP confere o isolamento e repete a jornada que concede a quota e mantém o limite. A retenção continua nas rotinas existentes. A confirmação em produção segue o fluxo protegido e a releitura do catálogo. [Migração](../../supabase/migrations/20261204131629_assist_quota_service_grants.sql) · [pgTAP](../../supabase/tests/database/122_assist_quota_sliding_window.test.sql)
+
+A publicação protegida aplicou `20261204131629`. A leitura posterior confirmou RLS nas duas tabelas, ausência de grants diretos para o papel de serviço nas tabelas, colunas e sequência, e as três RPCs públicas de quota reservadas ao serviço. [Publicação](https://github.com/drguilhermecapel/Work-Easy/actions/runs/47344490349/job/145080525946)
+
+## Bloqueios entre contas em 04/12/2026
+
+O catálogo hospedado confirmou RLS ativo, ausência de políticas e de grants por coluna em `public.user_blocks`. A tabela concedia oito privilégios diretos a `service_role`. As cinco rotinas que acessam a tabela no catálogo executam com os direitos de `postgres` e concentram cadastro, consulta, desbloqueio e remoção dos registros no encerramento de conta. O aplicativo chama as RPCs com a sessão da pessoa.
+
+A migração revoga o acesso direto do papel de serviço. O pgTAP confere os privilégios e a recusa de leitura direta, além de cobrir a jornada de bloqueio, incluindo a ocultação da identidade de quem abriu um pedido. [Migração](../../supabase/migrations/20261204135200_user_blocks_service_grants.sql) · [pgTAP](../../supabase/tests/database/120_pilot_reports_blocks_metrics.test.sql)

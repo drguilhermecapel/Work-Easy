@@ -20,7 +20,7 @@ select is(
     where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
       and not exists (select 1 from pg_policy p where p.polrelid = c.oid)),
   array['assist_usage', 'assist_usage_events', 'trial_claims', 'user_blocks'],
-  'every table in public has at least one explicit policy, except the deny-all service-role tables assist_usage, assist_usage_events, trial_claims and user_blocks (read only through my_blocks(), which hides the id of a blocked client)');
+  'every public table has an explicit policy or is an internal table with no client access');
 
 -- These tables are accessed by trusted code. Application roles must have
 -- neither table grants nor grants on individual columns.

@@ -1,7 +1,7 @@
 -- Launch round of 24/11/2026: care line visibility, waiting list, shifts created by the operation,
 -- new request notice, blocks, reports, search rotation and the dates the metrics needed.
 begin;
-select plan(77);
+select plan(79);
 select has_function('tests', 'setup_fixture', 'test helpers are installed (run 00_helpers first)');
 select tests.setup_fixture();
 
@@ -60,6 +60,20 @@ select is((select count(*)::int
 -- ---------------------------------------------------------------------------
 -- Blocks
 -- ---------------------------------------------------------------------------
+select is(
+  (select count(*)::int
+     from (values ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE'),
+                  ('REFERENCES'), ('TRIGGER'), ('MAINTAIN')) as grants(privilege)
+    where has_table_privilege('service_role', 'public.user_blocks', privilege)
+       or case when privilege in ('SELECT', 'INSERT', 'UPDATE', 'REFERENCES')
+               then has_any_column_privilege('service_role', 'public.user_blocks', privilege)
+               else false end),
+  0, 'the service role has no direct privileges on the table or its columns');
+select tests.authenticate_service();
+select throws_ok($$select count(*) from public.user_blocks$$, '42501', null,
+                 'the service role cannot read blocks directly');
+select tests.clear_authentication();
+
 select tests.authenticate_as('client_a');
 select lives_ok(format($$select public.block_provider(%L)$$, tests.uid('provider_c')), 'a client blocks a provider');
 select lives_ok(format($$select public.block_provider(%L)$$, tests.uid('provider_c')), 'blocking twice is the same block');
