@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { BOOKING_ID, PROVIDER_ID } from './fake';
 
@@ -85,6 +85,29 @@ describe('disputas', () => {
       expect(callsOf('admin_resolve_dispute')).toHaveLength(0);
     },
   );
+
+  it('drops the open draft after returning to the tab if access was revoked', async () => {
+    const world = resetWorld();
+    await open();
+    await user.click(screen.getByRole('button', { name: 'Preparar encaminhamento' }));
+    await screen.findByRole('textbox', { name: 'Rascunho para atendimento humano' });
+
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    try {
+      world.errors.admin_open_disputes = { code: '42501', message: 'permission denied' };
+      fireEvent(document, new Event('visibilitychange'));
+      expect(fake.tableCalls.filter(call => call.table === 'admin_open_disputes' && call.single)).toHaveLength(1);
+
+      visibility.mockReturnValue('visible');
+      fireEvent(document, new Event('visibilitychange'));
+      expect(await screen.findByText(/Contexto indisponível/)).toBeInTheDocument();
+      expect(screen.queryByRole('textbox', { name: 'Rascunho para atendimento humano' })).not.toBeInTheDocument();
+      expect(fake.tableCalls.filter(call => call.table === 'admin_open_disputes' && call.single)).toHaveLength(2);
+      expect(callsOf('admin_resolve_dispute')).toHaveLength(0);
+    } finally {
+      visibility.mockRestore();
+    }
+  });
 
   it('refuses to resolve a dispute without a reason, in the interface', async () => {
     await open();

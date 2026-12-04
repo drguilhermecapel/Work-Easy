@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { formatCents } from '../../lib/money';
 import { parseTstzRange } from '../../lib/tstzrange';
 import { useAsync } from '../../lib/useAsync';
@@ -37,7 +37,17 @@ async function loadHandoff(bookingId: string) {
 }
 
 function HandoffDraft({ bookingId }: { bookingId: string }) {
-  const draft = useAsync(() => loadHandoff(bookingId), bookingId);
+  const draft = useAsync(() => loadHandoff(bookingId), bookingId, { keepDataOnError: false });
+  const { reload } = draft;
+
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === 'visible') reload();
+    };
+    document.addEventListener('visibilitychange', refresh);
+    return () => document.removeEventListener('visibilitychange', refresh);
+  }, [reload]);
+
   return (
     <div className="space-y-2 text-sm">
       {draft.loading ? <p role="status">Consultando fontes do atendimento…</p> : (
@@ -50,7 +60,7 @@ function HandoffDraft({ bookingId }: { bookingId: string }) {
           ) : (
             <p role="status">Contexto indisponível. Confira a situação do atendimento e os pagamentos no painel antes de encaminhar.</p>
           )}
-          <button type="button" onClick={draft.reload} className={secondaryButton}>Atualizar contexto</button>
+          <button type="button" onClick={reload} className={secondaryButton}>Atualizar contexto</button>
         </>
       )}
     </div>
