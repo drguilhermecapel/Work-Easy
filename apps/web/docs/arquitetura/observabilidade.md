@@ -36,10 +36,13 @@ Configuração em `lib/observability.ts`:
   requisição e resposta, variáveis locais das pilhas e conteúdo de IA, GraphQL, MCP e filas;
 - `tracesSampleRate: 0` (sem rastreamento de desempenho);
 - `replaysSessionSampleRate: 0` e `replaysOnErrorSampleRate: 0` (sem gravação de sessão);
-- `beforeSend` que mascara em todas as strings do evento: e-mail, telefone brasileiro, CPF e
-  CNPJ (formatados ou só dígitos); remove a query string e o fragmento das URLs; apaga o
-  usuário, corpos, cookies, cabeçalhos e a query string da requisição; descarta migalhas de
-  navegação (`breadcrumbs`) que carregam valores de formulário.
+- integração `BrowserSession` desativada para limitar o envio aos eventos de erro, sem
+  telemetria automática de sessão do navegador;
+- O `beforeSend` mascara e-mails, telefones brasileiros, CPF, CNPJ e credenciais HTTP `Bearer` e
+  `Basic` nos textos. Remove a query string e o fragmento das URLs, o usuário e os corpos,
+  cookies e cabeçalhos da requisição. Também descarta migalhas de navegação com valores de
+  formulário e campos aninhados com chaves que contenham dados pessoais ou correspondam a
+  campos de credenciais, inclusive tokens e chaves de API.
 
 ### 2.2 Eventos de produto (`public.product_events`)
 
