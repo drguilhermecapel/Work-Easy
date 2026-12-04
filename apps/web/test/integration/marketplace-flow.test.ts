@@ -115,6 +115,15 @@ describe('fluxo do produto contra o Supabase real', () => {
   const accept = (asClient: TestUser, proposal: string, range: string) =>
     asClient.client.rpc('accept_proposal', { p_proposal: proposal, p_period: range });
 
+  const activatePro = async (providerId: string) => {
+    // O agendador de expiração verifica a assinatura antes de manter o plano Pro.
+    must(
+      await world.service.from('subscriptions').insert({ provider_id: providerId, status: 'active' }).select('provider_id').single(),
+      'assinatura Pro ativa',
+    );
+    must(await world.service.from('providers').update({ plan: 'pro' }).eq('id', providerId).select('id').single(), 'plano Pro');
+  };
+
   beforeAll(async () => {
     const policies = await loadPolicies(world.anon);
     policy = pickDomestic(policies);
@@ -368,7 +377,7 @@ describe('fluxo do produto contra o Supabase real', () => {
     beforeAll(async () => {
       // O prestador do fluxo envia mais propostas do que o plano grátis permite no mês: é Pro,
       // como seria um prestador ativo de verdade. O limite do grátis é testado em (j).
-      must(await world.service.from('providers').update({ plan: 'pro' }).eq('id', provider.id).select('id').single(), 'plano Pro');
+      await activatePro(provider.id);
     });
 
     it('open_requests_for_me mostra o pedido sem telefone nem e-mail do cliente', async () => {
@@ -1019,7 +1028,7 @@ describe('fluxo do produto contra o Supabase real', () => {
         expect(refused.details).toContain(`allowance ${allowance}`);
 
         // Quem assina o Pro (a função de assinatura grava o plano com a chave de serviço) volta a poder propor
-        must(await world.service.from('providers').update({ plan: 'pro' }).eq('id', free.user.id).select('id').single(), 'plano Pro');
+        await activatePro(free.user.id);
         must(
           await free.user.client.from('proposals').insert({ request_id: requestIds[allowance], price_cents: 15000 }).select('id').single(),
           'proposta do Pro',
