@@ -2,7 +2,7 @@
 -- counts the granted calls of the last 60 minutes in assist_usage_events. The events are written here with
 -- timestamps relative to now(), so the checks hold whatever the time of the run.
 begin;
-select plan(21);
+select plan(23);
 select has_function('tests', 'setup_fixture', 'test helpers are installed (run 00_helpers first)');
 select tests.setup_fixture();
 
@@ -14,6 +14,19 @@ select is((select c.relrowsecurity from pg_class c where c.oid = 'public.assist_
           'RLS is on for assist_usage_events');
 select is((select count(*)::int from pg_policy where polrelid = 'public.assist_usage_events'::regclass), 0,
           'and there is no policy: users never touch the events');
+
+select is(
+  (
+    select count(*)::int from pg_class c
+    where c.oid in ('public.assist_usage'::regclass, 'public.assist_usage_events'::regclass)
+      and (has_table_privilege('service_role', c.oid, 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER,MAINTAIN')
+        or has_any_column_privilege('service_role', c.oid, 'SELECT,INSERT,UPDATE,REFERENCES'))
+  ), 0, 'the API service role has no direct table or column access to the quota counters'
+);
+select ok(
+  not has_sequence_privilege('service_role', 'public.assist_usage_events_id_seq', 'USAGE,SELECT,UPDATE'),
+  'the API service role cannot access the internal quota identity sequence'
+);
 
 select tests.authenticate_as('client_a');
 select throws_ok($$select * from public.assist_usage_events$$, '42501', null, 'a user cannot read the events');
