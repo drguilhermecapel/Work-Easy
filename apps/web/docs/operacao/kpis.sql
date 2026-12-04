@@ -710,8 +710,8 @@ select to_char(c.mes_ini, 'YYYY-MM') as mes,
 
 -- =============================================================================
 -- Q09. CUIDADO: G4 e plantões por semana (O01, 5.1 e 12).
---   Família G4 = casa com ao menos 1 plantão concluído no período (status completed, com
---     check-in 'in' e check-out 'out') e relatório do dia (daily_reports).
+--   Família G4 = casa com ao menos 1 plantão completed cuja saída ocorreu no período.
+--     A entrada precede a saída e o relatório foi enviado antes do corte da leitura.
 --     Incidente grave aberto não está no banco: confira a planilha cuidado antes de contar.
 --   Plantões por semana ISO do início do plantão. Marcado = com cuidador designado
 --     (assigned, checked_in, completed, no_show).
@@ -721,7 +721,7 @@ with teste as (
 ),
 periodo as (
   select ((:'desde')::date::timestamp at time zone 'America/Sao_Paulo') as ini,
-         (((:'ate')::date + 1)::timestamp at time zone 'America/Sao_Paulo') as fim
+         least(now(), (((:'ate')::date + 1)::timestamp at time zone 'America/Sao_Paulo')) as fim
 ),
 familias_g4 as (
   select h.id as casa
@@ -732,13 +732,15 @@ familias_g4 as (
      and exists (
        select 1
          from shifts s
+         join checkins saida on saida.shift_id = s.id and saida.kind = 'out'
+         join daily_reports relatorio on relatorio.shift_id = s.id
         where s.household_id = h.id
           and s.status = 'completed'
-          and lower(s.period) >= pr.ini and lower(s.period) < pr.fim
+          and saida.at >= pr.ini and saida.at < pr.fim
+          and relatorio.created_at < pr.fim
           and not coalesce(s.provider_id = any (t.ids), false)
-          and exists (select 1 from checkins c where c.shift_id = s.id and c.kind = 'in')
-          and exists (select 1 from checkins c where c.shift_id = s.id and c.kind = 'out')
-          and exists (select 1 from daily_reports r where r.shift_id = s.id)
+          and exists (select 1 from checkins entrada
+                       where entrada.shift_id = s.id and entrada.kind = 'in' and entrada.at <= saida.at)
      )
 )
 select 'familias com plantao concluido e relatorio (G4)'::text as metrica,
