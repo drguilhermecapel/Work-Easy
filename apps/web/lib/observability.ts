@@ -135,6 +135,7 @@ export const initObservability = (config: ObservabilityConfig = readObservabilit
         dsn: config.dsn,
         release: config.release,
         dataCollection: PRIVACY_DATA_COLLECTION,
+        integrations: defaults => defaults.filter(integration => integration.name !== 'BrowserSession'),
         tracesSampleRate: 0,
         replaysSessionSampleRate: 0,
         replaysOnErrorSampleRate: 0,
