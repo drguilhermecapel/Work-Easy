@@ -57,6 +57,7 @@ insert into public.assist_usage_events (user_id, used_at) values (tests.uid('pro
 select tests.authenticate_service();
 select is(public.take_assist_quota(tests.uid('provider_b'), 1), true, 'a call from 61 minutes ago does not count');
 select is(public.take_assist_quota(tests.uid('provider_b'), 1), false, 'the call just granted does');
+select tests.clear_authentication();
 
 -- ---------------------------------------------------------------- cleanup
 -- The next call of a user drops the events older than two hours. The one of 90 minutes is still inside
@@ -64,6 +65,7 @@ select is(public.take_assist_quota(tests.uid('provider_b'), 1), false, 'the call
 insert into public.assist_usage_events (user_id, used_at) values
   (tests.uid('provider_c'), now() - interval '3 hours'),
   (tests.uid('provider_c'), now() - interval '90 minutes');
+select tests.authenticate_service();
 select is(public.take_assist_quota(tests.uid('provider_c'), 1), true, 'the 90-minute call does not fill a limit of 1');
 select tests.clear_authentication();
 select is((select count(*)::int from public.assist_usage_events where user_id = tests.uid('provider_c')), 2,
