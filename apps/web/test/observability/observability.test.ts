@@ -84,6 +84,13 @@ describe('scrubText', () => {
     const { scrubText } = await loadModule();
     expect(scrubText('Falha ao carregar pedido 123 (tentativa 2)')).toBe('Falha ao carregar pedido 123 (tentativa 2)');
   });
+
+  it('removes authentication credentials embedded in an error message', async () => {
+    const { scrubText } = await loadModule();
+    expect(scrubText('Falha com Bearer synthetic.jwt.token e Basic dGVzdGU=')).toBe(
+      'Falha com [credencial] e [credencial]',
+    );
+  });
 });
 
 describe('scrubEvent', () => {
@@ -140,6 +147,23 @@ describe('scrubEvent', () => {
     expect(event.breadcrumbs).toEqual([
       { category: 'navigation', message: '/pedido/abc', data: { to: '/pedido/abc' } },
     ]);
+  });
+
+  it('drops personal keys and credentials in nested error metadata', async () => {
+    const { scrubEvent } = await loadModule();
+    const input = asEvent({
+      extra: {
+        'teste@example.com': 'texto local',
+        connection: { authorization: 'opaque-token', 'X-Api-Key': 'opaque-api-key', retry: 2 },
+        history: [{ refreshToken: 'opaque-refresh-token', valid: false }],
+      },
+      breadcrumbs: [{ category: 'fetch', data: { 'Set-Cookie': 'session=opaque', status_code: 503 } }],
+    });
+
+    const event = scrubEvent(input);
+    expect(event.extra).toEqual({ connection: { retry: 2 }, history: [{ valid: false }] });
+    expect(event.breadcrumbs).toEqual([{ category: 'fetch', data: { status_code: 503 } }]);
+    expect(input.extra).toHaveProperty('connection.authorization', 'opaque-token');
   });
 });
 
