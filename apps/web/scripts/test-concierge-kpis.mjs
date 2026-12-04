@@ -31,6 +31,10 @@ function proposalsAt(date, observedAt) {
   return query('Q03', { ate: date }).replace('least(now(),', `least('${observedAt}'::timestamptz,`);
 }
 
+function careAt(observedAt) {
+  return query('Q09').replace('least(now(),', `least('${observedAt}'::timestamptz,`);
+}
+
 const sql = `
 begin;
 set local search_path = pg_temp, pg_catalog;
@@ -48,6 +52,10 @@ create temp table providers (id uuid primary key, status text, display_name text
 create temp table availability (provider_id uuid, created_at timestamptz);
 create temp table time_off (provider_id uuid, created_at timestamptz);
 create temp table provider_occupations (provider_id uuid, occupation_slug text, approved boolean);
+create temp table households (id uuid primary key, owner_id uuid, created_at timestamptz);
+create temp table shifts (id uuid primary key, household_id uuid, provider_id uuid, period tstzrange, status text);
+create temp table checkins (shift_id uuid, kind text, at timestamptz, unique (shift_id, kind));
+create temp table daily_reports (shift_id uuid unique, created_at timestamptz);
 
 insert into neighborhoods values ('${id(101)}', 'moema');
 insert into requests values
@@ -112,6 +120,42 @@ insert into availability values
   ('${id(299)}','2026-12-08 12:00Z'), ('${id(207)}','2026-12-14 03:00Z');
 insert into time_off values ('${id(206)}','2026-12-14 02:59:59Z'), ('${id(205)}','2026-12-09 12:00Z');
 
+create temp table care_fixture (
+  shift_id uuid, household_id uuid, started_at timestamptz, ended_at timestamptz, reported_at timestamptz
+);
+insert into care_fixture values
+  -- Two eligible shifts for the same household.
+  ('${id(601)}','${id(501)}','2026-12-04 08:00Z','2026-12-04 10:00Z','2026-12-04 10:30Z'),
+  ('${id(602)}','${id(501)}','2026-12-04 11:00Z','2026-12-04 13:00Z','2026-12-04 13:30Z'),
+  -- Only the check-out is in scope at the start of the observation window.
+  ('${id(603)}','${id(502)}','2026-12-04 01:00Z','2026-12-04 03:00Z','2026-12-04 04:00Z'),
+  -- Local midnight at the end of the window is excluded.
+  ('${id(604)}','${id(503)}','2026-12-05 01:00Z','2026-12-05 03:00Z','2026-12-05 03:30Z'),
+  ('${id(605)}','${id(504)}','2026-12-05 00:00Z','2026-12-05 02:00Z','2026-12-05 03:00Z'),
+  ('${id(606)}','${id(505)}','2026-12-04 08:00Z','2026-12-04 10:00Z','2026-12-04 10:30Z'),
+  ('${id(607)}','${id(506)}','2026-12-04 08:00Z','2026-12-04 10:00Z','2026-12-04 10:30Z'),
+  ('${id(608)}','${id(507)}','2026-12-04 08:00Z','2026-12-04 10:00Z','2026-12-04 10:30Z'),
+  -- The report arrives exactly at the first measurement cut and is counted later.
+  ('${id(609)}','${id(508)}','2026-12-04 13:00Z','2026-12-04 15:00Z','2026-12-04 16:00Z'),
+  ('${id(610)}','${id(509)}','2026-12-04 08:00Z','2026-12-04 10:00Z',null),
+  ('${id(611)}','${id(510)}','2026-12-04 08:00Z','2026-12-04 10:00Z','2026-12-04 10:30Z');
+insert into households
+select distinct household_id,
+       case when household_id = '${id(506)}' then '${id(299)}'::uuid else '${id(201)}'::uuid end,
+       '2026-12-01 12:00Z'::timestamptz
+from care_fixture;
+insert into shifts
+select shift_id, household_id,
+       case when shift_id = '${id(608)}' then '${id(299)}'::uuid else '${id(202)}'::uuid end,
+       tstzrange(started_at, ended_at), 'completed'
+from care_fixture;
+insert into checkins
+select shift_id, 'in', started_at from care_fixture where shift_id <> '${id(606)}'
+union all
+select shift_id, 'out', ended_at from care_fixture where shift_id <> '${id(611)}';
+insert into daily_reports
+select shift_id, reported_at from care_fixture where reported_at is not null;
+
 create temp view g2 as ${query('Q02')};
 create temp view g2_without_payment_exclusions as ${query('Q02', { pagamentos_teste: '{}' })};
 create temp view q11 as ${query('Q11')};
@@ -121,6 +165,8 @@ create temp view g3_friday as ${proposalsAt('2026-12-04', '2026-12-06 14:00Z')};
 create temp view g3_saturday as ${proposalsAt('2026-12-05', '2026-12-06 14:00Z')};
 create temp view g1 as ${query('Q04', { desde: '2026-12-06', ate: '2026-12-14' })};
 create temp view ativacao as ${query('Q04b')};
+create temp view g4_partial as ${careAt('2026-12-04 16:00Z')};
+create temp view g4_closed as ${careAt('2026-12-06 14:00Z')};
 
 do $$
 declare item record;
@@ -158,9 +204,13 @@ begin
      is distinct from array['${id(203)}','${id(204)}','${id(207)}','${id(208)}']::uuid[] then
     raise exception 'Q04b deve listar aprovados sem atividade elegível na semana, excluindo contas de teste.';
   end if;
+  if (select valor from g4_partial where metrica like '%(G4)') is distinct from 2::numeric
+     or (select valor from g4_closed where metrica like '%(G4)') is distinct from 3::numeric then
+    raise exception 'G4 deve contar casas distintas pela saída e exigir o relatório antes do corte.';
+  end if;
 end $$;
 
-select 'Regressões de G1, G2, G3, Q04b e Q11 verificadas com dados sintéticos.';
+select 'Regressões de G1, G2, G3, G4, Q04b e Q11 verificadas com dados sintéticos.';
 rollback;
 `;
 
