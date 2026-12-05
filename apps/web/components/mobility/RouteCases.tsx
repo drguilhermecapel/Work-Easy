@@ -70,8 +70,8 @@ export function RouteCases({ bookingId, areas, admin = false, isServiceClient = 
   const showOrigin = !bookingId || (isServiceClient ? serviceEnd === 'origin' : serviceEnd === 'destination');
   const showDest = !bookingId || (isServiceClient ? serviceEnd === 'destination' : serviceEnd === 'origin');
   return (
-    <section className="space-y-3">
-      <h2 className="font-bold">{admin ? 'Medições de trajeto' : 'Pontos e medição do trajeto'}</h2>
+    <section className={admin ? 'space-y-3' : 'space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6'}>
+      <h2 className={admin ? 'font-bold' : 'text-xl font-bold tracking-tight'}>{admin ? 'Medições de trajeto' : 'Pontos e medição do trajeto'}</h2>
       {message && <p role="status">{message}</p>}
       {!admin && (
         <form
@@ -128,7 +128,7 @@ export function RouteCases({ bookingId, areas, admin = false, isServiceClient = 
             }
           }}
         >
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid gap-3 sm:grid-cols-2">
             {(['origin', 'destination'] as const).map((k) => (
               <label key={k}>
                 Região {k === 'origin' ? 'de embarque' : 'de destino'}
@@ -206,7 +206,7 @@ export function RouteCases({ bookingId, areas, admin = false, isServiceClient = 
               </label>
             </>
           )}
-          <button className={button} disabled={busy}>
+          <button className="min-h-12 w-full rounded-xl bg-primary px-4 py-3 font-bold text-white hover:bg-[#2b46cc] disabled:opacity-50 sm:w-auto" disabled={busy}>
             Enviar pontos para medição
           </button>
         </form>

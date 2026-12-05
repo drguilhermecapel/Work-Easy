@@ -23,9 +23,11 @@ import { useAsync } from '../../lib/useAsync';
 import { getBooking, listMyBookings } from '../../services/bookings';
 import { parties } from '../../services/rideParties';
 import { consentToRide, getRideDashboard, transitionRide, type RideFunding, type RideLeg, type RidePayerLabel, type RideQuote } from '../../services/rides';
-import Ensaio from './Ensaio';
 import QuoteForm from './QuoteForm';
 import RideDriverIdentity from './RideDriverIdentity';
+
+const Ensaio = lazy(() => import('./Ensaio'));
+const RideWelcome = lazy(() => import('./RideWelcome'));
 
 // Stage 5 (who rides and who pays): each piece loads only for the quote or leg that needs it.
 const invites = () => import('../../components/mobility/parties/InviteRider');
@@ -240,24 +242,28 @@ function PassengerArea({ id, userId }: { id: string | null; userId: string }) {
   );
   const quotes = dashboard.quotes.filter(quote => !linked || quote.booking_id === id);
   const rides = dashboard.rides.filter(ride => ride.in_my_journeys && (!linked || ride.booking_id === id));
-  return <section className="mx-auto max-w-3xl space-y-5 px-4 py-8 text-gray-800">
+  const showWelcome = !linked && (!dashboard.enabled || !dashboard.quote_enabled);
+  return <>
+    {showWelcome && <Suspense fallback={<PageStatus />}><RideWelcome signedIn /></Suspense>}
+    <section className="mx-auto max-w-5xl space-y-6 px-4 py-7 text-slate-900 sm:px-8 sm:py-10">
     {id && <Link to={`/atendimentos/${id}`} className="text-primary underline">Voltar ao atendimento</Link>}
     <header className="space-y-2">
-      <h1 className="flex items-center gap-2 text-2xl font-bold"><CarFront aria-hidden="true" />{linked ? 'Transporte do profissional' : 'Corridas'}</h1>
+      {!showWelcome && <h1 className="flex flex-wrap items-center gap-3 text-3xl font-extrabold tracking-tight sm:text-4xl"><CarFront aria-hidden="true" className="text-primary" />{linked ? 'Transporte do profissional' : 'Corridas'}</h1>}
+      {!linked && !showWelcome && <p className="text-slate-700">Escolha o embarque e o destino para planejar sua corrida.</p>}
       {linked && <p>A mobilidade é opcional. Se houver outra forma de chegar, o atendimento pode seguir com o trajeto combinado.</p>}
       {dashboard.enabled && dashboard.simulation && <p role="status" className="rounded-xl bg-amber-50 p-3 font-semibold text-amber-900">Ambiente de ensaio. Reservas e valores são simulados. Use pontos públicos e contas de teste.</p>}
     </header>
     <ErrorAlert error={result.error} />
-    <RideOrderPayments mode="inbox" />
     {caseAccess && (canQuote || rides.some(ride => ride.legs.some(leg => leg.can_requote))) && <>
       <RouteCases bookingId={id} areas={dashboard.areas} isServiceClient={booking?.role === 'client'} onChange={cases.reload} />
       <ErrorAlert error={cases.error} />
     </>}
     {dashboard.enabled && dashboard.quote_enabled && canQuote && <QuoteForm passengerCanRequestAccess={!id || booking?.role === 'provider'} requiresRoute={!dashboard.simulation} areas={dashboard.areas} bookingId={id} nextBookings={laterBookings.data} routes={routesFor(id)} extras={dashboard.extra_options} onQuoted={() => { setNotice('Cotação registrada. Confira os trechos e os pagadores abaixo.'); result.reload(); }} />}
-    {(!dashboard.enabled || !dashboard.quote_enabled) && <p>Novas cotações estão indisponíveis neste ambiente.</p>}
+    {linked && (!dashboard.enabled || !dashboard.quote_enabled) && <p>Novas cotações estão indisponíveis neste ambiente.</p>}
     {dashboard.enabled && !dashboard.dispatch_enabled && <p>Reservas e chamadas de motoristas estão desativadas.</p>}
     {dashboard.enabled && !canQuote && <p>Este atendimento não permite uma nova solicitação de transporte.</p>}
     {notice && <p role="status">{notice}</p>}
+    <RideOrderPayments mode="inbox" />
     {dashboard.enabled && <PassengerRideUpdates revision={loaded} />}
     {quotes.length > 0 && <section className="space-y-3"><h2 className="text-lg font-semibold">Cotações</h2>{quotes.map(quote => <QuoteCard key={quote.id} quote={quote} now={loaded} servicePrice={booking?.price_cents} canRequest={dashboard.enabled && dashboard.dispatch_enabled} onChange={result.reload} />)}</section>}
     {!linked && dashboard.enabled && <Suspense fallback={null}><SentRiderInvites level={2} /></Suspense>}
@@ -274,18 +280,20 @@ function PassengerArea({ id, userId }: { id: string | null; userId: string }) {
     </article>)}</section>}
     <div className="flex flex-wrap items-center gap-4"><button type="button" onClick={result.reload} disabled={result.loading} className={secondary}>Atualizar corridas</button>
     <Link className="text-primary underline" to="/corridas/motorista">Área do motorista</Link>
-    <Link className="text-primary underline" to="/corridas/modalidades">Modalidades e disponibilidade</Link></div>
+    {!showWelcome && <Link className="text-primary underline" to="/corridas/modalidades">Modalidades e disponibilidade</Link>}</div>
     <nav aria-label="Quem viaja e quem paga" className="flex flex-wrap gap-4">
       <Link className="text-primary underline" to="/corridas/grupos">Família, acompanhante e dependentes</Link>
       <Link className="text-primary underline" to="/corridas/empresa">Empresa</Link>
       <Link className="text-primary underline" to="/corridas/frota">Frota</Link>
     </nav>
-  </section>;
+    </section>
+  </>;
 }
 
 export default function Corridas() {
   const auth = useAuth();
   const { id } = useParams();
-  if (!backendEnabled || auth.mode !== 'backend') return <Ensaio />;
+  if (!backendEnabled || auth.mode !== 'backend') return <Suspense fallback={<PageStatus />}><Ensaio /></Suspense>;
+  if (!id && !auth.loading && !auth.isAuthenticated) return <Suspense fallback={<PageStatus />}><RideWelcome /></Suspense>;
   return <RequireSession><RideDisplayMode/><PassengerArea key={JSON.stringify([auth.authUser?.id, id])} id={id ?? null} userId={auth.authUser?.id ?? ''} /></RequireSession>;
 }

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Search, MapPin, LayoutGrid } from 'lucide-react';
+import { Search, MapPin, LayoutGrid, CarFront, ArrowRight } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AREAS, OCCUPATIONS, featuredAreas, findArea } from '../catalog';
 import { useAuth } from '../contexts/AuthContext';
@@ -101,6 +101,11 @@ const Home: React.FC = () => {
               </Link>
             </div>
           )}
+
+          <Link to="/corridas" className="mx-auto mt-6 flex min-h-12 max-w-md items-center justify-between gap-3 rounded-xl border border-white/50 bg-white/10 px-4 py-3 text-left font-semibold text-white transition-colors hover:bg-white/20">
+            <span className="flex items-center gap-3"><CarFront size={20} aria-hidden="true" /> Planejar uma corrida</span>
+            <ArrowRight size={18} aria-hidden="true" className="shrink-0" />
+          </Link>
 
           <div className="flex items-center justify-center mt-4 text-purple-200 text-sm">
             <MapPin size={14} className="mr-1" />

@@ -175,23 +175,14 @@ export default function QuoteForm({ areas, bookingId, passengerCanRequestAccess 
   const options = areas.map(area => <option key={area} value={area}>{area}</option>);
   const payers = <><option value="client">Cliente</option><option value="provider">Profissional</option></>;
   return (
-    <form onSubmit={submit} className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5">
-      {passengerCanRequestAccess && !funded && (routeId
-        ? <Suspense fallback={<p role="status">Consultando a assistência disponível…</p>}>
-            <AccessOptions routeId={routeId} departure={scheduled && departure ? toInstant(departure) : null} value={assistance} companion={companion} refused={refused}
-              onChange={(a, c) => { setAssistance(a); setCompanion(c); setRefused(false); }} />
-          </Suspense>
-        : <>
-            <label className="block">Assistência no transporte <select className={field} value={assistance} onChange={e => { setAssistance(e.target.value as 'none' | Assistance); setCompanion(false); setRefused(false); }}>
-              <option value="none">Sem assistência especial</option><option value="boarding">Ajuda para embarcar</option><option value="folding_equipment">Equipamento portátil ou dobrável</option>
-              <option value="wheelchair_vehicle">Veículo adaptado para viajar na cadeira</option></select> Sem adicional. A cotação só sai com veículo e motorista compatíveis.</label>
-            {refused && <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 p-3">{NO_VEHICLE} Para combinar outra janela, fale com o plantão da WorkEasy. Com um trajeto medido, esta tela mostra o canal do plantão.</p>}
-          </>)}
-
-      <h2 className="text-lg font-semibold">{bookingId ? 'Trajeto do profissional' : 'Cotar corrida'}</h2>
-      {fundable && <Suspense fallback={null}><FundingChoice value={funding} onChange={setFunding} disabled={busy} /></Suspense>}
-      {funded && passengerCanRequestAccess && <p className="text-sm">A assistência no transporte ainda não acompanha corridas pagas por outra pessoa, pela empresa ou de um dependente. Se você precisa dela, cote no seu nome, em “Eu viajo e eu pago”.</p>}
+    <form onSubmit={submit} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6">
+      <h2 className="text-xl font-bold tracking-tight">{bookingId ? 'Trajeto do profissional' : 'Cotar corrida'}</h2>
       <fieldset disabled={busy} className="space-y-4">
+        <RouteChoice required={requiresRoute} routes={routes} value={routeId} onChange={setRouteId} label="Medição para a ida" />
+        {!requiresRoute && !measured && <div className="grid gap-4 sm:grid-cols-2">
+          <label>Ponto de origem<select className={field} required value={origin} onChange={e => setOrigin(e.target.value)}><option value="">Selecione</option>{options}</select></label>
+          <label>Ponto de destino<select className={field} required value={destination} onChange={e => setDestination(e.target.value)}><option value="">Selecione</option>{options}</select></label>
+        </div>}
         <label className="block">Saída
           <select className={field} value={scheduled ? 'scheduled' : 'now'} onChange={e => setScheduled(e.target.value === 'scheduled')}>
             <option value="now">Agora</option><option value="scheduled">Agendar</option>
@@ -201,11 +192,19 @@ export default function QuoteForm({ areas, bookingId, passengerCanRequestAccess 
         {scheduled && <label className="block">Data e hora da ida (São Paulo)
           <input required className={field} type="datetime-local" value={departure} onChange={e => setDeparture(e.target.value)} />
         </label>}
-        <RouteChoice required={requiresRoute} routes={routes} value={routeId} onChange={setRouteId} label="Medição para a ida" />
-        {!requiresRoute && !measured && <div className="grid gap-4 sm:grid-cols-2">
-          <label>Ponto de origem<select className={field} required value={origin} onChange={e => setOrigin(e.target.value)}><option value="">Selecione</option>{options}</select></label>
-          <label>Ponto de destino<select className={field} required value={destination} onChange={e => setDestination(e.target.value)}><option value="">Selecione</option>{options}</select></label>
-        </div>}
+        {fundable && <Suspense fallback={null}><FundingChoice value={funding} onChange={setFunding} disabled={busy} /></Suspense>}
+        {funded && passengerCanRequestAccess && <p className="text-sm">A assistência no transporte ainda não acompanha corridas pagas por outra pessoa, pela empresa ou de um dependente. Se você precisa dela, cote no seu nome, em “Eu viajo e eu pago”.</p>}
+        {passengerCanRequestAccess && !funded && (routeId
+          ? <Suspense fallback={<p role="status">Consultando a assistência disponível…</p>}>
+              <AccessOptions routeId={routeId} departure={scheduled && departure ? toInstant(departure) : null} value={assistance} companion={companion} refused={refused}
+                onChange={(a, c) => { setAssistance(a); setCompanion(c); setRefused(false); }} />
+            </Suspense>
+          : <>
+              <label className="block">Assistência no transporte <select className={field} value={assistance} onChange={e => { setAssistance(e.target.value as 'none' | Assistance); setCompanion(false); setRefused(false); }}>
+                <option value="none">Sem assistência especial</option><option value="boarding">Ajuda para embarcar</option><option value="folding_equipment">Equipamento portátil ou dobrável</option>
+                <option value="wheelchair_vehicle">Veículo adaptado para viajar na cadeira</option></select> Sem adicional. A cotação só sai com veículo e motorista compatíveis.</label>
+              {refused && <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 p-3">{NO_VEHICLE} Para combinar outra janela, fale com o plantão da WorkEasy. Com um trajeto medido, esta tela mostra o canal do plantão.</p>}
+            </>)}
         {routeId && <RideClassChoices routeId={routeId} departure={scheduled && departure?toInstant(departure):null}
           selected={classes[routeId]??''} onSelect={v=>setClasses({...classes,[routeId]:v})}/>}
         <ExtraChoices options={extras} selected={firstExtras} onChange={setFirstExtras} label="Adicionais da ida" />
@@ -229,7 +228,7 @@ export default function QuoteForm({ areas, bookingId, passengerCanRequestAccess 
         </label>}
         {validation && <p role="alert" className="text-red-700">{validation}</p>}
         <ErrorAlert error={failure} />
-        <button type="submit" className="rounded-xl bg-primary px-4 py-2 font-semibold text-white disabled:opacity-50">{busy ? 'Cotando…' : 'Consultar preço'}</button>
+        <button type="submit" className="min-h-12 w-full rounded-xl bg-primary px-5 py-3 font-bold text-white hover:bg-[#2b46cc] disabled:opacity-50 sm:w-auto">{busy ? 'Cotando…' : 'Consultar preço'}</button>
       </fieldset>
     </form>
   );
