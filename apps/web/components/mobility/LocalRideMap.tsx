@@ -8,6 +8,7 @@ interface Props {
   route?: [number, number][];
   onPick?: (point: Point) => void;
   label?: string;
+  featured?: boolean;
 }
 
 let library: Promise<typeof import('maplibre-gl')> | undefined;
@@ -23,10 +24,12 @@ function loadMap() {
 }
 
 const sampleCenter: [number, number] = [-46.639, -23.6195];
+// Same bounds as the bundled Saúde extract (maps/README.md).
+const sampleBounds: [number, number, number, number] = [-46.643, -23.623, -46.635, -23.616];
 const emptyLine = { type: 'FeatureCollection' as const, features: [] };
 const emptyRoute: [number, number][] = [];
-function mapStyle(): StyleSpecification {
-  const asset = import.meta.env.VITE_RIDE_PMTILES_PATH || '/maps/saude.pmtiles';
+function mapStyle(featured: boolean): StyleSpecification {
+  const asset = (featured ? undefined : import.meta.env.VITE_RIDE_PMTILES_PATH) || '/maps/saude.pmtiles';
   const archive = new URL(asset, window.location.href);
   if (archive.origin !== window.location.origin || archive.username || archive.password) {
     throw new Error('O mapa deve ser servido pela mesma origem.');
@@ -49,7 +52,7 @@ function mapStyle(): StyleSpecification {
   };
 }
 
-export function LocalRideMap({ points, route = emptyRoute, onPick, label = 'Mapa do trajeto' }: Props) {
+export function LocalRideMap({ points, route = emptyRoute, onPick, label = 'Mapa do trajeto', featured = false }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const current = useRef<LibreMap | null>(null);
   const [ready, setReady] = useState(false);
@@ -65,8 +68,11 @@ export function LocalRideMap({ points, route = emptyRoute, onPick, label = 'Mapa
     const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => owned?.resize());
     void loadMap().then(lib => {
       if (!active) return;
+      setReady(false);
+      setError(false);
       owned = new lib.Map({
-        container: element, style: mapStyle(), center: sampleCenter, zoom: 15,
+        container: element, style: mapStyle(featured), center: sampleCenter, zoom: 15,
+        maxBounds: featured ? sampleBounds : undefined,
         attributionControl: false, cooperativeGestures: true, maxZoom: 20,
         canvasContextAttributes: { antialias: false },
       });
@@ -77,7 +83,7 @@ export function LocalRideMap({ points, route = emptyRoute, onPick, label = 'Mapa
       resize?.observe(element);
     }).catch(() => { if (active) setError(true); });
     return () => { active = false; resize?.disconnect(); owned?.remove(); current.current = null; };
-  }, []);
+  }, [featured]);
 
   useEffect(() => {
     const map = current.current;
@@ -114,16 +120,18 @@ export function LocalRideMap({ points, route = emptyRoute, onPick, label = 'Mapa
   }, [onPick, ready]);
 
   return <figure className="space-y-2" aria-labelledby={caption}>
-    <figcaption id={caption} className="font-semibold">{label}</figcaption>
-    <div ref={host} className="h-64 w-full overflow-hidden rounded-xl border border-slate-300" />
+    <figcaption id={caption} className={featured ? 'sr-only' : 'font-semibold'}>{label}</figcaption>
+    <div ref={host} className={featured
+      ? 'h-64 w-full overflow-hidden bg-[#e8eeed] sm:h-80 lg:h-[26rem]'
+      : 'h-64 w-full overflow-hidden rounded-xl border border-slate-300'} />
     {error && <p role="status">Mapa indisponível neste dispositivo ou recorte. Consulte os pontos do trajeto.</p>}
-    {points.length > 0 && <ol className="list-decimal pl-6 text-sm">{points.map((p, i) =>
+    {points.length > 0 && <ol className={featured ? 'sr-only' : 'list-decimal pl-6 text-sm'}>{points.map((p, i) =>
       <li key={i}>{p.label || `Ponto ${i + 1}`} · {p.lat.toFixed(5)}, {p.lng.toFixed(5)}</li>)}</ol>}
     {onPick && <button type="button" className="rounded-lg border px-3 py-2 font-semibold" disabled={!ready}
       onClick={() => { const center = current.current?.getCenter(); if (center) onPick({ lat: center.lat, lng: center.lng }); }}>
       Usar centro do mapa
     </button>}
-    <p className="text-xs text-slate-600">© <a className="underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">Colaboradores do OpenStreetMap</a> · ODbL</p>
+    <p className={featured ? 'px-4 pb-3 text-xs text-slate-600' : 'text-xs text-slate-600'}>© <a className="underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">Colaboradores do OpenStreetMap</a> · ODbL</p>
   </figure>;
 }
 export default LocalRideMap;
