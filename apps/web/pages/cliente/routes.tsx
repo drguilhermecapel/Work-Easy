@@ -3,6 +3,7 @@ import { lazy } from 'react';
 import { Route } from 'react-router-dom';
 
 const Convite = lazy(() => import('../mobilidade/Convite'));
+const Ensaio = lazy(() => import('../mobilidade/Ensaio'));
 const Corridas = lazy(() => import('../mobilidade/Corridas'));
 const Grupos = lazy(() => import('../mobilidade/Grupos'));
 const Empresa = lazy(() => import('../mobilidade/Empresa'));
@@ -21,6 +22,7 @@ export const clienteRoutes = (
   <>
     <Route path="/corridas/convite" element={<Convite />} />
     <Route path="/corridas" element={<Corridas />} />
+    <Route path="/corridas/ensaio" element={<Ensaio />} />
     <Route path="/corridas/motorista" element={<Motorista />} />
     <Route path="/corridas/grupos" element={<Grupos />} />
     <Route path="/corridas/empresa" element={<Empresa />} />

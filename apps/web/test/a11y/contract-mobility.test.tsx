@@ -152,6 +152,10 @@ describe('Corridas in the simplified mode keeps the accessibility contract', () 
     expect(await screen.findByRole('heading', { level: 1, name: 'Corridas' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Modo simplificado ativado' })).toHaveAttribute('aria-pressed', 'true');
     expect(document.documentElement).toHaveClass('ride-simple');
+    const planRide = screen.getByRole('button', { name: 'Para onde?' });
+    expect(planRide).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(planRide);
+    expect(planRide).toHaveAttribute('aria-expanded', 'true');
     const who = await screen.findByRole('group', { name: 'Quem viaja e quem paga' });
     expectAccessibleScreen();
 
@@ -180,6 +184,11 @@ describe('Corridas in the simplified mode keeps the accessibility contract', () 
     world.answers.ride_transition = { status: 'cancelled' };
     open('/corridas', '/corridas', <Corridas />);
     expect(await screen.findByRole('heading', { level: 3, name: 'Corrida avulsa' })).toBeInTheDocument();
+    const current = screen.getByRole('region', { name: 'Viagem atual' });
+    expect(within(current).getByRole('heading', { name: 'Aguardando motorista' })).toBeVisible();
+    fireEvent.click(within(current).getByRole('button', { name: 'Acompanhar viagem' }));
+    expect(document.activeElement).toHaveAttribute('id', 'trecho-trecho');
+    await waitFor(() => expect(called('ride_navigation_data')).toEqual([['ride_navigation_data', { p_leg: 'trecho' }]]));
     expect(screen.getByText('Saúde → Jabaquara')).toBeInTheDocument();
     expect(screen.getByText(/Quem paga: o grupo familiar Família Teste\./)).toBeInTheDocument();
     // The leg carries a dependent: the guardian's watch is offered on the leg itself

@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, matchPath, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import DemoBanner from './components/DemoBanner';
 import SiteFooter from './components/SiteFooter';
@@ -29,13 +29,17 @@ const PageFallback: React.FC = () => (
   <div role="status" className="py-24 text-center text-gray-400 text-sm">Carregando…</div>
 );
 
+const mobilityScreens = ['/corridas', '/corridas/ensaio', '/corridas/motorista', '/atendimentos/:id/mobilidade'];
+
 /** Layout and routes, independent of the router flavour (browser, hash or memory). */
-const AppShell: React.FC = () => (
-  <div className="min-h-screen bg-gray-50 font-sans">
+const AppShell: React.FC = () => {
+  const { pathname } = useLocation();
+  const inMobility = mobilityScreens.some(path => matchPath(path, pathname));
+  return <div className="min-h-screen bg-gray-50 font-sans">
     <AccessibilityLayer />
     <RoutePrefetcher />
     <DemoBanner />
-    <Navbar />
+    <Navbar compact={inMobility} key={inMobility ? pathname : 'site'} />
     <main id={MAIN_ID} tabIndex={-1} className="outline-hidden">
       <Suspense fallback={<PageFallback />}>
         <Routes>
@@ -68,7 +72,7 @@ const AppShell: React.FC = () => (
     </main>
 
     <SiteFooter />
-  </div>
-);
+  </div>;
+};
 
 export default AppShell;

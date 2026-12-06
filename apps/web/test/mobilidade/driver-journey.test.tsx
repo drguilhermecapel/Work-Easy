@@ -18,7 +18,8 @@ vi.mock('../../services/driverJourney', () => ({
 }));
 vi.mock(
   '../../components/mobility/LocalRideMap',
-  () => ({ default: () => <span>Mapa local de teste</span> }),
+  () => ({ default: ({ points }: { points: { label?: string }[] }) =>
+    <span aria-label={points.map((point) => point.label).join(' → ')}>Mapa local de teste</span> }),
 );
 const ctx: svc.NavigationContext = {
   phase: 'arriving',
@@ -132,6 +133,24 @@ describe('jornada do motorista', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Enviar previsão' }));
     await waitFor(() => expect(svc.shareDriverEta).toHaveBeenCalledWith('leg', 3));
   });
+  it('mostra a posição do aparelho apenas ao confirmar o recálculo do trecho real', async () => {
+    const live = { ...ctx, simulation: false };
+    vi.mocked(svc.readNavigation).mockResolvedValue(live);
+    vi.mocked(svc.devicePoint).mockResolvedValue({ lat: -23.61, lng: -46.62, accuracy: 10 });
+    vi.mocked(svc.recalculateRoad).mockResolvedValue({ minutes: 4, meters: 1300,
+      geometry: { coordinates: [[-46.62, -23.61], [-46.6, -23.6]] } });
+    const { unmount } = render(<DriverNavigation leg='leg' phase='arriving'/>);
+    await screen.findByLabelText('Porta A');
+    expect(svc.devicePoint).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Usar minha posição e recalcular o caminho' }));
+    expect(await screen.findByLabelText('Sua posição ao recalcular → Porta A')).toBeVisible();
+    expect(svc.recalculateRoad).toHaveBeenCalledWith('leg', live, { lat: -23.61, lng: -46.62 });
+    unmount();
+    render(<DriverNavigation leg='leg2' phase='arriving'/>);
+    expect(await screen.findByLabelText('Porta A')).toBeVisible();
+    expect(screen.queryByLabelText(/Sua posição ao recalcular/)).toBeNull();
+  });
+
   it('navegação externa exige liberação e oferece apenas o ponto autorizado', async () => {
     vi.mocked(svc.readNavigation).mockResolvedValue({ ...ctx, external_allowed: true, simulation: false });
     render(<DriverNavigation leg='leg' phase='arriving' />);

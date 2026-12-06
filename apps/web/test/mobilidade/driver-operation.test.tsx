@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import Motorista from '../../pages/mobilidade/Motorista';
 import Operacao from '../../pages/mobilidade/Operacao';
 import * as rides from '../../services/rides';
@@ -12,9 +12,8 @@ import type { RideDashboard, RideLeg } from '../../services/rides';
 vi.mock('../../components/mobility/LocalRideMap', () => ({
   LocalRideMap: ({label}: {label?:string}) => <div aria-label={label} />,
 }));
-vi.mock('../../contexts/AuthContext', () => ({
-  useAuth: () => ({ authUser: { id: 'driver-a' }, isAuthenticated: true, loading: false, mode: 'backend' }),
-}));
+const auth = vi.hoisted(() => ({ authUser: { id: 'driver-a' } as { id: string } | null, isAuthenticated: true, loading: false, mode: 'backend' }));
+vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => auth }));
 vi.mock('../../components/mobility/DriverSignals', () => ({
   default: () => <span>Localização do trecho</span>,
   DriverAlerts: () => <span>Ativar alertas do motorista</span>,
@@ -72,6 +71,7 @@ function leg(status: string): RideLeg {
 let dashboard: RideDashboard;
 beforeEach(() => {
   vi.resetAllMocks();
+  Object.assign(auth, { authUser: { id: 'driver-a' }, isAuthenticated: true, mode: 'backend' });
   dashboard = makeDashboard();
   vi.mocked(rides.getRideDashboard).mockImplementation(async () => dashboard);
 });
@@ -84,6 +84,31 @@ const renderDriver = () =>
   );
 
 describe('rede de motoristas', () => {
+  it('preserva o destino do motorista sem sessão real', () => {
+    auth.isAuthenticated = false;
+    auth.authUser = null;
+    function Destination() {
+      return <p>{useLocation().search}</p>;
+    }
+    render(<MemoryRouter initialEntries={['/corridas/motorista']}>
+      <Routes>
+        <Route path="/corridas/motorista" element={<Motorista/>}/>
+        <Route path="/entrar" element={<Destination/>}/>
+      </Routes>
+    </MemoryRouter>);
+    expect(screen.getByText('?next=%2Fcorridas%2Fmotorista')).toBeVisible();
+    expect(rides.getRideDashboard).not.toHaveBeenCalled();
+  });
+
+  it('a persona de demonstração não acessa o painel ou a carteira do motorista', () => {
+    auth.mode = 'demo';
+    auth.authUser = null;
+    renderDriver();
+    expect(screen.getByText(/requer uma conta no ambiente conectado/)).toBeVisible();
+    expect(screen.queryByText('Recebimentos e carteira')).not.toBeInTheDocument();
+    expect(rides.getRideDashboard).not.toHaveBeenCalled();
+  });
+
   it.each([true, false])('aguarda os pontos de uma reserva no painel real com ondas=%s', async dispatchWaves => {
     const read = vi.spyOn(driverJourney, 'readNavigation').mockResolvedValue({ phase: 'scheduled' });
     dashboard.simulation = false;
@@ -136,6 +161,17 @@ describe('rede de motoristas', () => {
     renderDriver();
     await userEvent.click(await screen.findByRole('button', {name:'Aceitar trecho'}));
     expect(rides.acceptRideOffer).toHaveBeenLastCalledWith('retomada',first);
+  });
+
+  it('uma oferta expirada conserva o valor informado e bloqueia a decisão', async () => {
+    dashboard.driver = { status: 'approved', vehicle: 'compact', valid_until: '2099-12-31', online: true };
+    dashboard.offers = [{ leg_id: 'encerrada', origin: 'A', destination: 'B', driver_cents: 2500,
+      pickup_at: null, expires_at: '2000-12-01T12:00:00Z' }];
+    renderDriver();
+    expect(await screen.findByText('Oferta expirada')).toBeVisible();
+    expect(screen.getByText(/25,00/)).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Aceitar trecho' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Recusar oferta' })).toBeDisabled();
   });
 
   it('repete a mesma chave ao recusar uma oferta após perder a resposta', async () => {
@@ -198,6 +234,7 @@ describe('rede de motoristas', () => {
     ];
     renderDriver();
     expect(await screen.findByText(/Aproximação estimada pela área: 12 min/)).toBeInTheDocument();
+    await userEvent.click(screen.getByText('Turnos e oportunidades'));
     await userEvent.selectOptions(screen.getByLabelText('Área de partida do turno'), 'Saúde');
     fireEvent.change(screen.getByLabelText('Início do turno (São Paulo)'), { target: { value: '2030-05-02T09:00' } });
     fireEvent.change(screen.getByLabelText('Fim do turno (São Paulo)'), { target: { value: '2030-05-02T23:00' } });

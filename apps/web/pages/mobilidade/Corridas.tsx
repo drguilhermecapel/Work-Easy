@@ -4,7 +4,7 @@ import { RideDisplayMode } from '../../components/mobility/safety/common';
 import {PassengerRideUpdates} from '../../components/mobility/PassengerRideUpdates';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { CarFront } from 'lucide-react';
+import { ArrowDown, CarFront, ChevronDown, LocateFixed, MapPin, Search } from 'lucide-react';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import RequireSession from '../../components/RequireSession';
@@ -12,6 +12,8 @@ import { TripProgress } from '../../components/mobility/TripProgress';
 import { RideAmendmentPanel } from '../../components/mobility/RideAmendmentPanel';
 import { RouteCases } from '../../components/mobility/RouteCases';
 import { listRideRouteCases } from '../../services/rideRoutes';
+import type { RouteDetail } from '../../services/rideLocalMap';
+import { db, unwrapMaybe } from '../../services/client';
 import { QuotePaymentRules, RideOrderPayments } from '../../components/mobility/RideOrderPayments';
 import { RideCheckout } from '../../components/mobility/RideCheckout';
 import { RideAftercare } from '../../components/mobility/RideAftercare';
@@ -28,6 +30,7 @@ import RideDriverIdentity from './RideDriverIdentity';
 
 const Ensaio = lazy(() => import('./Ensaio'));
 const RideWelcome = lazy(() => import('./RideWelcome'));
+const LocalRideMap = lazy(() => import('../../components/mobility/LocalRideMap'));
 
 // Stage 5 (who rides and who pays): each piece loads only for the quote or leg that needs it.
 const invites = () => import('../../components/mobility/parties/InviteRider');
@@ -159,7 +162,7 @@ function JourneyLeg({ leg, onChange, canCancel, simulation, areas, passenger, de
       onChange();
     }
   }
-  return <li className="space-y-2 border-l-2 border-primary/30 pl-3">
+  return <li id={'trecho-' + leg.id} tabIndex={-1} className="scroll-mt-20 space-y-2 border-l-2 border-primary/30 pl-3">
     <p className="font-medium">{path(leg, leg.funding)}</p>
     <p>{statusNames[leg.status] ?? leg.status} · {leg.pickup_at ? when(leg.pickup_at) : 'Saída imediata'}</p>
     <p className="text-sm">Pagador: {payers[leg.payer]} · Preço: {fare(leg.fare_cents)}</p>
@@ -194,6 +197,26 @@ function JourneyLeg({ leg, onChange, canCancel, simulation, areas, passenger, de
   </li>;
 }
 
+const activeStages = ['boarded', 'arriving', 'accepted', 'assigned', 'offered', 'requested', 'scheduled'];
+
+function PassengerRouteMap({ leg, revision }: { leg: RideLeg; revision: number }) {
+  const detail = useAsync(async () => unwrapMaybe<RouteDetail>(
+    await db().rpc('ride_navigation_data', { p_leg: leg.id }),
+  ), JSON.stringify([leg.id, revision]), { keepDataOnError: false });
+  const geometry = detail.data?.geometry;
+  if (geometry?.type !== 'LineString' || geometry.coordinates.length < 2) return null;
+  const first = geometry.coordinates[0];
+  const last = geometry.coordinates[geometry.coordinates.length - 1];
+  return <div className="bg-white p-2 text-slate-800 sm:p-3">
+    <Suspense fallback={<p role="status" className="p-2">Carregando mapa…</p>}>
+      <LocalRideMap label="Percurso da viagem atual" points={[
+        { lng: first[0], lat: first[1], label: leg.origin },
+        { lng: last[0], lat: last[1], label: leg.destination },
+      ]} route={geometry.coordinates} />
+    </Suspense>
+  </div>;
+}
+
 function PassengerArea({ id, userId }: { id: string | null; userId: string }) {
   const result = useAsync(async () => {
     const [dashboard, booking] = await Promise.all([getRideDashboard(), id ? getBooking(id, userId) : Promise.resolve(null)]);
@@ -211,7 +234,9 @@ function PassengerArea({ id, userId }: { id: string | null; userId: string }) {
       .map(b => ({ id: b.id, label: b.when!.start.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }) + ' · ' + b.occupation_slug }));
   }, JSON.stringify([provider, id, userId]));
   const [notice, setNotice] = useState('');
-  const caseAccess = !!result.data?.dashboard.quote_enabled;
+  const [planner, setPlanner] = useState<'idle' | 'open' | 'closed'>('idle');
+  const plannerTrigger = useRef<HTMLButtonElement>(null);
+  const caseAccess = !!(result.data?.dashboard.enabled && result.data.dashboard.quote_enabled);
   const cases = useAsync(() => caseAccess ? listRideRouteCases() : Promise.resolve([]), JSON.stringify([id, userId, caseAccess]));
   const [replacement, setReplacement] = useState<string | null>(null);
   // Which of the caller's open standalone legs carry a dependent: read again only when that set changes.
@@ -242,24 +267,67 @@ function PassengerArea({ id, userId }: { id: string | null; userId: string }) {
   );
   const quotes = dashboard.quotes.filter(quote => !linked || quote.booking_id === id);
   const rides = dashboard.rides.filter(ride => ride.in_my_journeys && (!linked || ride.booking_id === id));
-  const showWelcome = !linked && (!dashboard.enabled || !dashboard.quote_enabled);
+  // Prioritize the rider's boarded or approaching leg over any later reservation.
+  const currentLeg = linked ? undefined : rides.filter(ride => ride.passenger_id === userId)
+    .flatMap(ride => ride.legs).filter(leg => activeStages.includes(leg.status))
+    .sort((a, b) => activeStages.indexOf(a.status) - activeStages.indexOf(b.status)
+      || (a.pickup_at ?? '').localeCompare(b.pickup_at ?? '') || a.seq - b.seq)[0];
+  const showWelcome = !linked && !currentLeg && (!dashboard.enabled || !dashboard.quote_enabled);
+  const showPlanner = dashboard.enabled && dashboard.quote_enabled && canQuote;
+  const showRouteCases = caseAccess && (canQuote || rides.some(ride => ride.legs.some(leg => leg.can_requote)));
   return <>
     {showWelcome && <Suspense fallback={<PageStatus />}><RideWelcome signedIn /></Suspense>}
     <section className="mx-auto max-w-5xl space-y-6 px-4 py-7 text-slate-900 sm:px-8 sm:py-10">
     {id && <Link to={`/atendimentos/${id}`} className="text-primary underline">Voltar ao atendimento</Link>}
     <header className="space-y-2">
       {!showWelcome && <h1 className="flex flex-wrap items-center gap-3 text-3xl font-extrabold tracking-tight sm:text-4xl"><CarFront aria-hidden="true" className="text-primary" />{linked ? 'Transporte do profissional' : 'Corridas'}</h1>}
-      {!linked && !showWelcome && <p className="text-slate-700">Escolha o embarque e o destino para planejar sua corrida.</p>}
       {linked && <p>A mobilidade é opcional. Se houver outra forma de chegar, o atendimento pode seguir com o trajeto combinado.</p>}
       {dashboard.enabled && dashboard.simulation && <p role="status" className="rounded-xl bg-amber-50 p-3 font-semibold text-amber-900">Ambiente de ensaio. Reservas e valores são simulados. Use pontos públicos e contas de teste.</p>}
     </header>
     <ErrorAlert error={result.error} />
-    {caseAccess && (canQuote || rides.some(ride => ride.legs.some(leg => leg.can_requote))) && <>
-      <RouteCases bookingId={id} areas={dashboard.areas} isServiceClient={booking?.role === 'client'} onChange={cases.reload} />
-      <ErrorAlert error={cases.error} />
-    </>}
-    {dashboard.enabled && dashboard.quote_enabled && canQuote && <QuoteForm passengerCanRequestAccess={!id || booking?.role === 'provider'} requiresRoute={!dashboard.simulation} areas={dashboard.areas} bookingId={id} nextBookings={laterBookings.data} routes={routesFor(id)} extras={dashboard.extra_options} onQuoted={() => { setNotice('Cotação registrada. Confira os trechos e os pagadores abaixo.'); result.reload(); }} />}
-    {linked && (!dashboard.enabled || !dashboard.quote_enabled) && <p>Novas cotações estão indisponíveis neste ambiente.</p>}
+    {currentLeg && <section aria-label="Viagem atual" className="overflow-hidden rounded-3xl border border-slate-200 bg-slate-950 text-white">
+      <div className="space-y-4 p-5 sm:p-7">
+        <p className="flex items-center gap-2 text-sm font-semibold text-slate-200"><CarFront size={18} aria-hidden="true" />Viagem atual</p>
+        <h2 className="text-3xl font-bold tracking-tight">{currentLeg.dispatch_state === 'no_driver' ? 'Busca encerrada' : statusNames[currentLeg.status] ?? currentLeg.status}</h2>
+        <div className="space-y-2 text-base font-medium">
+          <p className="flex items-center gap-3"><LocateFixed size={16} aria-hidden="true" className="shrink-0 text-blue-300" /><span><span className="sr-only">Embarque: </span>{currentLeg.origin}</span></p>
+          <p className="flex items-center gap-3"><MapPin size={16} aria-hidden="true" className="shrink-0 text-blue-300" /><span><span className="sr-only">Destino: </span>{currentLeg.destination}</span></p>
+        </div>
+        <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 font-semibold text-slate-950"
+          onClick={() => document.getElementById('trecho-' + currentLeg.id)?.focus()}>Acompanhar viagem <ArrowDown size={16} aria-hidden="true" /></button>
+      </div>
+      {!result.error && <PassengerRouteMap leg={currentLeg} revision={loaded} />}
+    </section>}
+    {!linked && showPlanner && <div className={currentLeg ? '' : 'grid overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]'}>
+      {!currentLeg && <div className="min-w-0 bg-slate-50 p-3 sm:p-4 lg:col-start-2 lg:row-start-1">
+        <Suspense fallback={<p role="status" className="grid h-64 place-items-center">Carregando mapa…</p>}>
+          <LocalRideMap label="Mapa de referência da região" points={[]} />
+        </Suspense>
+      </div>}
+      <div className={currentLeg ? '' : 'flex min-w-0 flex-col justify-center gap-4 p-4 sm:p-6 lg:col-start-1 lg:row-start-1 lg:p-8'}>
+        {!currentLeg && <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Planejar corrida</h2>}
+        <button ref={plannerTrigger} type="button" aria-expanded={planner === 'open'} aria-controls="planejar-corrida"
+          className="flex min-h-16 w-full items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-left hover:border-primary focus-visible:outline-primary"
+          onClick={() => setPlanner(planner === 'open' ? 'closed' : 'open')}>
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-slate-900 text-white"><Search size={20} aria-hidden="true" /></span>
+          <span className="flex-1 text-xl font-bold tracking-tight">Para onde?</span>
+          <ChevronDown size={20} aria-hidden="true" className={planner === 'open' ? 'rotate-180' : ''} />
+        </button>
+      </div>
+    </div>}
+    {(showPlanner || showRouteCases) && <div id="planejar-corrida" hidden={!linked && !!showPlanner && planner !== 'open'} className="space-y-4">
+      {showRouteCases && (linked || planner !== 'idle' || !showPlanner) && <>
+        <RouteCases bookingId={id} areas={dashboard.areas} isServiceClient={booking?.role === 'client'} onChange={cases.reload} />
+        <ErrorAlert error={cases.error} />
+      </>}
+      {showPlanner && (linked || planner !== 'idle') && <QuoteForm passengerCanRequestAccess={!id || booking?.role === 'provider'} requiresRoute={!dashboard.simulation} areas={dashboard.areas} bookingId={id} nextBookings={laterBookings.data} routes={routesFor(id)} extras={dashboard.extra_options} onQuoted={() => {
+        setPlanner('idle');
+        setNotice('Cotação registrada. Confira os trechos e os pagadores abaixo.');
+        plannerTrigger.current?.focus();
+        result.reload();
+      }} />}
+    </div>}
+    {(linked || currentLeg) && (!dashboard.enabled || !dashboard.quote_enabled) && <p>Novas cotações estão indisponíveis neste ambiente.</p>}
     {dashboard.enabled && !dashboard.dispatch_enabled && <p>Reservas e chamadas de motoristas estão desativadas.</p>}
     {dashboard.enabled && !canQuote && <p>Este atendimento não permite uma nova solicitação de transporte.</p>}
     {notice && <p role="status">{notice}</p>}

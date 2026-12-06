@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { Navigation2, LocateFixed } from 'lucide-react';
 import ErrorAlert from '../../components/ErrorAlert';
 import { secondaryButton } from '../../components/admin/styles';
 
@@ -14,10 +15,12 @@ import {
 const LocalRideMap = lazy(() => import('../../components/mobility/LocalRideMap'));
 
 export default function DriverNavigation(
-  { leg, phase, directions = true }: { leg: string; phase: string; directions?: boolean },
+  { leg, phase, directions = true, disabled = false }: { leg: string; phase: string; directions?: boolean; disabled?: boolean },
 ) {
   const { data: ctx, error: loadError, loading, reload } = useAsync(() => readNavigation(leg), leg + phase);
-  const [road, setRoad] = useState<Awaited<ReturnType<typeof recalculateRoad>> | null>(null);
+  const [road, setRoad] = useState<(Awaited<ReturnType<typeof recalculateRoad>> & {
+    position?: { lat: number; lng: number; label: string };
+  }) | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
@@ -51,6 +54,7 @@ export default function DriverNavigation(
     travelmode: 'driving',
   }).toString();
   const run = async (fn: () => Promise<void>) => {
+    if (disabled || busy || loadError || loading) return;
     setBusy(true);
     setError(null);
     try {
@@ -61,9 +65,11 @@ export default function DriverNavigation(
       setBusy(false);
     }
   };
+  const actionDisabled = disabled || busy || !!loadError || loading;
   return (
-    <section className='space-y-2' aria-label='Navegação do trecho'>
-      <h3 className='font-semibold'>
+    <section className='space-y-3 rounded-2xl bg-slate-50 p-3 sm:p-4' aria-label='Navegação do trecho'>
+      <h3 className='flex items-center gap-2 text-lg font-bold text-slate-950'>
+        <Navigation2 size={20} className='shrink-0 text-primary' aria-hidden='true'/>
         {waypoint} · {target.label}
         {!directions && ` (${target.lat}, ${target.lng})`}
       </h3>
@@ -73,21 +79,22 @@ export default function DriverNavigation(
           <Suspense fallback={<p>Carregando o mapa…</p>}>
             <LocalRideMap
               label='Percurso do motorista'
-              points={[target]}
+              points={road?.position ? [road.position, target] : [target]}
               route={road?.geometry.coordinates ?? ctx.geometry?.coordinates}
             />
           </Suspense>
           <button
-            className={secondaryButton}
-            disabled={busy}
+            className={secondaryButton + ' inline-flex items-center justify-center gap-2'}
+            disabled={actionDisabled}
             onClick={() =>
               void run(async () => {
                 const p = ctx.simulation ? undefined : await devicePoint();
                 const route = await recalculateRoad(leg, ctx, p ? { lat: p.lat, lng: p.lng } : undefined);
-                setRoad(route);
+                setRoad({ ...route, position: p ? { lat: p.lat, lng: p.lng, label: 'Sua posição ao recalcular' } : undefined });
                 setStatus('Trajeto atualizado.');
               })}
           >
+            <LocateFixed size={17} aria-hidden='true'/>
             {ctx.simulation ? 'Recalcular com posição de ensaio' : 'Usar minha posição e recalcular o caminho'}
           </button>
           {road && (
@@ -98,7 +105,7 @@ export default function DriverNavigation(
               {['arriving', 'boarded'].includes(ctx.phase) && (
                 <button
                   className={secondaryButton}
-                  disabled={busy}
+                  disabled={actionDisabled}
                   onClick={() =>
                     void run(async () => {
                       await shareDriverEta(leg, road.minutes);
@@ -132,7 +139,7 @@ export default function DriverNavigation(
       {ctx.phase === 'boarded' && ctx.index < ctx.stops.length && (
         <button
           className={secondaryButton}
-          disabled={busy}
+          disabled={actionDisabled}
           onClick={() =>
             void run(async () => {
               await reachWaypoint(leg, ctx.index);
