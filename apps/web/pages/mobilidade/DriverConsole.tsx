@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ComponentType } from 'react';
+import { RefreshCw } from 'lucide-react';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import { secondaryButton } from '../../components/admin/styles';
@@ -17,10 +18,11 @@ export interface ConsoleActions {
 
 interface ConsoleProps {
   title: string;
+  driverView?: boolean;
   content: ComponentType<ConsoleActions>;
 }
 
-function SessionConsole({ title, content: Content, userId }: ConsoleProps & { userId: string }) {
+function SessionConsole({ title, content: Content, userId, driverView }: ConsoleProps & { userId: string }) {
   const { data, loading, reload, error: loadError } = useAsync(getRideDashboard, userId);
   const pending = useRef(false);
   const keys = useRef(new Map<string, string>());
@@ -98,9 +100,9 @@ function SessionConsole({ title, content: Content, userId }: ConsoleProps & { us
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-gray-900">{title}</h1>
-        <button type="button" className={secondaryButton} disabled={refreshDisabled} onClick={reload}>
-          Atualizar
+        <h1 className={driverView ? "text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl" : "text-2xl font-bold text-gray-900"}>{title}</h1>
+        <button type="button" className={driverView ? "inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 disabled:opacity-50" : secondaryButton} disabled={refreshDisabled} onClick={reload}>
+          {driverView && <RefreshCw size={16} aria-hidden="true"/>}Atualizar
         </button>
       </div>
       {offline && <p role="status">Sem conexão. A etapa será conferida no servidor ao reconectar.</p>}

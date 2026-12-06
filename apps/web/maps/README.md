@@ -8,6 +8,8 @@ O app inclui uma amostra de vias, edifícios e estabelecimentos para ensaiar a b
 
 Para atualizar o exemplo, baixar o XML da área, executar `python3 extract.py snapshot CAMINHO.osm` e `python3 extract.py tiles` neste diretório. A segunda etapa usa GDAL com o driver vetorial PMTiles. Verificar os nomes, o sentido das vias e os dois pontos de ensaio antes de atualizar a revisão. Para uma região maior, usar um extrato regional autorizado e processá-lo fora do app. [Extratos do Sudeste](https://download.geofabrik.de/south-america/brazil/sudeste.html)
 
+A prévia estática usa o mesmo recorte e pode ser regenerada com `python3 maps/preview.py` em `apps/web`, com Pillow instalado.
+
 ## Roteamento e busca
 
 1. Em `apps/web/maps`, executar `docker compose up -d`. O primeiro serviço prepara o grafo MLD com o perfil de automóvel do OSRM 6. O segundo atende requisições na porta local 5017. Um teste reproduzível é `curl --fail 'http://127.0.0.1:5017/route/v1/driving/-46.6367045,-23.6206567;-46.6355272,-23.6179524?overview=full&geometries=geojson'`. O grafo distribuído devolve cerca de 401 m e 79 s.

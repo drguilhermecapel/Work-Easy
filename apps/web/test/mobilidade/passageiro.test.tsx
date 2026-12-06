@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import QuoteForm from '../../pages/mobilidade/QuoteForm';
 import Ensaio from '../../pages/mobilidade/Ensaio';
 import { quoteRide } from '../../services/rides';
@@ -8,13 +9,24 @@ vi.mock('../../services/rides', () => ({ quoteRide: vi.fn() }));
 const areas = ['Saúde', 'Jabaquara', 'Vila Mariana'];
 
 describe('cotação de mobilidade', () => {
-  it('permite recusar o ensaio local sem acionar o backend', () => {
-    render(<Ensaio />);
+  it.each([
+    ['Ensaiar recusa', /Transporte recusado/],
+    ['Ensaiar aceite', /Aceite fictício concluído/],
+  ] as const)('permite %s e reiniciar o trajeto sem acionar o backend', (decision, result) => {
+    render(<MemoryRouter><Ensaio /></MemoryRouter>);
+    expect(screen.getByRole('heading', { name: 'Ensaio de corrida' })).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Sou motorista' })).toHaveAttribute('href', '/entrar?next=%2Fcorridas%2Fmotorista');
+    fireEvent.click(screen.getByRole('button', { name: 'Para onde?' }));
     fireEvent.click(screen.getByLabelText('Incluir retorno ao ponto A'));
     fireEvent.click(screen.getByRole('button', { name: 'Ver cotação fictícia' }));
     expect(screen.getByText(/Cliente pagaria/)).toHaveTextContent(/55,00/);
-    fireEvent.click(screen.getByRole('button', { name: 'Ensaiar recusa' }));
-    expect(screen.getByRole('status')).toHaveTextContent(/Transporte recusado/);
+    fireEvent.click(screen.getByRole('button', { name: decision }));
+    expect(screen.getByText(result)).toHaveAttribute('role', 'status');
+    fireEvent.click(screen.getByRole('button', { name: 'Reiniciar ensaio' }));
+    expect(screen.queryByText(/Cliente pagaria/)).not.toBeInTheDocument();
+    expect(screen.queryByText(result)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Para onde?' }));
+    expect(screen.getByRole('checkbox', { name: 'Incluir retorno ao ponto A' })).not.toBeChecked();
     expect(quoteRide).not.toHaveBeenCalled();
   });
 

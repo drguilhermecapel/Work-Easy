@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, Bell, Briefcase, LogIn } from 'lucide-react';
+import { Menu, X, Bell, Briefcase, LogIn, Route } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import Avatar from './Avatar';
 import { UserType } from '../types';
 import { isNavActive, navModelFor } from './navItems';
 
-const Navbar: React.FC = () => {
+const Navbar: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
   const [isOpen, setIsOpen] = useState(false);
   const location = useLocation();
   const auth = useAuth();
@@ -20,15 +20,17 @@ const Navbar: React.FC = () => {
 
   return (
     <nav aria-label="Principal" className="bg-white shadow-xs sticky top-[env(safe-area-inset-top)] z-50 print:hidden">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16">
+      <div className={compact ? "mx-auto px-4 sm:px-6 lg:px-9" : "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"}>
+        <div className={`flex justify-between ${compact ? 'h-14' : 'h-16'}`}>
           <div className="flex items-center">
             <Link to="/" className="shrink-0 flex items-center">
-              <span className="text-2xl font-bold text-primary">WorkEasy</span>
+              {compact && <span aria-hidden="true" className="mr-2 grid size-8 place-items-center rounded-[10px] bg-primary text-white"><Route size={19} strokeWidth={2.5} /></span>}
+              <span className={compact ? 'text-xl font-extrabold tracking-tight text-slate-950' : 'text-2xl font-bold text-primary'}>WorkEasy</span>
             </Link>
-            
+            {compact && <span className="ml-3 border-l border-slate-300 pl-3 text-sm font-semibold text-slate-600">Mobilidade</span>}
+
             {/* Role Switcher for Demo - Hidden on Mobile to avoid clutter, visible on Desktop */}
-            {demo && <div className="hidden lg:flex ml-8 bg-gray-100 rounded-full p-1 items-center">
+            {demo && !compact && <div className="hidden lg:flex ml-8 bg-gray-100 rounded-full p-1 items-center">
                <button 
                  onClick={() => switchRole(UserType.CLIENT)}
                  className={`px-3 py-1 rounded-full text-xs font-medium transition-all ${user.type === UserType.CLIENT ? 'bg-white shadow-sm text-primary' : 'text-gray-600'}`}
@@ -51,7 +53,7 @@ const Navbar: React.FC = () => {
           </div>
           
           {/* Desktop Menu */}
-          <div className={`hidden ${demo ? 'md:flex' : 'lg:flex'} items-center space-x-5 xl:space-x-7 text-sm`}>
+          <div className={`hidden ${compact ? '' : demo ? 'md:flex' : 'lg:flex'} items-center space-x-5 xl:space-x-7 text-sm`}>
             <Link to="/" className={`${isActive('/')} hover:text-primary transition-colors`}>Início</Link>
 
             {nav.items.map(item => (
@@ -98,12 +100,12 @@ const Navbar: React.FC = () => {
           </div>
 
           {/* Mobile menu button */}
-          <div className={`flex items-center ${demo ? 'md:hidden' : 'lg:hidden'}`}>
+          <div className={`flex items-center ${compact ? '' : demo ? 'md:hidden' : 'lg:hidden'}`}>
             <button
               onClick={() => setIsOpen(!isOpen)}
               aria-label={isOpen ? 'Fechar menu' : 'Abrir menu'}
               aria-expanded={isOpen}
-              className="inline-flex items-center justify-center p-2 rounded-md text-gray-600 hover:text-gray-700 hover:bg-gray-100 focus:outline-hidden"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-md text-gray-600 hover:text-gray-700 hover:bg-gray-100"
             >
               {isOpen ? <X size={24} /> : <Menu size={24} />}
             </button>
@@ -113,7 +115,7 @@ const Navbar: React.FC = () => {
 
       {/* Mobile Menu */}
       {isOpen && (
-        <div className={`${demo ? 'md:hidden' : 'lg:hidden'} bg-white border-t border-gray-100`}>
+        <div className={`${compact ? '' : demo ? 'md:hidden' : 'lg:hidden'} bg-white border-t border-gray-100`}>
           <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3">
             {demo && (
               <div className="flex gap-2 p-2 bg-gray-50 rounded-lg mb-2">

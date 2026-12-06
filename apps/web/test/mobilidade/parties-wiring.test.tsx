@@ -237,6 +237,21 @@ describe('formulário de cotação · quem viaja e quem paga', () => {
 });
 
 describe('página de corridas · quem viaja e quem paga', () => {
+  it('prioriza o trecho embarcado do passageiro e só consulta a sua geometria', async () => {
+    world.answers.ride_dashboard = {
+      ...dashboard,
+      rides: [ride([{ ...leg, id: 'reserva', status: 'scheduled' }, { ...leg, id: 'agora', seq: 2, status: 'boarded' }])],
+    };
+    world.answers.ride_navigation_data = null;
+    openRides();
+    const current = await screen.findByRole('region', { name: 'Viagem atual' });
+    expect(within(current).getByRole('heading', { name: 'Em viagem' })).toBeVisible();
+    await waitFor(() => expect(called('ride_navigation_data')).toEqual([['ride_navigation_data', { p_leg: 'agora' }]]));
+    expect(within(current).queryByLabelText('Percurso da viagem atual')).toBeNull();
+    fireEvent.click(within(current).getByRole('button', { name: 'Acompanhar viagem' }));
+    expect(document.activeElement).toHaveAttribute('id', 'trecho-agora');
+  });
+
   it('oferece pedir para outra pessoa na cotação própria avulsa, inclusive com rota medida, sem outro pagador', async () => {
     world.answers.ride_dashboard = {
       ...dashboard,
@@ -273,7 +288,11 @@ describe('página de corridas · quem viaja e quem paga', () => {
     expect(await screen.findByText('Trajeto reservado a quem viaja')).toBeVisible();
     expect(screen.getByText(/Pagador: Quem pediu a viagem · Preço: R\$\s30,00/)).toBeVisible();
     expect(screen.getByText('Você paga esta viagem (quem pediu a viagem). O trajeto fica reservado a quem viaja.')).toBeVisible();
-    // Not the passenger: no watch for this leg, and the accounts are read only by the quote form's choice
+    expect(screen.queryByRole('region', { name: 'Viagem atual' })).toBeNull();
+    expect(called('ride_navigation_data')).toHaveLength(0);
+    // Only opening the planner for a new ride needs the caller's funding accounts.
+    expect(called('ride_my_accounts')).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Para onde?' }));
     await waitFor(() => expect(called('ride_my_accounts')).toHaveLength(1));
     expect(screen.queryByRole('button', { name: /Acompanhar a viagem/ })).toBeNull();
   });

@@ -1,68 +1,164 @@
-import { lazy, Suspense } from 'react';
-import { ArrowRight, CarFront, Circle, MapPin, Square, Timer } from 'lucide-react';
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
+import { ArrowLeft, ArrowLeftRight, ArrowRight, CarFront, Check, ChevronDown, Clock3, IdCard, MapPin, Route, Search } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import route from '../../maps/saude-example.json';
+import { formatCents } from '../../lib/money';
+import example from '../../maps/saude-example.json';
+import './ride-welcome.css';
 
 const LocalRideMap = lazy(() => import('../../components/mobility/LocalRideMap'));
-const examplePoints = [
-  { label: 'Italianinho VB', lat: -23.6206567, lng: -46.6367045 },
-  { label: 'Oggi Sorvetes', lat: -23.6179524, lng: -46.6355272 },
-];
-const examplePath: [number, number][] = route.coordinates.map(([lng, lat]) => [lng, lat]);
 
-export function RideExampleMap() {
-  return <section aria-label="Trajeto de exemplo" className="min-w-0 self-start overflow-hidden rounded-[1.75rem] border border-slate-200 bg-white shadow-sm">
-    <header className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
-      <p className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-        <MapPin size={17} aria-hidden="true" className="text-primary" /> Saúde, São Paulo
-      </p>
-      <p className="text-xs font-medium text-slate-600">Trajeto de exemplo</p>
-    </header>
-    <Suspense fallback={<div className="grid h-64 place-items-center bg-[#e8eeed] text-sm text-slate-700 sm:h-80 lg:h-[26rem]">Carregando mapa…</div>}>
-      <LocalRideMap featured label="Mapa de um trajeto de exemplo na Saúde" points={examplePoints} route={examplePath} />
+// Points from the bundled Saúde OpenStreetMap extract. Only the Italianinho → Oggi route is measured.
+const stops = {
+  italianinho: { label: 'Italianinho VB', address: 'Rua Miguel Estefno, 316', lat: -23.6206567, lng: -46.6367045 },
+  oggi: { label: 'Oggi Sorvetes', address: 'Saúde, São Paulo', lat: -23.6179524, lng: -46.6355272 },
+  alcatrazes: { label: 'Rua dos Alcatrazes, 114', address: 'Saúde, São Paulo', lat: -23.6193529, lng: -46.6361331 },
+  'sao-joao': { label: 'São João Águas', address: 'Rua Carneiro da Cunha, 609', lat: -23.6183789, lng: -46.6353077 },
+};
+type StopId = keyof typeof stops;
+type Stage = 'welcome' | 'planning' | 'quoted' | 'accepted' | 'declined';
+const stopIds = Object.keys(stops) as StopId[];
+const samplePath: [number, number][] = example.coordinates.map(([lng, lat]) => [lng, lat]);
+const meters = Math.round(example.meters).toLocaleString('pt-BR');
+const minutes = Math.ceil(example.seconds / 60);
+const outwardCents = 3000;
+const returnCents = 2500;
+
+function TripMap({ origin, destination, measured }: { origin: StopId; destination: StopId; measured: boolean }) {
+  return <div className="ride-entry-map">
+    <div className="ride-entry-location"><MapPin size={16} aria-hidden="true" /> Saúde, São Paulo</div>
+    <Suspense fallback={<div className="ride-entry-map-loading" role="status">Carregando mapa…</div>}>
+      <LocalRideMap featured label="Mapa de um trajeto de exemplo na Saúde"
+        points={[stops[origin], stops[destination]]} route={measured ? samplePath : undefined} />
     </Suspense>
+  </div>;
+}
+
+function TripStops({ origin, destination, measured }: { origin: StopId; destination: StopId; measured: boolean }) {
+  return <section className="ride-entry-trip" aria-label="Trajeto de exemplo">
+    <div className="ride-entry-trip-heading">
+      <h2>Trajeto de exemplo</h2>
+      {measured && <span><Clock3 size={14} aria-hidden="true" /> {minutes} min · {meters} m</span>}
+    </div>
+    <ol className="ride-entry-stops">
+      {[origin, destination].map((id, index) => <li key={id}>
+        <span aria-hidden="true" className={'ride-entry-point ' + (index ? 'is-destination' : 'is-origin')} />
+        <div><span className="ride-entry-caption">{index ? 'Destino' : 'Embarque'}</span>
+          <strong>{stops[id].label}</strong><small>{stops[id].address}</small></div>
+      </li>)}
+    </ol>
   </section>;
 }
 
-export function RideExampleStops() {
-  return <dl aria-label="Pontos do trajeto de exemplo" className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-    {examplePoints.map(({ label }, index) => (
-      <div key={label} className="flex items-center gap-4 px-4 py-3 [&+&]:border-t [&+&]:border-slate-200">
-        {index === 0
-          ? <Circle size={16} strokeWidth={3} aria-hidden="true" className="shrink-0 text-primary" />
-          : <Square size={14} fill="currentColor" aria-hidden="true" className="shrink-0 text-slate-900" />}
-        <div className="min-w-0">
-          <dt className="text-xs font-medium text-slate-600">{index === 0 ? 'Embarque' : 'Destino'}</dt>
-          <dd className="font-semibold text-slate-900">{label}</dd>
-        </div>
+export default function RideWelcome({ signedIn = false, rehearsal = false }: { signedIn?: boolean; rehearsal?: boolean }) {
+  const [stage, setStage] = useState<Stage>('welcome');
+  const [origin, setOrigin] = useState<StopId>('italianinho');
+  const [destination, setDestination] = useState<StopId>('oggi');
+  const [back, setBack] = useState(false);
+  const panel = useRef<HTMLDivElement>(null);
+  const previousStage = useRef(stage);
+  useEffect(() => {
+    if (previousStage.current !== stage) {
+      previousStage.current = stage;
+      panel.current?.querySelector<HTMLElement>('[data-stage-focus]')?.focus({ preventScroll: true });
+    }
+  }, [stage]);
+  const measured = origin === 'italianinho' && destination === 'oggi';
+  const total = outwardCents + (back ? returnCents : 0);
+  const breakdown: [string, number][] = [['Ida', outwardCents]];
+  if (back) breakdown.push(['Retorno', returnCents]);
+  breakdown.push(['Extras', 0], ['Comissão do exemplo (10%)', total / 10], ['Motorista', total * 9 / 10]);
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (origin !== destination) setStage('quoted');
+  }
+  function restart() {
+    setOrigin('italianinho');
+    setDestination('oggi');
+    setBack(false);
+    setStage('welcome');
+  }
+  function pointField(label: string, value: StopId, other: StopId, set: (next: StopId) => void) {
+    return <label className="ride-entry-field">
+      <span className={'ride-entry-point ' + (label === 'Embarque' ? 'is-origin' : 'is-destination')} aria-hidden="true" />
+      <span className="ride-entry-field-text"><span>{label}</span>
+        <select aria-label={label} value={value} onChange={event => {
+          const next = event.target.value as StopId;
+          if (next !== other && stopIds.includes(next)) set(next);
+        }}>
+          {stopIds.map(id => <option key={id} value={id} disabled={id === other}>{stops[id].label}</option>)}
+        </select>
+      </span><ChevronDown size={17} aria-hidden="true" />
+    </label>;
+  }
+  return <section className="ride-entry" aria-label={rehearsal ? 'Demonstração de mobilidade' : 'Planejamento de corrida'}>
+    <TripMap origin={origin} destination={destination} measured={measured} />
+    <div className="ride-entry-sheet" ref={panel}>
+      <div className="ride-entry-handle" aria-hidden="true" />
+      <div className="ride-entry-content">
+        {stage === 'welcome' ? <>
+          <header className="ride-entry-header">
+            <span className="ride-entry-kicker"><CarFront size={18} aria-hidden="true" /> Passageiro</span>
+            <h1>{rehearsal ? 'Ensaio de corrida' : signedIn ? 'Corridas' : 'Sua corrida'}</h1>
+            {signedIn && <p>Novas cotações estão indisponíveis neste ambiente.</p>}
+            <p>Explore um trajeto de exemplo na Saúde, em São Paulo.</p>
+          </header>
+          <button type="button" className="ride-entry-search" onClick={() => setStage('planning')}
+            data-stage-focus>
+            <Search size={24} strokeWidth={2.2} aria-hidden="true" />
+            <span>Para onde?</span>
+            <span className="ride-entry-arrow"><ArrowRight size={20} aria-hidden="true" /></span>
+          </button>
+          <TripStops origin={origin} destination={destination} measured={measured} />
+        </> : stage === 'planning' ? <>
+          <button type="button" className="ride-entry-back" onClick={() => setStage('welcome')}><ArrowLeft size={16} aria-hidden="true" /> Voltar</button>
+          <header className="ride-entry-header">
+            <h1 tabIndex={-1} data-stage-focus>Seu trajeto</h1>
+            <p>Escolha os pontos do catálogo de exemplo da Saúde.</p>
+          </header>
+          <form className="ride-entry-form" aria-label="Trajeto de exemplo" onSubmit={submit}>
+            <div className="ride-entry-fields">
+              {pointField('Embarque', origin, destination, setOrigin)}
+              {pointField('Destino', destination, origin, setDestination)}
+            </div>
+            <div className="ride-entry-options">
+              <label><input type="checkbox" checked={back} onChange={e => setBack(e.target.checked)} /> Incluir retorno ao ponto A</label>
+              <button type="button" title="Inverter embarque e destino" aria-label="Inverter embarque e destino" onClick={() => {
+                setOrigin(destination); setDestination(origin);
+              }}><ArrowLeftRight size={18} aria-hidden="true" /></button>
+            </div>
+            <button type="submit" className="ride-entry-primary">Ver cotação fictícia <ArrowRight size={19} aria-hidden="true" /></button>
+          </form>
+        </> : <>
+          <button type="button" className="ride-entry-back" onClick={() => setStage('planning')}><ArrowLeft size={16} aria-hidden="true" /> Alterar trajeto</button>
+          <div className="ride-entry-fare">
+            <div><h1 tabIndex={-1} data-stage-focus={stage === 'quoted' ? true : undefined}>Cotação fictícia</h1>
+              <p>Cliente pagaria <strong>{formatCents(total)}</strong></p></div>
+            <span className="ride-entry-car"><CarFront size={31} strokeWidth={1.65} aria-hidden="true" /></span>
+          </div>
+          <p className="ride-entry-estimate">Tarifa fixa do exemplo{back ? ' de ida e volta' : ' de ida'}. Nenhuma corrida ou cobrança será criada.</p>
+          <TripStops origin={origin} destination={destination} measured={measured} />
+          <details className="ride-entry-breakdown"><summary>Composição do preço <ChevronDown size={15} aria-hidden="true" /></summary>
+            <dl>{breakdown.map(([label, cents]) =>
+              <div key={label}><dt>{label}</dt><dd>{formatCents(cents)}</dd></div>)}</dl>
+          </details>
+          {rehearsal && (stage === 'quoted'
+            ? <div className="ride-entry-decisions"><button type="button" className="ride-entry-primary" onClick={() => setStage('accepted')}>Ensaiar aceite <Check size={19} aria-hidden="true" /></button>
+                <button type="button" className="ride-entry-secondary" onClick={() => setStage('declined')}>Ensaiar recusa</button></div>
+            : <div className="ride-entry-decisions">
+                <p role="status" tabIndex={-1} data-stage-focus>{stage === 'accepted' ? 'Aceite fictício concluído.' : 'Transporte recusado no ensaio. O prestador pode combinar outro trajeto.'}</p>
+                <button type="button" className="ride-entry-secondary" onClick={restart}>Reiniciar ensaio</button>
+              </div>)}
+        </>}
+        <footer className="ride-entry-actions">
+          {signedIn
+            ? <Link className="ride-entry-secondary" to="/corridas/modalidades"><Route size={18} aria-hidden="true" /> Ver modalidades e disponibilidade</Link>
+            : <Link className={stage === 'quoted' && !rehearsal ? 'ride-entry-primary' : 'ride-entry-login'} to="/entrar?next=%2Fcorridas">
+                Entrar para pedir uma corrida <ArrowRight size={17} aria-hidden="true" /></Link>}
+          <Link className="ride-entry-driver" to={signedIn ? '/corridas/motorista' : '/entrar?next=%2Fcorridas%2Fmotorista'}>
+            <IdCard size={18} aria-hidden="true" /> Sou motorista
+          </Link>
+        </footer>
       </div>
-    ))}
-  </dl>;
-}
-
-export default function RideWelcome({ signedIn = false }: { signedIn?: boolean }) {
-  return <section className="bg-[#edf2f7] px-4 py-7 text-slate-900 sm:px-8 sm:py-12 lg:py-16">
-    <div className="mx-auto grid max-w-7xl items-center gap-6 lg:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)] lg:gap-14">
-      <div className="min-w-0 space-y-5">
-        <div className="flex items-center gap-2 text-sm font-semibold text-slate-700">
-          <CarFront size={19} aria-hidden="true" className="text-primary" /> WorkEasy Mobilidade
-        </div>
-        <h1 className="text-5xl leading-[1.02] font-extrabold tracking-tight sm:text-6xl lg:text-7xl">{signedIn ? 'Corridas' : 'Para onde vamos?'}</h1>
-        <p className="max-w-sm text-base leading-relaxed text-slate-700">{signedIn
-          ? 'Novas cotações estão indisponíveis neste ambiente.'
-          : 'Planeje seu embarque e destino. Entre para consultar as opções disponíveis na sua conta.'}</p>
-        <RideExampleStops />
-        {signedIn
-          ? <Link to="/corridas/modalidades" className="inline-flex min-h-11 items-center gap-2 font-semibold text-primary underline underline-offset-4">Ver modalidades e disponibilidade <ArrowRight size={16} aria-hidden="true" /></Link>
-          : <Link to="/entrar?next=%2Fcorridas" className="inline-flex min-h-12 w-full items-center justify-between gap-4 rounded-xl bg-primary px-5 py-3 font-bold text-white hover:bg-[#2b46cc] sm:w-auto">
-              Entrar para consultar corridas <ArrowRight size={20} aria-hidden="true" />
-            </Link>}
-        <p className="flex items-start gap-2 text-sm text-slate-600">
-          <Timer size={17} aria-hidden="true" className="mt-0.5 shrink-0" />
-          Exemplo de percurso de {Math.round(route.meters).toLocaleString('pt-BR')} m em cerca de {Math.ceil(route.seconds / 60)} min.
-        </p>
-      </div>
-      <RideExampleMap />
     </div>
   </section>;
 }
