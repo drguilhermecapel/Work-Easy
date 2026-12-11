@@ -1,7 +1,7 @@
 -- Launch round of 24/11/2026: care line visibility, waiting list, shifts created by the operation,
 -- new request notice, blocks, reports, search rotation and the dates the metrics needed.
 begin;
-select plan(79);
+select plan(86);
 select has_function('tests', 'setup_fixture', 'test helpers are installed (run 00_helpers first)');
 select tests.setup_fixture();
 
@@ -72,6 +72,22 @@ select is(
 select tests.authenticate_service();
 select throws_ok($$select count(*) from public.user_blocks$$, '42501', null,
                  'the service role cannot read blocks directly');
+select tests.clear_authentication();
+
+-- Blocks and reports are made with a person's session, never by the service role.
+select ok(has_function_privilege('authenticated', signature, 'execute')
+          and not has_function_privilege('anon', signature, 'execute')
+          and not has_function_privilege('service_role', signature, 'execute'),
+          signature || ' requires an authenticated session')
+  from (values ('public.block_provider(uuid)'),
+               ('public.block_request_author(uuid)'),
+               ('public.unblock_user(uuid)'),
+               ('public.my_blocks()'),
+               ('public.report_content(text,uuid,text,text)'),
+               ('public.report_review(uuid,timestamp with time zone,text,text)')) as f(signature);
+select tests.authenticate_service();
+select throws_ok($$select count(*) from public.my_blocks()$$, '42501', null,
+                 'the service role cannot list blocks through the routine either');
 select tests.clear_authentication();
 
 select tests.authenticate_as('client_a');
