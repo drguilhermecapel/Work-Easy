@@ -52,6 +52,9 @@
 //
 // The elective MapLibre 5.24.1 CSP renderer, its dedicated worker and CSS measure
 // 371 kB gzip together. Their separate 415 kB ceiling includes about 12% headroom.
+// Revision of 2026-12-10: maplibre-gl 6.4.1 -> 6.20.0 (Dependabot group, PR #216) brought the
+// group to 462.1 kB in CI. The product owner chose to keep the update and raise the ceiling
+// to 470 kB (about 2% headroom). The map stays lazy: the shell budgets are unchanged.
 // The shell keeps its original budgets. A map asset loaded by index.html counts there.
 //
 // Revision of 2026-11-28 (O17 stage 5: family, third parties, companies and fleets). The optional
@@ -110,7 +113,7 @@ export const BUDGETS_KB = {
   catalog: 135,
   policies: 10,
   css: 16,
-  maps: 415,
+  maps: 470,
   mobility: 300,
   total: 600,
 };
