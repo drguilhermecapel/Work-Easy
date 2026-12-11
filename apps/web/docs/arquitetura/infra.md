@@ -172,6 +172,15 @@ função. Grave-as pelo SQL, por quem tem acesso ao banco de produção, com a
 função `vault.create_secret`. Nunca em arquivo versionado. Veja a seção
 "Notificações" de `docs/ARQUITETURA.md`.
 
+Com `notify_dispatch_url` já no Vault, a publicação protegida do Supabase pode
+provisionar o par `cron_secret`/`CRON_SECRET` sem que ninguém veja o valor. Em
+`main`, deixe `ref` vazio e selecione `configure_dispatch_cron`. O ensaio lista
+a ação. A publicação gera o segredo no Vault, copia o valor para as Edge
+Functions, reaproveita o valor em caso de repetição e confirma o HTTP 204 em
+`HEAD` autenticado de `notify-dispatch`, que não reivindica notificações. Depois
+disso, o agendador passa a entregar as notificações vencidas pelos provedores
+reais, e `background-check-purge` passa a aceitar a mesma credencial.
+
 Para alertas e expurgo de dossiês da mobilidade, a publicação protegida do
 Supabase pode provisionar `ride_cron_secret` no Vault e `RIDE_CRON_SECRET` nas
 Edge Functions. Em `main`, deixe `ref` vazio e selecione `deploy_functions` e
