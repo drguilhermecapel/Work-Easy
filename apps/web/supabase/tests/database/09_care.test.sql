@@ -2,12 +2,27 @@
 -- family and a caregiver may read of each other, the caregiver view without rates or
 -- contacts, check-in window, daily report, cancellations, labor lock and overlap on shifts.
 begin;
-select plan(90);
+select plan(97);
 select has_function('tests', 'setup_fixture', 'test helpers are installed (run 00_helpers first)');
 select tests.setup_fixture();
 
 create temp table ids (name text primary key, id uuid);
 grant all on ids to authenticated, anon, service_role;
+
+-- The care line routines run with a person's session, never by the service role. Account deletion
+-- uses its own routine, which keeps the service grant.
+select ok(has_function_privilege('authenticated', signature, 'execute')
+          and not has_function_privilege('anon', signature, 'execute')
+          and not has_function_privilege('service_role', signature, 'execute'),
+          signature || ' requires an authenticated session')
+  from (values ('public.offer_shift(uuid,uuid[])'),
+               ('public.accept_shift_offer(uuid)'),
+               ('public.cancel_shift(uuid,text)'),
+               ('public.caregiver_shifts()'),
+               ('public.check_in(uuid,text,numeric,numeric)'),
+               ('public.submit_daily_report(uuid,text,text,text,text)')) as f(signature);
+select ok(has_function_privilege('service_role', 'public.cancel_shifts_for_user_deletion(uuid)', 'execute'),
+          'account deletion still cancels the shifts of a deleted account with the service role');
 
 -- Providers A, C, D and E also offer the care occupation (a policy priced by shift).
 insert into public.provider_occupations (provider_id, occupation_slug, approved) values
