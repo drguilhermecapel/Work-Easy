@@ -40,6 +40,10 @@ on:
         description: 'Após publicar as funções e migrations de main, provisionar e conferir a credencial dos agendadores de mobilidade'
         type: boolean
         default: false
+      configure_dispatch_cron:
+        description: 'Provisionar e conferir a credencial do despachante de notificações (cron_secret no Vault e CRON_SECRET nas funções)'
+        type: boolean
+        default: false
       ref:
         description: 'Reverter funções: commit (SHA), tag ou branch a publicar de novo. Vazio = o commit deste workflow. Com ref: só funções (exige "Publicar as Edge Functions"), sem migrations nem catálogo; o commit precisa estar no histórico de main; com o ensaio (dry_run) ligado nada é publicado'
         required: false
@@ -66,8 +70,9 @@ jobs:
           REQUESTED_REF: ${{ inputs.ref }}
           DEPLOY_FUNCTIONS: ${{ inputs.deploy_functions }}
           CONFIGURE_RIDE_CRON: ${{ inputs.configure_ride_cron }}
+          CONFIGURE_DISPATCH_CRON: ${{ inputs.configure_dispatch_cron }}
         run: |
-          if [[ "$GITHUB_REF" != refs/heads/main || -n "$REQUESTED_REF" || "$DEPLOY_FUNCTIONS" == true || "$CONFIGURE_RIDE_CRON" == true ]]; then
+          if [[ "$GITHUB_REF" != refs/heads/main || -n "$REQUESTED_REF" || "$DEPLOY_FUNCTIONS" == true || "$CONFIGURE_RIDE_CRON" == true || "$CONFIGURE_DISPATCH_CRON" == true ]]; then
             echo "::error::Use main, ref vazio e publicação de funções desligada para atualizar os modelos."
             exit 1
           fi
@@ -99,8 +104,9 @@ jobs:
           DEPLOY_FUNCTIONS: ${{ inputs.deploy_functions }}
           AUTH_TEMPLATES: ${{ inputs.auth_templates_only }}
           CONFIGURE_RIDE_CRON: ${{ inputs.configure_ride_cron }}
+          CONFIGURE_DISPATCH_CRON: ${{ inputs.configure_dispatch_cron }}
         run: |
-          if [[ "$GITHUB_REF" != refs/heads/main || -n "$REQUESTED_REF" || "$DEPLOY_FUNCTIONS" == true || "$AUTH_TEMPLATES" == true || "$CONFIGURE_RIDE_CRON" == true ]]; then
+          if [[ "$GITHUB_REF" != refs/heads/main || -n "$REQUESTED_REF" || "$DEPLOY_FUNCTIONS" == true || "$AUTH_TEMPLATES" == true || "$CONFIGURE_RIDE_CRON" == true || "$CONFIGURE_DISPATCH_CRON" == true ]]; then
             echo "::error::Use apenas o modo de origem pública, em main, sem ref."
             exit 1
           fi
@@ -150,6 +156,7 @@ jobs:
       - name: Confirmar a branch
         env:
           CONFIGURE_RIDE_CRON: ${{ inputs.configure_ride_cron }}
+          CONFIGURE_DISPATCH_CRON: ${{ inputs.configure_dispatch_cron }}
           DEPLOY_FUNCTIONS: ${{ inputs.deploy_functions }}
           REQUESTED_REF: ${{ inputs.ref }}
         run: |
@@ -159,6 +166,10 @@ jobs:
           fi
           if [[ "$CONFIGURE_RIDE_CRON" == true && ( "$DEPLOY_FUNCTIONS" != true || -n "$REQUESTED_REF" ) ]]; then
             echo "::error::O agendador requer publicação das funções e ref vazio."
+            exit 1
+          fi
+          if [[ "$CONFIGURE_DISPATCH_CRON" == true && -n "$REQUESTED_REF" ]]; then
+            echo "::error::A credencial do despachante requer ref vazio."
             exit 1
           fi
 
@@ -353,12 +364,21 @@ jobs:
           set -o pipefail
           python3 scripts/supabase_ride_cron.py | tee -a "$GITHUB_STEP_SUMMARY"
 
+      # notify-dispatch is already published; this step only pairs the two vaults and
+      # confirms the authenticated HEAD, which claims no notification.
+      - name: Provisionar e conferir a credencial do despachante de notificações
+        if: ${{ !inputs.dry_run && inputs.configure_dispatch_cron }}
+        run: |
+          set -o pipefail
+          python3 scripts/supabase_dispatch_cron.py | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Registrar o ensaio
         if: ${{ inputs.dry_run }}
         env:
           DEPLOY_FUNCTIONS: ${{ inputs.deploy_functions }}
           REQUESTED_REF: ${{ inputs.ref }}
           CONFIGURE_RIDE_CRON: ${{ inputs.configure_ride_cron }}
+          CONFIGURE_DISPATCH_CRON: ${{ inputs.configure_dispatch_cron }}
         run: |
           {
             echo ""
@@ -372,5 +392,8 @@ jobs:
             fi
             if [ "$CONFIGURE_RIDE_CRON" = "true" ]; then
               echo "Sem dry_run, esta execução provisionaria e conferiria a credencial dos agendadores de mobilidade."
+            fi
+            if [ "$CONFIGURE_DISPATCH_CRON" = "true" ]; then
+              echo "Sem dry_run, esta execução provisionaria e conferiria a credencial do despachante de notificações."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
