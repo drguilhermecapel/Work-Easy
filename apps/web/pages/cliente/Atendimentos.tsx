@@ -32,7 +32,7 @@ const BookingList: React.FC<{ userId: string }> = ({ userId }) => {
         <div className="text-sm text-gray-600 bg-white border border-gray-100 rounded-2xl p-5 space-y-3">
           <p>Você ainda não tem atendimentos. Eles aparecem aqui quando você aceita uma proposta ou agenda direto com um profissional.</p>
           <div className="flex flex-wrap gap-3">
-            <Link to="/pedido" className="font-semibold bg-primary text-white px-4 py-2.5 rounded-xl hover:bg-purple-700">
+            <Link to="/pedido" className="font-semibold bg-primary text-white px-4 py-2.5 rounded-xl hover:bg-primary-strong">
               Fazer um pedido
             </Link>
             <Link to="/categorias" className="font-semibold bg-white border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl hover:bg-gray-50">

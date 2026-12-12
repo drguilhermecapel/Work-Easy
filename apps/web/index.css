@@ -9,6 +9,8 @@
     tints the app uses under it (gray-50, purple-50, primary/5, primary/10).
   */
   --color-primary: #3e5ce5;
+  /* Hover and pressed state of primary controls and links: 6.91:1 with white text and as text on white. */
+  --color-primary-strong: #2f4bd0;
   --color-secondary: #764ba2;
   --color-success: #10b981;
   --color-warning: #f59e0b;

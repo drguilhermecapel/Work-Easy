@@ -48,7 +48,7 @@ describe('head tags of a page', () => {
     expect(html).toContain('<meta property="og:image:width" content="1200" />');
     expect(html).toContain('<meta property="og:image:height" content="630" />');
     expect(html).toContain('<meta property="og:locale" content="pt_BR" />');
-    expect(html).toContain('<meta name="theme-color" content="#667eea" />');
+    expect(html).toContain('<meta name="theme-color" content="#3e5ce5" />');
     expect(html).toMatch(/<html lang="pt-BR">/);
     expect(mod.validateHtml(html)).toEqual([]);
   });

@@ -1,0 +1,27 @@
+// Single source of the class names shared by every area (cliente, pro, admin, cuidado, captacao).
+// The area styles.ts files re-export these under their own names; change a look here, not there.
+
+const inputBase =
+  'w-full border border-gray-200 rounded-xl px-3 py-2.5 text-base bg-white focus:outline-hidden focus:ring-2 focus:ring-primary/40 focus:border-primary';
+export const inputClass = inputBase;
+/** Input that also greys out while disabled (Pro and care forms lock fields). */
+export const inputClassDisableable = `${inputBase} disabled:bg-gray-50 disabled:text-gray-500`;
+
+export const labelClass = 'block text-sm font-medium text-gray-700 mb-1';
+
+const buttonBase = 'inline-flex items-center justify-center gap-2';
+const buttonShape = 'text-sm font-semibold rounded-xl px-4 py-2.5 max-sm:min-h-11';
+const buttonDisabled = 'disabled:opacity-50 disabled:cursor-not-allowed';
+export const primaryButton = `${buttonBase} bg-primary text-white ${buttonShape} hover:bg-primary-strong ${buttonDisabled}`;
+export const secondaryButton = `${buttonBase} bg-white border border-gray-200 text-gray-700 ${buttonShape} hover:bg-gray-50 ${buttonDisabled}`;
+export const dangerButton = `${buttonBase} bg-white border border-red-200 text-red-700 ${buttonShape} hover:bg-red-50 ${buttonDisabled}`;
+
+const cardBase = 'bg-white border border-gray-100 rounded-2xl shadow-xs';
+/** Panel with the tighter padding on phones (Pro, care and administration screens). */
+export const cardClass = `${cardBase} p-4 sm:p-5`;
+/** Panel with the same padding on every width (client journey and acquisition pages). */
+export const cardClassRoomy = `${cardBase} p-5`;
+
+export const linkClass = 'text-primary underline';
+/** Link inside dense administration tables: offset underline and a hover colour. */
+export const linkClassOffset = 'text-primary underline underline-offset-2 hover:text-primary-strong';

@@ -50,7 +50,7 @@ describe('/', () => {
   it('keeps the visible search label associated when the user enters a service', async () => {
     const user = userEvent.setup();
     renderAt('/');
-    const search = await screen.findByRole('textbox', { name: 'O que você precisa?' });
+    const search = await screen.findByRole('combobox', { name: 'O que você precisa?' });
     const label = screen.getByText('O que você precisa?', { selector: 'label' });
 
     await user.click(label);

@@ -2,7 +2,11 @@ import React, { useMemo, useState } from 'react';
 import { Search, MapPin, LayoutGrid, CarFront, ArrowRight } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AREAS, OCCUPATIONS, featuredAreas, findArea } from '../catalog';
+import Button from '../components/ui/Button';
+import Field from '../components/ui/Field';
+import { inputClass } from '../components/ui/classes';
 import { useAuth } from '../contexts/AuthContext';
+import { RIDE_DESTINATION_MAX, rideEntryPath } from '../lib/rideEntry';
 import { searchOccupations } from '../utils/search';
 
 // Demo mode: the prototype's description of the flow. With a backend the steps
@@ -25,12 +29,43 @@ const Home: React.FC = () => {
   const backend = useAuth().mode === 'backend';
   const [searchTerm, setSearchTerm] = useState('');
   const suggestions = useMemo(() => searchOccupations(OCCUPATIONS, searchTerm, 6), [searchTerm]);
+  // Combobox state: the list opens while the visitor types; `active` is the option the arrow keys are on (-1: none).
+  const [listOpen, setListOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const expanded = listOpen && suggestions.length > 0;
+  const activeOption = expanded ? suggestions[active] : undefined;
+  const [rideDestination, setRideDestination] = useState('');
   const featured = featuredAreas();
   const steps = backend ? BACKEND_STEPS : DEMO_STEPS;
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     navigate(`/search?q=${encodeURIComponent(searchTerm.trim())}`);
+  };
+
+  const handleSearchKeys = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (suggestions.length === 0) return;
+      e.preventDefault();
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      // Wraps around; from "none", ArrowDown goes to the first option and ArrowUp to the last
+      const from = expanded ? active : -1;
+      setActive(from < 0 && step < 0 ? suggestions.length - 1 : (from + step + suggestions.length) % suggestions.length);
+      setListOpen(true);
+    } else if (e.key === 'Enter' && activeOption) {
+      // Same destination as a click on the suggestion; without an active option Enter submits the search
+      e.preventDefault();
+      navigate(`/servicos/${activeOption.slug}`);
+    } else if (e.key === 'Escape' && expanded) {
+      e.preventDefault();
+      setListOpen(false);
+      setActive(-1);
+    }
+  };
+
+  const handleRide = (e: React.FormEvent) => {
+    e.preventDefault();
+    navigate(rideEntryPath(rideDestination));
   };
 
   const handleCategoryClick = (slug: string) => {
@@ -65,9 +100,25 @@ const Home: React.FC = () => {
               <input
                 id="home-service-search"
                 type="text"
-                className="min-w-0 flex-1 rounded-lg bg-transparent p-3 text-gray-800"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded={expanded}
+                aria-controls="home-service-suggestions"
+                aria-activedescendant={activeOption ? `home-service-suggestion-${activeOption.slug}` : undefined}
+                autoComplete="off"
+                placeholder="Ex.: diarista, eletricista"
+                className="min-w-0 flex-1 rounded-lg bg-transparent p-3 text-gray-800 placeholder:text-gray-500"
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setListOpen(true);
+                  setActive(-1);
+                }}
+                onKeyDown={handleSearchKeys}
+                onBlur={() => {
+                  setListOpen(false);
+                  setActive(-1);
+                }}
               />
               <button type="submit" className="shrink-0 bg-secondary text-white p-3 rounded-xl font-semibold hover:bg-purple-800 transition-colors">
                 Buscar
@@ -75,20 +126,58 @@ const Home: React.FC = () => {
             </div>
           </form>
 
-          {suggestions.length > 0 && (
-            <ul aria-label="Sugestões" className="max-w-md mx-auto mt-2 bg-white rounded-2xl shadow-lg text-left overflow-hidden">
-              {suggestions.map(o => (
-                <li key={o.slug}>
+          {expanded && (
+            <ul
+              id="home-service-suggestions"
+              role="listbox"
+              aria-label="Sugestões"
+              className="max-w-md mx-auto mt-2 bg-white rounded-2xl shadow-lg text-left overflow-hidden"
+              // The focus stays in the field while a suggestion is clicked, so the list is still there for the click
+              onMouseDown={(e) => e.preventDefault()}
+            >
+              {suggestions.map((o, index) => (
+                <li key={o.slug} role="presentation">
                   <Link
+                    id={`home-service-suggestion-${o.slug}`}
+                    role="option"
+                    aria-selected={index === active}
+                    tabIndex={-1}
                     to={`/servicos/${o.slug}`}
-                    className="flex items-baseline justify-between gap-3 px-4 py-2.5 hover:bg-gray-50 border-b border-gray-100 last:border-b-0"
+                    className={`flex items-baseline justify-between gap-3 px-4 py-2.5 hover:bg-gray-50 border-b border-gray-100 last:border-b-0 ${index === active ? 'bg-gray-100' : ''}`}
                   >
                     <span className="text-gray-800 font-medium truncate">{o.name}</span>
-                    <span className="text-xs text-gray-400 shrink-0">{findArea(o.areaSlug)?.name}</span>
+                    <span className="text-xs text-gray-500 shrink-0">{findArea(o.areaSlug)?.name}</span>
                   </Link>
                 </li>
               ))}
             </ul>
+          )}
+
+          {/* Ride entry: the text is only a destination search for /corridas, nothing is promised here.
+              The rehearsal of the demo mode has a fixed catalogue and no use for the text, so it gets a plain link. */}
+          {!backend ? (
+            <Link to="/corridas" className="mx-auto mt-6 flex min-h-12 max-w-md items-center justify-between gap-3 rounded-xl border border-white/50 bg-white/10 px-4 py-3 text-left font-semibold text-white transition-colors hover:bg-white/20">
+              <span className="flex items-center gap-3"><CarFront size={20} aria-hidden="true" /> Planejar uma corrida</span>
+              <ArrowRight size={18} aria-hidden="true" className="shrink-0" />
+            </Link>
+          ) : (
+          <form onSubmit={handleRide} className="mx-auto mt-6 max-w-md rounded-2xl bg-white p-3 text-left shadow-lg">
+            <Field id="home-ride-destination" label="Para onde?">
+              <input
+                id="home-ride-destination"
+                type="text"
+                maxLength={RIDE_DESTINATION_MAX}
+                autoComplete="off"
+                placeholder="Endereço ou ponto de destino"
+                className={inputClass}
+                value={rideDestination}
+                onChange={(e) => setRideDestination(e.target.value)}
+              />
+            </Field>
+            <Button type="submit" className="mt-2 w-full">
+              <CarFront size={18} aria-hidden="true" /> Ver opções de corrida
+            </Button>
+          </form>
           )}
 
           {backend && (
@@ -101,11 +190,6 @@ const Home: React.FC = () => {
               </Link>
             </div>
           )}
-
-          <Link to="/corridas" className="mx-auto mt-6 flex min-h-12 max-w-md items-center justify-between gap-3 rounded-xl border border-white/50 bg-white/10 px-4 py-3 text-left font-semibold text-white transition-colors hover:bg-white/20">
-            <span className="flex items-center gap-3"><CarFront size={20} aria-hidden="true" /> Planejar uma corrida</span>
-            <ArrowRight size={18} aria-hidden="true" className="shrink-0" />
-          </Link>
 
           <div className="flex items-center justify-center mt-4 text-purple-200 text-sm">
             <MapPin size={14} className="mr-1" />

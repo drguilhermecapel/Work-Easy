@@ -34,9 +34,11 @@ type Props = {
   areas: string[];
   admin?: boolean;
   isServiceClient?: boolean;
+  /** Search text to start the destination point with (never coordinates): the visitor still has to choose a place. */
+  initialDestination?: string;
   onChange?: () => void;
 };
-export function RouteCases({ bookingId, areas, admin = false, isServiceClient = false, onChange }: Props) {
+export function RouteCases({ bookingId, areas, admin = false, isServiceClient = false, initialDestination = '', onChange }: Props) {
   const [list, setList] = useState<RideRouteCase[]>([]);
   const [revision, setRevision] = useState(0);
   const [message, setMessage] = useState('');
@@ -45,7 +47,7 @@ export function RouteCases({ bookingId, areas, admin = false, isServiceClient = 
   const [destArea, setDestArea] = useState('');
   const [serviceEnd, setServiceEnd] = useState<'origin' | 'destination'>('destination');
   const [origin, setOrigin] = useState(blank),
-    [dest, setDest] = useState(blank);
+    [dest, setDest] = useState<Draft>(initialDestination ? { ...blank, label: initialDestination } : blank);
   const [stops, setStops] = useState<Draft[]>([]);
   const [instruction, setInstruction] = useState('');
   const op = useRef<{ payload: string; key: string } | null>(null);
@@ -160,7 +162,7 @@ export function RouteCases({ bookingId, areas, admin = false, isServiceClient = 
             </label>
           )}
           {showOrigin && <PointInput name="Embarque" area={originArea} value={origin} set={setOrigin} />}
-          {showDest && <PointInput name="Destino" area={destArea} value={dest} set={setDest} />}
+          {showDest && <PointInput name="Destino" area={destArea} value={dest} set={setDest} searchInitialLabel={!!initialDestination} />}
           {!isServiceClient && (
             <>
               {stops.map((stop, i) => (

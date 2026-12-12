@@ -132,7 +132,7 @@ O teste `prerender-head.test.ts` fixa as chaves permitidas.
 
 ## 7. Tags de compartilhamento e imagem
 
-- `index.html` traz `og:*` e `twitter:*` genéricos, `theme-color` (`#667eea`, igual ao manifesto), `lang="pt-BR"`.
+- `index.html` traz `og:*` e `twitter:*` genéricos, `theme-color` (`#3e5ce5`, igual ao manifesto), `lang="pt-BR"`.
 - O script **troca** as tags do molde em vez de somar (nunca há dois `og:title`), escreve canonical, `og:url`,
   `og:image` absoluta (com `VITE_SITE_URL`) e `robots` `noindex,follow` quando for o caso.
 - `public/og-image.png`: 1200x630, 56 kB (WhatsApp ignora previews acima de ~300 kB; `share-assets.test.ts`
@@ -344,7 +344,7 @@ troca tardia sobre a interação (INP).
 
 `id`, `name`, `short_name`, `description`, `lang`, `dir`, `start_url`, `scope`, `display: standalone`, cores,
 `categories`, ícones (192 e 512 `any`, 512 `maskable`, SVG) e **quatro atalhos** (procurar profissionais,
-categorias, pedir um serviço, minha conta). O teste confere que todo arquivo citado existe e que cada atalho
+planejar uma corrida, pedir um serviço, minha conta). O teste confere que todo arquivo citado existe e que cada atalho
 aponta para uma rota que existe. O Chromium, via DevTools, não encontrou erro de manifesto nem de
 instalabilidade no build.
 

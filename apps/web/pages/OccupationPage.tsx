@@ -77,7 +77,7 @@ const OccupationPage: React.FC = () => {
           {canRequest && (
             <Link
               to={`/pedido?servico=${encodeURIComponent(occupation.slug)}`}
-              className="inline-flex items-center min-h-11 text-sm font-semibold bg-primary text-white px-4 py-2.5 rounded-xl hover:bg-purple-700"
+              className="inline-flex items-center min-h-11 text-sm font-semibold bg-primary text-white px-4 py-2.5 rounded-xl hover:bg-primary-strong"
             >
               Pedir este serviço
             </Link>
@@ -87,7 +87,7 @@ const OccupationPage: React.FC = () => {
             className={
               canRequest
                 ? 'inline-flex items-center min-h-11 text-sm font-semibold bg-white border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl hover:bg-gray-50'
-                : 'inline-flex items-center min-h-11 text-sm font-semibold bg-primary text-white px-4 py-2.5 rounded-xl hover:bg-purple-700'
+                : 'inline-flex items-center min-h-11 text-sm font-semibold bg-primary text-white px-4 py-2.5 rounded-xl hover:bg-primary-strong'
             }
           >
             Procurar profissionais

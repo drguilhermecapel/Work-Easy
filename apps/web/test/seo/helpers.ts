@@ -143,7 +143,7 @@ export const SITE = 'https://workeasy.example';
 export const DATE = '2026-10-22';
 // Like dist/index.html: already carries generic tags that a page must replace, not repeat
 export const TEMPLATE =
-  '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8" /><meta name="description" content="Geral" /><meta name="theme-color" content="#667eea" /><meta property="og:title" content="WorkEasy" /><meta property="og:image" content="/og-image.png" /><meta name="twitter:card" content="summary_large_image" /><title>WorkEasy</title></head><body><div id="root"></div></body></html>';
+  '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8" /><meta name="description" content="Geral" /><meta name="theme-color" content="#3e5ce5" /><meta property="og:title" content="WorkEasy" /><meta property="og:image" content="/og-image.png" /><meta name="twitter:card" content="summary_large_image" /><title>WorkEasy</title></head><body><div id="root"></div></body></html>';
 
 export const quiet = { log: () => {}, warn: () => {} };
 

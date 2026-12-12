@@ -89,7 +89,7 @@ export {
 const SITEMAP_URL_LIMIT = 50000;
 const WRITE_CONCURRENCY = 64;
 /** Same value as index.html, the web manifest (pwa.config.ts) and test/seo. */
-export const THEME_COLOR = '#667eea';
+export const THEME_COLOR = '#3e5ce5';
 /** Link-preview image in public/ (1200x630). */
 export const OG_IMAGE_PATH = '/og-image.png';
 /** An occupation page needs this many sentences of its own, each with at least MIN_SENTENCE_WORDS words, to be indexable. */

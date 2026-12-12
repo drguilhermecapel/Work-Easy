@@ -22,6 +22,7 @@ export const ROUTE_LOADERS: Array<[pattern: RegExp, load: Loader]> = [
   [/^\/servicos\/[^/]+$/, path => Promise.all([import('../pages/OccupationPage'), serviceRules(path)])],
   [/^\/servicos\/[^/]+\/[^/]+$/, () => import('../pages/OccupationNeighborhoodPage')],
   [/^\/pedido$/, () => import('../pages/cliente/Pedido')],
+  [/^\/corridas$/, () => import('../pages/mobilidade/Corridas')],
   [/^\/entrar$/, () => import('../pages/conta/Entrar')],
   [/^\/conta$/, () => import('../pages/conta/Conta')],
   [/^\/pro\/cadastro$/, () => import('../pages/pro/Cadastro')],

@@ -1,56 +1,13 @@
-import React, { ReactNode, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
-import { describeControl } from '../fieldA11y';
-import FieldError from '../FieldError';
-import { card, dangerButton, secondaryButton } from './styles';
+import { dangerButton, secondaryButton } from './styles';
 
-/** Rounded white panel. */
-export const Card: React.FC<{ children: ReactNode; className?: string; as?: 'section' | 'div' | 'li' }> = ({
-  children,
-  className = '',
-  as: Tag = 'div',
-}) => <Tag className={`${card} ${className}`}>{children}</Tag>;
-
-/** Label + control + optional hint and error; `id` ties the label to the control, and the hint and the error are read with it. */
-export const Field: React.FC<{ id: string; label: string; hint?: string; error?: string | null; children: ReactNode; className?: string }> = ({
-  id,
-  label,
-  hint,
-  error,
-  children,
-  className = '',
-}) => (
-  <div className={className}>
-    <label htmlFor={id} className="block text-sm font-medium text-gray-700 mb-1">
-      {label}
-    </label>
-    {describeControl(children, { hint: hint ? `${id}-dica` : undefined, error: error ? `${id}-erro` : undefined })}
-    {hint && (
-      <p id={`${id}-dica`} className="text-xs text-gray-500 mt-1">
-        {hint}
-      </p>
-    )}
-    {error && <FieldError id={`${id}-erro`}>{error}</FieldError>}
-  </div>
-);
-
-export const Badge: React.FC<{ className: string; children: ReactNode }> = ({ className, children }) => (
-  <span className={`inline-block text-xs font-bold px-2 py-0.5 rounded-sm ${className}`}>{children}</span>
-);
-
-/** Section title with an optional action on the right. */
-export const SectionTitle: React.FC<{ id?: string; children: ReactNode; action?: ReactNode }> = ({ id, children, action }) => (
-  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-    <h2 id={id} className="text-lg font-bold text-gray-800">
-      {children}
-    </h2>
-    {action}
-  </div>
-);
-
-export const EmptyState: React.FC<{ children: ReactNode }> = ({ children }) => (
-  <p className="text-sm text-gray-500 bg-white border border-gray-100 rounded-2xl p-5">{children}</p>
-);
+// The same in every area: defined once in components/ui.
+export { default as Card } from '../ui/Card';
+export { default as Field } from '../ui/Field';
+export { default as Badge } from '../ui/Badge';
+export { default as SectionTitle } from '../ui/SectionTitle';
+export { default as EmptyState } from '../ui/EmptyState';
 
 /** A destructive action asks once more before running. */
 export const ConfirmButton: React.FC<{

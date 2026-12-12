@@ -90,13 +90,13 @@ const OccupationNeighborhoodPage: React.FC = () => {
         <div className="flex flex-wrap gap-3 mt-4">
           {/* Demo without the concierge number: /pedido has nothing to offer, so the search stays the main action */}
           {canRequest && (
-            <Link to={requestTo} className="inline-flex items-center min-h-11 text-sm font-semibold bg-primary text-white px-4 py-2.5 rounded-xl hover:bg-purple-700">
+            <Link to={requestTo} className="inline-flex items-center min-h-11 text-sm font-semibold bg-primary text-white px-4 py-2.5 rounded-xl hover:bg-primary-strong">
               Pedir este serviço
             </Link>
           )}
           <Link
             to={base}
-            className={canRequest ? secondary : 'inline-flex items-center min-h-11 text-sm font-semibold bg-primary text-white px-4 py-2.5 rounded-xl hover:bg-purple-700'}
+            className={canRequest ? secondary : 'inline-flex items-center min-h-11 text-sm font-semibold bg-primary text-white px-4 py-2.5 rounded-xl hover:bg-primary-strong'}
           >
             Ver {occupation.name}
           </Link>

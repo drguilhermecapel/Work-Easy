@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'rea
 import { ArrowLeft, ArrowLeftRight, ArrowRight, CarFront, Check, ChevronDown, Clock3, IdCard, MapPin, Route, Search } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { formatCents } from '../../lib/money';
+import { rideEntryPath } from '../../lib/rideEntry';
 import example from '../../maps/saude-example.json';
 import './ride-welcome.css';
 
@@ -49,7 +50,8 @@ function TripStops({ origin, destination, measured }: { origin: StopId; destinat
   </section>;
 }
 
-export default function RideWelcome({ signedIn = false, rehearsal = false }: { signedIn?: boolean; rehearsal?: boolean }) {
+/** `rideDestination`: the search text of the Home's ride entry, kept in the sign-in link so it comes back after the login. */
+export default function RideWelcome({ signedIn = false, rehearsal = false, rideDestination = '' }: { signedIn?: boolean; rehearsal?: boolean; rideDestination?: string }) {
   const [stage, setStage] = useState<Stage>('welcome');
   const [origin, setOrigin] = useState<StopId>('italianinho');
   const [destination, setDestination] = useState<StopId>('oggi');
@@ -152,7 +154,7 @@ export default function RideWelcome({ signedIn = false, rehearsal = false }: { s
         <footer className="ride-entry-actions">
           {signedIn
             ? <Link className="ride-entry-secondary" to="/corridas/modalidades"><Route size={18} aria-hidden="true" /> Ver modalidades e disponibilidade</Link>
-            : <Link className={stage === 'quoted' && !rehearsal ? 'ride-entry-primary' : 'ride-entry-login'} to="/entrar?next=%2Fcorridas">
+            : <Link className={stage === 'quoted' && !rehearsal ? 'ride-entry-primary' : 'ride-entry-login'} to={`/entrar?next=${encodeURIComponent(rideEntryPath(rideDestination))}`}>
                 Entrar para pedir uma corrida <ArrowRight size={17} aria-hidden="true" /></Link>}
           <Link className="ride-entry-driver" to={signedIn ? '/corridas/motorista' : '/entrar?next=%2Fcorridas%2Fmotorista'}>
             <IdCard size={18} aria-hidden="true" /> Sou motorista

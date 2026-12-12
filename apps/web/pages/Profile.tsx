@@ -147,7 +147,7 @@ const Profile: React.FC = () => {
                </div>
                <button 
                  onClick={() => setIsModalOpen(true)}
-                 className="w-full bg-primary text-white font-bold py-3.5 rounded-xl shadow-lg shadow-purple-200 hover:bg-purple-700 transition-transform active:scale-95 flex items-center justify-center gap-2"
+                 className="w-full bg-primary text-white font-bold py-3.5 rounded-xl shadow-lg shadow-purple-200 hover:bg-primary-strong transition-transform active:scale-95 flex items-center justify-center gap-2"
                >
                  Solicitar Serviço
                </button>
@@ -203,7 +203,7 @@ const Profile: React.FC = () => {
               </div>
 
               <div className="pt-2">
-                <button type="submit" className="w-full bg-primary text-white font-bold py-3 rounded-xl hover:bg-purple-700 transition-colors">
+                <button type="submit" className="w-full bg-primary text-white font-bold py-3 rounded-xl hover:bg-primary-strong transition-colors">
                   Enviar Solicitação
                 </button>
                 <p className="text-center text-xs text-gray-500 mt-2">

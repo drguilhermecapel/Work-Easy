@@ -22,7 +22,7 @@ describe('index.html', () => {
     expect(html).toMatch(/<html lang="pt-BR">/);
     expect(meta('name', 'viewport')).toContain('width=device-width');
     expect(meta('name', 'theme-color')).toBe(mod.THEME_COLOR);
-    expect(mod.THEME_COLOR).toBe('#667eea');
+    expect(mod.THEME_COLOR).toBe('#3e5ce5');
     expect(/<title>([^<]+)<\/title>/.exec(html)?.[1].trim()).toBeTruthy();
   });
 
@@ -81,7 +81,10 @@ describe('layout shift', () => {
     // <main> may carry attributes (the skip link target of the accessibility layer: id, tabIndex), and the footer
     // is the SiteFooter component since the footer moved out of AppShell.tsx (its root is a <footer>)
     expect(shell).toMatch(/<main[^>]*>[\s\S]*<Suspense fallback=\{<PageFallback \/>\}>[\s\S]*<\/main>\s*<(?:footer|SiteFooter)/);
-    expect(shell).toMatch(/const PageFallback[\s\S]*role="status"/);
+    // The fallback is the skeleton of PageStatus, whose root is the role="status" element in both variants
+    expect(shell).toMatch(/const PageFallback[^\n]*<PageStatus variant="skeleton" \/>/);
+    const status = readFileSync(join(ROOT, 'components', 'PageStatus.tsx'), 'utf8');
+    expect(status.match(/^\s*<div role="status"/gm)).toHaveLength(2);
   });
 });
 
