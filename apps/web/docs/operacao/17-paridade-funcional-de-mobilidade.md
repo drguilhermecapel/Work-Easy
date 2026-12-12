@@ -26,6 +26,8 @@ A matriz registra **novos critérios de aceite**. Cada linha tem um identificado
 
 **Produto mantém o inventário** a cada trimestre e antes de abrir uma praça. Registra a fonte oficial, a data de consulta, a mudança desde a versão anterior e sua disponibilidade por país, cidade e plataforma. Uma fonte que descreva um piloto recebe esse estado. Quando uma oferta for lançada, retirada ou restrita, publicar uma versão nova e conservar os IDs, a avaliação e o denominador da versão anterior. Incluir recursos regionais de mobilidade encontrados depois desta auditoria. Usar nomes, textos, ativos e componentes WorkEasy na entrega.
 
+**Nota de 12/12/2026.** A única exceção aos nomes WorkEasy é a seção **Outros aplicativos** da proposta D17, que cita Uber, 99 e inDrive em texto simples, sem logotipo, para abrir o aplicativo escolhido. Ela não altera a matriz nem o placar. [O22 · Central de Mobilidade](22-central-de-mobilidade.md)
+
 **Esforço e custo** são estimativas iniciais de engenharia e testes por cartão para o primeiro mercado indicado, com a referência de R$ 800 por dia-pessoa de O16. P corresponde a 3–6 dias e R$ 2,4–4,8 mil. M corresponde a 7–15 dias e R$ 5,6–12 mil. G corresponde a 16–35 dias e R$ 12,8–28 mil. EG corresponde a 36–70 dias e R$ 28,8–56 mil. Contar integrações comuns uma vez. Orçar por praça a implantação adicional, licenças, tarifas, seguro, cobertura humana, manutenção e capital de giro. O prazo de credenciamento e de acesso ao fornecedor deve ter uma previsão separada do esforço de engenharia. [Premissas de custo](16-rede-propria-de-motoristas.md#backlog-e-aceite) · [Modelo econômico](09-modelo-financeiro.md)
 
 ## Matriz de funcionalidades

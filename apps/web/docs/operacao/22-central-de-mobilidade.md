@@ -1,0 +1,146 @@
+# O22 · Central de Mobilidade: outros aplicativos ao lado da rede WorkEasy
+
+**Estado em 12/12/2026.** Implementado e **desligado** nos dois ambientes. A decisão [D17](../DECISOES.md#d17-central-de-mobilidade-outros-aplicativos-ao-lado-da-rede-workeasy) é uma proposta que aguarda aceite do dono. Nenhum link foi aberto em aparelho, nenhum advogado respondeu às perguntas de D17 e nenhum operador foi contatado. As escolhas de engenharia estão em DD133 a DD138.
+
+## 1. Para que serve
+
+O passageiro informa origem e destino uma vez. Além das opções da rede própria, a tela lista outros aplicativos de corrida (Uber, 99 e inDrive) e abre o que a pessoa escolher, com a viagem já preenchida onde existe formato de link para isso. A pessoa pede e paga a viagem no outro aplicativo, sob os termos dele.
+
+O WorkEasy não consulta esses operadores, não reserva, não cobra, não recebe taxa nem comissão e não acompanha a viagem. Não há contrato nem parceria com Uber, 99 ou inDrive.
+
+## 2. O que o passageiro vê
+
+A seção só existe no pedido de **corrida avulsa** em `/corridas`, depois que a pessoa escolhe um trajeto medido para a ida. Ela não aparece no transporte vinculado a um atendimento.
+
+1. Enquanto a lista tiver ao menos um aplicativo, as classes da rede própria têm o título **Rede WorkEasy**. Com a chave ligada e nenhum aplicativo listado, ou se a lista não puder ser lida, a tela fica como sem a lista: sem título, sem seção e sem erro.
+2. Abaixo vem **Outros aplicativos**, com o aviso: "A WorkEasy não organiza, não cobra e não acompanha estas viagens. Preço, tempo de espera e motorista aparecem só no aplicativo escolhido. Ao escolher um deles, os pontos de início e de fim da viagem são enviados a esse aplicativo."
+3. Um cartão por aplicativo ligado, na ordem fixa Uber, 99, inDrive. O nome aparece em texto, sem logotipo e sem cor de marca. Os cartões não são ordenados nem comparados.
+4. A seção continua na página quando a rede própria não tem classe para o trajeto.
+
+| Aplicativo | Texto do cartão | Botão | O que abre |
+|---|---|---|---|
+| Uber | Com valores de referência: faixa "R$ X a R$ Y", rótulo "estimativa WorkEasy" e "Calculada por distância e tempo com valores de referência de DD/MM/AAAA. O preço é definido no aplicativo." Sem valores: "Sem estimativa. O preço aparece no aplicativo." | Abrir no Uber | `https://m.uber.com/looking?pickup=<JSON>&drop[0]=<JSON>`, cada JSON com `latitude`, `longitude` e `addressLine1`. Sem `client_id`. |
+| 99 | O mesmo do Uber. No computador e no app desktop, o cartão avisa: "Neste aparelho, abre o site do 99. Informe a viagem lá." | Abrir no 99 | No celular ou tablet: `taxis99://call?pickup_latitude=…&pickup_longitude=…&pickup_title=…&dropoff_latitude=…&dropoff_longitude=…&dropoff_title=…`. No computador e no Tauri: `https://99app.com/`. |
+| inDrive | "Preço combinado com o motorista no aplicativo. Informe o destino lá." Nunca tem estimativa. | Abrir o inDrive | `https://indrive.com/`, sem nenhum ponto no endereço. |
+
+Ao tocar no botão, o app pede ao navegador uma aba em branco dentro do próprio toque (para link web: Uber, inDrive e o site do 99), registra a escolha no servidor e só depois manda essa aba ao link, sem enviar o endereço do WorkEasy como origem (`noreferrer`). Abrir a janela depois da resposta do servidor seria barrado pelo navegador (no Safari, sempre). Em seguida mostra "Abrindo … com os pontos da viagem." (ou "Informe a viagem lá.") e o link **Não abriu? Ir para o site do …**. No 99 esse link leva a `https://99app.com/`. Se o navegador não der a aba, a escolha fica registrada, a tela diz "A escolha foi registrada, mas a janela não abriu sozinha." e mostra o link para a pessoa abrir (**Abrir o Uber com os pontos da viagem**, ou o site); nesse caso a tela não diz "Abrindo". Se o registro falhar, a aba em branco é fechada, nada abre e o erro aparece. Trajeto vencido (a conferência vale 30 minutos) ou com os pontos já apagados é recusado pelo servidor para todos os aplicativos, e a tela diz: "Este trajeto venceu ou os pontos dele não estão mais guardados. Meça o trajeto de novo."
+
+A estimativa é do WorkEasy, não do operador: `maior(mínimo, inicial + km × valor por km + minutos × valor por minuto)`, alargado pela margem para baixo e para cima (padrão 15%). Ela só sai para trajeto com medição conferida.
+
+**O que a tela não diz e não pode passar a dizer:** "mais próximo", "mais barato", "disponível agora", tempo de chegada de motorista, preço do operador, "parceiro", "integrado" ou "oficial". Esses dados não existem no WorkEasy (seção 9).
+
+## 3. Como ligar em cada ambiente
+
+Cada implantação tem um ambiente (`simulation` ou `live`). A lista depende de quatro coisas: o módulo de corridas (`module_enabled`) e a cotação (`quote_enabled`) ligados no ambiente, a chave da lista (`external_apps_enabled`) e cada aplicativo ligado (`enabled`). A cotação entra porque a seção fica dentro do pedido de corrida: parar a cotação para também a lista e os encaminhamentos, no servidor, e o painel diz o motivo. Tudo nasce desligado e nenhuma linha traz número.
+
+O caminho é o painel **Outros aplicativos** de `/admin/corridas/liberacao`, para administrador financeiro com conta ativa. O painel mostra o ambiente, a chave, a validade e se a lista aparece para os passageiros.
+
+**Ensaio (`simulation`).** Um administrador grava na hora, com auditoria.
+
+1. Em **Chave da lista**, usar **Ligar a lista**. Evidência e validade são opcionais. A tela chama `ride_admin_set_external_apps_enabled(p_key, true, p_evidence_ref, p_valid_until, null)`.
+2. Em cada aplicativo, marcar **Mostrar … aos passageiros** e usar **Salvar …**. A tela chama `ride_admin_set_external_app(p_key, p_app, true, p_estimate, p_evidence_ref, p_valid_until, p_reason)`, com `p_app` igual a `uber`, `99` ou `indrive` e `p_estimate` nulo quando não há valores.
+3. Conferir como passageiro em `/corridas`: pedir corrida avulsa, escolher um trajeto medido e ver as duas seções.
+
+**Ambiente real (`live`).** Vale a Liberação do turno (DD132). **Não ligar antes do aceite de D17 e das respostas da seção 6.**
+
+1. **Propor ligar a lista**, com a referência da evidência arquivada (o parecer jurídico, no repositório restrito) e uma validade futura de até 24 meses. Referência que começa com ficticio, ensaio, test ou teste é recusada.
+2. Outro administrador financeiro ativo aprova em **Propostas e decisões**, em até 72 horas. Quem propôs não aprova.
+3. Cada aplicativo é uma proposta própria (ligar, ou ligar com valores), com evidência e validade próprias.
+4. A lista só vale enquanto a liberação da rede e a validade da chave estiverem em vigor; cada aplicativo só aparece enquanto a validade dele estiver em vigor. Validade vencida conta como desligado, sem ato de ninguém.
+
+**Desligar.** **Desligar a lista** tira a seção de todos os passageiros na hora. Desligar um aplicativo sem valores (**Desligar …**) tira o cartão e apaga os valores de referência dele. No ambiente real os dois atos são de um só administrador, valem na hora e exigem motivo. Desligar não apaga os registros de encaminhamento já feitos.
+
+Não gravar essas tabelas por SQL: as funções do painel guardam antes, depois, motivo e idempotência.
+
+## 4. Valores de referência da estimativa
+
+Só Uber e 99 aceitam valores. O inDrive é recusado pelo banco.
+
+No cartão do aplicativo, no painel, marcar **Com estimativa da WorkEasy** e preencher, tudo junto:
+
+| Campo | Regra |
+|---|---|
+| Valor inicial, por km e por minuto (centavos) | Inteiros de 0 a 100000 (minuto: até 10000) |
+| Valor mínimo (centavos) | Inteiro de 1 a 100000 |
+| Margem da faixa (pontos-base) | 0 a 5000; 1500 mostra de 15% abaixo a 15% acima |
+| Endereço da fonte | `https`, até 300 caracteres |
+| Dia em que os valores foram observados | Até hoje (data de São Paulo) |
+
+No ambiente real, informar valores é sempre proposta com quatro olhos. Para retirar a estimativa e manter o cartão, salvar o aplicativo ligado com **Com estimativa da WorkEasy** desmarcado.
+
+**Fonte aceitável.** Uma página pública do próprio operador, ou de órgão público, que mostre os valores por componente (inicial, km, minuto, mínimo) para a cidade e a categoria, aberta por uma pessoa no navegador no dia informado. Guardar captura da página com a data junto da evidência.
+
+**Fonte não aceitável.** Valores tirados da API, do aplicativo ou de página do operador por automação ou raspagem; valores de uma corrida própria generalizados para a cidade; números de blog, comparador ou notícia sem a tabela do operador; valores de memória. Na dúvida, deixar sem estimativa: o cartão continua funcionando e diz que não há estimativa.
+
+Rever os valores quando a fonte mudar e, no mínimo, a cada vencimento da validade. A data mostrada no cartão é a da observação, então valor antigo fica visível como antigo. Se a resposta do advogado ao risco (d) de D17 for contrária à estimativa, deixar todos os aplicativos sem valores.
+
+## 5. Teste em aparelho: PENDENTE
+
+**Nada desta lista foi executado.** Os testes automatizados conferem a montagem dos links e o comportamento da tela com o servidor simulado; nenhum link foi aberto em Android, iOS, PWA ou desktop. O formato `taxis99://call` não tem documentação oficial atual e não foi exercitado em 2026. Registrar cada linha com aparelho, versão do sistema, versão do aplicativo do operador, data e resultado.
+
+| # | Onde | O que conferir | Resultado |
+|---|---|---|---|
+| 1 | Android, app WorkEasy, Uber instalado | **Abrir no Uber** abre o aplicativo com embarque e destino preenchidos nos pontos do trajeto | pendente |
+| 2 | Android, navegador e PWA, Uber instalado e não instalado | O link abre o aplicativo ou o site do Uber com os dois pontos, na aba pedida dentro do toque; com janelas barradas, aparece o link **Abrir o Uber com os pontos da viagem** e ele funciona | pendente |
+| 3 | iOS, app WorkEasy e Safari/PWA, Uber instalado e não instalado | O mesmo dos itens 1 e 2 | pendente |
+| 4 | Android e iOS, 99 instalado | **Abrir no 99** abre o aplicativo; anotar se origem e destino chegam preenchidos | pendente |
+| 5 | Android e iOS, 99 não instalado | Nada quebra: a página do WorkEasy continua utilizável e **Não abriu? Ir para o site do 99** abre `https://99app.com/` | pendente |
+| 6 | Android e iOS, app nativo | O esquema `taxis99:` sai do WebView sem entrada nova nos manifestos; se for barrado, anotar a mensagem | pendente |
+| 7 | Android e iOS | **Abrir o inDrive** abre `https://indrive.com/` (ou o aplicativo, se o sistema o associar ao site) | pendente |
+| 8 | Desktop (Tauri) e navegador de computador | Uber e inDrive abrem no navegador; o cartão do 99 avisa que abre o site e abre `https://99app.com/` | pendente |
+| 9 | PWA instalada, Android e iOS | Os links saem da PWA e a pessoa consegue voltar ao WorkEasy | pendente |
+| 10 | Qualquer um | Rótulo com acento, `&`, `#` e aspas chega legível no aplicativo de destino | pendente |
+
+Se o item 4 mostrar que o 99 abre sem preencher a viagem, trocar o texto do cartão e da confirmação para dizer que a pessoa informa a viagem lá, antes de ligar o 99. Se o item 6 falhar, o 99 fica desligado no app nativo até nova decisão: os diretórios `android/` e `ios/` não foram alterados.
+
+## 6. Antes de ligar em produção
+
+| # | Condição | Quem | Estado |
+|---|---|---|---|
+| 1 | Aceite de D17 pelo dono, registrado em DECISÕES | dono | pendente |
+| 2 | Resposta escrita ao risco (a): termos da API da Uber, III.G(e), e se um link simples é uso dos serviços da API | advogado | pendente |
+| 3 | Resposta ao risco (b): papel do WorkEasy no Decreto municipal 56.981/2016 ao encaminhar passageiros a OTTCs | advogado | pendente |
+| 4 | Resposta ao risco (c): uso dos nomes dos operadores | advogado | pendente |
+| 5 | Resposta ao risco (d): redação da estimativa frente ao CDC, art. 31 | advogado | pendente |
+| 6 | Resposta ao risco (e): LGPD no envio dos pontos ao aplicativo escolhido; texto da Política de Privacidade; aprovação da OP-32 | advogado e encarregado | pendente |
+| 7 | Itens da seção 5 executados nos aparelhos do piloto, com registro | operação e mobile | pendente |
+| 8 | Ensaio completo no ambiente `simulation`, inclusive desligar e conferir que a seção some | operação | pendente |
+| 9 | Parecer arquivado e sua referência usada como evidência da proposta no console | dono e financeiro | pendente |
+
+Se alguma resposta restringir um operador, ligar só os demais: cada aplicativo tem chave própria. Uma resposta contrária ao risco (a) mantém o Uber desligado.
+
+## 7. Dados guardados e prazo
+
+| Dado | Onde | Prazo e saída |
+|---|---|---|
+| Encaminhamento: conta, aplicativo, trajeto medido, área de origem e de destino, faixa que estava na tela (se havia), chave de idempotência, data | `private.ride_external_handoffs` | 30 dias, pela rotina de expurgo das corridas (agendada a cada 5 minutos); apagado na exclusão da conta; incluído no download de dados (`external_handoffs`) |
+| Auditoria do encaminhamento: ambiente e aplicativo | trilha de auditoria (`ride.external_handoff`) | prazo da trilha de auditoria, que esta entrega não alterou |
+| Chave, aplicativos, valores de referência, fonte, evidência, validade e quem alterou | `private.ride_network`, `private.ride_external_apps` e auditoria | configuração; sem dado de passageiro |
+
+O registro de encaminhamento não guarda coordenada nem endereço. Os dois pontos que entram no link do Uber e do 99 são os do trajeto que a própria pessoa mediu; o servidor só os devolve ao passageiro de um trajeto avulso (sem atendimento e sem cliente do atendimento), dentro da validade do trajeto e enquanto existirem, e nada é devolvido para o inDrive. A partir do link, os pontos passam a ser tratados pelo operador escolhido, fora do WorkEasy. Limite de 20 encaminhamentos por conta por hora. O registro diz que a pessoa tocou no botão; não diz se a viagem foi pedida. Operação em [OP-32](../juridico/07-registro-das-operacoes-de-tratamento.md).
+
+## 8. Frente comercial, para depois
+
+Nada disto foi pedido ou enviado. Só faz sentido depois do aceite de D17.
+
+| Operador | O que pedir | O que mudaria |
+|---|---|---|
+| Uber | Acesso aos endpoints de estimativa de preço e tempo, e Guest Rides (ver [minuta 1 de O15](15-consulta-a-operadores.md)). Perguntar por escrito se os termos permitem exibição ao lado de outros operadores | Preço e espera do próprio operador, dentro do que os termos autorizarem |
+| 99 | 99 Empresas (API corporativa) e o formato atual, documentado, do link de pedido | Link confirmado no lugar do melhor esforço; eventual reserva corporativa |
+| inDrive | Existência de link com viagem preenchida ou de API para terceiros | Hoje não há nada a integrar |
+
+Preço, espera ou reserva reais de um operador entrariam pelo contrato `MobilityProvider` de [ARQUITETURA](../ARQUITETURA.md#contrato-de-fornecedor-e-recuperação): no servidor, com credencial e capacidades declaradas por conta e ambiente (`quote` e `availability` primeiro). O dado do operador, com fonte e horário, **substituiria** a estimativa própria daquele aplicativo; os dois não aparecem juntos. Qualquer exibição lado a lado de dados de operadores depende de permissão contratual expressa de cada um, e é nova decisão do dono.
+
+## 9. Limites
+
+- **"Mais próximo" não existe.** O WorkEasy não sabe onde estão os motoristas dos operadores, nem quantos há, nem o tempo de chegada. Não afirmar nem sugerir.
+- **Preço do operador não existe.** A faixa é estimativa própria, com valores digitados e datados. Tarifa dinâmica, promoções, categoria e pedágio não entram na conta. A faixa pode ficar longe do preço real.
+- **Sem ordem por valor e sem "mais barato".** A ordem dos cartões é fixa.
+- **O link do 99 é melhor esforço.** Pode não abrir ou abrir sem preencher a viagem. No celular ele é aberto depois da resposta do servidor, e o navegador pode barrar essa navegação; o link do site fica na tela.
+- **Aba em branco no app nativo e no Tauri não foi exercitada.** Se `window.open` não devolver a aba, vale o link mostrado na tela.
+- **inDrive não recebe a viagem.** A pessoa digita o destino lá.
+- **Só corrida avulsa, com trajeto medido e dentro da validade, e com módulo e cotação ligados.** O servidor recusa trajeto vinculado a um atendimento, trajeto vencido e qualquer pedido com a cotação desligada, mesmo com a chave ligada (pgTAP 220).
+- **Sem medição de resultado.** O WorkEasy não sabe se a viagem aconteceu, quanto custou ou como foi. Não há suporte do WorkEasy para viagens feitas em outro aplicativo.
+- **Efeito sobre a rede própria não medido.** A lista pode desviar pedidos dos motoristas da rede WorkEasy.
+
+Código: [migração](../../supabase/migrations/20261212090000_ride_external_apps.sql) · [links](../../platform/rideApps.ts) · [seção do passageiro](../../components/mobility/ExternalRideApps.tsx) · [painel](../../pages/admin/rideActivation/ExternalAppsPanel.tsx) · [pgTAP 220](../../supabase/tests/database/220_ride_external_apps.test.sql) · [adaptadores nativos](../arquitetura/nativo.md)

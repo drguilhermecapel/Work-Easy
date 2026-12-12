@@ -200,9 +200,14 @@ export const summarize = ({ files, initial }) => {
     'RideModeAutonomous', 'RidePartyRegistry', 'rideModeRegistryUi', 'rideRegistryUi',
     // Measured routes and account ownership; the map engine still has its own separate budget
     'RouteCases', 'rideRoutes', 'LocalRideMap', 'Ownership', 'rideOwnership', 'ErasureGroups',
+    // Guided ride request of /corridas (trajectory, when and how, price) and its quote form, lazy since Package B
+    'RideRequestFlow', 'QuoteForm',
     // Activation console; names shared with unrelated features (`labels`, `ui`) deliberately stay out
     'RideActivation', 'NetworkPanel', 'AreaPanel', 'ModalityPanel', 'MethodsPanel', 'SafetyPanel', 'PspPanel',
-    'StaffingPanel', 'ProposalsPanel', 'useEvidence', 'OrgBillingPanel', 'FleetReceivingPanel']);
+    'StaffingPanel', 'ProposalsPanel', 'useEvidence', 'OrgBillingPanel', 'FleetReceivingPanel',
+    // Other ride apps beside the WorkEasy network (20261212090000): the passenger list (the link builder is
+    // inside it), the service chunk it shares with the panel of the activation console, and that panel
+    'ExternalRideApps', 'rideExternal', 'ExternalAppsPanel']);
   const mobilityAssets = new Set([...files.keys()].filter(file =>
     !initial.has(file) && file.endsWith('.js') && mobilityNames.has(chunkName(file))));
   const lazy = [...files.keys()].filter(file => file.endsWith('.js') && !initial.has(file) && !isData(file) && !mapAssets.has(file));

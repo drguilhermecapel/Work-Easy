@@ -54,6 +54,7 @@ A publicação do Supabase em `eb74e3a` ainda aguardava revisão do ambiente `pr
 | Exceções, controles e recuperação | [Runbook](../RUNBOOKS.md#rede-direta-de-motoristas) |
 | Habilitação da empresa e do motorista, termos, recibo, guarda e fiscalização | [Matriz jurídica](../juridico/13-rede-direta-de-motoristas.md) e [minutas de consulta](../juridico/14-minutas-rede-direta.md) |
 | Estratégia anterior e medição conciliada | [Transporte contratado](15-mobilidade-de-prestadores.md) e [evidências de campo](15-evidencias-m0.md) |
+| Outros aplicativos de corrida ao lado da rede WorkEasy (proposta D17, desligada) | [O22 · Central de Mobilidade](22-central-de-mobilidade.md) |
 
 ## Auditoria e escolhas do produto
 

@@ -152,10 +152,15 @@ describe('Corridas in the simplified mode keeps the accessibility contract', () 
     expect(await screen.findByRole('heading', { level: 1, name: 'Corridas' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Modo simplificado ativado' })).toHaveAttribute('aria-pressed', 'true');
     expect(document.documentElement).toHaveClass('ride-simple');
-    const planRide = screen.getByRole('button', { name: 'Para onde?' });
-    expect(planRide).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(planRide);
-    expect(planRide).toHaveAttribute('aria-expanded', 'true');
+    // "Para onde?" is a text field: sending it opens the guided request (trajectory, when and how, price)
+    const planner = () => document.getElementById('planejar-corrida');
+    expect(planner()).toHaveAttribute('hidden');
+    expectAccessibleScreen();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Para onde?' }), { target: { value: 'Jabaquara' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Buscar destino' }));
+    expect(planner()).not.toHaveAttribute('hidden');
+    expect(await screen.findByRole('heading', { level: 2, name: 'Pedir corrida' })).toBeInTheDocument();
+    for (const step of ['1. Trajeto', '2. Quando e como', '3. Preço']) expect(screen.getByRole('heading', { level: 3, name: step })).toBeInTheDocument();
     const who = await screen.findByRole('group', { name: 'Quem viaja e quem paga' });
     expectAccessibleScreen();
 
@@ -652,14 +657,20 @@ describe('the stage 6 modalities keep the accessibility contract', () => {
       </MemoryRouter>,
     );
     expect(screen.getByRole('button', { name: 'Modo simplificado ativado' })).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.change(screen.getByLabelText('Medição para a ida'), { target: { value: 'rota-medida-0001' } });
+    // The measured route is picked from a closed list that names it by its points
+    const useRoute = (name: string) => {
+      fireEvent.click(screen.getByRole('button', { name: 'Usar um trajeto já medido' }));
+      fireEvent.click(screen.getByRole('button', { name }));
+    };
+    useRoute('Saúde → Jabaquara');
     const access = await screen.findByRole('group', { name: 'Assistência no embarque' });
     fireEvent.click(within(access).getByRole('radio', { name: /Ajuda para embarcar/ }));
     expect(within(access).getByRole('checkbox', { name: /Vou com acompanhante/ })).toBeInTheDocument();
     expectAccessibleScreen();
     world.answers.ride_access_options = { options: [{ assistance: 'boarding', available: false, boarding_minutes: 5, companion: false }], channel: '+55 11 4000-0000' };
-    fireEvent.change(screen.getByLabelText('Medição para a ida'), { target: { value: '' } });
-    fireEvent.change(screen.getByLabelText('Medição para a ida'), { target: { value: 'rota-medida-0001' } });
+    useRoute('Cotar sem trajeto medido');
+    expectAccessibleScreen();
+    useRoute('Saúde → Jabaquara');
     expect(await screen.findByText(/Não há veículo compatível para este trajeto e horário\./)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '+55 11 4000-0000' })).toHaveAttribute('href', 'tel:+551140000000');
     expectAccessibleScreen();
@@ -675,5 +686,47 @@ describe('the stage 6 modalities keep the accessibility contract', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Cancelar partida' }));
     expect(screen.getByLabelText(/Motivo do cancelamento/)).toBeInTheDocument();
     expectAccessibleScreen();
+  });
+});
+
+describe('the other ride apps beside the WorkEasy network keep the accessibility contract', () => {
+  beforeEach(() => localStorage.setItem('ride-simple', 'on'));
+
+  it('the quote form with a measured route: both headings, the cards with and without an estimate, and the link after a choice', async () => {
+    // The blank tab the click asks for; the link is clicked inside it once the server answered
+    const page = document.implementation.createHTMLDocument('');
+    const went = vi.fn();
+    page.addEventListener('click', (event) => { went((event.target as HTMLAnchorElement).href); event.preventDefault(); });
+    const opened = vi.spyOn(window, 'open').mockImplementation(() => ({ document: page, opener: null, closed: false, close: vi.fn() }) as unknown as Window);
+    world.answers.ride_class_options = [];
+    world.answers.ride_access_options = { options: [], channel: null };
+    world.answers.ride_external_options = [
+      { code: 'uber', has_prefill: true, estimate: { low_cents: 1870, high_cents: 2530, observed_at: '2026-12-05', source_url: 'https://exemplo.invalid/tabela' } },
+      { code: '99', has_prefill: true, estimate: null },
+      { code: 'indrive', has_prefill: false, estimate: null },
+    ];
+    world.answers.ride_external_handoff = { id: 'h1', app: 'indrive', has_prefill: false, replayed: false, origin: null, destination: null };
+    render(
+      <MemoryRouter>
+        <RideDisplayMode />
+        <QuoteForm externalApps areas={['Saúde', 'Jabaquara']} bookingId={null} routes={[{ id: 'rota-medida-0001', origin_area: 'Saúde', destination_area: 'Jabaquara' }]} onQuoted={() => undefined} />
+      </MemoryRouter>,
+    );
+    // Without a route there is no list and nothing is asked
+    expect(screen.queryByRole('heading', { name: 'Outros aplicativos' })).toBeNull();
+    expect(called('ride_external_options')).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Usar um trajeto já medido' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Saúde → Jabaquara' }));
+    const others = await screen.findByRole('heading', { level: 3, name: 'Outros aplicativos' });
+    expect(screen.getByRole('heading', { level: 3, name: 'Rede WorkEasy' }).compareDocumentPosition(others) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const section = within(others.closest('section') as HTMLElement);
+    expect(section.getAllByRole('button').map((button) => button.textContent)).toEqual(['Abrir no Uber', 'Abrir no 99', 'Abrir o inDrive']);
+    expectAccessibleScreen();
+    fireEvent.click(section.getByRole('button', { name: 'Abrir o inDrive' }));
+    expect(await section.findByRole('link', { name: 'Não abriu? Ir para o site do inDrive' })).toHaveAttribute('href', 'https://indrive.com/');
+    expect(opened.mock.calls).toEqual([['', '_blank']]);
+    expect(went.mock.calls).toEqual([['https://indrive.com/']]);
+    expectAccessibleScreen();
+    opened.mockRestore();
   });
 });

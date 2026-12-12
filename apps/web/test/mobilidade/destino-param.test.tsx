@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { safeNext } from '../../lib/navigation';
@@ -51,6 +51,16 @@ const open = (path: string) =>
     </MemoryRouter>,
   );
 const where = () => screen.getByTestId('where').textContent;
+// The request opens below the "Para onde?" field of the page; its destination point is the group "Para onde".
+const field = () => screen.findByRole('textbox', { name: 'Para onde?' });
+const planner = () => document.getElementById('planejar-corrida');
+const point = async (name: string) => within(await screen.findByRole('group', { name }));
+/** The coordinates of a point: closed by default, read through the manual disclosure. */
+const coordinates = (group: ReturnType<typeof within>) => {
+  expect(group.queryByLabelText('Latitude')).toBeNull();
+  fireEvent.click(group.getByRole('button', { name: 'Informar coordenadas' }));
+  return [group.getByLabelText('Latitude'), group.getByLabelText('Longitude')];
+};
 const called = (name: string) => world.calls.filter(([call]) => call === name);
 
 beforeEach(() => {
@@ -73,14 +83,12 @@ beforeEach(() => {
 describe('/corridas?destino=', () => {
   it('abre o planejador do passageiro com o texto na busca do destino, sem coordenadas', async () => {
     open('/corridas?destino=' + encodeURIComponent('  Avenida Paulista, 1000  '));
-    const trigger = await screen.findByRole('button', { name: 'Para onde?' });
-    expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    expect(document.getElementById('planejar-corrida')).not.toHaveAttribute('hidden');
-    const destination = within(screen.getByRole('group', { name: 'Destino' }));
+    expect(await field()).toHaveValue('Avenida Paulista, 1000');
+    expect(planner()).not.toHaveAttribute('hidden');
+    const destination = await point('Para onde');
     expect(destination.getByLabelText('Endereço ou ponto de encontro')).toHaveValue('Avenida Paulista, 1000');
-    expect(destination.getByLabelText('Latitude')).toHaveValue(null);
-    expect(destination.getByLabelText('Longitude')).toHaveValue(null);
-    expect(within(screen.getByRole('group', { name: 'Embarque' })).getByLabelText('Endereço ou ponto de encontro')).toHaveValue('');
+    for (const input of coordinates(destination)) expect(input).toHaveValue(null);
+    expect((await point('De onde')).getByLabelText('Endereço ou ponto de encontro')).toHaveValue('');
     // The text is looked up as if it had been typed in the destination point
     await waitFor(() => expect(called('ride_search_places')).toEqual([
       ['ride_search_places', { p_search: 'Avenida Paulista, 1000', p_area: undefined }],
@@ -89,29 +97,29 @@ describe('/corridas?destino=', () => {
 
   it('usa o parâmetro uma vez: ele sai do endereço, os outros ficam, e o campo mantém o texto', async () => {
     open('/corridas?destino=Jabaquara&origem=home');
-    await screen.findByRole('button', { name: 'Para onde?' });
+    await field();
     await waitFor(() => expect(where()).toBe('/corridas?origem=home'));
-    const destination = within(screen.getByRole('group', { name: 'Destino' }));
+    const destination = await point('Para onde');
     expect(destination.getByLabelText('Endereço ou ponto de encontro')).toHaveValue('Jabaquara');
-    expect(screen.getByRole('button', { name: 'Para onde?' })).toHaveAttribute('aria-expanded', 'true');
+    expect(planner()).not.toHaveAttribute('hidden');
   });
 
   it('não lê coordenadas do parâmetro e corta o texto em 120 caracteres', async () => {
     open('/corridas?destino=' + encodeURIComponent('-23.5614,-46.6559 ' + 'a'.repeat(200)) + '&lat=-23.5&lng=-46.6');
-    await screen.findByRole('button', { name: 'Para onde?' });
-    const destination = within(screen.getByRole('group', { name: 'Destino' }));
+    const destination = await point('Para onde');
     const label = destination.getByLabelText<HTMLInputElement>('Endereço ou ponto de encontro');
     expect(label.value).toHaveLength(120);
     expect(label.value.startsWith('-23.5614,-46.6559 aaa')).toBe(true);
-    expect(destination.getByLabelText('Latitude')).toHaveValue(null);
-    expect(destination.getByLabelText('Longitude')).toHaveValue(null);
+    for (const input of coordinates(destination)) expect(input).toHaveValue(null);
+    expect(destination.queryByText(/Ponto escolhido/)).toBeNull();
   });
 
   it('sem o parâmetro o planejador começa fechado', async () => {
     open('/corridas');
-    expect(await screen.findByRole('button', { name: 'Para onde?' })).toHaveAttribute('aria-expanded', 'false');
-    expect(document.getElementById('planejar-corrida')).toHaveAttribute('hidden');
-    expect(screen.queryByRole('group', { name: 'Destino' })).toBeNull();
+    expect(await field()).toHaveValue('');
+    expect(planner()).toHaveAttribute('hidden');
+    expect(screen.queryByRole('group', { name: 'Para onde' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Pedir corrida' })).toBeNull();
   });
 
   it('com a cotação fechada para a conta, o parâmetro não abre nada', async () => {

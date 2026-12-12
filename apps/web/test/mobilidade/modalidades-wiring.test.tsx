@@ -66,6 +66,11 @@ const catalog = {
   modalities: [],
 };
 const route = { id: 'rota-medida-0001', origin_area: 'Saúde', destination_area: 'Jabaquara' };
+// The measured route of a leg is picked from a closed list that names it by its points, never from a select of ids.
+const useMeasuredRoute = (name: string, action = 'Usar um trajeto já medido') => {
+  fireEvent.click(screen.getByRole('button', { name: action }));
+  fireEvent.click(screen.getByRole('button', { name }));
+};
 const quote = { id: 'cotacao', expires_at: '2090-12-01T14:00:00Z', total_cents: 3000, legs: [] };
 const at = (path: string, routes: React.ReactNode) =>
   render(
@@ -133,7 +138,7 @@ describe('formulário de cotação · assistência pela porta do servidor', () =
     world.answers.ride_quote_accessible = quote;
     const onQuoted = vi.fn();
     render(<QuoteForm areas={dashboard.areas} bookingId={null} routes={[route]} onQuoted={onQuoted} />);
-    fireEvent.change(screen.getByLabelText('Medição para a ida'), { target: { value: route.id } });
+    useMeasuredRoute('Saúde → Jabaquara');
     const access = await screen.findByRole('group', { name: 'Assistência no embarque' });
     expect(called('ride_access_options')[0][1]).toEqual({ p_route: route.id, p_departure: null });
     expect(within(access).getByRole('radio', { name: /Veículo adaptado/ })).toBeDisabled();
@@ -159,7 +164,7 @@ describe('formulário de cotação · assistência pela porta do servidor', () =
     world.answers.ride_quote_accessible = new Error('ride_assistance_unavailable');
     const onQuoted = vi.fn();
     render(<QuoteForm areas={dashboard.areas} bookingId={null} routes={[route]} onQuoted={onQuoted} />);
-    fireEvent.change(screen.getByLabelText('Medição para a ida'), { target: { value: route.id } });
+    useMeasuredRoute('Saúde → Jabaquara');
     fireEvent.click(await screen.findByRole('radio', { name: /Ajuda para embarcar/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Consultar preço' }));
     expect(await screen.findByText(/Não há veículo compatível para este trajeto e horário\./)).toBeInTheDocument();
@@ -206,7 +211,7 @@ describe('formulário de cotação · assistência pela porta do servidor', () =
     render(<QuoteForm areas={dashboard.areas} bookingId="atendimento" requiresRoute
       routes={[route, returnRoute]} onQuoted={onQuoted} />);
     fireEvent.change(screen.getByLabelText('Saída'), { target: { value: 'now' } });
-    fireEvent.change(screen.getByLabelText('Medição para a ida'), { target: { value: route.id } });
+    useMeasuredRoute('Saúde → Jabaquara');
     fireEvent.click(await screen.findByRole('radio', { name: /Econômica da ida/ }));
     const submit = screen.getByRole('button', { name: 'Consultar preço' });
     fireEvent.click(submit);
@@ -216,7 +221,7 @@ describe('formulário de cotação · assistência pela porta do servidor', () =
 
     const includeReturn = screen.getByLabelText('Incluir retorno ou continuação');
     fireEvent.click(includeReturn);
-    fireEvent.change(screen.getByLabelText('Medição para o próximo trecho'), { target: { value: returnRoute.id } });
+    useMeasuredRoute('Jabaquara → Saúde', 'Usar um trajeto já medido no próximo trecho');
     fireEvent.change(screen.getByLabelText(/Data e hora do próximo/), { target: { value: returnTime } });
     fireEvent.click(await screen.findByRole('radio', { name: /Conforto da volta/ }));
     fireEvent.click(includeReturn);

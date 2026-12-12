@@ -22,12 +22,56 @@ import {
 const blank: Draft = { label: '', lat: '', lng: '' };
 const field = 'w-full rounded-lg border border-slate-300 p-2';
 const button = 'rounded-lg border border-slate-300 px-3 py-2 font-semibold';
-function DisplayPoint({ name, value }: { name: string; value: RidePoint | null }) {
+/** A point of a route by its label; only the reviewer of a measurement reads its coordinates. */
+function DisplayPoint({ name, value, coordinates }: { name: string; value: RidePoint | null; coordinates: boolean }) {
   return value ? (
     <p>
-      <strong>{name}</strong> · {value.label} ({value.lat}, {value.lng})
+      <strong>{name}</strong> · {value.label}
+      {coordinates && ` (${value.lat}, ${value.lng})`}
     </p>
   ) : null;
+}
+type End = 'origin' | 'destination';
+type Region = { area: string; auto: boolean };
+const noRegion: Region = { area: '', auto: false };
+/**
+ * The region of one end of the route. A place chosen from the search comes with its region; any other
+ * point (saved place, map, device position, typed coordinates) does not, and the person selects it.
+ */
+function RegionField({ end, region, areas, pointChosen, set }: { end: End; region: Region; areas: string[]; pointChosen: boolean; set: (r: Region) => void }) {
+  const label = 'Região ' + (end === 'origin' ? 'de embarque' : 'de destino');
+  // "Alterar" is replaced by the select: the focus follows to it.
+  const select = useRef<HTMLSelectElement>(null);
+  const toSelect = useRef(false);
+  useEffect(() => {
+    if (toSelect.current && !region.auto) {
+      toSelect.current = false;
+      select.current?.focus();
+    }
+  }, [region.auto]);
+  if (region.auto)
+    return (
+      <p>
+        {label}: <strong>{region.area}</strong>{' '}
+        <button type="button" className={button} aria-label={'Alterar ' + label.toLowerCase()} onClick={() => { toSelect.current = true; set({ area: region.area, auto: false }); }}>
+          Alterar
+        </button>
+      </p>
+    );
+  return (
+    <div>
+      <label className="block">
+        {label}
+        <select ref={select} required className={field} value={region.area} onChange={(e) => set({ area: e.target.value, auto: false })}>
+          <option value="">Selecione</option>
+          {areas.map((a) => (
+            <option key={a}>{a}</option>
+          ))}
+        </select>
+      </label>
+      {pointChosen && !region.area && <p className="text-sm">A região não veio com o ponto escolhido. Selecione a região deste ponto.</p>}
+    </div>
+  );
 }
 type Props = {
   bookingId: string | null;
@@ -36,18 +80,48 @@ type Props = {
   isServiceClient?: boolean;
   /** Search text to start the destination point with (never coordinates): the visitor still has to choose a place. */
   initialDestination?: string;
+  /** Changes each time the destination search must start again from `initialDestination`; non-zero also focuses it. */
+  destinationToken?: number;
   onChange?: () => void;
+  /** Step of the guided request flow: no card or title of its own. */
+  embedded?: boolean;
+  /** Called with the route whose automatic measurement was just accepted. */
+  onMeasured?: (routeId: string) => void;
+  /** With `collapsed`, only this route is shown, as the trajectory already chosen. */
+  selected?: string;
+  collapsed?: boolean;
+  /** Routes the request flow offers in its own list; every other route of the person stays listed here. */
+  offered?: string[];
 };
-export function RouteCases({ bookingId, areas, admin = false, isServiceClient = false, initialDestination = '', onChange }: Props) {
+export function RouteCases({ bookingId, areas, admin = false, isServiceClient = false, initialDestination = '', destinationToken = 0, onChange, embedded = false, onMeasured, selected, collapsed = false, offered = [] }: Props) {
   const [list, setList] = useState<RideRouteCase[]>([]);
   const [revision, setRevision] = useState(0);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
-  const [originArea, setOriginArea] = useState('');
-  const [destArea, setDestArea] = useState('');
+  const [regions, setRegions] = useState<Record<End, Region>>({ origin: noRegion, destination: noRegion });
+  const originArea = regions.origin.area,
+    destArea = regions.destination.area;
+  const setRegion = (end: End) => (region: Region) => setRegions((all) => ({ ...all, [end]: region }));
+  // The search answers with the region of each place. It is used only when it is one of the regions on offer;
+  // a point changed in any other way drops a region that had come from the search.
+  const regionFromPlace = (end: End) => (area: string | null) =>
+    setRegions((all) =>
+      area && areas.includes(area)
+        ? { ...all, [end]: { area, auto: true } }
+        : all[end].auto
+          ? { ...all, [end]: noRegion }
+          : all,
+    );
   const [serviceEnd, setServiceEnd] = useState<'origin' | 'destination'>('destination');
   const [origin, setOrigin] = useState(blank),
     [dest, setDest] = useState<Draft>(initialDestination ? { ...blank, label: initialDestination } : blank);
+  const [seen, setSeen] = useState(destinationToken);
+  if (seen !== destinationToken) {
+    // "Para onde?" was sent again: the destination search starts over with the new text.
+    setSeen(destinationToken);
+    setDest({ ...blank, label: initialDestination });
+    regionFromPlace('destination')(null);
+  }
   const [stops, setStops] = useState<Draft[]>([]);
   const [instruction, setInstruction] = useState('');
   const op = useRef<{ payload: string; key: string } | null>(null);
@@ -72,10 +146,10 @@ export function RouteCases({ bookingId, areas, admin = false, isServiceClient = 
   const showOrigin = !bookingId || (isServiceClient ? serviceEnd === 'origin' : serviceEnd === 'destination');
   const showDest = !bookingId || (isServiceClient ? serviceEnd === 'destination' : serviceEnd === 'origin');
   return (
-    <section className={admin ? 'space-y-3' : 'space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6'}>
-      <h2 className={admin ? 'font-bold' : 'text-xl font-bold tracking-tight'}>{admin ? 'Medições de trajeto' : 'Pontos e medição do trajeto'}</h2>
+    <section className={admin || embedded ? 'space-y-3' : 'space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6'}>
+      {!embedded && <h2 className={admin ? 'font-bold' : 'text-xl font-bold tracking-tight'}>{admin ? 'Medições de trajeto' : 'Pontos e medição do trajeto'}</h2>}
       {message && <p role="status">{message}</p>}
-      {!admin && (
+      {!admin && !collapsed && (
         <form
           className="space-y-3"
           onSubmit={async (e) => {
@@ -107,9 +181,11 @@ export function RouteCases({ bookingId, areas, admin = false, isServiceClient = 
               );
               if (created?.id && !isServiceClient && (stops.length || instruction.trim()))
                 await setRouteWaypoints(created.id, stops.map(point), instruction);
+              let measured = '';
               if (created?.id && from && to) {
                 try {
                   await measureAutomaticRoute(created.id);
+                  measured = created.id;
                   setMessage('Percurso medido. Confira o trajeto e faça sua cotação.');
                 } catch {
                   setMessage(
@@ -121,8 +197,13 @@ export function RouteCases({ bookingId, areas, admin = false, isServiceClient = 
               setDest(blank);
               setStops([]);
               setInstruction('');
+              setRegions((all) => ({
+                origin: all.origin.auto ? noRegion : all.origin,
+                destination: all.destination.auto ? noRegion : all.destination,
+              }));
               op.current = null;
               changed();
+              if (measured) onMeasured?.(measured);
             } catch (err) {
               setMessage(err instanceof Error ? err.message : 'Não foi possível registrar os pontos.');
             } finally {
@@ -130,24 +211,6 @@ export function RouteCases({ bookingId, areas, admin = false, isServiceClient = 
             }
           }}
         >
-          <div className="grid gap-3 sm:grid-cols-2">
-            {(['origin', 'destination'] as const).map((k) => (
-              <label key={k}>
-                Região {k === 'origin' ? 'de embarque' : 'de destino'}
-                <select
-                  required
-                  className={field}
-                  value={k === 'origin' ? originArea : destArea}
-                  onChange={(e) => (k === 'origin' ? setOriginArea : setDestArea)(e.target.value)}
-                >
-                  <option value="">Selecione</option>
-                  {areas.map((a) => (
-                    <option key={a}>{a}</option>
-                  ))}
-                </select>
-              </label>
-            ))}
-          </div>
           {bookingId && (
             <label>
               O atendimento ocorre no{' '}
@@ -161,8 +224,31 @@ export function RouteCases({ bookingId, areas, admin = false, isServiceClient = 
               </select>
             </label>
           )}
-          {showOrigin && <PointInput name="Embarque" area={originArea} value={origin} set={setOrigin} />}
-          {showDest && <PointInput name="Destino" area={destArea} value={dest} set={setDest} searchInitialLabel={!!initialDestination} />}
+          {showOrigin && (
+            <PointInput
+              name={embedded ? 'De onde' : 'Embarque'}
+              pointLabel="Embarque"
+              area={regions.origin.auto ? undefined : originArea}
+              value={origin}
+              set={setOrigin}
+              onArea={regionFromPlace('origin')}
+            />
+          )}
+          <RegionField end="origin" region={regions.origin} areas={areas} pointChosen={showOrigin && !!origin.lat && !!origin.lng} set={setRegion('origin')} />
+          {showDest && (
+            <PointInput
+              key={destinationToken}
+              name={embedded ? 'Para onde' : 'Destino'}
+              pointLabel="Destino"
+              area={regions.destination.auto ? undefined : destArea}
+              value={dest}
+              set={setDest}
+              onArea={regionFromPlace('destination')}
+              searchInitialLabel={!!initialDestination}
+              focusSearch={destinationToken}
+            />
+          )}
+          <RegionField end="destination" region={regions.destination} areas={areas} pointChosen={showDest && !!dest.lat && !!dest.lng} set={setRegion('destination')} />
           {!isServiceClient && (
             <>
               {stops.map((stop, i) => (
@@ -209,12 +295,15 @@ export function RouteCases({ bookingId, areas, admin = false, isServiceClient = 
             </>
           )}
           <button className="min-h-12 w-full rounded-xl bg-primary px-4 py-3 font-bold text-white hover:bg-[#2b46cc] disabled:opacity-50 sm:w-auto" disabled={busy}>
-            Enviar pontos para medição
+            {embedded ? 'Medir trajeto' : 'Enviar pontos para medição'}
           </button>
         </form>
       )}
       {list
         .filter((r) => admin || r.booking_id === bookingId)
+        // In the request flow the routes that can be quoted are offered as a short list by the flow itself;
+        // here stay the chosen one and every other route: waiting for a point or a measurement, or already used.
+        .filter((r) => !embedded || (collapsed ? r.id === selected : !offered.includes(r.id)))
         .map((r) => (
           <RouteReview
             key={r.id}
@@ -222,6 +311,8 @@ export function RouteCases({ bookingId, areas, admin = false, isServiceClient = 
             admin={admin}
             isServiceClient={isServiceClient}
             changed={changed}
+            onMeasured={onMeasured}
+            Heading={embedded ? 'h4' : 'h3'}
           />
         ))}
     </section>
@@ -233,11 +324,15 @@ function RouteReview({
   admin,
   isServiceClient,
   changed,
+  onMeasured,
+  Heading,
 }: {
   route: RideRouteCase;
   admin: boolean;
   isServiceClient: boolean;
   changed: () => void;
+  onMeasured?: (routeId: string) => void;
+  Heading: 'h3' | 'h4';
 }) {
   const [missing, setMissing] = useState(blank);
   const [detail, setDetail] = useState<RouteDetail | null>(null);
@@ -262,6 +357,8 @@ function RouteReview({
     [reference, setReference] = useState('');
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('');
+  // Set by an action that got this route measured, so the request flow can go on with it.
+  const measuredNow = useRef(false);
   const fillOrigin = isServiceClient ? r.service_endpoint === 'origin' : r.service_endpoint === 'destination';
   const task = async (fn: () => Promise<unknown>) => {
     if (busy) return;
@@ -270,6 +367,10 @@ function RouteReview({
       await fn();
       setError('');
       changed();
+      if (measuredNow.current) {
+        measuredNow.current = false;
+        onMeasured?.(r.id);
+      }
     } catch {
       setError('Alteração recusada. Confira o estado do trajeto.');
     } finally {
@@ -284,11 +385,11 @@ function RouteReview({
   };
   return (
     <article className="space-y-2 rounded-lg border p-3">
-      <h3>
+      <Heading>
         {r.origin_area} → {r.destination_area} · {labels[r.status]}
-      </h3>
-      <DisplayPoint name="Embarque" value={r.origin} />
-      <DisplayPoint name="Destino" value={r.destination} />
+      </Heading>
+      <DisplayPoint name="Embarque" value={r.origin} coordinates={admin} />
+      <DisplayPoint name="Destino" value={r.destination} coordinates={admin} />
       {error && <p role="alert">{error}</p>}
       {r.can_complete && !admin && (
         <form
@@ -304,7 +405,9 @@ function RouteReview({
                 await measureAutomaticRoute(r.id);
               } catch {
                 /* The assigned reviewer can complete this case. */
+                return;
               }
+              measuredNow.current = true;
             });
           }}
         >
@@ -382,7 +485,12 @@ function RouteReview({
           type="button"
           className={button}
           disabled={busy}
-          onClick={() => void task(() => measureAutomaticRoute(r.id))}
+          onClick={() =>
+            void task(async () => {
+              await measureAutomaticRoute(r.id);
+              measuredNow.current = true;
+            })
+          }
         >
           Calcular rota por vias
         </button>
@@ -390,7 +498,7 @@ function RouteReview({
       {detail && ((!admin && !isServiceClient && r.status === 'verified') || (admin && r.can_verify)) && (
         <>
           {detail.stops.map((p, i) => (
-            <DisplayPoint key={i} name={'Parada ' + (i + 1)} value={p} />
+            <DisplayPoint key={i} name={'Parada ' + (i + 1)} value={p} coordinates={admin} />
           ))}
           {detail.instruction && <p>Instrução de embarque: {detail.instruction}</p>}
           {detail.geometry && (
