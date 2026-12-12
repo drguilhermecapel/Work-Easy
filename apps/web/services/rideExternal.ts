@@ -95,6 +95,13 @@ export const externalRideOptions = async (routeCaseId: string) =>
 export const recordExternalHandoff = async (key: string, app: RideAppCode, routeCaseId: string) =>
   unwrap<ExternalRideHandoff>(await db().rpc('ride_external_handoff', { p_key: key, p_app: app, p_route_case: routeCaseId }));
 
+/** The same list for a leg of the passenger's standalone ride whose search ended without a driver (20261212100000). */
+export const externalRideLegOptions = async (legId: string) =>
+  unwrap<ExternalRideOption[]>(await db().rpc('ride_external_leg_options', { p_leg: legId }));
+
+export const recordExternalLegHandoff = async (key: string, app: RideAppCode, legId: string) =>
+  unwrap<ExternalRideHandoff>(await db().rpc('ride_external_leg_handoff', { p_key: key, p_app: app, p_leg: legId }));
+
 export const adminExternalRideApps = async () => unwrap<AdminExternalApps>(await db().rpc('ride_admin_external_apps'));
 
 export const setExternalRideAppsEnabled = async (key: string, enabled: boolean, act: ExternalAdminAct) =>

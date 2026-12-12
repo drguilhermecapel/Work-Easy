@@ -2329,6 +2329,12 @@ isOneToOne: true
 "ride_external_handoff":
 { Args: { "p_app": string,"p_key": string,"p_route_case": string }; Returns: Json
                            },
+"ride_external_leg_handoff":
+{ Args: { "p_app": string,"p_key": string,"p_leg": string }; Returns: Json
+                           },
+"ride_external_leg_options":
+{ Args: { "p_leg": string }; Returns: Json
+                           },
 "ride_external_options":
 { Args: { "p_route_case": string }; Returns: Json
                            },

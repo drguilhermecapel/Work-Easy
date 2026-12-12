@@ -418,4 +418,48 @@ describe('outros aplicativos ao lado da rede WorkEasy', () => {
     expect(root.textContent).not.toMatch(forbidden);
     expect(root.querySelector('img, svg:not([aria-hidden="true"])')).toBeNull();
   });
+
+  it('trecho sem motorista: a lista e a escolha vão pelas funções do trecho, e a página diz que o pedido na WorkEasy não muda', async () => {
+    world.answers.ride_external_leg_options = options;
+    world.answers.ride_external_leg_handoff = handoff;
+    const user = userEvent.setup();
+    render(<ExternalRideApps leg routeId="trecho-0001" />);
+    const root = await section();
+    expect(called('ride_external_leg_options')).toEqual([['ride_external_leg_options', { p_leg: 'trecho-0001' }]]);
+    expect(root).toHaveTextContent('O pedido deste trecho na WorkEasy continua como está: abrir outro aplicativo não o cancela nem o altera.');
+    expect(within(root).getAllByRole('button').map((button) => button.textContent)).toEqual(['Abrir no 99', 'Abrir no Uber', 'Abrir o inDrive']);
+    await user.click(within(root).getByRole('button', { name: 'Abrir no Uber' }));
+    await waitFor(() => expect(went).toHaveBeenCalledWith(UBER_LINK, 'noopener noreferrer'));
+    expect(called('ride_external_leg_handoff')[0][1]).toEqual({ p_key: expect.stringMatching(KEY), p_app: 'uber', p_leg: 'trecho-0001' });
+    // Nothing goes through the functions of a route case
+    expect(called('ride_external_options')).toEqual([]);
+    expect(called('ride_external_handoff')).toEqual([]);
+    // The server no longer hands the leg over: the page does not tell the person to measure again
+    world.answers.ride_external_leg_handoff = new Error('route_unavailable');
+    await user.click(within(root).getByRole('button', { name: 'Abrir no Uber' }));
+    expect(await within(root).findByRole('alert')).toHaveTextContent('Os pontos deste trecho não estão mais disponíveis para outro aplicativo. Abra o aplicativo e informe a viagem lá.');
+    expect(root).not.toHaveTextContent(/cobertura|Meça o trajeto/);
+    expectAccessibleScreen();
+  });
+
+  it('retorno ou continuação: o segundo trecho tem a própria lista, pelo trajeto medido dele', async () => {
+    const BACK = 'rota-medida-0002';
+    world.answers.ride_route_cases = [
+      routeCase,
+      { ...routeCase, id: BACK, origin_area: 'Jabaquara', destination_area: 'Saúde', origin: routeCase.destination, destination: routeCase.origin },
+    ];
+    const user = userEvent.setup();
+    await chooseRoute(user);
+    await section();
+    await user.click(screen.getByRole('checkbox', { name: 'Incluir retorno ou continuação' }));
+    await user.click(await screen.findByRole('button', { name: 'Usar um trajeto já medido no próximo trecho' }));
+    await user.click(screen.getByRole('button', { name: 'Mercado de Ensaio → Praça de Ensaio · 6,2 km · 21 min' }));
+    await waitFor(() => expect(screen.getAllByRole('heading', { level: 4, name: 'Outros aplicativos' })).toHaveLength(2));
+    expect(screen.getAllByRole('heading', { level: 4, name: 'Rede WorkEasy' })).toHaveLength(2);
+    expect(called('ride_external_options').map(([, args]) => args?.p_route_case)).toEqual([ROUTE, BACK]);
+    const second = screen.getAllByRole('heading', { level: 4, name: 'Outros aplicativos' })[1].closest('section') as HTMLElement;
+    await user.click(within(second).getByRole('button', { name: 'Abrir o inDrive' }));
+    await waitFor(() => expect(called('ride_external_handoff')).toHaveLength(1));
+    expect(called('ride_external_handoff')[0][1]).toMatchObject({ p_app: 'indrive', p_route_case: BACK });
+  });
 });

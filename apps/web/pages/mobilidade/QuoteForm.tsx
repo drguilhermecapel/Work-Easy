@@ -66,6 +66,7 @@ export default function QuoteForm({ areas, bookingId, passengerCanRequestAccess 
   const [assistance,setAssistance]=useState<'none' | Assistance>('none');
   // The route whose list of other apps has at least one app: only then is the own network titled.
   const [othersFor, setOthersFor] = useState<string | null>(null);
+  const [nextOthersFor, setNextOthersFor] = useState<string | null>(null);
   const [companion, setCompanion] = useState(false);
   // The server refused the assistance for lack of a compatible vehicle: say so, never promise one.
   const [refused, setRefused] = useState(false);
@@ -230,8 +231,10 @@ export default function QuoteForm({ areas, bookingId, passengerCanRequestAccess 
           <MeasuredRoutePicker required={requiresRoute} routes={routes.filter(r => r.origin_area === (measured?.destination_area ?? destination))} value={nextRouteId} onChange={setNextRouteId}
             label="Trajeto do próximo trecho" action="Usar um trajeto já medido no próximo trecho" hint={embedded ? NO_NEXT_ROUTE : NO_ROUTE} />
           {!requiresRoute && !measuredNext && <label className="block">Destino do próximo trecho<select className={field} required value={nextPlace} onChange={e => setNextPlace(e.target.value)}><option value="">Selecione</option>{options}</select></label>}
+          {nextRouteId && externalApps && nextOthersFor === nextRouteId && <Section className="font-semibold">Rede WorkEasy</Section>}
           {nextRouteId && <RideClassChoices routeId={nextRouteId} departure={nextTime?toInstant(nextTime):null}
             selected={classes[nextRouteId]??''} onSelect={v=>setClasses({...classes,[nextRouteId]:v})}/>}
+          {nextRouteId && externalApps && <Suspense fallback={null}><ExternalRideApps routeId={nextRouteId} level={embedded ? 4 : 3} onListed={setNextOthersFor} /></Suspense>}
           <ExtraChoices options={extras} selected={nextExtras} onChange={setNextExtras} label="Adicionais do próximo trecho" />
           <label className="block">Data e hora do próximo trecho (São Paulo)<input className={field} required type="datetime-local" value={nextTime} onChange={e => setNextTime(e.target.value)} /></label>
           {bookingId && <label className="block">Quem paga o próximo trecho?<select className={field} value={nextPayer} onChange={e => setNextPayer(e.target.value as RidePayer)}>{payers}</select></label>}

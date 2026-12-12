@@ -8,11 +8,11 @@ import { formatDateBR } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
 import { externalLinkProps } from '../../platform/external';
 import { buildRideAppLink, openRideApp, reserveRideAppTab, rideAppPrefills, rideAppSchemeWorks, RIDE_APP_CODES, type RideAppCode, type RideAppLink } from '../../platform/rideApps';
-import { externalRideOptions, recordExternalHandoff, type ExternalRideOption } from '../../services/rideExternal';
+import { externalRideLegOptions, externalRideOptions, recordExternalHandoff, recordExternalLegHandoff, type ExternalRideOption } from '../../services/rideExternal';
 import { RideOptionCard } from './RideOptionCard';
 
 // "Outros aplicativos": other ride apps beside the WorkEasy network, for a measured route of the
-// passenger. Nothing is read from those companies: no price, waiting time or driver of theirs is
+// passenger or for a leg of theirs whose search ended without a driver. Nothing is read from those companies: no price, waiting time or driver of theirs is
 // shown, the cards keep the order of the server and are never ranked or compared. The only figure a
 // card may carry is WorkEasy's own estimate range, and only when the server sent one.
 
@@ -25,6 +25,7 @@ const NOTICE =
 const NO_LINK = 'Não foi possível montar o endereço desta viagem. Abra o aplicativo e informe os pontos lá.';
 // Said about this app's own record of the route, never about where another company operates.
 const NO_ROUTE = 'Este trajeto venceu ou os pontos dele não estão mais guardados. Meça o trajeto de novo.';
+const NO_LEG = 'Os pontos deste trecho não estão mais disponíveis para outro aplicativo. Abra o aplicativo e informe a viagem lá.';
 
 /** The server's range when it is whole and in order; anything else shows no estimate. inDrive never has one. */
 function estimateOf(option: ExternalRideOption) {
@@ -41,14 +42,17 @@ function describe(option: ExternalRideOption) {
 }
 
 interface Props {
+  /** A measured route of the passenger; or, with `leg`, the id of a leg whose search ended without a driver. */
   routeId: string;
+  /** `routeId` names a leg, not a route case: the server answers from the measurement of that leg. */
+  leg?: boolean;
   level?: 3 | 4;
   /** Told the route whose list has an app, or null: the caller titles the own network only beside a list. */
   onListed?: (routeId: string | null) => void;
 }
 
-export default function ExternalRideApps({ routeId, level = 4, onListed }: Props) {
-  const options = useAsync(() => externalRideOptions(routeId), routeId, { keepDataOnError: false });
+export default function ExternalRideApps({ routeId, leg = false, level = 4, onListed }: Props) {
+  const options = useAsync(() => (leg ? externalRideLegOptions(routeId) : externalRideOptions(routeId)), (leg ? 'leg:' : '') + routeId, { keepDataOnError: false });
   const [failure, setFailure] = useState<unknown>(null);
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState<RideAppCode | null>(null);
@@ -82,7 +86,7 @@ export default function ExternalRideApps({ routeId, level = 4, onListed }: Props
     const key = keys.current.get(intent) ?? crypto.randomUUID();
     keys.current.set(intent, key);
     try {
-      const handoff = await recordExternalHandoff(key, app, routeId);
+      const handoff = await (leg ? recordExternalLegHandoff : recordExternalHandoff)(key, app, routeId);
       keys.current.delete(intent);
       const link = buildRideAppLink(app, handoff.origin, handoff.destination);
       // Without a tab a web link is not opened from here: the person opens it by the link below.
@@ -93,7 +97,7 @@ export default function ExternalRideApps({ routeId, level = 4, onListed }: Props
       } else setOpened({ route: routeId, link, how });
     } catch (error) {
       tab?.close();
-      if (toAppError(error).code === 'route_unavailable') setProblem(NO_ROUTE);
+      if (toAppError(error).code === 'route_unavailable') setProblem(leg ? NO_LEG : NO_ROUTE);
       else setFailure(error);
     } finally {
       sending.current = false;
@@ -110,6 +114,7 @@ export default function ExternalRideApps({ routeId, level = 4, onListed }: Props
     <section className="space-y-2">
       <Heading className="font-semibold">Outros aplicativos</Heading>
       <p className="text-sm">{NOTICE}</p>
+      {leg && <p className="text-sm">O pedido deste trecho na WorkEasy continua como está: abrir outro aplicativo não o cancela nem o altera.</p>}
       {list.map((option) => {
         const estimate = estimateOf(option);
         return (
