@@ -24,6 +24,9 @@ vi.mock('../../components/mobility/modes/ExtensionPanel', () => ({ default: () =
 vi.mock('../../components/mobility/business/UseVoucher', () => ({ default: () => <p>painel:voucher</p> }));
 vi.mock('../../components/mobility/RideOrderPayments', () => ({ RideOrderPayments: () => <p>painel:pagamentos</p> }));
 vi.mock('../../components/mobility/RideCheckout', () => ({ RideCheckout: () => <p>painel:cobranca</p> }));
+vi.mock('../../components/mobility/ExternalRideApps', () => ({
+  default: ({ routeId, leg }: { routeId: string; leg?: boolean }) => <p>painel:outros-aplicativos:{leg ? 'trecho' : 'trajeto'}:{routeId}</p>,
+}));
 vi.mock('../../components/mobility/RideAftercare', () => ({ RideAftercare: () => <p>painel:pos-viagem</p> }));
 
 const leg = (extra: Partial<RideLeg> = {}): RideLeg => ({
@@ -127,5 +130,27 @@ describe('JourneyLeg: hierarquia dos painéis do trecho', () => {
     await screen.findByRole('button', { name: 'Cancelar trecho' });
     expect(transitionRide).toHaveBeenCalledWith('trecho-1', 'cancelled', expect.any(String));
     expect(onChange).toHaveBeenCalled();
+  });
+
+  it('busca encerrada sem motorista: os outros aplicativos aparecem para o passageiro, pelo trecho, só com a lista ligada', async () => {
+    const ended = leg({ status: 'requested', driver_id: null, dispatch_state: 'no_driver' });
+    const view = show(ended, { otherApps: true, dependent: undefined });
+    expect(screen.getByText(/A busca terminou sem motorista disponível/)).toBeVisible();
+    expect((await screen.findByText('painel:outros-aplicativos:trecho:trecho-1')).closest('details')).toBeNull();
+    view.unmount();
+    // Switched off, another viewer, or a search still running: nothing of other apps
+    for (const [value, props] of [
+      [ended, { dependent: undefined }],
+      [ended, { otherApps: true, dependent: undefined, passenger: false }],
+      // A leg that carries a dependent has its parties arranged here: no other app
+      [ended, { otherApps: true, dependent: 'Rui' }],
+      [leg({ status: 'requested', driver_id: null, dispatch_state: 'waiting' }), { otherApps: true, dependent: undefined }],
+      [leg(), { otherApps: true, dependent: undefined }],
+    ] as const) {
+      const other = show(value, props);
+      await screen.findByText('painel:progresso');
+      expect(screen.queryByText(/painel:outros-aplicativos/)).toBeNull();
+      other.unmount();
+    }
   });
 });
