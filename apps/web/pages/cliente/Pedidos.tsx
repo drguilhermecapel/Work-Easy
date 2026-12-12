@@ -23,7 +23,7 @@ const RequestList: React.FC<{ userId: string }> = ({ userId }) => {
         <h1 className="text-2xl font-bold text-gray-800">Meus pedidos</h1>
         <div className="flex flex-wrap items-center gap-3">
           <Link to="/pedidos/projeto" className="text-sm font-semibold text-primary underline">Planejar vários serviços</Link>
-          <Link to="/pedido" className="inline-flex items-center gap-1 text-sm font-semibold bg-primary text-white px-4 py-2.5 rounded-xl hover:bg-purple-700">
+          <Link to="/pedido" className="inline-flex items-center gap-1 text-sm font-semibold bg-primary text-white px-4 py-2.5 rounded-xl hover:bg-primary-strong">
             <Plus size={16} aria-hidden="true" /> Novo pedido
           </Link>
         </div>

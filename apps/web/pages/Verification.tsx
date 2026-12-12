@@ -95,7 +95,7 @@ const Verification: React.FC = () => {
 
             <button
               onClick={() => setStep('face')}
-              className="w-full bg-primary text-white font-bold py-3.5 rounded-xl shadow-lg shadow-purple-200 hover:bg-purple-700 transition-all"
+              className="w-full bg-primary text-white font-bold py-3.5 rounded-xl shadow-lg shadow-purple-200 hover:bg-primary-strong transition-all"
             >
               Ver a simulação
             </button>
@@ -132,7 +132,7 @@ const Verification: React.FC = () => {
             <button
               onClick={handleFaceStep}
               disabled={isScanning}
-              className={`w-full flex items-center justify-center gap-2 font-bold py-3.5 rounded-xl transition-all ${isScanning ? 'bg-gray-200 text-gray-400' : 'bg-primary text-white hover:bg-purple-700 shadow-lg'}`}
+              className={`w-full flex items-center justify-center gap-2 font-bold py-3.5 rounded-xl transition-all ${isScanning ? 'bg-gray-200 text-gray-400' : 'bg-primary text-white hover:bg-primary-strong shadow-lg'}`}
             >
               <Camera size={20} />
               {isScanning ? 'Simulando...' : 'Concluir simulação'}
@@ -152,7 +152,7 @@ const Verification: React.FC = () => {
 
             <button
               onClick={() => navigate('/dashboard')}
-              className="w-full bg-primary text-white font-bold py-3.5 rounded-xl shadow-lg shadow-purple-200 hover:bg-purple-700 transition-all"
+              className="w-full bg-primary text-white font-bold py-3.5 rounded-xl shadow-lg shadow-purple-200 hover:bg-primary-strong transition-all"
             >
               Voltar ao painel
             </button>

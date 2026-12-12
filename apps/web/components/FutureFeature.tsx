@@ -27,7 +27,7 @@ const FutureFeature: React.FC<{ title: string; links: FutureFeatureLink[]; child
             to={link.to}
             className={
               index === 0
-                ? 'text-sm font-semibold bg-primary text-white px-4 py-2.5 rounded-xl hover:bg-purple-700'
+                ? 'text-sm font-semibold bg-primary text-white px-4 py-2.5 rounded-xl hover:bg-primary-strong'
                 : 'text-sm font-semibold bg-white border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl hover:bg-gray-50'
             }
           >

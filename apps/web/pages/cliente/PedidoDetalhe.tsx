@@ -18,7 +18,7 @@ import { PROPOSAL_STATUS_LABELS, REQUEST_STATUS_LABELS, REQUEST_STATUS_STYLES, f
 const inputClass =
   'w-full border border-gray-200 rounded-xl px-3 py-2.5 text-base bg-white focus:outline-hidden focus:ring-2 focus:ring-primary/40 focus:border-primary';
 const primaryButton =
-  'inline-flex items-center justify-center gap-2 bg-primary text-white text-sm font-semibold rounded-xl px-4 py-2.5 hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed';
+  'inline-flex items-center justify-center gap-2 bg-primary text-white text-sm font-semibold rounded-xl px-4 py-2.5 hover:bg-primary-strong disabled:opacity-50 disabled:cursor-not-allowed';
 const secondaryButton =
   'bg-white border border-gray-200 text-gray-700 text-sm font-semibold rounded-xl px-4 py-2.5 hover:bg-gray-50';
 

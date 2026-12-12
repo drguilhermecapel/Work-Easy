@@ -60,7 +60,7 @@ const AiConsent: React.FC<{ children: ReactNode }> = ({ children }) => {
           type="button"
           onClick={agree}
           disabled={busy}
-          className="inline-flex items-center min-h-11 bg-primary text-white text-sm font-semibold rounded-xl px-4 py-2.5 hover:bg-purple-700 disabled:opacity-50"
+          className="inline-flex items-center min-h-11 bg-primary text-white text-sm font-semibold rounded-xl px-4 py-2.5 hover:bg-primary-strong disabled:opacity-50"
         >
           {busy ? 'Registrando…' : 'Concordo e quero usar'}
         </button>

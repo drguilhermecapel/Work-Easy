@@ -15,11 +15,14 @@ export function RidePointInput({
   value,
   set,
   area,
+  searchInitialLabel = false,
 }: {
   name: string;
   value: Draft;
   set: (d: Draft) => void;
   area?: string;
+  /** Look for places matching the label the point starts with, as if it had been typed here. */
+  searchInitialLabel?: boolean;
 }) {
   const [message, setMessage] = useState('');
   const [choices, setChoices] = useState<(RidePoint & { osm_type: string; osm_id: number; area: string })[]>(
@@ -28,7 +31,7 @@ export function RidePointInput({
   const [saved, setSaved] = useState<SavedPlace[]>([]);
   const [expanded, setExpanded] = useState(false);
   const [pending, setPending] = useState(false);
-  const [suggest, setSuggest] = useState(false);
+  const [suggest, setSuggest] = useState(searchInitialLabel);
   const [showMap, setShowMap] = useState(false);
   const [catalogLabel, setCatalogLabel] = useState<string | null>(null);
   const positionRequest = useRef<symbol | null>(null);

@@ -17,7 +17,7 @@ const Restricted: React.FC = () => (
         <Lock size={20} className="text-primary shrink-0" aria-hidden="true" /> Acesso restrito
       </h1>
       <p className="text-sm text-gray-600 mt-3">Esta área é só para a administração do WorkEasy e a sua conta não tem esse acesso.</p>
-      <Link to="/" className="inline-block mt-5 text-sm font-semibold bg-primary text-white px-4 py-2.5 rounded-xl hover:bg-purple-700">
+      <Link to="/" className="inline-block mt-5 text-sm font-semibold bg-primary text-white px-4 py-2.5 rounded-xl hover:bg-primary-strong">
         Voltar ao início
       </Link>
     </div>
@@ -53,7 +53,7 @@ const AccessGate: React.FC<{ children: ReactNode; known: boolean; onAdmin: () =>
         <button
           type="button"
           onClick={check.reload}
-          className="text-sm font-semibold bg-primary text-white px-4 py-2.5 rounded-xl hover:bg-purple-700"
+          className="text-sm font-semibold bg-primary text-white px-4 py-2.5 rounded-xl hover:bg-primary-strong"
         >
           Tentar de novo
         </button>

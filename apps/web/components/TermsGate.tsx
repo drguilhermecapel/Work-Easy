@@ -77,7 +77,7 @@ const TermsGate: React.FC<{ userId: string; children?: ReactNode; onAccepted?: (
       <button
         type="submit"
         disabled={!ready || busy}
-        className="inline-flex items-center justify-center gap-2 bg-primary text-white text-sm font-semibold rounded-xl px-4 py-2.5 hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed"
+        className="inline-flex items-center justify-center gap-2 bg-primary text-white text-sm font-semibold rounded-xl px-4 py-2.5 hover:bg-primary-strong disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {busy ? 'Registrando…' : 'Aceitar e continuar'}
       </button>

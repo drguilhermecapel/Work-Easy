@@ -80,7 +80,7 @@ const ClientDashboard: React.FC = () => {
               <div className="flex gap-2">
                  <button 
                    onClick={() => { setActiveTab('chat'); setSelectedChat(req.id); }}
-                   className="flex-1 md:flex-none px-4 py-2 bg-primary text-white text-sm font-medium rounded-lg hover:bg-purple-700"
+                   className="flex-1 md:flex-none px-4 py-2 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primary-strong"
                  >
                    Falar no Chat
                  </button>
@@ -191,7 +191,7 @@ const ProviderDashboard: React.FC<{ isHealth: boolean }> = ({ isHealth }) => {
               <div className="flex gap-3">
                  <button 
                    onClick={() => handleAction(req.id, 'accept')}
-                   className="flex-1 bg-primary text-white py-2 rounded-lg font-bold text-sm hover:bg-purple-700 flex items-center justify-center gap-2"
+                   className="flex-1 bg-primary text-white py-2 rounded-lg font-bold text-sm hover:bg-primary-strong flex items-center justify-center gap-2"
                  >
                    <Check size={16} /> Aceitar / Negociar
                  </button>

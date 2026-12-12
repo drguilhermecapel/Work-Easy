@@ -50,7 +50,7 @@ const ProviderCard: React.FC<ProviderCardProps> = ({ provider }) => {
         </div>
         <Link 
           to={profilePath(provider)}
-          className="flex items-center justify-center w-full min-h-11 text-center bg-primary text-white font-medium py-2 rounded-lg hover:bg-purple-700 transition-colors"
+          className="flex items-center justify-center w-full min-h-11 text-center bg-primary text-white font-medium py-2 rounded-lg hover:bg-primary-strong transition-colors"
         >
           Ver Perfil<span className="sr-only"> de {provider.name}</span>
         </Link>

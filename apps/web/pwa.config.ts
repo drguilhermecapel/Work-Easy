@@ -9,7 +9,7 @@ import type { ManifestOptions, VitePWAOptions } from 'vite-plugin-pwa';
 // network, and `runtimeCaching` has no strategy that writes to a cache.
 
 /** Same value as index.html and scripts/prerender.mjs. */
-export const THEME_COLOR = '#667eea';
+export const THEME_COLOR = '#3e5ce5';
 
 const icon = (src: string, sizes: string, purpose?: string) => ({ src, sizes, type: 'image/png', ...(purpose ? { purpose } : {}) });
 
@@ -35,7 +35,7 @@ export const MANIFEST: Partial<ManifestOptions> = {
   // Long-press the installed icon: the screens a visitor goes back to most
   shortcuts: [
     { name: 'Procurar profissionais', short_name: 'Procurar', description: 'Buscar um serviço ou uma profissão', url: '/search', icons: [icon('/icons/icon-192.png', '192x192')] },
-    { name: 'Todas as categorias', short_name: 'Categorias', description: 'Ver as áreas e os serviços', url: '/categorias', icons: [icon('/icons/icon-192.png', '192x192')] },
+    { name: 'Planejar uma corrida', short_name: 'Corridas', description: 'Abrir a área de corridas', url: '/corridas', icons: [icon('/icons/icon-192.png', '192x192')] },
     { name: 'Pedir um serviço', short_name: 'Pedir', description: 'Descrever o que você precisa', url: '/pedido', icons: [icon('/icons/icon-192.png', '192x192')] },
     { name: 'Minha conta', short_name: 'Conta', description: 'Dados e pedidos da sua conta', url: '/conta', icons: [icon('/icons/icon-192.png', '192x192')] },
   ],

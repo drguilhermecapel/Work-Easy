@@ -41,7 +41,7 @@ const ExcluirConta: React.FC = () => {
         {backendEnabled ? (
           <Link
             to="/entrar?next=%2Fconta"
-            className="inline-flex items-center min-h-11 mt-4 text-sm font-semibold bg-primary text-white px-4 py-2.5 rounded-xl hover:bg-purple-700"
+            className="inline-flex items-center min-h-11 mt-4 text-sm font-semibold bg-primary text-white px-4 py-2.5 rounded-xl hover:bg-primary-strong"
           >
             Entrar e abrir Minha conta
           </Link>

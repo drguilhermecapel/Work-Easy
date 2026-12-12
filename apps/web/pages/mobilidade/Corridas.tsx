@@ -3,7 +3,7 @@ import { RideSafety } from '../../components/mobility/safety/RideSafety';
 import { RideDisplayMode } from '../../components/mobility/safety/common';
 import {PassengerRideUpdates} from '../../components/mobility/PassengerRideUpdates';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowDown, CarFront, ChevronDown, LocateFixed, MapPin, Search } from 'lucide-react';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
@@ -19,6 +19,7 @@ import { RideCheckout } from '../../components/mobility/RideCheckout';
 import { RideAftercare } from '../../components/mobility/RideAftercare';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatCents } from '../../lib/money';
+import { cleanRideDestination, RIDE_DESTINATION_PARAM } from '../../lib/rideEntry';
 import { backendEnabled } from '../../lib/supabase';
 import { APP_TIME_ZONE } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
@@ -217,7 +218,19 @@ function PassengerRouteMap({ leg, revision }: { leg: RideLeg; revision: number }
   </div>;
 }
 
-function PassengerArea({ id, userId }: { id: string | null; userId: string }) {
+function PassengerArea({ id, userId, destination = '' }: { id: string | null; userId: string; destination?: string }) {
+  // The destination of the Home's ride entry is used once: it seeds the first planner and leaves the address,
+  // so a reload, the back button or the planner reopened after a quote do not bring the old text back.
+  const [seed, setSeed] = useState(destination);
+  const [, setQuery] = useSearchParams();
+  useEffect(() => {
+    if (!destination) return;
+    setQuery(current => {
+      const next = new URLSearchParams(current);
+      next.delete(RIDE_DESTINATION_PARAM);
+      return next;
+    }, { replace: true });
+  }, [destination, setQuery]);
   const result = useAsync(async () => {
     const [dashboard, booking] = await Promise.all([getRideDashboard(), id ? getBooking(id, userId) : Promise.resolve(null)]);
     return { dashboard, booking, loaded: Date.now() };
@@ -234,7 +247,8 @@ function PassengerArea({ id, userId }: { id: string | null; userId: string }) {
       .map(b => ({ id: b.id, label: b.when!.start.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }) + ' · ' + b.occupation_slug }));
   }, JSON.stringify([provider, id, userId]));
   const [notice, setNotice] = useState('');
-  const [planner, setPlanner] = useState<'idle' | 'open' | 'closed'>('idle');
+  // A destination typed in the Home's ride entry opens the planner; it only shows where the planner is available.
+  const [planner, setPlanner] = useState<'idle' | 'open' | 'closed'>(seed ? 'open' : 'idle');
   const plannerTrigger = useRef<HTMLButtonElement>(null);
   const caseAccess = !!(result.data?.dashboard.enabled && result.data.dashboard.quote_enabled);
   const cases = useAsync(() => caseAccess ? listRideRouteCases() : Promise.resolve([]), JSON.stringify([id, userId, caseAccess]));
@@ -317,11 +331,12 @@ function PassengerArea({ id, userId }: { id: string | null; userId: string }) {
     </div>}
     {(showPlanner || showRouteCases) && <div id="planejar-corrida" hidden={!linked && !!showPlanner && planner !== 'open'} className="space-y-4">
       {showRouteCases && (linked || planner !== 'idle' || !showPlanner) && <>
-        <RouteCases bookingId={id} areas={dashboard.areas} isServiceClient={booking?.role === 'client'} onChange={cases.reload} />
+        <RouteCases bookingId={id} areas={dashboard.areas} initialDestination={seed} isServiceClient={booking?.role === 'client'} onChange={cases.reload} />
         <ErrorAlert error={cases.error} />
       </>}
       {showPlanner && (linked || planner !== 'idle') && <QuoteForm passengerCanRequestAccess={!id || booking?.role === 'provider'} requiresRoute={!dashboard.simulation} areas={dashboard.areas} bookingId={id} nextBookings={laterBookings.data} routes={routesFor(id)} extras={dashboard.extra_options} onQuoted={() => {
         setPlanner('idle');
+        setSeed('');
         setNotice('Cotação registrada. Confira os trechos e os pagadores abaixo.');
         plannerTrigger.current?.focus();
         result.reload();
@@ -361,7 +376,12 @@ function PassengerArea({ id, userId }: { id: string | null; userId: string }) {
 export default function Corridas() {
   const auth = useAuth();
   const { id } = useParams();
+  const [query] = useSearchParams();
   if (!backendEnabled || auth.mode !== 'backend') return <Suspense fallback={<PageStatus />}><Ensaio /></Suspense>;
-  if (!id && !auth.loading && !auth.isAuthenticated) return <Suspense fallback={<PageStatus />}><RideWelcome /></Suspense>;
-  return <RequireSession><RideDisplayMode/><PassengerArea key={JSON.stringify([auth.authUser?.id, id])} id={id ?? null} userId={auth.authUser?.id ?? ''} /></RequireSession>;
+  // Search text for a standalone ride only: the demo and a booking's transport ignore it.
+  const destination = id ? '' : cleanRideDestination(query.get(RIDE_DESTINATION_PARAM));
+  // The visitor page does not show the text; its sign-in link brings it back here after the login.
+  if (!id && !auth.loading && !auth.isAuthenticated) return <Suspense fallback={<PageStatus />}><RideWelcome rideDestination={destination} /></Suspense>;
+  return <RequireSession><RideDisplayMode/><PassengerArea key={JSON.stringify([auth.authUser?.id, id])} id={id ?? null} userId={auth.authUser?.id ?? ''}
+    destination={destination} /></RequireSession>;
 }

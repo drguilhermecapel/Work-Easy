@@ -283,7 +283,7 @@ const ProviderRegistration: React.FC = () => {
                onClick={handleNext}
                disabled={!isStepValid()}
                className={`w-full mt-6 flex items-center justify-center gap-2 font-bold py-4 rounded-xl shadow-lg transition-all ${
-                 !isStepValid() ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : 'bg-primary text-white hover:bg-purple-700 shadow-purple-200'
+                 !isStepValid() ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : 'bg-primary text-white hover:bg-primary-strong shadow-purple-200'
                }`}
              >
                {step === 3 ? 'Concluir demonstração' : 'Continuar'} <ChevronRight size={20} />

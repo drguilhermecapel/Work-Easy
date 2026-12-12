@@ -38,6 +38,8 @@ describe('update notice', () => {
     expect(notice).toHaveTextContent('Há uma versão nova do WorkEasy. Atualize para usá-la.');
     // Nothing reloads until the visitor says so
     expect(updateServiceWorker).not.toHaveBeenCalled();
+    // On a phone the notice sits above the BottomNav (3.5rem plus the safe area), not over its links
+    expect(notice).toHaveClass('fixed', 'bottom-0', 'max-md:bottom-[calc(3.5rem+env(safe-area-inset-bottom))]');
 
     await user.click(screen.getByRole('button', { name: 'Atualizar' }));
     expect(updateServiceWorker).toHaveBeenCalledTimes(1);

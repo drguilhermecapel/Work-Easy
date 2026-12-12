@@ -21,8 +21,9 @@ const PwaUpdateNotice: React.FC = () => {
 
   if (!ready || dismissed) return null;
 
+  // Below md the BottomNav (3.5rem plus the safe area) is fixed to the same edge: the notice stays above it
   return (
-    <div role="status" className="fixed inset-x-0 bottom-0 z-50 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pointer-events-none">
+    <div role="status" className="fixed inset-x-0 bottom-0 max-md:bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-50 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pointer-events-none">
       <div className="pointer-events-auto mx-auto max-w-md rounded-2xl bg-gray-900 text-white shadow-xl px-4 py-3 flex flex-wrap items-center gap-3">
         <p className="flex-1 min-w-48 text-sm">Há uma versão nova do WorkEasy. Atualize para usá-la.</p>
         <button

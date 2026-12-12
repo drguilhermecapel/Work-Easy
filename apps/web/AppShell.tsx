@@ -3,6 +3,8 @@ import { Routes, Route, Navigate, matchPath, useLocation } from 'react-router-do
 import Navbar from './components/Navbar';
 import DemoBanner from './components/DemoBanner';
 import SiteFooter from './components/SiteFooter';
+import BottomNav from './components/BottomNav';
+import PageStatus from './components/PageStatus';
 import { features } from './config/features';
 import { backendRoutes, demoRoutes, futureRoutes } from './pages/prototype/routes';
 import { legalRoutes } from './pages/legal/routes';
@@ -25,9 +27,7 @@ const AreaPage = lazy(() => import('./pages/AreaPage'));
 const OccupationPage = lazy(() => import('./pages/OccupationPage'));
 const OccupationNeighborhoodPage = lazy(() => import('./pages/OccupationNeighborhoodPage'));
 
-const PageFallback: React.FC = () => (
-  <div role="status" className="py-24 text-center text-gray-400 text-sm">Carregando…</div>
-);
+const PageFallback: React.FC = () => <PageStatus variant="skeleton" />;
 
 const mobilityScreens = ['/corridas', '/corridas/ensaio', '/corridas/motorista', '/atendimentos/:id/mobilidade'];
 
@@ -35,7 +35,8 @@ const mobilityScreens = ['/corridas', '/corridas/ensaio', '/corridas/motorista',
 const AppShell: React.FC = () => {
   const { pathname } = useLocation();
   const inMobility = mobilityScreens.some(path => matchPath(path, pathname));
-  return <div className="min-h-screen bg-gray-50 font-sans">
+  // max-md:pb-14 keeps the footer and the end of a page clear of the BottomNav (3.5rem tall)
+  return <div className="min-h-screen bg-gray-50 font-sans max-md:pb-14 print:pb-0">
     <AccessibilityLayer />
     <RoutePrefetcher />
     <DemoBanner />
@@ -72,6 +73,7 @@ const AppShell: React.FC = () => {
     </main>
 
     <SiteFooter />
+    <BottomNav />
   </div>;
 };
 

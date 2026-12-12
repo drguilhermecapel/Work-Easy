@@ -62,6 +62,36 @@ export const navModelFor = (auth: AuthContextType): NavModel => {
   return { items, cta: auth.provider ? null : { label: 'Sou profissional', to: '/pro/cadastro' } };
 };
 
+export type BottomNavIcon = 'home' | 'rides' | 'orders' | 'account';
+
+export interface BottomNavItem extends NavItem {
+  icon: BottomNavIcon;
+}
+
+/**
+ * The bar at the bottom of a phone screen: at most four destinations, the ones a person goes back
+ * to most. Same rule as the menu: the demo persona or the real session decides, and every address
+ * is a route that exists for that mode. The demo has no account screen (/profile/me only sends to
+ * /dashboard, which is already the third item), so it gets three items.
+ */
+export const bottomNavFor = (auth: AuthContextType): BottomNavItem[] => {
+  const start: BottomNavItem[] = [
+    { label: 'Início', to: '/', icon: 'home' },
+    { label: 'Corridas', to: '/corridas', icon: 'rides' },
+  ];
+  if (auth.mode === 'demo') {
+    const label = auth.user.type === UserType.CLIENT ? 'Pedidos' : 'Painel';
+    return [...start, { label, to: '/dashboard', icon: 'orders' }];
+  }
+  if (!auth.session) {
+    return [...start, { label: 'Pedir', to: '/pedido', icon: 'orders' }, { label: 'Entrar', to: '/entrar', icon: 'account' }];
+  }
+  const orders: BottomNavItem = auth.provider
+    ? { label: 'Painel', to: '/pro', icon: 'orders' }
+    : { label: 'Pedidos', to: '/pedidos', icon: 'orders' };
+  return [...start, orders, { label: 'Conta', to: '/conta', icon: 'account' }];
+};
+
 /** The home link is exact; every other link is active for its whole section. */
 export const isNavActive = (pathname: string, to: string): boolean =>
   to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(`${to}/`);
