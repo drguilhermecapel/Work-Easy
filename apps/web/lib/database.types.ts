@@ -2096,6 +2096,15 @@ isOneToOne: true
 "ride_add_order_component":
 { Args: { "p_cents": number,"p_component": string,"p_key": string,"p_leg": string,"p_method": string }; Returns: string
                            },
+"ride_admin_external_apps":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"ride_admin_set_external_app":
+{ Args: { "p_app": string,"p_enabled": boolean,"p_estimate"?: Json,"p_evidence_ref"?: string,"p_key": string,"p_reason"?: string,"p_valid_until"?: string }; Returns: Json
+                           },
+"ride_admin_set_external_apps_enabled":
+{ Args: { "p_enabled": boolean,"p_evidence_ref"?: string,"p_key": string,"p_reason"?: string,"p_valid_until"?: string }; Returns: Json
+                           },
 "ride_aftercare":
 { Args: { "p_leg": string }; Returns: Json
                            },
@@ -2316,6 +2325,12 @@ isOneToOne: true
                            },
 "ride_export_my_data":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"ride_external_handoff":
+{ Args: { "p_app": string,"p_key": string,"p_route_case": string }; Returns: Json
+                           },
+"ride_external_options":
+{ Args: { "p_route_case": string }; Returns: Json
                            },
 "ride_find_invoice_payment":
 { Args: { "p_environment": string,"p_invoice": string }; Returns: Json

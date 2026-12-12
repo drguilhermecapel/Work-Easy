@@ -127,6 +127,9 @@ function PassengerArea({ id, userId, destination = '' }: { id: string | null; us
   const showWelcome = !linked && !currentLeg && (!dashboard.enabled || !dashboard.quote_enabled);
   const showPlanner = dashboard.enabled && dashboard.quote_enabled && canQuote;
   const showRouteCases = caseAccess && (canQuote || rides.some(ride => ride.legs.some(leg => leg.can_requote)));
+  // Other ride apps are for the passenger's own standalone ride: a professional's transport to a booking is
+  // arranged between two people and may be paid by the client, which another company's app does not know.
+  const otherApps = !linked && dashboard.external_apps === true;
   const askWhere = (event: FormEvent) => {
     event.preventDefault();
     const text = cleanRideDestination(where);
@@ -188,7 +191,7 @@ function PassengerArea({ id, userId, destination = '' }: { id: string | null; us
       {showPlanner && (linked || planner !== 'idle') && <Suspense fallback={loadingForm}>
         <RideRequestFlow passengerCanRequestAccess={!id || booking?.role === 'provider'} requiresRoute={!dashboard.simulation} areas={dashboard.areas} bookingId={id} nextBookings={laterBookings.data}
           routes={routesFor(id)} routesLoading={cases.loading} onRoutesChange={cases.reload} isServiceClient={booking?.role === 'client'} extras={dashboard.extra_options}
-          destination={seed} destinationToken={asked} onClose={linked ? undefined : () => { setPlanner('closed'); whereField.current?.focus(); }}
+          externalApps={otherApps} destination={seed} destinationToken={asked} onClose={linked ? undefined : () => { setPlanner('closed'); whereField.current?.focus(); }}
           onQuoted={quote => {
             setPlanner('idle');
             setSeed('');
@@ -214,7 +217,7 @@ function PassengerArea({ id, userId, destination = '' }: { id: string | null; us
       <ol className="space-y-4">{ride.legs.map(leg => <JourneyLeg key={leg.id} leg={leg} scheduled={!!ride.scheduled_at} passenger={ride.passenger_id===userId} dependent={carried.data?.[leg.id]} areas={dashboard.areas} canCancel={leg.can_cancel} simulation={dashboard.simulation} onChange={result.reload} />)}</ol>
       {dashboard.quote_enabled && ride.legs.filter(leg => leg.status === 'cancelled' && leg.can_requote).map(leg => <div key={leg.id}>
         {replacement === leg.id ? <Suspense fallback={loadingForm}>
-          <QuoteForm passengerCanRequestAccess={!id || booking?.role === 'provider'} requiresRoute={!dashboard.simulation} areas={dashboard.areas} bookingId={ride.booking_id} nextBookings={ride.booking_id === id ? laterBookings.data : undefined} routes={routesFor(ride.booking_id)} extras={dashboard.extra_options} replaces={leg.id} onQuoted={quote => { setReplacement(null); afterQuote(quote, 'Nova cotação registrada. Confira o preço e autorize o novo trecho.'); }} />
+          <QuoteForm passengerCanRequestAccess={!id || booking?.role === 'provider'} requiresRoute={!dashboard.simulation} areas={dashboard.areas} bookingId={ride.booking_id} nextBookings={ride.booking_id === id ? laterBookings.data : undefined} routes={routesFor(ride.booking_id)} extras={dashboard.extra_options} externalApps={otherApps && !ride.booking_id} replaces={leg.id} onQuoted={quote => { setReplacement(null); afterQuote(quote, 'Nova cotação registrada. Confira o preço e autorize o novo trecho.'); }} />
           <button className="mt-2 underline" onClick={() => setReplacement(null)}>Fechar nova cotação</button>
         </Suspense> : <button className={secondary} onClick={() => setReplacement(leg.id)}>Recotar trecho cancelado {leg.seq}</button>}
       </div>)}

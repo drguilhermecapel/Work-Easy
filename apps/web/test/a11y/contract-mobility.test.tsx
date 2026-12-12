@@ -688,3 +688,45 @@ describe('the stage 6 modalities keep the accessibility contract', () => {
     expectAccessibleScreen();
   });
 });
+
+describe('the other ride apps beside the WorkEasy network keep the accessibility contract', () => {
+  beforeEach(() => localStorage.setItem('ride-simple', 'on'));
+
+  it('the quote form with a measured route: both headings, the cards with and without an estimate, and the link after a choice', async () => {
+    // The blank tab the click asks for; the link is clicked inside it once the server answered
+    const page = document.implementation.createHTMLDocument('');
+    const went = vi.fn();
+    page.addEventListener('click', (event) => { went((event.target as HTMLAnchorElement).href); event.preventDefault(); });
+    const opened = vi.spyOn(window, 'open').mockImplementation(() => ({ document: page, opener: null, closed: false, close: vi.fn() }) as unknown as Window);
+    world.answers.ride_class_options = [];
+    world.answers.ride_access_options = { options: [], channel: null };
+    world.answers.ride_external_options = [
+      { code: 'uber', has_prefill: true, estimate: { low_cents: 1870, high_cents: 2530, observed_at: '2026-12-05', source_url: 'https://exemplo.invalid/tabela' } },
+      { code: '99', has_prefill: true, estimate: null },
+      { code: 'indrive', has_prefill: false, estimate: null },
+    ];
+    world.answers.ride_external_handoff = { id: 'h1', app: 'indrive', has_prefill: false, replayed: false, origin: null, destination: null };
+    render(
+      <MemoryRouter>
+        <RideDisplayMode />
+        <QuoteForm externalApps areas={['Saúde', 'Jabaquara']} bookingId={null} routes={[{ id: 'rota-medida-0001', origin_area: 'Saúde', destination_area: 'Jabaquara' }]} onQuoted={() => undefined} />
+      </MemoryRouter>,
+    );
+    // Without a route there is no list and nothing is asked
+    expect(screen.queryByRole('heading', { name: 'Outros aplicativos' })).toBeNull();
+    expect(called('ride_external_options')).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Usar um trajeto já medido' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Saúde → Jabaquara' }));
+    const others = await screen.findByRole('heading', { level: 3, name: 'Outros aplicativos' });
+    expect(screen.getByRole('heading', { level: 3, name: 'Rede WorkEasy' }).compareDocumentPosition(others) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const section = within(others.closest('section') as HTMLElement);
+    expect(section.getAllByRole('button').map((button) => button.textContent)).toEqual(['Abrir no Uber', 'Abrir no 99', 'Abrir o inDrive']);
+    expectAccessibleScreen();
+    fireEvent.click(section.getByRole('button', { name: 'Abrir o inDrive' }));
+    expect(await section.findByRole('link', { name: 'Não abriu? Ir para o site do inDrive' })).toHaveAttribute('href', 'https://indrive.com/');
+    expect(opened.mock.calls).toEqual([['', '_blank']]);
+    expect(went.mock.calls).toEqual([['https://indrive.com/']]);
+    expectAccessibleScreen();
+    opened.mockRestore();
+  });
+});
