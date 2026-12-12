@@ -120,6 +120,8 @@ describe('alterações no trecho contratado', () => {
     const group = (name: string) => within(screen.getByRole('group', { name }));
     const fillPoint = (groupName: string, label: string, latitude: string, longitude: string) => {
       const fields = group(groupName);
+      // Typed coordinates are the fallback path, behind their own disclosure
+      if (!fields.queryByLabelText('Latitude')) fireEvent.click(fields.getByRole('button', { name: 'Informar coordenadas' }));
       fireEvent.change(fields.getByLabelText('Endereço ou ponto de encontro'), { target: { value: label } });
       fireEvent.change(fields.getByLabelText('Latitude'), { target: { value: latitude } });
       fireEvent.change(fields.getByLabelText('Longitude'), { target: { value: longitude } });

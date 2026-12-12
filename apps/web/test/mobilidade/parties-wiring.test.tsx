@@ -292,7 +292,7 @@ describe('página de corridas · quem viaja e quem paga', () => {
     expect(called('ride_navigation_data')).toHaveLength(0);
     // Only opening the planner for a new ride needs the caller's funding accounts.
     expect(called('ride_my_accounts')).toHaveLength(0);
-    fireEvent.click(screen.getByRole('button', { name: 'Para onde?' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Buscar destino' }));
     await waitFor(() => expect(called('ride_my_accounts')).toHaveLength(1));
     expect(screen.queryByRole('button', { name: /Acompanhar a viagem/ })).toBeNull();
   });

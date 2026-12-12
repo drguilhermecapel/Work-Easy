@@ -71,10 +71,14 @@ describe('cotação de mobilidade', () => {
     vi.mocked(quoteRide).mockClear();
     vi.mocked(quoteRide).mockResolvedValue({ id: 'cot', expires_at: '', legs: [], total_cents: 4000 });
     render(<QuoteForm areas={areas} bookingId="origem" requiresRoute nextBookings={[{ id: 'seguinte', label: 'Amanhã · montagem' }]}
-      routes={[{ id: 'medida', origin_area: 'Saúde', destination_area: 'Jabaquara', service_endpoint: 'origin' }]}
+      routes={[{ id: 'medida', origin_area: 'Saúde', destination_area: 'Jabaquara', service_endpoint: 'origin',
+        origin: { label: 'Rua de Ensaio, 10' }, destination: { label: 'Praça de Ensaio' }, meters: 6200, minutes: 21 }]}
       extras={[{ code: 'luggage', label: 'Bagagem adicional', cents: 400 }]} onQuoted={onQuoted} />);
     fireEvent.change(screen.getByLabelText('Saída'), { target: { value: 'now' } });
-    fireEvent.change(screen.getByLabelText('Medição para a ida'), { target: { value: 'medida' } });
+    // The measured route is picked by its points; the list never shows the route id
+    fireEvent.click(screen.getByRole('button', { name: 'Usar um trajeto já medido' }));
+    expect(screen.getByRole('list', { name: 'Trajeto da ida' })).not.toHaveTextContent('medida');
+    fireEvent.click(screen.getByRole('button', { name: 'Rua de Ensaio, 10 → Praça de Ensaio · 6,2 km · 21 min' }));
     fireEvent.change(screen.getByLabelText(/Atendimento seguinte do profissional/), { target: { value: 'seguinte' } });
     fireEvent.click(screen.getByLabelText(/Bagagem adicional/));
     fireEvent.click(screen.getByRole('button', { name: 'Consultar preço' }));

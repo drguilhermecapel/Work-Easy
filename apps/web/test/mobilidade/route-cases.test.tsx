@@ -26,6 +26,9 @@ describe('pontos da rota e medição assistida',()=>{
     await user.selectOptions(screen.getByLabelText('Região de destino'),regiaoDestino);
     const destination=within(screen.getByRole('group',{name:'Destino'}));
     await user.type(destination.getByLabelText('Endereço ou ponto de encontro'),'Ponto de atendimento fictício');
+    // No place was chosen from the search, so the region is asked and the coordinates go through the manual path
+    expect(destination.queryByLabelText('Latitude')).toBeNull();
+    await user.click(destination.getByRole('button',{name:'Informar coordenadas'}));
     await user.type(destination.getByLabelText('Latitude'),'-23.6');
     await user.type(destination.getByLabelText('Longitude'),'-46.6');
     await user.click(screen.getByRole('button',{name:'Enviar pontos para medição'}));

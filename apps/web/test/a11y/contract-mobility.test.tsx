@@ -152,10 +152,15 @@ describe('Corridas in the simplified mode keeps the accessibility contract', () 
     expect(await screen.findByRole('heading', { level: 1, name: 'Corridas' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Modo simplificado ativado' })).toHaveAttribute('aria-pressed', 'true');
     expect(document.documentElement).toHaveClass('ride-simple');
-    const planRide = screen.getByRole('button', { name: 'Para onde?' });
-    expect(planRide).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(planRide);
-    expect(planRide).toHaveAttribute('aria-expanded', 'true');
+    // "Para onde?" is a text field: sending it opens the guided request (trajectory, when and how, price)
+    const planner = () => document.getElementById('planejar-corrida');
+    expect(planner()).toHaveAttribute('hidden');
+    expectAccessibleScreen();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Para onde?' }), { target: { value: 'Jabaquara' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Buscar destino' }));
+    expect(planner()).not.toHaveAttribute('hidden');
+    expect(await screen.findByRole('heading', { level: 2, name: 'Pedir corrida' })).toBeInTheDocument();
+    for (const step of ['1. Trajeto', '2. Quando e como', '3. Preço']) expect(screen.getByRole('heading', { level: 3, name: step })).toBeInTheDocument();
     const who = await screen.findByRole('group', { name: 'Quem viaja e quem paga' });
     expectAccessibleScreen();
 
@@ -652,14 +657,20 @@ describe('the stage 6 modalities keep the accessibility contract', () => {
       </MemoryRouter>,
     );
     expect(screen.getByRole('button', { name: 'Modo simplificado ativado' })).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.change(screen.getByLabelText('Medição para a ida'), { target: { value: 'rota-medida-0001' } });
+    // The measured route is picked from a closed list that names it by its points
+    const useRoute = (name: string) => {
+      fireEvent.click(screen.getByRole('button', { name: 'Usar um trajeto já medido' }));
+      fireEvent.click(screen.getByRole('button', { name }));
+    };
+    useRoute('Saúde → Jabaquara');
     const access = await screen.findByRole('group', { name: 'Assistência no embarque' });
     fireEvent.click(within(access).getByRole('radio', { name: /Ajuda para embarcar/ }));
     expect(within(access).getByRole('checkbox', { name: /Vou com acompanhante/ })).toBeInTheDocument();
     expectAccessibleScreen();
     world.answers.ride_access_options = { options: [{ assistance: 'boarding', available: false, boarding_minutes: 5, companion: false }], channel: '+55 11 4000-0000' };
-    fireEvent.change(screen.getByLabelText('Medição para a ida'), { target: { value: '' } });
-    fireEvent.change(screen.getByLabelText('Medição para a ida'), { target: { value: 'rota-medida-0001' } });
+    useRoute('Cotar sem trajeto medido');
+    expectAccessibleScreen();
+    useRoute('Saúde → Jabaquara');
     expect(await screen.findByText(/Não há veículo compatível para este trajeto e horário\./)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '+55 11 4000-0000' })).toHaveAttribute('href', 'tel:+551140000000');
     expectAccessibleScreen();

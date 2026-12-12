@@ -19,8 +19,10 @@ function point(value: Draft): RidePoint {
 }
 const dateTime = (iso: string) => new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
 
-export function RideAmendmentPanel({ legId, legStatus, areas = [], onChanged }: {
+export function RideAmendmentPanel({ legId, legStatus, areas = [], onChanged, onAttention }: {
   legId: string; legStatus: string; areas?: string[]; onChanged: () => void;
+  /** Told whether a revision awaits the viewer's decision, from the state this panel already reads. */
+  onAttention?: (waiting: boolean) => void;
 }) {
   const activeLeg = ['requested', 'accepted', 'arriving', 'boarded'].includes(legStatus);
   const [open, setOpen] = useState(false);
@@ -59,6 +61,11 @@ export function RideAmendmentPanel({ legId, legStatus, areas = [], onChanged }: 
     JSON.stringify([legId, connectionRevision, shouldRead]),
   );
   const state = revision.data;
+  const awaitsMe = !!state?.changes.some(c => c.status === 'pending' && c.may_decide && !c.accepted_by_me);
+  useEffect(() => {
+    onAttention?.(awaitsMe);
+    return () => onAttention?.(false);
+  }, [awaitsMe, onAttention]);
   const canReadRoutes = online && open && state?.can_propose === true;
   const routeRead = useSafetyPoll(async () => {
     if (!canReadRoutes) return [];
@@ -104,8 +111,7 @@ export function RideAmendmentPanel({ legId, legStatus, areas = [], onChanged }: 
     </select></label>;
   return <section className="space-y-3">
     <button type="button" className={button} aria-expanded={open} onClick={() => setOpen(!open)}>Alterações do trecho</button>
-    {!open && state?.changes.some(c => c.status === 'pending' && c.may_decide && !c.accepted_by_me)
-      && <p role="status">Uma revisão do trajeto aguarda sua decisão.</p>}
+    {!open && awaitsMe && <p role="status">Uma revisão do trajeto aguarda sua decisão.</p>}
     {open && <><ErrorAlert error={error ?? revision.error ?? routeRead.error} />{notice && <p role="status">{notice}</p>}
       {!online && <p role="status">Sem conexão. As alterações do trecho serão conferidas ao reconectar.</p>}
       {online && !state && revision.loading && <p role="status">Consultando alterações…</p>}

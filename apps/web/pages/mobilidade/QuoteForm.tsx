@@ -1,4 +1,6 @@
 import {RideClassChoices} from '../../components/mobility/RideClassChoices';
+import { MeasuredRoutePicker } from '../../components/mobility/MeasuredRoutePicker';
+import type { MeasuredRoute } from '../../lib/rideRouteLabel';
 import {chooseRideClass} from '../../services/rideLocalMap';
 import { lazy, Suspense, useRef, useState, type FormEvent } from 'react';
 import ErrorAlert from '../../components/ErrorAlert';
@@ -17,7 +19,6 @@ const NO_VEHICLE = 'Não há veículo e motorista compatíveis com esta assistê
 
 const field = 'block w-full mt-1 rounded-xl border border-gray-300 bg-white p-2.5 text-gray-900';
 
-interface RouteOption { id: string; origin_area: string; destination_area: string; service_endpoint?: string | null; }
 interface ExtraOption { code: string; label: string; cents: number; }
 function ExtraChoices({ options, selected, onChange, label }: {
   options: ExtraOption[]; selected: string[]; onChange: (v: string[]) => void; label: string;
@@ -28,22 +29,21 @@ function ExtraChoices({ options, selected, onChange, label }: {
     {extra.label} · {formatCents(extra.cents)}
   </label>)}</fieldset>;
 }
-function RouteChoice({ routes, value, onChange, label, required }: {
-  routes: RouteOption[]; value: string; onChange: (v: string) => void; label: string; required: boolean;
-}) {
-  if (!routes.length) return required ? <p>Confirme os pontos e calcule o percurso para cotar este trecho. A operação também pode medir o trajeto.</p> : null;
-  return <label className="block">{label}<select className={field} value={value} required={required} onChange={e => onChange(e.target.value)}>
-    <option value="">{required ? 'Selecione um trajeto medido' : 'Usar pontos de encontro do catálogo'}</option>
-    {routes.map(r => <option key={r.id} value={r.id}>{r.origin_area} → {r.destination_area} · {r.id.slice(-8)}</option>)}
-  </select></label>;
-}
+// In the guided flow the route of another leg is measured in step 1, keeping the route already chosen.
+const NO_NEXT_ROUTE = 'Para medir o trajeto deste trecho, use “Alterar trajeto” na etapa 1 e mantenha o trajeto escolhido. A operação também pode medir o trajeto.';
+const NO_ROUTE = 'Confirme os pontos e calcule o percurso para cotar este trecho. A operação também pode medir o trajeto.';
 interface Props {
   passengerCanRequestAccess?: boolean;
   areas: string[];
   bookingId: string | null;
   replaces?: string;
   requiresRoute?: boolean;
-  routes?: RouteOption[];
+  routes?: MeasuredRoute[];
+  /**
+   * The guided request flow chooses the route of the first leg in its own step and hands it here ('' for none).
+   * The form then draws no card, title or route list of its own for that leg.
+   */
+  route?: string;
   nextBookings?: { id: string; label: string }[];
   extras?: ExtraOption[];
   onQuoted: (id: string) => void;
@@ -54,7 +54,7 @@ function toInstant(value: string): string | null {
   return saoPauloDateTime(day, time)?.toISOString() ?? null;
 }
 
-export default function QuoteForm({ areas, bookingId, passengerCanRequestAccess = !bookingId, replaces, routes = [], nextBookings = [], extras = [], requiresRoute = false, onQuoted }: Props) {
+export default function QuoteForm({ areas, bookingId, passengerCanRequestAccess = !bookingId, replaces, routes = [], route, nextBookings = [], extras = [], requiresRoute = false, onQuoted }: Props) {
   const [assistance,setAssistance]=useState<'none' | Assistance>('none');
   const [companion, setCompanion] = useState(false);
   // The server refused the assistance for lack of a compatible vehicle: say so, never promise one.
@@ -72,7 +72,9 @@ export default function QuoteForm({ areas, bookingId, passengerCanRequestAccess 
   const [nextTime, setNextTime] = useState('');
   const [firstPayer, setFirstPayer] = useState<RidePayer>(bookingId ? 'client' : 'passenger');
   const [nextPayer, setNextPayer] = useState<RidePayer>(bookingId ? 'client' : 'passenger');
-  const [routeId, setRouteId] = useState('');
+  const [ownRouteId, setRouteId] = useState('');
+  const embedded = route !== undefined;
+  const routeId = route ?? ownRouteId;
   const [nextRouteId, setNextRouteId] = useState('');
   const [nextBooking, setNextBooking] = useState('');
   const [classes,setClasses]=useState<Record<string,string>>({});
@@ -175,10 +177,10 @@ export default function QuoteForm({ areas, bookingId, passengerCanRequestAccess 
   const options = areas.map(area => <option key={area} value={area}>{area}</option>);
   const payers = <><option value="client">Cliente</option><option value="provider">Profissional</option></>;
   return (
-    <form onSubmit={submit} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6">
-      <h2 className="text-xl font-bold tracking-tight">{bookingId ? 'Trajeto do profissional' : 'Cotar corrida'}</h2>
+    <form onSubmit={submit} className={embedded ? '' : 'space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6'}>
+      {!embedded && <h2 className="text-xl font-bold tracking-tight">{bookingId ? 'Trajeto do profissional' : 'Cotar corrida'}</h2>}
       <fieldset disabled={busy} className="space-y-4">
-        <RouteChoice required={requiresRoute} routes={routes} value={routeId} onChange={setRouteId} label="Medição para a ida" />
+        {!embedded && <MeasuredRoutePicker required={requiresRoute} routes={routes} value={routeId} onChange={setRouteId} label="Trajeto da ida" hint={NO_ROUTE} />}
         {!requiresRoute && !measured && <div className="grid gap-4 sm:grid-cols-2">
           <label>Ponto de origem<select className={field} required value={origin} onChange={e => setOrigin(e.target.value)}><option value="">Selecione</option>{options}</select></label>
           <label>Ponto de destino<select className={field} required value={destination} onChange={e => setDestination(e.target.value)}><option value="">Selecione</option>{options}</select></label>
@@ -211,7 +213,8 @@ export default function QuoteForm({ areas, bookingId, passengerCanRequestAccess 
         {bookingId && <label className="block">Quem paga a ida?<select className={field} value={firstPayer} onChange={e => setFirstPayer(e.target.value as RidePayer)}>{payers}</select></label>}
         {!replaces && <label className="flex items-center gap-2"><input type="checkbox" checked={anotherLeg} onChange={e => { setAnotherLeg(e.target.checked); if (e.target.checked) setNextPlace(measured?.origin_area ?? origin); }} /> Incluir retorno ou continuação</label>}
         {anotherLeg && <div className="space-y-4">
-          <RouteChoice required={requiresRoute} routes={routes.filter(r => r.origin_area === (measured?.destination_area ?? destination))} value={nextRouteId} onChange={setNextRouteId} label="Medição para o próximo trecho" />
+          <MeasuredRoutePicker required={requiresRoute} routes={routes.filter(r => r.origin_area === (measured?.destination_area ?? destination))} value={nextRouteId} onChange={setNextRouteId}
+            label="Trajeto do próximo trecho" action="Usar um trajeto já medido no próximo trecho" hint={embedded ? NO_NEXT_ROUTE : NO_ROUTE} />
           {!requiresRoute && !measuredNext && <label className="block">Destino do próximo trecho<select className={field} required value={nextPlace} onChange={e => setNextPlace(e.target.value)}><option value="">Selecione</option>{options}</select></label>}
           {nextRouteId && <RideClassChoices routeId={nextRouteId} departure={nextTime?toInstant(nextTime):null}
             selected={classes[nextRouteId]??''} onSelect={v=>setClasses({...classes,[nextRouteId]:v})}/>}
@@ -226,6 +229,7 @@ export default function QuoteForm({ areas, bookingId, passengerCanRequestAccess 
           </select>
           <span className="text-sm text-gray-600">O último trecho leva ao compromisso escolhido. O segundo cliente não paga este deslocamento.</span>
         </label>}
+        {embedded && <h3 className="text-lg font-semibold">3. Preço</h3>}
         {validation && <p role="alert" className="text-red-700">{validation}</p>}
         <ErrorAlert error={failure} />
         <button type="submit" className="min-h-12 w-full rounded-xl bg-primary px-5 py-3 font-bold text-white hover:bg-[#2b46cc] disabled:opacity-50 sm:w-auto">{busy ? 'Cotando…' : 'Consultar preço'}</button>

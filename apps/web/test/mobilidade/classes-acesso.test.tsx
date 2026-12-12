@@ -76,7 +76,7 @@ describe('classes de veículo por característica', () => {
   it('mostra lugares, malas, padrão, elétrico, animal doméstico, prioridade e preço de cada classe, com a regra do cão-guia', async () => {
     render(<Chooser />);
     const basic = await screen.findByRole('radio', { name: /Econômico/ });
-    expect(basic.closest('label')).toHaveTextContent('Econômico · 4 lugares · 2 malas · padrão básico');
+    expect(basic.closest('label')).toHaveTextContent('Econômico 4 lugares · 2 malas · padrão básico');
     expect(basic.closest('label')).toHaveTextContent(/R\$\s32,00 antes dos adicionais/);
     const electric = choice(/Elétrico/).closest('label');
     expect(electric).toHaveTextContent('1 mala · padrão conforto · veículo elétrico · aceita animal doméstico');
@@ -84,7 +84,7 @@ describe('classes de veículo por característica', () => {
     const priority = choice(/Prioridade/).closest('label');
     expect(priority).toHaveTextContent('padrão premium · prioridade: só é ofertada com chegada estimada em até 5 min');
     expect(priority).toHaveTextContent(/R\$\s45,00/);
-    expect(choice(/Van/).closest('label')).toHaveTextContent('Van · 6 lugares · 4 malas');
+    expect(choice(/Van/).closest('label')).toHaveTextContent('Van 6 lugares · 4 malas');
     expect(
       screen.getByText(
         'Cão-guia e animal de assistência viajam em qualquer classe, sem custo adicional e sem necessidade de declaração.',
@@ -105,7 +105,7 @@ describe('classes de veículo por característica', () => {
     const only = await screen.findByRole('radio', { name: /Padrão/ });
     expect(only).toBeDisabled();
     expect(only.closest('label')).toHaveTextContent(
-      'Padrão · 1 lugar · espaço para equipamentos e bagagem · recursos de acessibilidade disponíveis',
+      'Padrão 1 lugar · espaço para equipamentos e bagagem · recursos de acessibilidade disponíveis',
     );
     expect(only.closest('label')).toHaveTextContent('sem motorista elegível nesta janela');
   });
@@ -140,6 +140,41 @@ describe('classes de veículo por característica', () => {
     expect(onSelect).toHaveBeenLastCalledWith('van');
     expect(choice(/Van/)).toBeChecked();
     expect(screen.getByText('Você escolheu Van. A cotação usará esta classe e este preço.')).toBeVisible();
+  });
+
+  it('ordena só as classes disponíveis por preço ou por chegada, com os dados do servidor, e volta à ordem do servidor', async () => {
+    vi.mocked(getClassOptions).mockResolvedValue([
+      option('conforto', 'Conforto', { fare_cents: 4000, approach_minutes: 3 }),
+      option('esgotada', 'Esgotada', { fare_cents: 1000, approach_minutes: 1, available: false }),
+      option('basica', 'Básica', { fare_cents: 2500, approach_minutes: 9 }),
+      option('rapida', 'Rápida', { fare_cents: 3000, approach_minutes: null }),
+      option('igual', 'Igual', { fare_cents: 2500, approach_minutes: 3 }),
+    ]);
+    render(<Chooser />);
+    await screen.findByRole('radio', { name: /Conforto/ });
+    const order = () => screen.getAllByRole('radio').map((radio) => (radio as HTMLInputElement).value);
+    const byPrice = screen.getByRole('button', { name: 'Menor preço' });
+    const byArrival = screen.getByRole('button', { name: 'Menor tempo de chegada' });
+    expect(order()).toEqual(['conforto', 'esgotada', 'basica', 'rapida', 'igual']);
+    expect(byPrice).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(byPrice);
+    // Ties keep the server order; the unavailable class stays last even though it is the lowest fare.
+    expect(order()).toEqual(['basica', 'igual', 'rapida', 'conforto', 'esgotada']);
+    expect(byPrice).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(byArrival);
+    // A class without an approach time goes after the ones that have it.
+    expect(order()).toEqual(['conforto', 'igual', 'basica', 'rapida', 'esgotada']);
+    expect(byPrice).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(byArrival);
+    expect(order()).toEqual(['conforto', 'esgotada', 'basica', 'rapida', 'igual']);
+    // Sorting is local: it reads nothing and chooses nothing, and the value chosen is still the class code.
+    expect(getClassOptions).toHaveBeenCalledTimes(1);
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(choice(/Esgotada/)).toBeDisabled();
+    fireEvent.click(byPrice);
+    fireEvent.click(choice(/Igual/));
+    expect(onSelect).toHaveBeenCalledWith('igual');
+    expect(screen.queryByText(/melhor|recomendad/i)).toBeNull();
   });
 
   it('sem classe que comporte o pedido, não sugere nada e não deixa escolher', async () => {
