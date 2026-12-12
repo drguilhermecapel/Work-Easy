@@ -1,6 +1,6 @@
 # O22 · Central de Mobilidade: outros aplicativos ao lado da rede WorkEasy
 
-**Estado em 12/12/2026.** Implementado e **desligado** nos dois ambientes. A decisão [D17](../DECISOES.md#d17-central-de-mobilidade-outros-aplicativos-ao-lado-da-rede-workeasy) é uma proposta que aguarda aceite do dono. Nenhum link foi aberto em aparelho, nenhum advogado respondeu às perguntas de D17 e nenhum operador foi contatado. As escolhas de engenharia estão em DD133 a DD138.
+**Estado em 12/12/2026.** Implementado e **desligado** nos dois ambientes. A decisão [D17](../DECISOES.md#d17-central-de-mobilidade-outros-aplicativos-ao-lado-da-rede-workeasy) é uma proposta que aguarda aceite do dono. Nenhum link foi aberto em aparelho, nenhum advogado respondeu às perguntas de D17 e nenhum operador foi contatado. As escolhas de engenharia estão em DD133 a DD139.
 
 ## 1. Para que serve
 
@@ -10,7 +10,11 @@ O WorkEasy não consulta esses operadores, não reserva, não cobra, não recebe
 
 ## 2. O que o passageiro vê
 
-A seção só existe no pedido de **corrida avulsa** em `/corridas`, depois que a pessoa escolhe um trajeto medido para a ida. Ela não aparece no transporte vinculado a um atendimento.
+A seção só existe na **corrida avulsa** em `/corridas`, em três lugares, e não aparece no transporte vinculado a um atendimento:
+
+- no pedido, depois que a pessoa escolhe um trajeto medido para a ida;
+- no pedido, no retorno ou continuação, depois que a pessoa escolhe o trajeto medido desse segundo trecho (lista própria, com os pontos desse trecho);
+- em **Viagens**, no trecho cuja busca na rede WorkEasy terminou sem motorista ("A busca terminou sem motorista disponível"), só para o passageiro, quando o trecho foi cotado com trajeto medido e não leva dependente. Ali a seção avisa: "O pedido deste trecho na WorkEasy continua como está: abrir outro aplicativo não o cancela nem o altera." Para cancelar o trecho, a pessoa usa o cancelamento do próprio trecho.
 
 1. Enquanto a lista tiver ao menos um aplicativo, as classes da rede própria têm o título **Rede WorkEasy**. Com a chave ligada e nenhum aplicativo listado, ou se a lista não puder ser lida, a tela fica como sem a lista: sem título, sem seção e sem erro.
 2. Abaixo vem **Outros aplicativos**, com o aviso: "A WorkEasy não organiza, não cobra e não acompanha estas viagens. Preço, tempo de espera e motorista aparecem só no aplicativo escolhido. Ao escolher um deles, os pontos de início e de fim da viagem são enviados a esse aplicativo."
@@ -140,7 +144,9 @@ Preço, espera ou reserva reais de um operador entrariam pelo contrato `Mobility
 - **Aba em branco no app nativo e no Tauri não foi exercitada.** Se `window.open` não devolver a aba, vale o link mostrado na tela.
 - **inDrive não recebe a viagem.** A pessoa digita o destino lá.
 - **Só corrida avulsa, com trajeto medido e dentro da validade, e com módulo e cotação ligados.** O servidor recusa trajeto vinculado a um atendimento, trajeto vencido e qualquer pedido com a cotação desligada, mesmo com a chave ligada (pgTAP 220).
+- **No trecho sem motorista vale a medição do próprio trecho**, sem o prazo de 30 minutos do trajeto, enquanto os pontos estiverem guardados. O servidor recusa trecho de outra pessoa, trecho com busca em curso ou já atendido, viagem vinculada a atendimento e trecho que leva dependente (pgTAP 221). Com os pontos já apagados, a lista ainda aparece, mas o encaminhamento ao Uber e ao 99 é recusado e a tela manda informar a viagem no aplicativo; o inDrive, que não recebe pontos, continua abrindo. Trecho cotado só por bairro, sem trajeto medido (possível no ensaio), não tem a lista. O trecho pedido na WorkEasy não é cancelado nem alterado: a pessoa pode acabar com duas viagens se não cancelar uma delas.
+- **Trecho cancelado ou com motorista não tem a lista**, e com a cotação desligada ela some também do trecho sem motorista.
 - **Sem medição de resultado.** O WorkEasy não sabe se a viagem aconteceu, quanto custou ou como foi. Não há suporte do WorkEasy para viagens feitas em outro aplicativo.
 - **Efeito sobre a rede própria não medido.** A lista pode desviar pedidos dos motoristas da rede WorkEasy.
 
-Código: [migração](../../supabase/migrations/20261212090000_ride_external_apps.sql) · [links](../../platform/rideApps.ts) · [seção do passageiro](../../components/mobility/ExternalRideApps.tsx) · [painel](../../pages/admin/rideActivation/ExternalAppsPanel.tsx) · [pgTAP 220](../../supabase/tests/database/220_ride_external_apps.test.sql) · [adaptadores nativos](../arquitetura/nativo.md)
+Código: [migração](../../supabase/migrations/20261212090000_ride_external_apps.sql) · [links](../../platform/rideApps.ts) · [seção do passageiro](../../components/mobility/ExternalRideApps.tsx) · [painel](../../pages/admin/rideActivation/ExternalAppsPanel.tsx) · [pgTAP 220](../../supabase/tests/database/220_ride_external_apps.test.sql) · [migração do trecho](../../supabase/migrations/20261212100000_ride_external_apps_leg.sql) · [pgTAP 221](../../supabase/tests/database/221_ride_external_apps_leg.test.sql) · [adaptadores nativos](../arquitetura/nativo.md)
