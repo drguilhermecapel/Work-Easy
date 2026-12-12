@@ -15,6 +15,8 @@ import { quoteRide, type RideLegInput, type RidePayer } from '../../services/rid
 const FundingChoice = lazy(() => import('../../components/mobility/parties/FundingChoice'));
 // Assistance on a measured route (O17 stage 6, PAR-602): what is available in the window, from the server.
 const AccessOptions = lazy(() => import('../../components/mobility/modes/AccessOptions').then(m => ({ default: m.AccessOptions })));
+// Other ride apps beside the WorkEasy network: loaded only where the server turned the list on.
+const ExternalRideApps = lazy(() => import('../../components/mobility/ExternalRideApps'));
 const NO_VEHICLE = 'Não há veículo e motorista compatíveis com esta assistência neste trajeto e horário. Nenhuma cotação foi criada.';
 
 const field = 'block w-full mt-1 rounded-xl border border-gray-300 bg-white p-2.5 text-gray-900';
@@ -46,6 +48,12 @@ interface Props {
   route?: string;
   nextBookings?: { id: string; label: string }[];
   extras?: ExtraOption[];
+  /**
+   * The server lists other ride apps (dashboard.external_apps): with a route chosen for the first leg the other apps
+   * come below the classes, and while that list has an app the classes get the heading "Rede WorkEasy". Off, nothing
+   * is drawn and nothing is asked.
+   */
+  externalApps?: boolean;
   onQuoted: (id: string) => void;
 }
 
@@ -54,8 +62,10 @@ function toInstant(value: string): string | null {
   return saoPauloDateTime(day, time)?.toISOString() ?? null;
 }
 
-export default function QuoteForm({ areas, bookingId, passengerCanRequestAccess = !bookingId, replaces, routes = [], route, nextBookings = [], extras = [], requiresRoute = false, onQuoted }: Props) {
+export default function QuoteForm({ areas, bookingId, passengerCanRequestAccess = !bookingId, replaces, routes = [], route, nextBookings = [], extras = [], requiresRoute = false, externalApps = false, onQuoted }: Props) {
   const [assistance,setAssistance]=useState<'none' | Assistance>('none');
+  // The route whose list of other apps has at least one app: only then is the own network titled.
+  const [othersFor, setOthersFor] = useState<string | null>(null);
   const [companion, setCompanion] = useState(false);
   // The server refused the assistance for lack of a compatible vehicle: say so, never promise one.
   const [refused, setRefused] = useState(false);
@@ -174,6 +184,8 @@ export default function QuoteForm({ areas, bookingId, passengerCanRequestAccess 
     }
   }
 
+  // Under a step of the guided flow (h3) or under the form's own title (h2)
+  const Section = embedded ? 'h4' : 'h3';
   const options = areas.map(area => <option key={area} value={area}>{area}</option>);
   const payers = <><option value="client">Cliente</option><option value="provider">Profissional</option></>;
   return (
@@ -207,8 +219,10 @@ export default function QuoteForm({ areas, bookingId, passengerCanRequestAccess 
                 <option value="wheelchair_vehicle">Veículo adaptado para viajar na cadeira</option></select> Sem adicional. A cotação só sai com veículo e motorista compatíveis.</label>
               {refused && <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 p-3">{NO_VEHICLE} Para combinar outra janela, fale com o plantão da WorkEasy. Com um trajeto medido, esta tela mostra o canal do plantão.</p>}
             </>)}
+        {routeId && externalApps && othersFor === routeId && <Section className="font-semibold">Rede WorkEasy</Section>}
         {routeId && <RideClassChoices routeId={routeId} departure={scheduled && departure?toInstant(departure):null}
           selected={classes[routeId]??''} onSelect={v=>setClasses({...classes,[routeId]:v})}/>}
+        {routeId && externalApps && <Suspense fallback={null}><ExternalRideApps routeId={routeId} level={embedded ? 4 : 3} onListed={setOthersFor} /></Suspense>}
         <ExtraChoices options={extras} selected={firstExtras} onChange={setFirstExtras} label="Adicionais da ida" />
         {bookingId && <label className="block">Quem paga a ida?<select className={field} value={firstPayer} onChange={e => setFirstPayer(e.target.value as RidePayer)}>{payers}</select></label>}
         {!replaces && <label className="flex items-center gap-2"><input type="checkbox" checked={anotherLeg} onChange={e => { setAnotherLeg(e.target.checked); if (e.target.checked) setNextPlace(measured?.origin_area ?? origin); }} /> Incluir retorno ou continuação</label>}

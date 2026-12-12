@@ -116,6 +116,8 @@ export interface RideDashboard {
   dispatch_enabled: boolean;
   dispatch_waves?: boolean;
   external_navigation?: boolean;
+  /** Other ride apps are listed beside the WorkEasy network (20261212090000); off unless the server says true. */
+  external_apps?: boolean;
   simulation: boolean;
   areas: string[];
   extra_options?: { code: string; label: string; cents: number }[];
