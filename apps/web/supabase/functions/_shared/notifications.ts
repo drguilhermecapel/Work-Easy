@@ -28,7 +28,8 @@ export type TemplateName =
   | 'plantao_oferecido'
   | 'shift_canceled_by_deletion'
   | 'booking_canceled_by_deletion'
-  | 'pedido_novo';
+  | 'pedido_novo'
+  | 'alerta_operacional';
 
 interface TemplateSpec {
   /** Ordered keys of `notifications.params`; they fill {{1}}, {{2}}, ... */
@@ -94,6 +95,12 @@ export const TEMPLATES: Record<TemplateName, TemplateSpec> = {
     params: ['occupation_name', 'neighborhood_name'],
     subject: 'Novo pedido na sua região',
     body: 'Há um pedido novo de {occupation_name} em {neighborhood_name}. Abra o WorkEasy para ver e enviar a sua proposta.',
+  },
+  // To the administrators only, by e-mail (private.ops_watch). The texts are fixed in the database and carry no personal data.
+  alerta_operacional: {
+    params: ['assunto', 'detalhe'],
+    subject: 'Alerta operacional do WorkEasy',
+    body: 'Alerta do WorkEasy: {assunto}. {detalhe}',
   },
 };
 

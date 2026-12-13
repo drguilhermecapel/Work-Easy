@@ -65,12 +65,19 @@ describe('WhatsApp template payload', () => {
 
   it('has text for every contract template', () => {
     expect(Object.keys(TEMPLATES).sort()).toEqual([
-      'agendamento_solicitado', 'atendimento_confirmado', 'atualizacao_corrida', 'booking_canceled_by_deletion', 'lembrete_atendimento',
+      'agendamento_solicitado', 'alerta_operacional', 'atendimento_confirmado', 'atualizacao_corrida', 'booking_canceled_by_deletion', 'lembrete_atendimento',
       'orcamento_respondido', 'pagamento_recebido', 'pedido_novo', 'plantao_oferecido', 'proposta_recebida', 'shift_canceled_by_deletion',
     ]);
     for (const [name, spec] of Object.entries(TEMPLATES)) {
       for (const key of spec.params) expect(spec.body, `${name}.${key}`).toContain(`{${key}}`);
     }
+  });
+
+  it('writes the operations alert for the administrators from the two fixed texts', () => {
+    expect(renderTemplateText('alerta_operacional', { assunto: 'Site do WorkEasy fora do ar', detalhe: 'Duas verificações falharam.' })).toBe(
+      'Alerta do WorkEasy: Site do WorkEasy fora do ar. Duas verificações falharam.',
+    );
+    expect(TEMPLATES.alerta_operacional.params).toEqual(['assunto', 'detalhe']);
   });
 
   it('tells a provider of a new request without quoting what the client wrote', () => {

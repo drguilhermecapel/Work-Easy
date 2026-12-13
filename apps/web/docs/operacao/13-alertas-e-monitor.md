@@ -51,9 +51,25 @@ O endereço vem de `VITE_SITE_URL` no nível do repositório. O padrão é `http
 
 Em 03/12/2026, a [execução agendada](https://github.com/drguilhermecapel/Work-Easy/actions/runs/47127512329) passou nas oito rotas. Os domínios `workeasy.ia.br` e `www.workeasy.ia.br` serviram a revisão `57ceed13a73e74faea916e0692227564a3bab4a8`, que coincide com a [publicação web bem-sucedida](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46868077440).
 
-### Monitor externo
+### Verificação a partir do Supabase (fora do GitHub)
 
-Um monitor externo pode consultar `/` e `/servicos/` a cada 1 a 5 minutos e enviar um aviso após duas falhas seguidas. Ele é útil quando a equipe precisa receber avisos mesmo durante uma indisponibilidade do GitHub. A contratação e a definição do destinatário continuam pendentes.
+Decisão de 13/12/2026 (GUI-118): em vez de contratar um monitor externo, o próprio Supabase verifica o site. A tarefa `workeasy-ops-watch` do `pg_cron` roda `private.ops_watch()` a cada 5 minutos (migração `20261213120000_ops_watch.sql`):
+
+1. Abre `https://workeasy.ia.br/.well-known/workeasy-release.json` pelo `pg_net`, com limite de 10 segundos. A resposta é lida na execução seguinte; uma verificação sem resposta depois de 3 minutos conta como falha.
+2. Duas falhas seguidas abrem o alerta `site_down` e enviam um e-mail a cada administrador (`public.admins`) com e-mail confirmado e conta ativa. Enquanto o alerta está aberto, nada é reenviado. A primeira verificação boa fecha o alerta e envia o aviso de volta.
+3. Se o app registrar 20 ou mais erros na última hora (`private.client_errors`, ver `docs/arquitetura/observabilidade.md`), os administradores recebem um e-mail. No máximo um a cada 6 horas.
+4. Retenção: relatos de erro por 30 dias, verificações por 7 dias e histórico de alertas por 180 dias.
+
+O e-mail usa o modelo `alerta_operacional` (só e-mail, sem WhatsApp) e passa pela fila normal (`public.notifications`) e pela função `notify-dispatch`. Os textos são fixos e não levam dados pessoais. Para o e-mail sair, as funções precisam dos segredos `RESEND_API_KEY` e `EMAIL_FROM`: o workflow **Publicar Supabase** com `configure_email` ligado copia a chave e o remetente que o Auth já usa (`SUPABASE_AUTH_RESEND_KEY` e `SUPABASE_AUTH_EMAIL_FROM`), só se faltarem. Com o ensaio ligado, ele só lista o que falta.
+
+Esta verificação não depende do GitHub, mas depende do próprio Supabase: se o Supabase cair, ela para junto. O monitor do GitHub continua como segunda fonte.
+
+Para conferir o estado, em leitura:
+
+```sql
+select requested_at, status_code, ok from private.site_probes order by id desc limit 5;
+select kind, opened_at, closed_at from private.ops_alerts order by id desc limit 5;
+```
 
 ## Alertas automáticos do banco
 
@@ -62,13 +78,12 @@ O banco não avisa ninguém sozinho. O que existe é a rotina diária de leitura
 1. **E-mails do Asaas.** O Asaas avisa por e-mail nas tentativas 5, 10 e 15 de um webhook com falha (`RUNBOOKS`, item 1). Cadastrar no Asaas um e-mail que o dono leia. Sem código.
 2. **Alertas do Supabase** (painel, depende do plano) para uso de banco e erros das Edge Functions.
 3. **Relato de erros do app** (Sentry): código pronto, ativação depende de conta (`docs/arquitetura/observabilidade.md`).
-4. **Consulta periódica das checagens por um agendador próprio** (por exemplo, um job do `pg_cron` que grava o painel numa tabela, ou uma Edge Function que lê o painel e avisa): exige decisão sobre onde enviar o aviso e sobre dados pessoais no aviso. Não está feito. Registrar como decisão antes de construir.
+4. **Agendador próprio no banco**: feito em 13/12/2026 como `private.ops_watch()` (seção anterior). Avisa por e-mail aos administradores quando o site cai e quando o app registra muitos erros. Os avisos não levam dados pessoais.
 
 ## O que ainda precisa do dono
 
 | Item | Quem | Observação |
 |---|---|---|
-| Monitor externo | Dono | Definir se precisa de cobertura independente do GitHub |
-| E-mail ou número que receba os avisos | Dono | Confirmar o recebimento de um alerta |
+| Rodar **Publicar Supabase** para aplicar a migração e, com `configure_email`, os segredos de e-mail | Dono (aprovação do ambiente) | Depois, conferir o primeiro registro em `private.site_probes` |
+| Confirmar que o e-mail de administrador recebe os avisos | Dono | Os avisos vão para o e-mail confirmado de cada administrador |
 | Cadastrar o e-mail de alerta no Asaas | Dono | `RUNBOOKS`, item 1 |
-| Decidir se quer alerta automático do banco (item 4 acima) | Dono e técnico | |
