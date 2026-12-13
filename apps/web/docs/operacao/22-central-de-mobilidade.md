@@ -1,6 +1,6 @@
 # O22 · Central de Mobilidade: outros aplicativos ao lado da rede WorkEasy
 
-**Estado em 12/12/2026.** Implementado e **desligado** nos dois ambientes. A decisão [D17](../DECISOES.md#d17-central-de-mobilidade-outros-aplicativos-ao-lado-da-rede-workeasy) é uma proposta que aguarda aceite do dono. Nenhum link foi aberto em aparelho, nenhum advogado respondeu às perguntas de D17 e nenhum operador foi contatado. As escolhas de engenharia estão em DD133 a DD139.
+**Estado em 13/12/2026.** A decisão [D17](../DECISOES.md#d17-central-de-mobilidade-outros-aplicativos-ao-lado-da-rede-workeasy) foi **aceita pelo dono** para ligar no ambiente real **sem estimativa de preço**. A migração `20261213130100` liga a lista no ambiente real quando for publicada; o ensaio continua desligado. Foram acrescentadas a **entrada direta** (dois endereços quaisquer, sem a rede WorkEasy) e a **busca de endereços do mundo todo**, descritas na seção 10. Nenhum link foi aberto em aparelho, a chamada real ao serviço de endereços não foi exercitada, nenhum advogado respondeu às perguntas de D17 e nenhum operador foi contatado. As escolhas de engenharia estão em DD133 a DD139 e DD145 a DD148.
 
 ## 1. Para que serve
 
@@ -10,7 +10,7 @@ O WorkEasy não consulta esses operadores, não reserva, não cobra, não recebe
 
 ## 2. O que o passageiro vê
 
-A seção só existe na **corrida avulsa** em `/corridas`, em três lugares, e não aparece no transporte vinculado a um atendimento:
+Além da entrada direta da seção 10, a seção existe na **corrida avulsa** em `/corridas`, em três lugares, e não aparece no transporte vinculado a um atendimento:
 
 - no pedido, depois que a pessoa escolhe um trajeto medido para a ida;
 - no pedido, no retorno ou continuação, depois que a pessoa escolhe o trajeto medido desse segundo trecho (lista própria, com os pontos desse trecho);
@@ -101,7 +101,7 @@ Se o item 4 mostrar que o 99 abre sem preencher a viagem, trocar o texto do cart
 
 | # | Condição | Quem | Estado |
 |---|---|---|---|
-| 1 | Aceite de D17 pelo dono, registrado em DECISÕES | dono | pendente |
+| 1 | Aceite de D17 pelo dono, registrado em DECISÕES | dono | **feito em 13/12/2026**, sem estimativa. As linhas 2 a 6 seguem sem resposta e foram assumidas pelo dono como risco residual; as linhas 7 e 8 continuam pendentes |
 | 2 | Resposta escrita ao risco (a): termos da API da Uber, III.G(e), e se um link simples é uso dos serviços da API | advogado | pendente |
 | 3 | Resposta ao risco (b): papel do WorkEasy no Decreto municipal 56.981/2016 ao encaminhar passageiros a OTTCs | advogado | pendente |
 | 4 | Resposta ao risco (c): uso dos nomes dos operadores | advogado | pendente |
@@ -149,4 +149,40 @@ Preço, espera ou reserva reais de um operador entrariam pelo contrato `Mobility
 - **Sem medição de resultado.** O WorkEasy não sabe se a viagem aconteceu, quanto custou ou como foi. Não há suporte do WorkEasy para viagens feitas em outro aplicativo.
 - **Efeito sobre a rede própria não medido.** A lista pode desviar pedidos dos motoristas da rede WorkEasy.
 
-Código: [migração](../../supabase/migrations/20261212090000_ride_external_apps.sql) · [links](../../platform/rideApps.ts) · [seção do passageiro](../../components/mobility/ExternalRideApps.tsx) · [painel](../../pages/admin/rideActivation/ExternalAppsPanel.tsx) · [pgTAP 220](../../supabase/tests/database/220_ride_external_apps.test.sql) · [migração do trecho](../../supabase/migrations/20261212100000_ride_external_apps_leg.sql) · [pgTAP 221](../../supabase/tests/database/221_ride_external_apps_leg.test.sql) · [adaptadores nativos](../arquitetura/nativo.md)
+## 10. Entrada direta e endereço de qualquer lugar (13/12/2026)
+
+**O que a pessoa vê.** Em `/corridas`, o cartão **Pedir por outro aplicativo**, com dois campos: **Embarque** e **Destino**. Em cada um ela digita um endereço ou lugar de qualquer cidade do mundo e escolhe uma sugestão; pode também usar a posição do aparelho ou digitar coordenadas. Com os dois pontos escolhidos aparecem os cartões da seção 2 (Uber, 99, inDrive), sem faixa de preço. O link do Uber e do 99 leva os dois pontos, com o rótulo "endereço, bairro, cidade, país". Onde a rede WorkEasy não recebe pedido (módulo ou cotação desligados), o cartão fica no lugar da página de exemplo; onde recebe, fica abaixo do pedido, fechado, com o botão **Informar embarque e destino**.
+
+**Do que depende.** Só da chave da lista e de cada aplicativo ligado (seção 3) e, no ambiente real, das validades. Não depende do módulo de corridas, da cotação, da liberação da rede, de área atendida nem de trajeto medido. **Desligar a lista** tira também a entrada direta, na hora. O painel **Outros aplicativos** mostra a linha "Entrada direta: aparece / não aparece".
+
+**Busca de endereços.** A função `ride-geocode` consulta o Photon (`https://photon.komoot.io`, dados do OpenStreetMap) pelo servidor. Vai o texto digitado e, quando o outro ponto já foi escolhido, esse ponto arredondado a duas casas (cerca de 1 km), só para ordenar por proximidade. Não vão conta, sessão, IP da pessoa nem identificador. Limite de 60 buscas por conta por minuto. Para trocar de serviço ou hospedar o Photon, definir `GEOCODER_URL` (só `https`) nos segredos das funções. A tela mostra a atribuição "© Colaboradores do OpenStreetMap".
+
+**Dados guardados.** Uma linha por encaminhamento em `private.ride_external_handoffs`, com conta, aplicativo, chave e hora, sem trajeto, área, coordenada, endereço ou faixa; 30 dias. Uma contagem de buscas por conta e minuto em `private.ride_geocode_usage`; até 1 hora. O texto buscado e as respostas não são guardados. Os dois pontos ficam no navegador.
+
+**Limites.**
+
+- **Sem mapa fora da amostra.** O app só tem o mapa da Saúde (São Paulo). A entrada direta não mostra mapa nem permite ajustar o pino: vale a sugestão escolhida. Um mapa do mundo exige um serviço de mapa, que é decisão e custo novos.
+- **Qualidade dos endereços.** A base é o OpenStreetMap. No Brasil, muita rua não tem a numeração dos imóveis: a busca pode devolver a rua sem o número. O aplicativo escolhido permite corrigir o ponto antes de pedir.
+- **Serviço público, sem garantia.** O Photon público não tem contrato nem garantia de disponibilidade e pode limitar o uso. Com a busca fora do ar, a tela avisa e a pessoa usa a posição do aparelho ou coordenadas.
+- **Não verificado.** A chamada real ao Photon não foi feita no desenvolvimento (o host é bloqueado ali); o formato foi escrito pela documentação pública e testado com respostas simuladas. Conferir no primeiro uso em produção: buscar um endereço de São Paulo e um de fora do Brasil.
+- **O WorkEasy não cobre onde os operadores atuam.** A tela aceita qualquer endereço; se o aplicativo escolhido não atende aquela cidade, é ele que avisa.
+
+**Teste em aparelho.** Os itens da seção 5 valem também para a entrada direta, e continuam pendentes.
+
+## 11. O WorkEasy pedir e pagar a viagem (pedido do dono, 13/12/2026)
+
+O dono pediu que o WorkEasy chame Uber, 99 ou inDrive pelo menor preço e repasse ao operador todo o valor recebido. Isso não se resolve só com código (DD148):
+
+| Operador | Caminho | O que falta |
+|---|---|---|
+| Uber | Uber para Empresas, API de viagens para convidados: estimativa, pedido, cancelamento e recibo, com fatura para a conta empresarial | Conta empresarial, aprovação do acesso à API e resposta escrita sobre mostrar o preço ao lado de concorrentes |
+| 99 | 99 Empresas (API corporativa) | Contrato e documentação da API |
+| inDrive | Não há API pública e o preço é combinado com o motorista | Nada a integrar: fica só "abrir o aplicativo" |
+
+**O que já existe no código, sem uso.** `supabase/functions/_shared/ride-providers/`: o contrato de fornecedor (`quote`, `schedule`, `status`, `cancel`, `finalCost`), a escolha do menor preço entre as cotações válidas e um fornecedor simulado para os testes. Não há adaptador real, tela, função publicada nem cobrança. O repasse integral é uma regra do seletor: o valor cobrado do passageiro é o valor cotado pelo operador, sem acréscimo do WorkEasy.
+
+**Antes de ligar qualquer parte disto.** (1) Credencial de teste de ao menos um operador. (2) Resposta do advogado: receber do passageiro e pagar o operador é intermediação de pagamento; qual é o enquadramento no Decreto municipal 56.981/2016, quem emite nota e de quê, e como fica o cancelamento com custo. (3) Decisão do dono sobre quem arca com a diferença entre a cotação e o custo final da viagem.
+
+**Mensagens aos operadores.** As minutas estão em [O15](15-consulta-a-operadores.md). Acrescentar a cada uma: "Pretendemos mostrar ao passageiro a estimativa de preço de mais de um operador e pedir a viagem no de menor valor, com o pagamento repassado integralmente ao operador. Os termos permitem? Em que condições?" **Nada foi enviado.**
+
+Código: [migração](../../supabase/migrations/20261212090000_ride_external_apps.sql) · [links](../../platform/rideApps.ts) · [seção do passageiro](../../components/mobility/ExternalRideApps.tsx) · [painel](../../pages/admin/rideActivation/ExternalAppsPanel.tsx) · [pgTAP 220](../../supabase/tests/database/220_ride_external_apps.test.sql) · [migração do trecho](../../supabase/migrations/20261212100000_ride_external_apps_leg.sql) · [pgTAP 221](../../supabase/tests/database/221_ride_external_apps_leg.test.sql) · [adaptadores nativos](../arquitetura/nativo.md) · [migração da entrada direta](../../supabase/migrations/20261213130000_ride_external_direct.sql) · [ato do dono](../../supabase/migrations/20261213130100_ride_external_owner_act.sql) · [busca de endereços](../../supabase/functions/ride-geocode/handler.ts) · [tela da entrada direta](../../components/mobility/DirectRideRequest.tsx) · [pgTAP 223](../../supabase/tests/database/223_ride_external_direct.test.sql) · [contrato de fornecedor](../../supabase/functions/_shared/ride-providers/contract.ts)
