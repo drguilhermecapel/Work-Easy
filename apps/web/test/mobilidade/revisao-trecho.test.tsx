@@ -8,6 +8,7 @@ vi.mock('../../services/rideAmendments', () => ({ amendmentState: vi.fn(), decid
 vi.mock('../../services/rideRoutes', () => ({ listRideRouteCases: vi.fn() }));
 vi.mock('../../services/rideLocalMap', () => ({
   searchRidePlaces: async () => [],
+  searchWorldPlaces: async () => [],
   listMyRidePlaces: vi.fn(),
   storeRidePlace: vi.fn(),
   forgetRidePlace: vi.fn(),

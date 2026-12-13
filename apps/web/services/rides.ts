@@ -118,6 +118,8 @@ export interface RideDashboard {
   external_navigation?: boolean;
   /** Other ride apps are listed beside the WorkEasy network (20261212090000); off unless the server says true. */
   external_apps?: boolean;
+  /** Any two addresses can be handed to another ride app without the WorkEasy network (20261213130000); off unless the server says true. */
+  external_direct?: boolean;
   simulation: boolean;
   areas: string[];
   extra_options?: { code: string; label: string; cents: number }[];

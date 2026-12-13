@@ -31,6 +31,8 @@ const loadingForm = <p role="status">Carregando o pedido…</p>;
 
 const Ensaio = lazy(() => import('./Ensaio'));
 const RideWelcome = lazy(() => import('./RideWelcome'));
+// Direct entry of the Central de Mobilidade: any two addresses, opened in another ride app. Loaded only where it is on.
+const DirectRideRequest = lazy(() => import('../../components/mobility/DirectRideRequest'));
 const LocalRideMap = lazy(() => import('../../components/mobility/LocalRideMap'));
 
 // Stage 5 (who rides and who pays): the invites already sent load only where they are listed.
@@ -124,8 +126,11 @@ function PassengerArea({ id, userId, destination = '' }: { id: string | null; us
     .flatMap(ride => ride.legs).filter(leg => activeStages.includes(leg.status))
     .sort((a, b) => activeStages.indexOf(a.status) - activeStages.indexOf(b.status)
       || (a.pickup_at ?? '').localeCompare(b.pickup_at ?? '') || a.seq - b.seq)[0];
-  const showWelcome = !linked && !currentLeg && (!dashboard.enabled || !dashboard.quote_enabled);
+  // The direct entry needs neither the module nor the quote: it is the passenger's own trip in another company's app.
+  const direct = !linked && dashboard.external_direct === true;
   const showPlanner = dashboard.enabled && dashboard.quote_enabled && canQuote;
+  // Where the WorkEasy network takes no request, the direct entry is the page's request; the example page gives way to it.
+  const showWelcome = !linked && !currentLeg && (!dashboard.enabled || !dashboard.quote_enabled) && !direct;
   const showRouteCases = caseAccess && (canQuote || rides.some(ride => ride.legs.some(leg => leg.can_requote)));
   // Other ride apps are for the passenger's own standalone ride: a professional's transport to a booking is
   // arranged between two people and may be paid by the client, which another company's app does not know.
@@ -203,6 +208,7 @@ function PassengerArea({ id, userId, destination = '' }: { id: string | null; us
       </Suspense>}
       {showRouteCases && <ErrorAlert error={cases.error} />}
     </div>}
+    {direct && <Suspense fallback={loadingForm}><DirectRideRequest startClosed={!!showPlanner} /></Suspense>}
     {(linked || currentLeg) && (!dashboard.enabled || !dashboard.quote_enabled) && <p>Novas cotações estão indisponíveis neste ambiente.</p>}
     {dashboard.enabled && !dashboard.dispatch_enabled && <p>Reservas e chamadas de motoristas estão desativadas.</p>}
     {dashboard.enabled && !canQuote && <p>Este atendimento não permite uma nova solicitação de transporte.</p>}

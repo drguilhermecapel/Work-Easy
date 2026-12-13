@@ -241,6 +241,7 @@ export default function ExternalAppsPanel({ overview, reload }: PanelProps & { o
             <li>Ambiente desta implantação: {data.environment === 'live' ? 'real' : 'ensaio'}</li>
             <li>Chave: {data.switch.enabled ? 'ligada' : 'desligada'}{data.switch.evidence_ref ? ` · evidência ${data.switch.evidence_ref}` : ''}{data.switch.valid_until ? ` · validade ${whenSP(data.switch.valid_until)}` : ''}</li>
             <li>Para os passageiros: {data.in_effect ? 'a lista aparece' : 'a lista não aparece'}{data.module_enabled ? (data.quote_enabled ? '' : ' (a cotação de corridas está desligada)') : ' (o módulo de corridas está desligado)'}</li>
+            <li>Entrada direta (dois endereços quaisquer, sem a rede WorkEasy): {data.direct_in_effect ? 'aparece' : 'não aparece'}. Ela depende só desta chave e, no ambiente real, da validade.</li>
           </ul>
           <SwitchForm data={data} refresh={refresh} />
         </section>
