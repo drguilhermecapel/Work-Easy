@@ -1,0 +1,76 @@
+name: DNSSEC do domínio (Cloudflare)
+
+# Reads the DNSSEC state of workeasy.ia.br, or turns it on in the Cloudflare zone.
+# Turning it on only signs the zone. The chain of trust starts when the owner
+# enters the DS record printed here at registro.br. Nothing is deleted or disabled.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Conferir o estado ou ligar o DNSSEC na zona'
+        type: choice
+        options: [check, enable]
+        default: check
+      confirm:
+        description: 'Para ligar, digite ENABLE_DNSSEC'
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-supabase-production
+  cancel-in-progress: false
+
+jobs:
+  dnssec:
+    name: Conferir ou ligar o DNSSEC
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: production
+      url: https://workeasy.ia.br
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Validar escopo e confirmação
+        env:
+          MODE: ${{ inputs.mode }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          test "$GITHUB_REF" = refs/heads/main || { echo '::error::Execute somente na branch main.'; exit 1; }
+          case "$MODE" in check|enable) ;; *) echo '::error::Modo inválido.'; exit 1;; esac
+          if [ "$MODE" = enable ] && [ "$CONFIRM" != ENABLE_DNSSEC ]; then
+            echo '::error::Digite ENABLE_DNSSEC para ligar o DNSSEC.'
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Conferir ou ligar o DNSSEC
+        env:
+          MODE: ${{ inputs.mode }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -o pipefail
+          node apps/web/scripts/cloudflare-dnssec.mjs "$MODE" | tee "$RUNNER_TEMP/dnssec.json"
+
+      - name: Registrar resultado
+        if: always()
+        env:
+          MODE: ${{ inputs.mode }}
+          RESULT: ${{ job.status }}
+        run: |
+          {
+            echo '## DNSSEC de workeasy.ia.br'
+            echo "Modo: $MODE · Resultado: $RESULT"
+            if [ -s "$RUNNER_TEMP/dnssec.json" ]; then
+              node -e 'const r = require(process.argv[1]); console.log(`Estado: ${r.status} · DS no .br igual ao da Cloudflare: ${r.parentMatches ? "sim" : "não"}`); if (r.ds) { console.log(""); console.log("| Campo no registro.br | Valor |"); console.log("|---|---|"); console.log(`| Key Tag | ${r.ds.keyTag} |`); console.log(`| Algoritmo | ${r.ds.algorithm} |`); console.log(`| Tipo de digest | ${r.ds.digestType} |`); console.log(`| Digest | \`${r.ds.digest}\` |`); } console.log(""); console.log(r.next);' "$RUNNER_TEMP/dnssec.json"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
