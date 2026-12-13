@@ -55,6 +55,48 @@ Equipe WorkEasy
 
 A COOPERTAX anuncia agendamento, canais de solicitação, faturamento corporativo, relatórios e seguro APP. Jurídico deve conferir documentos, alcance territorial e apólice efetiva da proposta. [COOPERTAX, serviços e contato corporativo](https://www.coopertax.com.br/)
 
+## Minuta 3 — Uber para Empresas: comparação de preço e repasse integral (13/12/2026)
+
+**Envio pendente; depende do sim do dono (DD148).** Pode seguir junto com a Minuta 1 ou sozinha.
+
+**Assunto sugerido — Acesso de teste à API de viagens para convidados e uso da estimativa ao lado de outros operadores**
+
+Olá, equipe Uber para Empresas,
+
+A WorkEasy é uma plataforma brasileira de serviços com uma área de mobilidade. Hoje o nosso aplicativo só abre o aplicativo da Uber com embarque e destino preenchidos. Queremos avaliar um passo seguinte: o passageiro informa a viagem na WorkEasy, vê a estimativa de mais de um operador, e a WorkEasy pede a viagem no de menor valor. O passageiro paga à WorkEasy exatamente o valor da viagem, e a WorkEasy repassa esse valor integralmente ao operador, sem taxa, margem ou comissão.
+
+1. Os termos da API e do Uber para Empresas permitem mostrar a estimativa da Uber ao lado da de outros operadores e escolher pelo menor valor? Se houver restrição, qual cláusula e em que condições ela pode ser afastada?
+2. A WorkEasy pode pedir viagens para passageiros que são seus usuários, como convidados, e cobrar deles o custo exato da viagem? Quem figura como contratante e devedor, e qual documento fiscal é emitido, para quem?
+3. Como obter credenciais de teste (sandbox) da API de viagens para convidados: requisitos da conta, escopos, prazo e processo de homologação para produção?
+4. Como o custo final é informado quando difere da estimativa aceita (espera, pedágio, mudança de destino, cancelamento com custo), e em quanto tempo?
+5. Qual é o ciclo de faturamento da conta empresarial e o meio de pagamento aceito?
+
+Nesta consulta pedimos apenas informações e condições por escrito. Não é pedido de cadastro nem de contratação.
+
+Equipe WorkEasy
+
+## Minuta 4 — 99 Empresas: API corporativa, link de pedido e repasse integral (13/12/2026)
+
+**Envio pendente; depende do sim do dono (DD148).**
+
+**Assunto sugerido — API corporativa do 99 Empresas, link de pedido e uso da estimativa ao lado de outros operadores**
+
+Olá, equipe 99 Empresas,
+
+A WorkEasy é uma plataforma brasileira de serviços com uma área de mobilidade. Hoje o nosso aplicativo só tenta abrir o aplicativo da 99 com embarque e destino. Queremos avaliar um passo seguinte: o passageiro informa a viagem na WorkEasy, vê a estimativa de mais de um operador, e a WorkEasy pede a viagem no de menor valor. O passageiro paga à WorkEasy exatamente o valor da viagem, e a WorkEasy repassa esse valor integralmente ao operador, sem taxa, margem ou comissão.
+
+1. Existe formato oficial e documentado de link que abra o aplicativo da 99 com embarque e destino preenchidos, no Android, no iOS e na web? Qual é?
+2. O 99 Empresas oferece API para estimar, pedir, acompanhar e cancelar viagens e obter o custo final? Onde está a documentação e como obter credenciais de teste?
+3. Os termos permitem mostrar a estimativa da 99 ao lado da de outros operadores e escolher pelo menor valor? Se houver restrição, qual cláusula e em que condições?
+4. A WorkEasy pode pedir viagens para passageiros que são seus usuários e cobrar deles o custo exato? Quem figura como contratante e devedor, e qual documento fiscal é emitido, para quem?
+5. Como o custo final é informado quando difere da estimativa, qual é o ciclo de faturamento e o meio de pagamento aceito?
+
+Nesta consulta pedimos apenas informações e condições por escrito. Não é pedido de cadastro nem de contratação.
+
+Equipe WorkEasy
+
+**inDrive.** Sem minuta: não há API pública e o preço é combinado entre passageiro e motorista, então não há estimativa a comparar nem pedido a fazer pelo servidor (DD148).
+
 ## Tratamento das respostas
 
 Comercial arquiva a proposta datada e a versão do instrumento em acesso restrito e registra no roadmap apenas a conclusão e sua referência. Operação testa cobertura e capacidade para os mesmos pares origem–destino, incluindo retorno e plantão no horário pretendido. Financeiro compara caixa, custos por trecho, taxas e acerto final. Engenharia registra as capacidades efetivamente concedidas por ambiente. Uma resposta ambígua sobre preço, credenciais ou ressarcimento mantém a respectiva capacidade desabilitada.
