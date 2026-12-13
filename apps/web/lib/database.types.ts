@@ -2329,6 +2329,12 @@ isOneToOne: true
 "ride_export_my_data":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"ride_external_direct_handoff":
+{ Args: { "p_app": string,"p_key": string }; Returns: Json
+                           },
+"ride_external_direct_options":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "ride_external_handoff":
 { Args: { "p_app": string,"p_key": string,"p_route_case": string }; Returns: Json
                            },
@@ -2358,6 +2364,12 @@ isOneToOne: true
                            },
 "ride_forget_place":
 { Args: { "p_id": string }; Returns: undefined
+                           },
+"ride_geocode_areas":
+{ Args: { "p_points": Json }; Returns: Json
+                           },
+"ride_geocode_gate":
+{ Args: { "p_user": string }; Returns: undefined
                            },
 "ride_guardian_escalate":
 { Args: { "p_key": string,"p_leg": string }; Returns: string

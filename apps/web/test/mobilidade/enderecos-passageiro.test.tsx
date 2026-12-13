@@ -8,6 +8,7 @@ import type { Draft } from '../../services/rideRoutes';
 
 vi.mock('../../services/rideLocalMap', () => ({
   searchRidePlaces: vi.fn(),
+  searchWorldPlaces: vi.fn(async () => []),
   listMyRidePlaces: vi.fn(),
   forgetRidePlace: vi.fn(),
   storeRidePlace: vi.fn(),

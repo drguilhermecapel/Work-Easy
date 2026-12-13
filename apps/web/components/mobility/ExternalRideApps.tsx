@@ -7,12 +7,13 @@ import { formatCents } from '../../lib/money';
 import { formatDateBR } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
 import { externalLinkProps } from '../../platform/external';
-import { buildRideAppLink, openRideApp, reserveRideAppTab, rideAppPrefills, rideAppSchemeWorks, RIDE_APP_CODES, type RideAppCode, type RideAppLink } from '../../platform/rideApps';
-import { externalRideLegOptions, externalRideOptions, recordExternalHandoff, recordExternalLegHandoff, type ExternalRideOption } from '../../services/rideExternal';
+import { buildRideAppLink, openRideApp, reserveRideAppTab, rideAppPrefills, rideAppSchemeWorks, RIDE_APP_CODES, type RideAppCode, type RideAppLink, type RidePoint } from '../../platform/rideApps';
+import { externalRideDirectOptions, externalRideLegOptions, externalRideOptions, recordExternalDirectHandoff, recordExternalHandoff, recordExternalLegHandoff, type ExternalRideOption } from '../../services/rideExternal';
 import { RideOptionCard } from './RideOptionCard';
 
 // "Outros aplicativos": other ride apps beside the WorkEasy network, for a measured route of the
-// passenger or for a leg of theirs whose search ended without a driver. Nothing is read from those companies: no price, waiting time or driver of theirs is
+// passenger, for a leg of theirs whose search ended without a driver, or (direct entry) for any two
+// points the passenger chose on this page, with no route and no WorkEasy network behind them. Nothing is read from those companies: no price, waiting time or driver of theirs is
 // shown, the cards keep the order of the server and are never ranked or compared. The only figure a
 // card may carry is WorkEasy's own estimate range, and only when the server sent one.
 
@@ -42,8 +43,16 @@ function describe(option: ExternalRideOption) {
 }
 
 interface Props {
-  /** A measured route of the passenger; or, with `leg`, the id of a leg whose search ended without a driver. */
+  /**
+   * A measured route of the passenger; with `leg`, the id of a leg whose search ended without a driver; with
+   * `points`, any text that changes when the points change (it only tells one trip of this page from another).
+   */
   routeId: string;
+  /**
+   * Direct entry: the two points the passenger chose here. The server lists the apps and records the choice
+   * without receiving the points; the link is built from them in the browser. Never has an estimate.
+   */
+  points?: { origin: RidePoint; destination: RidePoint };
   /** `routeId` names a leg, not a route case: the server answers from the measurement of that leg. */
   leg?: boolean;
   level?: 3 | 4;
@@ -51,8 +60,13 @@ interface Props {
   onListed?: (routeId: string | null) => void;
 }
 
-export default function ExternalRideApps({ routeId, leg = false, level = 4, onListed }: Props) {
-  const options = useAsync(() => (leg ? externalRideLegOptions(routeId) : externalRideOptions(routeId)), (leg ? 'leg:' : '') + routeId, { keepDataOnError: false });
+export default function ExternalRideApps({ routeId, leg = false, points, level = 4, onListed }: Props) {
+  // The direct list does not depend on the points: it is read once, not at every change of address.
+  const options = useAsync(
+    () => (points ? externalRideDirectOptions() : leg ? externalRideLegOptions(routeId) : externalRideOptions(routeId)),
+    points ? 'direct' : (leg ? 'leg:' : '') + routeId,
+    { keepDataOnError: false },
+  );
   const [failure, setFailure] = useState<unknown>(null);
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState<RideAppCode | null>(null);
@@ -86,9 +100,11 @@ export default function ExternalRideApps({ routeId, leg = false, level = 4, onLi
     const key = keys.current.get(intent) ?? crypto.randomUUID();
     keys.current.set(intent, key);
     try {
-      const handoff = await (leg ? recordExternalLegHandoff : recordExternalHandoff)(key, app, routeId);
+      const handoff = points
+        ? await recordExternalDirectHandoff(key, app)
+        : await (leg ? recordExternalLegHandoff : recordExternalHandoff)(key, app, routeId);
       keys.current.delete(intent);
-      const link = buildRideAppLink(app, handoff.origin, handoff.destination);
+      const link = buildRideAppLink(app, points ? points.origin : handoff.origin, points ? points.destination : handoff.destination);
       // Without a tab a web link is not opened from here: the person opens it by the link below.
       const how = link && (!web || tab) ? openRideApp(link, tab) : false;
       if (!link || (!how && !web)) {

@@ -71,6 +71,8 @@ export interface AdminExternalApps {
   quote_enabled: boolean;
   /** What the passenger screens read: the switch, the module, the quote and, live, the acts in force. */
   in_effect: boolean;
+  /** The direct entry (any two addresses): the switch and, live, its validity; it needs neither the module nor the quote. */
+  direct_in_effect?: boolean;
   switch: ExternalSwitchState;
   apps: AdminExternalApp[];
 }
@@ -101,6 +103,16 @@ export const externalRideLegOptions = async (legId: string) =>
 
 export const recordExternalLegHandoff = async (key: string, app: RideAppCode, legId: string) =>
   unwrap<ExternalRideHandoff>(await db().rpc('ride_external_leg_handoff', { p_key: key, p_app: app, p_leg: legId }));
+
+/**
+ * Direct entry (20261213130000): the listed apps for any two addresses, without a route case and without the
+ * WorkEasy network. Never an estimate. The handoff records the choice only: the two points stay in the browser,
+ * which builds the link, so the answer carries none.
+ */
+export const externalRideDirectOptions = async () => unwrap<ExternalRideOption[]>(await db().rpc('ride_external_direct_options'));
+
+export const recordExternalDirectHandoff = async (key: string, app: RideAppCode) =>
+  unwrap<ExternalRideHandoff>(await db().rpc('ride_external_direct_handoff', { p_key: key, p_app: app }));
 
 export const adminExternalRideApps = async () => unwrap<AdminExternalApps>(await db().rpc('ride_admin_external_apps'));
 

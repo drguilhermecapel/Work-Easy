@@ -4,6 +4,7 @@ import { toRidePoint, type Draft, type RidePoint } from '../../services/rideRout
 import {
   listMyRidePlaces,
   searchRidePlaces,
+  searchWorldPlaces,
   storeRidePlace,
   forgetRidePlace,
   type SavedPlace,
@@ -85,17 +86,23 @@ export function RidePointInput({
     if (!suggest || value.label.trim().length < 3) return;
     let active = true;
     const timer = setTimeout(() => {
-      void searchRidePlaces(value.label, area).then(
-        (rows) => {
-          if (active) setChoices(rows);
-        },
-        () => {
-          if (active) {
-            setChoices([]);
-            setMessage('Busca indisponível. Marque o ponto no mapa ou informe as coordenadas.');
-          }
-        },
+      // The catalog of the served areas and the address search of the server (any address, kept here only
+      // when it falls inside a served area, which is where this network can quote). One of them is enough.
+      const world = searchWorldPlaces(value.label).then((rows) =>
+        rows.flatMap((p): Choice[] => (p.area && (!area || p.area === area) ? [{ label: p.label, lat: p.lat, lng: p.lng, osm_type: p.osm_type, osm_id: p.osm_id, area: p.area }] : [])),
       );
+      void Promise.allSettled([searchRidePlaces(value.label, area), world]).then(([catalog, found]) => {
+        if (!active) return;
+        if (catalog.status === 'rejected' && found.status === 'rejected') {
+          setChoices([]);
+          setMessage('Busca indisponível. Marque o ponto no mapa ou informe as coordenadas.');
+          return;
+        }
+        const rows: Choice[] = catalog.status === 'fulfilled' ? [...catalog.value] : [];
+        for (const place of found.status === 'fulfilled' ? found.value : [])
+          if (!rows.some((other) => sameName(other, place)) && rows.length < 12) rows.push(place);
+        setChoices(rows);
+      });
     }, 280);
     return () => {
       active = false;

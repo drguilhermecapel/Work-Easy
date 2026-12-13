@@ -43,6 +43,25 @@ export async function searchRidePlaces(search: string, area?: string) {
     await db().rpc('ride_search_places', { p_search: search, p_area: area || undefined }),
   );
 }
+/** A place found by the address search of the server (ride-geocode), anywhere in the world. */
+export interface WorldPlace extends RidePoint {
+  /** District, city, state and country, as far as the geocoder knows them. */
+  context: string;
+  osm_type: string;
+  osm_id: number;
+  /** The served area of the WorkEasy network the point is in, or null outside all of them. */
+  area: string | null;
+}
+/** Places matching the text anywhere in the world; `near` only ranks the nearest first. */
+export async function searchWorldPlaces(search: string, near?: { lat: number; lng: number } | null) {
+  const body: Record<string, unknown> = { q: search };
+  if (near) body.near = near;
+  return (await invokeFunction<{ places: WorldPlace[] }>('ride-geocode', body)).places;
+}
+/** The address nearest to a point, or null when none is known there. */
+export async function reverseWorldPlace(point: { lat: number; lng: number }) {
+  return (await invokeFunction<{ places: WorldPlace[] }>('ride-geocode', { point })).places[0] ?? null;
+}
 export async function listMyRidePlaces() {
   return unwrap<SavedPlace[]>(await db().rpc('ride_my_places'));
 }
