@@ -7,9 +7,9 @@ const zoneId = 'b'.repeat(32);
 const env = { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_API_TOKEN: 'test-token' };
 const digest = 'c'.repeat(64);
 const ok = (result: unknown) => Response.json({ success: true, result });
-const zone = ok([{ id: zoneId, name: 'workeasy.ia.br', status: 'active', account: { id: account } }]);
-const disabled = ok({ status: 'disabled' });
-const pending = ok({ status: 'pending', key_tag: 2371, algorithm: '13', digest_type: '2', digest });
+const zone = () => ok([{ id: zoneId, name: 'workeasy.ia.br', status: 'active', account: { id: account } }]);
+const disabled = () => ok({ status: 'disabled' });
+const pending = () => ok({ status: 'pending', key_tag: 2371, algorithm: '13', digest_type: '2', digest });
 const doh = (answers: string[] = [], ad = false) => Response.json({
   Status: 0, AD: ad, Answer: answers.map(data => ({ name: 'workeasy.ia.br.', type: 43, data })),
 });
@@ -23,7 +23,7 @@ describe('DNSSEC da zona workeasy.ia.br', () => {
 
   it('em check só lê: com o DNSSEC desligado, nada é alterado', async () => {
     const request = vi.fn<typeof fetch>()
-      .mockResolvedValueOnce(zone).mockResolvedValueOnce(disabled).mockResolvedValueOnce(doh());
+      .mockResolvedValueOnce(zone()).mockResolvedValueOnce(disabled()).mockResolvedValueOnce(doh());
     const result = await reconcileDnssec(env, { request });
     expect(result).toMatchObject({ mode: 'check', status: 'disabled', changed: false, ds: null });
     for (const [, init] of request.mock.calls) expect(init?.method ?? 'GET').toBe('GET');
@@ -31,8 +31,8 @@ describe('DNSSEC da zona workeasy.ia.br', () => {
 
   it('em enable liga o DNSSEC uma vez e devolve o DS para o registro.br', async () => {
     const request = vi.fn<typeof fetch>()
-      .mockResolvedValueOnce(zone).mockResolvedValueOnce(disabled)
-      .mockResolvedValueOnce(pending).mockResolvedValueOnce(doh());
+      .mockResolvedValueOnce(zone()).mockResolvedValueOnce(disabled())
+      .mockResolvedValueOnce(pending()).mockResolvedValueOnce(doh());
     const result = await reconcileDnssec(env, { enable: true, request });
     const patch = request.mock.calls[2];
     expect(patch[0]).toBe(`https://api.cloudflare.com/client/v4/zones/${zoneId}/dnssec`);
@@ -46,7 +46,7 @@ describe('DNSSEC da zona workeasy.ia.br', () => {
 
   it('não repete a ativação quando já está pendente', async () => {
     const request = vi.fn<typeof fetch>()
-      .mockResolvedValueOnce(zone).mockResolvedValueOnce(pending).mockResolvedValueOnce(doh());
+      .mockResolvedValueOnce(zone()).mockResolvedValueOnce(pending()).mockResolvedValueOnce(doh());
     const result = await reconcileDnssec(env, { enable: true, request });
     expect(result.changed).toBe(false);
     expect(request).toHaveBeenCalledTimes(3);
@@ -54,7 +54,7 @@ describe('DNSSEC da zona workeasy.ia.br', () => {
 
   it('reconhece a cadeia completa quando o .br publica o mesmo DS', async () => {
     const request = vi.fn<typeof fetch>()
-      .mockResolvedValueOnce(zone).mockResolvedValueOnce(ok({ ...(await pending.clone().json()).result, status: 'active' }))
+      .mockResolvedValueOnce(zone()).mockResolvedValueOnce(ok({ ...(await pending().json()).result, status: 'active' }))
       .mockResolvedValueOnce(doh([`2371 13 2 ${digest}`], true));
     const result = await reconcileDnssec(env, { request });
     expect(result).toMatchObject({ parentMatches: true, resolverValidated: true });
@@ -63,7 +63,7 @@ describe('DNSSEC da zona workeasy.ia.br', () => {
 
   it('avisa quando o .br publica um DS diferente', async () => {
     const request = vi.fn<typeof fetch>()
-      .mockResolvedValueOnce(zone).mockResolvedValueOnce(pending)
+      .mockResolvedValueOnce(zone()).mockResolvedValueOnce(pending())
       .mockResolvedValueOnce(doh([`1111 13 2 ${'d'.repeat(64)}`]));
     const result = await reconcileDnssec(env, { request });
     expect(result.parentMatches).toBe(false);
@@ -71,7 +71,7 @@ describe('DNSSEC da zona workeasy.ia.br', () => {
   });
 
   it('explica o 403 sem expor o token', async () => {
-    const request = vi.fn<typeof fetch>().mockResolvedValueOnce(zone)
+    const request = vi.fn<typeof fetch>().mockResolvedValueOnce(zone())
       .mockResolvedValueOnce(new Response('{}', { status: 403 }));
     await expect(reconcileDnssec(env, { request })).rejects.toThrow(/HTTP 403.*DNS: Edit/);
     await expect(reconcileDnssec(env, { request: vi.fn<typeof fetch>().mockRejectedValue(new Error('test-token')) }))
@@ -82,7 +82,7 @@ describe('DNSSEC da zona workeasy.ia.br', () => {
     const other = ok([{ id: zoneId, name: 'workeasy.ia.br', status: 'active', account: { id: 'e'.repeat(32) } }]);
     await expect(reconcileDnssec(env, { request: vi.fn<typeof fetch>().mockResolvedValueOnce(other) }))
       .rejects.toThrow(/zona DNS ativa/);
-    const weird = vi.fn<typeof fetch>().mockResolvedValueOnce(zone).mockResolvedValueOnce(ok({ status: 'strange' }));
+    const weird = vi.fn<typeof fetch>().mockResolvedValueOnce(zone()).mockResolvedValueOnce(ok({ status: 'strange' }));
     await expect(reconcileDnssec(env, { enable: true, request: weird })).rejects.toThrow(/desconhecido/);
     expect(weird).toHaveBeenCalledTimes(2);
   });
