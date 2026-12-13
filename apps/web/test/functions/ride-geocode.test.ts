@@ -61,7 +61,7 @@ describe('busca de endereços (ride-geocode)', () => {
 
   it('asks the gate before the geocoder and answers its refusal', async () => {
     const deps = dependencies();
-    deps.gate.mockRejectedValue(new HttpError(429, 'rate_limited', 'Muitas buscas.'));
+    deps.gate.mockImplementation(() => Promise.reject(new HttpError(429, 'rate_limited', 'Muitas buscas.')));
     const response = await rideGeocode(request({ q: 'avenida' }), deps);
     expect(response.status).toBe(429);
     expect((await response.json()).error.code).toBe('rate_limited');
@@ -106,7 +106,7 @@ describe('busca de endereços (ride-geocode)', () => {
 
   it('keeps the places when the served areas cannot be read, and answers 502 when the geocoder fails', async () => {
     const deps = dependencies([paulista]);
-    deps.areas.mockRejectedValue(new Error('down'));
+    deps.areas.mockImplementation(() => Promise.reject(new Error('down')));
     expect((await (await rideGeocode(request({ q: 'paulista' }), deps)).json()).data.places[0].area).toBeNull();
     for (const fetcher of [
       vi.fn<typeof fetch>(async () => new Response('no', { status: 503 })),
