@@ -30,15 +30,14 @@ const LABEL_MAX = 120;
 const CONTEXT_MAX = 160;
 const UNAVAILABLE = 'A busca de endereços está indisponível. Informe as coordenadas ou use a sua posição.';
 
+// Removing control characters is the purpose of this expression.
+// deno-lint-ignore no-control-regex
+const CONTROL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g;
+
 /** Text without control characters, with single spaces, trimmed and capped; '' when nothing is left. */
 export function cleanPlaceText(value: unknown, max: number): string {
   if (typeof value !== 'string') return '';
-  const text = value
-    // deno-lint-ignore no-control-regex -- removing control characters is the purpose
-    // eslint-disable-next-line no-control-regex
-    .replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  const text = value.replace(CONTROL, ' ').replace(/\s+/g, ' ').trim();
   return Array.from(text).slice(0, max).join('').trim();
 }
 

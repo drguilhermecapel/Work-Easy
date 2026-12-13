@@ -2365,6 +2365,12 @@ isOneToOne: true
 "ride_forget_place":
 { Args: { "p_id": string }; Returns: undefined
                            },
+"ride_geocode_areas":
+{ Args: { "p_points": Json }; Returns: Json
+                           },
+"ride_geocode_gate":
+{ Args: { "p_user": string }; Returns: undefined
+                           },
 "ride_guardian_escalate":
 { Args: { "p_key": string,"p_leg": string }; Returns: string
                            },
