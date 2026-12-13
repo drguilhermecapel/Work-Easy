@@ -256,6 +256,17 @@ pública antes de declarar a recuperação concluída.
 Referências: [domínios Pages](https://developers.cloudflare.com/pages/configuration/custom-domains/)
 e [API de domínios Pages](https://developers.cloudflare.com/api/resources/pages/subresources/projects/subresources/domains/methods/create/).
 
+## DNSSEC do domínio
+
+A zona `workeasy.ia.br` fica na Cloudflare, e o domínio é registrado no registro.br. O DNSSEC exige duas partes: a Cloudflare assina a zona, e o registro.br publica no `.br` o registro DS que aponta para a chave da Cloudflare.
+
+O workflow manual **DNSSEC do domínio (Cloudflare)** (`dnssec.yml`) roda só na `main`, no ambiente `production`, com o mesmo token Cloudflare do reparo de www (`apps/web/scripts/cloudflare-dnssec.mjs`):
+
+- `check` só lê: o estado do DNSSEC na zona, o DS que a Cloudflare espera e o DS que o `.br` publica, consultado num resolvedor público.
+- `enable`, com a confirmação `ENABLE_DNSSEC`, liga o DNSSEC na zona uma única vez. Enquanto o `.br` não publica DS, a Cloudflare mantém o estado `pending` e o domínio continua resolvendo sem validação, então ligar não derruba nada.
+
+O resumo da execução mostra os quatro campos que o registro.br pede (Key Tag, Algoritmo, Tipo de digest e Digest). O dono cadastra esses valores no painel do domínio no registro.br, exatamente como aparecem, sem deixar DS antigo de outro provedor. Um DS errado faz resolvedores que validam DNSSEC pararem de responder pelo domínio. Depois de cadastrar, rode `check` de novo: a cadeia está completa quando o resumo diz que o `.br` publica o DS da Cloudflare. Se o token não tiver permissão de zona para DNSSEC, a execução para com HTTP 403 e nada muda.
+
 ## Riscos e limites
 
 - Nenhum workflow novo foi executado: não há runner do GitHub Actions nesta sessão. Os YAML foram validados com `yaml.safe_load`. O `actionlint`
