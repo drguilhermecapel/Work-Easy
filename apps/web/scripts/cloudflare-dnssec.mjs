@@ -49,6 +49,8 @@ export async function publishedDs({ request = fetch } = {}) {
   if (!response.ok) throw new Error(`O resolvedor público recusou a consulta do DS (HTTP ${response.status}).`);
   const data = await response.json().catch(() => null);
   if (!data || typeof data.Status !== 'number') throw new Error('Resposta inválida na consulta pública do DS.');
+  // Only NOERROR (0) proves what the parent publishes; SERVFAIL and the rest are failed lookups, not "no DS".
+  if (data.Status !== 0) throw new Error(`A consulta pública do DS falhou (código DNS ${data.Status}).`);
   const answers = Array.isArray(data.Answer) ? data.Answer : [];
   return {
     validated: data.AD === true,

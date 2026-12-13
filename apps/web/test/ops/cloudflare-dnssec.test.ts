@@ -87,6 +87,13 @@ describe('DNSSEC da zona workeasy.ia.br', () => {
     expect(weird).toHaveBeenCalledTimes(2);
   });
 
+  it('trata falha do resolvedor como erro, não como DS ausente', async () => {
+    const request = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(zone()).mockResolvedValueOnce(pending())
+      .mockResolvedValueOnce(Response.json({ Status: 2, AD: false }));
+    await expect(reconcileDnssec(env, { request })).rejects.toThrow(/código DNS 2/);
+  });
+
   it('dsFields rejeita digest malformado', () => {
     expect(dsFields({ key_tag: 1, algorithm: 13, digest_type: 2, digest: 'xyz' })).toBeNull();
     expect(dsFields({ key_tag: 1, algorithm: 13, digest_type: 2, digest })?.record)
