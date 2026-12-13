@@ -61,6 +61,8 @@ Um atendimento aceito gera até **4** mensagens (2 confirmações + 2 lembretes)
 
 **Atualização de 24/11/2026.** A lista do banco hoje tem **10** modelos (`notifications_template_check`, migração `20261124100004`). Os seis primeiros são os do desenho original; `agendamento_solicitado`, `shift_canceled_by_deletion` e `booking_canceled_by_deletion` (linhas 7 a 9) e `pedido_novo` (linha 10, seção 4.6-A) vieram depois. Fichas: 4.6-B a 4.6-D e 4.6-A.
 
+**Atualização de 13/12/2026.** `alerta_operacional` entrou na lista do banco (migração `20261213120000_ops_watch.sql`). Ele vai só por e-mail, aos administradores, com os avisos de site fora do ar e de muitos erros no app (`docs/operacao/13-alertas-e-monitor.md`). Não precisa de aprovação no WhatsApp Manager.
+
 | # | Nome | Quem recebe | Quando é enfileirado | Variáveis, na ordem do código |
 |---|---|---|---|---|
 | 10 | `pedido_novo` | até 30 prestadores que podem responder o pedido (aprovados, aceitando pedidos da plataforma, com a ocupação aprovada e atendendo o bairro), em ordem aleatória; nunca o cliente nem quem tem bloqueio com ele | `INSERT` em `requests` com status `open` (gatilho `requests_60_notify_providers`) | `occupation_name`, `neighborhood_name` |

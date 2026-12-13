@@ -11,9 +11,10 @@ um protótipo não implantado e sem usuários reais.
 
 - **Sem rastreadores de terceiros na página.** Não há pixel, script de analytics nem tag de
   publicidade em `index.html`. A medição de funil é própria (tabela `product_events`).
-- **Relato de erros opcional.** O Sentry só é carregado quando a variável `VITE_SENTRY_DSN`
-  está preenchida. Sem ela, nada sai do navegador para monitoramento e o pacote não cresce
-  (o SDK entra por `import()` dinâmico, só nesse caminho).
+- **Relato de erros próprio, Sentry opcional.** O Sentry só é carregado quando a variável
+  `VITE_SENTRY_DSN` está preenchida (o SDK entra por `import()` dinâmico, só nesse caminho).
+  Sem ela, os erros vão para o próprio Supabase do WorkEasy, já mascarados (seção 2.1-A).
+  Nenhum terceiro recebe os relatos nesse caso.
 - **Nenhum dado de conteúdo.** Relatos de erro e eventos de produto não carregam nome, telefone,
   e-mail, documento (CPF/CNPJ), texto livre, corpo de requisição ou resposta.
 - **Dados da área da saúde ficam fora.** Pedidos e registros de saúde não entram em nenhum
@@ -104,6 +105,35 @@ A coluna `day` é o dia do calendário de São Paulo, calculado a partir de `occ
 - **Nenhuma medição de conversão de publicidade.** O produto não compra tráfego pago nesta fase.
 - **Nenhum evento de login ou de navegação.** O funil começa no pedido e termina na avaliação.
 
+### 2.1-A Erros sem Sentry (registro próprio no Supabase)
+
+Decisão de 13/12/2026 (GUI-118): sem conta Sentry, o app guarda os erros no próprio banco.
+Quando `VITE_SENTRY_DSN` está vazio e o Supabase está configurado, `index.tsx` liga
+`lib/errorReports.ts`:
+
+- envia exceções não tratadas, rejeições de promessa e os erros do `ErrorBoundary` para a
+  função `public.report_client_error` (migração `20261213120000_ops_watch.sql`);
+- cada relato leva só a versão, o caminho da página sem query nem fragmento, e o nome, a
+  mensagem e a pilha do erro, todos passados por `scrubText` (o mesmo mascaramento do Sentry).
+  Não leva usuário, sessão, cookies, cabeçalhos, IP nem conteúdo de formulário;
+- uma página envia no máximo 5 relatos e nunca o mesmo erro duas vezes; erros opacos de outras
+  origens ("Script error.") são ignorados;
+- o banco mascara de novo (e-mail e sequências longas de números), corta cada campo e guarda no
+  máximo 300 relatos por hora no total, em `private.client_errors`, que nenhuma chave pública lê;
+- os relatos são apagados após 30 dias por `private.ops_watch()`, que também avisa os
+  administradores por e-mail quando há 20 ou mais erros numa hora
+  (`docs/operacao/13-alertas-e-monitor.md`).
+
+Para ler os erros (administrador, em leitura):
+
+```sql
+select occurred_at, release, path, name, message from private.client_errors order by id desc limit 20;
+```
+
+Para o pacote jurídico: este registro fica no Supabase, fornecedor já listado na política de
+privacidade, e não leva dado que identifique a pessoa. Cabe ao advogado decidir se a política
+menciona o relato de erros próprio ao lado do Sentry (Q16).
+
 ## 4. Base legal e retenção
 
 `[incerto]` Esta seção descreve a intenção do desenho. Os artigos da Lei nº 13.709/2018 (LGPD)
@@ -149,8 +179,8 @@ A política de conteúdo já libera os hosts de ingestão do Sentry da UE
 o host nas duas políticas e em `SENTRY_INGEST` de `scripts/check-headers.mjs`. Sem essa
 alteração, o navegador bloqueia o envio em silêncio.
 
-Sem `VITE_SENTRY_DSN`, o comportamento é o de sempre: nenhuma chamada ao Sentry, nenhum
-carregamento do SDK.
+Sem `VITE_SENTRY_DSN`, nenhuma chamada ao Sentry e nenhum carregamento do SDK: os erros vão
+para o registro próprio da seção 2.1-A.
 
 ## 6. Mapa dos eventos para os KPIs
 

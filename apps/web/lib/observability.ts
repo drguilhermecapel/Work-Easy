@@ -1,6 +1,7 @@
 // Error reporting. Sentry runs only when VITE_SENTRY_DSN is set, and its SDK is loaded
-// with a dynamic import() only then, so the bundle does not grow without a DSN. Nothing
-// else leaves the browser for monitoring: no pixels, no analytics scripts, no replay.
+// with a dynamic import() only then, so the bundle does not grow without a DSN. Without a
+// DSN, errors go to the app's own Supabase (lib/errorReports.ts). Nothing else leaves the
+// browser for monitoring: no pixels, no analytics scripts, no replay.
 import type { Breadcrumb, ErrorEvent } from '@sentry/react';
 
 type SentryModule = typeof import('@sentry/react');
@@ -148,8 +149,22 @@ export const initObservability = (config: ObservabilityConfig = readObservabilit
   return starting;
 };
 
-/** Sends an exception to Sentry when it is enabled; does nothing otherwise. */
+type Fallback = (error: unknown, context: Record<string, string>) => void;
+let fallback: Fallback | null = null;
+
+/**
+ * Sets where errors go when Sentry is off (lib/errorReports.ts). Sentry, once enabled,
+ * always wins. Pass null to remove it.
+ */
+export const setFallbackReporter = (reporter: Fallback | null): void => {
+  fallback = reporter;
+};
+
+/** Sends an exception to Sentry when it is enabled, else to the fallback reporter if one is set. */
 export const captureError = (error: unknown, context: Record<string, string> = {}): void => {
-  if (!sentry) return;
-  sentry.captureException(error, { extra: context });
+  if (sentry) {
+    sentry.captureException(error, { extra: context });
+    return;
+  }
+  fallback?.(error, context);
 };

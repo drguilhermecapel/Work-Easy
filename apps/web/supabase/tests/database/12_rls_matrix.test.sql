@@ -110,7 +110,8 @@ select is(
     where p.pronamespace = 'public'::regnamespace
       and has_function_privilege('anon', p.oid, 'execute')),
   array['available_slots(uuid, date, integer)', 'get_provider_page(text)', 'get_quote_by_token(uuid)',
-        'is_admin()', 'is_provider_approved(uuid)', 'respond_quote(uuid, boolean, integer)',
+        'is_admin()', 'is_provider_approved(uuid)', 'report_client_error(text, text, text, text, text)',
+        'respond_quote(uuid, boolean, integer)',
         'search_providers(text, uuid, integer, integer)', 'slug_available(text)'],
   'anon executes exactly the approved public RPC signatures');
 

@@ -44,6 +44,10 @@ on:
         description: 'Provisionar e conferir a credencial do despachante de notificações (cron_secret no Vault e CRON_SECRET nas funções)'
         type: boolean
         default: false
+      configure_email:
+        description: 'Dar às Edge Functions a chave e o remetente do Resend usados pelo Auth (só cria RESEND_API_KEY e EMAIL_FROM que faltam; com o ensaio só confere)'
+        type: boolean
+        default: false
       ref:
         description: 'Reverter funções: commit (SHA), tag ou branch a publicar de novo. Vazio = o commit deste workflow. Com ref: só funções (exige "Publicar as Edge Functions"), sem migrations nem catálogo; o commit precisa estar no histórico de main; com o ensaio (dry_run) ligado nada é publicado'
         required: false
@@ -71,8 +75,9 @@ jobs:
           DEPLOY_FUNCTIONS: ${{ inputs.deploy_functions }}
           CONFIGURE_RIDE_CRON: ${{ inputs.configure_ride_cron }}
           CONFIGURE_DISPATCH_CRON: ${{ inputs.configure_dispatch_cron }}
+          CONFIGURE_EMAIL: ${{ inputs.configure_email }}
         run: |
-          if [[ "$GITHUB_REF" != refs/heads/main || -n "$REQUESTED_REF" || "$DEPLOY_FUNCTIONS" == true || "$CONFIGURE_RIDE_CRON" == true || "$CONFIGURE_DISPATCH_CRON" == true ]]; then
+          if [[ "$GITHUB_REF" != refs/heads/main || -n "$REQUESTED_REF" || "$DEPLOY_FUNCTIONS" == true || "$CONFIGURE_RIDE_CRON" == true || "$CONFIGURE_DISPATCH_CRON" == true || "$CONFIGURE_EMAIL" == true ]]; then
             echo "::error::Use main, ref vazio e publicação de funções desligada para atualizar os modelos."
             exit 1
           fi
@@ -105,8 +110,9 @@ jobs:
           AUTH_TEMPLATES: ${{ inputs.auth_templates_only }}
           CONFIGURE_RIDE_CRON: ${{ inputs.configure_ride_cron }}
           CONFIGURE_DISPATCH_CRON: ${{ inputs.configure_dispatch_cron }}
+          CONFIGURE_EMAIL: ${{ inputs.configure_email }}
         run: |
-          if [[ "$GITHUB_REF" != refs/heads/main || -n "$REQUESTED_REF" || "$DEPLOY_FUNCTIONS" == true || "$AUTH_TEMPLATES" == true || "$CONFIGURE_RIDE_CRON" == true || "$CONFIGURE_DISPATCH_CRON" == true ]]; then
+          if [[ "$GITHUB_REF" != refs/heads/main || -n "$REQUESTED_REF" || "$DEPLOY_FUNCTIONS" == true || "$AUTH_TEMPLATES" == true || "$CONFIGURE_RIDE_CRON" == true || "$CONFIGURE_DISPATCH_CRON" == true || "$CONFIGURE_EMAIL" == true ]]; then
             echo "::error::Use apenas o modo de origem pública, em main, sem ref."
             exit 1
           fi
@@ -157,6 +163,7 @@ jobs:
         env:
           CONFIGURE_RIDE_CRON: ${{ inputs.configure_ride_cron }}
           CONFIGURE_DISPATCH_CRON: ${{ inputs.configure_dispatch_cron }}
+          CONFIGURE_EMAIL: ${{ inputs.configure_email }}
           DEPLOY_FUNCTIONS: ${{ inputs.deploy_functions }}
           REQUESTED_REF: ${{ inputs.ref }}
         run: |
@@ -170,6 +177,10 @@ jobs:
           fi
           if [[ "$CONFIGURE_DISPATCH_CRON" == true && -n "$REQUESTED_REF" ]]; then
             echo "::error::A credencial do despachante requer ref vazio."
+            exit 1
+          fi
+          if [[ "$CONFIGURE_EMAIL" == true && -n "$REQUESTED_REF" ]]; then
+            echo "::error::Os segredos de e-mail requerem ref vazio."
             exit 1
           fi
 
@@ -371,6 +382,20 @@ jobs:
         run: |
           set -o pipefail
           python3 scripts/supabase_dispatch_cron.py | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Only a missing RESEND_API_KEY or EMAIL_FROM is created; an existing one is kept.
+      # With dry_run the step only lists what is missing.
+      - name: Conferir ou criar os segredos de e-mail das funções
+        if: ${{ inputs.configure_email }}
+        env:
+          SUPABASE_AUTH_RESEND_KEY: ${{ secrets.SUPABASE_AUTH_RESEND_KEY }}
+          SUPABASE_AUTH_EMAIL_FROM: ${{ vars.SUPABASE_AUTH_EMAIL_FROM }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -o pipefail
+          args=()
+          if [ "$DRY_RUN" = "true" ]; then args+=(--check); fi
+          python3 scripts/supabase_email_secrets.py "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Registrar o ensaio
         if: ${{ inputs.dry_run }}
