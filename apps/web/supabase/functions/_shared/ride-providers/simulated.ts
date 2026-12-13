@@ -1,4 +1,14 @@
-import type { MobilityProvider, ProviderCapabilities, ProviderQuote, QuoteOutcome, TripRequest } from './contract.ts';
+import type {
+  CancelOutcome,
+  FinalCost,
+  MobilityProvider,
+  ProviderCapabilities,
+  ProviderQuote,
+  QuoteOutcome,
+  ScheduleOutcome,
+  TripRequest,
+  TripStatus,
+} from './contract.ts';
 
 // A provider that answers what it was told to, for the tests of the selector. It talks to no one
 // and is never a stand-in for an operator in a deployed environment: its code starts with "sim-".
@@ -14,10 +24,10 @@ export function simulatedProvider(
   return {
     code,
     capabilities: { ...ALL, ...capabilities },
-    quote: async (trip) => answer(trip),
-    schedule: async (quote: ProviderQuote) => ({ status: 'confirmed', tripRef: `${code}:${quote.quoteRef}` }),
-    status: async () => ({ status: 'unknown' }),
-    cancel: async () => ({ status: 'cancelled', feeCents: null }),
-    finalCost: async () => ({ status: 'pending' }),
+    quote: (trip) => Promise.resolve(answer(trip)),
+    schedule: (quote: ProviderQuote) => Promise.resolve<ScheduleOutcome>({ status: 'confirmed', tripRef: `${code}:${quote.quoteRef}` }),
+    status: () => Promise.resolve<TripStatus>({ status: 'unknown' }),
+    cancel: () => Promise.resolve<CancelOutcome>({ status: 'cancelled', feeCents: null }),
+    finalCost: () => Promise.resolve<FinalCost>({ status: 'pending' }),
   };
 }
