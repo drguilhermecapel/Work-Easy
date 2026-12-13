@@ -2066,6 +2066,9 @@ isOneToOne: true
 "record_verified_live_ride_event":
 { Args: { "p_amount_cents": number,"p_driver_split_cents"?: number,"p_extras_cents"?: number,"p_kind": string,"p_leg": string,"p_operation": string,"p_psp_fee_cents"?: number }; Returns: Json
                            },
+"report_client_error":
+{ Args: { "p_message": string,"p_name": string,"p_path": string,"p_release": string,"p_stack": string }; Returns: undefined
+                           },
 "report_content":
 { Args: { "p_details"?: string,"p_reason": string,"p_target": string,"p_type": string }; Returns: string
                            },

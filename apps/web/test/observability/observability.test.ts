@@ -228,6 +228,20 @@ describe('initObservability', () => {
     expect(sentry.captureException).toHaveBeenCalledWith(error, { extra: { componentStack: '\n in Pagina' } });
   });
 
+  it('without Sentry it hands errors to the fallback reporter, and Sentry wins once enabled', async () => {
+    const { initObservability, captureError, setFallbackReporter } = await loadModule();
+    const fallback = vi.fn();
+    setFallbackReporter(fallback);
+    const error = new Error('quebrou');
+    captureError(error, { componentStack: '\n in Pagina' });
+    expect(fallback).toHaveBeenCalledWith(error, { componentStack: '\n in Pagina' });
+
+    await initObservability({ dsn: DSN, release: '' });
+    captureError(error);
+    expect(fallback).toHaveBeenCalledTimes(1);
+    expect(sentry.captureException).toHaveBeenCalledTimes(1);
+  });
+
   it('never writes the DSN to the console, even when the SDK fails', async () => {
     const consoleSpies = (['log', 'info', 'warn', 'error', 'debug'] as const).map(method =>
       vi.spyOn(console, method).mockImplementation(() => undefined),

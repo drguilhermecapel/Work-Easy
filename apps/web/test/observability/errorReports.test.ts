@@ -1,0 +1,67 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createErrorReporter, listenForUncaughtErrors, MAX_REPORTS } from '../../lib/errorReports';
+
+const flush = () => new Promise(resolve => setTimeout(resolve, 0));
+
+describe('createErrorReporter', () => {
+  it('sends the release, the bare path and the masked error', async () => {
+    const send = vi.fn(async () => ({}));
+    const report = createErrorReporter(send, { release: 'abc123', path: () => '/conta?token=segredo#topo' });
+    const error = new TypeError('falhou para ana@exemplo.com, CPF 123.456.789-09');
+    error.stack = 'TypeError: falhou\n    at https://workeasy.ia.br/assets/app.js?v=1:10:2';
+    report(error, { componentStack: '\n    in Pagina' });
+    await flush();
+    expect(send).toHaveBeenCalledTimes(1);
+    const sent = send.mock.calls[0][0];
+    expect(sent).toMatchObject({ p_release: 'abc123', p_path: '/conta', p_name: 'TypeError', p_message: 'falhou para [email], CPF [cpf]' });
+    expect(sent.p_stack).toContain('at https://workeasy.ia.br/assets/app.js');
+    expect(sent.p_stack).not.toContain('v=1');
+    expect(sent.p_stack).toContain('in Pagina');
+    expect(JSON.stringify(sent)).not.toMatch(/ana@exemplo|123\.456|segredo/);
+  });
+
+  it('sends each error once and at most MAX_REPORTS per page', async () => {
+    const send = vi.fn(async () => ({}));
+    const report = createErrorReporter(send, { path: () => '/' });
+    report(new Error('igual'));
+    report(new Error('igual'));
+    for (let i = 0; i < MAX_REPORTS + 3; i += 1) report(new Error(`erro ${i}`));
+    await flush();
+    expect(send).toHaveBeenCalledTimes(MAX_REPORTS);
+  });
+
+  it('ignores opaque errors from other origins and survives a failed send', async () => {
+    const send = vi.fn(async () => {
+      throw new Error('rede');
+    });
+    const report = createErrorReporter(send, { path: () => '/' });
+    report('Script error.');
+    report(new Error('real'));
+    await flush();
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it('caps every field at the database limits', async () => {
+    const send = vi.fn(async () => ({}));
+    const report = createErrorReporter(send, { release: 'r'.repeat(80), path: () => `/${'a'.repeat(300)}` });
+    const error = new Error('m'.repeat(900));
+    error.stack = 's'.repeat(5000);
+    report(error);
+    await flush();
+    const sent = send.mock.calls[0][0];
+    expect([sent.p_release.length, sent.p_path.length, sent.p_message.length, sent.p_stack.length]).toEqual([64, 200, 500, 4000]);
+  });
+});
+
+describe('listenForUncaughtErrors', () => {
+  it('reports uncaught errors and unhandled rejections', () => {
+    const listeners: Record<string, (event: Event) => void> = {};
+    const target = { addEventListener: (type: string, listener: (event: Event) => void) => { listeners[type] = listener; } };
+    const report = vi.fn();
+    listenForUncaughtErrors(report, target as unknown as Window);
+    const boom = new Error('boom');
+    listeners.error({ error: boom, message: 'boom' } as unknown as Event);
+    listeners.unhandledrejection({ reason: 'rejeitada' } as unknown as Event);
+    expect(report.mock.calls).toEqual([[boom], ['rejeitada']]);
+  });
+});

@@ -3,13 +3,25 @@ import App from './App';
 import ErrorBoundary from './components/ErrorBoundary';
 import PwaUpdateNotice from './components/PwaUpdateNotice';
 import { initNativeShell } from './platform/native';
-import { initObservability } from './lib/observability';
+import { initObservability, readObservabilityConfig, setFallbackReporter } from './lib/observability';
+import { createErrorReporter, listenForUncaughtErrors } from './lib/errorReports';
+import { supabase } from './lib/supabase';
 import { mountWithStaticHandoff } from './lib/staticHandoff';
 import './index.css';
 
 void initNativeShell();
 // Checked here, on the variable itself, so the build can drop the SDK when no DSN is set.
-if (import.meta.env.VITE_SENTRY_DSN) void initObservability();
+if (import.meta.env.VITE_SENTRY_DSN) {
+  void initObservability();
+} else if (supabase) {
+  // No Sentry: errors go to the app's own database, masked (lib/errorReports.ts).
+  const client = supabase;
+  const report = createErrorReporter(payload => client.rpc('report_client_error', payload), {
+    release: readObservabilityConfig().release,
+  });
+  setFallbackReporter(report);
+  listenForUncaughtErrors(error => report(error));
+}
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
