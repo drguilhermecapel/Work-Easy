@@ -296,17 +296,30 @@ it('não restaura uma busca pendente quando o pai troca o ponto e volta ao anter
   expect(screen.queryByRole('button', { name: 'Antigo · Saúde' })).not.toBeInTheDocument();
 });
 
-it('aguarda o catálogo antes de anunciar ausência de resultados quando o Photon termina primeiro', async () => {
-  let finish!: (rows: Awaited<ReturnType<typeof searchRidePlaces>>) => void;
-  vi.mocked(searchRidePlaces).mockReturnValue(new Promise((resolve) => { finish = resolve; }));
-  vi.mocked(searchWorldPlaces).mockResolvedValue([]);
+it.each([
+  { result: 'com resultado', rows: [{ label: 'Mercado local', area: 'Saúde', kind: 'place', osm_type: 'node', osm_id: 15, lat: -23.62, lng: -46.63 }] },
+  { result: 'sem resultado', rows: [] },
+])('aguarda o catálogo $result antes de anunciar ausência quando o Photon termina primeiro', async ({ rows }) => {
+  let finishCatalog!: (rows: Awaited<ReturnType<typeof searchRidePlaces>>) => void;
+  let finishPhoton!: (rows: Awaited<ReturnType<typeof searchWorldPlaces>>) => void;
+  vi.mocked(searchRidePlaces).mockReturnValue(new Promise((resolve) => { finishCatalog = resolve; }));
+  vi.mocked(searchWorldPlaces).mockReturnValue(new Promise((resolve) => { finishPhoton = resolve; }));
   const user = userEvent.setup();
-  render(<PointForm />);
-  await user.type(screen.getByLabelText('Endereço ou ponto de encontro'), 'Mercado');
-  await waitFor(() => expect(searchRidePlaces).toHaveBeenCalled());
+  // Start with the whole query so slow typing cannot introduce partial catalog requests.
+  render(<RidePointInput name="Embarque" area="Saúde" value={{ label: 'Mercado', lat: '', lng: '' }} set={vi.fn()} searchInitialLabel />);
+  await waitFor(() => expect(searchRidePlaces).toHaveBeenCalledExactlyOnceWith('Mercado', 'Saúde'));
   await user.click(screen.getByRole('button', { name: 'Buscar endereço com Photon' }));
+  expect(searchWorldPlaces).toHaveBeenCalledExactlyOnceWith('Mercado');
+  expect(screen.getByRole('status')).toHaveTextContent('Buscando endereços…');
+  // Settle Photon explicitly while the catalog promise is still unresolved.
+  await act(async () => finishPhoton([]));
   expect(screen.queryByText(/Nenhum endereço encontrado/)).not.toBeInTheDocument();
-  await act(async () => finish([{ label: 'Mercado local', area: 'Saúde', kind: 'place', osm_type: 'node', osm_id: 15, lat: -23.62, lng: -46.63 }]));
-  expect(screen.getByRole('button', { name: 'Mercado local · Saúde' })).toBeVisible();
-  expect(screen.queryByText(/Nenhum endereço encontrado/)).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Mercado local · Saúde' })).not.toBeInTheDocument();
+  await act(async () => finishCatalog(rows));
+  if (rows.length) {
+    expect(screen.getByRole('button', { name: 'Mercado local · Saúde' })).toBeVisible();
+    expect(screen.queryByText(/Nenhum endereço encontrado/)).not.toBeInTheDocument();
+  } else {
+    expect(screen.getByRole('status')).toHaveTextContent('Nenhum endereço encontrado nas regiões atendidas.');
+  }
 });
