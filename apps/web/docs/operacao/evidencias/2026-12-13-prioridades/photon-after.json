@@ -1,0 +1,21 @@
+{
+  "checked_at_utc": "2026-12-14T01:48:41.776Z",
+  "endpoint": "https://photon.komoot.io",
+  "production_parser": true,
+  "authenticated_production_function": false,
+  "physical_mobile_devices": false,
+  "checks": [
+    {
+      "query": "Museu de Arte de São Paulo",
+      "passed": false,
+      "elapsed_ms": 10003,
+      "error": "A busca de endereços está indisponível. Informe as coordenadas ou use a sua posição."
+    },
+    {
+      "query": "Tour Eiffel Paris",
+      "passed": false,
+      "elapsed_ms": 10000,
+      "error": "A busca de endereços está indisponível. Informe as coordenadas ou use a sua posição."
+    }
+  ]
+}

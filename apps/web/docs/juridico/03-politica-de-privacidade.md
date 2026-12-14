@@ -320,6 +320,12 @@ Na WorkEasy, propomos apagar pontos e coordenadas precisos da mobilidade em até
 
 O jurídico validará a hipótese de execução do contrato ou providência a pedido do titular para cotar, reservar e informar chegada, e o fundamento próprio de cada retenção. O aceite de gasto e a permissão do aparelho são escolhas separadas. O registro de finalidade, papéis, transferências e salvaguardas está na [OP-29](07-registro-das-operacoes-de-tratamento.md). [LGPD, arts. 6º, 7º, 9º, 15–16, 18, 33, 37 e 46](https://planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm)
 
+## Central de Mobilidade e busca de endereços em 13/12/2026
+
+A entrada direta da decisão D17 está descrita na [política pública de privacidade](../../content/legal/privacidade.md), edição `2026-12`, e na [revisão específica de localização](12-localizacao-d17-20261213.md). Ela preserva o encaminhamento sem estimativa aceito pelo dono. A descrição técnica e os avisos foram atualizados para a busca externa sob ação explícita, o uso do Photon via Supabase, a referência aproximada e as diferenças entre os três aplicativos.
+
+A escolha do GPS ou de coordenadas na entrada direta não dispara geocodificação reversa. O texto digitado pode identificar pessoas e lugares. A ausência de identificador de conta no envio ao Photon não comprova anonimização. Papéis, bases por finalidade, retenção externa e mecanismos de transferência continuam descritos como pendências, com evidências necessárias na revisão específica. A atualização documental não declara aprovação jurídica.
+
 ## Pontos para o advogado
 
 **Q1. Papel de cada parte.** O texto diz que a empresa é controladora (1.2). Confirme o papel para: (a) cadastro, pedidos e atendimentos; (b) lista de clientes e orçamentos que o profissional digita; (c) dados da pessoa cuidada e relatórios, digitados pela família e pelo cuidador; (d) dados do cliente enviados ao Asaas em nome dele; (e) clientes e orçamentos digitados pelo prestador, que são dados de terceiros (grupo L). O papel define o registro de operações (art. 37), quem responde a pedido do titular e quem informa o compartilhamento (art. 9º, V).

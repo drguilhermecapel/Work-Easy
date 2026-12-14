@@ -1,0 +1,40 @@
+{
+  "checked_at_utc": "2026-12-14T01:52:01.743Z",
+  "endpoint": "https://photon.komoot.io",
+  "production_parser": true,
+  "transport": "curl",
+  "authenticated_production_function": false,
+  "physical_mobile_devices": false,
+  "checks": [
+    {
+      "query": "Museu de Arte de São Paulo",
+      "passed": true,
+      "elapsed_ms": 5455,
+      "suggestions": 8,
+      "geographically_consistent": 7,
+      "first_result": {
+        "label": "Museu de Arte de São Paulo · Av. Paulista, 1578",
+        "context": "Bela Vista, São Paulo, Brasil",
+        "lat": -23.561498,
+        "lng": -46.655964,
+        "osm_type": "way",
+        "osm_id": 1370081491
+      }
+    },
+    {
+      "query": "Tour Eiffel Paris",
+      "passed": true,
+      "elapsed_ms": 5418,
+      "suggestions": 8,
+      "geographically_consistent": 8,
+      "first_result": {
+        "label": "Tour Eiffel · Avenue Anatole France, 5",
+        "context": "Paris, Île-de-France, France",
+        "lat": 48.85826,
+        "lng": 2.294501,
+        "osm_type": "way",
+        "osm_id": 5013364
+      }
+    }
+  ]
+}

@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { RidePointInput } from '../../components/mobility/RidePointInput';
-import { forgetRidePlace, listMyRidePlaces, searchRidePlaces } from '../../services/rideLocalMap';
+import { forgetRidePlace, listMyRidePlaces, searchRidePlaces, searchWorldPlaces } from '../../services/rideLocalMap';
 import type { Draft } from '../../services/rideRoutes';
 
 vi.mock('../../services/rideLocalMap', () => ({
@@ -45,6 +45,7 @@ function denyPosition(request: number) {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(searchRidePlaces).mockResolvedValue([]);
+  vi.mocked(searchWorldPlaces).mockResolvedValue([]);
   Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { getCurrentPosition } });
 });
 afterEach(() => {
@@ -185,4 +186,127 @@ it('descarta uma consulta de outra área e uma resposta depois de sair da tela',
   view.unmount();
   reportPosition(1, -23.5, -46.6);
   expect(set).not.toHaveBeenCalled();
+});
+
+it('consulta o catálogo ao digitar e só consulta o Photon depois do aviso e do clique', async () => {
+  const user = userEvent.setup();
+  vi.mocked(searchWorldPlaces).mockResolvedValue([
+    { label: 'Mercado externo', context: 'São Paulo', lat: -23.6, lng: -46.6, osm_type: 'node', osm_id: 10, area: 'Saúde' },
+    { label: 'Fora da região', context: 'Paris', lat: 48.85, lng: 2.29, osm_type: 'node', osm_id: 11, area: null },
+  ]);
+  render(<PointForm />);
+  const address = screen.getByLabelText('Endereço ou ponto de encontro');
+  expect(address).toHaveAccessibleDescription(/Ao buscar com Photon, envia o texto deste campo ao serviço externo/);
+  await user.type(address, 'Mercado');
+  await waitFor(() => expect(searchRidePlaces).toHaveBeenCalledWith('Mercado', 'Saúde'));
+  expect(searchWorldPlaces).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: 'Buscar endereço com Photon' }));
+  expect(await screen.findByRole('button', { name: 'Mercado externo · Saúde' })).toBeVisible();
+  expect(searchWorldPlaces).toHaveBeenCalledExactlyOnceWith('Mercado');
+  expect(screen.queryByText('Fora da região')).not.toBeInTheDocument();
+  await user.type(address, ' novo');
+  await waitFor(() => expect(searchRidePlaces).toHaveBeenCalledWith('Mercado novo', 'Saúde'));
+  expect(searchWorldPlaces).toHaveBeenCalledTimes(1);
+});
+
+it('não envia o rótulo inicial ao Photon e mantém o GPS sem consulta externa', async () => {
+  const user = userEvent.setup();
+  const set = vi.fn();
+  render(<RidePointInput name="Embarque" value={{ label: 'Local inicial', lat: '', lng: '' }} set={set} searchInitialLabel />);
+  await waitFor(() => expect(searchRidePlaces).toHaveBeenCalledWith('Local inicial', undefined));
+  expect(searchWorldPlaces).not.toHaveBeenCalled();
+  await user.click(gps());
+  reportPosition(0, -23.68, -46.64);
+  expect(set).toHaveBeenCalledWith({ label: 'Local inicial', lat: '-23.68', lng: '-46.64' });
+  expect(searchWorldPlaces).not.toHaveBeenCalled();
+});
+
+it('mostra o catálogo enquanto aguarda o Photon e impede consultas repetidas durante a espera', async () => {
+  let finishLocal!: (rows: Awaited<ReturnType<typeof searchRidePlaces>>) => void;
+  let finishWorld!: (rows: Awaited<ReturnType<typeof searchWorldPlaces>>) => void;
+  vi.mocked(searchRidePlaces).mockReturnValue(new Promise((resolve) => { finishLocal = resolve; }));
+  vi.mocked(searchWorldPlaces).mockReturnValue(new Promise((resolve) => { finishWorld = resolve; }));
+  const user = userEvent.setup();
+  render(<PointForm />);
+  await user.type(screen.getByLabelText('Endereço ou ponto de encontro'), 'Mercado');
+  await waitFor(() => expect(searchRidePlaces).toHaveBeenCalled());
+  const lookup = screen.getByRole('button', { name: 'Buscar endereço com Photon' });
+  await user.click(lookup);
+  expect(lookup).toBeDisabled();
+  expect(lookup).toHaveAttribute('aria-busy', 'true');
+  expect(screen.getByRole('status')).toHaveTextContent('Buscando endereços…');
+  await act(async () => finishLocal([{ label: 'Mercado local', area: 'Saúde', kind: 'place', osm_type: 'node', osm_id: 15, lat: -23.62, lng: -46.63 }]));
+  expect(screen.getByRole('button', { name: 'Mercado local · Saúde' })).toBeVisible();
+  await user.click(lookup);
+  expect(searchWorldPlaces).toHaveBeenCalledTimes(1);
+  await act(async () => finishWorld([{ label: 'Mercado externo', context: '', area: 'Saúde', osm_type: 'node', osm_id: 16, lat: -23.61, lng: -46.63 }]));
+  expect(lookup).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Mercado local · Saúde' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Mercado externo · Saúde' })).toBeVisible();
+  expect(screen.queryByText('Buscando endereços…')).not.toBeInTheDocument();
+});
+
+it('uma busca explícita invalida o GPS anterior e descarta resultados após editar o campo', async () => {
+  let finish!: (rows: Awaited<ReturnType<typeof searchWorldPlaces>>) => void;
+  vi.mocked(searchWorldPlaces).mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+  const user = userEvent.setup();
+  render(<PointForm />);
+  const address = screen.getByLabelText('Endereço ou ponto de encontro');
+  await user.type(address, 'Mercado');
+  await user.click(gps());
+  await user.click(screen.getByRole('button', { name: 'Buscar endereço com Photon' }));
+  reportPosition(0, -23.68, -46.64);
+  expect(screen.queryByText('Mercado', { selector: 'strong' })).not.toBeInTheDocument();
+  expect(screen.getByRole('status')).toHaveTextContent('Buscando endereços…');
+  await user.type(address, ' novo');
+  expect(screen.getByRole('button', { name: 'Buscar endereço com Photon' })).toBeEnabled();
+  await act(async () => finish([{ label: 'Antigo', context: '', area: 'Saúde', osm_type: 'node', osm_id: 16, lat: -23.61, lng: -46.63 }]));
+  expect(screen.queryByRole('button', { name: 'Antigo · Saúde' })).not.toBeInTheDocument();
+  expect(address).toHaveValue('Mercado novo');
+});
+
+it('preserva a escolha do catálogo se o Photon responder depois dela', async () => {
+  let finish!: (rows: Awaited<ReturnType<typeof searchWorldPlaces>>) => void;
+  vi.mocked(searchWorldPlaces).mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+  vi.mocked(searchRidePlaces).mockResolvedValue([{ label: 'Mercado local', area: 'Saúde', kind: 'place', osm_type: 'node', osm_id: 15, lat: -23.62, lng: -46.63 }]);
+  const user = userEvent.setup();
+  render(<PointForm />);
+  await user.type(screen.getByLabelText('Endereço ou ponto de encontro'), 'Mercado');
+  await user.click(screen.getByRole('button', { name: 'Buscar endereço com Photon' }));
+  await user.click(await screen.findByRole('button', { name: 'Mercado local · Saúde' }));
+  await act(async () => finish([{ label: 'Antigo', context: '', area: 'Saúde', osm_type: 'node', osm_id: 16, lat: -23.61, lng: -46.63 }]));
+  expect(screen.getByText('Mercado local', { selector: 'strong' })).toBeVisible();
+  expect(screen.queryByRole('list')).not.toBeInTheDocument();
+});
+
+it('não restaura uma busca pendente quando o pai troca o ponto e volta ao anterior', async () => {
+  let finish!: (rows: Awaited<ReturnType<typeof searchWorldPlaces>>) => void;
+  vi.mocked(searchWorldPlaces).mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+  const user = userEvent.setup();
+  const original = { label: 'Mercado', lat: '', lng: '' };
+  const set = vi.fn();
+  const rendered = render(<RidePointInput name="Embarque" area="Saúde" value={original} set={set} />);
+  await user.click(screen.getByRole('button', { name: 'Buscar endereço com Photon' }));
+  expect(screen.getByRole('button', { name: 'Buscar endereço com Photon' })).toBeDisabled();
+  rendered.rerender(<RidePointInput name="Embarque" area="Saúde" value={{ ...original, label: 'Praça' }} set={set} />);
+  rendered.rerender(<RidePointInput name="Embarque" area="Saúde" value={original} set={set} />);
+  await act(async () => finish([{ label: 'Antigo', context: '', area: 'Saúde', osm_type: 'node', osm_id: 16, lat: -23.61, lng: -46.63 }]));
+  expect(screen.getByRole('button', { name: 'Buscar endereço com Photon' })).toBeEnabled();
+  expect(screen.queryByText('Buscando endereços…')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Antigo · Saúde' })).not.toBeInTheDocument();
+});
+
+it('aguarda o catálogo antes de anunciar ausência de resultados quando o Photon termina primeiro', async () => {
+  let finish!: (rows: Awaited<ReturnType<typeof searchRidePlaces>>) => void;
+  vi.mocked(searchRidePlaces).mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+  vi.mocked(searchWorldPlaces).mockResolvedValue([]);
+  const user = userEvent.setup();
+  render(<PointForm />);
+  await user.type(screen.getByLabelText('Endereço ou ponto de encontro'), 'Mercado');
+  await waitFor(() => expect(searchRidePlaces).toHaveBeenCalled());
+  await user.click(screen.getByRole('button', { name: 'Buscar endereço com Photon' }));
+  expect(screen.queryByText(/Nenhum endereço encontrado/)).not.toBeInTheDocument();
+  await act(async () => finish([{ label: 'Mercado local', area: 'Saúde', kind: 'place', osm_type: 'node', osm_id: 15, lat: -23.62, lng: -46.63 }]));
+  expect(screen.getByRole('button', { name: 'Mercado local · Saúde' })).toBeVisible();
+  expect(screen.queryByText(/Nenhum endereço encontrado/)).not.toBeInTheDocument();
 });

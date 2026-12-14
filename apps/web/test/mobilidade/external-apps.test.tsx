@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -29,7 +29,7 @@ vi.mock('../../services/client', async (importOriginal) => ({
   db: () => ({
     rpc: async (name: string, args?: Record<string, unknown>) => {
       try {
-        return { data: answer(name, args), error: null };
+        return { data: await answer(name, args), error: null };
       } catch (err) {
         return { data: null, error: { code: 'P0001', message: (err as Error).message } };
       }
@@ -187,16 +187,18 @@ describe('outros aplicativos ao lado da rede WorkEasy', () => {
     expect(own.compareDocumentPosition(root) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(root).toHaveTextContent(
       'A WorkEasy não organiza, não cobra e não acompanha estas viagens. Preço, tempo de espera e motorista aparecem só no aplicativo escolhido. ' +
-        'Ao escolher um deles, os pontos de início e de fim da viagem são enviados a esse aplicativo.',
+        'A WorkEasy registra qual opção você escolheu. Confira em cada opção quais dados são enviados.',
     );
     expect(within(root).getAllByRole('button').map((b) => b.textContent)).toEqual(['Abrir no 99', 'Abrir no Uber', 'Abrir o inDrive']);
 
     const uber = card(root, 'Abrir no Uber');
-    expect(uber).toHaveTextContent(/^Uber Calculada por distância e tempo com valores de referência de 05\/12\/2026\. O preço é definido no aplicativo\. R\$\s18,70 a R\$\s25,30 estimativa WorkEasyAbrir no Uber$/);
+    expect(uber).toHaveTextContent('Ao abrir o Uber, os nomes e as coordenadas dos dois pontos são enviados pelo link.');
+    expect(uber).toHaveTextContent(/Calculada por distância e tempo com valores de referência de 05\/12\/2026\. O preço é definido no aplicativo\. R\$\s18,70 a R\$\s25,30 estimativa WorkEasyAbrir no Uber$/);
     const ninetyNine = card(root, 'Abrir no 99');
     expect(ninetyNine).toHaveTextContent(/^99 .*Sem estimativa\. O preço aparece no aplicativo\.Abrir no 99$/);
     const inDrive = card(root, 'Abrir o inDrive');
-    expect(inDrive).toHaveTextContent(/^inDrive Preço combinado com o motorista no aplicativo\. Informe o destino lá\.Abrir o inDrive$/);
+    expect(inDrive).toHaveTextContent('Abre o site do inDrive sem enviar os pontos da viagem. Informe a viagem lá.');
+    expect(inDrive).toHaveTextContent(/Preço combinado com o motorista no aplicativo\. Informe o destino lá\.Abrir o inDrive$/);
     // A figure appears only on the card whose data has an estimate
     for (const without of [ninetyNine, inDrive]) expect(without).not.toHaveTextContent(/R\$|estimativa WorkEasy|Calculada/);
     // No logo, no ranking and no sorting of these cards
@@ -338,6 +340,7 @@ describe('outros aplicativos ao lado da rede WorkEasy', () => {
     await chooseRoute(user);
     const root = await section();
     expect(root).not.toHaveTextContent('Neste aparelho');
+    expect(card(root, 'Abrir no 99')).toHaveTextContent('Tentará abrir o 99 com os nomes e as coordenadas dos dois pontos. O preenchimento pode não funcionar neste aparelho.');
     expect(within(root).queryByRole('link')).toBeNull();
     const assigned = watchLocation();
     await user.click(within(root).getByRole('button', { name: 'Abrir no 99' }));
@@ -353,7 +356,7 @@ describe('outros aplicativos ao lado da rede WorkEasy', () => {
     const user = userEvent.setup();
     await chooseRoute(user);
     const root = await section();
-    expect(card(root, 'Abrir no 99')).toHaveTextContent('Neste aparelho, abre o site do 99. Informe a viagem lá.');
+    expect(card(root, 'Abrir no 99')).toHaveTextContent('Neste aparelho, abre o site do 99 sem enviar os pontos da viagem. Informe a viagem lá.');
     await user.click(within(root).getByRole('button', { name: 'Abrir no 99' }));
     await waitFor(() => expect(went).toHaveBeenCalledWith('https://99app.com/', 'noopener noreferrer'));
     expect((await within(root).findByRole('link', { name: 'Não abriu? Ir para o site do 99' })).closest('p')).toHaveTextContent('Abrindo 99. Informe a viagem lá.');
@@ -462,4 +465,77 @@ describe('outros aplicativos ao lado da rede WorkEasy', () => {
     await waitFor(() => expect(called('ride_external_handoff')).toHaveLength(1));
     expect(called('ride_external_handoff')[0][1]).toMatchObject({ p_app: 'indrive', p_route_case: BACK });
   });
+});
+
+it('99 bloqueado após a resposta oferece novo gesto, sem outro registro da escolha', async () => {
+  vi.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue(PHONE);
+  const user = userEvent.setup();
+  render(<ExternalRideApps routeId={ROUTE} />);
+  const root = await section();
+  const assigned = watchLocation();
+  assigned.mockImplementationOnce(() => { throw new DOMException('Blocked', 'SecurityError'); });
+  await user.click(within(root).getByRole('button', { name: 'Abrir no 99' }));
+  const retry = await within(root).findByRole('button', { name: 'Tentar abrir o app 99 com os pontos' });
+  expect(within(root).queryByRole('alert')).not.toBeInTheDocument();
+  expect(root.querySelector('a[href^="taxis99:"]')).toBeNull();
+  expect(called('ride_external_handoff')).toHaveLength(1);
+  await user.click(retry);
+  expect(assigned.mock.calls).toEqual([[NINETY_NINE_LINK], [NINETY_NINE_LINK]]);
+  expect(called('ride_external_handoff')).toHaveLength(1);
+  expect(root).toHaveTextContent('Tentando abrir 99 com os pontos da viagem. Confira o preenchimento no aplicativo.');
+  expect(within(root).getByRole('link', { name: 'Não abriu? Ir para o site do 99' })).toHaveAttribute('href', 'https://99app.com/');
+});
+
+it.each(['unmount', 'route'])('não abre uma viagem cuja resposta chega após %s', async (change) => {
+  let finish!: (value: ReturnType<typeof handoff>) => void;
+  world.answers.ride_external_handoff = () => new Promise((resolve) => { finish = resolve; });
+  const user = userEvent.setup();
+  const rendered = render(<ExternalRideApps routeId={ROUTE} />);
+  const root = await section();
+  await user.click(within(root).getByRole('button', { name: 'Abrir no Uber' }));
+  expect(called('ride_external_handoff')).toHaveLength(1);
+  if (change === 'unmount') rendered.unmount();
+  else rendered.rerender(<ExternalRideApps routeId="outro-trajeto" />);
+  expect(tab.close).toHaveBeenCalled();
+  await act(async () => finish(handoff({ p_app: 'uber' })));
+  expect(went).not.toHaveBeenCalled();
+  expect(screen.queryByRole('link', { name: /Uber/ })).not.toBeInTheDocument();
+});
+
+it.each([{ app: '99' }, { has_prefill: false }])('recusa uma resposta que não autoriza os pontos para a opção escolhida', async (patch) => {
+  world.answers.ride_external_handoff = (args: { p_app: string }) => ({ ...handoff(args), ...patch });
+  const user = userEvent.setup();
+  render(<ExternalRideApps routeId={ROUTE} />);
+  const root = await section();
+  await user.click(within(root).getByRole('button', { name: 'Abrir no Uber' }));
+  expect(await within(root).findByRole('alert')).toHaveTextContent('Não foi possível montar o endereço desta viagem.');
+  expect(went).not.toHaveBeenCalled();
+  expect(tab.close).toHaveBeenCalledTimes(1);
+});
+
+it('preserva a chave da tentativa atual quando uma resposta antiga chega após sair e voltar ao trajeto', async () => {
+  let finishFirst!: (value: ReturnType<typeof handoff>) => void;
+  let failSecond!: (error: Error) => void;
+  let attempt = 0;
+  world.answers.ride_external_handoff = (args: { p_app: string }) => {
+    attempt += 1;
+    if (attempt === 1) return new Promise((resolve) => { finishFirst = resolve; });
+    if (attempt === 2) return new Promise((_resolve, reject) => { failSecond = reject; });
+    return handoff(args);
+  };
+  const user = userEvent.setup();
+  const rendered = render(<ExternalRideApps routeId={ROUTE} />);
+  await user.click(within(await section()).getByRole('button', { name: 'Abrir no Uber' }));
+  rendered.rerender(<ExternalRideApps routeId="outro-trajeto" />);
+  await section();
+  rendered.rerender(<ExternalRideApps routeId={ROUTE} />);
+  await user.click(within(await section()).getByRole('button', { name: 'Abrir no Uber' }));
+  await waitFor(() => expect(called('ride_external_handoff')).toHaveLength(2));
+  await act(async () => finishFirst(handoff({ p_app: 'uber' })));
+  await act(async () => failSecond(new Error('upstream_error')));
+  await screen.findByRole('alert');
+  await user.click(within(await section()).getByRole('button', { name: 'Abrir no Uber' }));
+  await waitFor(() => expect(called('ride_external_handoff')).toHaveLength(3));
+  const keys = called('ride_external_handoff').map(([, args]) => args?.p_key);
+  expect(new Set(keys).size).toBe(1);
 });
