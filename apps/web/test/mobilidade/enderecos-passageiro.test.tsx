@@ -86,6 +86,38 @@ it('distingue estabelecimentos homônimos e exige nova confirmação do pino ap�
   expect(screen.getByLabelText('Latitude')).toHaveValue(null);
 });
 
+it('junta ao catálogo os endereços da busca mundial que caem na área atendida, e segue com um só dos dois no ar', async () => {
+  const user = userEvent.setup();
+  const world = (label: string, area: string | null, osm_id: number) => ({ label, context: 'São Paulo, Brasil', lat: -23.62, lng: -46.63, osm_type: 'way', osm_id, area });
+  vi.mocked(searchRidePlaces).mockResolvedValue([
+    { label: 'Mercado', area: 'Saúde', kind: 'place', osm_type: 'node', osm_id: 1, lat: -23.62, lng: -46.63 },
+  ]);
+  vi.mocked(searchWorldPlaces).mockResolvedValue([
+    world('Mercado', 'Saúde', 9),
+    world('Rua Loefgren, 100', 'Saúde', 10),
+    world('Rua Augusta, 200', 'Consolação', 11),
+    world('Rue de Rivoli', null, 12),
+  ]);
+  render(<PointForm />);
+  await user.type(screen.getByLabelText('Endereço ou ponto de encontro'), 'Rua');
+  // The address of the served area joins the catalog; the repeated name, the other area and the place
+  // outside every area stay out, because this network cannot quote them.
+  expect(await screen.findByRole('button', { name: /^Rua Loefgren, 100 · Saúde/ })).toBeVisible();
+  const list = screen.getByRole('list', { name: 'Sugestões de Embarque' });
+  expect(list.querySelectorAll('button')).toHaveLength(2);
+  expect(list).not.toHaveTextContent('Rua Augusta');
+  expect(list).not.toHaveTextContent('Rivoli');
+  // With the catalog down the world search alone still answers.
+  vi.mocked(searchRidePlaces).mockRejectedValue(new Error('down'));
+  await user.type(screen.getByLabelText('Endereço ou ponto de encontro'), ' L');
+  expect(await screen.findByRole('button', { name: /^Mercado · Saúde/ })).toBeVisible();
+  expect(screen.queryByText(/Busca indisponível/)).toBeNull();
+  // With both down the field says so.
+  vi.mocked(searchWorldPlaces).mockRejectedValue(new Error('down'));
+  await user.type(screen.getByLabelText('Endereço ou ponto de encontro'), 'o');
+  expect(await screen.findByText(/Busca indisponível/)).toBeVisible();
+});
+
 it('sem ponto escolhido, o campo pede uma sugestão ou o mapa e o formulário não é enviado', async () => {
   const user = userEvent.setup();
   const sent = vi.fn();

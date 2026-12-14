@@ -1074,6 +1074,8 @@ Valores em centavos inteiros acompanhados de moeda (BRL no piloto). Persistir in
 ### Contrato de fornecedor e recuperação
 
 `MobilityProvider` opera exclusivamente no backend. Cada adaptador declara as capacidades da conta e do ambiente, incluindo agendamento, retorno, consulta por referência, recibo e eventos, com as limitações do instrumento comercial. O adaptador assistido leva a ação ao plantonista responsável e guarda o protocolo do canal permitido. O simulador usa credenciais, dados e referências isolados, e marca telas, eventos e extratos como simulação. Uma integração aprovada usa apenas as capacidades habilitadas pelo operador. [Dependências e fontes oficiais](operacao/15-mobilidade-de-prestadores.md)
+Em 13/12/2026 existe em `supabase/functions/_shared/ride-providers/` uma primeira forma deste contrato, com seletor de menor preço e fornecedor simulado, sem uso por função publicada. A busca de endereços e a entrada direta para outros aplicativos estão em [Busca de endereços e outros aplicativos de corrida](arquitetura/enderecos-e-outros-aplicativos-de-corridas.md).
+
 
 | Operação | Entrada mínima | Resultado |
 |---|---|---|
