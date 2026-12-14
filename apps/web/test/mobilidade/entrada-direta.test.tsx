@@ -107,6 +107,23 @@ beforeEach(() => {
 });
 
 describe('entrada direta: dois endereços quaisquer e outro aplicativo', () => {
+  it('brings the destination typed in the Home into the destination field, and searches nothing until asked', async () => {
+    render(
+      <MemoryRouter initialEntries={['/corridas?destino=Mus%C3%A9e%20du%20Louvre']}>
+        <Routes>
+          <Route path="/corridas" element={<Corridas />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const user = userEvent.setup();
+    await screen.findByRole('heading', { name: 'Pedir por outro aplicativo' });
+    expect(within(group('Destino')).getByLabelText('Endereço, lugar ou ponto de encontro')).toHaveValue('Musée du Louvre');
+    expect(within(group('Embarque')).getByLabelText('Endereço, lugar ou ponto de encontro')).toHaveValue('');
+    expect(called('fn:ride-geocode')).toHaveLength(0);
+    await user.click(within(group('Destino')).getByRole('button', { name: 'Buscar endereço com Photon' }));
+    expect(await within(group('Destino')).findByRole('button', { name: /^Musée du Louvre/ })).toBeVisible();
+  });
+
   it('shows the request in place of the example page, and no app before both points are chosen', async () => {
     page();
     expect(await screen.findByRole('heading', { level: 2, name: 'Pedir por outro aplicativo' })).toBeInTheDocument();

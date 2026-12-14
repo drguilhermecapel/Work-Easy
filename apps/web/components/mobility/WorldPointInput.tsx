@@ -22,16 +22,18 @@ const HERE = 'Minha posição';
  * Device and manual coordinates stay on this page, with no reverse geocoding. Nothing typed
  * becomes a point by itself; the person chooses a result or supplies coordinates.
  */
-export function WorldPointInput({ name, value, onChange, near }: {
+export function WorldPointInput({ name, value, onChange, near, initialText = '' }: {
   /** "Embarque" or "Destino": the legend, and part of the names of the controls. */
   name: string;
   value: WorldPoint | null;
   onChange: (point: WorldPoint | null) => void;
   /** Rounded before transmission to rank suggestions near the other end of the trip. */
   near?: { lat: number; lng: number } | null;
+  /** Text the person already typed elsewhere (the Home's "Para onde?"): it fills the field, and nothing is searched until they ask. */
+  initialText?: string;
 }) {
   const id = useId();
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initialText);
   const [choices, setChoices] = useState<WorldPlace[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [message, setMessage] = useState('');

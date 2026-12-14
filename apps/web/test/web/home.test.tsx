@@ -36,6 +36,8 @@ describe('Home · entrada de corrida', () => {
     renderHome();
     const service = screen.getByRole('combobox', { name: 'O que você precisa?' });
     const ride = screen.getByRole('textbox', { name: 'Para onde?' });
+    // The hero is white text: the field names its own dark colour, or what is typed is white on white.
+    expect(ride.className).toMatch(/\btext-gray-900\b/);
     expect(service.compareDocumentPosition(ride) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(ride).toHaveAttribute('maxlength', '120');
     expect(ride).toHaveAttribute('placeholder');
