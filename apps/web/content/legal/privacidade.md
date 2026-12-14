@@ -28,6 +28,37 @@ Os assistentes de IA pedem uma escolha específica antes de enviar conteúdo. A 
 
 A visibilidade de perfis, pedidos e atendimentos depende do recurso e do vínculo da pessoa com ele. Administradores autorizados podem acessar os dados necessários à operação e ao atendimento. Você pode solicitar informações sobre os destinatários dos seus dados e as condições de armazenamento pelo SAC.
 
+## Mobilidade e localização
+
+Na Central de Mobilidade, você pode escolher embarque e destino e abrir outro aplicativo. Confira os pontos antes de continuar. O pedido e o pagamento da viagem acontecem no serviço escolhido. O WorkEasy registra a escolha do aplicativo, sem contratar a viagem por você.
+
+### Busca de endereços
+
+A busca externa começa quando você toca em **Buscar endereço com Photon**. O WorkEasy envia o texto daquele campo, por meio de suas funções no Supabase, ao serviço público Photon em `photon.komoot.io`, que utiliza dados do OpenStreetMap. As sugestões retornadas passam pelo Supabase para identificar áreas atendidas. Se o outro ponto da entrada direta já foi escolhido, sua localização aproximada, arredondada a duas casas decimais, acompanha a busca para ordenar as sugestões.
+
+O envio ao Photon não acrescenta seu identificador de conta, sessão ou endereço IP. O serviço recebe o IP do servidor. O próprio texto e a localização podem identificar pessoas ou lugares, mesmo sem o identificador da conta. Evite incluir nomes, informações de saúde e outros detalhes desnecessários.
+
+Você pode usar a posição do aparelho ou informar coordenadas sem pedir essa busca externa. A permissão de localização é solicitada pelo navegador ou pelo sistema do aparelho. A escolha da posição não dispara uma busca de endereço no Photon. Na entrada direta, os pontos permanecem na página, exceto pela referência aproximada enviada se você solicitar a busca do outro ponto e pelo link que escolher abrir. No pedido da rede própria, os pontos também são usados pelos recursos de planejamento da viagem do WorkEasy.
+
+### Abertura de outro aplicativo
+
+| Aplicativo e aparelho | Informações transmitidas pelo link |
+|---|---|
+| Uber | Coordenadas e nomes de embarque e destino, para preencher a viagem. |
+| 99 quando o navegador é reconhecido como móvel | Tentativa de enviar coordenadas e nomes pelo link do aplicativo. Esse formato pode não funcionar na versão instalada. Navegadores em modo computador podem receber o site sem pontos. |
+| 99 no computador ou pelo link alternativo para o site | Abertura do site sem os pontos da viagem. Você informa o trajeto no serviço. |
+| inDrive | Abertura do site sem os pontos da viagem. Você informa o trajeto no serviço. |
+
+O serviço externo pode receber dados de navegação do seu aparelho e aplicar sua política de privacidade. O WorkEasy não acrescenta ao link seu identificador de conta nem sua sessão de acesso. A validade e o preenchimento dos links dependem do aplicativo e do aparelho. Confira o destino e o preço antes de confirmar qualquer viagem.
+
+### Registros e fornecedores
+
+Na entrada direta, o registro interno contém conta, aplicativo, chave de repetição e data. Ele não copia os endereços ou coordenadas. Nos encaminhamentos ligados a um trajeto medido, também ficam a referência do trajeto, as áreas e a eventual faixa própria que estava na tela. Os registros entram na rotina de exclusão após 30 dias e são removidos com a exclusão da conta. A auditoria conserva separadamente o identificador da conta, o identificador do registro, a data e os metadados da ação, incluindo ambiente e aplicativo. Esse vínculo pode permanecer após os 30 dias e a exclusão da conta. O prazo automático de descarte dessa auditoria ainda está em definição.
+
+Para limitar abuso da busca, o WorkEasy registra contagens por conta e minuto. A rotina de limpeza, programada a cada cinco minutos, remove contagens com mais de uma hora. Cada nova busca também limpa contagens da própria conta com mais de dez minutos. A eliminação depende da execução bem-sucedida dessas rotinas. A função de busca não grava o texto nem as respostas em tabelas. Logs técnicos e registros dos fornecedores têm regras próprias de conservação.
+
+A região de processamento, os prazos e as condições de transferência internacional aplicáveis ao Photon e aos aplicativos externos continuam em verificação. Esta página descreve os dados enviados e as alternativas disponíveis. O [SAC](/sac) recebe pedidos de informação, acesso e exclusão relacionados ao WorkEasy e orienta sobre solicitações aos serviços externos.
+
 ## Sua sessão e suas escolhas
 
 A sessão de acesso é mantida no navegador para permitir continuar conectado. Use a opção de sair, principalmente em dispositivo compartilhado. Em Minha conta, você pode revisar os consentimentos disponíveis e retirar escolhas opcionais.

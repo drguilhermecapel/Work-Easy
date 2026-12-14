@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { rideGeocode } from '../../supabase/functions/ride-geocode/handler.ts';
 import { HttpError } from '../../supabase/functions/_shared/http.ts';
+import { GEOCODE_TIMEOUT_MS } from '../../supabase/functions/_shared/ride-geocoder.ts';
 
 // Address search of the ride request. The geocoder is a fake: these tests fix what is sent to it
-// (the text, a coarse bias point, nothing about the person) and how its answer is read.
+// (the text and a coarse bias point, without account/session headers) and how its answer is read.
 
 const feature = (properties: Record<string, unknown>, lng: unknown = -46.6566, lat: unknown = -23.5614) => ({
   type: 'Feature',
@@ -46,7 +47,7 @@ describe('busca de endereços (ride-geocode)', () => {
     expect(deps.areas).toHaveBeenCalledWith([{ lat: -23.5614, lng: -46.6566 }, { lat: 48.8584, lng: 2.2945 }]);
   });
 
-  it('sends nothing about the person: no account, no session header, and the bias point rounded to about 1 km', async () => {
+  it('omits account and session headers and rounds the bias point to about 1 km', async () => {
     const deps = dependencies();
     await rideGeocode(request({ q: 'mercado', near: { lat: -23.618123, lng: -46.639456 } }, { Authorization: 'Bearer segredo', Cookie: 'c=1' }), deps);
     const [target, init] = deps.fetcher.mock.calls[0];
@@ -57,6 +58,8 @@ describe('busca de endereços (ride-geocode)', () => {
     const headers = new Headers(init?.headers);
     expect([...headers.keys()].sort()).toEqual(['accept', 'user-agent']);
     expect(init?.redirect).toBe('error');
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
+    expect(GEOCODE_TIMEOUT_MS).toBe(10000);
   });
 
   it('asks the gate before the geocoder and answers its refusal', async () => {

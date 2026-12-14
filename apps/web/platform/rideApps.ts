@@ -172,6 +172,12 @@ export const openRideApp = (link: RideAppLink | null | undefined, tab?: Window |
   }
   if (!rideAppSchemeWorks()) return web(link.fallbackHref) ? 'fallback' : false;
   tab?.close();
-  window.location.href = link.href;
-  return 'app';
+  try {
+    window.location.href = link.href;
+    return 'app';
+  } catch {
+    // A browser may reject the custom scheme after the server wait. The page can offer
+    // this same issued link again from a fresh click, without recording another choice.
+    return false;
+  }
 };

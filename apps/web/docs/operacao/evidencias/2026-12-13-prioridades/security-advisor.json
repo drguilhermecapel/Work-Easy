@@ -1,0 +1,115 @@
+{
+  "checked_at_utc": "2026-12-14 01:39:22 UTC",
+  "project_id": "hlzdgbxygtaklqaoihlq",
+  "scope": "read-only catalog metadata and versioned control contracts",
+  "checks": [
+    {
+      "check_name": "authenticated_service_overlap_matches_declared_four",
+      "status": "PASS",
+      "expected": "4 exact signatures",
+      "actual": "4"
+    },
+    {
+      "check_name": "baseline_public_authenticated_definer_count",
+      "status": "PASS",
+      "expected": "373",
+      "actual": "373"
+    },
+    {
+      "check_name": "baseline_public_definer_count",
+      "status": "PASS",
+      "expected": "435",
+      "actual": "435"
+    },
+    {
+      "check_name": "baseline_rls_without_policy_count",
+      "status": "PASS",
+      "expected": "152",
+      "actual": "152"
+    },
+    {
+      "check_name": "four_public_internal_tables_match_declared_isolation",
+      "status": "PASS",
+      "expected": "4 isolated tables",
+      "actual": "4"
+    },
+    {
+      "check_name": "fourteen_session_grants_match_test_219",
+      "status": "PASS",
+      "expected": "0",
+      "actual": "0"
+    },
+    {
+      "check_name": "private_tables_have_no_client_grants",
+      "status": "PASS",
+      "expected": "0",
+      "actual": "0"
+    },
+    {
+      "check_name": "protected_service_routines_unavailable_to_clients",
+      "status": "PASS",
+      "expected": "0",
+      "actual": "0"
+    },
+    {
+      "check_name": "public_anon_execute_matches_declared_nine",
+      "status": "PASS",
+      "expected": "9 exact signatures",
+      "actual": "9"
+    },
+    {
+      "check_name": "public_tables_have_rls",
+      "status": "PASS",
+      "expected": "0",
+      "actual": "0"
+    },
+    {
+      "check_name": "quota_and_blocks_have_no_direct_service_grants",
+      "status": "PASS",
+      "expected": "3 without grants",
+      "actual": "3"
+    },
+    {
+      "check_name": "rls_tables_without_policies_have_no_client_grants",
+      "status": "PASS",
+      "expected": "0",
+      "actual": "0"
+    },
+    {
+      "check_name": "security_definers_have_pinned_search_path",
+      "status": "PASS",
+      "expected": "0",
+      "actual": "0"
+    },
+    {
+      "check_name": "trial_claims_service_grants_remain_select_insert_delete",
+      "status": "PASS",
+      "expected": "DELETE,INSERT,SELECT",
+      "actual": "DELETE,INSERT,SELECT"
+    }
+  ],
+  "coverage": [
+    {
+      "category": "public_intentional",
+      "function_count": 9
+    },
+    {
+      "category": "dual_service",
+      "function_count": 4
+    },
+    {
+      "category": "direct_uid",
+      "function_count": 147
+    },
+    {
+      "category": "delegated_uid",
+      "function_count": 213
+    }
+  ],
+  "limitations": [
+    "Static identity markers do not prove complete authorization.",
+    "No application RPC was invoked.",
+    "No application rows or personal data were accessed.",
+    "No production configuration was changed."
+  ]
+}

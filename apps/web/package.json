@@ -47,7 +47,7 @@
     "react-router-dom": "7.18.7"
   },
   "devDependencies": {
-    "@capacitor/cli": "8.6.2",
+    "@capacitor/cli": "8.7.1",
     "@eslint/js": "10.0.1",
     "@tailwindcss/vite": "4.3.5",
     "@tauri-apps/cli": "2.13.0",
@@ -78,6 +78,6 @@
   },
   "overrides": {
     "glob": "14.0.6",
-    "minimatch": "11.0.9"
+    "minimatch": "11.0.12"
   }
 }

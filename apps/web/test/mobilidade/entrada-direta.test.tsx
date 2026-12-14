@@ -86,6 +86,7 @@ const group = (name: string) => screen.getByRole('group', { name });
 /** Types an address in one of the two fields and picks the suggestion with that label. */
 async function pick(user: ReturnType<typeof userEvent.setup>, end: 'Embarque' | 'Destino', text: string, label: string) {
   await user.type(within(group(end)).getByLabelText('Endereço, lugar ou ponto de encontro'), text);
+  await user.click(within(group(end)).getByRole('button', { name: 'Buscar endereço com Photon' }));
   await user.click(await within(group(end)).findByRole('button', { name: new RegExp('^' + label) }));
 }
 
@@ -125,8 +126,8 @@ describe('entrada direta: dois endereços quaisquer e outro aplicativo', () => {
     await pick(user, 'Embarque', 'tour eiffel', 'Tour Eiffel');
     expect(within(group('Embarque')).getByText('Paris, France')).toBeInTheDocument();
     await pick(user, 'Destino', 'louvre', 'Musée du Louvre');
-    // The destination search is ranked near the boarding point already chosen.
-    expect(called('fn:ride-geocode').at(-1)?.[1]).toEqual({ q: 'louvre', near: { lat: 48.8584, lng: 2.2945 } });
+    // The destination search only transmits an approximate boarding region.
+    expect(called('fn:ride-geocode').at(-1)?.[1]).toEqual({ q: 'louvre', near: { lat: 48.86, lng: 2.29 } });
     const section = (await screen.findByRole('heading', { level: 3, name: 'Outros aplicativos' })).closest('section') as HTMLElement;
     expect(within(section).getAllByRole('button').map((button) => button.textContent)).toEqual(['Abrir no Uber', 'Abrir no 99', 'Abrir o inDrive']);
     expect(within(section).queryByText(/R\$/)).not.toBeInTheDocument();
@@ -172,9 +173,11 @@ describe('entrada direta: dois endereços quaisquer e outro aplicativo', () => {
     await screen.findByRole('heading', { name: 'Pedir por outro aplicativo' });
     const origin = within(group('Embarque'));
     await user.type(origin.getByLabelText('Endereço, lugar ou ponto de encontro'), 'zzzzzz');
+    await user.click(origin.getByRole('button', { name: 'Buscar endereço com Photon' }));
     expect(await origin.findByText('Nenhum endereço encontrado. Confira o texto ou acrescente a cidade.')).toBeInTheDocument();
     world.answers['fn:ride-geocode'] = new Error('upstream_error');
     await user.type(origin.getByLabelText('Endereço, lugar ou ponto de encontro'), 'y');
+    await user.click(origin.getByRole('button', { name: 'Buscar endereço com Photon' }));
     expect(await origin.findByText('A busca de endereços está indisponível agora. Use a sua posição ou informe as coordenadas.')).toBeInTheDocument();
     await user.click(origin.getByRole('button', { name: 'Informar coordenadas' }));
     await user.type(origin.getByLabelText('Latitude'), '95');

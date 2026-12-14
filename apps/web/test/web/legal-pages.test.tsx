@@ -62,7 +62,9 @@ describe('/legal index', () => {
     for (const doc of LEGAL_DOCS) {
       expect(main.getByRole('link', { name: doc.title })).toHaveAttribute('href', doc.route);
     }
-    expect(screen.getAllByText('Versão 2026-11-rascunho')).toHaveLength(LEGAL_DOCS.length);
+    for (const version of new Set(LEGAL_DOCS.map(doc => doc.version))) {
+      expect(screen.getAllByText('Versão ' + version)).toHaveLength(LEGAL_DOCS.filter(doc => doc.version === version).length);
+    }
   });
 });
 
@@ -72,7 +74,7 @@ describe('legal text pages', () => {
   it.each(LEGAL_DOCS.map(doc => [doc.route, doc.title] as const))('%s shows the title, the version and the draft notice', async (route, title) => {
     renderAt(route);
     expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument();
-    expect(screen.getByText('Versão 2026-11-rascunho')).toBeInTheDocument();
+    expect(screen.getByText('Versão ' + LEGAL_DOCS.find(doc => doc.route === route)?.version)).toBeInTheDocument();
     expect(screen.getByText(DRAFT_NOTICE)).toBeInTheDocument();
     // the title of the file is not repeated: one h1 per page
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);

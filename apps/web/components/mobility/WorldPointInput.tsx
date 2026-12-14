@@ -1,7 +1,7 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { inputClass, secondaryButton } from '../ui/classes';
 import { toAppError } from '../../lib/errors';
-import { reverseWorldPlace, searchWorldPlaces, type WorldPlace } from '../../services/rideLocalMap';
+import { searchWorldPlaces, type WorldPlace } from '../../services/rideLocalMap';
 
 /** A point of the direct ride entry: what the person reads, where it is, and its coordinates. */
 export interface WorldPoint {
@@ -18,17 +18,16 @@ const NOTHING = 'Nenhum endereço encontrado. Confira o texto ou acrescente a ci
 const HERE = 'Minha posição';
 
 /**
- * One address of the direct ride entry: any address in the world, searched as the person types
- * (the server asks the geocoder; this page talks to no third party). The person always chooses a
- * suggestion: nothing typed becomes a point by itself. The position of the device and typed
- * coordinates are the ways around a search that is down or does not know the place.
+ * The external search starts only when the person asks for it after reading the notice.
+ * Device and manual coordinates stay on this page, with no reverse geocoding. Nothing typed
+ * becomes a point by itself; the person chooses a result or supplies coordinates.
  */
 export function WorldPointInput({ name, value, onChange, near }: {
   /** "Embarque" or "Destino": the legend, and part of the names of the controls. */
   name: string;
   value: WorldPoint | null;
   onChange: (point: WorldPoint | null) => void;
-  /** Ranks the suggestions nearest to this point first (the other end of the trip, when chosen). */
+  /** Rounded before transmission to rank suggestions near the other end of the trip. */
   near?: { lat: number; lng: number } | null;
 }) {
   const id = useId();
@@ -41,10 +40,9 @@ export function WorldPointInput({ name, value, onChange, near }: {
   const [locating, setLocating] = useState(false);
   const field = useRef<HTMLInputElement>(null);
   const refocus = useRef(false);
-  // Geolocation cannot be cancelled: an answer that arrives after the point changed is dropped.
+  // Drop any search or device answer after another choice, an edit or unmount.
   const request = useRef<symbol | null>(null);
-  const nearLat = near?.lat;
-  const nearLng = near?.lng;
+  useLayoutEffect(() => () => { request.current = null; }, [name, value]);
   useEffect(() => {
     if (refocus.current && !value) {
       refocus.current = false;
@@ -52,40 +50,47 @@ export function WorldPointInput({ name, value, onChange, near }: {
     }
   }, [value]);
   const query = text.trim();
-  useEffect(() => {
-    if (value || query.length < 3) return;
-    let active = true;
-    const timer = setTimeout(() => {
-      setSearching(true);
-      void searchWorldPlaces(query, nearLat !== undefined && nearLng !== undefined ? { lat: nearLat, lng: nearLng } : null).then(
-        (rows) => {
-          if (!active) return;
-          setSearching(false);
-          setChoices(rows);
-          setMessage(rows.length ? '' : NOTHING);
-        },
-        (error: unknown) => {
-          if (!active) return;
-          setSearching(false);
-          setChoices(null);
-          setMessage(toAppError(error).code === 'rate_limited' ? TOO_MANY : SEARCH_DOWN);
-        },
-      );
-    }, 350);
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [value, query, nearLat, nearLng]);
+  const searchPlaces = () => {
+    if (value || searching || query.length < 3) return;
+    const mine = Symbol();
+    request.current = mine;
+    setSearching(true);
+    setLocating(false);
+    setChoices(null);
+    setMessage('');
+    // Keep the exact other point out of the request, including WorkEasy's transport.
+    const region = near ? { lat: Number(near.lat.toFixed(2)), lng: Number(near.lng.toFixed(2)) } : null;
+    void searchWorldPlaces(query, region).then(
+      (rows) => {
+        if (request.current !== mine) return;
+        request.current = null;
+        setSearching(false);
+        setChoices(rows);
+        setMessage(rows.length ? '' : NOTHING);
+      },
+      (error: unknown) => {
+        if (request.current !== mine) return;
+        request.current = null;
+        setSearching(false);
+        setChoices(null);
+        setMessage(toAppError(error).code === 'rate_limited' ? TOO_MANY : SEARCH_DOWN);
+      },
+    );
+  };
 
   const choose = (point: WorldPoint) => {
     request.current = null;
+    setSearching(false);
+    setLocating(false);
     setChoices(null);
     setMessage('');
     setManual(false);
     onChange(point);
   };
   const usePosition = () => {
+    request.current = null;
+    setSearching(false);
+    setChoices(null);
     setMessage('');
     if (!navigator.geolocation) {
       setMessage('Posição indisponível neste aparelho. Digite o endereço.');
@@ -99,12 +104,7 @@ export function WorldPointInput({ name, value, onChange, near }: {
         if (request.current !== mine) return;
         const lat = Number(position.coords.latitude.toFixed(6));
         const lng = Number(position.coords.longitude.toFixed(6));
-        // The address of the spot is only a nicer label: without it the point is still usable.
-        void reverseWorldPlace({ lat, lng }).then((place) => place, () => null).then((place) => {
-          if (request.current !== mine) return;
-          setLocating(false);
-          choose({ label: place?.label ?? HERE, context: place?.context ?? '', lat, lng });
-        });
+        choose({ label: HERE, context: '', lat, lng });
       },
       () => {
         if (request.current !== mine) return;
@@ -122,7 +122,7 @@ export function WorldPointInput({ name, value, onChange, near }: {
       setMessage('Confira a latitude (de -90 a 90) e a longitude (de -180 a 180).');
       return;
     }
-    choose({ label: query || name, context: '', lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) });
+    choose({ label: name, context: '', lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) });
   };
 
   return (
@@ -131,7 +131,9 @@ export function WorldPointInput({ name, value, onChange, near }: {
       {value ? (
         <p>
           <strong>{value.label}</strong>
-          {value.context && <span className="block text-sm text-gray-600">{value.context}</span>}
+          <span className="block text-sm text-gray-600">
+            {value.context || `Latitude ${value.lat.toFixed(6)}, longitude ${value.lng.toFixed(6)}`}
+          </span>
           <button
             type="button"
             className={secondaryButton + ' mt-2'}
@@ -160,14 +162,24 @@ export function WorldPointInput({ name, value, onChange, near }: {
             placeholder="Rua e número, cidade"
             className={inputClass}
             value={text}
+            aria-describedby={id + '-search-notice'}
             onChange={(event) => {
               request.current = null;
               setLocating(false);
+              setSearching(false);
               setText(event.target.value);
               setChoices(null);
               setMessage('');
             }}
           />
+          <p id={id + '-search-notice'} className="text-sm text-gray-600">
+            Ao buscar, a WorkEasy envia ao Photon o texto deste campo e, se já houver outro ponto escolhido,
+            sua região aproximada, com coordenadas arredondadas a duas casas decimais. Usar sua posição ou
+            informar coordenadas dispensa essa consulta externa.
+          </p>
+          <button type="button" className={secondaryButton} disabled={searching || query.length < 3} onClick={searchPlaces}>
+            Buscar endereço com Photon
+          </button>
           {choices && choices.length > 0 && (
             <ul aria-label={'Sugestões de ' + name.toLowerCase()} className="space-y-1">
               {choices.map((place, index) => (
@@ -188,7 +200,14 @@ export function WorldPointInput({ name, value, onChange, near }: {
             <button type="button" className={secondaryButton} disabled={locating} onClick={usePosition}>
               {locating ? 'Lendo a posição…' : 'Usar minha posição'}
             </button>
-            <button type="button" className={secondaryButton} aria-expanded={manual} onClick={() => setManual(!manual)}>
+            <button type="button" className={secondaryButton} aria-expanded={manual} onClick={() => {
+              request.current = null;
+              setSearching(false);
+              setLocating(false);
+              setChoices(null);
+              setMessage('');
+              setManual(!manual);
+            }}>
               Informar coordenadas
             </button>
           </div>
@@ -201,7 +220,14 @@ export function WorldPointInput({ name, value, onChange, near }: {
                     className={inputClass}
                     inputMode="decimal"
                     value={coords[key]}
-                    onChange={(event) => setCoords({ ...coords, [key]: event.target.value })}
+                    onChange={(event) => {
+                      request.current = null;
+                      setLocating(false);
+                      setSearching(false);
+                      setChoices(null);
+                      setMessage('');
+                      setCoords({ ...coords, [key]: event.target.value });
+                    }}
                   />
                 </label>
               ))}

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { LocalRideMap } from './LocalRideMap';
 import { toRidePoint, type Draft, type RidePoint } from '../../services/rideRoutes';
 import {
@@ -13,6 +13,7 @@ const field = 'w-full rounded-lg border border-slate-300 p-2';
 const button = 'rounded-lg border border-slate-300 px-3 py-2 font-semibold';
 const MISSING = 'Escolha uma sugestão ou marque o ponto no mapa.';
 type Choice = RidePoint & { osm_type: string; osm_id: number; area: string };
+type SearchResult = { scope: string; rows: Choice[]; failed: boolean; pending: boolean };
 const sameName = (a: Choice, b: Choice) => a.label === b.label && a.area === b.area;
 export function RidePointInput({
   name,
@@ -37,12 +38,16 @@ export function RidePointInput({
   /** Moves the focus to the search field each time it changes to a new non-zero value. */
   focusSearch?: number;
 }) {
+  const notice = useId();
   const [message, setMessage] = useState('');
-  const [choices, setChoices] = useState<Choice[]>([]);
+  const [catalog, setCatalog] = useState<SearchResult | null>(null);
+  const [external, setExternal] = useState<SearchResult | null>(null);
+  const externalRequest = useRef<symbol | null>(null);
   const [saved, setSaved] = useState<SavedPlace[]>([]);
   const [expanded, setExpanded] = useState(false);
   const [pending, setPending] = useState(false);
   const [suggest, setSuggest] = useState(searchInitialLabel);
+
   const [showMap, setShowMap] = useState(false);
   const [catalogLabel, setCatalogLabel] = useState<string | null>(null);
   // Typed coordinates are the fallback path: closed until the person asks for it.
@@ -67,10 +72,14 @@ export function RidePointInput({
   // getCurrentPosition cannot be cancelled. Retire its result when the parent resets or removes this point.
   useLayoutEffect(() => () => {
     positionRequest.current = null;
+    externalRequest.current = null;
   }, [name, area, value.label, value.lat, value.lng]);
 
   function updatePoint(point: Draft, fromArea: string | null = null) {
     positionRequest.current = null;
+    externalRequest.current = null;
+    setExternal(null);
+    setCatalog(null);
     setMessage('');
     set(point);
     onArea?.(fromArea);
@@ -78,63 +87,107 @@ export function RidePointInput({
   const select = (p: RidePoint, fromArea: string | null = null) => {
     updatePoint({ label: p.label, lat: String(p.lat), lng: String(p.lng) }, fromArea);
     setCatalogLabel(p.label);
-    setChoices([]);
     setSuggest(false);
   };
   const reloadPlaces = () => listMyRidePlaces().then(setSaved);
+  // Results belong to the current point, including resets performed by its parent.
+  const scope = JSON.stringify([name, area ?? null, value.label, value.lat, value.lng]);
+  const [shownScope, setShownScope] = useState(scope);
+  if (shownScope !== scope) {
+    setShownScope(scope);
+    setCatalog(null);
+    setExternal(null);
+  }
+  const local = suggest && catalog?.scope === scope ? catalog : null;
+  const world = suggest && external?.scope === scope ? external : null;
+  const searching = world?.pending === true;
+  const choices = [...(local?.rows ?? [])];
+  for (const place of world?.rows ?? [])
+    if (!choices.some((other) => sameName(other, place)) && choices.length < 12) choices.push(place);
+  const searchMessage = searching
+    ? 'Buscando endereços…'
+    : local?.failed && (!world || world.failed)
+      ? 'Busca indisponível. Marque o ponto no mapa ou informe as coordenadas.'
+      : world?.failed
+        ? 'Busca externa indisponível. Use o catálogo da WorkEasy, o mapa ou coordenadas.'
+        : world && local && !choices.length
+          ? 'Nenhum endereço encontrado nas regiões atendidas. Confira o texto ou marque o ponto no mapa.'
+          : '';
+
   useEffect(() => {
     if (!suggest || value.label.trim().length < 3) return;
     let active = true;
     const timer = setTimeout(() => {
-      // The catalog of the served areas and the address search of the server (any address, kept here only
-      // when it falls inside a served area, which is where this network can quote). One of them is enough.
-      const world = searchWorldPlaces(value.label).then((rows) =>
-        rows.flatMap((p): Choice[] => (p.area && (!area || p.area === area) ? [{ label: p.label, lat: p.lat, lng: p.lng, osm_type: p.osm_type, osm_id: p.osm_id, area: p.area }] : [])),
+      // The catalog can complete while Photon is still pending.
+      void searchRidePlaces(value.label, area).then(
+        (rows) => { if (active) setCatalog({ scope, rows, failed: false, pending: false }); },
+        () => { if (active) setCatalog({ scope, rows: [], failed: true, pending: false }); },
       );
-      void Promise.allSettled([searchRidePlaces(value.label, area), world]).then(([catalog, found]) => {
-        if (!active) return;
-        if (catalog.status === 'rejected' && found.status === 'rejected') {
-          setChoices([]);
-          setMessage('Busca indisponível. Marque o ponto no mapa ou informe as coordenadas.');
-          return;
-        }
-        const rows: Choice[] = catalog.status === 'fulfilled' ? [...catalog.value] : [];
-        for (const place of found.status === 'fulfilled' ? found.value : [])
-          if (!rows.some((other) => sameName(other, place)) && rows.length < 12) rows.push(place);
-        setChoices(rows);
-      });
     }, 280);
     return () => {
       active = false;
       clearTimeout(timer);
     };
-  }, [suggest, value.label, area]);
+  }, [suggest, value.label, area, scope]);
+
+  function searchExternal() {
+    if (searching || value.label.trim().length < 3) return;
+    positionRequest.current = null;
+    const request = Symbol();
+    externalRequest.current = request;
+    setMessage('');
+    setSuggest(true);
+    setExternal({ scope, rows: [], failed: false, pending: true });
+    void searchWorldPlaces(value.label).then(
+      (rows) => {
+        if (externalRequest.current !== request) return;
+        externalRequest.current = null;
+        const found = rows.flatMap((p): Choice[] => (p.area && (!area || p.area === area)
+          ? [{ label: p.label, lat: p.lat, lng: p.lng, osm_type: p.osm_type, osm_id: p.osm_id, area: p.area }] : []));
+        setExternal({ scope, rows: found, failed: false, pending: false });
+      },
+      () => {
+        if (externalRequest.current !== request) return;
+        externalRequest.current = null;
+        setExternal({ scope, rows: [], failed: true, pending: false });
+      },
+    );
+  }
   return (
     <fieldset className="space-y-2 rounded border p-3">
       <legend>{name}</legend>
       {!locked && (
-        <label className="block">
-          Endereço ou ponto de encontro
-          <input
-            ref={search}
-            className={field}
-            required
-            minLength={3}
-            maxLength={180}
-            value={value.label}
-            onInvalid={() => setMessage(MISSING)}
-            onChange={(e) => {
-              setSuggest(true);
-              setChoices([]);
-              updatePoint(
-                catalogLabel !== null
-                  ? { label: e.target.value, lat: '', lng: '' }
-                  : { ...value, label: e.target.value },
-              );
-              setCatalogLabel(null);
-            }}
-          />
-        </label>
+        <>
+          <label className="block">
+            Endereço ou ponto de encontro
+            <input
+              ref={search}
+              className={field}
+              required
+              minLength={3}
+              maxLength={180}
+              value={value.label}
+              aria-describedby={notice}
+              onInvalid={() => setMessage(MISSING)}
+              onChange={(e) => {
+                setSuggest(true);
+                updatePoint(
+                  catalogLabel !== null
+                    ? { label: e.target.value, lat: '', lng: '' }
+                    : { ...value, label: e.target.value },
+                );
+                setCatalogLabel(null);
+              }}
+            />
+          </label>
+          <p id={notice} className="text-sm text-gray-600">
+            Durante a digitação, a WorkEasy consulta seu catálogo. Ao buscar com Photon, envia o texto deste
+            campo ao serviço externo. Você também pode usar o mapa, sua posição ou coordenadas sem essa busca.
+          </p>
+          <button type="button" className={button} disabled={searching || value.label.trim().length < 3} aria-busy={searching} onClick={searchExternal}>
+            Buscar endereço com Photon
+          </button>
+        </>
       )}
       {chosen && (
         <p>
@@ -147,7 +200,6 @@ export function RidePointInput({
               refocus.current = true;
               setCatalogLabel(null);
               setSuggest(true);
-              setChoices([]);
               updatePoint({ label: '', lat: '', lng: '' });
             }}
           >
@@ -189,7 +241,6 @@ export function RidePointInput({
             updatePoint({ label: value.label || (pointLabel ?? name), lat: p.lat.toFixed(6), lng: p.lng.toFixed(6) });
             setCatalogLabel(null);
             setSuggest(false);
-            setChoices([]);
           }}
         />
       )}
@@ -266,6 +317,7 @@ export function RidePointInput({
                 value={value[k]}
                 onChange={(e) => {
                   setCatalogLabel(null);
+                  setSuggest(false);
                   updatePoint({ ...value, [k]: e.target.value });
                 }}
               />
@@ -277,6 +329,9 @@ export function RidePointInput({
         type="button"
         className={button}
         onClick={() => {
+          externalRequest.current = null;
+          setExternal(null);
+          setSuggest(false);
           const request = Symbol();
           positionRequest.current = request;
           setMessage('');
@@ -289,7 +344,6 @@ export function RidePointInput({
               if (positionRequest.current !== request) return;
               setCatalogLabel(null);
               setSuggest(false);
-              setChoices([]);
               updatePoint({
                 label: value.label || (pointLabel ?? name),
                 lat: String(p.coords.latitude),
@@ -308,7 +362,7 @@ export function RidePointInput({
       >
         Usar minha posição neste ponto
       </button>
-      {message && <p role="status">{message}</p>}
+      {(message || searchMessage) && <p role="status">{message || searchMessage}</p>}
     </fieldset>
   );
 }

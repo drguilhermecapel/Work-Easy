@@ -1,8 +1,8 @@
 import { errors } from './http.ts';
 
 // Address search of the ride request, by a Photon server (OpenStreetMap data, © OpenStreetMap
-// contributors, ODbL). Only the typed text, or the coordinates of a point, leaves this server:
-// no account, session, IP address or any identifier of the person goes along.
+// contributors, ODbL). The query can contain identifying text or coordinates. Account identifiers,
+// session headers and the person's IP are not forwarded. Photon sees the server's IP.
 //
 // The answer of Photon is read defensively: every field is optional there, so anything that is
 // not a finite coordinate with a usable name is dropped, and what is kept is cleaned and capped.
@@ -26,6 +26,9 @@ export const GEOCODER_DEFAULT_URL = 'https://photon.komoot.io';
 export const GEOCODE_TEXT_MIN = 3;
 export const GEOCODE_TEXT_MAX = 120;
 export const GEOCODE_LIMIT = 8;
+// Public-service searches observed above five seconds need bounded headroom.
+// No automatic retry increases traffic to the demonstration service.
+export const GEOCODE_TIMEOUT_MS = 10000;
 const LABEL_MAX = 120;
 const CONTEXT_MAX = 160;
 const UNAVAILABLE = 'A busca de endereços está indisponível. Informe as coordenadas ou use a sua posição.';
@@ -99,7 +102,7 @@ async function ask(base: string, path: string, query: Record<string, string>, fe
   let response: Response;
   try {
     response = await fetcher(url, {
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(GEOCODE_TIMEOUT_MS),
       redirect: 'error',
       // Names the application, as public OpenStreetMap services ask; nothing about the person.
       headers: { Accept: 'application/json', 'User-Agent': 'WorkEasy-ride-geocode/1.0' },

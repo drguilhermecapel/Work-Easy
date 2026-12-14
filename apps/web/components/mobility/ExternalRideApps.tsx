@@ -22,7 +22,7 @@ const NAMES: Record<RideAppCode, string> = { uber: 'Uber', '99': '99', indrive: 
 const ACTIONS: Record<RideAppCode, string> = { uber: 'Abrir no Uber', '99': 'Abrir no 99', indrive: 'Abrir o inDrive' };
 const NOTICE =
   'A WorkEasy não organiza, não cobra e não acompanha estas viagens. Preço, tempo de espera e motorista aparecem só no aplicativo escolhido. ' +
-  'Ao escolher um deles, os pontos de início e de fim da viagem são enviados a esse aplicativo.';
+  'A WorkEasy registra qual opção você escolheu. Confira em cada opção quais dados são enviados.';
 const NO_LINK = 'Não foi possível montar o endereço desta viagem. Abra o aplicativo e informe os pontos lá.';
 // Said about this app's own record of the route, never about where another company operates.
 const NO_ROUTE = 'Este trajeto venceu ou os pontos dele não estão mais guardados. Meça o trajeto de novo.';
@@ -40,6 +40,14 @@ function describe(option: ExternalRideOption) {
   const estimate = estimateOf(option);
   if (!estimate) return 'Sem estimativa. O preço aparece no aplicativo.';
   return `Calculada por distância e tempo com valores de referência de ${formatDateBR(estimate.observed_at)}. O preço é definido no aplicativo.`;
+}
+
+function disclosure(app: RideAppCode) {
+  if (app === 'uber') return 'Ao abrir o Uber, os nomes e as coordenadas dos dois pontos são enviados pelo link.';
+  if (app === 'indrive') return 'Abre o site do inDrive sem enviar os pontos da viagem. Informe a viagem lá.';
+  return rideAppPrefills('99')
+    ? 'Tentará abrir o 99 com os nomes e as coordenadas dos dois pontos. O preenchimento pode não funcionar neste aparelho.'
+    : 'Neste aparelho, abre o site do 99 sem enviar os pontos da viagem. Informe a viagem lá.';
 }
 
 interface Props {
@@ -74,11 +82,27 @@ export default function ExternalRideApps({ routeId, leg = false, points, level =
   // was opened from here). The page offers the link again as a plain link.
   const [opened, setOpened] = useState<{ route: string; link: RideAppLink; how: 'app' | 'fallback' | false } | null>(null);
   const sending = useRef(false);
+  const active = useRef<{ token: symbol; tab: Window | null } | null>(null);
   // One key per click; a click repeated after a failure repeats the key, so the server records one handoff.
   const keys = useRef(new Map<string, string>());
   const Heading = level === 3 ? 'h3' : 'h4';
   const list = (options.data ?? []).filter((option) => RIDE_APP_CODES.includes(option.code));
   const listed = list.length > 0;
+  const stateRoute = (leg ? 'leg:' : '') + routeId;
+  const [shownRoute, setShownRoute] = useState(stateRoute);
+  // Reset the feedback as part of rendering the new route, before its controls can be used.
+  if (shownRoute !== stateRoute) {
+    setShownRoute(stateRoute);
+    setBusy(null);
+    setFailure(null);
+    setProblem('');
+    setOpened(null);
+  }
+  useLayoutEffect(() => () => {
+    active.current?.tab?.close();
+    active.current = null;
+    sending.current = false;
+  }, [routeId, leg]);
   // Before paint, so the title of the own network arrives together with this section
   useLayoutEffect(() => {
     onListed?.(listed ? routeId : null);
@@ -92,6 +116,8 @@ export default function ExternalRideApps({ routeId, leg = false, points, level =
     // browser would refuse a new window. The 99 link on a phone navigates this window instead.
     const web = app !== '99' || !rideAppSchemeWorks();
     const tab = reserveRideAppTab(app);
+    const token = Symbol();
+    active.current = { token, tab };
     setBusy(app);
     setFailure(null);
     setProblem('');
@@ -103,21 +129,34 @@ export default function ExternalRideApps({ routeId, leg = false, points, level =
       const handoff = points
         ? await recordExternalDirectHandoff(key, app)
         : await (leg ? recordExternalLegHandoff : recordExternalHandoff)(key, app, routeId);
+      if (active.current?.token !== token) {
+        tab?.close();
+        return;
+      }
       keys.current.delete(intent);
+      if (handoff.app !== app || (rideAppPrefills(app) && handoff.has_prefill !== true)) {
+        tab?.close();
+        setProblem(NO_LINK);
+        return;
+      }
       const link = buildRideAppLink(app, points ? points.origin : handoff.origin, points ? points.destination : handoff.destination);
       // Without a tab a web link is not opened from here: the person opens it by the link below.
       const how = link && (!web || tab) ? openRideApp(link, tab) : false;
-      if (!link || (!how && !web)) {
+      if (!link) {
         tab?.close();
         setProblem(NO_LINK);
       } else setOpened({ route: routeId, link, how });
     } catch (error) {
       tab?.close();
+      if (active.current?.token !== token) return;
       if (toAppError(error).code === 'route_unavailable') setProblem(leg ? NO_LEG : NO_ROUTE);
       else setFailure(error);
     } finally {
-      sending.current = false;
-      setBusy(null);
+      if (active.current?.token === token) {
+        active.current = null;
+        sending.current = false;
+        setBusy(null);
+      }
     }
   }
 
@@ -137,7 +176,7 @@ export default function ExternalRideApps({ routeId, leg = false, points, level =
           <RideOptionCard
             key={option.code}
             title={NAMES[option.code]}
-            subtitle={option.code === '99' && !rideAppPrefills('99') ? 'Neste aparelho, abre o site do 99. Informe a viagem lá.' : undefined}
+            subtitle={disclosure(option.code)}
             description={describe(option)}
             icon={<ExternalLink size={20} />}
             priceText={estimate ? `${formatCents(estimate.low_cents)} a ${formatCents(estimate.high_cents)}` : null}
@@ -152,10 +191,25 @@ export default function ExternalRideApps({ routeId, leg = false, points, level =
       {again && site && (
         <p role="status">
           {!last.how
-            ? 'A escolha foi registrada, mas a janela não abriu sozinha.'
+            ? again.code === '99' && rideAppSchemeWorks()
+              ? 'A escolha foi registrada. Tente abrir o app 99 abaixo ou use o site.'
+              : 'A escolha foi registrada, mas a janela não abriu sozinha.'
+            : again.code === '99' && last.how === 'app'
+              ? 'Tentando abrir 99 com os pontos da viagem. Confira o preenchimento no aplicativo.'
             : last.how === 'app' && again.code !== 'indrive'
               ? `Abrindo ${NAMES[again.code]} com os pontos da viagem.`
               : `Abrindo ${NAMES[again.code]}. Informe a viagem lá.`}{' '}
+          {again.code === '99' && rideAppSchemeWorks() && (
+            <>
+              <button type="button" className={linkClass} onClick={() => {
+                // A new gesture can open a custom scheme after the server wait lost user activation.
+                // Reuse the validated link and recorded choice, with no second handoff.
+                setOpened({ route: routeId, link: again, how: openRideApp(again) });
+              }}>
+                Tentar abrir o app 99 com os pontos
+              </button>{' '}
+            </>
+          )}
           <a className={linkClass} {...site}>
             {last.how
               ? `Não abriu? Ir para o site do ${NAMES[again.code]}`

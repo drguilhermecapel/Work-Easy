@@ -187,6 +187,16 @@ describe('platform/rideApps: the scheme allow-list', () => {
     }
   });
 
+  it('returns false when the browser blocks the 99 scheme and can retry the same issued link', () => {
+    agent(PHONE);
+    const assigned = watchLocation();
+    assigned.mockImplementationOnce(() => { throw new DOMException('Blocked', 'SecurityError'); });
+    const link = buildRideAppLink('99', origin, destination)!;
+    expect(openRideApp(link)).toBe(false);
+    expect(openRideApp(link)).toBe('app');
+    expect(assigned.mock.calls).toEqual([[link.href], [link.href]]);
+  });
+
   it('opens the Uber link and the inDrive site as web links, with noopener and noreferrer', () => {
     const open = vi.spyOn(window, 'open').mockImplementation(() => null);
     const uber = buildRideAppLink('uber', origin, destination)!;

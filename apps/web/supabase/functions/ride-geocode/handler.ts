@@ -29,8 +29,8 @@ interface Deps {
 /**
  * Address search for the ride request: `{ q, near? }` answers places matching the text anywhere in
  * the world, `{ point }` answers the address nearest to a point. The geocoder is asked from here,
- * so the browser talks to no third party and nothing about the person leaves with the question.
- * Nothing typed and nothing answered is stored.
+ * so account and session headers are not forwarded to Photon. The query itself may identify a
+ * person or a place. This function does not persist the query or the response in database tables.
  */
 export function rideGeocode(req: Request, deps: Deps): Promise<Response> {
   return route(req, { methods: ['POST'], ...deps.cors }, async () => {
