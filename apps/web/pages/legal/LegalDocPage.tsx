@@ -10,6 +10,7 @@ import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import { loadLegalSource } from './sources';
 import { LEGAL_PROSE } from './prose';
+import { panelFlat } from '../../components/ui/classes';
 
 /** In-app targets go through the router (the native shells use hash URLs); the rest are plain anchors. */
 const renderLink = ({ href, external, className, children }: MarkdownLinkProps): ReactNode => {
@@ -57,7 +58,7 @@ const SacChannels: React.FC = () => {
   const { sacEmail, sacWhatsapp } = company();
   if (!sacEmail && !sacWhatsapp) return null;
   return (
-    <section aria-labelledby="sac-canais" className="mt-8 bg-white border border-gray-100 rounded-2xl p-5 print:border-0 print:p-0">
+    <section aria-labelledby="sac-canais" className={`${panelFlat} mt-8 p-5 print:border-0 print:p-0`}>
       <h2 id="sac-canais" className="text-lg font-bold text-gray-900 mb-2">
         Canais de atendimento
       </h2>

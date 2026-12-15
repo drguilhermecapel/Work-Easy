@@ -16,11 +16,19 @@ export const primaryButton = `${buttonBase} bg-primary text-white ${buttonShape}
 export const secondaryButton = `${buttonBase} bg-white border border-gray-200 text-gray-700 ${buttonShape} hover:bg-gray-50 ${buttonDisabled}`;
 export const dangerButton = `${buttonBase} bg-white border border-red-200 text-red-700 ${buttonShape} hover:bg-red-50 ${buttonDisabled}`;
 
-const cardBase = 'bg-white border border-gray-100 rounded-2xl shadow-xs';
+/** White rounded panel with no shadow and no padding: filter bars and plain notices set their own. */
+export const panelFlat = 'bg-white border border-gray-100 rounded-2xl';
+/** The raised panel without padding, for the few places that need another one (`p-6` notices). */
+export const cardSurface = `${panelFlat} shadow-xs`;
+const cardBase = cardSurface;
 /** Panel with the tighter padding on phones (Pro, care and administration screens). */
 export const cardClass = `${cardBase} p-4 sm:p-5`;
 /** Panel with the same padding on every width (client journey and acquisition pages). */
 export const cardClassRoomy = `${cardBase} p-5`;
+/** Panel with the tighter padding on every width (list items and administration records). */
+export const cardClassCompact = `${cardBase} p-4`;
+/** A whole row of a list that is one link: icon, text, and a shadow that grows on hover. */
+export const cardRowLink = `flex items-center gap-3 ${cardClassCompact} hover:shadow-md transition-shadow`;
 
 export const linkClass = 'text-primary underline';
 /** Link inside dense administration tables: offset underline and a hover colour. */

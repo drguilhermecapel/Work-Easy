@@ -4,6 +4,7 @@ import { MOCK_REQUESTS } from '../constants';
 import { RequestStatus, UserType } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 import { formatBRL } from '../utils/format';
+import { useToast } from '../components/ui/useToast';
 import { 
   MessageCircle, Clock, XCircle, Send, ShieldAlert, ChevronRight,
   Video, FileText, Lock, Activity, Briefcase, Wallet, Check, X
@@ -101,6 +102,7 @@ const ClientDashboard: React.FC = () => {
 // --- SUB-COMPONENT: PROVIDER DASHBOARD ---
 const ProviderDashboard: React.FC<{ isHealth: boolean }> = ({ isHealth }) => {
   const navigate = useNavigate();
+  const toast = useToast();
   const [activeTab, setActiveTab] = useState<'incoming' | 'chat' | 'telemedicine' | 'financial'>('incoming');
   const [selectedChat, setSelectedChat] = useState<string | null>(null);
   
@@ -114,7 +116,7 @@ const ProviderDashboard: React.FC<{ isHealth: boolean }> = ({ isHealth }) => {
     setRequests(prev => prev.filter(r => r.id !== id));
 
     if (action === 'accept') {
-      alert("Demonstração: solicitação aceita localmente. Nada foi enviado ao cliente.");
+      toast.show('Demonstração: solicitação aceita localmente. Nada foi enviado ao cliente.');
       setActiveTab('chat');
     }
   };

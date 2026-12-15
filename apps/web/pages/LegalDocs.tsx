@@ -3,6 +3,7 @@ import { FileText, Lock, MessageCircle, ChevronLeft, type LucideIcon } from 'luc
 import { Link, useNavigate } from 'react-router-dom';
 import { LEGAL_DOCS, legalInForce, type LegalDocId } from '../config/legal';
 import { useAuth } from '../contexts/AuthContext';
+import { cardSurface } from '../components/ui/classes';
 
 const ICONS: Record<LegalDocId, LucideIcon> = {
   termos: FileText,
@@ -45,7 +46,7 @@ const LegalDocs: React.FC = () => {
           {LEGAL_DOCS.map(doc => {
             const Icon = ICONS[doc.id];
             return (
-              <li key={doc.id} className="bg-white rounded-2xl shadow-xs border border-gray-100 p-6">
+              <li key={doc.id} className={`${cardSurface} p-6`}>
                 <h2 className="font-bold text-gray-900 flex items-center gap-2 mb-3">
                   <Icon size={18} className="text-primary shrink-0" aria-hidden="true" />
                   <Link to={doc.route} className="hover:text-primary hover:underline">

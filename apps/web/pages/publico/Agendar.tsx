@@ -13,6 +13,7 @@ import PageStatus from '../../components/PageStatus';
 import TermsGate from '../../components/TermsGate';
 import { formatDuration, formatLongDay, formatPriceRange, formatTime } from '../../components/cliente/format';
 import { cardClass, inputClass, primaryButton } from '../../components/cliente/styles';
+import { panelFlat } from '../../components/ui/classes';
 
 /** When a service has no duration, slots are looked up for one hour. */
 const DEFAULT_DURATION = 60;
@@ -243,7 +244,7 @@ const Agendar: React.FC = () => {
       </Link>
       <h1 className="text-2xl font-bold text-gray-800">Agendar com {data.provider.display_name}</h1>
       {data.services.length === 0 || data.availability.length === 0 ? (
-        <p className="text-sm text-gray-600 bg-white border border-gray-100 rounded-2xl p-5">
+        <p className={`${panelFlat} text-sm text-gray-600 p-5`}>
           Este profissional ainda não tem serviços e horários cadastrados para agendamento direto. Você pode{' '}
           <Link to="/pedido" className="text-primary underline">fazer um pedido</Link> e receber propostas.
         </p>

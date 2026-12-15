@@ -9,6 +9,7 @@ import { createCharge, isPaid, type PaymentCharge, type PaymentMethod, type Paym
 import { PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS } from '../../pages/cliente/labels';
 import ErrorAlert from '../ErrorAlert';
 import { inputClass, primaryButton, secondaryButton } from './styles';
+import { cardClassRoomy } from '../ui/classes';
 
 /** A charge to show, whether it just came from payments-create or from the payments table. */
 interface ChargeView {
@@ -257,7 +258,7 @@ const PaymentPanel: React.FC<Props> = ({ booking, payments, escrowEnabled, today
   }
 
   return (
-    <section aria-labelledby="atendimento-pagamento" className="bg-white border border-gray-100 rounded-2xl p-5 shadow-xs space-y-3">
+    <section aria-labelledby="atendimento-pagamento" className={`${cardClassRoomy} space-y-3`}>
       <h2 id="atendimento-pagamento" className="font-bold text-gray-800">Pagamento</h2>
       {body}
     </section>

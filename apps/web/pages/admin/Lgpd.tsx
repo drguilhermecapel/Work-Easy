@@ -7,6 +7,7 @@ import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import { useAsync } from '../../lib/useAsync';
 import { DATA_REQUEST_STATUSES, listDataRequests, type DataRequestStatus } from '../../services/admin';
+import { cardClassCompact, panelFlat } from '../../components/ui/classes';
 
 const Lgpd: React.FC = () => {
   const [status, setStatus] = useState<DataRequestStatus | ''>('');
@@ -23,7 +24,7 @@ const Lgpd: React.FC = () => {
         </p>
       </header>
 
-      <div className="bg-white border border-gray-100 rounded-2xl p-4 max-w-xs">
+      <div className={`${panelFlat} p-4 max-w-xs`}>
         <Field id="lgpd-status" label="Situação">
           <select
             id="lgpd-status"
@@ -50,7 +51,7 @@ const Lgpd: React.FC = () => {
       {requests.data && (
         <ul className="space-y-3">
           {requests.data.rows.map(row => (
-            <li key={row.id} className="bg-white border border-gray-100 rounded-2xl p-4 shadow-xs">
+            <li key={row.id} className={cardClassCompact}>
               <div className="flex flex-wrap items-center gap-2 mb-1">
                 <Badge className={DATA_REQUEST_STATUS_STYLES[row.status]}>{DATA_REQUEST_STATUS_LABELS[row.status]}</Badge>
                 <span className="text-xs text-gray-500">Pedido em {formatDateTime(row.created_at)}</span>

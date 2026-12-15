@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { CheckCircle, ChevronRight, User, Briefcase, ShieldCheck, Upload, AlertCircle } from 'lucide-react';
 import { AREAS, findArea, findOccupation, loadAreaPolicies } from '../catalog';
 import { BILLING_LABELS, VERIFICATION_LABELS } from '../catalog/labels';
+import { cardSurface } from '../components/ui/classes';
 
 /** What onboarding will ask for the chosen occupation, from its policy. */
 const Requirements: React.FC<{ slug: string; areaSlug: string }> = ({ slug, areaSlug }) => {
@@ -100,7 +101,7 @@ const ProviderRegistration: React.FC = () => {
           ))}
         </div>
 
-        <div className="bg-white rounded-2xl shadow-xs border border-gray-100 p-6 md:p-8">
+        <div className={`${cardSurface} p-6 md:p-8`}>
           
           {/* STEP 1: Personal Info */}
           {step === 1 && (

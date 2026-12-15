@@ -11,6 +11,7 @@ import BackendNotice from '../../components/BackendNotice';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import { dangerButton, primaryButton, secondaryButton } from '../../components/cliente/styles';
+import { cardClassRoomy } from '../../components/ui/classes';
 
 // Hides the app chrome when the quote is printed or saved as PDF
 const PRINT_CSS = `@media print {
@@ -54,7 +55,7 @@ const QuoteView: React.FC<{ quote: PublicQuote; token: string; onChanged: () => 
   const answered = quote.status === 'sent' ? null : STATUS_TEXT[quote.status as keyof typeof STATUS_TEXT];
 
   return (
-    <article className="bg-white border border-gray-100 rounded-2xl p-5 sm:p-8 shadow-xs space-y-6" aria-labelledby="orcamento-titulo">
+    <article className={`${cardClassRoomy} sm:p-8 space-y-6`} aria-labelledby="orcamento-titulo">
       <header className="space-y-1">
         <p className="text-xs uppercase tracking-wide text-gray-500">Orçamento de</p>
         <p className="text-lg font-bold text-primary break-words">

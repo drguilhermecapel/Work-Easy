@@ -5,10 +5,13 @@ import { MOCK_PROVIDERS } from '../constants';
 import Avatar from '../components/Avatar';
 import { formatBRL } from '../utils/format';
 import { useFocusTrap } from '../lib/useFocusTrap';
+import { useToast } from '../components/ui/useToast';
+import { cardSurface } from '../components/ui/classes';
 
 const Profile: React.FC = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const toast = useToast();
   const provider = MOCK_PROVIDERS.find(p => p.id === id);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -25,7 +28,7 @@ const Profile: React.FC = () => {
     // Prototype: nothing is sent. A real request needs a backend.
     setIsModalOpen(false);
     navigate('/dashboard');
-    alert('Demonstração: nenhuma solicitação real foi enviada.');
+    toast.show('Demonstração: nenhuma solicitação real foi enviada.');
   };
 
   return (
@@ -39,7 +42,7 @@ const Profile: React.FC = () => {
       
       {/* Profile Info */}
       <div className="max-w-4xl mx-auto px-4 -mt-16 relative">
-        <div className="bg-white rounded-2xl shadow-xs border border-gray-100 p-6 flex flex-col md:flex-row gap-6 items-start">
+        <div className={`${cardSurface} p-6 flex flex-col md:flex-row gap-6 items-start`}>
           <Avatar name={provider.name} className="w-24 h-24 md:w-32 md:h-32 text-3xl border-4 border-white shadow-md" />
 
           <div className="flex-1 mt-2 md:mt-10">

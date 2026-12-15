@@ -9,6 +9,7 @@ import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import { useAsync } from '../../lib/useAsync';
 import { listProviders, PROVIDER_LIST_FILTERS, type ProviderListFilter, type ProviderListRow } from '../../services/admin';
+import { cardRowLink, panelFlat } from '../../components/ui/classes';
 
 const FILTER_LABELS: Record<ProviderListFilter, string> = {
   queue: 'Fila de análise',
@@ -62,7 +63,7 @@ const Prestadores: React.FC = () => {
         </p>
       </header>
 
-      <form role="search" aria-label="Buscar prestadores" onSubmit={submit} className="bg-white border border-gray-100 rounded-2xl p-4 grid gap-3 sm:grid-cols-[1fr_14rem_auto] sm:items-end">
+      <form role="search" aria-label="Buscar prestadores" onSubmit={submit} className={`${panelFlat} p-4 grid gap-3 sm:grid-cols-[1fr_14rem_auto] sm:items-end`}>
         <Field id="prestadores-busca" label="Buscar pelo nome" hint="Parte do nome do prestador, sem diferenciar maiúsculas.">
           <div className="relative">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" aria-hidden="true" />
@@ -113,7 +114,7 @@ const Prestadores: React.FC = () => {
               <li key={row.id}>
                 <Link
                   to={`/admin/prestadores/${row.id}`}
-                  className="flex items-center gap-3 bg-white border border-gray-100 rounded-2xl p-4 shadow-xs hover:shadow-md transition-shadow"
+                  className={cardRowLink}
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2 mb-1">

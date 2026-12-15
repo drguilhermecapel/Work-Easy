@@ -5,7 +5,7 @@ import { useAsync } from '../../lib/useAsync';
 import { getOpenDisputeContext, getRecentDisputeStates, type AdminPaymentStatus } from '../../services/admin';
 import { formatDateTime, formatPeriod } from './format';
 import { BOOKING_FUNNEL_LABELS, PAYMENT_STATUS_LABELS } from './labels';
-import { secondaryButton } from './styles';
+import { inputClass, secondaryButton } from './styles';
 
 async function loadHandoff(bookingId: string) {
   const dispute = await getOpenDisputeContext(bookingId);
@@ -55,7 +55,7 @@ function HandoffDraft({ bookingId }: { bookingId: string }) {
           {draft.data && !draft.error ? (
             <label className="block space-y-1">
               <span className="font-semibold text-gray-800">Rascunho para atendimento humano</span>
-              <textarea readOnly rows={9} value={draft.data} className="block w-full rounded-lg border border-gray-300 px-3 py-2" />
+              <textarea readOnly rows={9} value={draft.data} className={`${inputClass} block`} />
             </label>
           ) : (
             <p role="status">Contexto indisponível. Confira a situação do atendimento e os pagamentos no painel antes de encaminhar.</p>

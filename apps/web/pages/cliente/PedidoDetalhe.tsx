@@ -14,6 +14,7 @@ import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import RequireSession from '../../components/RequireSession';
 import { PROPOSAL_STATUS_LABELS, REQUEST_STATUS_LABELS, REQUEST_STATUS_STYLES, formatDate, isExpired } from './labels';
+import { cardClassCompact, cardClassRoomy, panelFlat } from '../../components/ui/classes';
 
 const inputClass =
   'w-full border border-gray-200 rounded-xl px-3 py-2.5 text-base bg-white focus:outline-hidden focus:ring-2 focus:ring-primary/40 focus:border-primary';
@@ -135,7 +136,7 @@ const RequestDetail: React.FC<{ id: string }> = ({ id }) => {
         <ChevronLeft size={16} aria-hidden="true" /> Meus pedidos
       </Link>
 
-      <header className="bg-white border border-gray-100 rounded-2xl p-5 shadow-xs">
+      <header className={cardClassRoomy}>
         <div className="flex flex-wrap items-center gap-2 mb-2">
           <span className={`text-xs font-bold px-2 py-0.5 rounded-sm ${REQUEST_STATUS_STYLES[request.status]}`}>
             {REQUEST_STATUS_LABELS[request.status]}
@@ -157,7 +158,7 @@ const RequestDetail: React.FC<{ id: string }> = ({ id }) => {
       <section aria-labelledby="pedido-propostas">
         <h2 id="pedido-propostas" className="font-bold text-gray-800 mb-3">Propostas recebidas ({proposals.length})</h2>
         {proposals.length === 0 ? (
-          <p className="text-sm text-gray-500 bg-white border border-gray-100 rounded-2xl p-5">
+          <p className={`${panelFlat} text-sm text-gray-500 p-5`}>
             Ainda não chegaram propostas. Você recebe um aviso quando um profissional mandar a dele, se as notificações estiverem
             configuradas na plataforma.
           </p>
@@ -167,7 +168,7 @@ const RequestDetail: React.FC<{ id: string }> = ({ id }) => {
               const expired = isExpired(proposal.valid_until, loadedAt);
               const acceptable = canAccept && proposal.status === 'sent' && !expired;
               return (
-                <li key={proposal.id} className="bg-white border border-gray-100 rounded-2xl p-4 shadow-xs">
+                <li key={proposal.id} className={cardClassCompact}>
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="font-bold text-gray-900">{proposal.provider_name ?? 'Profissional'}</p>

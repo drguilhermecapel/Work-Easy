@@ -52,6 +52,7 @@ const ToastProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
       <div
         role="status"
         aria-live="polite"
+        data-toast-region=""
         className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex max-md:bottom-[calc(3.5rem+env(safe-area-inset-bottom))] flex-col items-center gap-2 p-4"
       >
         {toasts.map(toast => (

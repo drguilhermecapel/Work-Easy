@@ -9,6 +9,7 @@ import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import { useAsync } from '../../lib/useAsync';
 import { countOpenReports, getMetrics, groupMetrics, listOpenDisputes, listProviderQueue, METRIC_ENTITIES, type MetricRow } from '../../services/admin';
+import { cardRowLink } from '../../components/ui/classes';
 
 const MetricsTable: React.FC<{ title: string; rows: MetricRow[] }> = ({ title, rows }) => {
   const sum = (pick: (row: MetricRow) => number) => rows.reduce((total, row) => total + pick(row), 0);
@@ -69,7 +70,7 @@ const Pending: React.FC = () => {
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {items.map(({ to, icon: Icon, label, state, value, noun }) => (
           <li key={label}>
-            <Link to={to} className="flex items-center gap-3 bg-white border border-gray-100 rounded-2xl p-4 shadow-xs hover:shadow-md transition-shadow">
+            <Link to={to} className={cardRowLink}>
               <Icon size={20} className="text-primary shrink-0" aria-hidden="true" />
               <span className="min-w-0 flex-1">
                 <span className="block text-sm text-gray-600">{label}</span>

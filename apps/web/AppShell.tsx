@@ -19,6 +19,7 @@ import { plantoesRoutes } from './pages/pro/plantoes/routes';
 import AccessibilityLayer, { MAIN_ID } from './components/AccessibilityLayer';
 import RoutePrefetcher from './components/RoutePrefetcher';
 import { HandoffReady } from './components/HandoffMarks';
+import ToastProvider from './components/ui/ToastProvider';
 
 // Each page is a separate chunk, so the first load only ships what it shows
 const Home = lazy(() => import('./pages/Home'));
@@ -36,7 +37,8 @@ const AppShell: React.FC = () => {
   const { pathname } = useLocation();
   const inMobility = mobilityScreens.some(path => matchPath(path, pathname));
   // max-md:pb-14 keeps the footer and the end of a page clear of the BottomNav (3.5rem tall)
-  return <div className="min-h-screen bg-gray-50 font-sans max-md:pb-14 print:pb-0">
+  // ToastProvider is outside the routes, so a message survives the navigation that follows it
+  return <ToastProvider><div className="min-h-screen bg-gray-50 font-sans max-md:pb-14 print:pb-0">
     <AccessibilityLayer />
     <RoutePrefetcher />
     <DemoBanner />
@@ -74,7 +76,7 @@ const AppShell: React.FC = () => {
 
     <SiteFooter />
     <BottomNav />
-  </div>;
+  </div></ToastProvider>;
 };
 
 export default AppShell;

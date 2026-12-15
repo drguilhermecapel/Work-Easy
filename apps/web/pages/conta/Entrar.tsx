@@ -10,6 +10,7 @@ import { acceptCurrentTerms } from '../../services/account';
 import { normalizeTarget } from '../../services/auth';
 import BackendNotice from '../../components/BackendNotice';
 import ErrorAlert from '../../components/ErrorAlert';
+import { cardSurface } from '../../components/ui/classes';
 
 type Channel = OtpTarget['kind'];
 
@@ -133,7 +134,7 @@ const Entrar: React.FC = () => {
 
   return (
     <div className="max-w-md mx-auto px-4 py-10">
-      <div className="bg-white border border-gray-100 rounded-2xl p-6 shadow-xs">
+      <div className={`${cardSurface} p-6`}>
         <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
           <KeyRound size={22} className="text-primary" aria-hidden="true" /> Entrar
         </h1>

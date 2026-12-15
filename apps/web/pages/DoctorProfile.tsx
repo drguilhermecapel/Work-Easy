@@ -8,6 +8,8 @@ import { MOCK_PROVIDERS } from '../constants';
 import Avatar from '../components/Avatar';
 import { dayIndexFromIso } from '../utils/date';
 import { formatBRL } from '../utils/format';
+import ConfirmDialog from '../components/ui/ConfirmDialog';
+import { useToast } from '../components/ui/useToast';
 
 const CALENDAR_DAYS = 4;
 const MOCK_SLOTS = [
@@ -23,11 +25,14 @@ const DoctorProfile: React.FC = () => {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const toast = useToast();
   const provider = MOCK_PROVIDERS.find(p => p.id === id);
 
   const [activeTab, setActiveTab] = useState<'about' | 'insurance' | 'reviews'>('about');
   // Preselect the day of a slot chosen on the search card (`?slot=<ISO date>`)
   const [selectedDay, setSelectedDay] = useState(() => dayIndexFromIso(searchParams.get('slot'), CALENDAR_DAYS));
+  // Time of the slot whose booking waits for the answer of the dialog
+  const [pendingTime, setPendingTime] = useState<string | null>(null);
 
   if (!provider || !provider.medicalInfo) {
     return <div className="p-8 text-center">Médico não encontrado</div>;
@@ -51,12 +56,10 @@ const DoctorProfile: React.FC = () => {
     };
   });
 
-  const handleBooking = (time: string) => {
-    const confirm = window.confirm(`Deseja agendar consulta com ${provider.name} às ${time}?`);
-    if (confirm) {
-      alert('Demonstração: nenhum agendamento real foi feito.');
-      navigate('/dashboard');
-    }
+  const confirmBooking = () => {
+    setPendingTime(null);
+    toast.show('Demonstração: nenhum agendamento real foi feito.');
+    navigate('/dashboard');
   };
 
   return (
@@ -277,7 +280,7 @@ const DoctorProfile: React.FC = () => {
                     <button
                       key={idx}
                       disabled={!slot.available}
-                      onClick={() => handleBooking(slot.time)}
+                      onClick={() => setPendingTime(slot.time)}
                       className={`py-2 text-sm font-medium rounded-md transition-colors ${
                         slot.available 
                         ? 'bg-teal-600 text-white hover:bg-teal-700 shadow-xs' 
@@ -298,6 +301,15 @@ const DoctorProfile: React.FC = () => {
            </div>
         </div>
       </div>
+      <ConfirmDialog
+        open={pendingTime !== null}
+        title="Agendar consulta?"
+        confirmLabel="Agendar"
+        onConfirm={confirmBooking}
+        onCancel={() => setPendingTime(null)}
+      >
+        Consulta com {provider.name} às {pendingTime}. Esta é uma demonstração: nenhum agendamento real é feito.
+      </ConfirmDialog>
     </div>
   );
 };

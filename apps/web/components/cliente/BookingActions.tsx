@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { allowedNext, canStillDispute, transitionBooking, type BookingStatus, type BookingView } from '../../services/bookings';
 import ErrorAlert from '../ErrorAlert';
 import { dangerButton, inputClass, primaryButton, secondaryButton } from './styles';
+import { cardClassRoomy } from '../ui/classes';
 
 interface ActionCopy {
   label: string;
@@ -97,7 +98,7 @@ const BookingActions: React.FC<Props> = ({ booking, now, onDone }) => {
   const reasonRequired = confirming?.confirm?.reason === 'required';
 
   return (
-    <section aria-labelledby="atendimento-acoes" className="bg-white border border-gray-100 rounded-2xl p-5 shadow-xs space-y-3">
+    <section aria-labelledby="atendimento-acoes" className={`${cardClassRoomy} space-y-3`}>
       <h2 id="atendimento-acoes" className="font-bold text-gray-800">O que você pode fazer</h2>
       {!pending && (
         <div className="flex flex-wrap gap-2">

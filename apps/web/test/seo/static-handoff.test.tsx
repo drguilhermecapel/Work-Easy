@@ -455,7 +455,8 @@ describe('the app behind the static pages of the build', () => {
     const observer = new MutationObserver(() => {
       if (snapshot || root.contains(staticMain)) return;
       const host = root.querySelector('div');
-      snapshot = { complete: !!host && !host.hidden && ready(host), fallback: !!host?.querySelector('[role="status"]:not(.sr-only)') };
+      // The toast region of the shell is a role="status" that is always in the page and empty here: it is not a fallback
+      snapshot = { complete: !!host && !host.hidden && ready(host), fallback: !!host?.querySelector('[role="status"]:not(.sr-only):not([data-toast-region])') };
     });
     observer.observe(root, { childList: true, subtree: true, attributes: true });
 
