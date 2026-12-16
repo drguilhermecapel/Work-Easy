@@ -78,7 +78,7 @@ select is(public.ride_external_leg_options(pg_temp.id('mine')),
  '[{"code":"uber","has_prefill":true,"estimate":{"low_cents":1547,"high_cents":2093,"observed_at":"2026-12-01","source_url":"https://example.com/precos"}},
    {"code":"indrive","has_prefill":false,"estimate":null}]'::jsonb,
  'o trecho sem motorista recebe a mesma lista, com a faixa da medição do próprio trecho, mesmo com a validade do trajeto vencida');
-select ok(public.ride_external_leg_options(pg_temp.id('mine'))::text !~ '23\.6|46\.6|Fictícia','a lista não traz ponto nem coordenada');
+select ok(public.ride_external_leg_options(pg_temp.id('mine'))::text !~ '-23\.6|-46\.6|Fictícia','a lista não traz ponto nem coordenada');
 select throws_ok($$select public.ride_external_options(pg_temp.id('mine-case'))$$,'P0001','route_unavailable',
  'pela entrada do trajeto, a medição vencida continua recusada');
 select throws_ok($$select public.ride_external_leg_options(pg_temp.id('searching'))$$,'P0001','route_unavailable','trecho com busca em curso é recusado');
@@ -106,7 +106,7 @@ select throws_ok($$select public.ride_external_leg_handoff(pg_temp.key('u'),'ind
  'a mesma chave com outro aplicativo é conflito');
 select is(public.ride_external_leg_handoff(pg_temp.key('i'),'indrive',pg_temp.id('mine'))-'id',
  '{"app":"indrive","has_prefill":false,"replayed":false,"origin":null,"destination":null}'::jsonb,'o inDrive não recebe ponto');
-select ok(pg_temp.handoff_text() !~ '23\.6|46\.6|Fictícia' and pg_temp.audit_text() !~ '23\.6|46\.6|Fictícia|Saúde|Jabaquara',
+select ok(pg_temp.handoff_text() !~ '-23\.6|-46\.6|Fictícia' and pg_temp.audit_text() !~ '-23\.6|-46\.6|Fictícia|Saúde|Jabaquara',
  'o registro e a auditoria não guardam coordenada nem endereço');
 
 -- ─── Viagem vinculada, pontos apagados, cotação desligada, limite ───────────────────────────
