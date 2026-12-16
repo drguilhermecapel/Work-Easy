@@ -161,7 +161,8 @@ const Home: React.FC = () => {
               <ArrowRight size={18} aria-hidden="true" className="shrink-0" />
             </Link>
           ) : (
-          <form onSubmit={handleRide} className="mx-auto mt-6 max-w-md rounded-2xl bg-white p-3 text-left shadow-lg">
+          <form onSubmit={handleRide} // The hero is white text: the form sets its own colour, or what is typed is white on white.
+            className="mx-auto mt-6 max-w-md rounded-2xl bg-white p-3 text-left text-gray-900 shadow-lg">
             <Field id="home-ride-destination" label="Para onde?">
               <input
                 id="home-ride-destination"
@@ -169,7 +170,7 @@ const Home: React.FC = () => {
                 maxLength={RIDE_DESTINATION_MAX}
                 autoComplete="off"
                 placeholder="Endereço ou ponto de destino"
-                className={inputClass}
+                className={inputClass + ' text-gray-900 placeholder:text-gray-500'}
                 value={rideDestination}
                 onChange={(e) => setRideDestination(e.target.value)}
               />

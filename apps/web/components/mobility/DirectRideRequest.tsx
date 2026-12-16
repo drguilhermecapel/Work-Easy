@@ -21,10 +21,12 @@ const linkPoint = (point: WorldPoint): RidePoint => ({
 });
 const same = (a: WorldPoint, b: WorldPoint) => Math.abs(a.lat - b.lat) < 0.0001 && Math.abs(a.lng - b.lng) < 0.0001;
 
-export default function DirectRideRequest({ startClosed = false, level = 2 }: {
+export default function DirectRideRequest({ startClosed = false, level = 2, destination: typed = '' }: {
   /** Beside the request of the WorkEasy network: the card opens when the person asks for it. */
   startClosed?: boolean;
   level?: 2 | 3;
+  /** Destination text typed in the Home's ride entry: it fills the destination field, unsearched. */
+  destination?: string;
 }) {
   const title = useId();
   const [open, setOpen] = useState(!startClosed);
@@ -47,7 +49,7 @@ export default function DirectRideRequest({ startClosed = false, level = 2 }: {
         <>
           <div className="grid gap-3 lg:grid-cols-2">
             <WorldPointInput name="Embarque" value={origin} onChange={setOrigin} near={destination} />
-            <WorldPointInput name="Destino" value={destination} onChange={setDestination} near={origin} />
+            <WorldPointInput name="Destino" value={destination} onChange={setDestination} near={origin} initialText={typed} />
           </div>
           {origin && destination && !ready && <p role="alert" className="text-red-700">O embarque e o destino são o mesmo ponto. Troque um deles.</p>}
           {!ready && !(origin && destination) && <p className="text-sm">Os aplicativos aparecem depois de escolher os dois pontos.</p>}

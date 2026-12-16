@@ -208,7 +208,7 @@ function PassengerArea({ id, userId, destination = '' }: { id: string | null; us
       </Suspense>}
       {showRouteCases && <ErrorAlert error={cases.error} />}
     </div>}
-    {direct && <Suspense fallback={loadingForm}><DirectRideRequest startClosed={!!showPlanner} /></Suspense>}
+    {direct && <Suspense fallback={loadingForm}><DirectRideRequest startClosed={!!showPlanner} destination={showPlanner ? '' : seed} /></Suspense>}
     {(linked || currentLeg) && (!dashboard.enabled || !dashboard.quote_enabled) && <p>Novas cotações estão indisponíveis neste ambiente.</p>}
     {dashboard.enabled && !dashboard.dispatch_enabled && <p>Reservas e chamadas de motoristas estão desativadas.</p>}
     {dashboard.enabled && !canQuote && <p>Este atendimento não permite uma nova solicitação de transporte.</p>}
