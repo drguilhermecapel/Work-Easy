@@ -93,7 +93,7 @@ const ProviderRegistration: React.FC = () => {
             <div 
               key={s}
               className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm transition-colors border-4 border-gray-50 ${
-                step >= s ? 'bg-primary text-white' : 'bg-gray-200 text-gray-500'
+                step >= s ? 'bg-primary text-white' : 'bg-gray-200 text-gray-600'
               }`}
             >
               {step > s ? <CheckCircle size={16} /> : s}

@@ -116,7 +116,7 @@ const Profile: React.FC = () => {
                   <div key={review.id} className="bg-gray-50 rounded-xl p-4">
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center text-xs font-bold text-gray-500">
+                        <div className="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center text-xs font-bold text-gray-600">
                           {review.clientName.charAt(0)}
                         </div>
                         <span className="font-medium text-sm">{review.clientName}</span>

@@ -56,7 +56,7 @@ const ClientDashboard: React.FC = () => {
           onClick={() => setActiveTab('chat')}
           className={`pb-3 px-4 text-sm font-medium border-b-2 transition-colors ${activeTab === 'chat' ? 'border-primary text-primary' : 'border-transparent text-gray-500'}`}
         >
-          Chat <span className="ml-1 bg-red-100 text-red-600 px-1.5 py-0.5 rounded-full text-xs">2</span>
+          Chat <span className="ml-1 bg-red-100 text-red-700 px-1.5 py-0.5 rounded-full text-xs">2</span>
         </button>
       </div>
 
