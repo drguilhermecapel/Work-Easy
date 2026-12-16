@@ -41,7 +41,7 @@ describe('check-bundle-size', () => {
     expect(result.stdout).toContain('inventário: todos os scripts');
     const { results } = JSON.parse(runGate(makeDist(Buffer.from('0')), true).stdout);
     expect(Object.fromEntries(results.map(({ key, budget }: { key: string; budget: number }) => [key, budget / 1024])))
-      .toEqual({ initial: 190, home: 325, route: 15, catalog: 135, policies: 10, css: 16, maps: 470, mobility: 300, total: 600 });
+      .toEqual({ initial: 190, home: 325, route: 15, catalog: 135, policies: 10, css: 16, theme: 3, maps: 470, mobility: 300, total: 600 });
   });
 
   it('fails when the first load grows past its budget, and names the line that is over', () => {
@@ -67,6 +67,33 @@ describe('check-bundle-size', () => {
       expect(runGate(dist).stdout).toMatch(/ACIMA maior página/);
     },
   );
+
+  it('measures the optional dark theme stylesheet apart, unless index.html loads it', () => {
+    const dist = makeDist(Buffer.from('0'));
+    const app = 'index-AbC123xY.css';
+    const theme = 'theme-dark-AbC123xY.css';
+    const html = (...sheets: string[]) => writeFileSync(join(dist, 'index.html'),
+      '<!doctype html><script type="module" src="/assets/index-AbC123xY.js"></script>'
+      + sheets.map(sheet => `<link rel="stylesheet" href="/assets/${sheet}">`).join(''));
+    // 15.5 kB of app CSS is inside its 16 kB; 1.5 kB of theme beside it would not fit in the same line
+    writeFileSync(join(dist, 'assets', app), randomBytes(15_500));
+    writeFileSync(join(dist, 'assets', theme), randomBytes(1_500));
+    html(app);
+    const apart = runGate(dist);
+    expect(apart.status).toBe(0);
+    expect(apart.stdout).toContain('tema escuro opcional');
+    // A theme that outgrows its own ceiling fails on its own line
+    writeFileSync(join(dist, 'assets', theme), randomBytes(3_500));
+    const heavy = runGate(dist);
+    expect(heavy.stdout).toMatch(/ACIMA tema escuro opcional/);
+    expect(heavy.stdout).not.toMatch(/ACIMA CSS do aplicativo/);
+    // Loaded on first paint it is ordinary CSS again: no exemption
+    writeFileSync(join(dist, 'assets', theme), randomBytes(1_500));
+    html(app, theme);
+    const eager = runGate(dist);
+    expect(eager.stdout).toMatch(/ACIMA CSS do aplicativo/);
+    expect(eager.stdout).not.toMatch(/ACIMA tema escuro opcional/);
+  });
 
   it('keeps the per-page limit on optional mobility routes and adds their combined cost', () => {
     const dist = makeDist(Buffer.from('0'));

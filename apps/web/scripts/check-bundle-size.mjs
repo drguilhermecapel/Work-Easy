@@ -15,7 +15,8 @@
 //             above this means the page pulled in a big dependency by accident.
 //   catalog   catalog/areas.json (44 areas, 1,710 occupations with their synonyms).
 //   policies  catalog/policies.json: loaded only by the pages that show the rules of a service.
-//   css       all stylesheets.
+//   css       all stylesheets but the two optional ones measured apart (map, dark theme).
+//   theme     the optional dark theme stylesheet (revision of 2026-12-15 below).
 //   total     every script, so a forgotten dynamic import of a heavy library shows up.
 //
 // How the budgets were chosen. Measured on 2026-11-08 with this script on a `vite build` of the
@@ -99,6 +100,16 @@
 // Lazy imports defer execution, but the PWA precaches emitted JavaScript except the excluded map assets;
 // the optional group is not a claim that only visitors opening those pages download their bytes.
 //
+// Revision of 2026-12-15 (optional dark theme, DD149). theme-dark.css is a stylesheet of its own, asked for by
+// lib/theme.ts only when a visitor turned the dark theme on in the footer; index.html does not load it.
+// It measures 1.9 kB gzip. `css` was at 15.7 kB of 16 before it and stays at 15.7 kB: the theme is
+// measured apart, like the map stylesheet, with a ceiling of 3 kB (1.9 kB plus headroom for the screens it
+// does not cover yet, rounded up). If it is ever imported on first load it is charged to `initial` and to
+// `css` like any other stylesheet. As with the mobility group, "optional" is about what the page asks for:
+// the service worker precaches the file with the rest of the app, so every browser that registers it
+// downloads those 1.9 kB in the background, whether or not the theme is used.
+// Every other budget stays as it was.
+//
 // No dependencies. Exit code 0 = within budget, 1 = over budget, 2 = no build to read.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -113,6 +124,7 @@ export const BUDGETS_KB = {
   catalog: 135,
   policies: 10,
   css: 16,
+  theme: 3,
   maps: 470,
   mobility: 300,
   total: 600,
@@ -125,6 +137,7 @@ const LABELS = {
   catalog: 'dados do catálogo (areas.json)',
   policies: 'regras de uma área (maior policies-*)',
   css: 'CSS do aplicativo',
+  theme: 'tema escuro opcional (folha de estilo)',
   mobility: 'jornadas opcionais de mobilidade',
   maps: 'mapa opcional (motor, worker e estilos)',
   total: 'JavaScript do app sem os grupos medidos à parte',
@@ -166,6 +179,9 @@ export const summarize = ({ files, initial }) => {
     ].includes(chunkName(file))) ||
     (file.endsWith('.css') && chunkName(file) === 'maplibre-gl')
   )));
+  // The dark theme stylesheet, when lib/theme.ts fetches it on demand. Loaded by index.html it is plain CSS.
+  const themeAssets = new Set([...files.keys()].filter(file =>
+    !initial.has(file) && file.endsWith('.css') && chunkName(file) === 'theme-dark'));
   // Independently loaded rider, driver and operations screens in the authenticated build.
   // All these chunks still face the 15 kB page limit; an eager import is charged to the shell.
   // O17 E4 measured 60.4 kB together, with a 72 kB ceiling; E5 measured 128.1 kB, with a 150 kB ceiling;
@@ -221,7 +237,8 @@ export const summarize = ({ files, initial }) => {
     // what a page pays for the rules of its area: the largest area, not the sum of the 44
     policies: Math.max(0, ...policyFiles.map(file => files.get(file))),
     policiesAll: sum(policyFiles),
-    css: sum([...files.keys()].filter(file => file.endsWith('.css') && !mapAssets.has(file))),
+    css: sum([...files.keys()].filter(file => file.endsWith('.css') && !mapAssets.has(file) && !themeAssets.has(file))),
+    theme: sum(themeAssets),
     maps: sum(mapAssets),
     mobility: sum(mobilityAssets),
     allScripts: sum(js),

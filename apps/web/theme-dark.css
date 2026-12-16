@@ -1,0 +1,275 @@
+/*
+  Optional dark theme (experimental, off unless the person turns it on: lib/theme.ts).
+  The page asks for this file only when the theme is on. The service worker keeps a copy with the
+  rest of the app, so a browser that registered it has fetched the file in the background.
+
+  How it works. Tailwind utilities read the palette from custom properties
+  (`.text-gray-700 { color: var(--color-gray-700) }`). This file changes the values of those
+  properties and declares almost no colour of its own, so every variant a screen uses (hover:,
+  focus:, disabled:, aria-pressed:, md:, /opacity) keeps working as Tailwind wrote it.
+
+  1. The neutral scales are swapped. For each hue the pale steps (50-200, used under text) turn dark
+     and the deep steps (700-950, used as text) turn pale; the middle steps (solid buttons, icons,
+     borders) stay.
+  2. `white` cannot be swapped for the whole page, because `text-white` on a coloured button must
+     stay white. An element that uses white as its background gets --color-white changed on itself
+     only; everything inside it gets white back.
+  3. An element that uses a swapped step in the other role (a deep step as a solid background, a pale
+     step as text over a colour) gets Tailwind's default for that step.
+  4. Areas with colours of their own in both themes get every default back and look as designed.
+  5. Text in the brand colour and in the middle steps is too dark on a dark surface: those few
+     utilities get a lighter colour, in the utilities layer and with the weight Tailwind gives them.
+
+  test/ui/theme.test.tsx reads the class names the screens use and fails when one of them needs a
+  rule here and has none. Printing always uses the light theme.
+*/
+@media screen {
+  [data-theme='dark'] {
+    color-scheme: dark;
+    color: #e3e7ee;
+    background-color: #10141c;
+    --we-surface: #171c26;
+    --color-gray-50: #10141c;
+    --color-gray-100: #1b212c;
+    --color-gray-200: #2a3140;
+    --color-gray-300: #3b4455;
+    --color-gray-400: #8791a2;
+    --color-gray-500: #9aa4b5;
+    --color-gray-600: #b6bfcd;
+    --color-gray-700: #d0d6e0;
+    --color-gray-800: #e3e7ee;
+    --color-gray-900: #f1f3f7;
+    --color-gray-950: #f8f9fb;
+    --color-slate-50: #10141c;
+    --color-slate-100: #1b212c;
+    --color-slate-200: #2a3140;
+    --color-slate-300: #3b4455;
+    --color-slate-400: #8791a2;
+    --color-slate-500: #9aa4b5;
+    --color-slate-600: #b6bfcd;
+    --color-slate-700: #d0d6e0;
+    --color-slate-800: #e3e7ee;
+    --color-slate-900: #f1f3f7;
+    --color-slate-950: #f8f9fb;
+
+    --color-amber-50: #2a2008;
+    --color-amber-100: #382b0b;
+    --color-amber-200: #5c4712;
+    --color-amber-700: #fbbf24;
+    --color-amber-800: #fcd34d;
+    --color-amber-900: #fde68a;
+    --color-amber-950: #fef3c7;
+    --color-yellow-50: #2a2408;
+    --color-yellow-100: #38300a;
+    --color-yellow-600: #facc15;
+    --color-yellow-700: #fde047;
+    --color-yellow-800: #fef08a;
+    --color-red-50: #2e1414;
+    --color-red-100: #3d1a1a;
+    --color-red-200: #5f2626;
+    --color-red-300: #7f3030;
+    --color-red-700: #fca5a5;
+    --color-red-800: #fecaca;
+    --color-green-50: #10261a;
+    --color-green-100: #153322;
+    --color-green-200: #1f4d33;
+    --color-green-700: #86efac;
+    --color-green-800: #bbf7d0;
+    --color-teal-50: #0d2624;
+    --color-teal-100: #11332f;
+    --color-teal-200: #1a4d47;
+    --color-teal-800: #99f6e4;
+    --color-teal-900: #ccfbf1;
+    --color-blue-50: #131f36;
+    --color-blue-100: #182945;
+    --color-blue-800: #bfdbfe;
+    --color-blue-900: #dbeafe;
+    --color-purple-50: #21172f;
+    --color-purple-100: #2c1e40;
+    --color-purple-700: #d8b4fe;
+    --color-purple-800: #e9d5ff;
+    --color-indigo-100: #1e2147;
+    --color-indigo-800: #c7d2fe;
+
+    --we-text-primary: #a9b8ff;
+    --we-text-secondary: #c9a8ec;
+    --we-text-teal: #5eead4;
+    --we-text-red: #fca5a5;
+    --we-text-blue: #c7d2fe;
+    --we-text-green: #86efac;
+  }
+
+  /* 2. White as a surface. The second rule comes last so a white card inside a white card is a surface too */
+  [data-theme='dark'] :is([class~='bg-white'], [class~='md:bg-white'], [class~='focus:bg-white'], [class~='bg-white/95'], [class~='bg-white/60']) * {
+    --color-white: #fff;
+  }
+  [data-theme='dark'] :is([class~='bg-white'], [class~='md:bg-white'], [class~='focus:bg-white'], [class~='bg-white/95'], [class~='bg-white/60']) {
+    --color-white: var(--we-surface);
+  }
+
+  /* 3. A swapped step used in the other role: solid buttons with a white label, pale text over a colour */
+  [data-theme='dark'] :is([class~='hover:bg-red-700']) {
+    --color-red-700: oklch(50.5% 0.213 27.518);
+  }
+  [data-theme='dark'] :is([class~='hover:bg-purple-800']) {
+    --color-purple-800: oklch(43.8% 0.218 303.724);
+  }
+  [data-theme='dark'] :is([class~='bg-teal-800'], [class~='hover:bg-teal-800']) {
+    --color-teal-800: oklch(43.7% 0.078 188.216);
+  }
+  [data-theme='dark'] :is([class~='hover:bg-teal-900']) {
+    --color-teal-900: oklch(38.6% 0.063 188.416);
+  }
+  [data-theme='dark'] :is([class~='text-purple-100']) {
+    --color-purple-100: oklch(94.6% 0.033 307.174);
+  }
+  [data-theme='dark'] :is([class~='text-teal-100']) {
+    --color-teal-100: oklch(95.3% 0.051 180.801);
+  }
+  [data-theme='dark'] :is([class~='text-teal-200']) {
+    --color-teal-200: oklch(91% 0.096 180.426);
+  }
+  [data-theme='dark'] :is([class~='text-amber-200']) {
+    --color-amber-200: oklch(92.4% 0.12 95.746);
+  }
+
+  /*
+    4. Dark rooms and panels (their text is text-white), the map and the ride entry page
+    (pages/mobilidade/ride-welcome.css, a light sheet with fixed colours).
+  */
+  [data-theme='dark'] :is(.bg-gray-700, .bg-gray-800, .bg-gray-900, .bg-gray-900\/90, .bg-gray-700\/60, .bg-slate-900, .bg-slate-950, .bg-black, .bg-\[\#14233a\], .bg-\[\#e9efe9\], .ride-entry) {
+    --we-surface: #fff;
+    --we-text-primary: initial;
+    --we-text-secondary: initial;
+    --we-text-teal: initial;
+    --we-text-red: initial;
+    --we-text-blue: initial;
+    --we-text-green: initial;
+    --color-gray-50: oklch(98.5% 0.002 247.839);
+    --color-gray-100: oklch(96.7% 0.003 264.542);
+    --color-gray-200: oklch(92.8% 0.006 264.531);
+    --color-gray-300: oklch(87.2% 0.01 258.338);
+    --color-gray-400: oklch(70.7% 0.022 261.325);
+    --color-gray-500: oklch(55.1% 0.027 264.364);
+    --color-gray-600: oklch(44.6% 0.03 256.802);
+    --color-gray-700: oklch(37.3% 0.034 259.733);
+    --color-gray-800: oklch(27.8% 0.033 256.848);
+    --color-gray-900: oklch(21% 0.034 264.665);
+    --color-gray-950: oklch(13% 0.028 261.692);
+    --color-slate-50: oklch(98.4% 0.003 247.858);
+    --color-slate-100: oklch(96.8% 0.007 247.896);
+    --color-slate-200: oklch(92.9% 0.013 255.508);
+    --color-slate-300: oklch(86.9% 0.022 252.894);
+    --color-slate-400: oklch(70.4% 0.04 256.788);
+    --color-slate-500: oklch(55.4% 0.046 257.417);
+    --color-slate-600: oklch(44.6% 0.043 257.281);
+    --color-slate-700: oklch(37.2% 0.044 257.287);
+    --color-slate-800: oklch(27.9% 0.041 260.031);
+    --color-slate-900: oklch(20.8% 0.042 265.755);
+    --color-slate-950: oklch(12.9% 0.042 264.695);
+    --color-amber-50: oklch(98.7% 0.022 95.277);
+    --color-amber-100: oklch(96.2% 0.059 95.617);
+    --color-amber-200: oklch(92.4% 0.12 95.746);
+    --color-amber-700: oklch(55.5% 0.163 48.998);
+    --color-amber-800: oklch(47.3% 0.137 46.201);
+    --color-amber-900: oklch(41.4% 0.112 45.904);
+    --color-amber-950: oklch(27.9% 0.077 45.635);
+    --color-yellow-50: oklch(98.7% 0.026 102.212);
+    --color-yellow-100: oklch(97.3% 0.071 103.193);
+    --color-yellow-600: oklch(68.1% 0.162 75.834);
+    --color-yellow-700: oklch(55.4% 0.135 66.442);
+    --color-yellow-800: oklch(47.6% 0.114 61.907);
+    --color-red-50: oklch(97.1% 0.013 17.38);
+    --color-red-100: oklch(93.6% 0.032 17.717);
+    --color-red-200: oklch(88.5% 0.062 18.334);
+    --color-red-300: oklch(80.8% 0.114 19.571);
+    --color-red-700: oklch(50.5% 0.213 27.518);
+    --color-red-800: oklch(44.4% 0.177 26.899);
+    --color-green-50: oklch(98.2% 0.018 155.826);
+    --color-green-100: oklch(96.2% 0.044 156.743);
+    --color-green-200: oklch(92.5% 0.084 155.995);
+    --color-green-700: oklch(52.7% 0.154 150.069);
+    --color-green-800: oklch(44.8% 0.119 151.328);
+    --color-teal-50: oklch(98.4% 0.014 180.72);
+    --color-teal-100: oklch(95.3% 0.051 180.801);
+    --color-teal-200: oklch(91% 0.096 180.426);
+    --color-teal-800: oklch(43.7% 0.078 188.216);
+    --color-teal-900: oklch(38.6% 0.063 188.416);
+    --color-blue-50: oklch(97% 0.014 254.604);
+    --color-blue-100: oklch(93.2% 0.032 255.585);
+    --color-blue-800: oklch(42.4% 0.199 265.638);
+    --color-blue-900: oklch(37.9% 0.146 265.522);
+    --color-purple-50: oklch(97.7% 0.014 308.299);
+    --color-purple-100: oklch(94.6% 0.033 307.174);
+    --color-purple-700: oklch(49.6% 0.265 301.924);
+    --color-purple-800: oklch(43.8% 0.218 303.724);
+    --color-indigo-100: oklch(93% 0.034 272.788);
+    --color-indigo-800: oklch(39.8% 0.195 277.366);
+  }
+}
+
+/* 4, continued. Text that takes its colour from the page takes the light theme's inside an area; a text utility on the area still wins */
+@layer base {
+  @media screen {
+    :where([data-theme='dark']) :is(.bg-gray-700, .bg-gray-800, .bg-gray-900, .bg-gray-900\/90, .bg-gray-700\/60, .bg-slate-900, .bg-slate-950, .bg-black, .bg-\[\#14233a\], .bg-\[\#e9efe9\], .ride-entry) {
+      color: var(--color-gray-800);
+      color-scheme: light;
+    }
+  }
+}
+
+/* 5. In the areas the property is unset and the light colour comes back */
+@layer utilities {
+  @media screen {
+    :where([data-theme='dark']) .text-primary {
+      color: var(--we-text-primary, var(--color-primary));
+    }
+    :where([data-theme='dark']) .focus\:text-primary:focus {
+      color: var(--we-text-primary, var(--color-primary));
+    }
+    :where([data-theme='dark']) .text-primary-strong {
+      color: var(--we-text-primary, var(--color-primary-strong));
+    }
+    :where([data-theme='dark']) .text-secondary {
+      color: var(--we-text-secondary, var(--color-secondary));
+    }
+    :where([data-theme='dark']) .text-teal-700 {
+      color: var(--we-text-teal, var(--color-teal-700));
+    }
+    :where([data-theme='dark']) .text-teal-600 {
+      color: var(--we-text-teal, var(--color-teal-600));
+    }
+    :where([data-theme='dark']) .text-red-600 {
+      color: var(--we-text-red, var(--color-red-600));
+    }
+    :where([data-theme='dark']) .text-red-500 {
+      color: var(--we-text-red, var(--color-red-500));
+    }
+    :where([data-theme='dark']) .text-blue-600 {
+      color: var(--we-text-blue, var(--color-blue-600));
+    }
+    :where([data-theme='dark']) .text-purple-600 {
+      color: var(--we-text-blue, var(--color-purple-600));
+    }
+    :where([data-theme='dark']) .text-indigo-700 {
+      color: var(--we-text-blue, var(--color-indigo-700));
+    }
+    :where([data-theme='dark']) .text-green-600 {
+      color: var(--we-text-green, var(--color-green-600));
+    }
+    @media (hover: hover) {
+      :where([data-theme='dark']) .hover\:text-primary:hover {
+        color: var(--we-text-primary, var(--color-primary));
+      }
+      :where([data-theme='dark']) :is(:where(.group):hover .group-hover\:text-primary) {
+        color: var(--we-text-primary, var(--color-primary));
+      }
+      :where([data-theme='dark']) .hover\:text-primary-strong:hover {
+        color: var(--we-text-primary, var(--color-primary-strong));
+      }
+      :where([data-theme='dark']) .hover\:text-teal-600:hover {
+        color: var(--we-text-teal, var(--color-teal-600));
+      }
+    }
+  }
+}
