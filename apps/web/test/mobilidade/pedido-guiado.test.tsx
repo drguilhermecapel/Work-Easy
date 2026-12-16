@@ -229,7 +229,9 @@ describe('pedido de corrida em um fluxo só', () => {
         p_legs: [{ origin: 'Saúde', destination: 'Jabaquara', payer: 'passenger', route_id: 'rota-nova-0001' }],
       }],
     ]);
-    // The reads that follow a chosen route are the ones the old select started
+    // The reads that follow a chosen route are the ones the old select started. The assistance options
+    // come from a lazy panel, so on a busy machine their read can land after the quote: wait for it.
+    await waitFor(() => expect(called('ride_access_options')).not.toHaveLength(0));
     expect(called('ride_access_options')[0][1]).toEqual({ p_route: 'rota-nova-0001', p_departure: null });
     expect(called('ride_class_options')[0][1]).toEqual({ p_route: 'rota-nova-0001', p_departure: null });
     const order = world.calls.map(([name]) => name);
