@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { LEGAL_DOCS, company } from '../config/legal';
 import { useAuth } from '../contexts/AuthContext';
 import CompanyDetails from './CompanyDetails';
+import ThemeToggle from './ThemeToggle';
 
 const LINK = 'hover:text-primary';
 
@@ -43,6 +44,7 @@ const SiteFooter: React.FC = () => {
             <p className="text-gray-500 text-xs">© {new Date().getFullYear()} {company().name ?? 'WorkEasy'}. Todos os direitos reservados.</p>
           </>
         )}
+        <ThemeToggle className="mt-4" />
       </div>
     </footer>
   );
