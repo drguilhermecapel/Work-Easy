@@ -7,6 +7,7 @@ import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import { useAsync } from '../../lib/useAsync';
 import { auditProviderId, listAudit } from '../../services/admin';
+import { cardClassCompact, panelFlat } from '../../components/ui/classes';
 
 // Entities the database writes today; the field also accepts any other name.
 const KNOWN_ENTITIES = [
@@ -43,7 +44,7 @@ const Auditoria: React.FC = () => {
         <p className="text-sm text-gray-500 mt-1">Somente leitura, da ação mais nova para a mais antiga. O histórico não pode ser alterado nem apagado.</p>
       </header>
 
-      <form onSubmit={apply} aria-label="Filtros da auditoria" className="bg-white border border-gray-100 rounded-2xl p-4 grid gap-3 sm:grid-cols-2">
+      <form onSubmit={apply} aria-label="Filtros da auditoria" className={`${panelFlat} p-4 grid gap-3 sm:grid-cols-2`}>
         <Field id="aud-entidade" label="Entidade" hint="Por exemplo provider ou payment.">
           <input
             id="aud-entidade"
@@ -89,7 +90,7 @@ const Auditoria: React.FC = () => {
             const reason = typeof row.data.reason === 'string' ? row.data.reason : null;
             const providerId = auditProviderId(row.entity, row.entity_id);
             return (
-              <li key={row.id} className="bg-white border border-gray-100 rounded-2xl p-4 shadow-xs">
+              <li key={row.id} className={cardClassCompact}>
                 <p className="font-semibold text-gray-900 break-all">{row.action}</p>
                 <p className="text-xs text-gray-500">{formatDateTime(row.at)}</p>
                 <dl className="text-sm text-gray-700 mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">

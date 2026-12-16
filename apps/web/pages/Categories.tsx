@@ -6,6 +6,7 @@ import { categoriesLead, categoriesMeta } from '../catalog/prose.mjs';
 import { searchOccupations } from '../utils/search';
 import { Notice } from '../components/seo/Prose';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
+import { cardClassRoomy } from '../components/ui/classes';
 
 const PREVIEW = 6;
 const TITLE = categoriesMeta(AREAS.map(area => area.name)).title;
@@ -68,7 +69,7 @@ const Categories: React.FC = () => {
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {AREAS.map(area => (
-            <section key={area.slug} className="bg-white border border-gray-100 rounded-2xl p-5 shadow-xs">
+            <section key={area.slug} className={cardClassRoomy}>
               <Link to={`/categorias/${area.slug}`} className="flex items-start gap-3 group">
                 <span className="w-11 h-11 shrink-0 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
                   <area.icon size={22} strokeWidth={1.75} />

@@ -6,6 +6,7 @@ import { COMMENT_MAX, createReview, type ReviewRow } from '../../services/review
 import ErrorAlert from '../ErrorAlert';
 import { Stars, RatingInput } from './Stars';
 import { inputClass, primaryButton } from './styles';
+import { cardClassRoomy } from '../ui/classes';
 
 interface Props {
   booking: BookingView;
@@ -85,7 +86,7 @@ const ReviewPanel: React.FC<Props> = ({ booking, payments, review, publicRatings
   }
 
   return (
-    <section aria-labelledby="atendimento-avaliacao" className="bg-white border border-gray-100 rounded-2xl p-5 shadow-xs space-y-3">
+    <section aria-labelledby="atendimento-avaliacao" className={`${cardClassRoomy} space-y-3`}>
       <h2 id="atendimento-avaliacao" className="font-bold text-gray-800">{review ? 'Avaliação' : 'Avaliar o atendimento'}</h2>
       {body}
     </section>

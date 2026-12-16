@@ -9,10 +9,11 @@ import BackendNotice from './BackendNotice';
 import ErrorAlert from './ErrorAlert';
 import PageStatus from './PageStatus';
 import RequireSession from './RequireSession';
+import { cardSurface } from './ui/classes';
 
 const Restricted: React.FC = () => (
   <div className="max-w-xl mx-auto px-4 py-12">
-    <div role="alert" className="bg-white border border-gray-100 rounded-2xl p-6 shadow-xs">
+    <div role="alert" className={`${cardSurface} p-6`}>
       <h1 className="text-xl font-bold text-gray-800 flex items-center gap-2">
         <Lock size={20} className="text-primary shrink-0" aria-hidden="true" /> Acesso restrito
       </h1>

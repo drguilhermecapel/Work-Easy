@@ -11,6 +11,7 @@ import { formatCents } from '../../lib/money';
 import { formatDateBR } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
 import { listPayments, PAYMENT_STATUSES, type AdminPaymentStatus } from '../../services/admin';
+import { cardClassCompact, panelFlat } from '../../components/ui/classes';
 
 interface Filters {
   status: AdminPaymentStatus | '';
@@ -58,7 +59,7 @@ const Pagamentos: React.FC = () => {
         </p>
       )}
 
-      <form onSubmit={apply} aria-label="Filtros de pagamentos" className="bg-white border border-gray-100 rounded-2xl p-4 grid gap-3 sm:grid-cols-3">
+      <form onSubmit={apply} aria-label="Filtros de pagamentos" className={`${panelFlat} p-4 grid gap-3 sm:grid-cols-3`}>
         <Field id="pag-status" label="Situação">
           <select
             id="pag-status"
@@ -96,7 +97,7 @@ const Pagamentos: React.FC = () => {
       {payments.data && (
         <ul className="space-y-3">
           {payments.data.rows.map(payment => (
-            <li key={payment.id} className="bg-white border border-gray-100 rounded-2xl p-4 shadow-xs">
+            <li key={payment.id} className={cardClassCompact}>
               <div className="flex flex-wrap items-center gap-2 mb-1">
                 <Badge className={PAYMENT_STATUS_STYLES[payment.status]}>{PAYMENT_STATUS_LABELS[payment.status]}</Badge>
                 <span className="text-xs text-gray-500">{PAYMENT_METHOD_LABELS[payment.method] ?? payment.method}</span>

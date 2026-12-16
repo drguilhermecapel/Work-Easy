@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ChevronRight, ClipboardList, MapPin } from 'lucide-react';
 import { NOTICE, RULE_NOTE, SECTION, groupByZone } from '../../catalog/prose.mjs';
 import type { OccupationSentences, ProseNeighborhood } from '../../catalog/prose.mjs';
+import { cardClassRoomy } from '../ui/classes';
 
 // Building blocks of the four SEO routes (categories, area, occupation, occupation x neighborhood).
 // scripts/prerender.mjs writes the same sections as static HTML, with the same sentences and class
@@ -20,7 +21,7 @@ export const Paragraphs: React.FC<{ texts: readonly string[] }> = ({ texts }) =>
 );
 
 export const ProseSection: React.FC<{ title: string; icon?: React.ReactNode; children: React.ReactNode }> = ({ title, icon, children }) => (
-  <section className="bg-white border border-gray-100 rounded-2xl p-5 shadow-xs space-y-3">
+  <section className={`${cardClassRoomy} space-y-3`}>
     <h2 className="font-bold text-gray-800 flex items-center gap-2">
       {icon}
       {title}

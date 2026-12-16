@@ -14,6 +14,7 @@ import PageStatus from '../../components/PageStatus';
 import RequireSession from '../../components/RequireSession';
 import BookingStatusBadge from '../../components/cliente/BookingStatusBadge';
 import { formatPeriod } from '../../components/cliente/format';
+import { cardRowLink, panelFlat } from '../../components/ui/classes';
 
 const BookingList: React.FC<{ userId: string }> = ({ userId }) => {
   const bookings = useAsync(() => listMyBookings(userId), userId);
@@ -29,7 +30,7 @@ const BookingList: React.FC<{ userId: string }> = ({ userId }) => {
       </header>
       <ErrorAlert error={bookings.error} />
       {bookings.data && bookings.data.length === 0 && (
-        <div className="text-sm text-gray-600 bg-white border border-gray-100 rounded-2xl p-5 space-y-3">
+        <div className={`${panelFlat} text-sm text-gray-600 p-5 space-y-3`}>
           <p>Você ainda não tem atendimentos. Eles aparecem aqui quando você aceita uma proposta ou agenda direto com um profissional.</p>
           <div className="flex flex-wrap gap-3">
             <Link to="/pedido" className="font-semibold bg-primary text-white px-4 py-2.5 rounded-xl hover:bg-primary-strong">
@@ -46,7 +47,7 @@ const BookingList: React.FC<{ userId: string }> = ({ userId }) => {
           <li key={booking.id}>
             <Link
               to={`/atendimentos/${booking.id}`}
-              className="flex items-center gap-3 bg-white border border-gray-100 rounded-2xl p-4 shadow-xs hover:shadow-md transition-shadow"
+              className={cardRowLink}
             >
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2 mb-1">

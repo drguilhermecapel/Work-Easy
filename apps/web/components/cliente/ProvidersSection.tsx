@@ -9,6 +9,7 @@ import ErrorAlert from '../ErrorAlert';
 import RegistryNote from './RegistryNote';
 import { formatPriceRange } from './format';
 import { inputClass, primaryButton, secondaryButton } from './styles';
+import { cardClassCompact, panelFlat } from '../ui/classes';
 
 interface Props {
   occupationSlug: string;
@@ -67,7 +68,7 @@ const ProvidersSection: React.FC<Props> = ({ occupationSlug, occupationName }) =
       <ErrorAlert error={providers.error} />
       {providers.loading && !providers.data && <p role="status" className="text-sm text-gray-500">Buscando profissionais…</p>}
       {providers.data && list.length === 0 && (
-        <p className="text-sm text-gray-600 bg-white border border-gray-100 rounded-2xl p-5">
+        <p className={`${panelFlat} text-sm text-gray-600 p-5`}>
           {neighborhoodId
             ? `Ainda não há profissionais de ${occupationName} que atendam este bairro.`
             : `Ainda não há profissionais de ${occupationName} com página no WorkEasy.`}{' '}
@@ -78,7 +79,7 @@ const ProvidersSection: React.FC<Props> = ({ occupationSlug, occupationName }) =
       {list.length > 0 && (
         <ul className="grid md:grid-cols-2 gap-4">
           {list.map(p => (
-            <li key={p.provider_id} className="bg-white border border-gray-100 rounded-2xl p-4 shadow-xs flex flex-col gap-3">
+            <li key={p.provider_id} className={`${cardClassCompact} flex flex-col gap-3`}>
               <div className="flex gap-3">
                 <Avatar name={p.display_name} className="w-12 h-12 text-base shrink-0" />
                 <div className="min-w-0 space-y-1">

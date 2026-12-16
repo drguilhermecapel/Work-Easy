@@ -7,6 +7,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { UserType } from '../types';
+import ConfirmDialog from '../components/ui/ConfirmDialog';
+import { useToast } from '../components/ui/useToast';
 
 interface ChatMessage {
   id: string;
@@ -31,6 +33,8 @@ const TeleconsultationRoom: React.FC = () => {
   const navigate = useNavigate();
   const { sessionId } = useParams();
   const { user } = useAuth();
+  const { show: showToast } = useToast();
+  const [confirmingEnd, setConfirmingEnd] = useState(false);
   
   // Call State
   const [isMuted, setIsMuted] = useState(false);
@@ -71,7 +75,7 @@ const TeleconsultationRoom: React.FC = () => {
   // --- DEMO-ONLY ROLE GATE (real access control must be enforced server-side) ---
   useEffect(() => {
     if (user.type === UserType.PROVIDER && !user.isHealthProfessional) {
-      alert("Área restrita a profissionais de saúde.");
+      showToast('Área restrita a profissionais de saúde.', { tone: 'error' });
       navigate('/dashboard');
       return;
     }
@@ -83,7 +87,7 @@ const TeleconsultationRoom: React.FC = () => {
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [user, navigate, sessionId]);
+  }, [user, navigate, sessionId, showToast]);
 
   // Scroll the chat panel (not the window) to the latest message, so the
   // future-feature notice at the top of the page stays in view.
@@ -104,7 +108,7 @@ const TeleconsultationRoom: React.FC = () => {
   // --- EMR HANDLERS (demo: nothing is persisted or signed) ---
   const handleSaveDraft = () => {
     if (!record.anamnese && !record.evolution && !record.prescription) {
-      alert("Preencha ao menos um campo do registro.");
+      showToast('Preencha ao menos um campo do registro.', { tone: 'error' });
       return;
     }
     setIsSaving(true);
@@ -158,15 +162,7 @@ const TeleconsultationRoom: React.FC = () => {
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  const handleEndCall = () => {
-    const confirmMsg = isDoctor 
-      ? "Deseja encerrar o atendimento? Certifique-se de ter salvo o prontuário." 
-      : "Deseja sair da consulta?";
-    
-    if (window.confirm(confirmMsg)) {
-      navigate('/dashboard');
-    }
-  };
+  const handleEndCall = () => setConfirmingEnd(true);
 
   const toggleSidebar = () => {
     setIsSidebarOpen(!isSidebarOpen);
@@ -441,6 +437,16 @@ const TeleconsultationRoom: React.FC = () => {
 
         </div>
       </div>
+      <ConfirmDialog
+        open={confirmingEnd}
+        title={isDoctor ? 'Encerrar o atendimento?' : 'Sair da consulta?'}
+        confirmLabel={isDoctor ? 'Encerrar' : 'Sair'}
+        danger
+        onConfirm={() => navigate('/dashboard')}
+        onCancel={() => setConfirmingEnd(false)}
+      >
+        {isDoctor && 'Confira antes se o registro do atendimento foi salvo.'}
+      </ConfirmDialog>
     </div>
   );
 };

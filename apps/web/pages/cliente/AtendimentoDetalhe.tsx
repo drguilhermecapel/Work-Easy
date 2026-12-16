@@ -22,6 +22,7 @@ import BookingTimeline from '../../components/cliente/BookingTimeline';
 import PaymentPanel from '../../components/cliente/PaymentPanel';
 import ReviewPanel from '../../components/cliente/ReviewPanel';
 import { formatDateTime, formatPeriod } from '../../components/cliente/format';
+import { cardClassRoomy } from '../../components/ui/classes';
 
 const BookingDetail: React.FC<{ id: string; userId: string }> = ({ id, userId }) => {
   const result = useAsync(async () => {
@@ -72,7 +73,7 @@ const BookingDetail: React.FC<{ id: string; userId: string }> = ({ id, userId })
         <ChevronLeft size={16} aria-hidden="true" /> Meus atendimentos
       </Link>
 
-      <header className="bg-white border border-gray-100 rounded-2xl p-5 shadow-xs space-y-2">
+      <header className={`${cardClassRoomy} space-y-2`}>
         <div className="flex flex-wrap items-center gap-2">
           <BookingStatusBadge status={booking.status} />
           {booking.origin === 'own' && <span className="text-xs font-bold px-2 py-0.5 rounded-sm bg-gray-100 text-gray-700">Cliente próprio do profissional</span>}

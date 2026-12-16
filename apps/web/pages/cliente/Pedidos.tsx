@@ -11,6 +11,7 @@ import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import RequireSession from '../../components/RequireSession';
 import { REQUEST_STATUS_LABELS, REQUEST_STATUS_STYLES, formatDate } from './labels';
+import { cardRowLink, panelFlat } from '../../components/ui/classes';
 
 const RequestList: React.FC<{ userId: string }> = ({ userId }) => {
   const requests = useAsync(() => listMyRequests(), userId);
@@ -30,7 +31,7 @@ const RequestList: React.FC<{ userId: string }> = ({ userId }) => {
       </header>
       <ErrorAlert error={requests.error} />
       {requests.data && requests.data.length === 0 && (
-        <p className="text-sm text-gray-500 bg-white border border-gray-100 rounded-2xl p-5">
+        <p className={`${panelFlat} text-sm text-gray-500 p-5`}>
           Você ainda não fez pedidos. Conte o que precisa e receba propostas de profissionais que atendem o seu bairro.
         </p>
       )}
@@ -39,7 +40,7 @@ const RequestList: React.FC<{ userId: string }> = ({ userId }) => {
           <li key={request.id}>
             <Link
               to={`/pedidos/${request.id}`}
-              className="flex items-center gap-3 bg-white border border-gray-100 rounded-2xl p-4 shadow-xs hover:shadow-md transition-shadow"
+              className={cardRowLink}
             >
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2 mb-1">

@@ -25,6 +25,7 @@ import { primaryButton } from '../../components/cuidado/styles';
 import { Card, EmptyState, SectionTitle } from '../../components/cuidado/ui';
 import { useCareUserId } from '../../components/cuidado/useCareUser';
 import { useLaborLockLimit } from '../../components/cuidado/useLaborLockLimit';
+import { cardRowLink } from '../../components/ui/classes';
 
 const load = async () => {
   const households = await listHouseholds();
@@ -47,7 +48,7 @@ const ShiftItem: React.FC<{
   <li>
     <Link
       to={`/cuidado/plantoes/${shift.id}`}
-      className="flex items-center gap-3 bg-white border border-gray-100 rounded-2xl p-4 shadow-xs hover:shadow-md transition-shadow"
+      className={cardRowLink}
     >
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-2">

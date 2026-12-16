@@ -23,6 +23,7 @@ import { trackSuggestion } from '../../services/aiAssist';
 import PilotWaitlist from '../../components/cliente/PilotWaitlist';
 import { externalLinkProps } from '../../platform/external';
 import { buildConciergeMessage, conciergeLink } from './concierge';
+import { cardClassRoomy } from '../../components/ui/classes';
 
 const STEPS = ['O que você precisa', 'Bairro', 'Descrição e quando', 'Contato'] as const;
 /** The field each step validates: it takes the focus when the step is refused. */
@@ -272,7 +273,7 @@ const Pedido: React.FC = () => {
         ))}
       </ol>
 
-      <section className="bg-white border border-gray-100 rounded-2xl p-5 shadow-xs">
+      <section className={cardClassRoomy}>
         <h2 ref={headingRef} tabIndex={-1} className="font-bold text-gray-800 mb-4 outline-hidden">
           Etapa {step + 1} de {STEPS.length}: {STEPS[step]}
         </h2>

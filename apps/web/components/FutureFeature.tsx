@@ -1,6 +1,7 @@
 import React, { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Clock } from 'lucide-react';
+import { cardSurface } from './ui/classes';
 
 export interface FutureFeatureLink {
   to: string;
@@ -14,7 +15,7 @@ export interface FutureFeatureLink {
  */
 const FutureFeature: React.FC<{ title: string; links: FutureFeatureLink[]; children: ReactNode }> = ({ title, links, children }) => (
   <div className="max-w-xl mx-auto px-4 py-12">
-    <section aria-labelledby="funcionalidade-futura" className="bg-white border border-gray-100 rounded-2xl p-6 shadow-xs">
+    <section aria-labelledby="funcionalidade-futura" className={`${cardSurface} p-6`}>
       <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-amber-800 bg-amber-50 border border-amber-100 rounded-full px-2.5 py-1">
         <Clock size={12} aria-hidden="true" /> Funcionalidade futura
       </p>

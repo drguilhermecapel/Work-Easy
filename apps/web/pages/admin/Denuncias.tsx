@@ -9,6 +9,7 @@ import PageStatus from '../../components/PageStatus';
 import { useAsync } from '../../lib/useAsync';
 import { REPORT_STATUSES, RESOLUTION_NOTE_MAX, listReports, resolveReport, type ReportRow, type ReportStatus } from '../../services/admin';
 import { REPORT_REASON_LABELS, type ReportReason } from '../../services/safety';
+import { cardClassCompact, panelFlat } from '../../components/ui/classes';
 
 const STATUS_LABELS: Record<ReportStatus, string> = { open: 'Aberta', actioned: 'Com providência', dismissed: 'Arquivada' };
 const STATUS_STYLES: Record<ReportStatus, string> = {
@@ -42,7 +43,7 @@ const ReportCard: React.FC<{ row: ReportRow; onChanged: () => void }> = ({ row, 
   };
 
   return (
-    <li className="bg-white border border-gray-100 rounded-2xl p-4 shadow-xs space-y-2">
+    <li className={`${cardClassCompact} space-y-2`}>
       <div className="flex flex-wrap items-center gap-2">
         <Badge className={STATUS_STYLES[row.status]}>{STATUS_LABELS[row.status]}</Badge>
         <span className="text-xs text-gray-500">
@@ -120,7 +121,7 @@ const Denuncias: React.FC = () => {
         </p>
       </header>
 
-      <div className="bg-white border border-gray-100 rounded-2xl p-4 max-w-xs">
+      <div className={`${panelFlat} p-4 max-w-xs`}>
         <Field id="den-status" label="Situação">
           <select
             id="den-status"
