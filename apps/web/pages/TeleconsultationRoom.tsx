@@ -186,7 +186,7 @@ const TeleconsultationRoom: React.FC = () => {
           <span className="font-medium text-sm text-gray-200 border-l border-gray-600 pl-3">
             {remoteParticipantName}
           </span>
-          <span className="text-xs bg-gray-700 px-2 py-0.5 rounded-sm text-gray-400 font-mono hidden sm:inline-block">
+          <span className="text-xs bg-gray-700 px-2 py-0.5 rounded-sm text-gray-300 font-mono hidden sm:inline-block">
             {formatDuration(callDuration)}
           </span>
         </div>
@@ -224,7 +224,7 @@ const TeleconsultationRoom: React.FC = () => {
              ) : (
                <>
                  <div className="bg-gray-800 w-full h-full relative">
-                    <div className="absolute inset-0 flex items-center justify-center text-gray-600 text-xs">Você</div>
+                    <div className="absolute inset-0 flex items-center justify-center text-gray-300 text-xs">Você</div>
                  </div>
                  <div className="absolute bottom-2 left-2 w-3 h-3 bg-green-500 rounded-full border-2 border-gray-900"></div>
                </>
@@ -351,7 +351,7 @@ const TeleconsultationRoom: React.FC = () => {
                   return (
                     <div key={msg.id} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
                       <div className={`max-w-[85%] rounded-2xl p-3 shadow-xs ${isMe ? 'bg-teal-600 text-white rounded-br-none' : 'bg-white text-gray-800 border border-gray-200 rounded-bl-none'}`}>
-                        <div className={`text-[10px] font-bold mb-1 ${isMe ? 'text-teal-200' : 'text-teal-600'}`}>{msg.senderName}</div>
+                        <div className={`text-[10px] font-bold mb-1 ${isMe ? 'text-teal-200' : 'text-teal-700'}`}>{msg.senderName}</div>
                         
                         {/* Text Content */}
                         {msg.text && <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.text}</p>}
@@ -377,7 +377,7 @@ const TeleconsultationRoom: React.FC = () => {
                           </div>
                         )}
 
-                        <div className={`text-[9px] text-right mt-1 ${isMe ? 'text-teal-100' : 'text-gray-400'}`}>{msg.timestamp}</div>
+                        <div className={`text-[9px] text-right mt-1 ${isMe ? 'text-teal-100' : 'text-gray-500'}`}>{msg.timestamp}</div>
                       </div>
                     </div>
                   );
@@ -428,7 +428,7 @@ const TeleconsultationRoom: React.FC = () => {
                     <Send size={18} />
                   </button>
                 </form>
-                <p className="text-[10px] text-center text-gray-400 mt-2">
+                <p className="text-[10px] text-center text-gray-500 mt-2">
                   Demonstração: mensagens e arquivos não são enviados nem armazenados.
                 </p>
               </div>

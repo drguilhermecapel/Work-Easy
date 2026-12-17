@@ -17,6 +17,8 @@ const DEFAULT_DURATION = 5000;
  * aria-live="polite", so a message is announced when it appears without taking the focus.
  * Each one leaves by itself after `duration` or by its close button. Below md the region
  * stays above the BottomNav (3.5rem plus the safe area), which is fixed to the same edge.
+ * It is one level above the update notice (PwaUpdateNotice, z-50), which sits in the same place:
+ * the answer to what the person just did must not be hidden behind a notice that can wait.
  */
 const ToastProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -53,7 +55,7 @@ const ToastProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
         role="status"
         aria-live="polite"
         data-toast-region=""
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex max-md:bottom-[calc(3.5rem+env(safe-area-inset-bottom))] flex-col items-center gap-2 p-4"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-60 flex max-md:bottom-[calc(3.5rem+env(safe-area-inset-bottom))] flex-col items-center gap-2 p-4"
       >
         {toasts.map(toast => (
           <div

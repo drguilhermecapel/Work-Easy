@@ -33,7 +33,7 @@ const MedicalRecords: React.FC = () => {
           <p className="text-gray-600 mb-4">
             Esta área é destinada a profissionais de saúde. Na demonstração, troque o papel para "Médico" no menu.
           </p>
-          <div className="text-sm text-gray-400">Redirecionando...</div>
+          <div className="text-sm text-gray-500">Redirecionando...</div>
         </div>
       </div>
     );
