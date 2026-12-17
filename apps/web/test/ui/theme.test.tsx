@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ThemeToggle from '../../components/ThemeToggle';
-import { activeTheme, applyTheme, setTheme, storedTheme } from '../../lib/theme';
+import { DARK_PAGE_COLOR, activeTheme, applyTheme, setTheme, storedTheme } from '../../lib/theme';
 
 const KEY = 'workeasy:theme';
 const root = () => document.documentElement;
@@ -43,6 +43,42 @@ describe('optional dark theme', () => {
     await applyTheme('light');
     expect(root().dataset.theme).toBeUndefined();
     expect(write).not.toHaveBeenCalled();
+  });
+
+  it('paints the browser bar with the page colour of the theme, and gives the declared colour back', async () => {
+    const declared = /<meta name="theme-color" content="(#[0-9a-f]{6})"/.exec(read('index.html'))?.[1];
+    expect(declared).toBeDefined();
+    const meta = document.createElement('meta');
+    meta.name = 'theme-color';
+    meta.content = declared!;
+    document.head.append(meta);
+    try {
+      const pending = setTheme('dark');
+      // Not before the stylesheet arrives: a dark bar over a page that is still light
+      expect(meta.content).toBe(declared);
+      await pending;
+      expect(meta.content).toBe(DARK_PAGE_COLOR);
+      await setTheme('light');
+      expect(meta.content).toBe(declared);
+      await applyTheme('dark');
+      await applyTheme('dark');
+      expect(meta.content).toBe(DARK_PAGE_COLOR);
+      await applyTheme('light');
+      expect(meta.content).toBe(declared);
+      // Turned off while the stylesheet was on its way: the bar stays light
+      const late = applyTheme('dark');
+      await applyTheme('light');
+      await late;
+      expect(meta.content).toBe(declared);
+    } finally {
+      meta.remove();
+    }
+  });
+
+  it('a page without the tag changes theme all the same', async () => {
+    expect(document.querySelector('meta[name="theme-color"]')).toBeNull();
+    await expect(setTheme('dark')).resolves.toBe('dark');
+    expect(root().dataset.theme).toBe('dark');
   });
 
   it('the app applies the stored choice when it starts', () => {
@@ -140,6 +176,10 @@ describe('the dark stylesheet', () => {
     .flatMap(rule => tokensOf(rule).map(token => [token, rule.decls] as const)));
   const textRules = rules.filter(rule => rule.parents.includes('@layer utilities'));
 
+  it('gives the document the page colour the browser bar is painted with', () => {
+    expect(page?.decls).toContainEqual(['background-color', DARK_PAGE_COLOR]);
+  });
+
   it('changes nothing while the theme is off, and nothing on paper', () => {
     expect(rules.length).toBeGreaterThan(20);
     for (const rule of rules) {
@@ -200,11 +240,12 @@ describe('the dark stylesheet', () => {
 
   it('covers every white background the screens use, or names it as one that stays white', () => {
     // Translucent white over a coloured or dark background: a highlight, not a surface
-    const staysWhite = ['bg-white/10', 'bg-white/20', 'hover:bg-white/10', 'hover:bg-white/20'];
+    const staysWhite = ['bg-white/10', 'bg-white/20'];
     const white = [...used].filter(token => /(^|:)bg-white(\/\d+)?$/.test(token)).sort();
     expect(white.length).toBeGreaterThan(4);
     expect(white.filter(token => !surfaces.has(token) && !staysWhite.includes(token))).toEqual([]);
     expect(staysWhite.filter(token => surfaces.has(token))).toEqual([]);
+    expect(staysWhite.filter(token => !used.has(token))).toEqual([]);
   });
 
   it('covers every swapped step that a screen uses in the other role', () => {
@@ -224,6 +265,13 @@ describe('the dark stylesheet', () => {
     }
     expect(missing.sort()).toEqual([]);
     expect(insideAnArea.filter(token => !used.has(token))).toEqual([]);
+  });
+
+  it('names no surface or restored class that the screens stopped using', () => {
+    // Only the rules written per class token ([class~=...]): the area list and the text rules are not checked here
+    const named = [...surfaces, ...restored.keys()];
+    expect(named.length).toBeGreaterThan(10);
+    expect(named.filter(token => !used.has(token))).toEqual([]);
   });
 
   it('lightens every variant the screens use of the text colours it lightens', () => {

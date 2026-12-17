@@ -25,14 +25,9 @@ import BackendNotice from '../../components/BackendNotice';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import TermsGate from '../../components/TermsGate';
+import { cardClassRoomy, inputClass, primaryButton, secondaryButton } from '../../components/ui/classes';
 
-const card = 'bg-white border border-gray-100 rounded-2xl p-5 shadow-xs';
-const inputClass =
-  'w-full border border-gray-200 rounded-xl px-3 py-2.5 text-base focus:outline-hidden focus:ring-2 focus:ring-primary/40 focus:border-primary';
-const primaryButton =
-  'bg-primary text-white text-sm font-semibold rounded-xl px-4 py-2.5 hover:bg-primary-strong disabled:opacity-50 disabled:cursor-not-allowed';
-const secondaryButton =
-  'bg-white border border-gray-200 text-gray-700 text-sm font-semibold rounded-xl px-4 py-2.5 hover:bg-gray-50 disabled:opacity-50';
+const card = cardClassRoomy;
 
 const formatDateTime = (iso: string) =>
   new Date(iso).toLocaleString('pt-BR', {
@@ -278,7 +273,7 @@ const ExportSection: React.FC = () => {
           Parte dos seus dados não pôde ser incluída no arquivo. Tente gerar de novo mais tarde.
         </p>
       )}
-      <button type="button" className={`${secondaryButton} inline-flex items-center gap-2`} onClick={run} disabled={busy}>
+      <button type="button" className={secondaryButton} onClick={run} disabled={busy}>
         <Download size={16} aria-hidden="true" /> {busy ? 'Gerando arquivo…' : 'Baixar meus dados'}
       </button>
     </div>
@@ -417,7 +412,7 @@ const Conta: React.FC = () => {
           <p className="text-sm text-gray-600 mt-3">
             Seus dados pessoais foram apagados. Registros fiscais de pagamentos e atendimentos ficam guardados sem identificar você.
           </p>
-          <Link to="/" className={`${primaryButton} inline-block mt-5`}>Voltar ao início</Link>
+          <Link to="/" className={`${primaryButton} mt-5`}>Voltar ao início</Link>
         </div>
       </div>
     );
@@ -458,7 +453,7 @@ const Conta: React.FC = () => {
         </div>
         <div className="flex flex-wrap gap-2">
           <Link to="/pedidos" className={secondaryButton}>Meus pedidos</Link>
-          <button type="button" className={`${secondaryButton} inline-flex items-center gap-2`} onClick={signOut}>
+          <button type="button" className={secondaryButton} onClick={signOut}>
             <LogOut size={16} aria-hidden="true" /> Sair
           </button>
         </div>

@@ -14,6 +14,7 @@ import { LinkList, Notice, Paragraphs, PolicySections, ProseSection } from '../c
 import { labelOf } from '../components/seo/launch';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 import { HandoffPending } from '../components/HandoffMarks';
+import { primaryButton, secondaryButton } from '../components/ui/classes';
 
 // /servicos/:slug/:bairro. The static copy of this page for the launch
 // categories is written by scripts/prerender.mjs; this one serves anyone
@@ -61,7 +62,7 @@ const OccupationNeighborhoodPage: React.FC = () => {
   );
   const requestTo = requestHref(occupation.slug, neighborhood.slug);
   const localPage = localPages.get(`${occupation.slug}/${neighborhood.slug}`);
-  const secondary = 'inline-flex items-center min-h-11 text-sm font-semibold bg-white border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl hover:bg-gray-50';
+  const secondary = `${secondaryButton} min-h-11`;
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8 min-h-screen space-y-6">
@@ -90,13 +91,13 @@ const OccupationNeighborhoodPage: React.FC = () => {
         <div className="flex flex-wrap gap-3 mt-4">
           {/* Demo without the concierge number: /pedido has nothing to offer, so the search stays the main action */}
           {canRequest && (
-            <Link to={requestTo} className="inline-flex items-center min-h-11 text-sm font-semibold bg-primary text-white px-4 py-2.5 rounded-xl hover:bg-primary-strong">
+            <Link to={requestTo} className={`${primaryButton} min-h-11`}>
               Pedir este serviço
             </Link>
           )}
           <Link
             to={base}
-            className={canRequest ? secondary : 'inline-flex items-center min-h-11 text-sm font-semibold bg-primary text-white px-4 py-2.5 rounded-xl hover:bg-primary-strong'}
+            className={canRequest ? secondary : `${primaryButton} min-h-11`}
           >
             Ver {occupation.name}
           </Link>

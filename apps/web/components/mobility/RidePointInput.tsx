@@ -9,8 +9,9 @@ import {
   forgetRidePlace,
   type SavedPlace,
 } from '../../services/rideLocalMap';
-const field = 'w-full rounded-lg border border-slate-300 p-2';
-const button = 'rounded-lg border border-slate-300 px-3 py-2 font-semibold';
+import { inputClass, secondaryButton } from '../ui/classes';
+const field = inputClass;
+const button = secondaryButton;
 const MISSING = 'Escolha uma sugestão ou marque o ponto no mapa.';
 type Choice = RidePoint & { osm_type: string; osm_id: number; area: string };
 type SearchResult = { scope: string; rows: Choice[]; failed: boolean; pending: boolean };

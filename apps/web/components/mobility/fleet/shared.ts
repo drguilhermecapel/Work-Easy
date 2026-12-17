@@ -2,17 +2,17 @@ import { useHref } from 'react-router-dom';
 import { features } from '../../../config/features';
 import { validityEnd } from '../../../lib/timezone';
 import type { AssignmentStatus, FleetBeneficiary, FleetRole } from '../../../services/rideFleets';
+import { dangerButton, inputClass, panelFlat, primaryButton, secondaryButton } from '../../ui/classes';
 
 // Class names, labels and small helpers shared by the fleet page and its panel (PAR-508).
 
-export const card = 'space-y-4 rounded-2xl border border-gray-200 bg-white p-5';
+export const card = `space-y-4 ${panelFlat} p-5`;
 export const cardTitle = 'text-lg font-semibold text-gray-900';
 export const hint = 'text-sm text-gray-600';
-export const primary = 'rounded-xl bg-primary px-4 py-2 font-semibold text-white disabled:opacity-50';
-export const secondary =
-  'rounded-xl border border-gray-300 bg-white px-4 py-2 font-semibold text-gray-800 disabled:opacity-50';
-export const danger = 'rounded-xl border border-red-300 bg-white px-4 py-2 font-semibold text-red-700 disabled:opacity-50';
-export const field = 'mt-1 block w-full rounded-xl border border-gray-300 bg-white p-2.5 text-gray-900';
+export const primary = primaryButton;
+export const secondary = secondaryButton;
+export const danger = dangerButton;
+export const field = `mt-1 block ${inputClass} text-gray-900`;
 export const banner = 'rounded-xl bg-amber-50 p-3 text-amber-900';
 
 const ROLES: Record<FleetRole, string> = {

@@ -1,7 +1,7 @@
 import React, { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Clock } from 'lucide-react';
-import { cardSurface } from './ui/classes';
+import { cardSurface, primaryButton, secondaryButton } from './ui/classes';
 
 export interface FutureFeatureLink {
   to: string;
@@ -28,8 +28,8 @@ const FutureFeature: React.FC<{ title: string; links: FutureFeatureLink[]; child
             to={link.to}
             className={
               index === 0
-                ? 'text-sm font-semibold bg-primary text-white px-4 py-2.5 rounded-xl hover:bg-primary-strong'
-                : 'text-sm font-semibold bg-white border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl hover:bg-gray-50'
+                ? primaryButton
+                : secondaryButton
             }
           >
             {link.label}

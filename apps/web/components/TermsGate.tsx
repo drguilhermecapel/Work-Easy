@@ -4,6 +4,7 @@ import { FileCheck2 } from 'lucide-react';
 import { useAsync } from '../lib/useAsync';
 import { acceptCurrentTerms, fetchMissingRequiredConsents } from '../services/account';
 import ErrorAlert from './ErrorAlert';
+import { primaryButton } from './ui/classes';
 
 /**
  * Renders its children only after the signed-in user has accepted the current Terms of Use and
@@ -77,7 +78,7 @@ const TermsGate: React.FC<{ userId: string; children?: ReactNode; onAccepted?: (
       <button
         type="submit"
         disabled={!ready || busy}
-        className="inline-flex items-center justify-center gap-2 bg-primary text-white text-sm font-semibold rounded-xl px-4 py-2.5 hover:bg-primary-strong disabled:opacity-50 disabled:cursor-not-allowed"
+        className={primaryButton}
       >
         {busy ? 'Registrando…' : 'Aceitar e continuar'}
       </button>

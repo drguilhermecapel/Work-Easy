@@ -4,11 +4,13 @@ import { RideOptionCard } from './RideOptionCard';
 import { getClassOptions } from '../../services/rideLocalMap';
 import { rideMarket, type ClassFeatureOption, type ClassMenu, type ClassNeeds } from '../../services/rideMarket';
 import { formatCents } from '../../lib/money';
+import { secondaryButton } from '../ui/classes';
 
 const standards = { standard: 'padrão básico', comfort: 'padrão conforto', premium: 'padrão premium' };
 const small = 'ml-2 w-20 rounded-lg border border-gray-300 bg-white p-1.5';
-const button = 'rounded-lg border border-gray-300 bg-white px-3 py-2 font-semibold disabled:opacity-50';
-const pressed = 'rounded-lg border border-primary bg-white px-3 py-2 font-semibold text-primary';
+const button = secondaryButton;
+// Same box as the unpressed button, so the row does not move when the order changes
+const pressed = `${secondaryButton} border-primary text-primary`;
 const sorts = { fare: 'Menor preço', approach: 'Menor tempo de chegada' };
 type Sort = keyof typeof sorts;
 const noNeeds: ClassNeeds = { seats: 1, luggage: 0, pets: false, electric: false, priority: false };

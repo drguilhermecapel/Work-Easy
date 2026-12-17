@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import ErrorAlert from '../../ErrorAlert';
 import { useAsync } from '../../../lib/useAsync';
 import { rideMarket, type Assistance } from '../../../services/rideMarket';
+import { secondaryButton } from '../../ui/classes';
 
 const names: Record<Assistance, string> = {
   boarding: 'Ajuda para embarcar',
@@ -71,7 +72,7 @@ export function AccessOptions({
     ) : (
       <div className="space-y-2">
         <ErrorAlert error={menu.error} />
-        <button type="button" className="rounded-lg border border-gray-300 px-3 py-2 font-semibold" onClick={reload}>
+        <button type="button" className={secondaryButton} onClick={reload}>
           Consultar assistência de novo
         </button>
       </div>

@@ -5,6 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useAsync } from '../lib/useAsync';
 import { latestConsents, listConsents, recordConsent } from '../services/account';
 import ErrorAlert from './ErrorAlert';
+import { primaryButton } from './ui/classes';
 
 /** What the person agrees to, whichever assistant asks. The assistant adds its own details next to it. */
 export const AI_CONSENT_TEXT =
@@ -60,7 +61,7 @@ const AiConsent: React.FC<{ children: ReactNode }> = ({ children }) => {
           type="button"
           onClick={agree}
           disabled={busy}
-          className="inline-flex items-center min-h-11 bg-primary text-white text-sm font-semibold rounded-xl px-4 py-2.5 hover:bg-primary-strong disabled:opacity-50"
+          className={`${primaryButton} min-h-11`}
         >
           {busy ? 'Registrando…' : 'Concordo e quero usar'}
         </button>

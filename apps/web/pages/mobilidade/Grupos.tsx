@@ -11,6 +11,7 @@ import { useAsync } from '../../lib/useAsync';
 import { parties } from '../../services/rideParties';
 import { getRideDashboard } from '../../services/rides';
 import Ensaio from './Ensaio';
+import { secondaryButton } from '../../components/ui/classes';
 
 const FamilyPanel = lazy(() => import('../../components/mobility/parties/FamilyPanel'));
 const CompanionPanel = lazy(() => import('../../components/mobility/parties/CompanionPanel'));
@@ -19,7 +20,7 @@ const SentRiderInvites = lazy(() =>
   import('../../components/mobility/parties/InviteRider').then((module) => ({ default: module.SentRiderInvites })),
 );
 
-const secondary = 'rounded-xl border border-gray-300 bg-white px-4 py-2 font-semibold text-gray-800 disabled:opacity-50';
+const secondary = secondaryButton;
 
 function Groups({ userId }: { userId: string }) {
   const dashboard = useAsync(() => getRideDashboard(), 'dashboard:' + userId);

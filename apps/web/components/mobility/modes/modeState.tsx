@@ -4,18 +4,17 @@ import { formatDateTime } from '../../admin/format';
 import { toAppError } from '../../../lib/errors';
 import { saoPauloDateTime } from '../../../lib/timezone';
 import { useAsync } from '../../../lib/useAsync';
+import { dangerButton, inputClass, panelFlat, primaryButton, secondaryButton } from '../../ui/classes';
 
 // Shared by the reserve, shuttle, hourly and intercity panels: styles, São Paulo time, the plain
 // sentence of each refusal of these modes, one action at a time with a reusable idempotency key.
 
-export const card = 'space-y-3 rounded-2xl border border-gray-200 bg-white p-5';
+export const card = `space-y-3 ${panelFlat} p-5`;
 export const inset = 'space-y-2 rounded-xl border border-gray-200 p-4';
-export const primary = 'rounded-xl bg-primary px-4 py-2 font-semibold text-white disabled:opacity-50';
-export const secondary =
-  'rounded-xl border border-gray-300 bg-white px-4 py-2 font-semibold text-gray-800 disabled:opacity-50';
-export const danger =
-  'rounded-xl border border-red-200 bg-white px-4 py-2 font-semibold text-red-700 disabled:opacity-50';
-export const field = 'mt-1 block w-full rounded-xl border border-gray-300 bg-white p-2.5 text-gray-900';
+export const primary = primaryButton;
+export const secondary = secondaryButton;
+export const danger = dangerButton;
+export const field = `mt-1 block ${inputClass} text-gray-900`;
 export const banner = 'rounded-xl bg-amber-50 p-3 font-semibold text-amber-900';
 export const SIMULATION = 'Ensaio com dados fictícios. Nada aqui aciona veículos, cobranças ou repasses.';
 

@@ -120,7 +120,7 @@ const Home: React.FC = () => {
                   setActive(-1);
                 }}
               />
-              <button type="submit" className="shrink-0 bg-secondary text-white p-3 rounded-xl font-semibold hover:bg-purple-800 transition-colors">
+              <button type="submit" className="shrink-0 bg-secondary text-white p-3 rounded-xl font-semibold hover:bg-secondary-strong transition-colors">
                 Buscar
               </button>
             </div>
@@ -154,9 +154,11 @@ const Home: React.FC = () => {
           )}
 
           {/* Ride entry: the text is only a destination search for /corridas, nothing is promised here.
-              The rehearsal of the demo mode has a fixed catalogue and no use for the text, so it gets a plain link. */}
+              The rehearsal of the demo mode has a fixed catalogue and no use for the text, so it gets a plain link.
+              That link has no white tint under its label: over the lighter end of the gradient the tint took
+              white text below 4.5:1. */}
           {!backend ? (
-            <Link to="/corridas" className="mx-auto mt-6 flex min-h-12 max-w-md items-center justify-between gap-3 rounded-xl border border-white/50 bg-white/10 px-4 py-3 text-left font-semibold text-white transition-colors hover:bg-white/20">
+            <Link to="/corridas" className="mx-auto mt-6 flex min-h-12 max-w-md items-center justify-between gap-3 rounded-xl border border-white/60 px-4 py-3 text-left font-semibold text-white transition-colors hover:bg-black/10">
               <span className="flex items-center gap-3"><CarFront size={20} aria-hidden="true" /> Planejar uma corrida</span>
               <ArrowRight size={18} aria-hidden="true" className="shrink-0" />
             </Link>
@@ -183,19 +185,21 @@ const Home: React.FC = () => {
 
           {backend && (
             <div className="flex flex-wrap items-center justify-center gap-3 mt-5">
-              <Link to="/pedido" className="bg-white text-primary font-semibold px-5 py-2.5 rounded-xl shadow-xs hover:bg-purple-50 transition-colors">
+              <Link to="/pedido" className="bg-white text-primary font-semibold px-5 py-2.5 rounded-xl shadow-xs hover:bg-gray-50 transition-colors">
                 Pedir um serviço
               </Link>
-              <Link to="/pro/cadastro" className="border border-white/70 text-white font-semibold px-5 py-2.5 rounded-xl hover:bg-white/10 transition-colors">
+              <Link to="/pro/cadastro" className="border border-white/70 text-white font-semibold px-5 py-2.5 rounded-xl hover:bg-black/10 transition-colors">
                 Sou profissional
               </Link>
             </div>
           )}
 
-          <div className="flex items-center justify-center mt-4 text-purple-200 text-sm">
-            <MapPin size={14} className="mr-1" />
-            <span>São Paulo, SP</span>
-          </div>
+          {/* The served area, said as what it is: the catalogue and the neighbourhoods are those of one city.
+              It is not the visitor's position, and this page never asks the device for one. */}
+          <p className="flex items-center justify-center mt-4 text-white text-sm">
+            <MapPin size={14} className="mr-1" aria-hidden="true" />
+            Serviços na cidade de São Paulo
+          </p>
         </div>
       </section>
 

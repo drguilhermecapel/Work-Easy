@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { db } from '../../services/client';
 import { enableRideAlerts, startRideLocation } from '../../platform/rideSignals';
+import { secondaryButton } from '../ui/classes';
 
-const button = 'rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold';
+const button = secondaryButton;
 function SignalControl({ legId }: { legId?: string }) {
   const active = useRef<AbortController | null>(null);
   const [status, setStatus] = useState('');

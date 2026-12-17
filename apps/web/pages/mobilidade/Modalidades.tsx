@@ -14,6 +14,7 @@ import { rideMarket, type MarketCatalog } from '../../services/rideMarket';
 import { getRideDashboard } from '../../services/rides';
 import { mobilityLabel } from './driverLabels';
 import Ensaio from './Ensaio';
+import { inputClass, panelFlat, primaryButton, secondaryButton } from '../../components/ui/classes';
 
 const ShuttleSeats = lazy(() => import('../../components/mobility/modes/ShuttleSeats'));
 const HourlyBlock = lazy(() => import('../../components/mobility/modes/HourlyBlock'));
@@ -43,10 +44,10 @@ const PANELS = {
   autonomous: <AutonomousPanel />,
 };
 
-const card = 'space-y-3 rounded-2xl border border-gray-200 bg-white p-5';
-const field = 'block w-full mt-1 rounded-xl border border-gray-300 bg-white p-2.5 text-gray-900';
-const primary = 'rounded-xl bg-primary px-4 py-2 font-semibold text-white disabled:opacity-50';
-const secondary = 'rounded-xl border border-gray-300 bg-white px-4 py-2 font-semibold text-gray-800 disabled:opacity-50';
+const card = `space-y-3 ${panelFlat} p-5`;
+const field = `block mt-1 ${inputClass} text-gray-900`;
+const primary = primaryButton;
+const secondary = secondaryButton;
 const methods: Record<string, string> = {
   pix: 'Pix',
   card: 'Cartão',

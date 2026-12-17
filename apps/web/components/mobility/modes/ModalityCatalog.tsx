@@ -2,10 +2,10 @@ import { Suspense, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import ErrorAlert from '../../ErrorAlert';
 import { isRideRefusal, rideMarket, type MarketModality } from '../../../services/rideMarket';
+import { primaryButton, secondaryButton } from '../../ui/classes';
 
-const primary = 'inline-block rounded-xl bg-primary px-4 py-2 font-semibold text-white disabled:opacity-50';
-const secondary =
-  'rounded-xl border border-gray-300 bg-white px-4 py-2 font-semibold text-gray-800 disabled:opacity-50';
+const primary = primaryButton;
+const secondary = secondaryButton;
 
 // A modality has a call to action only when this product has a flow for it. The two lists are
 // fixed here, so no catalog row can turn a market record into something to request.

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { BellPlus } from 'lucide-react';
 import ErrorAlert from '../ErrorAlert';
 import { joinWaitlist } from '../../services/requests';
+import { secondaryButton } from '../ui/classes';
 
 interface Option {
   value: string;
@@ -80,7 +81,7 @@ const PilotWaitlist: React.FC<Props> = ({ options, occupationSlug, userId }) => 
               type="button"
               onClick={join}
               disabled={!chosen || busy}
-              className="inline-flex items-center gap-2 min-h-11 bg-white border border-gray-200 text-gray-700 text-sm font-semibold rounded-xl px-4 py-2.5 hover:bg-gray-50 disabled:opacity-50"
+              className={`${secondaryButton} min-h-11`}
             >
               <BellPlus size={16} aria-hidden="true" /> {busy ? 'Anotando…' : 'Entrar na lista de espera'}
             </button>

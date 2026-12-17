@@ -21,6 +21,7 @@ import { LinkList, NeighborhoodLinks, Notice, Paragraph, Paragraphs, PolicySecti
 import { LAUNCH_NEIGHBORHOODS, labelOf } from '../components/seo/launch';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 import { HandoffPending } from '../components/HandoffMarks';
+import { primaryButton, secondaryButton } from '../components/ui/classes';
 
 // The text and the links of this page are the ones scripts/prerender.mjs writes into the static HTML
 // (catalog/prose.mjs), so nothing a crawler read there is missing once React takes over.
@@ -77,7 +78,7 @@ const OccupationPage: React.FC = () => {
           {canRequest && (
             <Link
               to={`/pedido?servico=${encodeURIComponent(occupation.slug)}`}
-              className="inline-flex items-center min-h-11 text-sm font-semibold bg-primary text-white px-4 py-2.5 rounded-xl hover:bg-primary-strong"
+              className={`${primaryButton} min-h-11`}
             >
               Pedir este serviço
             </Link>
@@ -86,8 +87,8 @@ const OccupationPage: React.FC = () => {
             to={`/search?q=${encodeURIComponent(occupation.name)}`}
             className={
               canRequest
-                ? 'inline-flex items-center min-h-11 text-sm font-semibold bg-white border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl hover:bg-gray-50'
-                : 'inline-flex items-center min-h-11 text-sm font-semibold bg-primary text-white px-4 py-2.5 rounded-xl hover:bg-primary-strong'
+                ? `${secondaryButton} min-h-11`
+                : `${primaryButton} min-h-11`
             }
           >
             Procurar profissionais

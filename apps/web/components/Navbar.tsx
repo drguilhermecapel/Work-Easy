@@ -64,7 +64,7 @@ const Navbar: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
             {nav.cta && (
               <Link
                 to={nav.cta.to}
-                className="flex items-center gap-1 text-sm font-medium bg-purple-50 text-primary px-3 py-1.5 rounded-full hover:bg-purple-100 transition-colors"
+                className="flex items-center gap-1 text-sm font-medium bg-primary/5 text-primary px-3 py-1.5 rounded-full hover:bg-primary/10 transition-colors"
               >
                 <Briefcase size={16} /> {nav.cta.label}
               </Link>

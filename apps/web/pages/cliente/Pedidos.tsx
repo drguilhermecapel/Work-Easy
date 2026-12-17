@@ -11,7 +11,7 @@ import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import RequireSession from '../../components/RequireSession';
 import { REQUEST_STATUS_LABELS, REQUEST_STATUS_STYLES, formatDate } from './labels';
-import { cardRowLink, panelFlat } from '../../components/ui/classes';
+import { cardRowLink, panelFlat, primaryButton } from '../../components/ui/classes';
 
 const RequestList: React.FC<{ userId: string }> = ({ userId }) => {
   const requests = useAsync(() => listMyRequests(), userId);
@@ -24,7 +24,7 @@ const RequestList: React.FC<{ userId: string }> = ({ userId }) => {
         <h1 className="text-2xl font-bold text-gray-800">Meus pedidos</h1>
         <div className="flex flex-wrap items-center gap-3">
           <Link to="/pedidos/projeto" className="text-sm font-semibold text-primary underline">Planejar vários serviços</Link>
-          <Link to="/pedido" className="inline-flex items-center gap-1 text-sm font-semibold bg-primary text-white px-4 py-2.5 rounded-xl hover:bg-primary-strong">
+          <Link to="/pedido" className={primaryButton}>
             <Plus size={16} aria-hidden="true" /> Novo pedido
           </Link>
         </div>

@@ -9,6 +9,7 @@ import { saoPauloDateTime } from '../../lib/timezone';
 import { fundingProblem, quoteRideFor, SELF_FUNDING, type Funding } from '../../services/rideParties';
 import { isRideRefusal, rideMarket, type Assistance } from '../../services/rideMarket';
 import { quoteRide, type RideLegInput, type RidePayer } from '../../services/rides';
+import { inputClass } from '../../components/ui/classes';
 
 // "Quem viaja e quem paga" (O17 stage 5): loaded apart, and it draws nothing for an account that
 // has no group, companion, company program or dependent.
@@ -19,7 +20,7 @@ const AccessOptions = lazy(() => import('../../components/mobility/modes/AccessO
 const ExternalRideApps = lazy(() => import('../../components/mobility/ExternalRideApps'));
 const NO_VEHICLE = 'Não há veículo e motorista compatíveis com esta assistência neste trajeto e horário. Nenhuma cotação foi criada.';
 
-const field = 'block w-full mt-1 rounded-xl border border-gray-300 bg-white p-2.5 text-gray-900';
+const field = `block mt-1 ${inputClass} text-gray-900`;
 
 interface ExtraOption { code: string; label: string; cents: number; }
 function ExtraChoices({ options, selected, onChange, label }: {
@@ -249,7 +250,7 @@ export default function QuoteForm({ areas, bookingId, passengerCanRequestAccess 
         {embedded && <h3 className="text-lg font-semibold">3. Preço</h3>}
         {validation && <p role="alert" className="text-red-700">{validation}</p>}
         <ErrorAlert error={failure} />
-        <button type="submit" className="min-h-12 w-full rounded-xl bg-primary px-5 py-3 font-bold text-white hover:bg-[#2b46cc] disabled:opacity-50 sm:w-auto">{busy ? 'Cotando…' : 'Consultar preço'}</button>
+        <button type="submit" className="min-h-12 w-full rounded-xl bg-primary px-5 py-3 font-bold text-white hover:bg-primary-strong disabled:opacity-50 sm:w-auto">{busy ? 'Cotando…' : 'Consultar preço'}</button>
       </fieldset>
     </form>
   );

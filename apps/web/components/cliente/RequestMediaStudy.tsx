@@ -3,6 +3,7 @@ import { AppError } from '../../lib/errors';
 import { useAsync } from '../../lib/useAsync';
 import { db, unwrap } from '../../services/client';
 import ErrorAlert from '../ErrorAlert';
+import { secondaryButton } from './styles';
 
 const OPTIONS = {
   text: 'Texto',
@@ -12,7 +13,7 @@ const OPTIONS = {
 } as const;
 type Choice = keyof typeof OPTIONS;
 type Study = { available: boolean; choice: Choice | null };
-const button = 'rounded-lg border border-gray-300 px-3 py-2 text-sm disabled:opacity-50';
+const button = secondaryButton;
 
 async function requestMediaStudy(choice?: Choice | 'clear'): Promise<Study> {
   const state = unwrap<Study>(await db().rpc('request_media_study', choice ? { p_choice: choice } : {}));

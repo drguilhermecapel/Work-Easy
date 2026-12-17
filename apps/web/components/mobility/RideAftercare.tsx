@@ -5,10 +5,11 @@ import { getRideAftercare, rateRide, type AftercareResult, type RideReceipt } fr
 import ErrorAlert from '../ErrorAlert';
 import { RatingInput } from '../cliente/Stars';
 import { RideHelp } from './RideSupport';
+import { secondaryButton } from '../ui/classes';
 
 const stamp = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'medium', timeZone: APP_TIME_ZONE });
 const km = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
-const action = 'rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium disabled:opacity-50';
+const action = secondaryButton;
 
 function RouteMap({ points }: { points: [number, number][] }) {
   if (points.length < 2) return <p>Trajeto observado insuficiente para desenhar o mapa.</p>;
