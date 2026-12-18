@@ -41,7 +41,7 @@ const NEXT_STEP = {
 } as const;
 
 const surface = 'rounded-3xl border border-slate-200 bg-white shadow-sm';
-const action = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 font-bold text-white hover:bg-[#304dc9] disabled:opacity-50';
+const action = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 font-bold text-white hover:bg-primary-strong disabled:opacity-50';
 
 function DriverSection({ title, icon, children, open }: { title: string; icon: ReactNode; children: ReactNode; open?: boolean }) {
   return <details open={open} className="group border-b border-slate-200 last:border-0">

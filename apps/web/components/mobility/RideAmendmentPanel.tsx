@@ -5,11 +5,12 @@ import { saoPauloDateTime } from '../../lib/timezone';
 import { amendmentState, decideAmendment, proposeAmendment } from '../../services/rideAmendments';
 import { listRideRouteCases, type Draft, type RidePoint } from '../../services/rideRoutes';
 import { useSafetyPoll } from './safety/state';
+import { secondaryButton } from '../ui/classes';
 const RidePointInput = lazy(async () => ({ default: (await import('./RidePointInput')).RidePointInput }));
 
 type StopDraft = { id: string; point: Draft };
 const blank = (): Draft => ({ label: '', lat: '', lng: '' });
-const button = 'rounded-lg border border-gray-300 px-3 py-2 font-semibold disabled:opacity-50';
+const button = secondaryButton;
 const statuses = { pending: 'Aguardando decisões', applied: 'Aplicada', declined: 'Recusada', superseded: 'Substituída', expired: 'Expirada' };
 function point(value: Draft): RidePoint {
   const lat = Number(value.lat), lng = Number(value.lng);

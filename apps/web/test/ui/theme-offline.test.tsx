@@ -18,6 +18,28 @@ it('goes back to light when the stylesheet does not arrive, and keeps the choice
   expect(window.localStorage.getItem('workeasy:theme')).toBe('dark');
 });
 
+it('never paints the browser bar dark when the stylesheet does not arrive', async () => {
+  const meta = document.createElement('meta');
+  meta.name = 'theme-color';
+  meta.content = '#3e5ce5';
+  document.head.append(meta);
+  const seen: string[] = [];
+  const watch = new MutationObserver(records => { for (const record of records) seen.push((record.target as HTMLMetaElement).content); });
+  watch.observe(meta, { attributes: true, attributeFilter: ['content'] });
+  try {
+    const pending = setTheme('dark');
+    // The page is marked at once, the bar is not: it waits for the stylesheet
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(meta.content).toBe('#3e5ce5');
+    await pending;
+    expect(meta.content).toBe('#3e5ce5');
+    expect(watch.takeRecords().map(record => (record.target as HTMLMetaElement).content).concat(seen)).not.toContain('#10141c');
+  } finally {
+    watch.disconnect();
+    meta.remove();
+  }
+});
+
 it('the button says the theme is off and that it could not be loaded; another click tries again', async () => {
   render(<ThemeToggle />);
   const button = screen.getByRole('button', { name: 'Tema escuro (experimental)' });

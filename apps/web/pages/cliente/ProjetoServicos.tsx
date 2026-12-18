@@ -17,8 +17,9 @@ import { getMyProjectPlan, saveMyProjectPlan } from '../../services/projectPlans
 import { listMyRequestSummaries } from '../../services/requests';
 import { searchOccupations } from '../../utils/search';
 import { BOOKING_STATUS_LABELS, formatDate, REQUEST_STATUS_LABELS } from './labels';
+import { inputClass, inputClassDisableable, secondaryButton } from '../../components/ui/classes';
 
-const control = 'rounded-lg border border-gray-300 px-3 py-2 text-sm disabled:opacity-50';
+const control = secondaryButton;
 const link = 'font-medium text-primary underline';
 const stepName = (step: ProjectStep, index: number) =>
   `${index + 1}. ${findOccupation(step.occupation)?.name ?? step.occupation}`;
@@ -146,7 +147,7 @@ function ProjectPlan({ accountId, remote }: { accountId: string; remote: RemoteP
       <fieldset disabled={saving} className="space-y-5">
       <section className="rounded-xl border border-gray-200 p-4 space-y-2">
         <label htmlFor="projeto-servico" className="block font-semibold">Adicionar serviço</label>
-        <input id="projeto-servico" type="search" className={`${control} w-full`} value={query} onChange={e => setQuery(e.target.value)} autoComplete="off" />
+        <input id="projeto-servico" type="search" className={inputClass} value={query} onChange={e => setQuery(e.target.value)} autoComplete="off" />
         {matches.length ? (
           <ul aria-label="Serviços encontrados" className="flex flex-wrap gap-2">
             {matches.map(item => (
@@ -228,7 +229,7 @@ function ProjectPlan({ accountId, remote }: { accountId: string; remote: RemoteP
                 )}
                 <label className="block space-y-1 text-sm">
                   <span>Pedido existente para {title}</span>
-                  <select className={`${control} block w-full`} disabled={requests.loading || Boolean(requests.error)}
+                  <select className={`block ${inputClassDisableable}`} disabled={requests.loading || Boolean(requests.error)}
                     value={request?.id ?? (step.requestId ? 'unavailable' : '')}
                     onChange={e => changeStep(step.id, { requestId: e.target.value || null })}>
                     <option value="">Sem pedido associado</option>

@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
 import { publishServiceProjectNotice } from '../../services/projectPlans';
 import ErrorAlert from '../ErrorAlert';
+import { secondaryButton } from './styles';
 
-const button = 'rounded-lg border border-gray-300 px-3 py-2 text-sm disabled:opacity-50';
+const button = secondaryButton;
 
 export default function ProjectNoticePublisher({ bookingId, period, revision }: {
   bookingId: string;

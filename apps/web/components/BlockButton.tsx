@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Ban } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import ErrorAlert from './ErrorAlert';
+import { secondaryButton } from './ui/classes';
 
 interface Props {
   /** Does the block (services/safety). */
@@ -72,7 +73,7 @@ const BlockButton: React.FC<Props> = ({ onBlock, label, consequence, onBlocked, 
             <button
               type="button"
               onClick={() => setConfirming(false)}
-              className="inline-flex items-center min-h-11 bg-white border border-gray-200 text-gray-700 text-sm font-semibold rounded-xl px-4 py-2.5 hover:bg-gray-50"
+              className={`${secondaryButton} min-h-11`}
             >
               Cancelar
             </button>

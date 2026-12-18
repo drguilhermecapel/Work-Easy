@@ -8,10 +8,25 @@ let sheet: Promise<unknown> | null = null;
 let active: Theme = 'light';
 const listeners = new Set<() => void>();
 
+/** The page colour of the dark theme (the background theme-dark.css gives the document). */
+export const DARK_PAGE_COLOR = '#10141c';
+let lightBar: string | null = null;
+
+// The browser bar (<meta name="theme-color">) follows the page: the dark page colour once the dark
+// stylesheet has arrived, and the colour index.html declares otherwise, so the bar is never dark over a
+// page that is still light. The installed app's status bar is not this tag.
+const paintBar = (theme: Theme): void => {
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (!meta) return;
+  lightBar ??= meta.content;
+  meta.content = theme === 'dark' ? DARK_PAGE_COLOR : lightBar;
+};
+
 const show = (theme: Theme): void => {
   active = theme;
   if (theme === 'dark') document.documentElement.dataset.theme = 'dark';
   else delete document.documentElement.dataset.theme;
+  if (theme === 'light') paintBar('light');
   for (const listener of listeners) listener();
 };
 
@@ -45,7 +60,11 @@ export const applyTheme = (theme: Theme): Promise<Theme> => {
   show('dark');
   const pending = (sheet ??= import('../theme-dark.css'));
   return pending.then(
-    () => active,
+    () => {
+      // Someone who went back to light while the stylesheet was on its way keeps the light bar
+      if (active === 'dark') paintBar('dark');
+      return active;
+    },
     () => {
       // The next attempt fetches again. Someone who went back to light meanwhile stays there.
       if (sheet === pending) sheet = null;

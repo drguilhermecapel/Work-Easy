@@ -14,7 +14,7 @@ import PageStatus from '../../components/PageStatus';
 import RequireSession from '../../components/RequireSession';
 import BookingStatusBadge from '../../components/cliente/BookingStatusBadge';
 import { formatPeriod } from '../../components/cliente/format';
-import { cardRowLink, panelFlat } from '../../components/ui/classes';
+import { cardRowLink, panelFlat, primaryButton, secondaryButton } from '../../components/ui/classes';
 
 const BookingList: React.FC<{ userId: string }> = ({ userId }) => {
   const bookings = useAsync(() => listMyBookings(userId), userId);
@@ -33,10 +33,10 @@ const BookingList: React.FC<{ userId: string }> = ({ userId }) => {
         <div className={`${panelFlat} text-sm text-gray-600 p-5 space-y-3`}>
           <p>Você ainda não tem atendimentos. Eles aparecem aqui quando você aceita uma proposta ou agenda direto com um profissional.</p>
           <div className="flex flex-wrap gap-3">
-            <Link to="/pedido" className="font-semibold bg-primary text-white px-4 py-2.5 rounded-xl hover:bg-primary-strong">
+            <Link to="/pedido" className={primaryButton}>
               Fazer um pedido
             </Link>
-            <Link to="/categorias" className="font-semibold bg-white border border-gray-200 text-gray-700 px-4 py-2.5 rounded-xl hover:bg-gray-50">
+            <Link to="/categorias" className={secondaryButton}>
               Ver categorias
             </Link>
           </div>

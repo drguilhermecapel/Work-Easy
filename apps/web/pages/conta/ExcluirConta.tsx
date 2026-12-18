@@ -6,6 +6,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { backendEnabled } from '../../lib/supabase';
 import { formatPhoneBR } from '../../lib/phone';
 import { useDocumentTitle } from '../../lib/useDocumentTitle';
+import { primaryButton } from '../../components/ui/classes';
 
 // Read only with a session: what happens to the family, company or fleet accounts the person holds.
 const ErasureGroups = lazy(() => import('../../components/mobility/parties/ErasureGroups'));
@@ -41,7 +42,7 @@ const ExcluirConta: React.FC = () => {
         {backendEnabled ? (
           <Link
             to="/entrar?next=%2Fconta"
-            className="inline-flex items-center min-h-11 mt-4 text-sm font-semibold bg-primary text-white px-4 py-2.5 rounded-xl hover:bg-primary-strong"
+            className={`${primaryButton} min-h-11 mt-4`}
           >
             Entrar e abrir Minha conta
           </Link>

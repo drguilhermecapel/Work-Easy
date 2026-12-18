@@ -115,19 +115,19 @@ const DoctorProfile: React.FC = () => {
           <div className="flex border-b border-gray-200 bg-white rounded-t-xl overflow-x-auto">
             <button 
               onClick={() => setActiveTab('about')}
-              className={`px-6 py-4 font-medium text-sm whitespace-nowrap border-b-2 transition-colors ${activeTab === 'about' ? 'border-teal-500 text-teal-600' : 'border-transparent text-gray-500 hover:text-gray-800'}`}
+              className={`px-6 py-4 font-medium text-sm whitespace-nowrap border-b-2 transition-colors ${activeTab === 'about' ? 'border-teal-500 text-teal-700' : 'border-transparent text-gray-500 hover:text-gray-800'}`}
             >
               Sobre mim
             </button>
             <button 
               onClick={() => setActiveTab('insurance')}
-              className={`px-6 py-4 font-medium text-sm whitespace-nowrap border-b-2 transition-colors ${activeTab === 'insurance' ? 'border-teal-500 text-teal-600' : 'border-transparent text-gray-500 hover:text-gray-800'}`}
+              className={`px-6 py-4 font-medium text-sm whitespace-nowrap border-b-2 transition-colors ${activeTab === 'insurance' ? 'border-teal-500 text-teal-700' : 'border-transparent text-gray-500 hover:text-gray-800'}`}
             >
               Convênios
             </button>
             <button 
               onClick={() => setActiveTab('reviews')}
-              className={`px-6 py-4 font-medium text-sm whitespace-nowrap border-b-2 transition-colors ${activeTab === 'reviews' ? 'border-teal-500 text-teal-600' : 'border-transparent text-gray-500 hover:text-gray-800'}`}
+              className={`px-6 py-4 font-medium text-sm whitespace-nowrap border-b-2 transition-colors ${activeTab === 'reviews' ? 'border-teal-500 text-teal-700' : 'border-transparent text-gray-500 hover:text-gray-800'}`}
             >
               Opiniões
             </button>
@@ -175,7 +175,7 @@ const DoctorProfile: React.FC = () => {
                      <h4 className="font-bold text-gray-800">Consultório Principal</h4>
                      <p className="text-gray-600">{medicalInfo.address.street}</p>
                      <p className="text-gray-600">{medicalInfo.address.neighborhood} - {medicalInfo.address.city}, {medicalInfo.address.zip}</p>
-                     <div className="mt-3 h-32 bg-gray-200 rounded-sm flex items-center justify-center text-gray-400 text-sm">
+                     <div className="mt-3 h-32 bg-gray-200 rounded-sm flex items-center justify-center text-gray-600 text-sm">
                         Mapa Interativo (Simulação)
                      </div>
                    </div>
@@ -204,7 +204,7 @@ const DoctorProfile: React.FC = () => {
                    <div key={review.id} className="border-b border-gray-100 pb-6 last:border-0">
                      <div className="flex justify-between mb-2">
                         <div className="font-bold text-gray-800">{review.clientName}</div>
-                        <div className="text-sm text-gray-400">{review.date}</div>
+                        <div className="text-sm text-gray-500">{review.date}</div>
                      </div>
                      <div className="flex text-yellow-400 mb-2">
                         {[...Array(5)].map((_, i) => (
@@ -293,7 +293,7 @@ const DoctorProfile: React.FC = () => {
                 </div>
               </div>
               
-              <div className="text-center text-xs text-gray-400">
+              <div className="text-center text-xs text-gray-500">
                 <p>
                   Agendar não tem custo para o paciente. O valor da consulta é mostrado antes da confirmação.
                 </p>

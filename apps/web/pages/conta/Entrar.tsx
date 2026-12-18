@@ -10,12 +10,10 @@ import { acceptCurrentTerms } from '../../services/account';
 import { normalizeTarget } from '../../services/auth';
 import BackendNotice from '../../components/BackendNotice';
 import ErrorAlert from '../../components/ErrorAlert';
-import { cardSurface } from '../../components/ui/classes';
+import { cardSurface, inputClass } from '../../components/ui/classes';
 
 type Channel = OtpTarget['kind'];
 
-const inputClass =
-  'w-full border border-gray-200 rounded-xl px-3 py-2.5 text-base focus:outline-hidden focus:ring-2 focus:ring-primary/40 focus:border-primary';
 const primaryButton =
   'w-full bg-primary text-white font-semibold rounded-xl px-4 py-3 hover:bg-primary-strong disabled:opacity-50 disabled:cursor-not-allowed';
 

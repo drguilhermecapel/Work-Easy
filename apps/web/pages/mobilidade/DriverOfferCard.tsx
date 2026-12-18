@@ -63,7 +63,7 @@ export default function DriverOfferCard({ offer, run, busy }: Props) {
     </div>}
     <OfferAssistance leg={offer.leg_id}/>
     <div className="mt-auto flex flex-wrap gap-2">
-      <button type="button" className="min-h-12 flex-1 rounded-xl bg-primary px-5 py-3 font-bold text-white hover:bg-[#304dc9] disabled:opacity-50"
+      <button type="button" className="min-h-12 flex-1 rounded-xl bg-primary px-5 py-3 font-bold text-white hover:bg-primary-strong disabled:opacity-50"
         disabled={busy || expired} onClick={() => decide(true)}>Aceitar trecho</button>
       <button type="button" className={secondaryButton}
         disabled={busy || expired} onClick={() => decide(false)}>Recusar oferta</button>

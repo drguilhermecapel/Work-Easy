@@ -4,6 +4,7 @@ import { Flag } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import ErrorAlert from './ErrorAlert';
 import { REPORT_DETAILS_MAX, REPORT_REASONS, REPORT_REASON_LABELS, reportContent, type ReportReason, type ReportTarget } from '../services/safety';
+import { secondaryButton } from './ui/classes';
 
 interface Props {
   target: ReportTarget;
@@ -107,7 +108,7 @@ const ReportButton: React.FC<Props> = ({ target, label, className = '' }) => {
               <button
                 type="submit"
                 disabled={!reason || busy}
-                className="inline-flex items-center min-h-11 bg-white border border-gray-200 text-gray-700 text-sm font-semibold rounded-xl px-4 py-2.5 hover:bg-gray-50 disabled:opacity-50"
+                className={`${secondaryButton} min-h-11`}
               >
                 {busy ? 'Enviando…' : 'Enviar denúncia'}
               </button>

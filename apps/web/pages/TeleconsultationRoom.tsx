@@ -410,7 +410,7 @@ const TeleconsultationRoom: React.FC = () => {
                     value={newMessage}
                     onChange={(e) => setNewMessage(e.target.value)}
                     placeholder="Digite sua mensagem..."
-                    className="flex-1 bg-transparent border-none outline-hidden text-sm text-gray-800 placeholder-gray-400 resize-none max-h-24 py-2"
+                    className="flex-1 bg-transparent border-none outline-hidden text-sm text-gray-800 placeholder:text-gray-600 resize-none max-h-24 py-2"
                     rows={1}
                     onKeyDown={(e) => {
                       if(e.key === 'Enter' && !e.shiftKey) {

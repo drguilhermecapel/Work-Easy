@@ -1,15 +1,16 @@
 import { useId, useState, type ReactNode } from 'react';
 import { Copy } from 'lucide-react';
 import { RIDE_VALIDITY, until, type Validity } from './state';
+import { dangerButton, inputClass, panelFlat, primaryButton, secondaryButton } from '../../ui/classes';
 
 // Shared pieces of the family, companion and dependent screens (PAR-501..504).
 
-export const card = 'space-y-3 rounded-2xl border border-gray-200 bg-white p-5';
-export const primary = 'rounded-xl bg-primary px-4 py-2 font-semibold text-white disabled:opacity-50';
-export const secondary =
-  'rounded-xl border border-gray-300 bg-white px-4 py-2 font-semibold text-gray-800 disabled:opacity-50';
-export const danger = 'rounded-xl border border-red-300 bg-white px-4 py-2 font-semibold text-red-700 disabled:opacity-50';
-export const field = 'block w-full mt-1 rounded-xl border border-gray-300 bg-white p-2.5 text-gray-900';
+export const card = `space-y-3 ${panelFlat} p-5`;
+// Written as template strings: beside components, the fast-refresh lint rule accepts a constant string, not a renamed import
+export const primary = `${primaryButton}`;
+export const secondary = `${secondaryButton}`;
+export const danger = `${dangerButton}`;
+export const field = `mt-1 block ${inputClass} text-gray-900`;
 export const banner = 'rounded-xl bg-amber-50 p-3 font-semibold text-amber-900';
 
 /** How long an invite stays open. A ride invite takes minutes; an adhesion or companion invite, up to 7 days. */

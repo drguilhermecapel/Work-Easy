@@ -12,6 +12,8 @@
   /* Hover and pressed state of primary controls and links: 6.91:1 with white text and as text on white. */
   --color-primary-strong: #2f4bd0;
   --color-secondary: #764ba2;
+  /* Hover state of the secondary control (the search button of the home page): 8.6:1 with white text. */
+  --color-secondary-strong: #5f3a86;
   --color-success: #10b981;
   --color-warning: #f59e0b;
   --color-error: #ef4444;
@@ -81,6 +83,15 @@
     label:has(> input[type='radio']) {
       min-height: 2.75rem;
     }
+  }
+
+  /*
+    Placeholder of every field without a colour of its own. Tailwind's default is half of the text
+    colour, which is 3.06:1 on white; gray-500 is 4.83:1 on white. A field on a darker surface
+    (gray-100) names a darker placeholder itself.
+  */
+  ::placeholder {
+    color: var(--color-gray-500);
   }
 }
 

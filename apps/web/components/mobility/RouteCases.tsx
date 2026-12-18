@@ -19,9 +19,10 @@ import {
   setRouteWaypoints,
   type RouteDetail,
 } from '../../services/rideLocalMap';
+import { inputClass, secondaryButton } from '../ui/classes';
 const blank: Draft = { label: '', lat: '', lng: '' };
-const field = 'w-full rounded-lg border border-slate-300 p-2';
-const button = 'rounded-lg border border-slate-300 px-3 py-2 font-semibold';
+const field = inputClass;
+const button = secondaryButton;
 /** A point of a route by its label; only the reviewer of a measurement reads its coordinates. */
 function DisplayPoint({ name, value, coordinates }: { name: string; value: RidePoint | null; coordinates: boolean }) {
   return value ? (
@@ -294,7 +295,7 @@ export function RouteCases({ bookingId, areas, admin = false, isServiceClient = 
               </label>
             </>
           )}
-          <button className="min-h-12 w-full rounded-xl bg-primary px-4 py-3 font-bold text-white hover:bg-[#2b46cc] disabled:opacity-50 sm:w-auto" disabled={busy}>
+          <button className="min-h-12 w-full rounded-xl bg-primary px-4 py-3 font-bold text-white hover:bg-primary-strong disabled:opacity-50 sm:w-auto" disabled={busy}>
             {embedded ? 'Medir trajeto' : 'Enviar pontos para medição'}
           </button>
         </form>

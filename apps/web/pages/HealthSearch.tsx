@@ -46,7 +46,7 @@ const HealthSearch: React.FC = () => {
               <input 
                 type="text" 
                 placeholder="Especialidade, doença ou nome do médico"
-                className="bg-transparent w-full outline-hidden text-gray-700 placeholder-gray-500"
+                className="bg-transparent w-full outline-hidden text-gray-700 placeholder:text-gray-600"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
@@ -57,7 +57,7 @@ const HealthSearch: React.FC = () => {
               <input 
                 type="text" 
                 placeholder="Cidade ou Bairro"
-                className="bg-transparent w-full outline-hidden text-gray-700 placeholder-gray-500"
+                className="bg-transparent w-full outline-hidden text-gray-700 placeholder:text-gray-600"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
               />

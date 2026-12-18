@@ -2,6 +2,7 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import ErrorAlert from '../ErrorAlert';
 import { type Method } from '../../services/rideOrders';
+import { inputClass, secondaryButton } from '../ui/classes';
 
 export const methods: Record<Method, string> = { card: 'Cartão no Asaas', pix: 'Pix', cash: 'Dinheiro ao motorista' };
 export const components = { fare: 'Tarifa do trecho', tip: 'Gorjeta voluntária', wait: 'Espera no embarque' };
@@ -28,8 +29,8 @@ export const states: Record<string, string> = {
   expired: 'Expirado',
   revoked: 'Revogado',
 };
-export const button = 'rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-semibold disabled:opacity-50';
-export const input = 'block w-full rounded-lg border border-gray-300 px-3 py-2';
+export const button = secondaryButton;
+export const input = `block ${inputClass}`;
 export const date = (instant: string) => new Date(instant).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
 export const cents = (data: FormData, key: string) => {
   const value = String(data.get(key) ?? '')
