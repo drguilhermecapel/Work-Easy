@@ -125,39 +125,19 @@ describe('payments-create takes the body the app sends', () => {
   });
 });
 
-describe('subscriptions-manage takes the bodies the app sends', () => {
+describe('subscriptions-manage supports legacy cancellation', () => {
   const deps = (current: SubscriptionRow | null): SubscriptionsDeps => ({
     ...baseDeps,
     asaas: asaasWith({
-      'POST /v3/subscriptions': { body: { id: 'sub_1', status: 'ACTIVE', nextDueDate: '2026-10-19' } },
-      'GET /v3/subscriptions/sub_1/payments': { body: { data: [{ id: 'pay_s1', invoiceUrl: 'https://sandbox.asaas.com/i/s1' }] } },
       'DELETE /v3/subscriptions/sub_1': { body: { deleted: true, id: 'sub_1' } },
     }).client,
-    documentSecret: PLATFORM_SECRET,
-    session: async () => ({ user: PROVIDER, getProvider: async () => ({ ...APPROVED, plan: current ? 'pro' : 'free' }) }),
+    session: async () => ({ user: PROVIDER, getProvider: async () => APPROVED }),
     admin: {
-      proSalesAllowed: async () => true,
       getSubscription: async () => current,
       saveSubscription: async () => undefined,
-      claimSubscription: async () => true,
       setProviderPlan: async () => undefined,
-      isPaymentOnboardingComplete: async () => true,
-      getPaymentCpfHash: async () => null,
-      claimTrial: async () => true,
-      releaseTrial: async () => undefined,
-      getProPriceCents: async () => 4900,
-      getTrialDays: async () => 0,
-      getCustomerId: async () => 'cus_p',
-      saveCustomerId: async () => undefined,
-      getProfile: async () => ({ full_name: 'Ana', phone: null }),
       audit: async () => undefined,
     },
-  });
-
-  it('subscribe', async () => {
-    const res = await read(await subscriptions(post('subscriptions-manage', APP_REQUESTS.subscribePro), deps(null)));
-    expect(res.body.ok).toBe(true);
-    expect(res.body.data).toMatchObject({ status: 'pending', price_cents: 4900, invoice_url: 'https://sandbox.asaas.com/i/s1' });
   });
 
   it('cancel', async () => {

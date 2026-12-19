@@ -16,12 +16,8 @@ export type VerificationStep =
   | 'licenca_orgao'
   | 'seguro_rc';
 
-/**
- * comissao_primeiro_servico: commission only on the first job with a client
- * the platform brought. so_assinatura: the professional council restricts fee
- * sharing, so only the tool subscription is charged. sob_consulta_juridica:
- * waiting on legal advice.
- */
+/** Legacy policy codes. Only the server can enable commission per service.
+ * Both restricted and pending occupations remain free of commission. */
 export type Billing = 'comissao_primeiro_servico' | 'so_assinatura' | 'sob_consulta_juridica';
 
 export type ProviderKind = 'autonomo' | 'autonomo_ou_empresa' | 'somente_empresa_licenciada';
@@ -54,6 +50,8 @@ export interface Occupation {
   /** Lower-case search terms a client might type, other than the name. */
   synonyms: string[];
   areaSlug: string;
+  /** Display grouping within the area. Never a booking or billing identifier. */
+  family: string;
 }
 
 export interface Area {

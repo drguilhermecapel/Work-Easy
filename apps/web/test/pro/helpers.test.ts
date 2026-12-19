@@ -15,7 +15,6 @@ import {
 import { quoteShareText, quoteShareUrl, quoteTotalCents, quoteWhatsAppUrl } from '../../services/quotes';
 import { reviewUrl, reviewWhatsAppUrl } from '../../services/proAgenda';
 import { centsToReais, clientsCsv, paymentsCsv, toCsv } from '../../services/proExport';
-import { proposalAllowance } from '../../services/proMarketplace';
 import { NFSE_HELP, NFSE_ISSUER_URL } from '../../services/proNfse';
 import { slugify } from '../../services/providers';
 import { canRemoveDocument, computePendencies, requiredSteps, summarizeSteps } from '../../components/pro/pendencies';
@@ -221,32 +220,6 @@ describe('the São Paulo month', () => {
   it('keeps the old month until São Paulo midnight, not UTC midnight', () => {
     expect(monthStartSaoPaulo(new Date('2026-11-01T02:59:59Z')).toISOString()).toBe('2026-10-01T03:00:00.000Z');
     expect(monthStartSaoPaulo(new Date('2026-11-01T03:00:00Z')).toISOString()).toBe('2026-11-01T03:00:00.000Z');
-  });
-});
-
-describe('free proposal allowance', () => {
-  const now = new Date('2026-10-22T15:00:00Z');
-  const proposals = [
-    { created_at: '2026-10-01T02:59:59Z' }, // 30/09 23:59:59 in São Paulo: last month
-    { created_at: '2026-10-01T03:00:00Z' }, // 01/10 00:00 in São Paulo: this month
-    { created_at: '2026-10-20T12:00:00Z' },
-  ];
-
-  it('counts the proposals created since the first day of the month in São Paulo', () => {
-    expect(proposalAllowance({ plan: 'free', limit: 5, proposals, now })).toEqual({ kind: 'limited', limit: 5, used: 2 });
-  });
-
-  it('is 0 of N when nothing was sent this month', () => {
-    expect(proposalAllowance({ plan: 'free', limit: 5, proposals: [], now })).toEqual({ kind: 'limited', limit: 5, used: 0 });
-  });
-
-  it('has no limit on the Pro plan, whatever was sent', () => {
-    expect(proposalAllowance({ plan: 'pro', limit: 5, proposals, now })).toEqual({ kind: 'unlimited' });
-    expect(proposalAllowance({ plan: 'pro', limit: null, proposals: [], now })).toEqual({ kind: 'unlimited' });
-  });
-
-  it('says nothing when the limit is unknown: no number is made up', () => {
-    expect(proposalAllowance({ plan: 'free', limit: null, proposals, now })).toBeNull();
   });
 });
 

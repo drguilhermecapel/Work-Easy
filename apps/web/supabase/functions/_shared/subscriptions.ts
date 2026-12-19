@@ -1,4 +1,4 @@
-import { addMonths, isIsoDate, saoPauloDate } from './dates.ts';
+import { addMonths, isIsoDate } from './dates.ts';
 import type { PlanCode } from './types.ts';
 
 /** After a cancellation the provider keeps Pro until the paid period ends. */
@@ -31,15 +31,4 @@ export function laterPeriodEnd(current: string | null, candidate: string): strin
   const b = new Date(candidate).getTime();
   if (Number.isNaN(a)) return candidate;
   return b > a ? candidate : current;
-}
-
-/**
- * First due date of a new subscription. Subscribing again inside a period that
- * is already paid (after a cancellation) starts charging when that period
- * ends, not today, so the same days are not paid twice.
- */
-export function firstDueDate(today: string, currentPeriodEnd: string | null, now: Date): string {
-  if (planAfterCancel(currentPeriodEnd, now) !== 'pro') return today;
-  const periodEndDay = saoPauloDate(new Date(currentPeriodEnd as string));
-  return periodEndDay > today ? periodEndDay : today;
 }

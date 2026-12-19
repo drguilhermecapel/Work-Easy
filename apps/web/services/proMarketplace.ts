@@ -2,11 +2,8 @@ import { AppError } from '../lib/errors';
 import { saoPauloDateTime } from '../lib/timezone';
 import type { Tables } from '../lib/database.types';
 import { db, unwrap, unwrapMaybe } from './client';
-import { getFreeProposalsPerMonth } from './proBilling';
-import { serviceProSalesAllowed } from './serviceCommission';
 import { guard } from './proErrors';
-import { monthStartSaoPaulo } from './proFormat';
-import type { ProposalRow, ProviderRow } from './types';
+import type { ProposalRow } from './types';
 
 /** A request the provider may answer (open_requests_for_me): never carries the client's phone or e-mail. */
 export interface OpenRequest {
@@ -83,7 +80,7 @@ export const sendProposal = (input: NewProposal): Promise<ProposalRow> =>
     if (result.error) {
       // The database can commit the insert even if the response is lost. The
       // unique request/provider pair identifies the proposal on a retry, even
-      // when a rule such as the allowance fails before the unique constraint.
+      // when a rule such as the per-request limit fails before the unique constraint.
       const previous = await client.from('proposals')
         .select(PROPOSAL_COLUMNS)
         .eq('request_id', row.request_id)
@@ -107,35 +104,3 @@ export const withdrawProposal = (proposalId: string): Promise<void> =>
   guard(async () => {
     unwrapMaybe<unknown>(await db().from('proposals').update({ status: 'withdrawn' }).eq('id', proposalId));
   });
-
-// ---- Free allowance -------------------------------------------------------------
-
-/** The free plan has a monthly allowance; the Pro plan has none. */
-export type ProposalAllowance = { kind: 'unlimited' } | { kind: 'commission' } | { kind: 'limited'; limit: number; used: number };
-
-/**
- * What the plan allows for proposals this month. The free plan sends up to `limit` per calendar month in
- * São Paulo, counted when a proposal is created whatever happens to it later (the check_proposal trigger
- * counts the same way and is what enforces it). A `limit` of null (unreadable, or no limit set) gives null:
- * the screens show nothing rather than a made-up number.
- */
-export const proposalAllowance = (input: {
-  plan: ProviderRow['plan'];
-  limit: number | null;
-  proposals: Array<Pick<ProposalRow, 'created_at' | 'service_fee_policy_version'>>;
-  now?: Date;
-}): ProposalAllowance | null => {
-  if (input.plan === 'pro') return { kind: 'unlimited' };
-  if (input.limit === null) return null;
-  const since = monthStartSaoPaulo(input.now).getTime();
-  const used = input.proposals.filter(item => !item.service_fee_policy_version && new Date(item.created_at).getTime() >= since).length;
-  return { kind: 'limited', limit: input.limit, used };
-};
-
-/** Reads what proposalAllowance needs (a Pro provider needs no read). Rejects when a read fails. */
-export const getProposalAllowance = async (provider: Pick<ProviderRow, 'id' | 'plan'>): Promise<ProposalAllowance | null> => {
-  if (provider.plan === 'pro') return { kind: 'unlimited' };
-  const [limit, proposals, canBuyPro] = await Promise.all([getFreeProposalsPerMonth(), listMyProposals(provider.id), serviceProSalesAllowed(provider.id)]);
-  if (!canBuyPro) return { kind: 'commission' };
-  return proposalAllowance({ plan: provider.plan, limit, proposals });
-};

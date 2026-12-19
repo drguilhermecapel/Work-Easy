@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Camera, CheckCircle2, FileUp } from 'lucide-react';
-import { AREAS, findOccupation } from '../../catalog';
+import { findOccupation } from '../../catalog';
+import OccupationPicker from '../../components/catalog/OccupationPicker';
 import { VERIFICATION_LABELS } from '../../catalog/labels';
 import type { VerificationStep } from '../../catalog/types';
 import { DEFAULT_CITY } from '../../config/neighborhoods';
@@ -57,7 +58,8 @@ const BecomeProviderForm: React.FC<{ onCreated: () => void }> = ({ onCreated }) 
   const [displayName, setDisplayName] = useState('');
   const [slug, setSlug] = useState('');
   const [slugTouched, setSlugTouched] = useState(false);
-  const [occupation, setOccupation] = useState('');
+  const [params] = useSearchParams();
+  const [occupation, setOccupation] = useState(() => findOccupation(params.get('ocupacao'))?.slug ?? '');
   const [registryNumber, setRegistryNumber] = useState('');
   const [registryUf, setRegistryUf] = useState('');
   const [slugCheck, setSlugCheck] = useState<'idle' | 'checking' | 'taken' | 'free'>('idle');
@@ -128,20 +130,18 @@ const BecomeProviderForm: React.FC<{ onCreated: () => void }> = ({ onCreated }) 
           {slugCheck === 'free' && 'Este endereço está livre. A confirmação final acontece quando você criar o cadastro.'}
         </p>
       </Field>
-      <Field id="cad-ocupacao" label="Ocupação principal">
-        <select id="cad-ocupacao" className={inputClass} value={occupation} onChange={e => setOccupation(e.target.value)}>
-          <option value="">Escolha…</option>
-          {AREAS.map(area => (
-            <optgroup key={area.slug} label={area.name}>
-              {area.occupations.map(item => (
-                <option key={item.slug} value={item.slug}>
-                  {item.name}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
-      </Field>
+      <OccupationPicker
+        id="cad-ocupacao"
+        label="Ocupação principal"
+        selected={occupation}
+        onSelect={item => {
+          if (item.slug !== occupation) {
+            setOccupation(item.slug);
+            setRegistryNumber('');
+            setRegistryUf('');
+          }
+        }}
+      />
       {requirement && (
         <div className="space-y-3 bg-gray-50 border border-gray-100 rounded-xl p-3">
           {requirement.requiresRegistry ? (

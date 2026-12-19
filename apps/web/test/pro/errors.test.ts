@@ -32,7 +32,7 @@ describe('errors of the Pro area', () => {
     expect((await proError(answered('already_subscribed'))).message).toMatch(/Já existe uma assinatura/);
     // Known to lib/errors: unchanged
     expect((await proError(answered('payments_not_configured'))).message).toMatch(/depende de configuração/);
-    expect((await proError(answered('pro_required'))).message).toBe('Este recurso faz parte do plano Pro.');
+    expect((await proError(answered('pro_required'))).message).not.toMatch(/plano Pro/);
   });
 
   it('reads the code from the HTTP response of a failed function call', async () => {

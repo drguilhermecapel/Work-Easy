@@ -30,8 +30,8 @@ const ROUTES: Array<[path: string, expected: RegExp]> = [
   ['/dashboard', /Meus Pedidos/],
   ['/verification', /Como será a verificação/],
   ['/legal', /Documentos em elaboração/],
-  ['/termos', /Versão 2026-11-rascunho/],
-  ['/privacidade', /Versão 2026-12-19\.2-rascunho/],
+  ['/termos', /Versão 2026-12-19-rascunho/],
+  ['/privacidade', /Versão 2026-12-19\.3-rascunho/],
   ['/sac', /Versão 2026-11-rascunho/],
   ['/register-provider', /Cadastro de Profissional/],
   ['/teleconsultation/demo', /Funcionalidade futura/],
@@ -61,7 +61,9 @@ describe('routes', () => {
 
   it('keeps the demo health search behind the health category of the home page', async () => {
     renderAt('/');
-    (await screen.findByRole('button', { name: healthArea })).click();
+    (await screen.findByRole('link', { name: 'Saúde' })).click();
+    (await screen.findByText(healthArea)).click();
+    (await screen.findByRole('link', { name: 'Buscar profissionais de saúde' })).click();
     expect(await screen.findByText(/Encontre o especialista certo/)).toBeInTheDocument();
   });
 

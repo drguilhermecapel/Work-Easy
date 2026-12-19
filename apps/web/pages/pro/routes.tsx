@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components -- route table: the lazy pages are not exported */
 import { lazy } from 'react';
-import { Route } from 'react-router-dom';
+import { Navigate, Route, useLocation } from 'react-router-dom';
 
 const Painel = lazy(() => import('./Painel'));
 const Cadastro = lazy(() => import('./Cadastro'));
@@ -10,9 +10,14 @@ const Pedidos = lazy(() => import('./Pedidos'));
 const Orcamentos = lazy(() => import('./Orcamentos'));
 const Clientes = lazy(() => import('./Clientes'));
 const Cobrancas = lazy(() => import('./Cobrancas'));
-const Assinatura = lazy(() => import('./Assinatura'));
+const Recebimentos = lazy(() => import('./Recebimentos'));
 
-/** Provider (WorkEasy Pro) area routes, placed inside <Routes> in AppShell.tsx. /pro/plantoes belongs to the care area. */
+function RedirectRecebimentos() {
+  const { hash, search } = useLocation();
+  return <Navigate to={{ pathname: '/pro/recebimentos', hash, search }} replace />;
+}
+
+/** Provider area routes, placed inside <Routes> in AppShell.tsx. /pro/plantoes belongs to the care area. */
 export const proRoutes = (
   <>
     <Route path="/pro" element={<Painel />} />
@@ -23,6 +28,7 @@ export const proRoutes = (
     <Route path="/pro/orcamentos" element={<Orcamentos />} />
     <Route path="/pro/clientes" element={<Clientes />} />
     <Route path="/pro/cobrancas" element={<Cobrancas />} />
-    <Route path="/pro/assinatura" element={<Assinatura />} />
+    <Route path="/pro/recebimentos" element={<Recebimentos />} />
+    <Route path="/pro/assinatura" element={<RedirectRecebimentos />} />
   </>
 );

@@ -1,5 +1,7 @@
 # WorkEasy
 
+[Catálogo, plantões por convite e comissão por serviço](docs/operacao/25-plantoes-e-servicos.md)
+
 O [roadmap do produto](docs/operacao/16-rede-propria-de-motoristas.md#roadmap-do-produto) reúne as frentes de serviços. A [primeira entrega de IA](docs/operacao/20-roadmap-ia.md) está planejada para ligar pedido revisável, proposta revisada pelo profissional e orçamento por link, também para clientes próprios.
 
 O módulo de corridas e a transição comercial de 10% têm controles separados no servidor. Consulte o [roadmap da rede de motoristas](docs/operacao/16-rede-propria-de-motoristas.md) para o estado da engenharia e as condições da primeira viagem. O [pacote de ativação](docs/operacao/18-pacote-de-ativacao.md) lista os atos externos do primeiro turno.
@@ -13,9 +15,9 @@ A mobilidade opcional acompanha o serviço contratado. Consulte as [jornadas e c
 
 ## O que existe hoje
 
-- Catálogo de 44 áreas e 1.710 serviços e profissões, cada um com política própria (o que será exigido, cobrança, limite trabalhista, quem pode prestar). Itens com `confidence: a_confirmar` ainda precisam de conferência por advogado.
+- Catálogo de 10 categorias com 44 áreas e 1.710 serviços e profissões, cada um com política própria (o que será exigido, cobrança, limite trabalhista, quem pode prestar). Itens com `confidence: a_confirmar` ainda precisam de conferência por advogado.
 - Busca por nome e sinônimos, sugestões na página inicial e páginas por área e por serviço (também geradas como HTML estático para busca).
-- Com backend: pedido guiado, propostas, agendamento direto, orçamento por link público, avaliação só após atendimento pago, ferramenta do profissional (agenda, serviços, clientes, cobranças, assinatura), área de administração e linha de cuidado com plantões e check-in. A linha de cuidado fica fora do menu até o dono abri-la (`care_line_open`).
+- Com backend: pedido guiado, propostas, agendamento direto, orçamento por link público, avaliação só após atendimento pago, ferramenta do profissional (agenda, serviços, clientes, cobranças e recebimentos), área de administração, gestão de plantões por equipe e linha de cuidado com plantões e check-in. A linha de cuidado fica fora do menu até o dono abri-la (`care_line_open`).
 - Também com backend: aviso ao profissional de pedido novo, lista de espera para bairros fora do piloto (`pilot_neighborhoods`), denúncia de perfil, avaliação e pedido, bloqueio entre contas, fila de denúncias em `/admin/denuncias` e a página pública `/excluir-conta`.
 - Sem backend: a demonstração anterior (perfis fictícios, painéis alternados pelo seletor de papel) e um pedido por WhatsApp se `VITE_CONCIERGE_WHATSAPP` estiver definido.
 - Contrato técnico em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md); banco, funções e testes em `supabase/`.

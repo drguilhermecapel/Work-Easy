@@ -3,8 +3,10 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Filter, ChevronDown } from 'lucide-react';
 import ProviderCard from '../components/ProviderCard';
 import { MOCK_PROVIDERS } from '../constants';
-import { OCCUPATIONS, findArea } from '../catalog';
-import { filterProviders, searchOccupations } from '../utils/search';
+import { findArea } from '../catalog';
+import { filterProviders } from '../utils/search';
+import { searchCatalog } from '../catalog/search';
+import CatalogResults from '../components/catalog/CatalogResults';
 
 const SearchPage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -12,7 +14,7 @@ const SearchPage: React.FC = () => {
   const categorySlug = searchParams.get('category');
 
   const providers = useMemo(() => filterProviders(MOCK_PROVIDERS, { query, categorySlug }), [query, categorySlug]);
-  const services = useMemo(() => searchOccupations(OCCUPATIONS, query, 12), [query]);
+  const services = useMemo(() => searchCatalog(query, 12), [query]);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
 
   return (
@@ -32,15 +34,7 @@ const SearchPage: React.FC = () => {
       {services.length > 0 && (
         <section aria-label="Serviços relacionados" className="mb-6">
           <h2 className="text-sm font-semibold text-gray-700 mb-2">Serviços relacionados</h2>
-          <ul className="flex flex-wrap gap-2">
-            {services.map(o => (
-              <li key={o.slug}>
-                <Link to={`/servicos/${o.slug}`} className="inline-block text-sm bg-white border border-gray-200 text-gray-700 px-3 py-1.5 rounded-full hover:border-primary hover:text-primary">
-                  {o.name}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <CatalogResults key={query} matches={services} />
         </section>
       )}
 

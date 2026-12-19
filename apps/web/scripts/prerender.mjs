@@ -28,6 +28,7 @@
 // Usage: node scripts/prerender.mjs [--mode <vite mode>] [--dist dist]
 
 import { execFileSync } from 'node:child_process';
+import { groupAreas, groupFamilies } from '../catalog/groups.mjs';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -576,7 +577,8 @@ export const buildPages = ({
 
   // /categorias
   const indexAreas = usableAreas.filter(a => pagedOccupations(a).length > 0);
-  const indexMeta = categoriesMeta(indexAreas.map(a => a.name));
+  const categories = groupAreas(indexAreas);
+  const indexMeta = categoriesMeta(categories.map(category => category.name));
   pages.push({
     kind: 'categorias',
     owner: 'categorias',
@@ -592,25 +594,28 @@ export const buildPages = ({
         hasOfferCatalog: {
           '@type': 'OfferCatalog',
           name: 'Categorias de serviços',
-          itemListElement: indexAreas.map(area => ({
-            '@type': 'Service',
-            name: area.name,
-            ...(siteUrl ? { url: absolute(siteUrl, `/categorias/${area.slug}`) } : {}),
+          itemListElement: categories.map(category => ({
+            '@type': 'OfferCatalog',
+            name: category.name,
+            itemListElement: category.areas.map(area => ({
+              '@type': 'Service',
+              name: area.name,
+              ...(siteUrl ? { url: absolute(siteUrl, `/categorias/${area.slug}`) } : {}),
+            })),
           })),
         },
       },
     }),
     body: main(
       'categorias',
-      `<header><h1 class="${H1_CLASS}">Todas as categorias</h1>${paragraphs([categoriesLead(indexAreas.length)])}</header>${list(
-        indexAreas.map(
-          area =>
-            `${link(`/categorias/${area.slug}`, area.name, INLINE_LINK_CLASS)}: ${escapeHtml(area.description)} (${pagedOccupations(area).length} ${
-              pagedOccupations(area).length === 1 ? 'serviço' : 'serviços'
-            })`,
-        ),
-      )}`,
-      'max-w-7xl',
+      `<header><h1 class="${H1_CLASS}">Todas as categorias</h1>${paragraphs([categoriesLead(categories.length)])}</header>` +
+        `<div class="grid sm:grid-cols-2 items-start gap-4">${categories.map(category =>
+          `<details class="bg-white rounded-2xl border border-gray-200 p-4"><summary class="cursor-pointer font-bold text-gray-800">${escapeHtml(category.name)}</summary>` +
+          list(category.areas.map(area =>
+            `${link(`/categorias/${area.slug}`, area.name, INLINE_LINK_CLASS)} · ${escapeHtml(area.description)}`,
+          )) + '</details>',
+        ).join('')}</div>`,
+      'max-w-5xl',
     ),
   });
 
@@ -658,9 +663,13 @@ export const buildPages = ({
           [path, area.name],
         ])}<header><h1 class="${H1_CLASS}">${escapeHtml(area.name)}</h1>${paragraphs(
           areaIntro({ area, count: occupations.length, regulated: regulated.length, launch: isLaunch }),
-        )}</header><div><h2 class="font-bold text-gray-800 mb-3">${escapeHtml(SECTION.areaServices)}</h2><ul class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">${sorted
-          .map(o => occupationCard(o, withPolicy.get(o.slug).policy))
-          .join('')}</ul></div>`,
+        )}</header><div><h2 class="font-bold text-gray-800 mb-3">${escapeHtml(SECTION.areaServices)}</h2>` +
+          `<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 items-start">${groupFamilies(sorted)
+            .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+            .map(group =>
+              `<details class="bg-white border border-gray-200 rounded-xl"><summary class="cursor-pointer px-4 py-3 font-semibold text-gray-800">${escapeHtml(group.name)}</summary>` +
+              `<ul>${group.items.map(o => occupationCard(o, withPolicy.get(o.slug).policy)).join('')}</ul></details>`,
+            ).join('')}</div></div>`,
         'max-w-7xl',
       ),
     });
@@ -1240,7 +1249,7 @@ export const contentDate = (root, files, { git = gitDate } = {}) => {
 export const makeLastmod = ({ root, buildDate, pages, today = new Date().toISOString().slice(0, 10), git }) => {
   if (buildDate) return () => buildDate;
   const shared = ['scripts/prerender.mjs', 'catalog/prose.mjs', 'index.html'];
-  const catalog = contentDate(root, ['catalog/areas.json', 'catalog/policies.json', 'data/neighborhoods.json', 'data/seo-local.json', ...shared], { git }) ?? today;
+  const catalog = contentDate(root, ['catalog/areas.json', 'catalog/policies.json', 'catalog/groups.mjs', 'data/neighborhoods.json', 'data/seo-local.json', ...shared], { git }) ?? today;
   const institutional = contentDate(root, ['data/static-pages.json', ...shared], { git }) ?? today;
   const byPath = new Map(pages.map(page => [page.path, page.kind === 'legal' ? contentDate(root, [page.source, ...shared], { git }) ?? today : page.kind === 'estatica' ? institutional : catalog]));
   return path => byPath.get(path) ?? catalog;

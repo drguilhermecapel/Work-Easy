@@ -46,7 +46,7 @@ export interface NewCharge {
   providerClientId?: string;
 }
 
-/** Charges an own booking or an accepted quote. Needs the Pro plan and an active receiving account (the function checks both). */
+/** Charges an own booking or an accepted quote. Needs an approved provider and an active receiving account (the function checks both). */
 export const createCharge = (input: NewCharge): Promise<ChargeResult> =>
   guard(async () => {
     const body: Record<string, unknown> = {

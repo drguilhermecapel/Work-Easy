@@ -1,6 +1,6 @@
 import type { BookingStatus } from '../../services/bookings';
 import type { ProviderStatus } from '../../services/types';
-import type { AdminPaymentStatus, DataRequestStatus, DocumentStatus, RegistryStatus, StepState, SubscriptionStatus } from '../../services/admin';
+import type { AdminPaymentStatus, DataRequestStatus, DocumentStatus, RegistryStatus, StepState } from '../../services/admin';
 
 // Wording of the administration screens. "Confirmado pelo WorkEasy" is a person
 // checking the council's public lookup; the app never reads the council back.
@@ -115,15 +115,6 @@ export const BOOKING_FUNNEL_LABELS: Record<BookingStatus, string> = {
   released: 'Liberado',
   canceled: 'Cancelado',
   disputed: 'Em contestação',
-};
-
-/** Status of a Pro subscription (one per provider). */
-export const SUBSCRIPTION_STATUS_LABELS: Record<SubscriptionStatus, string> = {
-  trialing: 'Em teste grátis',
-  active: 'Ativa',
-  past_due: 'Pagamento atrasado',
-  pending: 'Aguardando o primeiro pagamento',
-  canceled: 'Cancelada',
 };
 
 /** Statuses of every entity of the metrics view, in plain words. */

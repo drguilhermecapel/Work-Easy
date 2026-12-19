@@ -7,14 +7,17 @@ export interface ProviderFilter {
 }
 
 export const normalize = (text: string): string =>
-  text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+  text.normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/[-\s]+/g, ' ').toLowerCase();
 
 const occupationScore = (occupation: Occupation, q: string): number => {
   const name = normalize(occupation.name);
+  const family = normalize(occupation.family);
   const synonyms = occupation.synonyms.map(normalize);
   if (name === q) return 100;
+  if (family === q) return name.startsWith(q) ? 95 : 90;
   if (name.startsWith(q)) return 80;
   if (synonyms.includes(q)) return 70;
+  if (q.length >= 3 && family.startsWith(q)) return 65;
   if (name.split(/[\s/(),-]+/).some(word => word.startsWith(q))) return 60;
   if (synonyms.some(s => s.startsWith(q))) return 50;
   if (synonyms.some(s => s.includes(q))) return 40;

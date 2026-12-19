@@ -1,99 +1,70 @@
--- Revenue levers of migration 12: commission ceiling and the monthly proposal allowance of the
--- free plan (the Pro trial lives in the subscriptions-manage function, tested with it).
+-- The professional area has no subscription or monthly proposal quota.
+-- Only a signed recurring release can collect commission.
 begin;
-select plan(19);
-select has_function('tests', 'setup_fixture', 'test helpers are installed (run 00_helpers first)');
+select no_plan();
 select tests.setup_fixture();
 
--- ---------------------------------------------------------------- defaults
-select is((select value from public.platform_settings where key = 'commission_cap_cents'), '15000'::jsonb,
-          'the commission ceiling starts at R$ 150,00');
-select is((select value from public.platform_settings where key = 'free_proposals_per_month'), '5'::jsonb,
-          'the free plan starts with 5 proposals a month');
-select is((select value from public.platform_settings where key = 'pro_trial_days'), '30'::jsonb,
-          'the Pro trial starts at 30 days');
+select is((select value from public.platform_settings where key = 'commission_cap_cents'), '0'::jsonb,
+          'there is no ceiling');
+select is((select value from public.platform_settings where key = 'free_proposals_per_month'), '0'::jsonb,
+          'there is no monthly allowance');
+select is((select value from public.platform_settings where key = 'pro_trial_days'), '0'::jsonb,
+          'there is no trial');
+select tests.authenticate_as('provider_c');
+select is(public.service_pro_sales_allowed(tests.uid('provider_c')), false, 'no sales even before a provider has any agreement');
+select tests.authenticate_as('provider_b');
+select is(public.service_pro_sales_allowed(tests.uid('provider_b')), false, 'an exempt professional is not sold a subscription');
+select tests.clear_authentication();
+select throws_ok($$insert into public.subscriptions (provider_id, status, asaas_subscription_id)
+                   values (tests.uid('provider_c'), 'trialing', 'sub_blocked')$$,
+                 'P0001', 'service_commission_only', 'an old app cannot register a renewal or trial');
 
--- ---------------------------------------------------------------- commission ceiling
-update public.platform_settings set value = 'true' where key = 'commission_enabled';
+-- Old settings may still be present on a client. They have no effect.
+update public.platform_settings set value = '1' where key in ('free_proposals_per_month','commission_cap_cents');
+update public.platform_settings set value = '1200' where key = 'commission_bps';
+update public.platform_settings set value = 'true' where key in ('commission_enabled','service_recurring_commission_enabled');
 create temp table ids (name text primary key, id uuid);
+grant select on ids to authenticated;
 insert into ids values
-  ('cap_big', tests.make_booking('provider_e', 'client_b', 't-reparo', tests.sp_period('2031-03-04 09:00'), 'accepted', 2000000)),
-  ('cap_edge', tests.make_booking('provider_e', 'client_b', 't-reparo', tests.sp_period('2031-03-05 09:00'), 'accepted', 125000)),
-  ('cap_small', tests.make_booking('provider_e', 'client_b', 't-reparo', tests.sp_period('2031-03-06 09:00'), 'accepted', 100000));
-select is((select platform_fee_cents from public.bookings where id = (select id from ids where name = 'cap_big')), 15000,
-          'R$ 20.000,00 at 12% would be R$ 2.400,00: the ceiling holds it at R$ 150,00');
-select is((select platform_fee_cents from public.bookings where id = (select id from ids where name = 'cap_edge')), 15000,
-          'R$ 1.250,00 at 12% is exactly the ceiling');
-select is((select platform_fee_cents from public.bookings where id = (select id from ids where name = 'cap_small')), 12000,
-          'below the ceiling the percentage applies as before');
-
-update public.platform_settings set value = '0' where key = 'commission_cap_cents';
-insert into ids values
-  ('nocap', tests.make_booking('provider_e', 'client_b', 't-reparo', tests.sp_period('2031-03-07 09:00'), 'accepted', 2000000));
-select is((select platform_fee_cents from public.bookings where id = (select id from ids where name = 'nocap')), 240000,
-          'a ceiling of 0 means no ceiling');
-update public.platform_settings set value = '15000' where key = 'commission_cap_cents';
-update public.platform_settings set value = 'false' where key = 'commission_enabled';
-insert into ids values
-  ('off', tests.make_booking('provider_e', 'client_a', 't-reparo', tests.sp_period('2031-03-08 09:00'), 'accepted', 2000000));
-select is((select platform_fee_cents from public.bookings where id = (select id from ids where name = 'off')), 0,
-          'the ceiling does not turn the commission on: it stays 0 while commission_enabled is false');
-
--- ---------------------------------------------------------------- free proposals
-update public.platform_settings set value = '2' where key = 'free_proposals_per_month';
-insert into public.requests (client_id, occupation_slug, neighborhood_id, description)
-select tests.uid('client_a'), 't-reparo', tests.neighborhood('t-bairro-1'), 'Pedido de teste numero ' || n
-  from generate_series(1, 7) n;
-create temp table reqs as
-  select row_number() over (order by description) as n, id from public.requests where description like 'Pedido de teste numero %';
-grant all on ids, reqs to authenticated, service_role;
-
-select tests.authenticate_as('provider_c');
-select lives_ok($$insert into public.proposals (request_id, price_cents) values ((select id from reqs where n = 1), 10000)$$,
-                'free provider: first proposal of the month');
-select lives_ok($$insert into public.proposals (request_id, price_cents) values ((select id from reqs where n = 2), 10000)$$,
-                'free provider: second proposal of the month');
-select throws_ok($$insert into public.proposals (request_id, price_cents) values ((select id from reqs where n = 3), 10000)$$,
-                 'P0001', 'free_proposal_limit', 'free provider: the third one is refused');
--- Withdrawing does not give the slot back: otherwise withdraw-and-resend would be free forever
-update public.proposals set status = 'withdrawn' where request_id = (select id from reqs where n = 1);
-select throws_ok($$insert into public.proposals (request_id, price_cents) values ((select id from reqs where n = 3), 10000)$$,
-                 'P0001', 'free_proposal_limit', 'a withdrawn proposal still counts for the month');
-
--- Another free provider has the own allowance
-select tests.authenticate_as('provider_d');
-select lives_ok($$insert into public.proposals (request_id, price_cents) values ((select id from reqs where n = 3), 9000)$$,
-                'the allowance is per provider');
-
--- Pro has no limit
-select tests.clear_authentication();
-update public.providers set plan = 'pro' where id = tests.uid('provider_c');
-select tests.authenticate_as('provider_c');
-select lives_ok($$insert into public.proposals (request_id, price_cents) values ((select id from reqs where n = 3), 10000)$$,
-                'Pro: the third proposal goes through');
-select lives_ok($$insert into public.proposals (request_id, price_cents) values ((select id from reqs where n = 4), 10000)$$,
-                'Pro: and the fourth');
-
--- The count is a calendar month: proposals from earlier months do not count
-select tests.clear_authentication();
-insert into public.proposals (request_id, provider_id, price_cents, created_at) values
-  ((select id from reqs where n = 1), tests.uid('provider_e'), 8000, now() - interval '70 days'),
-  ((select id from reqs where n = 2), tests.uid('provider_e'), 8000, now() - interval '65 days');
+  ('unsigned', tests.make_booking('provider_e','client_b','t-reparo',tests.sp_period(tests.at(44,1,'08:00')),'accepted',2000000));
+select is((select platform_fee_cents from public.bookings where id = (select id from ids where name = 'unsigned')), 0,
+          'even with both switches on, a booking without an agreement is free');
+insert into private.service_commission_releases(occupation_slug,version,terms_reference,starts_at)
+values ('t-reparo','r1','https://terms.example.test/r1',now()-interval '1 day');
 select tests.authenticate_as('provider_e');
-select lives_ok($$insert into public.proposals (request_id, price_cents) values ((select id from reqs where n = 5), 8000)$$,
-                'old proposals do not use the allowance of this month');
-
--- The server side (seeds, support) is not limited, and 0 turns the limit off
-select tests.authenticate_service();
-select lives_ok($$insert into public.proposals (request_id, provider_id, price_cents) values
-                  ((select id from reqs where n = 6), tests.uid('provider_e'), 8000),
-                  ((select id from reqs where n = 7), tests.uid('provider_e'), 8000)$$,
-                'the service role is not limited');
+select public.accept_service_commission('t-reparo','r1');
 select tests.clear_authentication();
-update public.platform_settings set value = '0' where key = 'free_proposals_per_month';
+insert into ids values
+  ('signed', tests.make_booking('provider_e','client_b','t-reparo',tests.sp_period(tests.at(44,2,'08:00')),'accepted',2000000)),
+  ('requested', tests.make_booking('provider_e','client_b','t-reparo',tests.sp_period(tests.at(44,3,'08:00')),'requested',25009));
+select is((select platform_fee_cents from public.bookings where id = (select id from ids where name = 'signed')), 200000,
+          '10% of R$ 20.000,00 without a ceiling regardless of old settings');
+select tests.authenticate_as('provider_e');
+select is(public.compute_platform_fee((select id from ids where name='requested')),2500,
+          'preview truncates fractional cents and uses the same rate as acceptance');
+select tests.clear_authentication();
+update private.service_commission_releases set ends_at = statement_timestamp()
+ where occupation_slug='t-reparo' and version='r1';
+select tests.authenticate_as('provider_e');
+select is(public.compute_platform_fee((select id from ids where name='requested')),0,'expired release removes pending fee');
+select public.transition_booking((select id from ids where name='requested'),'accepted');
+select is(public.compute_platform_fee((select id from ids where name='requested')),0,'no fee after release ends');
+select is(public.compute_platform_fee((select id from ids where name='signed')),200000,'signed booking is never repriced');
+select tests.clear_authentication();
+
+insert into public.requests (client_id,occupation_slug,neighborhood_id,description)
+select tests.uid('client_a'),'t-reparo',tests.neighborhood('t-bairro-1'),'Pedido de teste numero ' || n
+  from generate_series(1,7) n;
+create temp table reqs as select id from public.requests where description like 'Pedido de teste numero %';
+grant select on reqs to authenticated;
+select tests.authenticate_as('provider_c');
+select lives_ok($$insert into public.proposals (request_id, price_cents)
+                  select id,10000 from reqs$$,'all seven proposals go through even with a stale quota of one');
+select tests.clear_authentication();
+update public.platform_settings set value = '1' where key='proposal_limit';
 select tests.authenticate_as('provider_d');
-select lives_ok($$insert into public.proposals (request_id, price_cents) values ((select id from reqs where n = 4), 9000)$$,
-                'an allowance of 0 turns the limit off');
+select throws_ok($$insert into public.proposals (request_id, price_cents)
+                   select id,9000 from reqs limit 1$$,'P0001','proposal_limit','the per-request cap is still enforced');
 
 select * from finish();
 rollback;

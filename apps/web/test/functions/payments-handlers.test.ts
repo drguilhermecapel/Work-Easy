@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { createHash, createHmac } from 'node:crypto';
+import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { DbError, type AuditEntry } from '../../supabase/functions/_shared/handler-kit.ts';
 import { handler as onboard, type OnboardDeps, type PaymentAccount } from '../../supabase/functions/asaas-onboard/handler.ts';
@@ -452,7 +452,6 @@ describe('payments-create', () => {
 
 describe('charges-create', () => {
   function chargesDeps(over: {
-    migratedOccupations?: string[]; fullyMigrated?: boolean;
     plan?: string; quoteStatus?: string; apiKey?: string | null; open?: OpenCharge | null; paid?: boolean;
     provider?: ProviderAccount;
     /** CRM client linked to the quote (null: none) */
@@ -475,7 +474,7 @@ describe('charges-create', () => {
       asaas: client,
       session: async () => ({
         user: PROVIDER,
-        getProvider: async () => ({ ...(over.provider ?? APPROVED), plan: over.plan ?? 'pro', migratedOccupations: over.migratedOccupations, fullyMigrated: over.fullyMigrated }),
+        getProvider: async () => ({ ...(over.provider ?? APPROVED), plan: over.plan ?? 'free' }),
         getBooking: async () => ({
           id: BOOKING_ID, provider_id: PROVIDER.id, client_id: null, provider_client_id: null,
           occupation_slug: 'diarista', status: 'accepted', origin: 'platform', price_cents: 1000,
@@ -502,17 +501,13 @@ describe('charges-create', () => {
   }
 
   const body = { quote_id: QUOTE_ID, method: 'boleto', provider_client_id: CLIENT_ID };
-  it('allows an own quote with no service commission after the Pro subscription ends on an exclusively migrated account', async () => {
-    const { deps, inserted } = chargesDeps({ plan: 'free', migratedOccupations: ['eletricista'], fullyMigrated: true });
-    const res = await read(await chargesCreate(post('charges-create', body), deps));
-    expect(res.status).toBe(201);
-    expect(inserted[0].platform_fee_cents).toBe(0);
-  });
-
-  it('preserves the legacy gate on an unscoped own quote of a mixed account', async () => {
-    const { deps } = chargesDeps({ plan: 'free', migratedOccupations: ['eletricista'], fullyMigrated: false });
-    const res = await read(await chargesCreate(post('charges-create', body), deps));
-    expect(res.body.error.code).toBe('pro_required');
+  it('allows approved providers to charge their own quotes without a subscription or platform fee', async () => {
+    for (const plan of ['free', 'pro']) {
+      const { deps, inserted } = chargesDeps({ plan });
+      const res = await read(await chargesCreate(post('charges-create', body), deps));
+      expect(res.status).toBe(201);
+      expect(inserted[0].platform_fee_cents).toBe(0);
+    }
   });
 
   /** The Asaas customer of an open charge, created for CLIENT_ID (the reference charges-create gives it). */
@@ -537,12 +532,6 @@ describe('charges-create', () => {
     });
     return made;
   }
-
-  it('is a Pro feature', async () => {
-    const res = await read(await chargesCreate(post('charges-create', body), chargesDeps({ plan: 'free' }).deps));
-    expect(res.status).toBe(403);
-    expect(res.body.error.code).toBe('pro_required');
-  });
 
   it('charges an accepted quote in the subaccount without split', async () => {
     const { deps, calls, inserted } = chargesDeps();
@@ -1133,80 +1122,39 @@ describe('subscriptions-manage', () => {
   function subsDeps(
     current: SubscriptionRow | null,
     routes: Record<string, { status?: number; body: unknown }> = {},
-    claim = true,
-    trialDays = 0,
     provider: ProviderAccount = APPROVED,
-    // onboarded: the Asaas receiving account is finished; trials: the trial claims already stored (keyed
-    // fingerprints, or the SHA-256 of earlier claims); accountHash: the account's CPF fingerprint (null: the
-    // account predates it; default: the fingerprint of VALID_CPF); secret: the platform secret (null: none)
-    options: { onboarded?: boolean; trials?: string[]; accountHash?: string | null; secret?: string | null } = {},
   ) {
     const saved: SubscriptionRow[] = [];
     const plans: string[] = [];
-    const trials = options.trials ?? [];
     const { client, calls } = asaasWith({
-      'POST /v3/subscriptions': { body: { id: 'sub_1', status: 'ACTIVE', nextDueDate: '2026-10-19' } },
-      'GET /v3/subscriptions/sub_1/payments': { body: { data: [{ id: 'pay_s1', invoiceUrl: 'https://sandbox.asaas.com/i/s1' }] } },
       'DELETE /v3/subscriptions/sub_1': { body: { deleted: true, id: 'sub_1' } },
       ...routes,
     });
-    const accountHash = options.accountHash === undefined ? fingerprintOf(VALID_CPF) : options.accountHash;
     const deps: SubscriptionsDeps = {
       ...baseDeps,
       asaas: client,
-      documentSecret: options.secret === undefined ? PLATFORM_SECRET : (options.secret ?? undefined),
       session: async () => ({ user: PROVIDER, getProvider: async () => provider }),
       admin: {
-        proSalesAllowed: async () => true,
         getSubscription: async () => current,
         saveSubscription: async row => void saved.push(row),
-        claimSubscription: async row => {
-          if (claim) saved.push(row);
-          return claim;
-        },
         setProviderPlan: async (_id, plan) => void plans.push(plan),
-        isPaymentOnboardingComplete: async () => options.onboarded ?? true,
-        getPaymentCpfHash: async () => accountHash,
-        claimTrial: async (hash, _providerId, legacyHash) => {
-          if (trials.includes(hash) || trials.includes(legacyHash)) return false;
-          trials.push(hash);
-          return true;
-        },
-        releaseTrial: async hash => {
-          const at = trials.indexOf(hash);
-          if (at >= 0) trials.splice(at, 1);
-        },
-        getProPriceCents: async () => 4900,
-        getTrialDays: async () => trialDays,
-        getCustomerId: async () => 'cus_p',
-        saveCustomerId: async () => {},
-        getProfile: async () => ({ full_name: 'Ana', phone: null }),
         audit: async () => {},
       },
     };
-    return { deps, calls, saved, plans, trials };
+    return { deps, calls, saved, plans };
   }
 
-  it('does not start the subscription or the free trial before the admin approves the provider', async () => {
-    for (const status of ['draft', 'pending_review', 'suspended']) {
-      const { deps, calls, saved, plans } = subsDeps(null, {}, true, 30, { ...APPROVED, status });
-      const res = await read(await subscriptions(post('subscriptions-manage', { action: 'subscribe', method: 'pix' }), deps));
-      expect(res.status, status).toBe(403);
-      expect(res.body.error.code, status).toBe('provider_not_approved');
-      expect(calls, status).toEqual([]);
-      expect(saved, status).toEqual([]);
-      expect(plans, status).toEqual([]);
+  it('rejects subscription or trial attempts even from stale clients without contacting Asaas', async () => {
+    for (const status of ['approved', 'pending_review', 'suspended']) {
+      const { deps, calls, saved, plans } = subsDeps(null, {}, { ...APPROVED, status });
+      const request = { action: 'subscribe', method: 'pix', cpf_cnpj: VALID_CPF };
+      const res = await read(await subscriptions(post('subscriptions-manage', request), deps));
+      expect(res.status).toBe(409);
+      expect(res.body.error.code).toBe('service_commission_only');
+      expect(calls).toEqual([]);
+      expect(saved).toEqual([]);
+      expect(plans).toEqual([]);
     }
-  });
-
-  it('does not start the subscription or the free trial for an approved account with no approved occupation', async () => {
-    const { deps, calls, saved, plans } = subsDeps(null, {}, true, 30, { ...APPROVED, occupations: [] });
-    const res = await read(await subscriptions(post('subscriptions-manage', { action: 'subscribe', method: 'pix' }), deps));
-    expect(res.status).toBe(403);
-    expect(res.body.error.code).toBe('provider_not_approved');
-    expect(calls).toEqual([]);
-    expect(saved).toEqual([]);
-    expect(plans).toEqual([]);
   });
 
   it('lets a suspended provider cancel a subscription that is still billing', async () => {
@@ -1214,61 +1162,10 @@ describe('subscriptions-manage', () => {
       provider_id: PROVIDER.id, plan: 'pro', status: 'active', asaas_subscription_id: 'sub_1',
       current_period_end: '2026-11-19T23:59:59-03:00', canceled_at: null,
     };
-    const { deps, calls } = subsDeps(current, {}, true, 0, { ...APPROVED, status: 'suspended' });
+    const { deps, calls } = subsDeps(current, {}, { ...APPROVED, status: 'suspended' });
     const res = await read(await subscriptions(post('subscriptions-manage', { action: 'cancel' }), deps));
     expect(res.status).toBe(200);
     expect(calls.map(call => call.method)).toEqual(['DELETE']);
-  });
-
-  it('declines new recurring Pro billing on commission-only accounts before calling Asaas', async () => {
-    const { deps, calls, saved } = subsDeps(null);
-    deps.admin.proSalesAllowed = async () => false;
-    const res = await read(await subscriptions(post('subscriptions-manage', { action: 'subscribe', method: 'pix' }), deps));
-    expect(res.status).toBe(409);
-    expect(res.body.error.code).toBe('service_commission_only');
-    expect(calls).toEqual([]);
-    expect(saved).toEqual([]);
-  });
-
-  it('subscribes monthly and waits for the first payment before switching Pro on', async () => {
-    const { deps, calls, saved, plans } = subsDeps(null);
-    const res = await read(await subscriptions(post('subscriptions-manage', { action: 'subscribe', method: 'pix' }), deps));
-    expect(res.status).toBe(201);
-    expect(calls[0].body).toEqual({
-      customer: 'cus_p', billingType: 'PIX', value: 49, nextDueDate: '2026-10-19', cycle: 'MONTHLY',
-      description: 'WorkEasy Pro (mensal)', externalReference: `subscription:${PROVIDER.id}`,
-    });
-    expect(saved[0]).toMatchObject({ status: 'pending', asaas_subscription_id: 'sub_1' });
-    expect(plans).toEqual([]);
-    expect(res.body.data).toMatchObject({ awaiting_payment: true, invoice_url: 'https://sandbox.asaas.com/i/s1', plan: 'free' });
-  });
-
-  it('gives a provider that never subscribed the trial: Pro now, first charge when it ends', async () => {
-    const { deps, calls, saved, plans } = subsDeps(null, {}, true, 30);
-    // The trial also needs the provider's CPF (its onboarding is finished in the fixture)
-    const res = await read(await subscriptions(post('subscriptions-manage', { action: 'subscribe', method: 'pix', cpf_cnpj: VALID_CPF }), deps));
-    expect(res.status).toBe(201);
-    // 2026-10-19 + 30 days; the Asaas subscription starts charging only then
-    expect((calls[0].body as { nextDueDate: string }).nextDueDate).toBe('2026-11-18');
-    expect(saved[0]).toMatchObject({ status: 'trialing', asaas_subscription_id: 'sub_1', current_period_end: '2026-11-18T23:59:59-03:00' });
-    expect(plans).toEqual(['pro']);
-    expect(res.body.data).toMatchObject({
-      status: 'trialing', plan: 'pro', awaiting_payment: false, trial_ends_at: '2026-11-18T23:59:59-03:00',
-    });
-  });
-
-  it('gives the trial once: subscribing again after a cancellation waits for the payment', async () => {
-    const canceled: SubscriptionRow = {
-      provider_id: PROVIDER.id, plan: 'pro', status: 'canceled', asaas_subscription_id: 'sub_old',
-      current_period_end: '2026-10-01T23:59:59-03:00', canceled_at: '2026-10-02T12:00:00.000Z',
-    };
-    const { deps, calls, saved, plans } = subsDeps(canceled, {}, true, 30);
-    const res = await read(await subscriptions(post('subscriptions-manage', { action: 'subscribe', method: 'pix' }), deps));
-    expect(res.status).toBe(201);
-    expect((calls[0].body as { nextDueDate: string }).nextDueDate).toBe('2026-10-19');
-    expect(saved[0]).toMatchObject({ status: 'pending' });
-    expect(plans).toEqual([]);
-    expect(res.body.data).toMatchObject({ awaiting_payment: true, plan: 'free', trial_ends_at: null });
   });
 
   it('keeps Pro until the end of the trial when the provider cancels during it', async () => {
@@ -1289,7 +1186,7 @@ describe('subscriptions-manage', () => {
       current_period_end: '2026-11-10T23:59:59-03:00', canceled_at: null,
     };
     const twice = await read(await subscriptions(post('subscriptions-manage', { action: 'subscribe' }), subsDeps(active).deps));
-    expect(twice.body.error.code).toBe('already_subscribed');
+    expect(twice.body.error.code).toBe('service_commission_only');
 
     const { deps, calls, saved, plans } = subsDeps(active);
     const res = await read(await subscriptions(post('subscriptions-manage', { action: 'cancel' }), deps));
@@ -1298,43 +1195,6 @@ describe('subscriptions-manage', () => {
     expect(saved[0]).toMatchObject({ status: 'canceled', canceled_at: '2026-10-19T15:00:00.000Z' });
     expect(plans).toEqual(['pro']);
     expect(res.body.data).toEqual({ status: 'canceled', plan: 'pro', pro_until: '2026-11-10T23:59:59-03:00' });
-  });
-
-  it('subscribing again inside the paid period starts charging when it ends, not today', async () => {
-    const canceled: SubscriptionRow = {
-      provider_id: PROVIDER.id, plan: 'pro', status: 'canceled', asaas_subscription_id: 'sub_old',
-      current_period_end: '2026-11-10T23:59:59-03:00', canceled_at: '2026-10-18T12:00:00.000Z',
-    };
-    const { deps, calls, saved } = subsDeps(canceled);
-    const res = await read(await subscriptions(post('subscriptions-manage', { action: 'subscribe', method: 'pix' }), deps));
-    expect(res.status).toBe(201);
-    expect((calls[0].body as { nextDueDate: string }).nextDueDate).toBe('2026-11-10');
-    expect(saved[0]).toMatchObject({ status: 'pending', asaas_subscription_id: 'sub_1', current_period_end: '2026-11-10T23:59:59-03:00' });
-
-    // after the period ended the first charge is due today
-    const lapsed = subsDeps({ ...canceled, current_period_end: '2026-10-01T23:59:59-03:00' });
-    await subscriptions(post('subscriptions-manage', { action: 'subscribe' }), lapsed.deps);
-    expect((lapsed.calls[0].body as { nextDueDate: string }).nextDueDate).toBe('2026-10-19');
-  });
-
-  it('removes the Asaas subscription when it could not be saved, so it does not bill without a row', async () => {
-    const { deps, calls } = subsDeps(null);
-    const failing: SubscriptionsDeps = {
-      ...deps,
-      admin: { ...deps.admin, claimSubscription: async () => { throw new Error('database unavailable'); } },
-    };
-    const res = await read(await subscriptions(post('subscriptions-manage', { action: 'subscribe' }), failing));
-    expect(res.status).toBe(500);
-    expect(calls.map(c => `${c.method} ${new URL(c.url).pathname}`)).toContain('DELETE /v3/subscriptions/sub_1');
-  });
-
-  it('drops the Asaas subscription it created when a simultaneous request saved first', async () => {
-    const { deps, calls, saved } = subsDeps(null, {}, false);
-    const res = await read(await subscriptions(post('subscriptions-manage', { action: 'subscribe' }), deps));
-    expect(res.status).toBe(409);
-    expect(res.body.error.code).toBe('already_subscribed');
-    expect(saved).toEqual([]);
-    expect(calls.map(c => `${c.method} ${new URL(c.url).pathname}`)).toContain('DELETE /v3/subscriptions/sub_1');
   });
 
   it('finishes a cancellation locally when Asaas no longer has the subscription', async () => {
@@ -1348,7 +1208,7 @@ describe('subscriptions-manage', () => {
     expect(saved[0]).toMatchObject({ status: 'canceled' });
   });
 
-  it('does not fail a cancellation or a subscription only because the audit entry failed', async () => {
+  it('does not fail a cancellation only because the audit entry failed', async () => {
     const active: SubscriptionRow = {
       provider_id: PROVIDER.id, plan: 'pro', status: 'active', asaas_subscription_id: 'sub_1',
       current_period_end: '2026-11-10T23:59:59-03:00', canceled_at: null,
@@ -1361,131 +1221,5 @@ describe('subscriptions-manage', () => {
   it('has nothing to cancel without a subscription', async () => {
     const res = await read(await subscriptions(post('subscriptions-manage', { action: 'cancel' }), subsDeps(null).deps));
     expect(res.body.error.code).toBe('no_subscription');
-  });
-
-  // ---- free trial: finished Asaas receiving account, one trial per CPF ----
-  const SUBSCRIBE = { action: 'subscribe', method: 'pix' };
-  // the unkeyed SHA-256 that claims made before the keyed fingerprint stored
-  const trialSha = (cpf: string) => createHash('sha256').update(cpf).digest('hex');
-  // a valid CPF that is not VALID_CPF
-  const OTHER_CPF = '11144477735';
-
-  it('refuses the free trial until the Asaas receiving account is finished, without calling Asaas', async () => {
-    const { deps, calls, saved, trials } = subsDeps(null, {}, true, 30, APPROVED, { onboarded: false });
-    const res = await read(await subscriptions(post('subscriptions-manage', { ...SUBSCRIBE, cpf_cnpj: VALID_CPF }), deps));
-    expect(res.status).toBe(409);
-    expect(res.body.error.code).toBe('trial_requires_payment_account');
-    expect(calls).toEqual([]);
-    expect(saved).toEqual([]);
-    expect(trials).toEqual([]);
-  });
-
-  it('asks for the provider CPF before starting the free trial, and not for a CNPJ', async () => {
-    for (const body of [SUBSCRIBE, { ...SUBSCRIBE, cpf_cnpj: VALID_CNPJ }]) {
-      const { deps, calls, trials } = subsDeps(null, {}, true, 30);
-      const res = await read(await subscriptions(post('subscriptions-manage', body), deps));
-      expect(res.status, JSON.stringify(body)).toBe(400);
-      expect(calls).toEqual([]);
-      expect(trials).toEqual([]);
-    }
-  });
-
-  it('starts the free trial for a CPF that never had one, and keeps only the hash of its digits', async () => {
-    const { deps, saved, trials } = subsDeps(null, {}, true, 30);
-    const res = await read(await subscriptions(post('subscriptions-manage', { ...SUBSCRIBE, cpf_cnpj: '529.982.247-25' }), deps));
-    expect(res.status).toBe(201);
-    expect(res.body.data).toMatchObject({ status: 'trialing', plan: 'pro' });
-    expect(saved[0]).toMatchObject({ status: 'trialing' });
-    expect(trials).toEqual([fingerprintOf(VALID_CPF)]);
-    expect(JSON.stringify(trials)).not.toContain(VALID_CPF);
-  });
-
-  it('refuses a CPF that already had a free trial (409 trial_already_used), without calling Asaas', async () => {
-    const trials: string[] = [];
-    const first = subsDeps(null, {}, true, 30, APPROVED, { trials });
-    expect((await read(await subscriptions(post('subscriptions-manage', { ...SUBSCRIBE, cpf_cnpj: VALID_CPF }), first.deps))).status).toBe(201);
-
-    // a new account (no subscription row) with the same CPF
-    const again = subsDeps(null, {}, true, 30, APPROVED, { trials });
-    const res = await read(await subscriptions(post('subscriptions-manage', { ...SUBSCRIBE, cpf_cnpj: VALID_CPF }), again.deps));
-    expect(res.status).toBe(409);
-    expect(res.body.error).toMatchObject({ code: 'trial_already_used', message: 'Este CPF já usou o teste grátis.' });
-    expect(again.calls).toEqual([]);
-    expect(trials).toHaveLength(1);
-  });
-
-  it('claims the trial under the keyed fingerprint, which the unkeyed SHA-256 of the CPF does not match', async () => {
-    const { deps, trials } = subsDeps(null, {}, true, 30);
-    expect((await read(await subscriptions(post('subscriptions-manage', { ...SUBSCRIBE, cpf_cnpj: VALID_CPF }), deps))).status).toBe(201);
-    expect(trials).toEqual([fingerprintOf(VALID_CPF)]);
-    expect(trials).not.toContain(trialSha(VALID_CPF));
-  });
-
-  it('refuses a CPF that is not the one of the receiving account (409 trial_document_mismatch), and claims nothing', async () => {
-    // the account was validated by Asaas with another CPF
-    const { deps, calls, saved, trials } = subsDeps(null, {}, true, 30, APPROVED, { accountHash: fingerprintOf(OTHER_CPF) });
-    const res = await read(await subscriptions(post('subscriptions-manage', { ...SUBSCRIBE, cpf_cnpj: VALID_CPF }), deps));
-    expect(res.status).toBe(409);
-    expect(res.body.error).toMatchObject({
-      code: 'trial_document_mismatch', message: 'Para o teste grátis, informe o CPF do seu cadastro de recebimento.',
-    });
-    expect(calls).toEqual([]);
-    expect(saved).toEqual([]);
-    expect(trials).toEqual([]);
-  });
-
-  it('refuses a receiving account created before the CPF binding (no fingerprint), without calling Asaas', async () => {
-    const { deps, calls, trials } = subsDeps(null, {}, true, 30, APPROVED, { accountHash: null });
-    const res = await read(await subscriptions(post('subscriptions-manage', { ...SUBSCRIBE, cpf_cnpj: VALID_CPF }), deps));
-    expect(res.status).toBe(409);
-    expect(res.body.error.code).toBe('trial_requires_payment_account');
-    expect(res.body.error.message).toContain('suporte');
-    expect(calls).toEqual([]);
-    expect(trials).toEqual([]);
-  });
-
-  it('refuses the trial when the platform secret is missing (503 trial_unavailable), without calling Asaas', async () => {
-    const { deps, calls, trials } = subsDeps(null, {}, true, 30, APPROVED, { secret: null });
-    const res = await read(await subscriptions(post('subscriptions-manage', { ...SUBSCRIBE, cpf_cnpj: VALID_CPF }), deps));
-    expect(res.status).toBe(503);
-    expect(res.body.error.code).toBe('trial_unavailable');
-    expect(calls).toEqual([]);
-    expect(trials).toEqual([]);
-  });
-
-  it('refuses a CPF that an earlier claim stored as unkeyed SHA-256 (409 trial_already_used), without calling Asaas', async () => {
-    const trials = [trialSha(VALID_CPF)];
-    const { deps, calls } = subsDeps(null, {}, true, 30, APPROVED, { trials });
-    const res = await read(await subscriptions(post('subscriptions-manage', { ...SUBSCRIBE, cpf_cnpj: VALID_CPF }), deps));
-    expect(res.status).toBe(409);
-    expect(res.body.error).toMatchObject({ code: 'trial_already_used', message: 'Este CPF já usou o teste grátis.' });
-    expect(calls).toEqual([]);
-    expect(trials).toEqual([trialSha(VALID_CPF)]);
-  });
-
-  it('gives the trial claim back when the Asaas subscription cannot be created', async () => {
-    const { deps, trials } = subsDeps(
-      null,
-      { 'POST /v3/subscriptions': { status: 400, body: { errors: [{ code: 'invalid_value', description: 'Valor inválido.' }] } } },
-      true,
-      30,
-    );
-    const res = await read(await subscriptions(post('subscriptions-manage', { ...SUBSCRIBE, cpf_cnpj: VALID_CPF }), deps));
-    expect(res.status).toBe(502);
-    expect(trials).toEqual([]);
-  });
-
-  it('gives the trial claim back when the subscription is not saved, so the next try can still start the trial', async () => {
-    const trials: string[] = [];
-    const lost = subsDeps(null, {}, false, 30, APPROVED, { trials });
-    const res = await read(await subscriptions(post('subscriptions-manage', { ...SUBSCRIBE, cpf_cnpj: VALID_CPF }), lost.deps));
-    expect(res.status).toBe(409);
-    expect(res.body.error.code).toBe('already_subscribed');
-    expect(lost.calls.map(c => `${c.method} ${new URL(c.url).pathname}`)).toContain('DELETE /v3/subscriptions/sub_1');
-    expect(trials).toEqual([]);
-
-    const retry = subsDeps(null, {}, true, 30, APPROVED, { trials });
-    expect((await read(await subscriptions(post('subscriptions-manage', { ...SUBSCRIBE, cpf_cnpj: VALID_CPF }), retry.deps))).status).toBe(201);
-    expect(trials).toEqual([fingerprintOf(VALID_CPF)]);
   });
 });

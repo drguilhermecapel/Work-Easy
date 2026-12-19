@@ -15,7 +15,7 @@
 // removes what it created; stops the runtime. Exit code 0 only when every check passed and the
 // cleanup was complete.
 //
-// Flows: asaas-onboard -> subscriptions-manage (Pro) -> CRM client with document -> own booking ->
+// Flows: asaas-onboard -> subscriptions-manage (sale rejected) -> CRM client with document -> own booking ->
 // charges-create (body of the app; `customer` refused) -> asaas-webhook (wrong token refused;
 // PAYMENT_RECEIVED with the subaccount token) -> payments.status 'received' and received_at;
 // asaas-webhooks-sync (403 for a provider, dry_run for the admin, nothing written in Asaas);
@@ -809,21 +809,12 @@ async function flows(stack, fx, fake, conciergeBuyer) {
   check('asaas-onboard grava a conta e a chave no Vault', Boolean(account?.asaas_account_id && account?.api_key_secret_id));
   const subKey = [...fake.state.subKeys][0];
 
-  // subscriptions-manage: Pro plan. With a trial on the platform (pro_trial_days) the plan is Pro at once;
-  // either way the first charge of the subscription, paid, comes back through the webhook of the root account
+  // Legacy clients cannot create a trial or recurrence. Own charges still work.
   const subscribe = await callFunction(stack, 'subscriptions-manage', { jwt: provider.jwt, body: { action: 'subscribe', method: 'pix', cpf_cnpj: providerCpf } });
-  check('subscriptions-manage aceita a assinatura', subscribe.status === 201 && subscribe.body.ok === true, brief(subscribe));
-  const subscription = [...fake.state.subscriptions.values()].at(-1);
-  must(subscription, 'o Asaas falso não recebeu a assinatura');
-  fake.state.payments.get(subscription.paymentId).status = 'RECEIVED';
-  const paid = await callFunction(stack, 'asaas-webhook', {
-    headers: { 'asaas-access-token': WEBHOOK_TOKEN },
-    body: { id: `evt_e2e_${RUN}_sub`, event: 'PAYMENT_RECEIVED', payment: { id: subscription.paymentId, subscription: subscription.id } },
-  });
-  check('asaas-webhook (conta raiz) recebe o pagamento da assinatura', paid.status === 200 && paid.body.ok === true, brief(paid));
-  const plan = (await service.from('providers').select('plan').eq('id', provider.id).single()).data?.plan;
-  const stored = (await service.from('subscriptions').select('status, current_period_end').eq('provider_id', provider.id).maybeSingle()).data;
-  check('o prestador ficou Pro com a assinatura ativa', plan === 'pro' && stored?.status === 'active', `plan=${plan}, assinatura ${JSON.stringify(stored)}, resposta ${subscribe.body.data?.status}`);
+  check('assinaturas encerradas inclusive em clientes antigos', subscribe.status === 409 &&
+    subscribe.body.error?.code === 'service_commission_only' && fake.state.subscriptions.size === 0, brief(subscribe));
+  const stored = ok(await service.from('subscriptions').select('status').eq('provider_id', provider.id), 'histórico de assinaturas');
+  check('o prestador não tem plano nem teste grátis', stored.length === 0);
 
   // CRM client with document and an own booking (the RPCs of the app, as the provider)
   const crm = ok(

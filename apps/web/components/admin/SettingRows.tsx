@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { DEFAULT_SETTINGS } from '../../config/features';
 import {
   ENABLE_PHRASES,
-  MONEY_SETTINGS,
   NUMBER_LIMITS,
   parseNumberSetting,
   setSetting,
@@ -107,7 +106,7 @@ export const NumberSetting: React.FC<{ def: NumberDef; rows: SettingRow[]; onSav
           <input
             id={inputId}
             type="text"
-            inputMode={(MONEY_SETTINGS as readonly string[]).includes(def.key) ? 'decimal' : 'numeric'}
+            inputMode="numeric"
             autoComplete="off"
             value={text}
             onChange={e => {

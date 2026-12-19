@@ -1,4 +1,3 @@
-import { features } from '../../config/features';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarDays, CheckCircle2, ClipboardList, Inbox } from 'lucide-react';
@@ -8,14 +7,13 @@ import { todayInSaoPaulo } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
 import { getPolicies, listMyDocuments, listMyNeighborhoodIds, listMyOccupations } from '../../services/providers';
 import { listAvailability, listMyBookings, type BookingView } from '../../services/proAgenda';
-import { getProposalAllowance, listOpenRequests } from '../../services/proMarketplace';
+import { listOpenRequests } from '../../services/proMarketplace';
 import { listMyServices } from '../../services/proServices';
 import type { ProviderRow } from '../../services/types';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import ProPage from '../../components/pro/ProPage';
 import { useProvider } from '../../components/pro/proContext';
-import ProposalAllowanceNote from '../../components/pro/ProposalAllowance';
 import { Badge, Card, EmptyState, SectionTitle } from '../../components/pro/ui';
 import { BOOKING_STATUS_LABELS, BOOKING_STATUS_STYLES, PROVIDER_STATUS_HELP, PROVIDER_STATUS_LABELS, PROVIDER_STATUS_STYLES } from '../../components/pro/labels';
 import { computePendencies } from '../../components/pro/pendencies';
@@ -35,7 +33,7 @@ const settle = async <T,>(read: () => Promise<T>, fallback: T, errors: unknown[]
 const loadPanel = async (provider: ProviderRow) => {
   const errors: unknown[] = [];
   const approved = provider.status === 'approved';
-  const [bookings, occupations, neighborhoodIds, documents, services, availability, requests, allowance] = await Promise.all([
+  const [bookings, occupations, neighborhoodIds, documents, services, availability, requests] = await Promise.all([
     settle(() => listMyBookings(provider.id), [], errors),
     settle(() => listMyOccupations(provider.id), [], errors),
     settle(() => listMyNeighborhoodIds(provider.id), [], errors),
@@ -44,8 +42,6 @@ const loadPanel = async (provider: ProviderRow) => {
     settle(() => listAvailability(provider.id), [], errors),
     // Only an approved provider receives requests; the function answers empty for the others
     approved ? settle(() => listOpenRequests(), [], errors) : Promise.resolve([]),
-    // Only an approved provider sends proposals; a failed read hides the line instead of showing a made-up number
-    approved ? settle(() => getProposalAllowance(provider), null, errors) : Promise.resolve(null),
   ]);
   const policies = await settle(() => getPolicies(occupations.map(item => item.occupation_slug)), {}, errors);
   const today = todayInSaoPaulo();
@@ -57,7 +53,6 @@ const loadPanel = async (provider: ProviderRow) => {
     today: live.filter(item => overlaps(item.period, day)),
     laterThisWeek: live.filter(item => item.period.start >= day.end && overlaps(item.period, week)),
     openRequests: requests.filter(item => item.my_proposal_id === null).length,
-    allowance,
     pendencies: computePendencies({
       provider,
       occupations,
@@ -89,7 +84,7 @@ const BookingList: React.FC<{ items: BookingView[]; empty: string }> = ({ items,
 
 const Panel: React.FC = () => {
   const { provider } = useProvider();
-  // The status and plan are part of the key: they change on the server and the panel must follow
+  // The panel refreshes when provider status changes on the server.
   const panel = useAsync(() => loadPanel(provider), `${provider.id}:${provider.status}`);
   const approved = provider.status === 'approved';
 
@@ -99,16 +94,13 @@ const Panel: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2 mb-2">
           <h2 className="text-lg font-bold text-gray-800">Seu cadastro</h2>
           <Badge className={PROVIDER_STATUS_STYLES[provider.status]}>{PROVIDER_STATUS_LABELS[provider.status]}</Badge>
-          <Badge className={provider.plan === 'pro' ? 'bg-purple-100 text-purple-800' : 'bg-gray-100 text-gray-700'}>
-            {provider.plan === 'pro' ? 'Plano Pro' : 'Plano grátis'}
-          </Badge>
         </div>
         <p className="text-sm text-gray-600">{PROVIDER_STATUS_HELP[provider.status]}</p>
         <div className="flex flex-wrap gap-4 mt-3 text-sm">
           <Link to="/pro/cadastro" className={linkClass}>Cadastro</Link>
           {approved && <Link to={`/p/${provider.slug}`} className={linkClass}>Ver minha página</Link>}
-          <Link to="/pro/assinatura" className={linkClass}>
-            {!features.proSalesEnabled || panel.data?.allowance?.kind === 'commission' ? 'Plano e recebimento' : provider.plan === 'pro' ? 'Minha assinatura' : 'Conhecer o plano Pro'}
+          <Link to="/pro/recebimentos" className={linkClass}>
+            Recebimentos e comissões
           </Link>
         </div>
       </Card>
@@ -145,7 +137,6 @@ const Panel: React.FC = () => {
                 ) : (
                   <p className="text-sm text-gray-600">Os pedidos aparecem aqui depois que o seu cadastro for aprovado.</p>
                 )}
-                {approved && <ProposalAllowanceNote allowance={panel.data.allowance} className="mt-2" />}
               </Card>
               <Card as="section">
                 <SectionTitle id="painel-pendencias">

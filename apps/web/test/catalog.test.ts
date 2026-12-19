@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { AREAS, OCCUPATIONS, featuredAreas, findOccupation, loadPolicies } from '../catalog';
+import { AREAS, OCCUPATIONS, CATEGORIES, findOccupation, loadPolicies } from '../catalog';
+import { groupFamilies } from '../catalog/groups.mjs';
+import { searchCatalog, suggestionHref } from '../catalog/search';
 import { MOCK_PROVIDERS } from '../constants';
 import { searchOccupations } from '../utils/search';
 
@@ -54,8 +56,31 @@ describe('catalog index', () => {
     }
   });
 
-  it('features the launch categories on the home page', () => {
-    expect(featuredAreas().map(a => a.slug)).toEqual(expect.arrayContaining(['cuidados', 'limpeza', 'reformas']));
+  it('places every area and occupation in one browsable category and family', () => {
+    expect(CATEGORIES).toHaveLength(10);
+    expect(new Set(CATEGORIES.map(category => category.slug)).size).toBe(CATEGORIES.length);
+    const areas = CATEGORIES.flatMap(category => category.areas);
+    expect(areas.map(area => area.slug).sort()).toEqual(AREAS.map(area => area.slug).sort());
+    const families = areas.flatMap(area => groupFamilies(area.occupations));
+    expect(families.flatMap(group => group.items.map(item => item.slug)).sort()).toEqual(OCCUPATIONS.map(o => o.slug).sort());
+    for (const group of families) {
+      expect(group.name.trim()).not.toBe('');
+      expect(group.items.length, group.key).toBeGreaterThan(1);
+      expect(group.items.every(o => o.family === group.name)).toBe(true);
+    }
+  });
+
+  it('counts families before limiting suggestions and keeps exact names and synonyms reachable', () => {
+    const [air] = searchCatalog('AR CONDICIONADO', 1);
+    expect(air.name).toBe('Ar-condicionado');
+    expect(air.direct).toBe(false);
+    expect(air.items.map(o => o.slug).sort()).toEqual([
+      'conserto-de-ar-condicionado', 'instalacao-de-ar-condicionado',
+      'manutencao-e-higienizacao-de-ar-condicionado', 'pmoc-e-climatizacao-de-edificacoes',
+    ]);
+    expect(suggestionHref(air)).toBe('/categorias/eletricista?grupo=Ar-condicionado');
+    expect(suggestionHref(searchCatalog('Instalação de ar condicionado', 1)[0])).toBe('/servicos/instalacao-de-ar-condicionado');
+    expect(suggestionHref(searchCatalog('faxina', 1)[0])).toBe('/servicos/diarista');
   });
 
   it('points every demo service at an existing area', () => {
@@ -105,6 +130,7 @@ describe('occupation policies', async () => {
     expect(p.priceUnits.length).toBeGreaterThan(0);
     expect(p.locations.length).toBeGreaterThan(0);
     expect(p.notes.length).toBeLessThanOrEqual(240);
+    expect(p.notes).not.toMatch(/só (por )?assinatura|: assinatura\.|plano pro\b/i);
     for (const url of p.sources) expect(url).toMatch(/^https?:\/\//);
   });
 

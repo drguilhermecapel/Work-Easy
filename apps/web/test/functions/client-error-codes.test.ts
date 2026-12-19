@@ -7,7 +7,7 @@ import { proError, SERVER_SENTENCE_CODES } from '../../services/proErrors';
 import { DB_RULE_CODES } from '../../supabase/functions/_shared/handler-kit.ts';
 
 // The app turns the `error.code` of a function into its own code and sentence (lib/errors.ts). A code it does
-// not know falls back to the HTTP status, and a 409 then reads "este registro já existe" for a refused trial.
+// not know falls back to the HTTP status, and a 409 then reads "este registro já existe" for an unavailable plan.
 // This reads every code the functions that the app calls can answer, straight from their sources, and checks
 // that the app knows each one. A new `errors.conflict('x', ...)` fails here until lib/errors.ts has `x`.
 
@@ -70,7 +70,7 @@ describe('error codes of the functions the app calls', () => {
   it('finds the codes it is meant to find (the scan has not stopped matching)', () => {
     for (const code of [
       'invalid_input', 'unauthorized', 'not_allowed', 'upstream_error', 'internal', 'payments_not_configured', 'already_paid', 'provider_not_approved',
-      'trial_already_used', 'assist_busy', 'assist_consent_required', 'file_too_large', 'confirmation_required', 'payment_in_progress', 'labor_lock',
+      'service_commission_only', 'assist_busy', 'assist_consent_required', 'file_too_large', 'confirmation_required', 'payment_in_progress', 'labor_lock',
     ]) {
       expect([...codes.keys()], code).toContain(code);
     }
@@ -114,8 +114,7 @@ describe('a code that one function answers with more than one sentence', () => {
   // that the single sentence of the app cannot tell apart: the app has to show the one the function sent.
   it('is shown by the app with the sentence the function sent', () => {
     const many = [...sentencesByFunctionAndCode()].filter(([, sentences]) => sentences.size > 1).map(([key]) => key);
-    // The scan finds the case that motivated this rule
-    expect(many).toContain('subscriptions-manage:trial_requires_payment_account');
+    expect([...sentencesByFunctionAndCode().keys()]).toContain('subscriptions-manage:service_commission_only');
     expect(many.map(key => key.split(':')[1]).filter(code => !SERVER_SENTENCE_CODES.has(code))).toEqual([]);
   });
 });
@@ -127,24 +126,24 @@ describe('proError: the sentence of the server is shown only for the codes liste
     context: new Response(JSON.stringify({ ok: false, error: { code, message } }), { status }),
   });
 
-  it('shows the sentence of the server for trial_requires_payment_account, whichever of the two it sent', async () => {
-    const one = await proError(failed(409, 'trial_requires_payment_account', 'Conclua o cadastro de recebimento pelo Asaas para começar o teste grátis.'));
-    expect(one.message).toBe('Conclua o cadastro de recebimento pelo Asaas para começar o teste grátis.');
-    expect(one.code).toBe('trial_requires_payment_account');
-    const other = await proError(failed(409, 'trial_requires_payment_account', 'Este recebimento foi criado antes da verificação de CPF. Fale com o suporte.'));
-    expect(other.message).toBe('Este recebimento foi criado antes da verificação de CPF. Fale com o suporte.');
+  it('shows the sentence of the server for route_unavailable, whichever of the two it sent', async () => {
+    const one = await proError(failed(409, 'route_unavailable', 'Não há cobertura na origem desta viagem.'));
+    expect(one.message).toBe('Não há cobertura na origem desta viagem.');
+    expect(one.code).toBe('route_unavailable');
+    const other = await proError(failed(409, 'route_unavailable', 'Não há cobertura no destino escolhido.'));
+    expect(other.message).toBe('Não há cobertura no destino escolhido.');
   });
 
   it('falls back to the sentence of the app when the server sent none, an empty one or a very long one', async () => {
-    const fallback = toAppError({ error: { code: 'trial_requires_payment_account' } }).message;
+    const fallback = toAppError({ error: { code: 'route_unavailable' } }).message;
     for (const message of ['', '   ', 'x'.repeat(301)]) {
-      expect((await proError(failed(409, 'trial_requires_payment_account', message))).message, `"${message.slice(0, 5)}"`).toBe(fallback);
+      expect((await proError(failed(409, 'route_unavailable', message))).message, `"${message.slice(0, 5)}"`).toBe(fallback);
     }
   });
 
   it('keeps the sentence of the app for every other code, whatever text the server sends', async () => {
-    for (const code of ['trial_already_used', 'no_subscription', 'already_paid', 'invalid_input']) {
-      const own = toAppError({ error: { code } }).message;
+    for (const code of ['service_commission_only', 'no_subscription', 'already_paid', 'invalid_input']) {
+      const own = (await proError(failed(409, code, ''))).message;
       expect((await proError(failed(409, code, 'Texto do servidor'))).message, code).toBe(own);
     }
   });

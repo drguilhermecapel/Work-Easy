@@ -3,9 +3,6 @@ import { NO_FACTS, nothingRead, type PlatformFacts } from '../../components/capt
 import { PENDING, commissionText, days, proRows, proposalsText } from '../../components/captacao/copy';
 
 const KNOWN: PlatformFacts = {
-  proPriceCents: 4900,
-  proTrialDays: 30,
-  freeProposalsPerMonth: 5,
   proposalLimit: 3,
   laborLockDays: 2,
   commissionEnabled: false,
@@ -27,49 +24,25 @@ describe('sentences with a number from the platform', () => {
   });
 
   it('names the commission only for what was read', () => {
-    expect(commissionText(false)).toMatch(/^Hoje está desligada/);
-    expect(commissionText(true)).toMatch(/^Está ligada para algumas ocupações/);
+    expect(commissionText(false)).toMatch(/cobrança está desativada/);
+    expect(commissionText(true)).toMatch(/liberação e aceite/);
     expect(commissionText(null)).not.toMatch(/desligada|ligada/);
   });
 });
 
 describe('proRows', () => {
-  it('prints every number it was given', () => {
+  it('keeps the per-request limit and removes monthly quotas', () => {
     const text = rows(KNOWN);
-    expect(text['Preço do plano Pro']).toMatch(/^R\$\s49,00 por mês\.$/);
-    expect(text['Teste grátis do Pro']).toMatch(/^30 dias para quem nunca assinou/);
-    expect(text['Propostas no plano grátis']).toBe('Até 5 propostas novas por mês em pedidos da plataforma.');
-    expect(text['Comissão sobre pedidos da plataforma']).toMatch(/^Hoje está desligada/);
+    expect(text['Propostas']).toBe('Sem limite mensal. Cada pedido recebe até 3 propostas.');
+    expect(text['Comissão sobre serviços e plantões']).toMatch(/cobrança está desativada/);
+    expect(text['Clientes próprios e escalas internas']).toMatch(/sem comissão/);
   });
 
-  it('prints no digit at all when nothing is known', () => {
-    const all = proRows(NO_FACTS, false).map(row => `${row.term} ${row.value}`).join('\n');
-    expect(all).not.toMatch(/\d/);
-    expect(all).not.toMatch(/R\$/);
-  });
-
-  it('prints only the numbers it has, one by one', () => {
-    const onlyPrice = rows({ ...NO_FACTS, proPriceCents: 6990 });
-    expect(onlyPrice['Preço do plano Pro']).toMatch(/69,90/);
-    expect(onlyPrice['Teste grátis do Pro']).not.toMatch(/\d/);
-    expect(onlyPrice['Propostas no plano grátis']).not.toMatch(/\d/);
-    const onlyTrial = rows({ ...NO_FACTS, proTrialDays: 14 });
-    expect(onlyTrial['Teste grátis do Pro']).toMatch(/^14 dias/);
-    expect(onlyTrial['Preço do plano Pro']).not.toMatch(/\d/);
-  });
-
-  it('says it is reading while it reads, and never a stale number', () => {
-    const text = rows(KNOWN, true);
-    expect(text['Preço do plano Pro']).toBe(PENDING);
-    expect(text['Teste grátis do Pro']).toBe(PENDING);
-    expect(text['Propostas no plano grátis']).toBe(PENDING);
-    expect(text['Comissão sobre pedidos da plataforma']).toBe(PENDING);
-  });
-
-  it('keeps the rows that depend on no number', () => {
+  it('does not guess a limit or activation when settings are unavailable', () => {
     const text = rows(NO_FACTS);
-    expect(text['Cancelamento']).toBe('Você pode cancelar a assinatura quando quiser.');
-    expect(text['Cobrança de clientes seus']).toMatch(/não cobra comissão sobre essas cobranças/);
+    expect(text['Propostas']).not.toMatch(/\d/);
+    expect(text['Comissão sobre serviços e plantões']).toMatch(/Confira a disponibilidade/);
+    expect(rows(KNOWN, true)['Comissão sobre serviços e plantões']).toBe(PENDING);
   });
 });
 

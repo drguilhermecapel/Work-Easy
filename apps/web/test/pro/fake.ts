@@ -58,7 +58,7 @@ export const createProFake = (): ProFake => {
   fake.reset = () => {
     baseReset();
     fake.rpcs.service_commission_options = () => ok([]);
-    fake.rpcs.service_pro_sales_allowed = () => ok(true);
+    fake.rpcs.compute_platform_fee = () => ok(0);
     fake.uploads = [];
     fake.removed = [];
     fake.uploadError = null;

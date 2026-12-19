@@ -1,4 +1,4 @@
--- Proposal integrity: created_at is server-owned (it drives the monthly free allowance), and a
+-- Proposal integrity: created_at is server-owned (it dates the original agreement), and a
 -- sent offer cannot change.
 begin;
 select plan(11);
@@ -22,7 +22,7 @@ select lives_ok($$insert into public.proposals (request_id, price_cents, created
                   values ((select id from ids where name = 'r2'), 9000, now() - interval '40 days')$$,
                 'a backdated created_at on insert is accepted');
 
--- created_at cannot be rewritten by the provider, so a proposal stays in the month it was sent.
+-- created_at cannot be rewritten by the provider, so providers cannot backdate a contract.
 select throws_ok($$update public.proposals set created_at = now() - interval '40 days'
                     where request_id = (select id from ids where name = 'r1')$$,
                  '42501', null, 'a provider cannot rewrite created_at of a proposal');
@@ -35,14 +35,14 @@ select throws_ok($$update public.proposals set message = 'Outra mensagem' where 
 select lives_ok($$update public.proposals set status = 'withdrawn' where request_id = (select id from ids where name = 'r1')$$,
                 'a provider can still withdraw a sent proposal');
 
--- The count is still 5 for the month (withdrawn ones count): three more fill it, a sixth is refused.
+-- The first five proposals have no bearing on the sixth.
 select lives_ok($$insert into public.proposals (request_id, price_cents) values
                   ((select id from ids where name = 'r3'), 9000),
                   ((select id from ids where name = 'r4'), 9000),
                   ((select id from ids where name = 'r5'), 9000)$$,
-                'the allowance is used up to five proposals');
-select throws_ok($$insert into public.proposals (request_id, price_cents) values ((select id from ids where name = 'r6'), 9000)$$,
-                 'P0001', 'free_proposal_limit', 'the sixth proposal of the month is refused');
+                'the same provider can propose five times');
+select lives_ok($$insert into public.proposals (request_id, price_cents) values ((select id from ids where name = 'r6'), 9000)$$,
+                'the sixth proposal of the month is accepted without a subscription');
 
 -- Server side: the clock sets created_at, and no role can change it after the insert.
 select tests.clear_authentication();

@@ -52,7 +52,7 @@ describe('navModelFor', () => {
 
   it('shows a signed-in client the client areas and the way to become a provider', () => {
     const model = navModelFor(backend({ session }));
-    expect(model.items.map(i => i.to)).toEqual(['/categorias', '/pedido', '/pedidos', '/atendimentos', '/corridas']);
+    expect(model.items.map(i => i.to)).toEqual(['/categorias', '/pedido', '/pedidos', '/atendimentos', '/plantoes', '/corridas']);
     expect(model.cta?.to).toBe('/pro/cadastro');
   });
 
@@ -60,13 +60,14 @@ describe('navModelFor', () => {
     expect(labels(backend({ session }))).not.toContain('Cuidado');
     expect(labels(backend({ session, careAccess: true }))).toContain('Cuidado');
     const caregiver = { session, provider: { id: 'p' } as BackendAuth['provider'] };
-    expect(labels(backend(caregiver))).not.toContain('Plantões');
+    expect(labels(backend(caregiver))).toContain('Plantões');
+    expect(labels(backend(caregiver))).not.toContain('Cuidado');
     expect(navModelFor(backend({ ...caregiver, careAccess: true })).items.map(i => i.to)).toContain('/pro/plantoes');
   });
 
-  it('shows a provider the Pro tools and no more call to action', () => {
+  it('shows a provider the professional tools and no more call to action', () => {
     const model = navModelFor(backend({ session, provider: { id: 'p' } as BackendAuth['provider'] }));
-    expect(model.items.map(i => i.to)).toEqual(['/pro', '/pro/pedidos', '/pro/agenda', '/atendimentos', '/pedido', '/corridas']);
+    expect(model.items.map(i => i.to)).toEqual(['/pro', '/pro/pedidos', '/pro/agenda', '/atendimentos', '/pedido', '/plantoes', '/corridas']);
     expect(model.cta).toBeNull();
   });
 

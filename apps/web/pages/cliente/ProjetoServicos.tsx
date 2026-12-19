@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { findOccupation, OCCUPATIONS } from '../../catalog';
+import { findOccupation } from '../../catalog';
 import BackendNotice from '../../components/BackendNotice';
 import { formatPeriod } from '../../components/cliente/format';
 import ProjectNoticePublisher from '../../components/cliente/ProjectNoticePublisher';
@@ -15,9 +15,9 @@ import { useAsync, type AsyncState } from '../../lib/useAsync';
 import { listMyRequestBookings, type BookingStatus } from '../../services/bookings';
 import { getMyProjectPlan, saveMyProjectPlan } from '../../services/projectPlans';
 import { listMyRequestSummaries } from '../../services/requests';
-import { searchOccupations } from '../../utils/search';
+import OccupationPicker from '../../components/catalog/OccupationPicker';
 import { BOOKING_STATUS_LABELS, formatDate, REQUEST_STATUS_LABELS } from './labels';
-import { inputClass, inputClassDisableable, secondaryButton } from '../../components/ui/classes';
+import { inputClassDisableable, secondaryButton } from '../../components/ui/classes';
 
 const control = secondaryButton;
 const link = 'font-medium text-primary underline';
@@ -51,7 +51,6 @@ type RemotePlan = Pick<AsyncState<ProjectDraft>, 'data' | 'loading' | 'reload'> 
 function ProjectPlan({ accountId, remote }: { accountId: string; remote: RemotePlan }) {
   const [draft, setDraft] = useState(() => readProjectDraft(accountId) ?? remote.data ?? { revision: 0, steps: [] });
   const { steps } = draft;
-  const [query, setQuery] = useState('');
   const [stored, setStored] = useState(true);
   const [saving, setSaving] = useState(false);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
@@ -74,7 +73,6 @@ function ProjectPlan({ accountId, remote }: { accountId: string; remote: RemoteP
     const booking = needsReview ? undefined : active[0] ?? candidates[0];
     return [request.id, { booking, period: parseTstzRange(booking?.period), needsReview }];
   }));
-  const matches = query.trim().length >= 2 ? searchOccupations(OCCUPATIONS, query, 6) : [];
 
   const updateDraft = (next: ProjectDraft) => {
     setDraft(next);
@@ -146,21 +144,10 @@ function ProjectPlan({ accountId, remote }: { accountId: string; remote: RemoteP
 
       <fieldset disabled={saving} className="space-y-5">
       <section className="rounded-xl border border-gray-200 p-4 space-y-2">
-        <label htmlFor="projeto-servico" className="block font-semibold">Adicionar serviço</label>
-        <input id="projeto-servico" type="search" className={inputClass} value={query} onChange={e => setQuery(e.target.value)} autoComplete="off" />
-        {matches.length ? (
-          <ul aria-label="Serviços encontrados" className="flex flex-wrap gap-2">
-            {matches.map(item => (
-              <li key={item.slug}>
-                <button type="button" className={control} onClick={() => {
-                  const id = Math.max(0, ...steps.map(step => step.id)) + 1;
-                  update([...steps, { id, occupation: item.slug, after: [], requestId: null }]);
-                  setQuery('');
-                }}>{item.name}</button>
-              </li>
-            ))}
-          </ul>
-        ) : query.trim().length >= 2 && <p>Nenhum serviço encontrado.</p>}
+        <OccupationPicker id="projeto-servico" label="Adicionar serviço" onSelect={item => {
+          const id = Math.max(0, ...steps.map(step => step.id)) + 1;
+          update([...steps, { id, occupation: item.slug, after: [], requestId: null }]);
+        }} />
       </section>
 
       <section aria-labelledby="projeto-etapas" className="space-y-3">

@@ -1,4 +1,5 @@
 import areasData from './areas.json';
+import { groupAreas } from './groups.mjs';
 import { AREA_ICONS, FALLBACK_ICON } from './icons';
 import type { Area, Occupation, OccupationPolicy } from './types';
 
@@ -25,11 +26,7 @@ export const findArea = (slug: string | null | undefined): Area | undefined =>
 export const findOccupation = (slug: string | null | undefined): Occupation | undefined =>
   slug ? occupationsBySlug.get(slug) : undefined;
 
-/** Areas shown on the home page before "Ver todas"; the launch categories first. */
-export const FEATURED_AREA_SLUGS = ['cuidados', 'limpeza', 'reformas', 'eletricista', 'beleza', 'aulas', 'health', 'pets', 'autos', 'tecnologia', 'eventos'];
-
-export const featuredAreas = (): Area[] =>
-  FEATURED_AREA_SLUGS.map(slug => areasBySlug.get(slug)).filter((area): area is Area => Boolean(area));
+export const CATEGORIES = groupAreas(AREAS);
 
 type Policies = Record<string, OccupationPolicy>;
 

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { readRequestDraft } from '../../lib/requestDraft';
 import { AuthProvider } from '../../contexts/AuthContext';
 import Pedido from '../../pages/cliente/Pedido';
 
@@ -84,6 +85,21 @@ describe('/pedido in concierge mode (no backend)', () => {
     expect(href).toContain('%26%20janelas');
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  it('não aceita o nome da família como serviço e salva a opção específica', async () => {
+    vi.stubEnv('VITE_CONCIERGE_WHATSAPP', '5511999999999');
+    const user = userEvent.setup();
+    renderPedido('/pedido');
+    await user.type(screen.getByLabelText('O que você precisa?'), 'ar condicionado');
+    const group = screen.getByText('Ar-condicionado');
+    expect(group.closest('details')).not.toHaveAttribute('open');
+    await user.click(group);
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Escolha o serviço');
+    await user.click(screen.getByRole('button', { name: 'Instalação de ar-condicionado' }));
+    expect(readRequestDraft().occupationSlug).toBe('instalacao-de-ar-condicionado');
+    expect(screen.getByText(/Serviço escolhido:/)).toHaveTextContent('Instalação de ar-condicionado');
   });
 
   it('finds an occupation by synonym when there is no ?servico', async () => {

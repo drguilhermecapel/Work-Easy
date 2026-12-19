@@ -53,7 +53,7 @@ const Navbar: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
           </div>
           
           {/* Desktop Menu */}
-          <div className={`hidden ${compact ? '' : demo ? 'md:flex' : 'lg:flex'} items-center space-x-5 xl:space-x-7 text-sm`}>
+          <div className={`hidden ${compact ? '' : demo ? 'md:flex' : auth.session ? 'xl:flex' : 'lg:flex'} items-center space-x-4 2xl:space-x-6 text-sm`}>
             <Link to="/" className={`${isActive('/')} hover:text-primary transition-colors`}>Início</Link>
 
             {nav.items.map(item => (
@@ -100,7 +100,7 @@ const Navbar: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
           </div>
 
           {/* Mobile menu button */}
-          <div className={`flex items-center ${compact ? '' : demo ? 'md:hidden' : 'lg:hidden'}`}>
+          <div className={`flex items-center ${compact ? '' : demo ? 'md:hidden' : auth.session ? 'xl:hidden' : 'lg:hidden'}`}>
             <button
               onClick={() => setIsOpen(!isOpen)}
               aria-label={isOpen ? 'Fechar menu' : 'Abrir menu'}
@@ -115,7 +115,7 @@ const Navbar: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
 
       {/* Mobile Menu */}
       {isOpen && (
-        <div className={`${compact ? '' : demo ? 'md:hidden' : 'lg:hidden'} bg-white border-t border-gray-100`}>
+        <div className={`${compact ? '' : demo ? 'md:hidden' : auth.session ? 'xl:hidden' : 'lg:hidden'} bg-white border-t border-gray-100 max-h-[75dvh] overflow-y-auto`}>
           <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3">
             {demo && (
               <div className="flex gap-2 p-2 bg-gray-50 rounded-lg mb-2">

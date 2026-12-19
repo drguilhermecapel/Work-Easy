@@ -20,6 +20,16 @@ Enviar um pedido ou marcar urgência não garante resposta, disponibilidade ou p
 
 Use as opções da tela para acompanhar ou cancelar um atendimento quando essa ação estiver disponível. Para cobrança já paga, contestação ou ação indisponível, entre em contato pelo [SAC](/sac), informando o atendimento relacionado. Esta página não estabelece taxa de cancelamento, prazo de reembolso ou cobertura de seguro.
 
+## Recebimentos e comissão
+
+A área profissional não tem mensalidade nem limite mensal de propostas. Cada pedido pode receber um número limitado de propostas.
+
+Nos serviços e plantões contratados e pagos pelo Work Easy, a comissão depende da liberação da ocupação e do aceite dos termos específicos pelo profissional. Quando aplicável, o Work Easy desconta 10% do valor de cada serviço, inclusive nas contratações recorrentes, sem teto. O profissional recebe os 90% restantes. O Work Easy cobre as tarifas desse pagamento. O cliente paga o preço combinado, sem acréscimo de comissão.
+
+O cálculo é feito em centavos por serviço, descartando frações de centavo da comissão. Em uma devolução parcial, a comissão é recalculada sobre o valor restante. A devolução integral estorna a comissão.
+
+Não há comissão sobre clientes próprios, escalas contratadas fora do aplicativo ou serviços sem liberação. As cobranças de clientes próprios podem ter tarifas do provedor de pagamentos.
+
 ## Uso responsável
 
 Forneça informações corretas sobre o serviço e sua participação. Não use a plataforma para fraude, assédio, discriminação, ameaças, exposição indevida de outras pessoas ou divulgação de conteúdo ilegal. Você pode comunicar problemas pelo SAC e pelos recursos de denúncia disponíveis.

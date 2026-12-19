@@ -31,7 +31,7 @@ beforeEach(() => {
     free_proposals_per_month: 8,
   };
   fake.tables = {
-    // The list (loadPublicSettings) and the single-key reads (price, trial, free allowance) of the same table
+    // Legacy settings must not reintroduce the sales pitch.
     platform_settings: (call: TableCall) => {
       const key = call.filters.find(([op, column]) => op === 'eq' && column === 'key')?.[2];
       if (call.single) return okRows(typeof key === 'string' && key in settings ? { value: settings[key] } : null);
@@ -51,35 +51,12 @@ describe('acquisition pages with a backend', () => {
     expect(screen.queryByText(/Não foi possível ler esses valores/)).not.toBeInTheDocument();
   });
 
-  it('prints the Pro numbers it read from platform_settings', async () => {
-    renderCaptacao('/para-profissionais');
-    expect(await screen.findByText(/R\$\s69,00 por mês\./)).toBeInTheDocument();
-    expect(screen.getByText(/14 dias para quem nunca assinou/)).toBeInTheDocument();
-    expect(screen.getByText(/Até 8 propostas novas por mês em pedidos da plataforma/)).toBeInTheDocument();
-    expect(screen.getByText(/Hoje está desligada: o WorkEasy não cobra comissão/)).toBeInTheDocument();
-  });
-
-  it('uses the singular for one day and one proposal', async () => {
-    settings.pro_trial_days = 1;
-    settings.free_proposals_per_month = 1;
-    renderCaptacao('/para-profissionais');
-    expect(await screen.findByText(/1 dia para quem nunca assinou/)).toBeInTheDocument();
-    expect(screen.getByText(/Até 1 proposta nova por mês/)).toBeInTheDocument();
-  });
-
-  it('prints no trial and no allowance the platform does not set', async () => {
-    settings.pro_trial_days = 0;
-    settings.free_proposals_per_month = 0;
-    renderCaptacao('/para-profissionais');
-    expect(await screen.findByText(/Quando a plataforma oferece teste grátis, a tela de assinatura informa o prazo/)).toBeInTheDocument();
-    expect(screen.getByText(/O plano grátis pode ter um limite mensal de propostas novas/)).toBeInTheDocument();
-  });
-
-  it('prints no price when the setting is not a number', async () => {
-    settings.pro_price_cents = '49,00';
+  it('explains the new commission model without advertising legacy prices', async () => {
     const view = renderCaptacao('/para-profissionais');
-    expect(await screen.findByText(/O valor aparece na tela de assinatura, depois do cadastro/)).toBeInTheDocument();
-    expect(pageText(view.container)).not.toMatch(/R\$/);
+    expect(await screen.findByText(/A cobrança está desativada/)).toBeInTheDocument();
+    expect(screen.getByText(/Sem limite mensal. Cada pedido recebe até 4 propostas/)).toBeInTheDocument();
+    expect(pageText(view.container)).toMatch(/desconta 10% de cada serviço ou plantão/);
+    expect(pageText(view.container)).not.toMatch(/plano Pro|teste grátis|R\$|8 propostas/);
   });
 
   it('prints the number of proposals a request can receive', async () => {
@@ -100,9 +77,8 @@ describe('acquisition pages with a backend', () => {
       await screen.findAllByRole('link');
       view.unmount();
     }
-    expect(fake.tableCalls.length).toBeGreaterThan(0);
-    expect([...new Set(fake.tableCalls.map(call => call.table))]).toEqual(['platform_settings']);
-    expect([...new Set(fake.tableCalls.map(call => call.op))]).toEqual(['select']);
+    // The platform settings are cached after the first read.
+    expect(fake.tableCalls.every(call => call.table === 'platform_settings' && !call.single && call.op === 'select')).toBe(true);
     expect(fake.rpcCalls).toEqual([]);
     expect(fake.functionCalls).toEqual([]);
   });

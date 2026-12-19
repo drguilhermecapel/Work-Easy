@@ -115,15 +115,6 @@ describe('fluxo do produto contra o Supabase real', () => {
   const accept = (asClient: TestUser, proposal: string, range: string) =>
     asClient.client.rpc('accept_proposal', { p_proposal: proposal, p_period: range });
 
-  const activatePro = async (providerId: string) => {
-    // O agendador de expiração verifica a assinatura antes de manter o plano Pro.
-    must(
-      await world.service.from('subscriptions').insert({ provider_id: providerId, status: 'active' }).select('provider_id').single(),
-      'assinatura Pro ativa',
-    );
-    must(await world.service.from('providers').update({ plan: 'pro' }).eq('id', providerId).select('id').single(), 'plano Pro');
-  };
-
   beforeAll(async () => {
     const policies = await loadPolicies(world.anon);
     policy = pickDomestic(policies);
@@ -374,12 +365,6 @@ describe('fluxo do produto contra o Supabase real', () => {
   // (c) pedidos abertos para o prestador, propostas e limite
   // -------------------------------------------------------------------------
   describe('(c) o prestador aprovado vê o pedido e envia proposta', () => {
-    beforeAll(async () => {
-      // O prestador do fluxo envia mais propostas do que o plano grátis permite no mês: é Pro,
-      // como seria um prestador ativo de verdade. O limite do grátis é testado em (j).
-      await activatePro(provider.id);
-    });
-
     it('open_requests_for_me mostra o pedido sem telefone nem e-mail do cliente', async () => {
       const rows = must(await provider.client.rpc('open_requests_for_me'), 'open_requests_for_me');
       const row = rows.find(r => r.id === requestId);
@@ -986,20 +971,15 @@ describe('fluxo do produto contra o Supabase real', () => {
   });
 
   // -------------------------------------------------------------------------
-  // (j) plano grátis e Pro: propostas por mês
+  // (j) Nenhuma cobrança de assinatura ou cota mensal
   // -------------------------------------------------------------------------
-  describe('(j) plano grátis e Pro: propostas por mês', () => {
-    it('o grátis para na cota do mês com free_proposal_limit, e o Pro segue enviando', async () => {
-      const allowance = Number(
-        must(await world.anon.from('platform_settings').select('value').eq('key', 'free_proposals_per_month').single(), 'cota grátis').value,
-      );
-      expect(allowance, 'a cota de fábrica é maior que zero').toBeGreaterThan(0);
-
+  describe('(j) propostas sem assinatura', () => {
+    it('um prestador aprovado envia mais de cinco propostas sem plano', async () => {
       const free = await makeApprovedProvider(world, admin, { label: 'prestador-gratis', policy, neighborhood: hood.id });
       // Um cliente tem no máximo cinco pedidos abertos (request_limit), então cada pedido vem de um cliente diferente
       const askers: TestUser[] = [];
       const requestIds: string[] = [];
-      for (let i = 0; i < allowance + 2; i++) {
+      for (let i = 0; i < 6; i++) {
         const asker = await world.createUser(`cliente-cota-${i + 1}`);
         askers.push(asker);
         const request = must(
@@ -1018,21 +998,10 @@ describe('fluxo do produto contra o Supabase real', () => {
       }
 
       try {
-        for (let i = 0; i < allowance; i++) {
-          must(await free.user.client.from('proposals').insert({ request_id: requestIds[i], price_cents: 15000 }).select('id').single(), 'proposta grátis');
+        for (const id of requestIds) {
+          must(await free.user.client.from('proposals').insert({ request_id: id, price_cents: 15000 }).select('id').single(), 'proposta');
         }
-        const refused = await expectRule(
-          free.user.client.from('proposals').insert({ request_id: requestIds[allowance], price_cents: 15000 }),
-          'free_proposal_limit',
-        );
-        expect(refused.details).toContain(`allowance ${allowance}`);
-
-        // Quem assina o Pro (a função de assinatura grava o plano com a chave de serviço) volta a poder propor
-        await activatePro(free.user.id);
-        must(
-          await free.user.client.from('proposals').insert({ request_id: requestIds[allowance], price_cents: 15000 }).select('id').single(),
-          'proposta do Pro',
-        );
+        expect(must(await free.user.client.rpc('service_pro_sales_allowed', { p_provider: free.user.id }), 'sem assinatura')).toBe(false);
       } finally {
         // Os pedidos não ficam abertos para os outros testes nem para o catálogo
         await Promise.all(

@@ -63,7 +63,7 @@ const stepList = (steps: string): string =>
 export const REGISTRY_NUMBER_MISSING =
   'O prestador ainda não informou o número do registro que a política exige. Peça que ele informe o número no cadastro antes de aprovar.';
 
-/** `invalid_setting` carries the key in English (`pro_trial_days is a whole number from 0 to 90`): say it with the screen's own sentence. */
+/** `invalid_setting` carries the key in English (`proposal_limit is a whole number from 1 to 10`): say it with the screen's own sentence. */
 const settingRefusal = (details: string): string => {
   const key = /^([a-z_]+) is /.exec(details)?.[1] ?? '';
   const limits = (NUMBER_LIMITS as Record<string, { message: string } | undefined>)[key];
@@ -133,12 +133,8 @@ const profileNames = async (ids: Array<string | null>): Promise<Map<string, stri
 export const METRIC_ENTITIES = ['requests', 'proposals', 'bookings', 'payments', 'providers'] as const;
 export type MetricEntity = (typeof METRIC_ENTITIES)[number];
 
-/**
- * Rows the view adds for the operating funnel: requests that received a proposal, Pro subscriptions
- * by status and the free-plan providers at the monthly proposal limit. They are not tables of the
- * panel; `buildFunnel` reads them.
- */
-export const FUNNEL_ENTITIES = ['requests_with_proposal', 'subscriptions', 'free_allowance'] as const;
+/** Additional funnel rows used by the panel. Ignore historical subscription and allowance rows. */
+export const FUNNEL_ENTITIES = ['requests_with_proposal'] as const;
 export type FunnelEntity = (typeof FUNNEL_ENTITIES)[number];
 
 export interface MetricRow {
@@ -190,10 +186,6 @@ export const groupMetrics = <Row extends { entity: string }>(rows: Row[]): Recor
 // Operating funnel (read from the same view)
 // ---------------------------------------------------------------------------
 
-export type SubscriptionStatus = 'trialing' | 'active' | 'past_due' | 'pending' | 'canceled';
-/** In the order the panel lists them. */
-export const SUBSCRIPTION_STATUSES: SubscriptionStatus[] = ['trialing', 'active', 'past_due', 'pending', 'canceled'];
-
 /** From request to completion; the panel lists the bookings in this order. */
 export const BOOKING_FUNNEL_STATUSES: BookingStatus[] = ['requested', 'accepted', 'paid', 'in_progress', 'completed', 'released', 'canceled', 'disputed'];
 
@@ -218,9 +210,6 @@ export interface Funnel {
   bookings: Array<{ status: BookingStatus; last30: number; total: number }>;
   /** Payments received, in count and in cents (gross: what the clients paid, not revenue of the platform). */
   paymentsReceived: { count: number; cents: number; monthCount: number; monthCents: number };
-  subscribers: Record<SubscriptionStatus, number>;
-  /** Free-plan providers that already sent this month every proposal the plan allows. */
-  atFreeLimit: number;
 }
 
 const sumOf = (rows: MetricRow[], pick: (row: MetricRow) => number): number => rows.reduce((total, row) => total + pick(row), 0);
@@ -255,14 +244,6 @@ export const buildFunnel = (rows: MetricRow[]): Funnel => {
       monthCount: sumOf(received, row => row.this_month),
       monthCents: sumOf(received, row => row.month_amount_cents ?? 0),
     },
-    subscribers: {
-      trialing: totalOf('subscriptions', 'trialing'),
-      active: totalOf('subscriptions', 'active'),
-      past_due: totalOf('subscriptions', 'past_due'),
-      pending: totalOf('subscriptions', 'pending'),
-      canceled: totalOf('subscriptions', 'canceled'),
-    },
-    atFreeLimit: totalOf('free_allowance', 'reached'),
   };
 };
 
@@ -864,22 +845,9 @@ export const markPaymentReviewed = async (paymentId: string, reason: string): Pr
 // ---------------------------------------------------------------------------
 
 export const BOOLEAN_SETTINGS = ['commission_enabled', 'service_recurring_commission_enabled', 'escrow_enabled'] as const;
-export const NUMBER_SETTINGS = [
-  'commission_bps',
-  'pro_price_cents',
-  'proposal_limit',
-  'labor_lock_days_per_week',
-  'pro_trial_days',
-  'free_proposals_per_month',
-  'commission_cap_cents',
-] as const;
+export const NUMBER_SETTINGS = ['proposal_limit', 'labor_lock_days_per_week'] as const;
 export type BooleanSettingKey = (typeof BOOLEAN_SETTINGS)[number];
 export type NumberSettingKey = (typeof NUMBER_SETTINGS)[number];
-
-/** The number settings that hold cents: the screen takes them in reais. */
-export const MONEY_SETTINGS = ['pro_price_cents', 'commission_cap_cents'] as const satisfies readonly NumberSettingKey[];
-export type MoneySettingKey = (typeof MONEY_SETTINGS)[number];
-const isMoneySetting = (key: NumberSettingKey): key is MoneySettingKey => (MONEY_SETTINGS as readonly string[]).includes(key);
 
 export interface SettingRow {
   key: string;
@@ -891,47 +859,18 @@ export interface SettingRow {
 export const listSettings = async (): Promise<SettingRow[]> =>
   unwrap<SettingRow[]>(await db().from('platform_settings').select('key, value, internal, updated_at').order('key', { ascending: true }));
 
-/**
- * Limits accepted by the screen, the same ones admin_set_setting checks in the database (which
- * answers `invalid_setting` outside them); the integer is what is stored. For the three revenue
- * settings the minimum 0 is a value of its own: no ceiling, no limit, no trial.
- */
+/** Limits checked by admin_set_setting. */
 export const NUMBER_LIMITS: Record<NumberSettingKey, { min: number; max: number; message: string }> = {
-  commission_bps: { min: 0, max: 5000, message: 'A comissão vai de 0 a 5.000 pontos-base (0% a 50%).' },
-  pro_price_cents: { min: 100, max: 100_000, message: 'O preço do plano Pro vai de R$ 1,00 a R$ 1.000,00.' },
   proposal_limit: { min: 1, max: 10, message: 'O limite de propostas por pedido vai de 1 a 10.' },
   labor_lock_days_per_week: { min: 1, max: 7, message: 'Os dias por semana vão de 1 a 7.' },
-  pro_trial_days: { min: 0, max: 90, message: 'Os dias de teste grátis vão de 0 (sem teste) a 90.' },
-  free_proposals_per_month: { min: 0, max: 100, message: 'As propostas por mês do plano gratuito vão de 0 (sem limite) a 100.' },
-  commission_cap_cents: { min: 0, max: 1_000_000, message: 'O teto da comissão vai de R$ 0,00 (sem teto) a R$ 10.000,00.' },
-};
-
-const MONEY_ERRORS: Record<MoneySettingKey, string> = {
-  pro_price_cents: 'Informe o valor em reais, por exemplo 49,90.',
-  commission_cap_cents: 'Informe o valor em reais, por exemplo 150,00. Use 0 para ficar sem teto.',
-};
-
-/** "49,90" or "1.234,50" or "49.90" → 4990 cents; null when it is not a money amount with at most 2 decimals. */
-export const parseReaisToCents = (text: string): number | null => {
-  const clean = text.replace(/^R\$\s*/i, '').trim();
-  let normalized: string;
-  if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(clean)) normalized = clean.replace(/\./g, '').replace(',', '.');
-  else if (/^\d+(,\d{1,2})?$/.test(clean)) normalized = clean.replace(',', '.');
-  else if (/^\d+\.\d{1,2}$/.test(clean)) normalized = clean;
-  else return null;
-  const [whole, decimals = ''] = normalized.split('.');
-  return Number(whole) * 100 + Number(decimals.padEnd(2, '0'));
 };
 
 /** Text typed for a number setting → the value to store, or the sentence explaining what is wrong. */
 export const parseNumberSetting = (key: NumberSettingKey, text: string): { value: number } | { error: string } => {
   const typed = text.trim();
   if (typed === '') return { error: 'Informe um valor.' };
-  const money = isMoneySetting(key);
-  const value = money ? parseReaisToCents(typed) : /^\d+$/.test(typed) ? Number(typed) : null;
-  if (value === null || !Number.isSafeInteger(value)) {
-    return { error: money ? MONEY_ERRORS[key] : 'Informe um número inteiro.' };
-  }
+  const value = /^\d+$/.test(typed) ? Number(typed) : null;
+  if (value === null || !Number.isSafeInteger(value)) return { error: 'Informe um número inteiro.' };
   const limits = NUMBER_LIMITS[key];
   if (value < limits.min || value > limits.max) return { error: limits.message };
   return { value };
@@ -1104,8 +1043,6 @@ export const FUNNEL_EVENTS = [
   'provider_submitted',
   'provider_approved',
   'occupation_approved',
-  'pro_trial_started',
-  'pro_subscribed',
 ] as const;
 export type FunnelEvent = (typeof FUNNEL_EVENTS)[number];
 

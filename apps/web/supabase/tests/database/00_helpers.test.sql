@@ -170,7 +170,7 @@ begin
 
   -- The tests rely on the contract defaults, whatever was saved in the shared local database.
   insert into public.platform_settings (key, value) values
-    ('commission_enabled', 'false'), ('commission_bps', '1200'), ('escrow_enabled', 'false'),
+    ('commission_enabled', 'false'), ('service_recurring_commission_enabled', 'false'), ('commission_bps', '1000'), ('escrow_enabled', 'false'),
     ('proposal_limit', '3'), ('labor_lock_days_per_week', '2'), ('pro_price_cents', '4900')
   on conflict (key) do update set value = excluded.value;
 

@@ -13,6 +13,7 @@ type Row = Record<string, unknown>;
 export interface ExportDeps extends BaseDeps {
   session(req: Request): Promise<{
     user: AuthUser;
+    teamShifts?(): Promise<Row>;
     /** select <columns | *> from table where <PostgREST or-filter> */
     selectOwned(table: string, orFilter: string, columns?: string[]): Promise<Row[]>;
     selectIn(table: string, column: string, values: string[]): Promise<Row[]>;
@@ -52,6 +53,14 @@ export function handler(req: Request, deps: ExportDeps): Promise<Response> {
       }
     }
 
+    if (session.teamShifts) {
+      try {
+        tables.team_shifts = [await session.teamShifts()];
+      } catch (error) {
+        deps.logError(error);
+        unavailable.push('team_shifts');
+      }
+    }
     const now = deps.now();
     const document = buildExport({ user, tables, unavailable, now });
     try {

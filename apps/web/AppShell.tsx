@@ -22,6 +22,7 @@ import { HandoffReady } from './components/HandoffMarks';
 import ToastProvider from './components/ui/ToastProvider';
 
 // Each page is a separate chunk, so the first load only ships what it shows
+const TeamShifts = lazy(() => import('./pages/plantoes/Plantoes'));
 const Home = lazy(() => import('./pages/Home'));
 const Categories = lazy(() => import('./pages/Categories'));
 const AreaPage = lazy(() => import('./pages/AreaPage'));
@@ -63,6 +64,8 @@ const AppShell: React.FC = () => {
           {contaRoutes}
           {clienteRoutes}
           {proRoutes}
+          <Route path="/plantoes" element={<TeamShifts />} />
+          <Route path="/plantoes/gestao" element={<TeamShifts manager />} />
           {publicoRoutes}
           {adminRoutes}
           {/* The care line is not part of a store build (docs/DECISOES.md, D12): its addresses fall to the catch-all */}

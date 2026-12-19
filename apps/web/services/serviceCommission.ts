@@ -19,5 +19,6 @@ export const acceptServiceCommission = (option: Pick<ServiceCommissionOption, 'o
     p_version: option.version,
   })));
 
-export const serviceProSalesAllowed = (providerId: string): Promise<boolean> =>
-  guard(async () => unwrap(await db().rpc('service_pro_sales_allowed', { p_provider: providerId })));
+/** Use the same authorization and frozen terms as the acceptance trigger. */
+export const previewBookingFee = (bookingId: string): Promise<number> =>
+  guard(async () => unwrap(await db().rpc('compute_platform_fee', { p_booking: bookingId })));

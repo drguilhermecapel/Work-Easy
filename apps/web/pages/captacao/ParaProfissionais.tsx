@@ -15,7 +15,7 @@ import { usePlatformFacts } from '../../components/captacao/usePlatformFacts';
 
 const entry = staticPage('/para-profissionais');
 // The four paragraphs of data/static-pages.json open the page and its three text sections, in this order
-const [intro, proLead, onboardingLead, limitsLead] = entry.paragraphs;
+const [intro, feesLead, onboardingLead, limitsLead] = entry.paragraphs;
 
 const CONCIERGE_MESSAGE = 'Olá! Quero saber como me cadastrar como profissional no WorkEasy.';
 
@@ -95,11 +95,11 @@ const ParaProfissionais: React.FC = () => {
         )}
       </Hero>
 
-      <Section id="pro-gratis" title="O que a ferramenta grátis faz">
+      <Section id="pro-gratis" title="Ferramentas sem mensalidade">
         <FeatureGrid items={FREE_TOOLS} />
       </Section>
 
-      <Section id="pro-plano" title="O que o plano Pro acrescenta" lead={proLead}>
+      <Section id="pro-recebimentos" title="Recebimentos e comissões" lead={feesLead}>
         <FactList busy={loading} rows={proRows(facts, loading)} />
         <FactsNote facts={facts} loading={loading} />
       </Section>

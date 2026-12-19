@@ -12,7 +12,7 @@ vi.mock('../../lib/supabase', async () => {
 const { supabase } = await import('../../lib/supabase');
 const { createCharge: createOwnCharge } = await import('../../services/charges');
 const { createCharge: payBooking } = await import('../../services/payments');
-const { subscribePro, cancelPro, activateReceiving } = await import('../../services/proBilling');
+const { cancelPro, activateReceiving } = await import('../../services/proBilling');
 const { deleteMyAccount, DELETE_CONFIRMATION } = await import('../../services/account');
 const fake = supabase as unknown as FakeSupabase;
 
@@ -50,9 +50,7 @@ describe('APP_REQUESTS is what the app sends', () => {
     expect(body).toEqual(APP_REQUESTS.payBooking);
   });
 
-  it('subscriptions-manage: subscribe and cancel', async () => {
-    expect(await sent('subscriptions-manage', () => subscribePro({ method: 'boleto' }))).toEqual(APP_REQUESTS.subscribePro);
-    fake.reset();
+  it('subscriptions-manage: cancel a legacy renewal', async () => {
     expect(await sent('subscriptions-manage', () => cancelPro())).toEqual(APP_REQUESTS.cancelPro);
   });
 

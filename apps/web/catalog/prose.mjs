@@ -68,10 +68,10 @@ export const PROVIDER_KIND_TEXT = {
 
 export const BILLING_TEXT = {
   comissao_primeiro_servico: name =>
-    `Para ${name}, a regra original prevê comissão no primeiro serviço com cliente novo da plataforma. A comissão em cada atendimento depende da liberação comercial para a ocupação e do aceite de um novo contrato pelo prestador.`,
+    `Para ${name}, o WorkEasy desconta 10% de cada serviço intermediado somente quando a cobrança está habilitada para a ocupação e o profissional aceitou os termos. Não há mensalidade.`,
   so_assinatura: name =>
-    `Não há comissão sobre ${name}, por regra do conselho profissional: o profissional paga apenas a assinatura da ferramenta, se quiser usá-la.`,
-  sob_consulta_juridica: name => `O modelo de cobrança para ${name} ainda está em análise jurídica.`,
+    `O WorkEasy não cobra comissão nem mensalidade de quem presta ${name}.`,
+  sob_consulta_juridica: name => `Não há comissão nem mensalidade para ${name} enquanto a cobrança estiver em análise jurídica.`,
 };
 
 /**
@@ -260,7 +260,7 @@ export const areaIntro = options => [options.area.description, ...areaFacts(opti
 
 /** Lead of /categorias. */
 export const categoriesLead = count =>
-  `O WorkEasy reúne ${count} ${count === 1 ? 'área' : 'áreas'} de serviços. Em cada uma, a página da profissão explica como se contrata, como o preço é combinado e o que será exigido de quem presta o serviço.`;
+  `Explore ${count} ${count === 1 ? 'categoria' : 'categorias'} ou busque pelo nome do serviço. Escolha uma área e abra o grupo que corresponde ao que você precisa.`;
 
 /** Badges shown beside an occupation in lists; empty when the policy has nothing to flag. */
 export const policyBadges = policy => {
@@ -308,7 +308,7 @@ export const occupationLabel = (name, areaName, duplicated) => (duplicated ? `${
 export const categoriesMeta = areaNames => ({
   title: `Categorias de serviços | ${SITE_NAME}`,
   description: truncate(
-    `${areaNames.length === 1 ? 'A área' : `As ${areaNames.length} áreas`} de serviços do WorkEasy, como ${joinPt(areaNames.slice(0, 3))}. Veja como cada profissão é contratada.`,
+    `${areaNames.length === 1 ? 'A categoria' : `As ${areaNames.length} categorias`} de serviços do WorkEasy, como ${joinPt(areaNames.slice(0, 3))}. Veja como cada profissão é contratada.`,
   ),
 });
 

@@ -41,11 +41,11 @@ export const navModelFor = (auth: AuthContextType): NavModel => {
 
   const items: NavItem[] = auth.provider
     ? [
-        { label: 'Painel Pro', to: '/pro' },
+        { label: 'Área profissional', to: '/pro' },
         { label: 'Pedidos recebidos', to: '/pro/pedidos' },
         { label: 'Agenda', to: '/pro/agenda' },
         { label: 'Atendimentos', to: '/atendimentos' },
-        ...(auth.careAccess ? [{ label: 'Plantões', to: '/pro/plantoes' }] : []),
+        ...(auth.careAccess ? [{ label: 'Cuidado', to: '/pro/plantoes' }] : []),
         { label: 'Pedir serviço', to: '/pedido' },
       ]
     : [
@@ -56,6 +56,7 @@ export const navModelFor = (auth: AuthContextType): NavModel => {
         ...(auth.careAccess ? [{ label: 'Cuidado', to: '/cuidado' }] : []),
       ];
 
+  items.push({ label: 'Plantões', to: '/plantoes' });
   items.push({ label: 'Corridas', to: '/corridas' });
   if (auth.isAdmin) items.push({ label: 'Administração', to: '/admin' });
 

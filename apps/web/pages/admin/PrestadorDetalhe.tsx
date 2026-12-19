@@ -49,7 +49,6 @@ const PrestadorDetalhe: React.FC = () => {
       <Card>
         <div className="flex flex-wrap items-center gap-2 mb-1">
           <Badge className={PROVIDER_STATUS_STYLES[provider.status]}>{PROVIDER_STATUS_LABELS[provider.status]}</Badge>
-          <Badge className="bg-gray-100 text-gray-700">{provider.plan === 'pro' ? 'Plano Pro' : 'Plano gratuito'}</Badge>
         </div>
         <h1 className="text-2xl font-bold text-gray-800 break-words">{provider.display_name}</h1>
         <dl className="text-sm text-gray-700 mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">

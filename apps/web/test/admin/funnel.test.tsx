@@ -71,7 +71,7 @@ describe('funil de operação no painel', () => {
     resetWorld();
   });
 
-  it('follows the operation: providers, requests with a proposal, jobs, payments received, free limit and Pro subscribers', async () => {
+  it('follows the operation: providers, requests with a proposal, jobs, payments received and hidden historical plans', async () => {
     await setMetrics(OPERATION);
     renderAdmin('/admin');
     const section = await funnel();
@@ -103,24 +103,15 @@ describe('funil de operação no painel', () => {
     expect(cells(payments, /Pagamentos/)).toEqual(['2', '3']);
     expect(cells(payments, /Valor pago pelos clientes/)).toEqual(['R$ 150,00', 'R$ 300,00']);
 
-    const subscribers = within(section).getByRole('table', { name: 'Funil: assinaturas Pro por situação' });
-    expect(cells(subscribers, /Em teste grátis/)).toEqual(['2']);
-    expect(cells(subscribers, /^Ativa/)).toEqual(['3']);
-    expect(cells(subscribers, /Pagamento atrasado/)).toEqual(['1']);
-    expect(cells(subscribers, /Aguardando o primeiro pagamento/)).toEqual(['1']);
-    expect(cells(subscribers, /Cancelada/)).toEqual(['0']);
-
-    const limit = within(section).getByRole('heading', { name: 'No limite do plano gratuito' }).parentElement as HTMLElement;
-    expect(limit).toHaveTextContent('4 prestadores no limite');
-    expect(within(limit).getByRole('link', { name: 'Ver a configuração do limite' })).toHaveAttribute('href', '/admin/configuracoes');
+    expect(within(section).queryByText(/plano Pro|Assinantes|plano gratuito/)).not.toBeInTheDocument();
   });
 
   it('says that the money is what the clients paid, not the revenue of WorkEasy', async () => {
     await setMetrics(OPERATION);
     renderAdmin('/admin');
     const card = (await screen.findByRole('heading', { name: 'Pagamentos recebidos' })).parentElement as HTMLElement;
-    expect(card).toHaveTextContent('não a receita da WorkEasy');
-    expect(card).toHaveTextContent('a assinatura Pro não entra nesta conta');
+    expect(card).toHaveTextContent('total pago pelos clientes');
+    expect(card).toHaveTextContent('comissão sobre cada serviço');
     expect(card).toHaveTextContent('Confirmado (ainda não creditado), Devolvido e os demais ficam de fora');
   });
 
@@ -157,8 +148,6 @@ describe('funil de operação no painel', () => {
     expect(within(section).getByText('Nenhum pedido criado ainda.')).toBeInTheDocument();
     expect(within(section).getByText('Nenhum atendimento criado ainda.')).toBeInTheDocument();
     expect(within(section).getByText('Nenhum pagamento recebido ainda.')).toBeInTheDocument();
-    expect(within(section).getByText('Nenhum prestador chegou ao limite neste mês.')).toBeInTheDocument();
-    expect(within(section).getByText('Nenhuma assinatura Pro ainda.')).toBeInTheDocument();
     expect(within(section).queryByRole('table', { name: 'Funil: pedidos e propostas recebidas' })).not.toBeInTheDocument();
     expect(within(section).queryByRole('table', { name: 'Funil: pagamentos recebidos' })).not.toBeInTheDocument();
   });
@@ -263,7 +252,7 @@ describe('leitura do funil', () => {
       { entity: 'invented', status: 'x', total: 99 },
     ]);
     const rows = await getMetrics();
-    expect(rows.map(row => row.entity)).toEqual(['payments', 'requests', 'free_allowance']);
+    expect(rows.map(row => row.entity)).toEqual(['payments', 'requests']);
     expect(rows[0]).toEqual({
       entity: 'payments',
       status: 'received',
@@ -285,7 +274,7 @@ describe('leitura do funil', () => {
     expect(empty.requests).toEqual({ last7: 0, last30: 0, total: 0 });
     expect(empty.paymentsReceived).toEqual({ count: 0, cents: 0, monthCount: 0, monthCents: 0 });
     expect(empty.bookings.map(row => row.status)).toEqual(['requested', 'accepted', 'paid', 'in_progress', 'completed', 'released', 'canceled', 'disputed']);
-    expect(empty.atFreeLimit).toBe(0);
+    expect(empty).not.toHaveProperty('atFreeLimit');
     expect(buildFunnel([metric('providers', 'a_new_status', 7) as never]).providers).toEqual(empty.providers);
   });
 
@@ -293,7 +282,7 @@ describe('leitura do funil', () => {
     expect(RECEIVED_PAYMENT_STATUSES).toEqual(['received', 'held', 'released']);
     const funnel = buildFunnel(OPERATION as never[]);
     expect(funnel.paymentsReceived).toEqual({ count: 3, cents: 30000, monthCount: 2, monthCents: 15000 });
-    expect(funnel.subscribers).toEqual({ trialing: 2, active: 3, past_due: 1, pending: 1, canceled: 0 });
+    expect(funnel).not.toHaveProperty('subscribers');
     expect(funnel.requestsWithProposal).toEqual({ last7: 2, last30: 4, total: 5 });
   });
 
