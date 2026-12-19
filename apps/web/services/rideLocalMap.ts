@@ -51,12 +51,16 @@ export interface WorldPlace extends RidePoint {
   osm_id: number;
   /** The served area of the WorkEasy network the point is in, or null outside all of them. */
   area: string | null;
+  approximate?: boolean;
+  source?: 'geoapify';
 }
+// Leave time for the authenticated proxy to finish before aborting the request.
+const GEOCODE_TIMEOUT_MS = 15000;
 /** Places matching the text anywhere in the world; `near` only ranks the nearest first. */
 export async function searchWorldPlaces(search: string, near?: { lat: number; lng: number } | null) {
-  const body: Record<string, unknown> = { q: search };
+  const body: Record<string, unknown> = { q: search, provider: 'geoapify' };
   if (near) body.near = near;
-  return (await invokeFunction<{ places: WorldPlace[] }>('ride-geocode', body)).places;
+  return (await invokeFunction<{ places: WorldPlace[] }>('ride-geocode', body, GEOCODE_TIMEOUT_MS)).places;
 }
 /** Check coverage in WorkEasy's own polygons. No label, reverse geocoding or third-party request. */
 export async function getRidePointAreas(points: Pick<RidePoint, 'lat' | 'lng'>[]) {
@@ -67,7 +71,7 @@ export async function getRidePointAreas(points: Pick<RidePoint, 'lat' | 'lng'>[]
 }
 /** The address nearest to a point, or null when none is known there. */
 export async function reverseWorldPlace(point: { lat: number; lng: number }) {
-  return (await invokeFunction<{ places: WorldPlace[] }>('ride-geocode', { point })).places[0] ?? null;
+  return (await invokeFunction<{ places: WorldPlace[] }>('ride-geocode', { point, provider: 'geoapify' }, GEOCODE_TIMEOUT_MS)).places[0] ?? null;
 }
 export async function listMyRidePlaces() {
   return unwrap<SavedPlace[]>(await db().rpc('ride_my_places'));

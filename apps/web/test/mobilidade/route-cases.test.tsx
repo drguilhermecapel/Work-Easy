@@ -69,7 +69,7 @@ describe('trajeto da central no pedido da rede própria', () => {
     vi.mocked(prepareRoute).mockResolvedValue({ id: 'nova-rota' });
     render(<RouteCases bookingId={null} areas={areas} initialInstruction="Portão 2"
       initialPoints={{ ...initialPoints, destination: { ...initialPoints.destination, area: 'Jabaquara' } }} />);
-    expect(screen.getByText(/sem enviá-las ao Photon/)).toBeVisible();
+    expect(screen.getByText(/sem enviá-las à Geoapify/)).toBeVisible();
     expect(screen.getByText('Portaria')).toBeVisible();
     expect(screen.getByText('Terminal')).toBeVisible();
     expect(screen.getByText('Jabaquara', { selector: 'strong' })).toBeVisible();
@@ -131,7 +131,7 @@ describe('trajeto da central no pedido da rede própria', () => {
     expect(screen.queryByText('Portaria')).toBeNull();
     expect(screen.queryByText('Terminal')).toBeNull();
     expect(screen.getByLabelText('Instrução de embarque (opcional)')).toHaveValue('');
-    expect(screen.queryByText(/sem enviá-las ao Photon/)).toBeNull();
+    expect(screen.queryByText(/sem enviá-las à Geoapify/)).toBeNull();
     expect(invokeFunction).not.toHaveBeenCalled();
   });
 });

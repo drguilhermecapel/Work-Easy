@@ -27,3 +27,19 @@ WORKEASY_OSRM_URL=http://127.0.0.1:5017 WORKEASY_ROUTING_DB_PORT=5432 \
 ```
 
 A porta é a do PostgreSQL **dentro** do contêiner local `supabase_db_workeasy`. O teste exige o ambiente `simulation`, encontra os dois estabelecimentos pelo índice importado, envia os pontos confirmados ao handler de medição e verifica os 401 m de percurso. Em seguida, compara a classe de um veículo de ensaio, aceita a cotação e verifica a criação de um trecho em procura de motorista. A transação reverte todos os dados de passageiros, turnos e solicitações ao encerrar.
+
+## Sugestões locais de São Paulo
+
+O arquivo público [sp-20261218.json.gz](../public/maps/sp-20261218.json.gz) é uma base derivada de © [colaboradores do OpenStreetMap](https://www.openstreetmap.org/copyright), distribuída sob a [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). A [Geofabrik](https://download.geofabrik.de/south-america/brazil/sudeste.html) forneceu o extrato do Sudeste de 18/12/2026. A busca funciona no aparelho com um único download da mesma origem. O texto e os pontos do trajeto não fazem parte do pedido desse arquivo.
+
+Cada linha contém nome, índice do distrito, latitude e longitude em centésimos de milésimo de grau e nome normalizado. Pontos de referência podem incluir outros nomes e o endereço do estabelecimento. A geometria da rua usa um trecho representativo por distrito, sem interpolar números de imóveis. A confirmação pelo passageiro é necessária. Os dados têm lacunas e não comprovam cobertura operacional de transporte.
+
+Para atualizar o arquivo, obtenha o extrato regional e execute em `apps/web` com Python 3.12 em ambiente virtual.
+
+```sh
+python3 -m pip install osmium==4.4.0 shapely==2.2.0
+python3 maps/streets.py /caminho/sudeste-261218.osm.pbf
+npm test -- test/mobilidade/indice-de-ruas.test.ts
+```
+
+A [entrada original](https://download.geofabrik.de/south-america/brazil/sudeste/sudeste-261218.osm.pbf) tinha SHA-256 `b5342b9396e09a2b8b977077dc46b1c04e65282b7db59a4d6a80691a9f80fe02`. O gerador usa o código IBGE de São Paulo para selecionar os 96 distritos. Ao mudar o extrato, substitua a data no gerador, no cliente de busca e nesta documentação. Versione a base compactada e confira as sugestões de referência antes de publicar. O servidor de produção não precisa de Python nem do extrato regional.

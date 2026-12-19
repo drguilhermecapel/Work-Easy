@@ -22,6 +22,11 @@ interface Runtime {
   lib: typeof import('maplibre-gl');
 }
 
+function centerPoint(map: LibreMap): Point {
+  const { lat, lng } = map.getCenter();
+  return { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) };
+}
+
 // Mount only after the passenger agrees to load the map. Explicit user movement, not the initial
 // view, creates a candidate. All marks and any measured geometry are rendered on the device.
 export default function RideCityMap({ label = 'Mapa da viagem', ...props }: Props) {
@@ -122,10 +127,7 @@ function MapSurface({ points, route = [], picking, onPick, query = '', onSuggest
     return () => { map.off('resize', fit); markers.forEach(marker => marker.remove()); };
   }, [runtime, coordinates, picking]);
 
-  const pick = useEffectEvent((map: LibreMap) => {
-    const { lat, lng } = map.getCenter();
-    onPick?.({ lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) });
-  });
+  const pick = useEffectEvent((point: Point) => onPick?.(point));
   const canPick = !!onPick;
   useEffect(() => {
     if (!runtime) return;
@@ -133,10 +135,17 @@ function MapSurface({ points, route = [], picking, onPick, query = '', onSuggest
     if (picking) map.cooperativeGestures.disable();
     else map.cooperativeGestures.enable();
     if (!canPick) return;
-    const move = (event: MapMovementEvent) => { if (event.originalEvent) pick(map); };
+    // Zoom controls also emit moveend. Keep the selected address until the pin changes location.
+    let previous = centerPoint(map);
+    const move = (event: MapMovementEvent) => {
+      const next = centerPoint(map);
+      const moved = next.lat !== previous.lat || next.lng !== previous.lng;
+      previous = next;
+      if (moved && event.originalEvent) pick(next);
+    };
     const click = (event: MapMouseEvent) => {
       map.jumpTo({ center: event.lngLat });
-      pick(map);
+      pick(centerPoint(map));
     };
     if (picking) map.on('moveend', move);
     map.on('click', click);

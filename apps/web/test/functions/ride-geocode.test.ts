@@ -27,6 +27,138 @@ function dependencies(features: unknown[] = [paulista, eiffel]) {
 }
 const asked = (deps: ReturnType<typeof dependencies>) => new URL(String(deps.fetcher.mock.calls[0][0]));
 
+describe('Geoapify on explicit passenger requests', () => {
+  const key = 'synthetic-credential';
+  const street = feature({
+    street: 'Avenida Aratãs', city: 'São Paulo', suburb: 'Moema', country: 'Brasil',
+    result_type: 'street', place_id: 'opaque-provider-id',
+  });
+  const address = feature({
+    name: 'Avenida Aratãs', street: 'Avenida Aratãs', housenumber: '123', city: 'São Paulo', result_type: 'building',
+    datasource: { raw: { osm_type: 'way', osm_id: '31415' } },
+  });
+  const input = { provider: 'geoapify', q: '  Avenida  Aratãs ' };
+
+  it('uses the fixed URL, preserves accents and distinguishes an approximate street from an address', async () => {
+    const deps = {
+      ...dependencies([street, address, street, feature({ name: 'Invalid' }, 181)]),
+      geoapifyApiKey: key, geocoderBase: 'https://different.invalid',
+    };
+    const response = await rideGeocode(request({ ...input, apiKey: 'client-key', url: 'https://other.invalid' },
+      { Authorization: 'Bearer private', Cookie: 'private' }), deps);
+    expect(response.status).toBe(200);
+    const url = asked(deps);
+    expect(url.origin + url.pathname).toBe('https://api.geoapify.com/v1/geocode/search');
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      apiKey: key, text: 'Avenida Aratãs', limit: '8', lang: 'pt', bias: 'countrycode:br', format: 'geojson',
+    });
+    const init = deps.fetcher.mock.calls[0][1];
+    expect([...new Headers(init?.headers).keys()].sort()).toEqual(['accept', 'user-agent']);
+    expect(init?.redirect).toBe('error');
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
+    expect(deps.gate).toHaveBeenCalledWith('signed-user');
+    const data = (await response.json()).data;
+    expect(data.places).toEqual([
+      { label: 'Avenida Aratãs', context: 'Moema, São Paulo, Brasil', lat: -23.5614, lng: -46.6566, osm_type: 'unknown', osm_id: 0,
+        area: 'Bela Vista', source: 'geoapify', approximate: true },
+      { label: 'Avenida Aratãs, 123', context: 'São Paulo', lat: -23.5614, lng: -46.6566, osm_type: 'way', osm_id: 31415,
+        area: null, source: 'geoapify', approximate: false },
+    ]);
+    expect(deps.report).not.toHaveBeenCalled();
+  });
+
+  it('biases by rounded longitude and latitude and keeps specific named POIs distinct from city centroids', async () => {
+    const deps = { ...dependencies([
+      feature({ name: 'MASP', result_type: 'amenity', street: 'Avenida Paulista' }),
+      feature({ address_line1: 'São Paulo', address_line2: 'Brasil', result_type: 'city' }),
+    ]), geoapifyApiKey: key };
+    const response = await rideGeocode(request({ ...input, near: { lat: -23.561456, lng: -46.656664 } }), deps);
+    const url = asked(deps);
+    expect(url.searchParams.get('bias')).toBe('proximity:-46.66,-23.56');
+    expect(url.searchParams.has('filter')).toBe(false);
+    expect(url.searchParams.has('lat')).toBe(false);
+    expect(url.searchParams.has('lon')).toBe(false);
+    const { data } = await response.json();
+    expect(data.places[0].approximate).toBe(false);
+    expect(data.places[1].label).toBe('São Paulo');
+    expect(data.places[1].approximate).toBe(true);
+  });
+
+  it('sends an explicit reverse request to Geoapify and returns at most one result', async () => {
+    const deps = { ...dependencies([address, street]), geoapifyApiKey: key };
+    const response = await rideGeocode(request({ provider: 'geoapify', point: { lat: -23.56145, lng: -46.6566642 } }), deps);
+    const url = asked(deps);
+    expect(url.origin + url.pathname).toBe('https://api.geoapify.com/v1/geocode/reverse');
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      apiKey: key, lat: '-23.561450', lon: '-46.656664', lang: 'pt', limit: '1', format: 'geojson',
+    });
+    const { data } = await response.json();
+    expect(data.places).toHaveLength(1);
+    expect(data.places[0].source).toBe('geoapify');
+  });
+
+  it('keeps a valid empty response, serves legacy clients via Photon alone and never contacts a provider for coverage', async () => {
+    const deps = { ...dependencies([]), geoapifyApiKey: key };
+    expect(await (await rideGeocode(request(input), deps)).json()).toEqual({ ok: true, data: { places: [] } });
+    expect(deps.fetcher).toHaveBeenCalledTimes(1);
+    const legacy = { ...dependencies(), geoapifyApiKey: key };
+    await rideGeocode(request({ q: input.q }), legacy);
+    expect(asked(legacy).origin).toBe('https://photon.komoot.io');
+    expect(asked(legacy).href).not.toContain(key);
+    const coverage = dependencies();
+    const response = await rideGeocode(request({ provider: 'geoapify', area_points: [{ lat: 0, lng: 0 }] }), coverage);
+    expect(response.status).toBe(200);
+    expect(coverage.fetcher).not.toHaveBeenCalled();
+  });
+
+  it('requires authentication, valid inputs and gate approval before sending any data', async () => {
+    const deps = { ...dependencies(), geoapifyApiKey: key };
+    expect((await rideGeocode(request(input), { ...deps, authenticate: async () => null })).status).toBe(401);
+    for (const body of [{ ...input, provider: 'unknown' }, { ...input, provider: null }, { ...input, q: 'ab' },
+      { ...input, near: { lat: 91, lng: 0 } }, { ...input, point: { lat: 1, lng: 2 } }])
+      expect((await rideGeocode(request(body), deps)).status).toBe(400);
+    expect(deps.gate).not.toHaveBeenCalled();
+    const denied = await rideGeocode(request(input), { ...deps, gate: async () => {
+      throw new HttpError(429, 'rate_limited', 'Muitas buscas.');
+    } });
+    expect((await denied.json()).error.code).toBe('rate_limited');
+    expect(deps.fetcher).not.toHaveBeenCalled();
+  });
+
+  it('fails closed with no server key, even if the client supplies one', async () => {
+    const deps = dependencies();
+    const result = await rideGeocode(request({ ...input, apiKey: 'client-key' }), deps);
+    expect(result.status).toBe(503);
+    expect((await result.json()).error.code).toBe('provider_unavailable');
+    expect(deps.fetcher).not.toHaveBeenCalled();
+    expect(deps.report.mock.calls).toEqual([[{ provider: 'geoapify', reason: 'configuration' }]]);
+  });
+
+  it('classifies provider failures without exposing URLs, secrets or text and never tries Photon', async () => {
+    const secret = key + ' Avenida Aratãs';
+    const failures: [typeof fetch, number, string, { reason: string; status?: number }][] = [
+      [async () => new Response(secret, { status: 403 }), 503, 'provider_unavailable', { reason: 'http', status: 403 }],
+      [async () => new Response(secret, { status: 429 }), 429, 'provider_rate_limited', { reason: 'http', status: 429 }],
+      [async () => new Response(secret, { status: 504 }), 504, 'provider_timeout', { reason: 'http', status: 504 }],
+      [async () => { throw new DOMException(secret, 'TimeoutError'); }, 504, 'provider_timeout', { reason: 'timeout' }],
+      [async () => { throw new TypeError(secret); }, 503, 'provider_unavailable', { reason: 'network' }],
+      [async () => new Response(secret), 503, 'provider_unavailable', { reason: 'invalid_json' }],
+      [async () => Response.json({ message: secret }), 503, 'provider_unavailable', { reason: 'invalid_response' }],
+    ];
+    for (const [fail, status, code, diagnostic] of failures) {
+      const deps = { ...dependencies(), geoapifyApiKey: key, fetcher: vi.fn(fail) };
+      const response = await rideGeocode(request(input), deps);
+      const body = await response.json();
+      expect(response.status).toBe(status);
+      expect(body.error.code).toBe(code);
+      expect(JSON.stringify(body)).not.toMatch(/synthetic-credential|Aratãs|https:/);
+      expect(deps.report.mock.calls).toEqual([[{ provider: 'geoapify', ...diagnostic }]]);
+      expect(deps.fetcher).toHaveBeenCalledTimes(1);
+      expect(asked(deps).hostname).toBe('api.geoapify.com');
+    }
+  });
+});
+
 describe('busca de endereços (ride-geocode)', () => {
   it('searches any address through the default geocoder and answers label, context, point and served area', async () => {
     const deps = dependencies();

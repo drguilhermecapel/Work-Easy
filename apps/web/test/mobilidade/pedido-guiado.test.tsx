@@ -142,6 +142,27 @@ async function chooseBothPoints(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('pedido de corrida em um fluxo só', () => {
+  it('só envia a busca à Geoapify após Enter e aproveita a área devolvida para o pedido', async () => {
+    const user = userEvent.setup();
+    world.answers['fn:ride-geocode'] = { places: [{
+      ...destination, label: 'Terminal de ensaio', context: 'São Paulo', area: 'Jabaquara',
+      source: 'geoapify', osm_type: 'node', osm_id: 0,
+    }] };
+    open();
+    await user.type(await screen.findByRole('textbox', { name: 'Para onde?' }), 'Terminal{Enter}');
+    const to = await point('Para onde');
+    const field = to.getByLabelText('Endereço ou ponto de encontro');
+    expect(field).toHaveAccessibleDescription(/envia o texto deste campo à Geoapify/);
+    await waitFor(() => expect(called('ride_search_places')).toHaveLength(1));
+    expect(called('fn:ride-geocode')).toEqual([]);
+    await user.click(field);
+    await user.keyboard('{Enter}');
+    await user.click(await to.findByRole('button', { name: 'Terminal de ensaio · Jabaquara' }));
+    expect(called('fn:ride-geocode')).toEqual([['fn:ride-geocode', { q: 'Terminal', provider: 'geoapify' }]]);
+    expect(screen.getByText('Jabaquara', { selector: 'strong' }).closest('p')).toHaveTextContent('Região de destino');
+    expect(called('ride_prepare_route')).toEqual([]);
+  });
+
   it('retoma os pontos no painel compartilhado e só mede a rota WorkEasy após confirmar a referência e as áreas', async () => {
     const user = userEvent.setup();
     world.answers.ride_dashboard = { ...dashboard, external_direct: true, external_apps: true };

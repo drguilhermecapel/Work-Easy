@@ -4,6 +4,9 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectAccessibleScreen } from '../a11y/contract';
 import { holdRideDraft, readRideDraft } from '../../lib/rideDraft';
+import { AppError } from '../../lib/errors';
+import { searchLocalStreets } from '../../lib/rideStreetIndex';
+import { reverseWorldPlace } from '../../services/rideLocalMap';
 
 // Direct entry of the Central de Mobilidade on /corridas: any two addresses, then another ride app
 // opens with them, where the WorkEasy network takes no request (module and quote off). The services
@@ -22,6 +25,7 @@ const answer = (name: string, args: Args) => {
   return typeof value === 'function' ? value(args) : (value ?? null);
 };
 vi.mock('../../lib/supabase', () => ({ backendEnabled: true, supabase: null }));
+vi.mock('../../lib/rideStreetIndex', () => ({ searchLocalStreets: vi.fn() }));
 vi.mock('../../contexts/AuthContext', () => ({
   useAuth: () => ({ mode: 'backend', loading: false, isAuthenticated: true, authUser: { id: 'pessoa' } }),
 }));
@@ -87,7 +91,7 @@ const group = (name: string) => screen.getByRole('group', { name });
 /** Types an address in one of the two fields and picks the suggestion with that label. */
 async function pick(user: ReturnType<typeof userEvent.setup>, end: 'Embarque' | 'Destino', text: string, label: string) {
   await user.type(within(group(end)).getByLabelText('Endereço, lugar ou ponto de encontro'), text);
-  await user.click(within(group(end)).getByRole('button', { name: 'Buscar endereço com Photon' }));
+  await user.click(within(group(end)).getByRole('button', { name: 'Buscar endereço com Geoapify' }));
   await user.click(await within(group(end)).findByRole('button', { name: new RegExp('^' + label) }));
 }
 
@@ -95,6 +99,7 @@ beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   world.calls = [];
+  vi.mocked(searchLocalStreets).mockResolvedValue([]);
   went.mockReset();
   tab = blankTab();
   vi.spyOn(window, 'open').mockImplementation(() => tab as unknown as Window);
@@ -134,7 +139,8 @@ describe('entrada direta: dois endereços quaisquer e outro aplicativo', () => {
     expect(within(group('Destino')).getByLabelText('Endereço, lugar ou ponto de encontro')).toHaveValue('Musée du Louvre');
     expect(within(group('Embarque')).getByLabelText('Endereço, lugar ou ponto de encontro')).toHaveValue('');
     expect(called('fn:ride-geocode')).toHaveLength(0);
-    await user.click(within(group('Destino')).getByRole('button', { name: 'Buscar endereço com Photon' }));
+    await user.click(within(group('Destino')).getByRole('button', { name: 'Buscar endereço com Geoapify' }));
+    expect(called('fn:ride-geocode')).toEqual([['fn:ride-geocode', { q: 'Musée du Louvre', provider: 'geoapify' }]]);
     expect(await within(group('Destino')).findByRole('button', { name: /^Musée du Louvre/ })).toBeVisible();
   });
 
@@ -147,6 +153,7 @@ describe('entrada direta: dois endereços quaisquer e outro aplicativo', () => {
     expect(screen.queryByRole('heading', { name: 'Outros aplicativos' })).not.toBeInTheDocument();
     expect(called('ride_external_direct_options')).toHaveLength(0);
     expect(screen.getByRole('link', { name: '© Colaboradores do OpenStreetMap' })).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');
+    expect(screen.getByRole('link', { name: 'Powered by Geoapify' })).toHaveAttribute('href', 'https://www.geoapify.com/');
     expectAccessibleScreen(document.body);
   });
 
@@ -158,7 +165,7 @@ describe('entrada direta: dois endereços quaisquer e outro aplicativo', () => {
     expect(within(group('Embarque')).getByText('Paris, France')).toBeInTheDocument();
     await pick(user, 'Destino', 'louvre', 'Musée du Louvre');
     // The destination search only transmits an approximate boarding region.
-    expect(called('fn:ride-geocode').at(-1)?.[1]).toEqual({ q: 'louvre', near: { lat: 48.86, lng: 2.29 } });
+    expect(called('fn:ride-geocode').at(-1)?.[1]).toEqual({ q: 'louvre', provider: 'geoapify', near: { lat: 48.86, lng: 2.29 } });
     const section = (await screen.findByRole('heading', { level: 3, name: 'Outros aplicativos' })).closest('section') as HTMLElement;
     expect(within(section).getAllByRole('button').map((button) => button.textContent)).toEqual(['Abrir no Uber', 'Abrir no 99', 'Abrir o inDrive']);
     expect(within(section).queryByText(/R\$/)).not.toBeInTheDocument();
@@ -204,12 +211,12 @@ describe('entrada direta: dois endereços quaisquer e outro aplicativo', () => {
     await screen.findByRole('heading', { name: 'Pedir por outro aplicativo' });
     const origin = within(group('Embarque'));
     await user.type(origin.getByLabelText('Endereço, lugar ou ponto de encontro'), 'zzzzzz');
-    await user.click(origin.getByRole('button', { name: 'Buscar endereço com Photon' }));
+    await user.click(origin.getByRole('button', { name: 'Buscar endereço com Geoapify' }));
     expect(await origin.findByText('Nenhum endereço encontrado. Confira o texto ou acrescente a cidade.')).toBeInTheDocument();
     world.answers['fn:ride-geocode'] = new Error('upstream_error');
     await user.type(origin.getByLabelText('Endereço, lugar ou ponto de encontro'), 'y');
-    await user.click(origin.getByRole('button', { name: 'Buscar endereço com Photon' }));
-    expect(await origin.findByText('A busca de endereços está indisponível agora. Marque no mapa, use sua posição ou informe as coordenadas.')).toBeInTheDocument();
+    await user.click(origin.getByRole('button', { name: 'Buscar endereço com Geoapify' }));
+    expect(await origin.findByText('A busca online está indisponível agora.')).toBeInTheDocument();
     await user.click(origin.getByRole('button', { name: 'Informar coordenadas' }));
     await user.type(origin.getByLabelText('Latitude'), '95');
     await user.type(origin.getByLabelText('Longitude'), '2,2945');
@@ -219,6 +226,57 @@ describe('entrada direta: dois endereços quaisquer e outro aplicativo', () => {
     await user.type(origin.getByLabelText('Latitude'), '48,8584');
     await user.click(origin.getByRole('button', { name: 'Usar estas coordenadas' }));
     expect(origin.getByRole('button', { name: 'Trocar o ponto de embarque' })).toBeInTheDocument();
+  });
+
+  it('planeja o trajeto com dois pontos aproximados sem chave do provedor, mapa ou GPS', async () => {
+    const user = userEvent.setup();
+    world.answers['fn:ride-geocode'] = new AppError('provider_unavailable');
+    const origin = { label: 'Avenida Paulista', context: 'Bela Vista, São Paulo', lat: -23.5614, lng: -46.6566, approximate: true } as const;
+    const destination = { label: 'Estação Sé', context: 'Sé, São Paulo', lat: -23.5501, lng: -46.6335, approximate: true } as const;
+    vi.mocked(searchLocalStreets).mockImplementation(async query => [query.includes('Paulista') ? origin : destination]);
+    page();
+    await screen.findByRole('group', { name: 'Embarque' });
+    await user.type(within(group('Embarque')).getByRole('textbox'), 'Avenida Paulista, 1000{Enter}');
+    expect(await screen.findByText(/Mostrando apenas resultados locais/)).toBeVisible();
+    expect(screen.queryByText(/indisponível/)).toBeNull();
+    await user.click(await screen.findByRole('button', { name: /^Avenida Paulista/ }));
+    expectAccessibleScreen();
+    await user.click(screen.getByRole('button', { name: 'Usar ponto aproximado' }));
+    await user.type(within(group('Destino')).getByRole('textbox'), 'Estação Sé');
+    await user.click(await screen.findByRole('button', { name: /^Estação Sé/ }));
+    expect(called('ride_external_direct_options')).toHaveLength(0);
+    await user.click(screen.getByRole('button', { name: 'Usar ponto aproximado' }));
+    expect(await screen.findByRole('button', { name: 'Abrir no Uber' })).toBeVisible();
+    expect(screen.getAllByText('Ponto aproximado')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Abrir mapa interativo' })).toBeVisible();
+    expect(called('fn:ride-geocode')).toHaveLength(1);
+    expect(called('ride_external_direct_handoff')).toHaveLength(0);
+    expectAccessibleScreen();
+  });
+
+  it('inclui o provedor na operação inversa somente quando chamada explicitamente', async () => {
+    const point = { lat: 48.8606, lng: 2.3376 };
+    await reverseWorldPlace(point);
+    expect(called('fn:ride-geocode')).toEqual([['fn:ride-geocode', { point, provider: 'geoapify' }]]);
+  });
+
+  it('deixa corrigir o campo ao voltar de outro ponto durante a revisão', async () => {
+    const user = userEvent.setup();
+    vi.mocked(searchLocalStreets).mockResolvedValue([
+      { label: 'Rua Augusta', context: 'São Paulo', lat: -23.55, lng: -46.65, approximate: true },
+    ]);
+    page();
+    await screen.findByRole('group', { name: 'Embarque' });
+    const origin = within(group('Embarque')).getByRole('textbox');
+    await user.type(origin, 'Rua Augusta');
+    await user.click(await screen.findByRole('button', { name: /^Rua Augusta/ }));
+    expect(screen.getByRole('button', { name: 'Usar ponto aproximado' })).toHaveFocus();
+    await user.click(within(group('Destino')).getByRole('textbox'));
+    await user.click(origin);
+    expect(origin).toHaveFocus();
+    await user.keyboard(', 100');
+    expect(origin).toHaveValue('Rua Augusta, 100');
+    expect(screen.queryByRole('button', { name: 'Usar ponto aproximado' })).toBeNull();
   });
 
   it('draws nothing of the direct entry where the server did not turn it on', async () => {

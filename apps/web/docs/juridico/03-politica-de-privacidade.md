@@ -322,9 +322,9 @@ O jurídico validará a hipótese de execução do contrato ou providência a pe
 
 ## Central de Mobilidade e busca de endereços em 19/12/2026
 
-A entrada direta da decisão D17 está descrita na [política pública de privacidade](../../content/legal/privacidade.md), edição `2026-12-19`, e na [revisão específica de localização](12-localizacao-d17-20261213.md). Ela preserva o encaminhamento sem estimativa aceito pelo dono. A revisão inclui o rascunho do visitante em memória, o mapa opcional do OpenFreeMap, a consulta de cobertura interna e a busca externa pelo Photon via Supabase.
+A entrada direta da decisão D17 está descrita na [política pública de privacidade](../../content/legal/privacidade.md), edição `2026-12-19.2`, e na [revisão específica de localização](12-localizacao-d17-20261213.md). Ela preserva o encaminhamento sem estimativa aceito pelo dono. A revisão inclui o rascunho do visitante em memória, o índice local de ruas de São Paulo, o mapa opcional do OpenFreeMap e a consulta de cobertura interna. A busca externa pela Geoapify exige configuração no Supabase, login e solicitação explícita. Clientes anteriores continuam usando o Photon.
 
-A escolha do GPS ou de coordenadas na entrada direta não dispara geocodificação reversa. O texto digitado pode identificar pessoas e lugares. A ausência de identificador de conta no envio ao Photon não comprova anonimização. Papéis, bases por finalidade, retenção externa e mecanismos de transferência continuam descritos como pendências, com evidências necessárias na revisão específica. A atualização documental não declara aprovação jurídica.
+A escolha do GPS ou de coordenadas na entrada direta não dispara geocodificação reversa. O texto digitado pode identificar pessoas e lugares. Os fornecedores de busca recebem o IP do servidor. A ausência de identificador de conta no envio não comprova anonimização. Papéis, bases por finalidade, retenção externa e mecanismos de transferência continuam descritos como pendências, com evidências necessárias na revisão específica. A atualização documental não declara aprovação jurídica.
 
 ## Pontos para o advogado
 

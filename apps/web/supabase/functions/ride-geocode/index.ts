@@ -1,11 +1,16 @@
 import { authenticate, config, serve, serviceClient } from '../_runtime/supabase.ts';
 import { errors } from '../_shared/http.ts';
 import { rideGeocode } from './handler.ts';
+// A deployment check can verify configuration without sending an address,
+// creating a test account or exposing the credential in the response.
+console.info(JSON.stringify({ event: 'ride_geocode_ready', geoapifyConfigured: !!Deno.env.get('GEOAPIFY_API_KEY')?.trim() }));
+
 serve((req) =>
   rideGeocode(req, {
     cors: { siteUrl: config.siteUrl, allowDevOrigins: config.allowDevOrigins },
     authenticate: async (request) => (await authenticate(request))?.user.id ?? null,
     geocoderBase: Deno.env.get('GEOCODER_URL'),
+    geoapifyApiKey: Deno.env.get('GEOAPIFY_API_KEY'),
     fetcher: fetch,
     report: failure => console.warn(JSON.stringify({ event: 'ride_geocode_failure', ...failure })),
     gate: async (user) => {

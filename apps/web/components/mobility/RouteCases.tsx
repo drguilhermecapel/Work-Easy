@@ -265,7 +265,7 @@ export function RouteCases({
         >
           {checkAreas && (
             <p className="text-sm text-gray-600">
-              A WorkEasy usa as coordenadas dos pontos escolhidos para identificar a região atendida, sem enviá-las ao Photon.
+              A WorkEasy usa as coordenadas dos pontos escolhidos para identificar a região atendida, sem enviá-las à Geoapify.
             </p>
           )}
           {bookingId && (

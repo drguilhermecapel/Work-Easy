@@ -1,8 +1,9 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { LocateFixed, MapPin, Search } from 'lucide-react';
 import { locate, LOCATION_MESSAGES } from '../../platform/geolocation';
+import { externalLinkProps } from '../../platform/external';
 import { RIDE_DESTINATION_MAX } from '../../lib/rideEntry';
-import { toAppError } from '../../lib/errors';
+import { ERROR_MESSAGES, toAppError } from '../../lib/errors';
 import { LocalRideMap } from './LocalRideMap';
 import { toRidePoint, type Draft, type RidePoint } from '../../services/rideRoutes';
 import {
@@ -17,7 +18,9 @@ import { inputClass, secondaryButton } from '../ui/classes';
 const field = inputClass;
 const button = secondaryButton;
 const MISSING = 'Escolha uma sugestão ou marque o ponto no mapa.';
-type Choice = RidePoint & { osm_type: string; osm_id: number; area: string };
+const GEOAPIFY = externalLinkProps('https://www.geoapify.com/');
+const OSM = externalLinkProps('https://www.openstreetmap.org/copyright');
+type Choice = RidePoint & { osm_type: string; osm_id: number; area: string; approximate?: boolean };
 type SearchResult = { scope: string; rows: Choice[]; failed: boolean; pending: boolean };
 const sameName = (a: Choice, b: Choice) => a.label === b.label && a.area === b.area;
 export function RidePointInput({
@@ -94,10 +97,11 @@ export function RidePointInput({
     set(point);
     onArea?.(fromArea, resetRegion);
   }
-  const select = (p: RidePoint, fromArea: string | null = null) => {
+  const select = (p: RidePoint & { approximate?: boolean }, fromArea: string | null = null) => {
     updatePoint({ label: p.label, lat: String(p.lat), lng: String(p.lng) }, fromArea, chosen);
     setCatalogLabel(p.label);
     setSuggest(false);
+    if (p.approximate) setMessage('Localização aproximada. Confira o ponto no mapa antes de continuar.');
   };
   const reloadPlaces = () => listMyRidePlaces().then(setSaved);
   // Results belong to the current point, including resets performed by its parent.
@@ -129,7 +133,7 @@ export function RidePointInput({
     if (!suggest || value.label.trim().length < 3) return;
     let active = true;
     const timer = setTimeout(() => {
-      // The catalog can complete while Photon is still pending.
+      // The catalog can complete while Geoapify is still pending.
       void searchRidePlaces(value.label, area).then(
         (rows) => { if (active) setCatalog({ scope, rows, failed: false, pending: false }); },
         () => { if (active) setCatalog({ scope, rows: [], failed: true, pending: false }); },
@@ -158,7 +162,7 @@ export function RidePointInput({
         if (externalRequest.current !== request) return;
         externalRequest.current = null;
         const found = rows.flatMap((p): Choice[] => (p.area && (!area || p.area === area)
-          ? [{ label: p.label, lat: p.lat, lng: p.lng, osm_type: p.osm_type, osm_id: p.osm_id, area: p.area }] : []));
+          ? [{ ...p, area: p.area }] : []));
         setExternal({ scope, rows: found, failed: false, pending: false });
       },
       (error: unknown) => {
@@ -166,6 +170,9 @@ export function RidePointInput({
         externalRequest.current = null;
         setExternal({ scope, rows: [], failed: true, pending: false });
         const code = toAppError(error).code;
+        if (code === 'provider_unavailable' || code === 'provider_rate_limited' || code === 'provider_timeout') {
+          setMessage(ERROR_MESSAGES[code] + ' Você pode usar o mapa ou sua posição.');
+        }
         if (code === 'rate_limited') setMessage('Muitas buscas. Aguarde um minuto e tente de novo.');
         if (code === 'session_expired' || code === 'not_authenticated') setMessage('Entre de novo para buscar o endereço.');
       },
@@ -229,11 +236,10 @@ export function RidePointInput({
             />
           </label>
           <p id={notice} className="text-sm text-gray-600">
-            A WorkEasy sugere locais do catálogo. Ao buscar com Photon, envia o texto deste campo ao serviço externo
-            pelo botão ou pela tecla Enter.
+            Ao digitar, você consulta o catálogo da WorkEasy. Usar o botão de busca ou pressionar Enter envia o texto deste campo à Geoapify.
           </p>
           <button type="button" className={button} disabled={searching || value.label.trim().length < 3} aria-busy={searching} onClick={searchExternal}>
-            <Search size={16} aria-hidden="true" /> Buscar endereço com Photon
+            <Search size={16} aria-hidden="true" /> Buscar endereço com Geoapify
           </button>
         </>
       )}
@@ -257,14 +263,15 @@ export function RidePointInput({
       )}
       {choices.length > 0 && (
         <ul aria-label={'Sugestões de ' + name} className="space-y-2">
-          {choices.map((p) => {
+          {choices.map((p, index) => {
             // Places with the same name in the same region are told apart by their order, never by coordinates.
             const twins = choices.filter((other) => sameName(other, p));
             return (
-              <li key={p.osm_type + p.osm_id}>
+              <li key={p.osm_type + ':' + p.osm_id + ':' + index}>
                 <button type="button" className={button} onClick={() => select(p, p.area)}>
                   {p.label} · {p.area}
                   {twins.length > 1 && ` · opção ${twins.indexOf(p) + 1} de ${twins.length}`}
+                  {p.approximate && ' · Localização aproximada'}
                 </button>
               </li>
             );
@@ -274,6 +281,11 @@ export function RidePointInput({
           )}
         </ul>
       )}
+      <p className="text-xs text-gray-600">
+        {GEOAPIFY && <a className="underline" {...GEOAPIFY}>Powered by Geoapify</a>}
+        {' · '}
+        {OSM && <a className="underline" {...OSM}>© Colaboradores do OpenStreetMap</a>}
+      </p>
       <div className="flex flex-wrap gap-2">
         <button type="button" className={button} onClick={requestPosition}>
           <LocateFixed size={16} aria-hidden="true" /> Usar minha posição neste ponto

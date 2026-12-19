@@ -4,6 +4,7 @@ import {
   GEOCODE_TEXT_MAX,
   GEOCODE_TEXT_MIN,
   cleanPlaceText,
+  geoapifyPlaces,
   reversePlace,
   searchPlaces,
   validPoint,
@@ -24,6 +25,7 @@ interface Deps {
   /** The served area of each point, in order. */
   areas(points: GeocodePoint[]): Promise<(string | null)[]>;
   geocoderBase?: string;
+  geoapifyApiKey?: string;
   fetcher: typeof fetch;
   report?: ReportGeocodeFailure;
 }
@@ -45,10 +47,9 @@ async function readAreas(deps: Deps, points: GeocodePoint[]) {
 
 /**
  * Address search for the ride request: `{ q, near? }` answers places matching the text anywhere in
- * the world, `{ point }` answers the address nearest to a point. `{ area_points }` only checks
- * WorkEasy's own coverage for one or two stops without contacting Photon. The geocoder is asked from here,
- * so account and session headers are not forwarded to Photon. The query itself may identify a
- * person or a place. This function does not persist the query or the response in database tables.
+ * the world, `{ point }` answers the address nearest to a point. An absent provider keeps legacy
+ * clients on Photon. A new client explicitly opts in to Geoapify. `{ area_points }` only checks
+ * WorkEasy's own coverage without contacting a geocoder. Queries and answers are not persisted.
  */
 export function rideGeocode(req: Request, deps: Deps): Promise<Response> {
   return route(req, { methods: ['POST'], ...deps.cors }, async () => {
@@ -56,7 +57,8 @@ export function rideGeocode(req: Request, deps: Deps): Promise<Response> {
     if (!user) throw errors.unauthorized();
     const body = await readJson(req, 1024);
     if (!body || typeof body !== 'object' || Array.isArray(body)) throw errors.invalidInput(['body']);
-    const { q, near, point, area_points: points } = body as Record<string, unknown>;
+    const { q, near, point, area_points: points, provider } = body as Record<string, unknown>;
+    if (provider !== undefined && provider !== 'geoapify') throw errors.invalidInput(['provider']);
     if (points !== undefined) {
       if (q !== undefined || near !== undefined || point !== undefined ||
           !Array.isArray(points) || points.length < 1 || points.length > 2 || !points.every(validPoint))
@@ -66,21 +68,26 @@ export function rideGeocode(req: Request, deps: Deps): Promise<Response> {
       if (!areas) throw new HttpError(503, 'upstream_error', 'Não foi possível consultar as regiões atendidas.');
       return { data: { areas } };
     }
-    const reverse = point !== undefined;
-    if (reverse ? q !== undefined || near !== undefined || !validPoint(point) : typeof q !== 'string')
-      throw errors.invalidInput([reverse ? 'point' : 'q']);
-    if (!reverse) {
+    let input: { q: string; near: GeocodePoint | null } | { point: GeocodePoint };
+    if (point !== undefined) {
+      if (q !== undefined || near !== undefined || !validPoint(point)) throw errors.invalidInput(['point']);
+      input = { point };
+    } else {
+      if (typeof q !== 'string') throw errors.invalidInput(['q']);
       const length = Array.from(cleanPlaceText(q, GEOCODE_TEXT_MAX + 1)).length;
       if (length < GEOCODE_TEXT_MIN || length > GEOCODE_TEXT_MAX) throw errors.invalidInput(['q']);
       if (near !== undefined && near !== null && !validPoint(near)) throw errors.invalidInput(['near']);
+      input = { q, near: near ?? null };
     }
     await deps.gate(user);
     const base = deps.geocoderBase || GEOCODER_DEFAULT_URL;
     let places: PlaceSuggestion[];
-    if (reverse) {
-      const found = await reversePlace(base, point as GeocodePoint, deps.fetcher, deps.report);
+    if (provider === 'geoapify') {
+      places = await geoapifyPlaces(deps.geoapifyApiKey, input, deps.fetcher, deps.report);
+    } else if ('point' in input) {
+      const found = await reversePlace(base, input.point, deps.fetcher, deps.report);
       places = found ? [found] : [];
-    } else places = await searchPlaces(base, q as string, validPoint(near) ? near : null, deps.fetcher, deps.report);
+    } else places = await searchPlaces(base, input.q, input.near, deps.fetcher, deps.report);
     const areas = await readAreas(deps, places.map(({ lat, lng }) => ({ lat, lng })));
     const list: GeocodedPlace[] = places.map((place, index) => ({ ...place, area: areas?.[index] ?? null }));
     return { data: { places: list } };
