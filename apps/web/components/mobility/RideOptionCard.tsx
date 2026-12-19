@@ -108,7 +108,7 @@ export function RideOptionCard(props: Props) {
           {action.label}
         </a>
       ) : (
-        <button type="button" className={secondaryButton} disabled={disabled} onClick={action.onClick}>
+        <button type="button" className={secondaryButton + ' ride-option-action'} disabled={disabled} onClick={action.onClick}>
           {action.label}
         </button>
       )}

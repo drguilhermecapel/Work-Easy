@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { safeNext } from '../../lib/navigation';
+import { readRideDraft } from '../../lib/rideDraft';
 
 // The "destino" query parameter the Home's ride entry sends to /corridas: a search text for the destination
 // point of a signed-in passenger's planner, never coordinates, used once and then dropped from the address.
-// The visitor page keeps it only in its sign-in link; the demo ignores it.
+// The login return path includes only a one-time handle, and the demo ignores it.
 
 const world = vi.hoisted(() => ({
   signedIn: true,
@@ -47,6 +47,7 @@ const open = (path: string) =>
       <Where />
       <Routes>
         <Route path="/corridas" element={<Corridas />} />
+        <Route path="/entrar" element={<p>Login</p>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -131,29 +132,33 @@ describe('/corridas?destino=', () => {
     expect(called('ride_search_places')).toEqual([]);
   });
 
-  it('o visitante vê a página pública de sempre; só o link de entrada leva o texto, para depois do login', async () => {
+  it('o visitante edita o destino antes do login sem enviar o texto ou expor coordenadas', async () => {
     world.signedIn = false;
     open('/corridas?destino=' + encodeURIComponent('Av. Paulista, 1000') + '&lat=-23.5');
-    expect(await screen.findByRole('heading', { name: 'Sua corrida' })).toBeVisible();
-    const login = screen.getByRole('link', { name: 'Entrar para pedir uma corrida' });
-    expect(login).toHaveAttribute('href', '/entrar?next=' + encodeURIComponent('/corridas?destino=Av.%20Paulista%2C%201000'));
-    // The address the login returns to is one the sign-in page accepts, and it carries nothing but the text
-    expect(safeNext(new URL(login.getAttribute('href')!, 'https://x.invalid').searchParams.get('next'))).toBe('/corridas?destino=Av.%20Paulista%2C%201000');
-    expect(screen.getByRole('link', { name: 'Sou motorista' })).toHaveAttribute('href', '/entrar?next=%2Fcorridas%2Fmotorista');
-    expect(where()).toContain('destino=');
-    expect(screen.queryByDisplayValue('Av. Paulista, 1000')).toBeNull();
+    const destination = await screen.findByDisplayValue('Av. Paulista, 1000');
+    await waitFor(() => expect(where()).toBe('/corridas?lat=-23.5'));
+    fireEvent.change(destination, { target: { value: 'Museu público' } });
+    fireEvent.keyDown(destination, { key: 'Enter' });
+    await screen.findByText('Login');
+    const next = new URL(where()!, 'https://x.invalid').searchParams.get('next');
+    expect(next).toMatch(/^\/corridas\?retomar=[0-9a-f-]{36}$/);
+    const draft = readRideDraft(new URL(next!, 'https://x.invalid').searchParams.get('retomar'));
+    expect(draft?.text.destination).toBe('Museu público');
+    expect(draft?.destination).toBeNull();
     expect(world.calls).toEqual([]);
   });
 
-  it('sem o parâmetro, o link de entrada do visitante é o de sempre', async () => {
+  it('o visitante começa sem opções fictícias nem chamadas ao servidor', async () => {
     world.signedIn = false;
     open('/corridas');
-    expect(await screen.findByRole('link', { name: 'Entrar para pedir uma corrida' })).toHaveAttribute('href', '/entrar?next=%2Fcorridas');
+    expect(await screen.findByRole('button', { name: 'Entrar para buscar endereços' })).toBeVisible();
+    expect(screen.queryByText('Trajeto de exemplo')).toBeNull();
+    expect(world.calls).toEqual([]);
   });
 
   it('o ensaio do modo demonstração ignora o parâmetro', async () => {
     world.mode = 'demo';
-    open('/corridas?destino=Jabaquara');
+    open('/corridas?exemplo=1&destino=Jabaquara');
     expect(await screen.findByRole('heading', { name: 'Ensaio de corrida' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Para onde?' })).toBeVisible();
     expect(screen.queryByLabelText('Incluir retorno ao ponto A')).toBeNull();

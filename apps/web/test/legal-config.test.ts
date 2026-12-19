@@ -73,7 +73,7 @@ describe('legal registry', () => {
   it('marks every version as a draft until the texts are declared in force', () => {
     vi.stubEnv('VITE_LEGAL_STATUS', '');
     expect(legalInForce()).toBe(false);
-    for (const doc of LEGAL_DOCS) expect(doc.version).toMatch(/^\d{4}-\d{2}-rascunho$/);
+    for (const doc of LEGAL_DOCS) expect(doc.version).toMatch(/^\d{4}-\d{2}(?:-\d{2})?-rascunho$/);
 
     vi.stubEnv('VITE_LEGAL_STATUS', 'em revisão');
     expect(legalInForce()).toBe(false);
@@ -82,7 +82,7 @@ describe('legal registry', () => {
 
     vi.stubEnv('VITE_LEGAL_STATUS', 'vigente');
     expect(legalInForce()).toBe(true);
-    for (const doc of LEGAL_DOCS) expect(doc.version).toMatch(/^\d{4}-\d{2}$/);
+    for (const doc of LEGAL_DOCS) expect(doc.version).toMatch(/^\d{4}-\d{2}(?:-\d{2})?$/);
   });
 });
 
@@ -95,7 +95,7 @@ describe('CONSENT_VERSIONS', () => {
     expect(CONSENT_VERSIONS.privacy).toBe(legalDocById('privacidade').version);
     // the factual pilot notices are a new edition; previous placeholder acceptances are not current
     expect(CONSENT_VERSIONS.terms).toBe('2026-11-rascunho');
-    expect(CONSENT_VERSIONS.privacy).toBe('2026-12-rascunho');
+    expect(CONSENT_VERSIONS.privacy).toBe('2026-12-19-rascunho');
   });
 
   it('asks for the consent again when the draft becomes the text in force', () => {

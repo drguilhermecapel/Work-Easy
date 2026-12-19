@@ -58,6 +58,13 @@ export async function searchWorldPlaces(search: string, near?: { lat: number; ln
   if (near) body.near = near;
   return (await invokeFunction<{ places: WorldPlace[] }>('ride-geocode', body)).places;
 }
+/** Check coverage in WorkEasy's own polygons. No label, reverse geocoding or third-party request. */
+export async function getRidePointAreas(points: Pick<RidePoint, 'lat' | 'lng'>[]) {
+  const response = await invokeFunction<{ areas: (string | null)[] }>('ride-geocode', {
+    area_points: points.map(({ lat, lng }) => ({ lat, lng })),
+  });
+  return response.areas;
+}
 /** The address nearest to a point, or null when none is known there. */
 export async function reverseWorldPlace(point: { lat: number; lng: number }) {
   return (await invokeFunction<{ places: WorldPlace[] }>('ride-geocode', { point })).places[0] ?? null;

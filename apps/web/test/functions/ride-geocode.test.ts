@@ -20,6 +20,7 @@ function dependencies(features: unknown[] = [paulista, eiffel]) {
     cors: {},
     authenticate: vi.fn(async () => 'signed-user'),
     gate: vi.fn(async () => {}),
+    report: vi.fn(),
     areas: vi.fn(async (points: unknown[]) => points.map((_, index) => (index === 0 ? 'Bela Vista' : null))),
     fetcher: vi.fn<typeof fetch>(async () => Response.json({ type: 'FeatureCollection', features })),
   };
@@ -32,7 +33,7 @@ describe('busca de endereços (ride-geocode)', () => {
     const response = await rideGeocode(request({ q: '  avenida paulista 1000 ' }), deps);
     expect(response.status).toBe(200);
     const url = asked(deps);
-    expect(url.origin + url.pathname).toBe('https://photon.komoot.io/api/');
+    expect(url.origin + url.pathname).toBe('https://photon.komoot.io/api');
     expect(url.searchParams.get('q')).toBe('avenida paulista 1000');
     expect(url.searchParams.has('lat')).toBe(false);
     expect(await response.json()).toEqual({
@@ -106,26 +107,83 @@ describe('busca de endereços (ride-geocode)', () => {
     expect(none.areas).not.toHaveBeenCalled();
   });
 
-  it('keeps the places when the served areas cannot be read, and answers 502 when the geocoder fails', async () => {
+  it('checks coverage of selected pins without passing their coordinates to the geocoder', async () => {
+    const deps = dependencies();
+    const origin = { lat: -23.5614, lng: -46.6566 };
+    const destination = { lat: 48.8584, lng: 2.2945 };
+    const response = await rideGeocode(request({ area_points: [{ ...origin, label: 'A' }, destination] }), deps);
+    expect(await response.json()).toEqual({ ok: true, data: { areas: ['Bela Vista', null] } });
+    expect(deps.gate).toHaveBeenCalledWith('signed-user');
+    expect(deps.areas).toHaveBeenCalledWith([origin, destination]);
+    const single = await rideGeocode(request({ area_points: [origin] }), deps);
+    expect(await single.json()).toEqual({ ok: true, data: { areas: ['Bela Vista'] } });
+    expect(deps.fetcher).not.toHaveBeenCalled();
+    expect(deps.report).not.toHaveBeenCalled();
+  });
+
+  it('authenticates and limits coverage requests, and rejects invalid points and mixed operations', async () => {
+    const deps = dependencies();
+    const point = { lat: 0, lng: 0 };
+    const valid = { area_points: [point] };
+    expect((await rideGeocode(request(valid), { ...deps, authenticate: async () => null })).status).toBe(401);
+    for (const body of [
+      { area_points: point }, { area_points: [] }, { area_points: [point, point, point] },
+      { area_points: [point, { lat: 0, lng: -181 }] }, { area_points: [null] },
+      { ...valid, q: 'paulista' }, { ...valid, near: point }, { ...valid, point },
+    ]) expect((await rideGeocode(request(body), deps)).status).toBe(400);
+    expect(deps.gate).not.toHaveBeenCalled();
+    const denied = { ...deps, gate: async () => { throw new HttpError(429, 'rate_limited', 'Muitas consultas.'); } };
+    expect((await rideGeocode(request(valid), denied)).status).toBe(429);
+    expect(deps.areas).not.toHaveBeenCalled();
+    expect(deps.fetcher).not.toHaveBeenCalled();
+  });
+
+  it('keeps search results on a coverage error and distinguishes this from a pin outside coverage', async () => {
     const deps = { ...dependencies([paulista]), areas: vi.fn(async () => { throw new Error('down'); }) };
     expect((await (await rideGeocode(request({ q: 'paulista' }), deps)).json()).data.places[0].area).toBeNull();
-    for (const fetcher of [
-      vi.fn<typeof fetch>(async () => new Response('no', { status: 503 })),
-      vi.fn<typeof fetch>(async () => { throw new Error('timeout'); }),
-      vi.fn<typeof fetch>(async () => new Response('not json')),
-      vi.fn<typeof fetch>(async () => Response.json({ features: 'x' })),
-    ])
-      expect((await rideGeocode(request({ q: 'paulista' }), { ...dependencies(), fetcher })).status).toBe(502);
+    const input = { area_points: [{ lat: 1, lng: 1 }] };
+    expect((await rideGeocode(request(input), deps)).status).toBe(503);
+    expect((await rideGeocode(request(input), { ...deps, areas: async () => [] })).status).toBe(503);
+    expect(deps.report).toHaveBeenCalledWith({ reason: 'areas' });
+    const outside = await rideGeocode(request(input), { ...deps, areas: async () => [null] });
+    expect(await outside.json()).toEqual({ ok: true, data: { areas: [null] } });
+    expect(deps.fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports only failure categories and HTTP status, never the original message, query or coordinates', async () => {
+    const failures: [typeof fetch, { reason: string; status?: number }][] = [
+      [async () => new Response('secret body', { status: 429 }), { reason: 'http', status: 429 }],
+      [async () => { throw new TypeError('secret URL'); }, { reason: 'network' }],
+      [async () => { throw new DOMException('secret query', 'TimeoutError'); }, { reason: 'timeout' }],
+      [async () => new Response('secret invalid JSON'), { reason: 'invalid_json' }],
+      [async () => Response.json({ features: 'secret' }), { reason: 'invalid_response' }],
+    ];
+    for (const [fail, expected] of failures) {
+      const deps = { ...dependencies(), fetcher: vi.fn(fail) };
+      const response = await rideGeocode(request({ q: 'secret', near: { lat: 1, lng: 2 } }), deps);
+      expect(response.status).toBe(502);
+      const result = await response.json();
+      expect(result.error.code).toBe('upstream_error');
+      expect(JSON.stringify(result)).not.toContain('secret');
+      expect(deps.report.mock.calls).toEqual([[expected]]);
+      expect(deps.fetcher).toHaveBeenCalledTimes(1);
+    }
   });
 
   it('uses a configured https geocoder and refuses one that is not https or carries a credential', async () => {
-    const deps = { ...dependencies(), geocoderBase: 'https://geo.exemplo.invalid/photon/' };
-    await rideGeocode(request({ q: 'paulista' }), deps);
-    expect(asked(deps).href.startsWith('https://geo.exemplo.invalid/photon/api/?')).toBe(true);
+    for (const suffix of ['/', '/api', '/api/']) {
+      const deps = { ...dependencies(), geocoderBase: 'https://geo.exemplo.invalid/photon' + suffix };
+      await rideGeocode(request({ q: 'paulista' }), deps);
+      expect(asked(deps).href.startsWith('https://geo.exemplo.invalid/photon/api?')).toBe(true);
+      const reverse = { ...dependencies(), geocoderBase: deps.geocoderBase };
+      await rideGeocode(request({ point: { lat: 1, lng: 2 } }), reverse);
+      expect(asked(reverse).pathname).toBe('/photon/reverse');
+    }
     for (const geocoderBase of ['http://geo.exemplo.invalid', 'https://user:pass@geo.exemplo.invalid', 'nada']) {
       const bad = { ...dependencies(), geocoderBase };
       expect((await rideGeocode(request({ q: 'paulista' }), bad)).status).toBe(502);
       expect(bad.fetcher).not.toHaveBeenCalled();
+      expect(bad.report.mock.calls).toEqual([[{ reason: 'configuration' }]]);
     }
   });
 });

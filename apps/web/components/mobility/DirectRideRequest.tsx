@@ -1,70 +1,185 @@
-import { useId, useState } from 'react';
-import Card from '../ui/Card';
-import { linkClass, secondaryButton } from '../ui/classes';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { ArrowDownUp, ArrowRight, CarFront, ChevronDown, ChevronUp, Compass, MapPin, Navigation, X } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { holdRideDraft, type RideDraft, type RideEnd } from '../../lib/rideDraft';
 import { externalLinkProps } from '../../platform/external';
 import type { RidePoint } from '../../platform/rideApps';
 import ExternalRideApps from './ExternalRideApps';
 import { WorldPointInput, type WorldPoint } from './WorldPointInput';
+import './journey.css';
 
-// Direct entry of the Central de Mobilidade (20261213130000): two addresses from anywhere in the
-// world, then the other ride apps open with them. No route is measured, no price is shown and
-// nothing here uses the WorkEasy network, so it also serves where that network does not operate.
-// The two points stay in this page: the server only records which app was chosen.
-
+const RideCityMap = lazy(() => import('./RideCityMap'));
 const OSM = externalLinkProps('https://www.openstreetmap.org/copyright');
-
-/** The point as the link of a ride app carries it: the address with its city, in one line. */
 const linkPoint = (point: WorldPoint): RidePoint => ({
   latitude: point.lat,
   longitude: point.lng,
   label: point.context ? `${point.label}, ${point.context}` : point.label,
 });
 const same = (a: WorldPoint, b: WorldPoint) => Math.abs(a.lat - b.lat) < 0.0001 && Math.abs(a.lng - b.lng) < 0.0001;
+const endName = { origin: 'Embarque', destination: 'Destino' };
+const mapInfo = <p id="journey-map-info" className="journey-fine">Ao abrir ou marcar no mapa, o OpenFreeMap recebe seu IP e a região visualizada.</p>;
+const other = (end: RideEnd): RideEnd => end === 'origin' ? 'destination' : 'origin';
 
-export default function DirectRideRequest({ startClosed = false, level = 2, destination: typed = '' }: {
-  /** Beside the request of the WorkEasy network: the card opens when the person asks for it. */
-  startClosed?: boolean;
-  level?: 2 | 3;
-  /** Destination text typed in the Home's ride entry: it fills the destination field, unsearched. */
+export interface PlannedRide {
+  origin: WorldPoint;
+  destination: WorldPoint;
+  instruction: string;
+}
+interface Props {
   destination?: string;
-}) {
-  const title = useId();
-  const [open, setOpen] = useState(!startClosed);
-  const [origin, setOrigin] = useState<WorldPoint | null>(null);
-  const [destination, setDestination] = useState<WorldPoint | null>(null);
-  const Heading = level === 2 ? 'h2' : 'h3';
+  initial?: RideDraft;
+  guest?: boolean;
+  offlineDemo?: boolean;
+  direct?: boolean;
+  onPlan?: (trip?: PlannedRide) => void;
+}
+
+/** Standalone rides only. No route or trip is created until the user chooses the WorkEasy network. */
+export default function DirectRideRequest({ destination: typed = '', initial, guest = false, offlineDemo = false, direct = false, onPlan }: Props) {
+  const navigate = useNavigate();
+  const [draft, setDraft] = useState<RideDraft>(() => initial ?? {
+    origin: null, destination: null, text: { origin: '', destination: typed },
+    active: typed ? 'destination' : 'origin', instruction: '',
+  });
+  const { active, origin, destination, instruction } = draft;
+  const [mapOpen, setMapOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [local, setLocal] = useState<WorldPoint[]>([]);
+  const [picker, setPicker] = useState<{ end: RideEnd; center?: WorldPoint; candidate?: WorldPoint } | null>(null);
+  const [revision, setRevision] = useState(0);
+  const root = useRef<HTMLElement>(null);
+  const pickerTitle = useRef<HTMLHeadingElement>(null);
+  const picking = !!picker;
   const ready = origin && destination && !same(origin, destination);
-  return (
-    <Card as="section" labelledBy={title} className="space-y-4">
-      <Heading id={title} className="text-xl font-bold tracking-tight">Pedir por outro aplicativo</Heading>
-      <p className="text-sm">
-        Informe o embarque e o destino, em qualquer cidade, e abra a viagem no aplicativo que escolher. O pedido, o preço e o
-        pagamento ficam no aplicativo escolhido.
-      </p>
-      {!open ? (
-        <button type="button" className={secondaryButton} onClick={() => setOpen(true)}>
-          Informar embarque e destino
+  const points = [origin, destination].filter((p): p is WorldPoint => !!p);
+  const login = () => navigate('/entrar?next=' + encodeURIComponent(holdRideDraft(draft)));
+  const query = draft[active] || picking ? '' : draft.text[active].trim();
+  useEffect(() => {
+    if (!picking) return;
+    pickerTitle.current?.focus({ preventScroll: true });
+    root.current?.scrollIntoView?.({ block: 'start' });
+  }, [picking]);
+
+  const choose = (end: RideEnd, p: WorldPoint | null) => {
+    setDraft(old => ({
+      ...old, [end]: p,
+      active: p && !old[other(end)] ? other(end) : end,
+      text: { ...old.text, [end]: '' },
+      instruction: end === 'origin' ? '' : old.instruction,
+    }));
+    setLocal([]);
+  };
+  const closePicker = (accept: boolean) => {
+    if (!picker) return;
+    if (accept && picker.candidate) choose(picker.end, picker.candidate);
+    setPicker(null);
+    setRevision(r => r + 1);
+    requestAnimationFrame(() => root.current?.querySelector<HTMLElement>('.journey-heading')?.focus({ preventScroll: true }));
+  };
+  const pick = ({ lat, lng }: { lat: number; lng: number }) => {
+    const candidate = { lat, lng, label: 'Ponto no mapa', context: '' };
+    setPicker(old => old ? { ...old, candidate } : { end: active, center: candidate, candidate });
+  };
+  const field = (end: RideEnd) => <WorldPointInput key={end + revision} name={endName[end]} value={draft[end]}
+    near={draft[other(end)]} initialText={draft.text[end]} active={active === end}
+    allowSaved={!guest && !offlineDemo} mapOpen={mapOpen} offlineDemo={offlineDemo}
+    local={local} onLogin={guest ? login : undefined}
+    onActivate={() => {
+      if (active !== end) setLocal([]);
+      setDraft(old => ({ ...old, active: end }));
+    }}
+    onText={s => {
+      setLocal([]);
+      setDraft(old => ({ ...old, text: { ...old.text, [end]: s } }));
+    }}
+    onChange={p => choose(end, p)}
+    onMap={p => {
+      setExpanded(false);
+      setMapOpen(true);
+      setPicker({ end, center: p ?? draft[other(end)] ?? undefined, candidate: p });
+    }} />;
+
+  return <section ref={root} aria-label="Planejamento de corrida" className={'journey' + (expanded ? ' is-expanded' : '') + (picker ? ' is-picking' : '')}>
+    <div className="journey-map">
+      {mapOpen ? <>
+        <Suspense fallback={<p role="status" className="m-auto">Carregando mapa…</p>}>
+          <RideCityMap points={picker ? picker.center ? [picker.center] : [] : points.map(p => ({ ...p, marker: p === origin ? 'A' : 'B' }))}
+            label={picker ? 'Ajustar ' + endName[picker.end].toLowerCase() : 'Mapa da viagem'}
+            picking={picking} onPick={picking || !draft[active] ? pick : undefined}
+            query={query} onSuggestions={setLocal} />
+        </Suspense>
+        {!picker && <button type="button" className="journey-icon journey-hide-map" aria-label="Fechar mapa" onClick={() => {
+          setMapOpen(false);
+          setLocal([]);
+        }}><X size={18} /></button>}
+      </> : <div className="journey-cover">
+        <span className="journey-preview">Mapa ilustrativo</span>
+        <div className="journey-pin" aria-hidden="true"><Navigation fill="currentColor" size={26} /></div>
+        <button type="button" className="journey-show-map" aria-describedby="journey-map-info" onClick={() => { setExpanded(false); setMapOpen(true); }}>
+          <Compass size={20} aria-hidden="true" /> Abrir mapa interativo
         </button>
-      ) : (
-        <>
-          <div className="grid gap-3 lg:grid-cols-2">
-            <WorldPointInput name="Embarque" value={origin} onChange={setOrigin} near={destination} />
-            <WorldPointInput name="Destino" value={destination} onChange={setDestination} near={origin} initialText={typed} />
-          </div>
-          {origin && destination && !ready && <p role="alert" className="text-red-700">O embarque e o destino são o mesmo ponto. Troque um deles.</p>}
-          {!ready && !(origin && destination) && <p className="text-sm">Os aplicativos aparecem depois de escolher os dois pontos.</p>}
-          {ready && (
-            <ExternalRideApps
-              routeId={`direct:${origin.lat},${origin.lng};${destination.lat},${destination.lng}`}
-              points={{ origin: linkPoint(origin), destination: linkPoint(destination) }}
-              level={level === 2 ? 3 : 4}
-            />
-          )}
-          <p className="text-xs text-gray-600">
-            Busca de endereços com dados do OpenStreetMap. {OSM && <a className={linkClass} {...OSM}>© Colaboradores do OpenStreetMap</a>}
-          </p>
-        </>
-      )}
-    </Card>
-  );
+        {!expanded && mapInfo}
+      </div>}
+    </div>
+    <div className="journey-sheet">
+      {!picker && <button className="journey-handle" type="button" aria-expanded={expanded} aria-label={expanded ? 'Recolher painel' : 'Expandir painel'}
+        onClick={() => setExpanded(!expanded)}>{expanded ? <ChevronDown size={20} /> : <ChevronUp size={20} />}</button>}
+      {picker ? <div className="space-y-4">
+        <h2 tabIndex={-1} ref={pickerTitle} className="journey-heading">Confirmar {endName[picker.end].toLowerCase()}</h2>
+        <p>Arraste o mapa ou toque no local exato. Confira o ponto antes de continuar.</p>
+        {picker.candidate && <p className="journey-note" role="status">{picker.candidate.label} · {picker.candidate.lat.toFixed(6)}, {picker.candidate.lng.toFixed(6)}</p>}
+        <button type="button" className="journey-primary" disabled={!picker.candidate} onClick={() => closePicker(true)}>
+          <MapPin size={19} aria-hidden="true" /> Usar este ponto
+        </button>
+        <button type="button" className="journey-sub" onClick={() => closePicker(false)}>Voltar sem alterar</button>
+      </div> : <>
+        <div className="journey-title">
+          <span><CarFront size={18} aria-hidden="true" /> {ready ? 'Seu trajeto' : 'Planejar corrida'}</span>
+          <button className="journey-icon journey-swap" type="button" aria-label="Inverter embarque e destino"
+            disabled={!origin && !destination && !draft.text.origin && !draft.text.destination}
+            onClick={() => {
+              setDraft({ origin: destination, destination: origin, active: other(active), instruction: '',
+                text: { origin: draft.text.destination, destination: draft.text.origin } });
+              setLocal([]);
+              setRevision(r => r + 1);
+            }}><ArrowDownUp size={19} aria-hidden="true" /></button>
+          <h2 className="journey-heading" tabIndex={-1}>{ready ? 'Confira os pontos' : 'Para onde?'}</h2>
+        </div>
+        <div className="journey-fields">
+          {field('origin')}
+          {field('destination')}
+        </div>
+        {expanded && !mapOpen && mapInfo}
+        {origin && destination && !ready && <p role="alert" className="text-red-700">O embarque e o destino são o mesmo ponto. Troque um deles.</p>}
+        {guest && <>
+          <button type="button" className="journey-primary" onClick={login}>{ready ? 'Entrar para ver opções' : 'Entrar para buscar endereços'} <ArrowRight size={19} /></button>
+          <p className="journey-fine">Você pode usar o GPS ou o mapa antes de entrar. Seus pontos ficam nesta aba durante o login.</p>
+        </>}
+        {offlineDemo && <p className="journey-fine">Demonstração local. Pedidos e busca externa ficam disponíveis na versão conectada.</p>}
+        {onPlan && <>
+          {ready && <label className="block text-sm">Referência de embarque para a WorkEasy (opcional)
+            <input className="mt-1 w-full rounded-lg border border-field p-2" maxLength={180} value={instruction}
+              placeholder="Ex. portão azul" onChange={e => setDraft({ ...draft, instruction: e.target.value })} />
+          </label>}
+          <button type="button" className={ready ? 'journey-primary' : 'journey-sub'}
+            onClick={() => onPlan(ready && origin && destination ? { origin, destination, instruction } : undefined)}>
+            {ready ? 'Verificar trajeto na WorkEasy' : 'Usar um trajeto já medido'} <ArrowRight size={18} />
+          </button>
+          {ready && <p className="journey-fine">A WorkEasy recebe os pontos para conferir a área atendida.</p>}
+        </>}
+        {direct && <>
+          <h2 className="sr-only">Pedir por outro aplicativo</h2>
+          {!ready && <p className="journey-fine">Os aplicativos aparecem depois de escolher os dois pontos.</p>}
+          {ready && origin && destination && <ExternalRideApps
+            routeId={JSON.stringify([origin, destination])}
+            points={{ origin: linkPoint(origin), destination: linkPoint(destination) }} level={3} />}
+        </>}
+        <footer className="journey-foot">
+          {(guest || offlineDemo) && <Link to="/entrar?next=%2Fcorridas%2Fmotorista">Sou motorista</Link>}
+          <Link to="/corridas?exemplo=1">Ver exemplo</Link>
+          {OSM && <a {...OSM}>© Colaboradores do OpenStreetMap</a>}
+        </footer>
+      </>}
+    </div>
+  </section>;
 }

@@ -76,7 +76,7 @@ const ROUTES = [
   ['/doctor/doc-1', 'Dr. Roberto Costa'], ['/profile/1', 'Serviços e Preços'], ['/dashboard', 'Olá, Maria Cliente'],
   ['/verification', 'Como será a verificação'], ['/register-provider', 'Cadastro de Profissional'],
   ['/teleconsultation/demo', 'Chat da Consulta'], ['/medical-records', 'Área restrita'], ['/termos', 'Termos de Uso'],
-  ['/privacidade', 'Política de Privacidade'], ['/corridas', 'Trajeto de exemplo'], ['/entrar', 'Login ainda não disponível'],
+  ['/privacidade', 'Política de Privacidade'], ['/corridas', 'Planejar corrida'], ['/corridas?exemplo=1', 'Trajeto de exemplo'], ['/entrar', 'Login ainda não disponível'],
   ['/pedido', 'Pedido online ainda não disponível'], ['/conta', 'Conta ainda não disponível'],
   ['/pedidos', 'Pedidos online ainda não disponíveis'], ['/pro', 'Ferramenta do profissional ainda não disponível'],
   ['/admin', 'Administração indisponível na demonstração'],
@@ -98,13 +98,16 @@ const STATES = {
 const ACCOUNT_STATES = {
   '/corridas': [
     ['pedido de corrida aberto', async page => {
-      await page.getByPlaceholder('Endereço ou ponto de destino').fill('Avenida Paulista, 1000', { timeout: 4000 });
-      await page.getByRole('button', { name: 'Buscar destino' }).click({ timeout: 4000 });
+      const expand = page.getByRole('button', { name: 'Usar um trajeto já medido' });
+      if (await expand.isVisible()) await expand.click();
+      else await page.getByRole('button', { name: 'Buscar destino' }).click({ timeout: 4000 });
       await page.getByRole('heading', { name: 'Pedir corrida' }).waitFor({ timeout: 5000 });
     }],
     ['outro aplicativo aberto', async page => {
-      await page.getByRole('button', { name: 'Informar embarque e destino' }).click({ timeout: 4000 });
-      await page.getByText('Rua e número, cidade').or(page.getByPlaceholder('Rua e número, cidade')).first().waitFor({ timeout: 5000 });
+      await page.getByRole('button', { name: 'Fechar pedido' }).click({ timeout: 4000 });
+      const map = page.getByRole('button', { name: 'Escolher pontos no mapa' });
+      if (await map.isVisible()) await map.click();
+      await page.getByPlaceholder('Rua, número ou lugar').first().waitFor({ timeout: 5000 });
     }],
   ],
 };

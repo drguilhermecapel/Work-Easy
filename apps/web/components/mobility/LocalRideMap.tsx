@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { GeoJSONSource, Map as LibreMap, StyleSpecification, VectorTileSource } from 'maplibre-gl';
 import SampleMapPreview from './SampleMapPreview';
-import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+import { loadMap } from './rideMapLibrary';
 
 interface Point { lat: number; lng: number; label?: string }
 interface Props {
@@ -10,23 +10,6 @@ interface Props {
   onPick?: (point: Point) => void;
   label?: string;
   featured?: boolean;
-}
-
-let library: Promise<typeof import('maplibre-gl')> | undefined;
-function loadMap() {
-  if (!library) {
-    const gl = document.createElement('canvas').getContext('webgl2', { antialias: false, stencil: true });
-    if (!gl) return Promise.reject(new Error('WebGL2 indisponível.'));
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-  }
-  library ??= Promise.all([
-    import('maplibre-gl'), import('pmtiles'), import('maplibre-gl/dist/maplibre-gl.css'),
-  ]).then(([lib, { Protocol }]) => {
-    lib.setWorkerUrl(workerUrl);
-    lib.addProtocol('pmtiles', new Protocol().tile);
-    return lib;
-  }).catch(error => { library = undefined; throw error; });
-  return library;
 }
 
 const sampleCenter: [number, number] = [-46.639, -23.6195];

@@ -32,14 +32,14 @@ const gps = () => screen.getByRole('button', { name: 'Usar minha posição neste
 // Typed coordinates are the fallback path: the fields stay closed until the person asks for them.
 const manual = () => screen.getByRole('button', { name: 'Informar coordenadas' });
 
-function reportPosition(request: number, latitude: number, longitude: number) {
+async function reportPosition(request: number, latitude: number, longitude: number) {
   const [success] = getCurrentPosition.mock.calls[request];
-  act(() => success({ coords: { latitude, longitude } } as GeolocationPosition));
+  await act(async () => success({ coords: { latitude, longitude } } as GeolocationPosition));
 }
 
-function denyPosition(request: number) {
+async function failPosition(request: number, code = 1) {
   const [, failure] = getCurrentPosition.mock.calls[request];
-  act(() => failure?.({ code: 1, message: 'denied' } as GeolocationPositionError));
+  await act(async () => failure?.({ code } as GeolocationPositionError));
 }
 
 beforeEach(() => {
@@ -129,34 +129,83 @@ it('sem ponto escolhido, o campo pede uma sugestão ou o mapa e o formulário n�
   await user.click(screen.getByRole('button', { name: 'Enviar' }));
   expect(sent).toHaveBeenCalledTimes(1);
 });
-it('permite marcar o ponto por teclado e completar a entrada quando o GPS é recusado', async () => {
+it('permite marcar o ponto por teclado após recusa do GPS e limpa o pino ao alterar o endereço', async () => {
   const user = userEvent.setup();
   render(<PointForm />);
   await user.click(gps());
-  denyPosition(0);
-  expect(screen.getByText(/posição indisponível/i)).toBeInTheDocument();
+  await failPosition(0);
+  expect(screen.getByText(/Libere a localização nas configurações/)).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Ajustar pino no mapa' }));
   screen.getByRole('button', { name: 'Confirmar ponto central' }).focus();
   await user.keyboard('{Enter}');
-  await user.type(screen.getByLabelText('Endereço ou ponto de encontro'), ' lateral');
   await user.click(manual());
   expect(screen.getByLabelText('Latitude')).toHaveValue(-23.619);
   expect(screen.getByLabelText('Longitude')).toHaveValue(-46.636);
+  await user.type(screen.getByLabelText('Endereço ou ponto de encontro'), ' lateral');
+  expect(screen.getByLabelText('Latitude')).toHaveValue(null);
+  expect(screen.getByLabelText('Longitude')).toHaveValue(null);
+  expect(screen.queryByText(/Ponto escolhido/)).toBeNull();
 });
 
 it('preserva o pino e o endereço digitado se o GPS responder depois da confirmação', async () => {
   const user = userEvent.setup();
   render(<PointForm />);
+  await user.type(screen.getByLabelText('Endereço ou ponto de encontro'), 'Embarque lateral');
   await user.click(gps());
   await user.click(screen.getByRole('button', { name: 'Ajustar pino no mapa' }));
   await user.click(screen.getByRole('button', { name: 'Confirmar ponto central' }));
-  await user.type(screen.getByLabelText('Endereço ou ponto de encontro'), ' lateral');
-  reportPosition(0, -23.68, -46.64);
+  await reportPosition(0, -23.68, -46.64);
   expect(screen.getByLabelText('Endereço ou ponto de encontro')).toHaveValue('Embarque lateral');
   await user.click(manual());
   expect(screen.getByLabelText('Latitude')).toHaveValue(-23.619);
   expect(screen.getByLabelText('Longitude')).toHaveValue(-46.636);
   expect(screen.queryByText(/posição preenchida/i)).not.toBeInTheDocument();
+});
+
+it.each([
+  [2, 'Não foi possível descobrir a localização'],
+  [3, 'A localização demorou para responder'],
+] as const)('distingue a falha de GPS %i e oferece alternativa', async (code, message) => {
+  const user = userEvent.setup();
+  render(<PointForm />);
+  await user.click(gps());
+  await failPosition(0, code);
+  expect(screen.getByRole('status')).toHaveTextContent(message);
+  expect(screen.getByRole('status')).toHaveTextContent('digitar o endereço ou usar o mapa');
+  expect(searchWorldPlaces).not.toHaveBeenCalled();
+});
+
+it('Enter busca o endereço sem enviar o formulário e só depois de três caracteres', async () => {
+  const user = userEvent.setup();
+  const sent = vi.fn();
+  render(<form onSubmit={(event) => { event.preventDefault(); sent(); }}><PointForm /><button>Enviar</button></form>);
+  const field = screen.getByLabelText('Endereço ou ponto de encontro');
+  await user.type(field, 'Ru{Enter}');
+  expect(searchWorldPlaces).not.toHaveBeenCalled();
+  expect(screen.getByRole('status')).toHaveTextContent('Digite pelo menos 3 caracteres');
+  await user.type(field, 'a A{Enter}');
+  expect(searchWorldPlaces).toHaveBeenCalledExactlyOnceWith('Rua A');
+  expect(sent).not.toHaveBeenCalled();
+  expect(field).toHaveAttribute('maxlength', '120');
+});
+
+it('a edição depois do GPS exige um novo ponto e as coordenadas manuais dispensam endereço', async () => {
+  const user = userEvent.setup();
+  render(<PointForm />);
+  await user.click(gps());
+  await reportPosition(0, -23.68, -46.64);
+  const field = screen.getByLabelText<HTMLInputElement>('Endereço ou ponto de encontro');
+  expect(field.checkValidity()).toBe(true);
+  await user.clear(field);
+  expect(field.validationMessage).toContain('Escolha uma sugestão');
+  await user.click(manual());
+  expect(screen.getByLabelText('Latitude')).toHaveValue(null);
+  expect(screen.getByLabelText('Longitude')).toHaveValue(null);
+  await user.type(screen.getByLabelText('Latitude'), '-23.619');
+  await user.type(screen.getByLabelText('Longitude'), '-46.636');
+  expect(field).toHaveValue('Embarque');
+  expect(field.checkValidity()).toBe(true);
+  expect(searchWorldPlaces).not.toHaveBeenCalled();
 });
 
 it('preserva o favorito escolhido e permite excluir o favorito e limpar as coordenadas durante a espera', async () => {
@@ -169,17 +218,17 @@ it('preserva o favorito escolhido e permite excluir o favorito e limpar as coord
   await user.click(gps());
   await user.click(screen.getByRole('button', { name: 'Favoritos e recentes' }));
   await user.click(await screen.findByRole('button', { name: 'Entrada norte' }));
-  reportPosition(0, -23.68, -46.64);
+  await reportPosition(0, -23.68, -46.64);
   expect(screen.getByText('Entrada norte', { selector: 'strong' })).toBeVisible();
   await user.click(manual());
   expect(screen.getByLabelText('Latitude')).toHaveValue(-23.5);
   await user.click(gps());
   await user.click(screen.getByRole('button', { name: 'Excluir' }));
-  denyPosition(1);
+  await failPosition(1);
   expect(screen.queryByText(/posição indisponível/i)).not.toBeInTheDocument();
   await user.click(gps());
   await user.clear(screen.getByLabelText('Latitude'));
-  reportPosition(2, -23.68, -46.64);
+  await reportPosition(2, -23.68, -46.64);
   expect(screen.getByLabelText('Latitude')).toHaveValue(null);
 });
 
@@ -189,9 +238,9 @@ it('aplica apenas a consulta de GPS mais recente e ignora um erro antigo', async
   await user.click(gps());
   await user.click(gps());
   await user.click(gps());
-  reportPosition(2, -23.7, -46.8);
-  reportPosition(0, -23.5, -46.6);
-  denyPosition(1);
+  await reportPosition(2, -23.7, -46.8);
+  await reportPosition(0, -23.5, -46.6);
+  await failPosition(1);
   await user.click(manual());
   expect(screen.getByLabelText('Latitude')).toHaveValue(-23.7);
   expect(screen.getByLabelText('Longitude')).toHaveValue(-46.8);
@@ -205,10 +254,10 @@ it('descarta uma consulta de outra área e uma resposta depois de sair da tela',
   const view = render(<RidePointInput name="Embarque" area="Saúde" value={draft} set={set} />);
   await user.click(gps());
   view.rerender(<RidePointInput name="Embarque" area="Sé" value={draft} set={set} />);
-  reportPosition(0, -23.5, -46.6);
+  await reportPosition(0, -23.5, -46.6);
   await user.click(gps());
   view.unmount();
-  reportPosition(1, -23.5, -46.6);
+  await reportPosition(1, -23.5, -46.6);
   expect(set).not.toHaveBeenCalled();
 });
 
@@ -240,7 +289,7 @@ it('não envia o rótulo inicial ao Photon e mantém o GPS sem consulta externa'
   await waitFor(() => expect(searchRidePlaces).toHaveBeenCalledWith('Local inicial', undefined));
   expect(searchWorldPlaces).not.toHaveBeenCalled();
   await user.click(gps());
-  reportPosition(0, -23.68, -46.64);
+  await reportPosition(0, -23.68, -46.64);
   expect(set).toHaveBeenCalledWith({ label: 'Local inicial', lat: '-23.68', lng: '-46.64' });
   expect(searchWorldPlaces).not.toHaveBeenCalled();
 });
@@ -279,7 +328,7 @@ it('uma busca explícita invalida o GPS anterior e descarta resultados após edi
   await user.type(address, 'Mercado');
   await user.click(gps());
   await user.click(screen.getByRole('button', { name: 'Buscar endereço com Photon' }));
-  reportPosition(0, -23.68, -46.64);
+  await reportPosition(0, -23.68, -46.64);
   expect(screen.queryByText('Mercado', { selector: 'strong' })).not.toBeInTheDocument();
   expect(screen.getByRole('status')).toHaveTextContent('Buscando endereços…');
   await user.type(address, ' novo');

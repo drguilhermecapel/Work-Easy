@@ -34,10 +34,15 @@ const PHONE = /(?:\+?55[\s.-]*)?\(?\d{2}\)?[\s.-]*\d{4,5}[\s.-]?\d{4}\b/g;
 // Absolute URLs and paths at the start of a token: keep the address, drop query and fragment.
 const ABSOLUTE_URL_TAIL = /(https?:\/\/[^\s"'<>?#]+)[?#][^\s"'<>]*/gi;
 const PATH_TAIL = /(^|[\s"'(=])(\/[^\s"'<>?#]*)[?#][^\s"'<>]*/g;
+// Map tile paths encode the viewport even without a query string. A fetch
+// breadcrumb can include the full URL, a pathname or an encoded URL in a message.
+const MAP_PATH = /(tiles\.openfreemap\.org|(?:\/|%(?:25)*2f)planet)(?:\/|%(?:25)*2f)[^\s"'<>]*/gi;
+// The OTP return path can be encoded inside "next". Legacy links carried the destination itself.
+const RIDE_QUERY = /(?:retomar|destino)(?:=|%(?:25)*3d)[^\s"'<>]*/gi;
 const HTTP_CREDENTIAL = /\b(?:Bearer|Basic)[ \t]+[A-Za-z0-9._~+/=-]+/gi;
 const CREDENTIAL_FIELDS = new Set([
   'authorization', 'proxyauthorization', 'cookie', 'cookies', 'setcookie', 'apikey', 'xapikey',
-  'accesstoken', 'refreshtoken', 'idtoken', 'sessiontoken', 'password',
+  'accesstoken', 'refreshtoken', 'idtoken', 'sessiontoken', 'password', 'retomar', 'destino',
 ]);
 
 /** Masks personal data inside a free-text string. */
@@ -45,6 +50,8 @@ export const scrubText = (text: string): string =>
   text
     .replace(ABSOLUTE_URL_TAIL, '$1')
     .replace(PATH_TAIL, '$1$2')
+    .replace(MAP_PATH, '$1/[mapa]')
+    .replace(RIDE_QUERY, '[trajeto]')
     .replace(HTTP_CREDENTIAL, '[credencial]')
     .replace(EMAIL, '[email]')
     .replace(CNPJ, '[cnpj]')

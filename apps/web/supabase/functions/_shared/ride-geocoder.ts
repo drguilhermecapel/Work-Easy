@@ -22,6 +22,13 @@ export interface GeocodePoint {
   lng: number;
 }
 
+/** Only fixed categories and the upstream status may leave this module for logging.
+ * Fetch errors and response bodies can contain the entire search URL. */
+export type GeocodeFailure =
+  | { reason: 'configuration' | 'timeout' | 'network' | 'invalid_json' | 'invalid_response' | 'areas' }
+  | { reason: 'http'; status: number };
+export type ReportGeocodeFailure = (failure: GeocodeFailure) => void;
+
 export const GEOCODER_DEFAULT_URL = 'https://photon.komoot.io';
 export const GEOCODE_TEXT_MIN = 3;
 export const GEOCODE_TEXT_MAX = 120;
@@ -89,36 +96,60 @@ function suggestion(feature: unknown): PlaceSuggestion | null {
   };
 }
 
-async function ask(base: string, path: string, query: Record<string, string>, fetcher: typeof fetch): Promise<PlaceSuggestion[]> {
+// Fetch can throw a DOMException or an error from another JavaScript realm.
+function transportFailure(signal: AbortSignal, error: unknown): GeocodeFailure {
+  const name = error && typeof error === 'object' && 'name' in error ? error.name : undefined;
+  if (signal.aborted || name === 'TimeoutError') return { reason: 'timeout' };
+  return { reason: name === 'SyntaxError' ? 'invalid_json' : 'network' };
+}
+
+async function ask(
+  base: string,
+  path: '/api' | '/reverse',
+  query: Record<string, string>,
+  fetcher: typeof fetch,
+  report?: ReportGeocodeFailure,
+): Promise<PlaceSuggestion[]> {
+  const unavailable = (failure: GeocodeFailure) => {
+    report?.(failure);
+    return errors.upstream(UNAVAILABLE);
+  };
   let url: URL;
   try {
     url = new URL(base);
   } catch {
-    throw errors.upstream(UNAVAILABLE);
+    throw unavailable({ reason: 'configuration' });
   }
-  if (url.protocol !== 'https:' || url.username || url.password) throw errors.upstream(UNAVAILABLE);
-  url.pathname = url.pathname.replace(/\/$/, '') + path;
+  if (url.protocol !== 'https:' || url.username || url.password) throw unavailable({ reason: 'configuration' });
+  // Use Photon's documented route directly. A configured endpoint ending in /api/
+  // must not turn into /api/api/ or rely on a redirect to reach the endpoint.
+  url.pathname = url.pathname.replace(/\/+$/, '').replace(/\/api$/, '') + path;
   url.search = new URLSearchParams(query).toString();
+  url.hash = '';
+  const signal = AbortSignal.timeout(GEOCODE_TIMEOUT_MS);
   let response: Response;
   try {
     response = await fetcher(url, {
-      signal: AbortSignal.timeout(GEOCODE_TIMEOUT_MS),
+      signal,
       redirect: 'error',
       // Names the application, as public OpenStreetMap services ask; nothing about the person.
       headers: { Accept: 'application/json', 'User-Agent': 'WorkEasy-ride-geocode/1.0' },
     });
-  } catch {
-    throw errors.upstream(UNAVAILABLE);
+  } catch (error) {
+    throw unavailable(transportFailure(signal, error));
   }
-  if (!response.ok) throw errors.upstream(UNAVAILABLE);
+  if (!response.ok) {
+    await response.body?.cancel().catch(() => undefined);
+    throw unavailable({ reason: 'http', status: response.status });
+  }
   let body: unknown;
   try {
     body = await response.json();
-  } catch {
-    throw errors.upstream(UNAVAILABLE);
+  } catch (error) {
+    throw unavailable(transportFailure(signal, error));
   }
   const features = (body as { features?: unknown } | null)?.features;
-  if (!Array.isArray(features)) throw errors.upstream(UNAVAILABLE);
+  if (!Array.isArray(features)) throw unavailable({ reason: 'invalid_response' });
   const seen = new Set<string>();
   const list: PlaceSuggestion[] = [];
   for (const feature of features.slice(0, 20)) {
@@ -135,7 +166,7 @@ async function ask(base: string, path: string, query: Record<string, string>, fe
 }
 
 /** Places matching `text` anywhere in the world, nearest to `near` first when it is given. */
-export function searchPlaces(base: string, text: string, near: GeocodePoint | null, fetcher: typeof fetch): Promise<PlaceSuggestion[]> {
+export function searchPlaces(base: string, text: string, near: GeocodePoint | null, fetcher: typeof fetch, report?: ReportGeocodeFailure): Promise<PlaceSuggestion[]> {
   const q = cleanPlaceText(text, GEOCODE_TEXT_MAX);
   if (Array.from(q).length < GEOCODE_TEXT_MIN) throw errors.invalidInput(['q']);
   const query: Record<string, string> = { q, limit: String(GEOCODE_LIMIT + 4) };
@@ -144,12 +175,12 @@ export function searchPlaces(base: string, text: string, near: GeocodePoint | nu
     query.lat = near.lat.toFixed(2);
     query.lon = near.lng.toFixed(2);
   }
-  return ask(base, '/api/', query, fetcher);
+  return ask(base, '/api', query, fetcher, report);
 }
 
 /** The address nearest to a point, or null when the geocoder knows none there. */
-export async function reversePlace(base: string, point: GeocodePoint, fetcher: typeof fetch): Promise<PlaceSuggestion | null> {
+export async function reversePlace(base: string, point: GeocodePoint, fetcher: typeof fetch, report?: ReportGeocodeFailure): Promise<PlaceSuggestion | null> {
   if (!validPoint(point)) throw errors.invalidInput(['point']);
-  const found = await ask(base, '/reverse', { lat: point.lat.toFixed(6), lon: point.lng.toFixed(6), limit: '1' }, fetcher);
+  const found = await ask(base, '/reverse', { lat: point.lat.toFixed(6), lon: point.lng.toFixed(6), limit: '1' }, fetcher, report);
   return found[0] ?? null;
 }

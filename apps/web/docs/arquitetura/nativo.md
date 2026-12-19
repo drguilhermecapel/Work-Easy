@@ -188,6 +188,7 @@ Política de release (`app.security.csp`):
     `https://*.ingest.de.sentry.io` (UE): ingestão de erros do Sentry. Só são usados com
     `VITE_SENTRY_DSN` no build; sem DSN, nada é enviado.
   - `wss://*.supabase.co` permite ao painel do motorista receber a revisão da própria caixa de ofertas. O painel consulta os dados do trecho com autorização no servidor e atualiza periodicamente quando o canal perde a conexão.
+  - `https://tiles.openfreemap.org` fornece os recortes e as fontes ao MapLibre quando o passageiro ativa o mapa. O serviço recebe o IP e as áreas consultadas em cada nível de zoom. A busca de endereços passa pelo Supabase.
 - `img-src 'self' data: blob:`: sem Supabase. Os links para documentos assinados (`DocumentCard`)
   abrem em `<a target="_blank">`, não em imagem.
 - `media-src ... mediastream:`: mantido porque a prévia de câmera da verificação pode usar

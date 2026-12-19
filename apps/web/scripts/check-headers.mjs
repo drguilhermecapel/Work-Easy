@@ -27,6 +27,7 @@ export const SAMPLE_PATHS = [
   '/',
   '/index.html',
   '/entrar',
+  '/corridas',
   '/categorias/',
   '/categorias/agro-e-rural/',
   '/servicos/eletricista/',
@@ -141,8 +142,8 @@ export const checkRules = rules => {
       if (!sameValues(d.get('base-uri'), ["'self'"])) failures.push(`${path}: base-uri deve ser 'self'`);
       if (!sameValues(d.get('form-action'), ["'self'"])) failures.push(`${path}: form-action deve ser 'self'`);
       if (!sameValues(d.get('frame-ancestors'), ["'none'"])) failures.push(`${path}: frame-ancestors deve ser 'none'`);
-      if (!sameValues(d.get('connect-src'), ["'self'", SUPABASE_HTTPS, 'wss://*.supabase.co', ...SENTRY_INGEST])) {
-        failures.push(`${path}: connect-src deve ser exatamente 'self', ${SUPABASE_HTTPS}, o WebSocket TLS do Supabase e os hosts de ingestão do Sentry`);
+      if (!sameValues(d.get('connect-src'), ["'self'", SUPABASE_HTTPS, 'wss://*.supabase.co', ...SENTRY_INGEST, 'https://tiles.openfreemap.org'])) {
+        failures.push(`${path}: connect-src deve ser exatamente 'self', ${SUPABASE_HTTPS}, o WebSocket TLS do Supabase, os hosts de ingestão do Sentry e https://tiles.openfreemap.org`);
       }
       if (!sameValues(d.get('img-src'), ["'self'", 'data:', 'blob:'])) {
         failures.push(`${path}: img-src deve ser exatamente 'self', data: e blob:`);

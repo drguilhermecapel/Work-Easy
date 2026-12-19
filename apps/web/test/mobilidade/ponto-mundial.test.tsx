@@ -71,7 +71,7 @@ it('usa o GPS sem mandar as coordenadas à geocodificação reversa', async () =
   render(<PointForm />);
   await user.click(screen.getByRole('button', { name: 'Usar minha posição' }));
   act(() => getCurrentPosition.mock.calls[0][0]({ coords: { latitude: 48.8584, longitude: 2.2945 } } as GeolocationPosition));
-  expect(screen.getByText('Minha posição', { selector: 'strong' })).toBeVisible();
+  expect(await screen.findByText('Minha posição', { selector: 'strong' })).toBeVisible();
   expect(screen.getByText('Latitude 48.858400, longitude 2.294500')).toBeVisible();
   expect(searchWorldPlaces).not.toHaveBeenCalled();
   expect(reverseWorldPlace).not.toHaveBeenCalled();
@@ -86,7 +86,7 @@ it('usa coordenadas sem buscar e sem reaproveitar texto que a pessoa não escolh
   await user.type(screen.getByLabelText('Latitude'), '48,8584');
   await user.type(screen.getByLabelText('Longitude'), '2,2945');
   await user.click(screen.getByRole('button', { name: 'Usar estas coordenadas' }));
-  expect(changed).toHaveBeenCalledExactlyOnceWith({ label: 'Embarque', context: '', lat: 48.8584, lng: 2.2945 });
+  expect(changed).toHaveBeenCalledExactlyOnceWith({ label: 'Coordenadas', context: '', lat: 48.8584, lng: 2.2945 });
   expect(searchWorldPlaces).not.toHaveBeenCalled();
   expect(reverseWorldPlace).not.toHaveBeenCalled();
 });

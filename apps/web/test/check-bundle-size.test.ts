@@ -95,6 +95,20 @@ describe('check-bundle-size', () => {
     expect(eager.stdout).not.toMatch(/ACIMA tema escuro opcional/);
   });
 
+  it('charges lazy route styles to mobility and eager styles to CSS and the shell', () => {
+    const dist = makeDist(Buffer.from('0'));
+    const name = 'DirectRideRequest-AbC123xY.css';
+    writeFileSync(join(dist, 'assets', name), randomBytes(19_000));
+    const { summary } = JSON.parse(runGate(dist, true).stdout);
+    expect(summary.mobility).toBeGreaterThan(18_000);
+    expect(summary.css).toBe(0);
+    writeFileSync(join(dist, 'index.html'), '<link rel="stylesheet" href="/assets/' + name + '">');
+    const eager = JSON.parse(runGate(dist, true).stdout).summary;
+    expect(eager.css).toBe(summary.mobility);
+    expect(eager.initial).toBe(eager.css);
+    expect(eager.mobility).toBe(0);
+  });
+
   it('keeps the per-page limit on optional mobility routes and adds their combined cost', () => {
     const dist = makeDist(Buffer.from('0'));
     const chunk = (name: string, bytes = 14_000) => writeFileSync(join(dist, 'assets', name + '-AbC123xY.js'), randomBytes(bytes));

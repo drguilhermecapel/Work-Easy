@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ComponentProps } from 'react';
 import { MeasuredRoutePicker } from '../../components/mobility/MeasuredRoutePicker';
-import { RouteCases } from '../../components/mobility/RouteCases';
+import { RouteCases, type RideInitialPoints } from '../../components/mobility/RouteCases';
 import Card from '../../components/ui/Card';
 import { secondaryButton } from '../../components/ui/classes';
 import { rideRouteLabel, type MeasuredRoute } from '../../lib/rideRouteLabel';
@@ -19,6 +19,8 @@ interface Props extends QuoteProps {
   /** Search text for the destination and the counter that says it was sent again (see RouteCases). */
   destination?: string;
   destinationToken?: number;
+  initialPoints?: RideInitialPoints;
+  initialInstruction?: string;
   /** Standalone planner only: hides the request without losing what was typed. */
   onClose?: () => void;
 }
@@ -30,7 +32,7 @@ interface Props extends QuoteProps {
  * or is kept for another leg. An earlier route can be reused from a short list. Where a quote needs no
  * measured route (the rehearsal environment), steps 2 and 3 are open from the start, as the two separate forms were.
  */
-export default function RideRequestFlow({ routes, routesLoading, onRoutesChange, isServiceClient = false, destination = '', destinationToken = 0, onClose, ...quote }: Props) {
+export default function RideRequestFlow({ routes, routesLoading, onRoutesChange, isServiceClient = false, destination = '', destinationToken = 0, initialPoints, initialInstruction, onClose, ...quote }: Props) {
   const title = useId();
   // The route asked for the first leg: measured in step 1 or picked from the list. It only counts while
   // it is among the routes that can be quoted, so a measurement left for review or expired never reaches the quote.
@@ -55,6 +57,9 @@ export default function RideRequestFlow({ routes, routesLoading, onRoutesChange,
   if (detailsOpen && !formShown) setFormShown(true);
   const points = useRef<HTMLHeadingElement>(null);
   const details = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (initialPoints) points.current?.focus();
+  }, [initialPoints]);
   const advance = useRef(false);
   const toPoints = useRef(false);
   useEffect(() => {
@@ -102,7 +107,7 @@ export default function RideRequestFlow({ routes, routesLoading, onRoutesChange,
           <p className="text-sm">Mantido o trajeto escolhido, o novo fica na lista de trajetos medidos, também para o retorno ou a continuação.</p>
         </div>}
         {collapsed && <button type="button" className={secondaryButton} onClick={() => { toPoints.current = true; setEditing(true); }}>Alterar trajeto</button>}
-        <RouteCases embedded bookingId={quote.bookingId} areas={quote.areas} isServiceClient={isServiceClient} initialDestination={destination}
+        <RouteCases embedded initialPoints={initialPoints} initialInstruction={initialInstruction} bookingId={quote.bookingId} areas={quote.areas} isServiceClient={isServiceClient} initialDestination={destination}
           destinationToken={destinationToken} selected={routeId} collapsed={collapsed} offered={routes.map((route) => route.id)} onChange={onRoutesChange} onMeasured={measured} />
         {!collapsed && <MeasuredRoutePicker routes={routes} value={routeId} onChange={choose} label="Trajetos já medidos" required={!!quote.requiresRoute} />}
       </div>

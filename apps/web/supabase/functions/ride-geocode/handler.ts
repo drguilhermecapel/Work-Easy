@@ -1,4 +1,4 @@
-import { errors, readJson, route, type RouteOptions } from '../_shared/http.ts';
+import { errors, HttpError, readJson, route, type RouteOptions } from '../_shared/http.ts';
 import {
   GEOCODER_DEFAULT_URL,
   GEOCODE_TEXT_MAX,
@@ -9,6 +9,7 @@ import {
   validPoint,
   type GeocodePoint,
   type PlaceSuggestion,
+  type ReportGeocodeFailure,
 } from '../_shared/ride-geocoder.ts';
 
 export type GeocodedPlace = PlaceSuggestion & {
@@ -20,15 +21,32 @@ interface Deps {
   authenticate(req: Request): Promise<string | null>;
   /** Refuses (with the HttpError to answer) an account that may not search now: inactive, over the limit, or with no use for it. */
   gate(user: string): Promise<void>;
-  /** The served area of each point, in order. A failure here only leaves the places without an area. */
+  /** The served area of each point, in order. */
   areas(points: GeocodePoint[]): Promise<(string | null)[]>;
   geocoderBase?: string;
   fetcher: typeof fetch;
+  report?: ReportGeocodeFailure;
+}
+
+// A null result means the lookup failed. An array with a null element means the
+// corresponding point is outside coverage, which is a valid result.
+async function readAreas(deps: Deps, points: GeocodePoint[]) {
+  if (!points.length) return [];
+  try {
+    const areas = await deps.areas(points);
+    if (areas.length === points.length && areas.every(area => area === null || (typeof area === 'string' && area.trim())))
+      return areas;
+  } catch {
+    // Never log an RPC error that could contain the submitted coordinates.
+  }
+  deps.report?.({ reason: 'areas' });
+  return null;
 }
 
 /**
  * Address search for the ride request: `{ q, near? }` answers places matching the text anywhere in
- * the world, `{ point }` answers the address nearest to a point. The geocoder is asked from here,
+ * the world, `{ point }` answers the address nearest to a point. `{ area_points }` only checks
+ * WorkEasy's own coverage for one or two stops without contacting Photon. The geocoder is asked from here,
  * so account and session headers are not forwarded to Photon. The query itself may identify a
  * person or a place. This function does not persist the query or the response in database tables.
  */
@@ -38,7 +56,16 @@ export function rideGeocode(req: Request, deps: Deps): Promise<Response> {
     if (!user) throw errors.unauthorized();
     const body = await readJson(req, 1024);
     if (!body || typeof body !== 'object' || Array.isArray(body)) throw errors.invalidInput(['body']);
-    const { q, near, point } = body as Record<string, unknown>;
+    const { q, near, point, area_points: points } = body as Record<string, unknown>;
+    if (points !== undefined) {
+      if (q !== undefined || near !== undefined || point !== undefined ||
+          !Array.isArray(points) || points.length < 1 || points.length > 2 || !points.every(validPoint))
+        throw errors.invalidInput(['area_points']);
+      await deps.gate(user);
+      const areas = await readAreas(deps, points.map(({ lat, lng }) => ({ lat, lng })));
+      if (!areas) throw new HttpError(503, 'upstream_error', 'Não foi possível consultar as regiões atendidas.');
+      return { data: { areas } };
+    }
     const reverse = point !== undefined;
     if (reverse ? q !== undefined || near !== undefined || !validPoint(point) : typeof q !== 'string')
       throw errors.invalidInput([reverse ? 'point' : 'q']);
@@ -51,21 +78,11 @@ export function rideGeocode(req: Request, deps: Deps): Promise<Response> {
     const base = deps.geocoderBase || GEOCODER_DEFAULT_URL;
     let places: PlaceSuggestion[];
     if (reverse) {
-      const found = await reversePlace(base, point as GeocodePoint, deps.fetcher);
+      const found = await reversePlace(base, point as GeocodePoint, deps.fetcher, deps.report);
       places = found ? [found] : [];
-    } else places = await searchPlaces(base, q as string, validPoint(near) ? near : null, deps.fetcher);
-    let areas: (string | null)[] = [];
-    if (places.length) {
-      try {
-        areas = await deps.areas(places.map(({ lat, lng }) => ({ lat, lng })));
-      } catch {
-        areas = [];
-      }
-    }
-    const list: GeocodedPlace[] = places.map((place, index) => {
-      const area = areas[index];
-      return { ...place, area: typeof area === 'string' && area ? area : null };
-    });
+    } else places = await searchPlaces(base, q as string, validPoint(near) ? near : null, deps.fetcher, deps.report);
+    const areas = await readAreas(deps, places.map(({ lat, lng }) => ({ lat, lng })));
+    const list: GeocodedPlace[] = places.map((place, index) => ({ ...place, area: areas?.[index] ?? null }));
     return { data: { places: list } };
   });
 }

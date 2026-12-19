@@ -149,25 +149,33 @@ Preço, espera ou reserva reais de um operador entrariam pelo contrato `Mobility
 - **Sem medição de resultado.** O WorkEasy não sabe se a viagem aconteceu, quanto custou ou como foi. Não há suporte do WorkEasy para viagens feitas em outro aplicativo.
 - **Efeito sobre a rede própria não medido.** A lista pode desviar pedidos dos motoristas da rede WorkEasy.
 
-## 10. Entrada direta e endereço de qualquer lugar (13/12/2026)
+## 10. Entrada direta e endereço de qualquer lugar
 
-**O que a pessoa vê.** Em `/corridas`, o cartão **Pedir por outro aplicativo**, com dois campos: **Embarque** e **Destino**. Em cada um ela digita um endereço ou lugar de qualquer cidade do mundo e escolhe uma sugestão; pode também usar a posição do aparelho ou digitar coordenadas. Com os dois pontos escolhidos aparecem os cartões da seção 2 (Uber, 99, inDrive), sem faixa de preço. O link do Uber e do 99 leva os dois pontos, com o rótulo "endereço, bairro, cidade, país". Onde a rede WorkEasy não recebe pedido (módulo ou cotação desligados), o cartão fica no lugar da página de exemplo; onde recebe, fica abaixo do pedido, fechado, com o botão **Informar embarque e destino**.
+**Revisão da interface de 19/12/2026, sujeita à publicação.** Em `/corridas`, o passageiro escolhe **Embarque** e **Destino** por busca, GPS, coordenadas ou pino no mapa. Visitantes podem iniciar o trajeto e retomar o preenchimento após entrar na conta. Com dois pontos distintos e a sessão ativa, aparecem as opções habilitadas da seção 2, sem estimativa. Onde a rede própria recebe pedidos, o passageiro pode reaproveitar os pontos para planejar uma corrida WorkEasy.
 
 **Do que depende.** Só da chave da lista e de cada aplicativo ligado (seção 3) e, no ambiente real, das validades. Não depende do módulo de corridas, da cotação, da liberação da rede, de área atendida nem de trajeto medido. **Desligar a lista** tira também a entrada direta, na hora. O painel **Outros aplicativos** mostra a linha "Entrada direta: aparece / não aparece".
 
-**Busca de endereços.** A função `ride-geocode` consulta o Photon (`https://photon.komoot.io`, dados do OpenStreetMap) pelo servidor. Vai o texto digitado e, quando o outro ponto já foi escolhido, esse ponto arredondado a duas casas (cerca de 1 km), só para ordenar por proximidade. Não vão conta, sessão, IP da pessoa nem identificador. Limite de 60 buscas por conta por minuto. Para trocar de serviço ou hospedar o Photon, definir `GEOCODER_URL` (só `https`) nos segredos das funções. A tela mostra a atribuição "© Colaboradores do OpenStreetMap".
+**Busca de endereços.** O botão de busca e a tecla Enter acionam `ride-geocode` após login. A função consulta o Photon pelo servidor com o texto digitado e, quando o outro ponto já foi escolhido, sua posição aproximada, arredondada a duas casas decimais. O Photon recebe o IP do servidor. O limite é de 60 consultas por conta por minuto. O modo `area_points` verifica as regiões da rede própria internamente, sem consultar o Photon.
 
-**Dados guardados.** Uma linha por encaminhamento em `private.ride_external_handoffs`, com conta, aplicativo, chave e hora, sem trajeto, área, coordenada, endereço ou faixa; 30 dias. Uma contagem de buscas por conta e minuto em `private.ride_geocode_usage`; até 1 hora. O texto buscado e as respostas não são guardados. Os dois pontos ficam no navegador.
+**Mapa opcional.** Após a ativação, o navegador carrega as áreas visíveis do OpenFreeMap. O serviço recebe o IP do aparelho, os recortes e o nível de zoom. O aparelho pode sugerir locais dos recortes carregados, inclusive se o Photon falhar. Confira o pino antes de prosseguir. A cobertura cartográfica não garante motorista disponível.
+
+**Dados guardados.** Na entrada direta, `private.ride_external_handoffs` registra conta, aplicativo, chave e hora, sem trajeto, área, coordenada, endereço ou faixa. Os registros entram na rotina de expurgo depois de 30 dias e as contagens por conta e minuto de `private.ride_geocode_usage` depois de uma hora. A função não grava o texto ou as respostas em tabelas. A [análise de localização](../juridico/12-localizacao-d17-20261213.md) detalha a auditoria e as pendências de retenção.
 
 **Limites.**
 
-- **Sem mapa fora da amostra.** O app só tem o mapa da Saúde (São Paulo). A entrada direta não mostra mapa nem permite ajustar o pino: vale a sugestão escolhida. Um mapa do mundo exige um serviço de mapa, que é decisão e custo novos.
+- **Mapa indisponível.** Sem WebGL ou com falha do OpenFreeMap, use a busca textual, o GPS ou coordenadas.
 - **Qualidade dos endereços.** A base é o OpenStreetMap. No Brasil, muita rua não tem a numeração dos imóveis: a busca pode devolver a rua sem o número. O aplicativo escolhido permite corrigir o ponto antes de pedir.
-- **Serviço público, sem garantia.** O Photon público não tem contrato nem garantia de disponibilidade e pode limitar o uso. Com a busca fora do ar, a tela avisa e a pessoa usa a posição do aparelho ou coordenadas.
-- **Não verificado.** A chamada real ao Photon não foi feita no desenvolvimento (o host é bloqueado ali); o formato foi escrito pela documentação pública e testado com respostas simuladas. Conferir no primeiro uso em produção: buscar um endereço de São Paulo e um de fora do Brasil.
+- **Serviços públicos.** O Photon e o OpenFreeMap podem ficar indisponíveis ou limitar o uso. Evite repetir consultas automaticamente.
 - **O WorkEasy não cobre onde os operadores atuam.** A tela aceita qualquer endereço; se o aplicativo escolhido não atende aquela cidade, é ele que avisa.
 
-**Teste em aparelho.** Os itens da seção 5 valem também para a entrada direta, e continuam pendentes.
+### Homologação e publicação
+
+Uma consulta pública ao Photon fora do Supabase não comprova a disponibilidade da busca hospedada. Para investigar um erro 502, confirmar a resposta autenticada da função no ambiente afetado e verificar a categoria registrada antes de atribuir a falha ao tempo de resposta do fornecedor.
+
+1. Em homologação, publicar a função antes da interface para disponibilizar `area_points`. Usar conta de teste ativa, entrada direta habilitada e locais públicos. Buscar o MASP pelo botão e a Torre Eiffel por Enter. Conferir HTTP 200, sugestões coerentes e a manutenção dos dois pontos ao inverter o trajeto.
+2. Verificar que digitar, usar GPS e mover o pino não chamam o Photon. Conferir que nenhuma requisição a `tiles.openfreemap.org` antecede a ativação do mapa. Simular falha da busca e confirmar os pontos pelo mapa. Testar também sem localização e sem WebGL.
+3. Com a rede de ensaio disponível, conferir a região de um ponto atendido e outro fora da área. A chamada `area_points` não deve consultar o geocodificador. Executar a matriz da seção 5 sem pedir uma corrida real.
+4. Na publicação, repetir a ordem da homologação e verificar as respostas autenticadas. Em falha, consultar os eventos `ride_geocode_failure`. Verificar a base HTTPS em `GEOCODER_URL` para `configuration`, a saída de rede para `network` ou `timeout`, o status do fornecedor para `http`, o formato GeoJSON para `invalid_json` ou `invalid_response` e a RPC interna para `areas`. Registrar versão, ambiente, categoria e status, sem URL, texto de busca, coordenadas ou identificador do passageiro.
 
 ## 11. O WorkEasy pedir e pagar a viagem (pedido do dono, 13/12/2026)
 

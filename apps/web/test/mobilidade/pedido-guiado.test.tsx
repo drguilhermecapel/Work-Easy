@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { holdRideDraft } from '../../lib/rideDraft';
 import { expectAccessibleScreen } from '../a11y/contract';
 
 // The passenger's ride request as one guided card on /corridas: 1. Trajeto, 2. Quando e como, 3. Preço.
@@ -141,6 +142,49 @@ async function chooseBothPoints(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('pedido de corrida em um fluxo só', () => {
+  it('retoma os pontos no painel compartilhado e só mede a rota WorkEasy após confirmar a referência e as áreas', async () => {
+    const user = userEvent.setup();
+    world.answers.ride_dashboard = { ...dashboard, external_direct: true, external_apps: true };
+    world.answers.ride_external_direct_options = [{ code: 'uber', has_prefill: true, estimate: null }];
+    world.answers['fn:ride-geocode'] = { areas: ['Saúde', 'Jabaquara'] };
+    open(holdRideDraft({
+      origin: { ...origin, context: '' },
+      destination: { ...destination, context: '' },
+      text: { origin: '', destination: '' }, active: 'destination', instruction: '',
+    }));
+    const panel = within(await screen.findByRole('region', { name: 'Planejamento de corrida' }));
+    expect(await panel.findByRole('button', { name: 'Abrir no Uber' })).toBeVisible();
+    await user.type(panel.getByLabelText(/Referência de embarque para a WorkEasy/), 'Portão azul');
+    expect(called('fn:ride-geocode')).toEqual([]);
+    expect(called('ride_prepare_route')).toEqual([]);
+    await user.click(panel.getByRole('button', { name: 'Verificar trajeto na WorkEasy' }));
+
+    const planner = within(await screen.findByRole('region', { name: 'Pedir corrida' }));
+    expect(planner.getByText(origin.label, { selector: 'strong' })).toBeVisible();
+    expect(planner.getByText(destination.label, { selector: 'strong' })).toBeVisible();
+    expect(planner.getByLabelText('Instrução de embarque (opcional)')).toHaveValue('Portão azul');
+    expect((await planner.findByText('Saúde', { selector: 'strong' })).closest('p')).toHaveTextContent('Região de embarque');
+    expect(planner.getByText('Jabaquara', { selector: 'strong' }).closest('p')).toHaveTextContent('Região de destino');
+    expect(called('fn:ride-geocode')).toEqual([['fn:ride-geocode', {
+      area_points: [origin, destination].map(({ lat, lng }) => ({ lat, lng })),
+    }]]);
+    expect(called('ride_search_places')).toEqual([]);
+    expect(called('ride_prepare_route')).toEqual([]);
+    expect(called('ride_route_waypoints')).toEqual([]);
+    expect(called('fn:ride-route-measure')).toEqual([]);
+
+    await user.click(planner.getByRole('button', { name: 'Medir trajeto' }));
+    await waitFor(() => expect(called('fn:ride-route-measure')).toEqual([['fn:ride-route-measure', { route_id: 'rota-nova-0001' }]]));
+    expect(called('ride_prepare_route')).toEqual([['ride_prepare_route', expect.objectContaining({
+      p_origin: origin, p_origin_area: 'Saúde', p_destination: destination, p_destination_area: 'Jabaquara',
+    })]]);
+    expect(called('ride_route_waypoints')).toEqual([['ride_route_waypoints', {
+      p_route: 'rota-nova-0001', p_stops: [], p_instruction: 'Portão azul',
+    }]]);
+    expect(called('ride_external_direct_handoff')).toEqual([]);
+    expect(called('ride_quote')).toEqual([]);
+  });
+
   it('“Para onde?” é um campo de texto: enviar põe o texto na busca do destino da etapa 1 e leva o foco até ela', async () => {
     const user = userEvent.setup();
     open();

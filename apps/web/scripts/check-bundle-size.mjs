@@ -15,7 +15,7 @@
 //             above this means the page pulled in a big dependency by accident.
 //   catalog   catalog/areas.json (44 areas, 1,710 occupations with their synonyms).
 //   policies  catalog/policies.json: loaded only by the pages that show the rules of a service.
-//   css       all stylesheets but the two optional ones measured apart (map, dark theme).
+//   css       all stylesheets except optional groups (map, mobility, dark theme).
 //   theme     the optional dark theme stylesheet (revision of 2026-12-15 below).
 //   total     every script, so a forgotten dynamic import of a heavy library shows up.
 //
@@ -223,9 +223,11 @@ export const summarize = ({ files, initial }) => {
     'StaffingPanel', 'ProposalsPanel', 'useEvidence', 'OrgBillingPanel', 'FleetReceivingPanel',
     // Other ride apps beside the WorkEasy network (20261212090000): the passenger list (the link builder is
     // inside it), the service chunk it shares with the panel of the activation console, and that panel
-    'ExternalRideApps', 'rideExternal', 'ExternalAppsPanel']);
+    'ExternalRideApps', 'rideExternal', 'ExternalAppsPanel', 'DirectRideRequest', 'RideCityMap']);
+  // Include styles shipped only with lazy ride screens in the same 300 kB envelope.
+  // Styles linked by index.html remain in the shell and CSS budgets.
   const mobilityAssets = new Set([...files.keys()].filter(file =>
-    !initial.has(file) && file.endsWith('.js') && mobilityNames.has(chunkName(file))));
+    !initial.has(file) && mobilityNames.has(chunkName(file))));
   const lazy = [...files.keys()].filter(file => file.endsWith('.js') && !initial.has(file) && !isData(file) && !mapAssets.has(file));
   const largest = lazy.reduce((best, file) => (files.get(file) > (files.get(best) ?? 0) ? file : best), '');
   const js = [...files.keys()].filter(file => file.endsWith('.js'));
@@ -237,7 +239,7 @@ export const summarize = ({ files, initial }) => {
     // what a page pays for the rules of its area: the largest area, not the sum of the 44
     policies: Math.max(0, ...policyFiles.map(file => files.get(file))),
     policiesAll: sum(policyFiles),
-    css: sum([...files.keys()].filter(file => file.endsWith('.css') && !mapAssets.has(file) && !themeAssets.has(file))),
+    css: sum([...files.keys()].filter(file => file.endsWith('.css') && !mapAssets.has(file) && !themeAssets.has(file) && !mobilityAssets.has(file))),
     theme: sum(themeAssets),
     maps: sum(mapAssets),
     mobility: sum(mobilityAssets),

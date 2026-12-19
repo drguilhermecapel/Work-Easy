@@ -1,4 +1,8 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { LocateFixed, MapPin, Search } from 'lucide-react';
+import { locate, LOCATION_MESSAGES } from '../../platform/geolocation';
+import { RIDE_DESTINATION_MAX } from '../../lib/rideEntry';
+import { toAppError } from '../../lib/errors';
 import { LocalRideMap } from './LocalRideMap';
 import { toRidePoint, type Draft, type RidePoint } from '../../services/rideRoutes';
 import {
@@ -34,8 +38,8 @@ export function RidePointInput({
   area?: string;
   /** Look for places matching the label the point starts with, as if it had been typed here. */
   searchInitialLabel?: boolean;
-  /** The region the chosen place came with (search suggestions only); null whenever the point changes any other way. */
-  onArea?: (area: string | null) => void;
+  /** Keep an explicit region filter until the person edits a point already chosen. */
+  onArea?: (area: string | null, reset: boolean) => void;
   /** Moves the focus to the search field each time it changes to a new non-zero value. */
   focusSearch?: number;
 }) {
@@ -47,10 +51,10 @@ export function RidePointInput({
   const [saved, setSaved] = useState<SavedPlace[]>([]);
   const [expanded, setExpanded] = useState(false);
   const [pending, setPending] = useState(false);
-  const [suggest, setSuggest] = useState(searchInitialLabel);
+  const [suggest, setSuggest] = useState(searchInitialLabel && !value.lat && !value.lng);
 
   const [showMap, setShowMap] = useState(false);
-  const [catalogLabel, setCatalogLabel] = useState<string | null>(null);
+  const [catalogLabel, setCatalogLabel] = useState<string | null>(() => (value.lat && value.lng ? value.label : null));
   // Typed coordinates are the fallback path: closed until the person asks for it.
   const [manual, setManual] = useState(false);
   const search = useRef<HTMLInputElement>(null);
@@ -76,17 +80,22 @@ export function RidePointInput({
     externalRequest.current = null;
   }, [name, area, value.label, value.lat, value.lng]);
 
-  function updatePoint(point: Draft, fromArea: string | null = null) {
+  function clearRequests() {
+    if (positionRequest.current !== null) setMessage('');
     positionRequest.current = null;
     externalRequest.current = null;
     setExternal(null);
+  }
+
+  function updatePoint(point: Draft, fromArea: string | null = null, resetRegion = false) {
+    clearRequests();
     setCatalog(null);
     setMessage('');
     set(point);
-    onArea?.(fromArea);
+    onArea?.(fromArea, resetRegion);
   }
   const select = (p: RidePoint, fromArea: string | null = null) => {
-    updatePoint({ label: p.label, lat: String(p.lat), lng: String(p.lng) }, fromArea);
+    updatePoint({ label: p.label, lat: String(p.lat), lng: String(p.lng) }, fromArea, chosen);
     setCatalogLabel(p.label);
     setSuggest(false);
   };
@@ -98,6 +107,7 @@ export function RidePointInput({
     setShownScope(scope);
     setCatalog(null);
     setExternal(null);
+    if (message === 'Localizando…') setMessage('');
   }
   const local = suggest && catalog?.scope === scope ? catalog : null;
   const world = suggest && external?.scope === scope ? external : null;
@@ -132,7 +142,11 @@ export function RidePointInput({
   }, [suggest, value.label, area, scope]);
 
   function searchExternal() {
-    if (searching || value.label.trim().length < 3) return;
+    if (searching) return;
+    if (value.label.trim().length < 3) {
+      setMessage('Digite pelo menos 3 caracteres para buscar.');
+      return;
+    }
     positionRequest.current = null;
     const request = Symbol();
     externalRequest.current = request;
@@ -147,46 +161,79 @@ export function RidePointInput({
           ? [{ label: p.label, lat: p.lat, lng: p.lng, osm_type: p.osm_type, osm_id: p.osm_id, area: p.area }] : []));
         setExternal({ scope, rows: found, failed: false, pending: false });
       },
-      () => {
+      (error: unknown) => {
         if (externalRequest.current !== request) return;
         externalRequest.current = null;
         setExternal({ scope, rows: [], failed: true, pending: false });
+        const code = toAppError(error).code;
+        if (code === 'rate_limited') setMessage('Muitas buscas. Aguarde um minuto e tente de novo.');
+        if (code === 'session_expired' || code === 'not_authenticated') setMessage('Entre de novo para buscar o endereço.');
       },
     );
   }
+  async function requestPosition() {
+    externalRequest.current = null;
+    setExternal(null);
+    setSuggest(false);
+    const request = Symbol();
+    positionRequest.current = request;
+    setMessage('Localizando…');
+    const { coords, error } = await locate({ maximumAge: 0 });
+    if (positionRequest.current !== request) return;
+    positionRequest.current = null;
+    if (!coords) {
+      const explanation = error === LOCATION_MESSAGES.denied
+        ? 'Posição indisponível. Libere a localização nas configurações do aparelho ou navegador.'
+        : error;
+      setMessage(explanation + ' Você também pode digitar o endereço ou usar o mapa.');
+      return;
+    }
+    setCatalogLabel(null);
+    updatePoint({
+      label: value.label.trim() || (pointLabel ?? name),
+      lat: String(coords.lat),
+      lng: String(coords.lng),
+    }, null, chosen);
+    setMessage('Posição preenchida. Confira antes de enviar.');
+  }
   return (
-    <fieldset className="space-y-2 rounded border p-3">
-      <legend>{name}</legend>
+    <fieldset className="min-w-0 space-y-3 rounded-2xl border border-gray-200 p-3">
+      <legend className="px-1 font-semibold">{name}</legend>
       {!locked && (
         <>
-          <label className="block">
+          <label className="block text-sm font-medium">
             Endereço ou ponto de encontro
             <input
               ref={search}
-              className={field}
+              className={field + ' mt-1'}
               required
               minLength={3}
-              maxLength={180}
+              maxLength={RIDE_DESTINATION_MAX}
+              enterKeyHint="search"
+              autoComplete="off"
+              placeholder="Rua, número ou nome do lugar"
               value={value.label}
               aria-describedby={notice}
               onInvalid={() => setMessage(MISSING)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  searchExternal();
+                }
+              }}
               onChange={(e) => {
                 setSuggest(true);
-                updatePoint(
-                  catalogLabel !== null
-                    ? { label: e.target.value, lat: '', lng: '' }
-                    : { ...value, label: e.target.value },
-                );
+                updatePoint({ label: e.target.value, lat: '', lng: '' }, null, chosen);
                 setCatalogLabel(null);
               }}
             />
           </label>
           <p id={notice} className="text-sm text-gray-600">
-            Durante a digitação, a WorkEasy consulta seu catálogo. Ao buscar com Photon, envia o texto deste
-            campo ao serviço externo. Você também pode usar o mapa, sua posição ou coordenadas sem essa busca.
+            A WorkEasy sugere locais do catálogo. Ao buscar com Photon, envia o texto deste campo ao serviço externo
+            pelo botão ou pela tecla Enter.
           </p>
           <button type="button" className={button} disabled={searching || value.label.trim().length < 3} aria-busy={searching} onClick={searchExternal}>
-            Buscar endereço com Photon
+            <Search size={16} aria-hidden="true" /> Buscar endereço com Photon
           </button>
         </>
       )}
@@ -201,7 +248,7 @@ export function RidePointInput({
               refocus.current = true;
               setCatalogLabel(null);
               setSuggest(true);
-              updatePoint({ label: '', lat: '', lng: '' });
+              updatePoint({ label: '', lat: '', lng: '' }, null, true);
             }}
           >
             Trocar
@@ -227,9 +274,17 @@ export function RidePointInput({
           )}
         </ul>
       )}
-      <button type="button" className={button} onClick={() => setShowMap(!showMap)}>
-        {showMap ? 'Fechar mapa' : 'Ajustar pino no mapa'}
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className={button} onClick={requestPosition}>
+          <LocateFixed size={16} aria-hidden="true" /> Usar minha posição neste ponto
+        </button>
+        <button type="button" className={button} aria-expanded={showMap} onClick={() => {
+          if (!showMap) clearRequests();
+          setShowMap(!showMap);
+        }}>
+          <MapPin size={16} aria-hidden="true" /> {showMap ? 'Fechar mapa' : 'Ajustar pino no mapa'}
+        </button>
+      </div>
       {showMap && (
         <LocalRideMap
           label={'Ajustar ' + name}
@@ -239,7 +294,7 @@ export function RidePointInput({
               : []
           }
           onPick={(p) => {
-            updatePoint({ label: value.label || (pointLabel ?? name), lat: p.lat.toFixed(6), lng: p.lng.toFixed(6) });
+            updatePoint({ label: value.label.trim() || (pointLabel ?? name), lat: p.lat.toFixed(6), lng: p.lng.toFixed(6) }, null, chosen);
             setCatalogLabel(null);
             setSuggest(false);
           }}
@@ -248,10 +303,13 @@ export function RidePointInput({
       <button
         type="button"
         className={button}
+        aria-expanded={expanded}
         onClick={() => {
           setExpanded(!expanded);
-          if (!expanded)
+          if (!expanded) {
+            clearRequests();
             void reloadPlaces().catch(() => setMessage('Não foi possível consultar os seus lugares.'));
+          }
         }}
       >
         Favoritos e recentes
@@ -267,7 +325,7 @@ export function RidePointInput({
               <button
                 type="button"
                 onClick={() => {
-                  positionRequest.current = null;
+                  clearRequests();
                   void forgetRidePlace(p.id)
                     .then(reloadPlaces)
                     .catch(() => setMessage('Não foi possível excluir.'));
@@ -301,7 +359,10 @@ export function RidePointInput({
           ))}
         </div>
       )}
-      <button type="button" className={button} aria-expanded={manual} onClick={() => setManual(!manual)}>
+      <button type="button" className={button} aria-expanded={manual} onClick={() => {
+        if (!manual) clearRequests();
+        setManual(!manual);
+      }}>
         Informar coordenadas
       </button>
       {manual && (
@@ -319,50 +380,13 @@ export function RidePointInput({
                 onChange={(e) => {
                   setCatalogLabel(null);
                   setSuggest(false);
-                  updatePoint({ ...value, [k]: e.target.value });
+                  updatePoint({ ...value, label: value.label.trim() || (pointLabel ?? name), [k]: e.target.value });
                 }}
               />
             </label>
           ))}
         </div>
       )}
-      <button
-        type="button"
-        className={button}
-        onClick={() => {
-          externalRequest.current = null;
-          setExternal(null);
-          setSuggest(false);
-          const request = Symbol();
-          positionRequest.current = request;
-          setMessage('');
-          if (!navigator.geolocation) {
-            setMessage('Posição indisponível neste aparelho. ' + MISSING);
-            return;
-          }
-          navigator.geolocation.getCurrentPosition(
-            (p) => {
-              if (positionRequest.current !== request) return;
-              setCatalogLabel(null);
-              setSuggest(false);
-              updatePoint({
-                label: value.label || (pointLabel ?? name),
-                lat: String(p.coords.latitude),
-                lng: String(p.coords.longitude),
-              });
-              setMessage('Posição preenchida. Confira antes de enviar.');
-            },
-            () => {
-              if (positionRequest.current !== request) return;
-              positionRequest.current = null;
-              setMessage('Posição indisponível. ' + MISSING);
-            },
-            { maximumAge: 0, timeout: 10000 },
-          );
-        }}
-      >
-        Usar minha posição neste ponto
-      </button>
       {(message || searchMessage) && <p role="status">{message || searchMessage}</p>}
     </fieldset>
   );

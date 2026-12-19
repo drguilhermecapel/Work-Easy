@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectAccessibleScreen } from '../a11y/contract';
+import { holdRideDraft, readRideDraft } from '../../lib/rideDraft';
 
 // Direct entry of the Central de Mobilidade on /corridas: any two addresses, then another ride app
 // opens with them, where the WorkEasy network takes no request (module and quote off). The services
@@ -107,6 +108,19 @@ beforeEach(() => {
 });
 
 describe('entrada direta: dois endereços quaisquer e outro aplicativo', () => {
+  it('recupera os pontos ao entrar uma única vez, sem enviar a busca automaticamente', async () => {
+    const path = holdRideDraft({
+      origin: paris, destination: null, text: { origin: '', destination: 'Louvre' }, active: 'destination', instruction: '',
+    });
+    render(<MemoryRouter initialEntries={[path]}><Corridas /></MemoryRouter>);
+    await screen.findByRole('group', { name: 'Embarque' });
+    expect(within(group('Embarque')).getByText('Tour Eiffel')).toBeVisible();
+    expect(within(group('Destino')).getByRole('textbox')).toHaveValue('Louvre');
+    expect(readRideDraft(path.split('=')[1])).toBeUndefined();
+    expect(called('fn:ride-geocode')).toHaveLength(0);
+    expect(called('ride_external_direct_options')).toHaveLength(0);
+  });
+
   it('brings the destination typed in the Home into the destination field, and searches nothing until asked', async () => {
     render(
       <MemoryRouter initialEntries={['/corridas?destino=Mus%C3%A9e%20du%20Louvre']}>
@@ -195,7 +209,7 @@ describe('entrada direta: dois endereços quaisquer e outro aplicativo', () => {
     world.answers['fn:ride-geocode'] = new Error('upstream_error');
     await user.type(origin.getByLabelText('Endereço, lugar ou ponto de encontro'), 'y');
     await user.click(origin.getByRole('button', { name: 'Buscar endereço com Photon' }));
-    expect(await origin.findByText('A busca de endereços está indisponível agora. Use a sua posição ou informe as coordenadas.')).toBeInTheDocument();
+    expect(await origin.findByText('A busca de endereços está indisponível agora. Marque no mapa, use sua posição ou informe as coordenadas.')).toBeInTheDocument();
     await user.click(origin.getByRole('button', { name: 'Informar coordenadas' }));
     await user.type(origin.getByLabelText('Latitude'), '95');
     await user.type(origin.getByLabelText('Longitude'), '2,2945');
@@ -210,7 +224,8 @@ describe('entrada direta: dois endereços quaisquer e outro aplicativo', () => {
   it('draws nothing of the direct entry where the server did not turn it on', async () => {
     world.answers.ride_dashboard = { ...dashboard, external_apps: false, external_direct: false };
     page();
-    expect(await screen.findByText('Trajeto de exemplo')).toBeInTheDocument();
+    expect(await screen.findByText('Novas cotações estão indisponíveis neste ambiente.')).toBeVisible();
+    expect(screen.queryByText('Trajeto de exemplo')).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Pedir por outro aplicativo' })).not.toBeInTheDocument();
     expect(called('fn:ride-geocode')).toHaveLength(0);
   });

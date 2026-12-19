@@ -2,16 +2,27 @@
 
 Como a tela de corridas encontra um endereço de qualquer lugar e entrega a viagem ao Uber, ao 99 ou ao inDrive. Operação e limites: [O22](../operacao/22-central-de-mobilidade.md). Decisões: [DD145 a DD148](../DECISOES.md).
 
-## Caminho de uma busca
+## Seleção de pontos e mapa
 
-1. `WorldPointInput` (entrada direta) ou `RidePointInput` (pedido na rede própria) espera 280 ms depois da última tecla e chama `searchWorldPlaces` em `services/rideLocalMap.ts`.
-2. O serviço invoca a Edge Function `ride-geocode` com a sessão da pessoa. O navegador não fala com o geocodificador: a CSP não tem host novo.
-3. `ride-geocode/handler.ts` valida o corpo (`{ q, near? }` ou `{ point }`), autentica e chama `ride_geocode_gate`, que exige conta ativa, entrada direta ou cotação ligada, e conta 60 buscas por conta por minuto (`private.ride_geocode_usage`).
-4. `_shared/ride-geocoder.ts` consulta o Photon (`GEOCODER_URL`, padrão `https://photon.komoot.io`): só `https`, 5 s de limite, sem seguir redirecionamento, cabeçalhos `Accept` e `User-Agent` fixos. O ponto de referência vai arredondado a duas casas decimais.
-5. `ride_geocode_areas` devolve, para cada ponto, a área atendida da rede WorkEasy ou nulo. Se essa leitura falha, as sugestões seguem sem área.
-6. A resposta é `{ places: [{ label, context, lat, lng, osm_type, osm_id, area }] }`, com até 8 lugares. Nada do texto ou da resposta é guardado.
+Em `/corridas`, o visitante pode iniciar o trajeto e manter o rascunho na memória durante o login. A entrada pela Home e a volta do login usam o identificador de uso único `retomar` de `lib/rideDraft.ts`, válido por até 15 minutos na mesma página. Links antigos com `destino` ainda fornecem texto para busca. O app remove ambos os parâmetros após a leitura. O [filtro de erros](observabilidade.md) mascara os parâmetros e os caminhos dos recortes do mapa.
 
-Erros: 400 para corpo inválido, 401 sem sessão, 409 com a busca desligada, 429 no limite, 502 quando o geocodificador falha ou responde fora do formato.
+A pessoa confirma os pontos. Editar um endereço invalida as coordenadas anteriores. GPS e pino não iniciam geocodificação reversa.
+
+O mapa externo da entrada direta só carrega após ativação pelo passageiro. O MapLibre consulta `https://tiles.openfreemap.org`, origem permitida em `connect-src` no site e no desktop. O serviço recebe o IP do aparelho e os recortes pedidos em cada nível de zoom. As sugestões locais usam dados já carregados do mapa. A busca textual e o GPS funcionam sem WebGL. O mapa local da demonstração continua usando o recorte da Saúde.
+
+## Busca e cobertura
+
+A função `ride-geocode` exige sessão e chama `ride_geocode_gate`, que verifica conta ativa e entrada direta ou cotação habilitada. O limite é de 60 consultas por conta por minuto. A função aceita três operações.
+
+| Corpo | Comportamento |
+|---|---|
+| `{ q, near? }` | Após o botão de busca ou Enter, `searchWorldPlaces` envia de 3 a 120 caracteres. Na entrada direta, arredonda-se o outro ponto a duas casas decimais para ordenar as sugestões. O catálogo da rede própria pode dar sugestões durante a digitação sem consultar o Photon. |
+| `{ point }` | Geocodificação reversa mantida por compatibilidade. |
+| `{ area_points: [{ lat, lng }] }` | A rede própria verifica um ou dois pontos em `ride_geocode_areas` no servidor. Retorna `{ areas: [...] }` na ordem de entrada, com nulo onde não há cobertura. Não consulta o Photon. |
+
+Nas duas primeiras operações, `_shared/ride-geocoder.ts` consulta o Photon por HTTPS com limite de 10 s, sem seguir redirecionamentos nem repetir a consulta automaticamente. A resposta inclui até oito lugares em `{ places: [{ label, context, lat, lng, osm_type, osm_id, area }] }`. Se a consulta de cobertura falhar, as sugestões continuam disponíveis sem área. A função não grava texto ou resposta em tabelas.
+
+O serviço responde com 400 para entrada inválida, 401 sem sessão, 403 sem permissão, 409 com a busca desligada, 429 no limite, 502 para falha do geocodificador e 503 para falha na verificação isolada de cobertura. Veja a [verificação em homologação](../operacao/22-central-de-mobilidade.md#10-entrada-direta-e-endereço-de-qualquer-lugar).
 
 ## Caminho de um encaminhamento direto
 
@@ -22,7 +33,7 @@ Erros: 400 para corpo inválido, 401 sem sessão, 409 com a busca desligada, 429
 
 ## Trocar o geocodificador
 
-Definir `GEOCODER_URL` nos segredos das funções com um serviço compatível com a API do Photon (`/api/?q=&limit=&lat=&lon=` e `/reverse?lat=&lon=`, resposta GeoJSON). Para outro formato, trocar só `_shared/ride-geocoder.ts`: o contrato de `ride-geocode` com a tela não muda.
+O padrão de `GEOCODER_URL` é `https://photon.komoot.io`. Para trocar o serviço, usar nos segredos das funções uma base HTTPS sem credenciais compatível com a API do Photon (`/api?q=&limit=&lat=&lon=` e `/reverse?lat=&lon=`, resposta GeoJSON). Atualizar os avisos de privacidade e o registro OP-32 se o destinatário mudar.
 
 ## Fornecedores com pedido e pagamento (sem uso)
 
