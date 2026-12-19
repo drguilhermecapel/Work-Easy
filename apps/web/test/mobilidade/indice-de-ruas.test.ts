@@ -54,6 +54,28 @@ describe('índice distribuído de São Paulo', () => {
     expect(await searchLocalStreets('Rua')).toEqual([]);
   });
 
+  it('continua recebendo a base enquanto há progresso, mesmo após um minuto', async () => {
+    vi.resetModules();
+    const lookup = (await import('../../lib/rideStreetIndex')).searchLocalStreets;
+    vi.useFakeTimers();
+    try {
+      let stream!: ReadableStreamDefaultController<Uint8Array>;
+      const body = new ReadableStream<Uint8Array>({ start(c) { stream = c; } });
+      const fetch = vi.fn<(url: string, options: RequestInit) => Promise<Response>>(async () => new Response(body));
+      vi.stubGlobal('fetch', fetch);
+      const results = lookup('Aratas');
+      await vi.advanceTimersByTimeAsync(40000);
+      stream.enqueue(new Uint8Array(compressed.subarray(0, 1000)));
+      await vi.advanceTimersByTimeAsync(40000);
+      expect(fetch.mock.calls[0][1].signal?.aborted).toBe(false);
+      stream.enqueue(new Uint8Array(compressed.subarray(1000)));
+      stream.close();
+      expect((await results)[0].label).toBe('Avenida Aratãs');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('pode repetir o download após uma falha, inclusive se o servidor já descompactou o arquivo', async () => {
     vi.resetModules();
     const lookup = (await import('../../lib/rideStreetIndex')).searchLocalStreets;
