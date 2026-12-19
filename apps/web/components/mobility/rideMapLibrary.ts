@@ -10,7 +10,10 @@ export async function loadMap() {
   library ??= Promise.all([
     import('maplibre-gl'), import('pmtiles'), import('maplibre-gl/dist/maplibre-gl.css'),
   ]).then(([lib, { Protocol }]) => {
-    lib.setWorkerUrl(workerUrl);
+    // The worker enforces the CSP of its own response. Both the CDN and the
+    // browser may cache the old policy for a year even when the HTML is fresh.
+    // Bump this key when the worker's allowed origins change.
+    lib.setWorkerUrl(workerUrl + (workerUrl.includes('?') ? '&' : '?') + 'v=ofm-1');
     lib.addProtocol('pmtiles', new Protocol().tile);
     return lib;
   }).catch(error => { library = undefined; throw error; });
