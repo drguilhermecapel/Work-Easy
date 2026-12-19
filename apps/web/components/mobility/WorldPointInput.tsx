@@ -23,7 +23,7 @@ const suggestionKey = (origin: string, p: WorldPoint) => JSON.stringify([origin,
 
 // This index is bundled with WorkEasy. No map, device permission or account is needed.
 function useLocalSuggestions(query: string, near: Props['near']) {
-  const [matches, setMatches] = useState<{ scope: string; rows: WorldPoint[] } | null>(null);
+  const [matches, setMatches] = useState<{ scope: string; rows: WorldPoint[]; failed?: boolean } | null>(null);
   const lat = near?.lat;
   const lng = near?.lng;
   const scope = JSON.stringify([query, lat, lng]);
@@ -36,13 +36,14 @@ function useLocalSuggestions(query: string, near: Props['near']) {
         current ? searchLocalStreets(query, reference) : [],
       ).then(
         rows => { if (current) setMatches({ scope, rows }); },
-        () => { if (current) setMatches({ scope, rows: [] }); },
+        () => { if (current) setMatches({ scope, rows: [], failed: true }); },
       );
     }, 200);
     return () => { current = false; window.clearTimeout(timer); };
   }, [query, lat, lng, scope]);
   return {
     rows: matches?.scope === scope ? matches.rows : [],
+    failed: matches?.scope === scope && matches.failed,
     pending: query.length >= 3 && matches?.scope !== scope,
   };
 }
@@ -101,7 +102,7 @@ export function WorldPointInput({ name, value, onChange, near, initialText = '',
   }, [candidate]);
   const query = text.trim();
   const showLocal = active && !value && !manual && !saved && !choices?.length && query.length >= 3;
-  const { rows: nearby, pending: loadingLocal } = useLocalSuggestions(showLocal && !offlineDemo ? query : '', near);
+  const { rows: nearby, pending: loadingLocal, failed: localFailed } = useLocalSuggestions(showLocal && !offlineDemo ? query : '', near);
   const reset = () => {
     request.current = null;
     setBusy(null);
@@ -202,8 +203,9 @@ export function WorldPointInput({ name, value, onChange, near, initialText = '',
   const hasLocal = nearby.length > 0 || visibleMap.length > 0;
   const notice = !offlineDemo && !onLogin;
   // Keep usable local results first. A missing provider key should not look like a blocked trip.
-  const status = loadingLocal && !hasLocal && (choices?.length === 0 || message === SEARCH_DOWN)
+  const status = loadingLocal && !hasLocal && !busy && (!message || message === SEARCH_DOWN)
     ? 'Buscando sugestões locais…'
+    : localFailed && !hasLocal && !busy && !message && !choices ? 'Não foi possível carregar as ruas de São Paulo. Confira a conexão e edite o endereço para tentar de novo.'
     : choices?.length === 0 ? (hasLocal ? '' : NOTHING)
       : hasLocal && message === SEARCH_DOWN ? 'Mostrando apenas resultados locais.' : message;
   return (

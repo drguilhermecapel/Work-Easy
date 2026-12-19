@@ -18,11 +18,25 @@ function normalize(value: string) {
 
 async function loadIndex(): Promise<Index> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
+  // The city index is a shared download, not a single online lookup. Abort
+  // only when the connection stalls, never while chunks are still arriving.
+  const deadline = () => setTimeout(() => controller.abort(), 60000);
+  let timeout = deadline();
   try {
     const response = await fetch(INDEX, { credentials: 'omit', signal: controller.signal });
     if (!response.ok) throw new Error('Índice de ruas indisponível');
-    const bytes = new Uint8Array(await response.arrayBuffer());
+    const reader = response.body?.getReader();
+    const chunks: Uint8Array<ArrayBuffer>[] = [];
+    if (reader) {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        clearTimeout(timeout);
+        timeout = deadline();
+        chunks.push(value);
+      }
+    }
+    const bytes = new Uint8Array(await (reader ? new Blob(chunks) : response).arrayBuffer());
     // Some hosts automatically decode gzip. Handle both forms, including older WebViews.
     const raw = bytes[0] === 0x1f && bytes[1] === 0x8b ? gunzipSync(bytes) : bytes;
     const data: Index = JSON.parse(new TextDecoder().decode(raw));
