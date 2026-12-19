@@ -1,6 +1,26 @@
 # Checklist de publicação em produção
 
-> Rascunho operacional. Não é parecer jurídico nem contábil. Descreve o que o repositório comprova e não confirma painéis externos (Supabase, Cloudflare, Asaas, Apple, Google, Sentry, WhatsApp, Resend). Nenhum valor real aparece aqui: só nomes.
+> Rascunho operacional. Não é parecer jurídico nem contábil. A seção abaixo registra evidências datadas de produção. As seções históricas descrevem o estado anterior à primeira publicação; não são ordens para repetir um deploy. Não inclua valores de segredos neste documento.
+
+## Produção e aceite do piloto · 30/11/2026
+
+| Frente | Evidência observada | Próximo aceite |
+|---|---|---|
+| PWA (P6) | Os marcadores públicos do domínio principal e do `www` serviram a revisão `ba00105076906ca94750726d564585bf8d2d23bd`. O verificador do repositório retornou HTTP 200, HTML e cabeçalhos esperados em oito rotas no domínio canônico: `/`, `/entrar`, `/pedido`, `/pro/cadastro`, `/sac`, `/privacidade`, `/termos` e `/excluir-conta`. [Deploy Pages](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46304673786/job/141477189473). | Abrir `/pedido` em celular com Wi-Fi desligado e registrar rede, aparelho e revisão. HTTP 200 não comprova navegação autenticada. |
+| Supabase (P3) | [Migrações, catálogo e funções publicados](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46304325054/job/141476109807). A leitura do banco registrou 187 migrações e confirmou o catálogo: 44 áreas, 1.710 ocupações, 1.710 políticas e 96 bairros. A existência da função do hook não comprova que ele está habilitado no Auth. | Registrar sessão, cadastro e jornada de teste com contas controladas. Não habilitar opções comerciais para fazer esse ensaio. |
+| Código por e-mail (P4) | O teste isolado recebeu o código na caixa Mailpit e comprovou sessão e logout; código errado e reutilização foram recusados. [CI local em executor descartável](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46339521782). A [checagem somente leitura em produção](https://github.com/drguilhermecapel/Work-Easy/actions/runs/46324516126/job/141554364857) encerrou com HTTP 401 na API de gerenciamento; não houve publicação. | Restaurar o acesso de gerenciamento pelo canal administrativo, sem pedir token em chat. O teste de entrega real, expiração e cinco recebimentos em três provedores é separado. Registrar só evidência sem códigos, contatos ou dados pessoais. |
+| Rotinas (P3/P13) | A consulta somente leitura confirmou 18 jobs ativos e três execuções bem-sucedidas do expurgo de retenção nas últimas 72 horas. O job de notificações consta ativo, mas sua execução autenticada e o agendamento do expurgo de antecedentes ainda não estão comprovados. | Configurar pelo painel, sem extrair valores de segredos. Confirmar compatibilidade com a Edge Function e validar a resposta da rotina conforme [O11](11-agendamento-de-rotinas.md). Job ativo não demonstra entrega. |
+| Operação, cobrança e termos (P5, P7–P14) | As evidências acima são técnicas. Não certificam primeiro atendimento pago, Asaas real, assinatura de lojas ou liberação comercial de Cuidado, mobilidade ou IA. | Usar os critérios de [O01](01-plano-de-45-dias-concierge.md), [O08](08-metricas-e-portoes.md) e [O18](18-pacote-de-ativacao.md). Não declarar D1, cobrar ou promover rascunhos jurídicos sem os aceites correspondentes. |
+
+A rechecagem de PWA e banco foi somente leitura e não disparou publicação. Antes de repetir a checagem do Auth, confirme o erro de credencial em vez de voltar ao link de aprovação do run encerrado. Não é necessário relançar o site para coletar evidência móvel na revisão já servida.
+
+### Como registrar o próximo ensaio controlado
+
+1. Em um celular com Wi-Fi desligado, conferir `/pedido` no domínio canônico. Registrar a revisão do [marcador público](https://workeasy.ia.br/.well-known/workeasy-release.json), horário, rede e navegador.
+2. Entrar com conta controlada. Registrar o provedor da caixa, se o código chegou, o tempo até a sessão utilizável e se o logout funcionou. Para P4, registrar os demais recebimentos e testar expiração em separado; nunca guardar o código no registro.
+3. Com sessão, abrir o cadastro de prestador e conferir o contato de concierge e a apresentação de Cuidado. Usar dados fictícios, sem anexar documentos reais, gerar cobrança ou publicar pedido neste ensaio. A jornada completa P10 tem autorização e registro próprios.
+4. Registrar falha e ponto exato da jornada se o ensaio não passar. Não elevar funcionalidades bloqueadas ou alterar os critérios para fechar o cartão.
+
 
 | Campo | Valor |
 |---|---|
@@ -11,7 +31,7 @@
 | Responsáveis | **Técnico**, **Dono**, **Contador**. Assuntos jurídicos ficam com o dono, com parecer de advogado. |
 | Limites desta revisão | Primeira versão: leitura de arquivos e ajuda da CLI do Supabase 2.121.0. Revisão de 25/11/2026: leitura de arquivos e workflows, ajuda da CLI 3.4.0 e `npx vitest run` (147 arquivos, 4.111 testes). Nenhum workflow de publicação foi executado e nenhum serviço externo foi chamado. |
 
-## O que falta para publicar (só ações do dono)
+## Histórico anterior à primeira publicação: ações previstas
 
 Tudo o que dependia só do repositório para a primeira publicação do site está feito (seções abaixo, "Feito no repositório"); o que resta depende de conta, painel, decisão ou parecer. Em ordem:
 
@@ -27,7 +47,7 @@ Tudo o que dependia só do repositório para a primeira publicação do site est
 10. **GitHub**: definir os prazos de resposta de `.github/SECURITY.md` (hoje "a confirmar pelo dono"), proteger `main` exigindo os checks do `web-ci`, revisar a lista do Dependabot e decidir se o repositório fica público (se virar privado, reabrir a decisão de custo do Actions, DD90; pendências 10, 20 e 28).
 11. **Só para os apps de loja**: decisões D1 a D6 (iOS) e D1 a D7 (Android), incluindo manter ou não a IA no Android (DD104); chave de upload do Android fora do repositório; teste em aparelho; distribuição e assinatura do desktop (pendências 16 a 19 e 27).
 
-## Bloqueios antes da primeira publicação
+## Histórico anterior à primeira publicação: bloqueios
 
 1. **Credencial versionada.** `docker-compose.yml` (raiz) não traz mais a senha: desde o commit `0f8c4fd`, `POSTGRES_PASSWORD` vem do `.env`, que o git ignora. O valor antigo continua no histórico do git (introduzido em `97e8dd5`), e o repositório é público. Trocar a senha em todo ambiente em que ela tenha sido usada e não reproduzir o valor em lugar nenhum. Responsável: Técnico e Dono (pendência 24). **Pendente** (a troca; o arquivo já está corrigido).
 2. **Catálogo vazio em produção.** O workflow aplicava só migrações. Feito no repositório: depois das migrações, o workflow aplica `supabase/catalog.sql` (só com `dry_run` desligado). O arquivo sai do mesmo gerador do seed e tem só as quatro tabelas de catálogo. Desde DD110 o workflow só aplica o arquivo se ele for idêntico ao gerado e tiver só upserts nas tabelas do catálogo (`scripts/check-catalog-sql.mjs`). Falta a primeira execução e a conferência das contagens (44 áreas, 1.710 ocupações, 1.710 políticas, 96 bairros). Responsável: Técnico. **Pendente de execução.**
