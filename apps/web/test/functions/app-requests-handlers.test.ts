@@ -157,7 +157,6 @@ describe('asaas-onboard takes the body the app sends', () => {
       asaas: client,
       webhookUrl: 'https://proj.supabase.co/functions/v1/asaas-webhook',
       webhookToken: PLATFORM_SECRET,
-      trialDocumentSecret: PLATFORM_SECRET,
       sleep: async () => undefined,
       session: async () => ({ user: PROVIDER, getProvider: async () => APPROVED }),
       admin: {

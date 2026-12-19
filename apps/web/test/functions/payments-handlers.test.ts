@@ -1,5 +1,4 @@
 // @vitest-environment node
-import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { DbError, type AuditEntry } from '../../supabase/functions/_shared/handler-kit.ts';
 import { handler as onboard, type OnboardDeps, type PaymentAccount } from '../../supabase/functions/asaas-onboard/handler.ts';
@@ -28,12 +27,6 @@ const APPROVED: ProviderAccount = {
     { occupation_slug: 'eletricista', approved: true, registry_status: 'not_required' },
   ],
 };
-
-/** Platform token of the tests: the key of the CPF fingerprints and of the subaccount tokens. */
-const PLATFORM_SECRET = 'platform-token-0123456789abcdef0123456789';
-/** The fingerprint Edge Functions store for a CPF/CNPJ, written out with node:crypto to check the WebCrypto code. */
-const fingerprintOf = (digits: string, key = PLATFORM_SECRET) =>
-  createHmac('sha256', key).update(`document-fingerprint:${digits}`).digest('hex');
 
 const CLIENT_ID = '55555555-5555-4555-8555-555555555555';
 const OTHER_CLIENT_ID = '66666666-6666-4666-8666-666666666666';
@@ -834,7 +827,6 @@ describe('asaas-onboard', () => {
       asaas: client,
       webhookUrl: 'https://proj.supabase.co/functions/v1/asaas-webhook',
       webhookToken: over.token ?? TOKEN,
-      trialDocumentSecret: over.token ?? TOKEN,
       sleep: async ms => void sleeps.push(ms),
       session: async () => ({ user: PROVIDER, getProvider: async () => over.provider ?? APPROVED }),
       admin: {
@@ -895,21 +887,16 @@ describe('asaas-onboard', () => {
     expect(secrets).toEqual([[PROVIDER.id, '$aact_sub']]);
     expect(saved[0]).toEqual({
       provider_id: PROVIDER.id, asaas_account_id: 'acc_1', asaas_wallet_id: 'wal_1', api_key_secret_id: 'secret-uuid', status: 'active',
-      cpf_hash: fingerprintOf(VALID_CPF, TOKEN),
     });
     expect(JSON.stringify(res.body)).not.toContain('$aact_sub');
     expect(res.body.data).toMatchObject({ wallet_id: 'wal_1', webhook_registered: true, own_charges_enabled: true });
   });
 
-  it('stores the keyed fingerprint of the validated CPF, never the CPF, and no fingerprint without the platform token', async () => {
+  it('opens a receiving account without retaining the CPF or a fingerprint for retired free trials', async () => {
     const { deps, saved } = onboardDeps();
     await onboard(post('asaas-onboard', fiscal), deps);
-    expect(saved[0].cpf_hash).toBe(fingerprintOf(VALID_CPF, TOKEN));
+    expect(saved[0]).not.toHaveProperty('cpf_hash');
     expect(JSON.stringify(saved[0])).not.toContain(VALID_CPF);
-
-    const unkeyed = onboardDeps();
-    await onboard(post('asaas-onboard', fiscal), { ...unkeyed.deps, trialDocumentSecret: undefined });
-    expect(unkeyed.saved[0].cpf_hash).toBeNull();
   });
 
   it('skips the webhook when no platform token is configured', async () => {

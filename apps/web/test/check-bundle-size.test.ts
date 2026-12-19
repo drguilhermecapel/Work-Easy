@@ -41,7 +41,7 @@ describe('check-bundle-size', () => {
     expect(result.stdout).toContain('inventário: todos os scripts');
     const { results } = JSON.parse(runGate(makeDist(Buffer.from('0')), true).stdout);
     expect(Object.fromEntries(results.map(({ key, budget }: { key: string; budget: number }) => [key, budget / 1024])))
-      .toEqual({ initial: 190, home: 325, route: 15, catalog: 135, policies: 10, css: 16, theme: 3, maps: 470, mobility: 300, total: 600 });
+      .toEqual({ initial: 190, home: 325, route: 15, catalog: 135, policies: 10, css: 16, theme: 3, maps: 470, mobility: 300, shifts: 105, total: 600 });
   });
 
   it('fails when the first load grows past its budget, and names the line that is over', () => {
@@ -67,6 +67,21 @@ describe('check-bundle-size', () => {
       expect(runGate(dist).stdout).toMatch(/ACIMA maior página/);
     },
   );
+
+  it('measures the optional QR decoder separately but still limits the shift screens and eager imports', () => {
+    const dist = makeDist(Buffer.from('0'));
+    const qr = 'jsQR-AbC123xY.js';
+    writeFileSync(join(dist, 'assets', qr), randomBytes(48_000));
+    expect(runGate(dist).status).toBe(0);
+    writeFileSync(join(dist, 'assets', 'Ponto-AbC123xY.js'), randomBytes(18_000));
+    expect(runGate(dist).stdout).toMatch(/ACIMA maior página/);
+    writeFileSync(join(dist, 'assets', qr), randomBytes(110_000));
+    expect(runGate(dist).stdout).toMatch(/ACIMA plantões/);
+    writeFileSync(join(dist, 'index.html'), '<script src="/assets/' + qr + '"></script>');
+    const eager = JSON.parse(runGate(dist, true).stdout).summary;
+    expect(eager.initial).toBeGreaterThan(105_000);
+    expect(eager.shifts).toBeLessThan(20_000);
+  });
 
   it('measures the optional dark theme stylesheet apart, unless index.html loads it', () => {
     const dist = makeDist(Buffer.from('0'));

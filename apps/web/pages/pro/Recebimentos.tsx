@@ -57,7 +57,7 @@ const ServiceCommissionSection: React.FC<{ providerId: string; version: number }
           <h3 className="font-medium">{findOccupation(option.occupation_slug)?.name ?? option.occupation_slug}</h3>
           {!option.charging_enabled && <p>A cobrança desta versão está desativada.</p>}
           <a className="text-sm underline" href={option.terms_reference} target="_blank" rel="noopener noreferrer">Ler as condições da versão {option.version}</a>
-          {option.accepted_at && option.applies_from ? <p>Política aceita. Vigência a partir de {formatDateBR(option.applies_from)}.</p> : (
+          {option.accepted_at && option.applies_from ? <p>Política aceita. Vigência a partir de {formatDateBR(option.applies_from)}.</p> : option.charging_enabled && (
             <ConfirmButton label="Revisar aceite" question="Você aceita o desconto de 10% em cada nova contratação elegível desta ocupação?"
               confirmLabel="Aceitar a política de 10%" disabled={busy} onConfirm={() => accept(option)} />
           )}
@@ -73,7 +73,9 @@ const LegacyRenewal: React.FC<{ providerId: string; version: number }> = ({ prov
   const subscription = useAsync(() => getMySubscription(providerId), `${providerId}:${version}`);
   const [error, setError] = useState<unknown>(null);
   const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
   const cancel = async () => {
+    setBusy(true);
     setError(null);
     try {
       const result = await cancelPro();
@@ -83,6 +85,8 @@ const LegacyRenewal: React.FC<{ providerId: string; version: number }> = ({ prov
       subscription.reload();
     } catch (err) {
       setError(err);
+    } finally {
+      setBusy(false);
     }
   };
   if (notice) return <p role="status" className="text-sm text-gray-700">{notice}</p>;
@@ -92,7 +96,7 @@ const LegacyRenewal: React.FC<{ providerId: string; version: number }> = ({ prov
     <Card as="section">
       <SectionTitle id="renovacao-anterior">Renovação anterior</SectionTitle>
       {row.current_period_end && <p className="mb-3 text-sm">Período vigente até {formatDateBR(row.current_period_end)}.</p>}
-      <ConfirmButton label="Cancelar renovação" question="Cancelar a renovação anterior?" confirmLabel="Sim, cancelar" onConfirm={cancel} />
+      <ConfirmButton label="Cancelar renovação" question="Cancelar a renovação anterior?" confirmLabel="Sim, cancelar" disabled={busy} onConfirm={cancel} />
       <ErrorAlert error={error} />
     </Card>
   );
@@ -179,14 +183,15 @@ const ReceivingSection: React.FC<{ version: number }> = ({ version }) => {
   return (
     <Card as="section" className="scroll-mt-20">
       <SectionTitle id="recebimento">Recebimento dos clientes</SectionTitle>
+      {account.loading && <p role="status">Consultando sua conta de recebimento…</p>}
       <ErrorAlert error={account.error} />
       {status && !stuck && ACCOUNT_TEXT[status] && <p className="text-sm text-gray-700">{ACCOUNT_TEXT[status]}</p>}
       {stuck && (
         <p className="text-sm text-gray-700 mb-3">
-          A ativação anterior não terminou. Confira os dados e envie de novo para retomar de onde parou; nada é cobrado por isso.
+          A ativação anterior não terminou. Confira os dados e envie de novo para retomar de onde parou. A ativação é gratuita.
         </p>
       )}
-      {(status === null || stuck) && (
+      {!account.loading && !account.error && (status === null || stuck) && (
         <form onSubmit={submit} className="space-y-4" noValidate aria-label="Ativar recebimento">
           <p className="text-sm text-gray-600">
             Para receber pagamentos, o Work Easy cria a sua conta de recebimento no Asaas com os dados abaixo. Eles são usados só para abrir essa

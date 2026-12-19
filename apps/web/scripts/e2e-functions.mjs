@@ -48,7 +48,6 @@ const RUN = randomBytes(4).toString('hex');
 const PASSWORD = `E2e-${randomBytes(9).toString('base64url')}!`;
 const ROOT_KEY = `e2e-root-${RUN}`;
 const WEBHOOK_TOKEN = randomBytes(24).toString('hex');
-const DOCUMENT_SECRET = randomBytes(24).toString('hex');
 const CRON_SECRET = randomBytes(16).toString('hex');
 const RIDE_CRON_SECRET = randomBytes(32).toString('hex');
 const WHATSAPP_PHONE_ID = '100200300';
@@ -1145,7 +1144,6 @@ async function main() {
     `ASAAS_BASE_URL=https://${ASAAS_HOST}/v3`,
     `ASAAS_API_KEY=${ROOT_KEY}`,
     `ASAAS_WEBHOOK_TOKEN=${WEBHOOK_TOKEN}`,
-    `TRIAL_DOCUMENT_SECRET=${DOCUMENT_SECRET}`,
     'WHATSAPP_TOKEN=e2e-whatsapp-token',
     `WHATSAPP_PHONE_NUMBER_ID=${WHATSAPP_PHONE_ID}`,
     'RESEND_API_KEY=re_e2e_fake',

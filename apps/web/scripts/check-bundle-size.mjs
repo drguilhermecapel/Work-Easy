@@ -127,6 +127,7 @@ export const BUDGETS_KB = {
   theme: 3,
   maps: 470,
   mobility: 300,
+  shifts: 105,
   total: 600,
 };
 
@@ -139,6 +140,7 @@ const LABELS = {
   css: 'CSS do aplicativo',
   theme: 'tema escuro opcional (folha de estilo)',
   mobility: 'jornadas opcionais de mobilidade',
+  shifts: 'plantões e leitura de QR Code sob demanda',
   maps: 'mapa opcional (motor, worker e estilos)',
   total: 'JavaScript do app sem os grupos medidos à parte',
 };
@@ -228,7 +230,15 @@ export const summarize = ({ files, initial }) => {
   // Styles linked by index.html remain in the shell and CSS budgets.
   const mobilityAssets = new Set([...files.keys()].filter(file =>
     !initial.has(file) && mobilityNames.has(chunkName(file))));
-  const lazy = [...files.keys()].filter(file => file.endsWith('.js') && !initial.has(file) && !isData(file) && !mapAssets.has(file));
+  // 2026-12-19. All three Plantoes entries (teams and household care), team
+  // panels and optional QR tools measure ~91 KiB compressed. Page limits still
+  // apply to every screen. Only the decoder itself needs more than 15 KiB.
+  const shifts = new Set(['Plantoes', 'Escala', 'Ponto', 'Fechamento', 'Ausencias', 'Equipes', 'Trocas',
+    'Comunicacao', 'Horarios', 'teamShifts', 'attendance', 'useShiftAction', 'shiftQr', 'jsQR']);
+  const shiftAssets = new Set([...files.keys()].filter(file =>
+    file.endsWith('.js') && !initial.has(file) && shifts.has(chunkName(file))));
+  const lazy = [...files.keys()].filter(file => file.endsWith('.js') && !initial.has(file)
+    && !isData(file) && !mapAssets.has(file) && chunkName(file) !== 'jsQR');
   const largest = lazy.reduce((best, file) => (files.get(file) > (files.get(best) ?? 0) ? file : best), '');
   const js = [...files.keys()].filter(file => file.endsWith('.js'));
   return {
@@ -243,9 +253,10 @@ export const summarize = ({ files, initial }) => {
     theme: sum(themeAssets),
     maps: sum(mapAssets),
     mobility: sum(mobilityAssets),
+    shifts: sum(shiftAssets),
     allScripts: sum(js),
     // every script but the rules, which have their own two figures (the sum of all areas is not a download)
-    total: sum(js.filter(file => !isPolicies(file) && !mapAssets.has(file) && !mobilityAssets.has(file))),
+    total: sum(js.filter(file => !isPolicies(file) && !mapAssets.has(file) && !mobilityAssets.has(file) && !shiftAssets.has(file))),
     largestRoute: largest,
   };
 };

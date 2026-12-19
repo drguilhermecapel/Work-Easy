@@ -346,8 +346,11 @@ const PaymentItem: React.FC<{ payment: PaymentRow }> = ({ payment }) => (
       {PAYMENT_METHOD_LABELS[payment.method]}
       {payment.due_date ? ` · vence em ${formatDateBR(payment.due_date)}` : ''} · criada em {formatDateBR(payment.created_at)}
     </p>
-    {payment.platform_fee_cents > 0 && (
-      <p className="text-xs text-gray-500">Comissão de {formatCents(payment.platform_fee_cents)} · Repasse de {formatCents(payment.amount_cents - payment.platform_fee_cents)}.</p>
+    {payment.platform_fee_cents > 0 && (payment.status === 'pending' || PAID.includes(payment.status)) && (
+      <p className="text-xs text-gray-500">
+        {payment.status === 'pending' ? 'Valores previstos · ' : 'Valores originais do contrato · '}
+        comissão de {formatCents(payment.platform_fee_cents)} · repasse de {formatCents(payment.amount_cents - payment.platform_fee_cents)}.
+      </p>
     )}
     {payment.status === 'pending' && (payment.pix_payload || payment.invoice_url) && (
       <details className="mt-3">

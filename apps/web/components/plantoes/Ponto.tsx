@@ -24,7 +24,7 @@ const QR_PREFIX = 'workeasy:ponto:';
 function RotatingCode({ id, kind }: { id: string; kind: ClockKind }) {
   const { loading, error, data, reload } = useAsync(async () => {
     const { code } = await attendanceAction<{ code: string }>('code', id, { kind });
-    const qr = await import('qrcode');
+    const qr = await import('./shiftQr');
     return qr.toDataURL(QR_PREFIX + code, { width: 220, margin: 3 });
   }, id + kind, { keepDataOnError: false });
   useEffect(() => {

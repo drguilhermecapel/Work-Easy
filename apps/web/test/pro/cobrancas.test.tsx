@@ -450,8 +450,15 @@ describe('/pro/cobrancas: charging', () => {
     await userEvent.setup().click(within(pending).getByText('Pix e link da fatura'));
     expect(within(pending).getByLabelText('Pix copia e cola')).toHaveValue('000201-antigo');
     const received = screen.getByText('Recebido').closest('li') as HTMLElement;
-    expect(within(received).getByText(/Comissão de R\$\s12,00 · Repasse de R\$\s288,00/)).toBeInTheDocument();
+    expect(within(received).getByText(/Valores originais do contrato · comissão de R\$\s12,00 · repasse de R\$\s288,00/)).toBeInTheDocument();
     expect(within(received).queryByText('Pix e link da fatura')).not.toBeInTheDocument();
+  });
+
+  it('does not promise a payout for a reversed charge', async () => {
+    fake.tables.payments = () => ok([{ ...PAYMENT, status: 'refunded', platform_fee_cents: 900 }]);
+    renderPro('/pro/cobrancas');
+    const refunded = (await screen.findByText('Estornado')).closest('li') as HTMLElement;
+    expect(within(refunded).queryByText(/repasse de/i)).not.toBeInTheDocument();
   });
 
   it('says there is nothing to charge yet', async () => {
