@@ -244,6 +244,9 @@ export type ClientErrorCode =
   | 'rate_limited'
   | 'active_bookings'
   | 'function_unavailable'
+  | 'provider_unavailable'
+  | 'provider_rate_limited'
+  | 'provider_timeout'
   | 'not_configured'
   | 'pro_required'
   | 'profile_incomplete'
@@ -591,6 +594,9 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   rate_limited: 'Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.',
   active_bookings: 'Você tem atendimento pago, em andamento ou em contestação. Conclua ou resolva antes de excluir a conta.',
   function_unavailable: 'Este serviço está indisponível no momento. Tente mais tarde.',
+  provider_unavailable: 'A busca online está indisponível agora.',
+  provider_rate_limited: 'A busca online está sobrecarregada. Tente de novo em alguns minutos.',
+  provider_timeout: 'A busca online demorou para responder. Tente de novo.',
   not_configured: 'Este recurso depende de configuração no servidor e ainda não está disponível.',
   pro_required: 'Este recurso faz parte do plano Pro.',
   profile_incomplete: 'Complete seu nome em Minha conta antes de continuar.',
@@ -830,6 +836,11 @@ export const toAppErrorAsync = async (err: unknown): Promise<AppError> => {
     return inner.code === 'unknown' ? err : inner;
   }
   const context = (err as { context?: unknown } | null)?.context;
+  // A timeout in FunctionsClient arrives as an AbortError wrapped by FunctionsFetchError.
+  if ((err as { name?: unknown } | null)?.name === 'FunctionsFetchError' &&
+      context && typeof context === 'object' && 'name' in context &&
+      (context.name === 'AbortError' || context.name === 'TimeoutError'))
+    return new AppError('timeout', { cause: err });
   if (context && typeof (context as Response).json === 'function') {
     const response = context as Response;
     try {

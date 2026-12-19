@@ -4,11 +4,15 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { WorldPointInput, type WorldPoint } from '../../components/mobility/WorldPointInput';
 import { reverseWorldPlace, searchWorldPlaces, type WorldPlace } from '../../services/rideLocalMap';
+import { searchLocalStreets } from '../../lib/rideStreetIndex';
+import { AppError } from '../../lib/errors';
 
 vi.mock('../../services/rideLocalMap', () => ({
   searchWorldPlaces: vi.fn(),
   reverseWorldPlace: vi.fn(),
 }));
+vi.mock('../../lib/rideStreetIndex', () => ({ searchLocalStreets: vi.fn() }));
+const street = { label: 'Avenida Paulista', context: 'Bela Vista, São Paulo', lat: -23.5614, lng: -46.6566, approximate: true } as const;
 const place: WorldPlace = {
   label: 'Tour Eiffel', context: 'Paris, France', lat: 48.8584, lng: 2.2945,
   osm_type: 'relation', osm_id: 7, area: null,
@@ -17,7 +21,7 @@ const near = { lat: 48.860611, lng: 2.337644 };
 const getCurrentPosition = vi.fn<Geolocation['getCurrentPosition']>();
 const originalGeolocation = Object.getOwnPropertyDescriptor(navigator, 'geolocation');
 const address = () => screen.getByLabelText('Endereço, lugar ou ponto de encontro');
-const lookup = () => screen.getByRole('button', { name: 'Buscar endereço com Photon' });
+const lookup = () => screen.getByRole('button', { name: 'Buscar endereço com Geoapify' });
 function PointForm() {
   const [value, setValue] = useState<WorldPoint | null>(null);
   return <WorldPointInput name="Embarque" value={value} onChange={setValue} near={near} />;
@@ -25,6 +29,7 @@ function PointForm() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(searchLocalStreets).mockResolvedValue([]);
   vi.mocked(searchWorldPlaces).mockResolvedValue([place]);
   Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { getCurrentPosition } });
 });
@@ -33,10 +38,10 @@ afterEach(() => {
   else Reflect.deleteProperty(navigator, 'geolocation');
 });
 
-it('informa o envio antes da busca e só consulta o Photon após uma ação explícita', async () => {
+it('informa o envio antes da busca e só consulta a Geoapify após uma ação explícita', async () => {
   const user = userEvent.setup();
   render(<PointForm />);
-  expect(address()).toHaveAccessibleDescription(/WorkEasy envia ao Photon o texto deste campo/);
+  expect(address()).toHaveAccessibleDescription(/WorkEasy envia à Geoapify o texto deste campo/);
   expect(lookup()).toBeDisabled();
   await user.type(address(), 'Tour Eiffel');
   await act(async () => { await new Promise((resolve) => setTimeout(resolve, 400)); });
@@ -48,6 +53,117 @@ it('informa o envio antes da busca e só consulta o Photon após uma ação expl
   await act(async () => { await new Promise((resolve) => setTimeout(resolve, 400)); });
   expect(searchWorldPlaces).toHaveBeenCalledTimes(1);
   expect(screen.queryByRole('list')).not.toBeInTheDocument();
+});
+
+it('oferece ruas e lugares locais sem mapa, localização, login ou busca externa', async () => {
+  const user = userEvent.setup();
+  const login = vi.fn();
+  const changed = vi.fn();
+  vi.mocked(searchLocalStreets).mockResolvedValue([street, { ...street, label: 'MASP' }]);
+  render(<WorldPointInput name="Embarque" value={null} onChange={changed} onLogin={login} />);
+  await user.type(address(), 'Pa');
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 250)); });
+  expect(searchLocalStreets).not.toHaveBeenCalled();
+  await user.type(address(), 'ulista');
+  await user.click(await screen.findByRole('button', { name: /Avenida Paulista.*Ponto aproximado/ }));
+  expect(changed).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: 'Voltar às sugestões' }));
+  await user.click(screen.getByRole('button', { name: /MASP.*Ponto aproximado/ }));
+  const confirm = screen.getByRole('button', { name: 'Usar ponto aproximado' });
+  expect(confirm).toHaveFocus();
+  await user.click(confirm);
+  expect(changed).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ ...street, label: 'MASP' }));
+  expect(login).not.toHaveBeenCalled();
+  expect(getCurrentPosition).not.toHaveBeenCalled();
+  expect(searchWorldPlaces).not.toHaveBeenCalled();
+  expect(reverseWorldPlace).not.toHaveBeenCalled();
+});
+
+it('exibe sugestões da rua e do mapa juntas e permite abrir o ajuste no mapa', async () => {
+  const user = userEvent.setup();
+  const map = vi.fn();
+  vi.mocked(searchLocalStreets).mockResolvedValue([street]);
+  render(<WorldPointInput name="Destino" near={near} value={null} onChange={vi.fn()} onMap={map}
+    mapOpen local={[{ ...street, label: 'Galeria Paulista' }]} />);
+  await user.type(address(), 'Paulista');
+  const entry = await screen.findByRole('button', { name: /^Avenida Paulista/ });
+  expect(screen.getByRole('button', { name: /^Galeria Paulista/ })).toBeVisible();
+  expect(searchLocalStreets).toHaveBeenCalledWith('Paulista', near);
+  await user.click(entry);
+  expect(map).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: 'Ajustar no mapa' }));
+  expect(map).toHaveBeenCalledExactlyOnceWith(expect.objectContaining(street));
+});
+
+it.each([
+  ['provider_unavailable', /Mostrando apenas resultados locais/],
+  ['provider_timeout', /busca online demorou/],
+  ['provider_rate_limited', /busca online está sobrecarregada/],
+  ['rate_limited', /Muitas buscas/],
+  ['network', /Confira sua conexão/],
+] as const)('mantém o resultado local após falha %s da busca explícita', async (code, message) => {
+  const user = userEvent.setup();
+  vi.mocked(searchWorldPlaces).mockRejectedValue(new AppError(code, { message: 'Erro interno do serviço' }));
+  vi.mocked(searchLocalStreets).mockResolvedValue([street]);
+  render(<PointForm />);
+  await user.type(address(), 'Avenida Paulista, 1000{Enter}');
+  expect(await screen.findByText(message)).toBeVisible();
+  expect(screen.queryByText('Erro interno do serviço')).toBeNull();
+  await user.click(await screen.findByRole('button', { name: /^Avenida Paulista/ }));
+  await user.click(screen.getByRole('button', { name: 'Usar ponto aproximado' }));
+  expect(screen.getByText('Ponto aproximado')).toBeVisible();
+  expect(screen.getByText(street.label)).toBeVisible();
+  expect(screen.queryByText(/1000/)).toBeNull();
+  expect(searchWorldPlaces).toHaveBeenCalledTimes(1);
+});
+
+it('descarta buscas locais antigas e preserva a revisão iniciada enquanto aguarda a Geoapify', async () => {
+  const user = userEvent.setup();
+  let complete!: (rows: typeof street[]) => void;
+  let respond!: (rows: WorldPlace[]) => void;
+  vi.mocked(searchLocalStreets).mockResolvedValue([street]).mockReturnValueOnce(new Promise(resolve => { complete = resolve; }));
+  vi.mocked(searchWorldPlaces).mockReturnValue(new Promise(resolve => { respond = resolve; }));
+  render(<PointForm />);
+  await user.type(address(), 'Paul');
+  await waitFor(() => expect(searchLocalStreets).toHaveBeenCalled());
+  await user.type(address(), 'ista{Enter}');
+  expect(await screen.findByRole('button', { name: /^Avenida Paulista/ })).toBeVisible();
+  await act(async () => complete([]));
+  await user.click(screen.getByRole('button', { name: /^Avenida Paulista/ }));
+  await act(async () => respond([place]));
+  expect(screen.queryByText(place.label)).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Usar ponto aproximado' })).toBeEnabled();
+});
+
+it('não reaproveita o botão pressionado quando a resposta online substitui um resultado local', async () => {
+  const user = userEvent.setup();
+  let respond!: (rows: WorldPlace[]) => void;
+  vi.mocked(searchLocalStreets).mockResolvedValue([street]);
+  vi.mocked(searchWorldPlaces).mockReturnValue(new Promise(resolve => { respond = resolve; }));
+  render(<PointForm />);
+  await user.type(address(), 'Avenida Paulista{Enter}');
+  const local = await screen.findByRole('button', { name: /^Avenida Paulista/ });
+  await user.pointer({ keys: '[MouseLeft>]', target: local });
+  await act(async () => respond([{ ...place, ...street, approximate: false, source: 'geoapify' }]));
+  const online = screen.getByRole('button', { name: /^Avenida Paulista/ });
+  expect(local).not.toBeInTheDocument();
+  await user.pointer({ keys: '[/MouseLeft]', target: online });
+  expect(address()).toHaveValue('Avenida Paulista');
+  await user.click(online);
+  expect(screen.getByText(street.label)).toBeVisible();
+});
+
+it('não consulta o índice na demonstração e trata sua indisponibilidade no fluxo real', async () => {
+  const user = userEvent.setup();
+  vi.mocked(searchLocalStreets).mockRejectedValue(new Error('offline'));
+  const { rerender } = render(<WorldPointInput name="Destino" value={null} onChange={vi.fn()} offlineDemo />);
+  await user.type(address(), 'Paulista');
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 250)); });
+  expect(searchLocalStreets).not.toHaveBeenCalled();
+  rerender(<WorldPointInput name="Destino" value={null} onChange={vi.fn()} />);
+  await waitFor(() => expect(searchLocalStreets).toHaveBeenCalled());
+  await user.click(lookup());
+  expect(await screen.findByRole('button', { name: /^Tour Eiffel/ })).toBeVisible();
 });
 
 it('ignora o resultado externo que chega depois de editar o campo', async () => {

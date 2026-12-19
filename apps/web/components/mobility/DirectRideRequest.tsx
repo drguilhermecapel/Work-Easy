@@ -10,6 +10,7 @@ import './journey.css';
 
 const RideCityMap = lazy(() => import('./RideCityMap'));
 const OSM = externalLinkProps('https://www.openstreetmap.org/copyright');
+const GEOAPIFY = externalLinkProps('https://www.geoapify.com/');
 const linkPoint = (point: WorldPoint): RidePoint => ({
   latitude: point.lat,
   longitude: point.lng,
@@ -89,6 +90,8 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
       setDraft(old => ({ ...old, active: end }));
     }}
     onText={s => {
+      // Make room above the phone keyboard without hiding a map the passenger opened.
+      if (!mapOpen && !draft.text[end] && s && window.innerWidth < 900) setExpanded(true);
       setLocal([]);
       setDraft(old => ({ ...old, text: { ...old.text, [end]: s } }));
     }}
@@ -127,7 +130,8 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
       {picker ? <div className="space-y-4">
         <h2 tabIndex={-1} ref={pickerTitle} className="journey-heading">Confirmar {endName[picker.end].toLowerCase()}</h2>
         <p>Arraste o mapa ou toque no local exato. Confira o ponto antes de continuar.</p>
-        {picker.candidate && <p className="journey-note" role="status">{picker.candidate.label} · {picker.candidate.lat.toFixed(6)}, {picker.candidate.lng.toFixed(6)}</p>}
+        {picker.candidate && <p className="journey-note" role="status">{picker.candidate.label} · {picker.candidate.lat.toFixed(6)}, {picker.candidate.lng.toFixed(6)}
+          {picker.candidate.approximate && <strong className="block">Ponto aproximado</strong>}</p>}
         <button type="button" className="journey-primary" disabled={!picker.candidate} onClick={() => closePicker(true)}>
           <MapPin size={19} aria-hidden="true" /> Usar este ponto
         </button>
@@ -153,7 +157,7 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
         {origin && destination && !ready && <p role="alert" className="text-red-700">O embarque e o destino são o mesmo ponto. Troque um deles.</p>}
         {guest && <>
           <button type="button" className="journey-primary" onClick={login}>{ready ? 'Entrar para ver opções' : 'Entrar para buscar endereços'} <ArrowRight size={19} /></button>
-          <p className="journey-fine">Você pode usar o GPS ou o mapa antes de entrar. Seus pontos ficam nesta aba durante o login.</p>
+          <p className="journey-fine">Você pode usar sugestões locais de São Paulo, GPS ou mapa antes de entrar. Seus pontos ficam nesta aba durante o login.</p>
         </>}
         {offlineDemo && <p className="journey-fine">Demonstração local. Pedidos e busca externa ficam disponíveis na versão conectada.</p>}
         {onPlan && <>
@@ -177,6 +181,7 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
         <footer className="journey-foot">
           {(guest || offlineDemo) && <Link to="/entrar?next=%2Fcorridas%2Fmotorista">Sou motorista</Link>}
           <Link to="/corridas?exemplo=1">Ver exemplo</Link>
+          {!offlineDemo && !guest && GEOAPIFY && <a {...GEOAPIFY}>Powered by Geoapify</a>}
           {OSM && <a {...OSM}>© Colaboradores do OpenStreetMap</a>}
         </footer>
       </>}

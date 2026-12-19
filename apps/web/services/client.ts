@@ -37,10 +37,10 @@ export const unwrapMaybe = <T>({ data, error }: { data: unknown; error: unknown 
 };
 
 /** Calls an Edge Function that answers { ok, data | error } with the user's session. */
-export const invokeFunction = async <T>(name: string, body?: Record<string, unknown>): Promise<T> => {
+export const invokeFunction = async <T>(name: string, body?: Record<string, unknown>, timeout?: number): Promise<T> => {
   let result: { data: unknown; error: unknown };
   try {
-    result = await db().functions.invoke(name, { method: 'POST', body: body ?? {} });
+    result = await db().functions.invoke(name, { method: 'POST', body: body ?? {}, timeout });
   } catch (err) {
     throw await toAppErrorAsync(err);
   }

@@ -61,6 +61,13 @@ describe('lib/errors', () => {
     context: new Response(JSON.stringify({ ok: false, error: { code, message } }), { status }),
   });
 
+  it('distinguishes a timed out function call from a network failure in the SDK', async () => {
+    const failure = (name: string) => ({ name: 'FunctionsFetchError', context: new DOMException('Failed to fetch', name) });
+    expect((await toAppErrorAsync(failure('AbortError'))).code).toBe('timeout');
+    expect((await toAppErrorAsync(failure('TimeoutError'))).code).toBe('timeout');
+    expect((await toAppErrorAsync(failure('NetworkError'))).code).toBe('network');
+  });
+
   it('reads our code from the Edge Function error body { ok: false, error: { code, message } }', async () => {
     const cases: Array<[status: number, code: string, expected: string]> = [
       [403, 'not_allowed', 'not_allowed'],
@@ -77,6 +84,9 @@ describe('lib/errors', () => {
       [503, 'payments_not_configured', 'not_configured'],
       [503, 'assist_not_configured', 'not_configured'],
       [502, 'upstream_error', 'function_unavailable'],
+      [503, 'provider_unavailable', 'provider_unavailable'],
+      [429, 'provider_rate_limited', 'provider_rate_limited'],
+      [504, 'provider_timeout', 'provider_timeout'],
       [504, 'upstream_timeout', 'timeout'],
       [500, 'internal', 'server_error'],
       [500, 'auth_delete_failed', 'auth_delete_failed'],

@@ -73,7 +73,7 @@ describe('legal registry', () => {
   it('marks every version as a draft until the texts are declared in force', () => {
     vi.stubEnv('VITE_LEGAL_STATUS', '');
     expect(legalInForce()).toBe(false);
-    for (const doc of LEGAL_DOCS) expect(doc.version).toMatch(/^\d{4}-\d{2}(?:-\d{2})?-rascunho$/);
+    for (const doc of LEGAL_DOCS) expect(doc.version).toMatch(/^\d{4}-\d{2}(?:-\d{2}(?:\.\d+)?)?-rascunho$/);
 
     vi.stubEnv('VITE_LEGAL_STATUS', 'em revisão');
     expect(legalInForce()).toBe(false);
@@ -82,7 +82,7 @@ describe('legal registry', () => {
 
     vi.stubEnv('VITE_LEGAL_STATUS', 'vigente');
     expect(legalInForce()).toBe(true);
-    for (const doc of LEGAL_DOCS) expect(doc.version).toMatch(/^\d{4}-\d{2}(?:-\d{2})?$/);
+    for (const doc of LEGAL_DOCS) expect(doc.version).toMatch(/^\d{4}-\d{2}(?:-\d{2}(?:\.\d+)?)?$/);
   });
 });
 
@@ -95,7 +95,7 @@ describe('CONSENT_VERSIONS', () => {
     expect(CONSENT_VERSIONS.privacy).toBe(legalDocById('privacidade').version);
     // the factual pilot notices are a new edition; previous placeholder acceptances are not current
     expect(CONSENT_VERSIONS.terms).toBe('2026-11-rascunho');
-    expect(CONSENT_VERSIONS.privacy).toBe('2026-12-19-rascunho');
+    expect(CONSENT_VERSIONS.privacy).toBe('2026-12-19.2-rascunho');
   });
 
   it('asks for the consent again when the draft becomes the text in force', () => {
@@ -115,6 +115,15 @@ describe('CONSENT_VERSIONS', () => {
 
 describe('content/legal', () => {
   const read = (id: string): string => readFileSync(join(process.cwd(), 'content', 'legal', `${id}.md`), 'utf8');
+
+  it('distinguishes local street suggestions, the optional map and the two generations of external search', () => {
+    const privacy = read('privacidade');
+    expect(privacy).toMatch(/índice de ruas.*São Paulo/);
+    expect(privacy).toContain('tiles.openfreemap.org');
+    expect(privacy).toContain('api.geoapify.com');
+    expect(privacy).toMatch(/Versões anteriores.*Photon/);
+    expect(privacy).not.toContain('GEOAPIFY_API_KEY');
+  });
 
   it.each(LEGAL_DOCS.map(doc => doc.id))('%s has a text that opens with its title', id => {
     expect(existsSync(join(process.cwd(), 'content', 'legal', `${id}.md`))).toBe(true);

@@ -47,6 +47,7 @@ function mapStub() {
   const setData = vi.fn();
   let center = [1, 2];
   const jumpTo = vi.fn(({ center: next }: { center: number[] }) => { center = next; emit('moveend'); });
+  const move = (next: number[], originalEvent: Event) => { center = next; emit('moveend', { originalEvent }); };
   const remove = vi.fn();
   const noOp = () => {};
   const markerElements: HTMLElement[] = [];
@@ -77,8 +78,29 @@ function mapStub() {
     },
     NavigationControl: class {},
   });
-  return { emit, jumpTo, setData, remove, markerElements };
+  return { emit, move, jumpTo, setData, remove, markerElements };
 }
+
+it('o zoom sem deslocamento não escolhe o centro inicial nem substitui uma sugestão aproximada', async () => {
+  const map = mapStub();
+  const onPick = vi.fn();
+  const { rerender } = render(<RideCityMap points={[]} picking onPick={onPick} />);
+  await waitFor(() => expect(map.setData).toHaveBeenCalled());
+  act(() => map.emit('moveend', { originalEvent: new MouseEvent('click') }));
+  expect(onPick).not.toHaveBeenCalled();
+
+  const street = { label: 'Avenida Aratãs', lat: -23.61036, lng: -46.66174, approximate: true };
+  rerender(<RideCityMap points={[street]} picking onPick={onPick} />);
+  act(() => map.move([street.lng, street.lat + 1e-10], new MouseEvent('click')));
+  act(() => map.emit('moveend', { originalEvent: new KeyboardEvent('keydown', { key: '-' }) }));
+  expect(onPick).not.toHaveBeenCalled();
+
+  act(() => map.move([street.lng, -23.6102], new Event('touchend')));
+  act(() => map.emit('moveend', { originalEvent: new MouseEvent('click') }));
+  expect(onPick).toHaveBeenCalledExactlyOnceWith({ lng: street.lng, lat: -23.6102 });
+  act(() => map.emit('click', { lngLat: [street.lng, -23.6102] }));
+  expect(onPick).toHaveBeenCalledTimes(2);
+});
 
 it('o ponto vem de toque ou movimento da pessoa, nunca do centro inicial ou de uma atualização pelo GPS', async () => {
   const map = mapStub();
@@ -93,7 +115,8 @@ it('o ponto vem de toque ou movimento da pessoa, nunca do centro inicial ou de u
   expect(onPick).toHaveBeenCalledWith({ lat: 7, lng: 6 });
   rerender(<RideCityMap points={[{ lat: 7, lng: 6 }]} picking onPick={onPick} />);
   expect(map.jumpTo).toHaveBeenCalledTimes(2);
-  act(() => map.emit('moveend', { originalEvent: new KeyboardEvent('keydown') }));
+  act(() => map.move([6.001, 7], new KeyboardEvent('keydown', { key: 'ArrowRight' })));
+  expect(onPick).toHaveBeenLastCalledWith({ lat: 7, lng: 6.001 });
   expect(onPick).toHaveBeenCalledTimes(2);
   const points = [{ lat: 7, lng: 6 }, { lat: 9, lng: 8 }];
   rerender(<RideCityMap points={points} />);

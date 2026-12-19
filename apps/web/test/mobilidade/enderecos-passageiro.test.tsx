@@ -86,7 +86,7 @@ it('distingue estabelecimentos homônimos e exige nova confirmação do pino ap�
   expect(screen.getByLabelText('Latitude')).toHaveValue(null);
 });
 
-it('junta ao catálogo, depois do clique, só os endereços do Photon que caem na área atendida e sem nome repetido', async () => {
+it('junta ao catálogo, depois do clique, só os endereços da Geoapify que caem na área atendida e sem nome repetido', async () => {
   const user = userEvent.setup();
   const world = (label: string, area: string | null, osm_id: number) => ({ label, context: 'São Paulo, Brasil', lat: -23.62, lng: -46.63, osm_type: 'way', osm_id, area });
   vi.mocked(searchRidePlaces).mockResolvedValue([
@@ -100,7 +100,7 @@ it('junta ao catálogo, depois do clique, só os endereços do Photon que caem n
   ]);
   render(<PointForm />);
   await user.type(screen.getByLabelText('Endereço ou ponto de encontro'), 'Rua');
-  await user.click(screen.getByRole('button', { name: 'Buscar endereço com Photon' }));
+  await user.click(screen.getByRole('button', { name: 'Buscar endereço com Geoapify' }));
   // The address of the served area joins the catalog; the repeated name, the other area and the place
   // outside every area stay out, because this network cannot quote them.
   expect(await screen.findByRole('button', { name: /^Rua Loefgren, 100 · Saúde/ })).toBeVisible();
@@ -108,6 +108,26 @@ it('junta ao catálogo, depois do clique, só os endereços do Photon que caem n
   expect(list.querySelectorAll('button')).toHaveLength(2);
   expect(list).not.toHaveTextContent('Rua Augusta');
   expect(list).not.toHaveTextContent('Rivoli');
+});
+
+it('identifica estimativas da Geoapify e distingue locais sem identificador OSM', async () => {
+  const user = userEvent.setup();
+  const place = {
+    source: 'geoapify' as const, context: 'São Paulo', area: 'Saúde', osm_id: 0,
+    osm_type: 'node', lat: -23.61, lng: -46.63,
+  };
+  vi.mocked(searchWorldPlaces).mockResolvedValue([
+    { ...place, label: 'Mercado Norte', approximate: true },
+    { ...place, label: 'Mercado Sul', lat: -23.618, approximate: false },
+  ]);
+  render(<PointForm />);
+  await user.type(screen.getByLabelText('Endereço ou ponto de encontro'), 'Mercado{Enter}');
+  const approx = await screen.findByRole('button', { name: 'Mercado Norte · Saúde · Localização aproximada' });
+  expect(screen.getByRole('button', { name: 'Mercado Sul · Saúde' })).toBeVisible();
+  await user.click(approx);
+  expect(screen.getByRole('status')).toHaveTextContent('Localização aproximada. Confira o ponto no mapa');
+  expect(screen.getByRole('link', { name: 'Powered by Geoapify' })).toHaveAttribute('href', 'https://www.geoapify.com/');
+  expect(screen.getByRole('link', { name: /Colaboradores do OpenStreetMap/ })).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');
 });
 
 it('sem ponto escolhido, o campo pede uma sugestão ou o mapa e o formulário não é enviado', async () => {
@@ -261,7 +281,7 @@ it('descarta uma consulta de outra área e uma resposta depois de sair da tela',
   expect(set).not.toHaveBeenCalled();
 });
 
-it('consulta o catálogo ao digitar e só consulta o Photon depois do aviso e do clique', async () => {
+it('consulta o catálogo ao digitar e só consulta a Geoapify depois do aviso e do clique', async () => {
   const user = userEvent.setup();
   vi.mocked(searchWorldPlaces).mockResolvedValue([
     { label: 'Mercado externo', context: 'São Paulo', lat: -23.6, lng: -46.6, osm_type: 'node', osm_id: 10, area: 'Saúde' },
@@ -269,11 +289,11 @@ it('consulta o catálogo ao digitar e só consulta o Photon depois do aviso e do
   ]);
   render(<PointForm />);
   const address = screen.getByLabelText('Endereço ou ponto de encontro');
-  expect(address).toHaveAccessibleDescription(/Ao buscar com Photon, envia o texto deste campo ao serviço externo/);
+  expect(address).toHaveAccessibleDescription(/Usar o botão de busca ou pressionar Enter envia o texto deste campo à Geoapify/);
   await user.type(address, 'Mercado');
   await waitFor(() => expect(searchRidePlaces).toHaveBeenCalledWith('Mercado', 'Saúde'));
   expect(searchWorldPlaces).not.toHaveBeenCalled();
-  await user.click(screen.getByRole('button', { name: 'Buscar endereço com Photon' }));
+  await user.click(screen.getByRole('button', { name: 'Buscar endereço com Geoapify' }));
   expect(await screen.findByRole('button', { name: 'Mercado externo · Saúde' })).toBeVisible();
   expect(searchWorldPlaces).toHaveBeenCalledExactlyOnceWith('Mercado');
   expect(screen.queryByText('Fora da região')).not.toBeInTheDocument();
@@ -282,7 +302,7 @@ it('consulta o catálogo ao digitar e só consulta o Photon depois do aviso e do
   expect(searchWorldPlaces).toHaveBeenCalledTimes(1);
 });
 
-it('não envia o rótulo inicial ao Photon e mantém o GPS sem consulta externa', async () => {
+it('não envia o rótulo inicial à Geoapify e mantém o GPS sem consulta externa', async () => {
   const user = userEvent.setup();
   const set = vi.fn();
   render(<RidePointInput name="Embarque" value={{ label: 'Local inicial', lat: '', lng: '' }} set={set} searchInitialLabel />);
@@ -294,7 +314,7 @@ it('não envia o rótulo inicial ao Photon e mantém o GPS sem consulta externa'
   expect(searchWorldPlaces).not.toHaveBeenCalled();
 });
 
-it('mostra o catálogo enquanto aguarda o Photon e impede consultas repetidas durante a espera', async () => {
+it('mostra o catálogo enquanto aguarda a Geoapify e impede consultas repetidas durante a espera', async () => {
   let finishLocal!: (rows: Awaited<ReturnType<typeof searchRidePlaces>>) => void;
   let finishWorld!: (rows: Awaited<ReturnType<typeof searchWorldPlaces>>) => void;
   vi.mocked(searchRidePlaces).mockReturnValue(new Promise((resolve) => { finishLocal = resolve; }));
@@ -303,7 +323,7 @@ it('mostra o catálogo enquanto aguarda o Photon e impede consultas repetidas du
   render(<PointForm />);
   await user.type(screen.getByLabelText('Endereço ou ponto de encontro'), 'Mercado');
   await waitFor(() => expect(searchRidePlaces).toHaveBeenCalled());
-  const lookup = screen.getByRole('button', { name: 'Buscar endereço com Photon' });
+  const lookup = screen.getByRole('button', { name: 'Buscar endereço com Geoapify' });
   await user.click(lookup);
   expect(lookup).toBeDisabled();
   expect(lookup).toHaveAttribute('aria-busy', 'true');
@@ -327,25 +347,25 @@ it('uma busca explícita invalida o GPS anterior e descarta resultados após edi
   const address = screen.getByLabelText('Endereço ou ponto de encontro');
   await user.type(address, 'Mercado');
   await user.click(gps());
-  await user.click(screen.getByRole('button', { name: 'Buscar endereço com Photon' }));
+  await user.click(screen.getByRole('button', { name: 'Buscar endereço com Geoapify' }));
   await reportPosition(0, -23.68, -46.64);
   expect(screen.queryByText('Mercado', { selector: 'strong' })).not.toBeInTheDocument();
   expect(screen.getByRole('status')).toHaveTextContent('Buscando endereços…');
   await user.type(address, ' novo');
-  expect(screen.getByRole('button', { name: 'Buscar endereço com Photon' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Buscar endereço com Geoapify' })).toBeEnabled();
   await act(async () => finish([{ label: 'Antigo', context: '', area: 'Saúde', osm_type: 'node', osm_id: 16, lat: -23.61, lng: -46.63 }]));
   expect(screen.queryByRole('button', { name: 'Antigo · Saúde' })).not.toBeInTheDocument();
   expect(address).toHaveValue('Mercado novo');
 });
 
-it('preserva a escolha do catálogo se o Photon responder depois dela', async () => {
+it('preserva a escolha do catálogo se a Geoapify responder depois dela', async () => {
   let finish!: (rows: Awaited<ReturnType<typeof searchWorldPlaces>>) => void;
   vi.mocked(searchWorldPlaces).mockReturnValue(new Promise((resolve) => { finish = resolve; }));
   vi.mocked(searchRidePlaces).mockResolvedValue([{ label: 'Mercado local', area: 'Saúde', kind: 'place', osm_type: 'node', osm_id: 15, lat: -23.62, lng: -46.63 }]);
   const user = userEvent.setup();
   render(<PointForm />);
   await user.type(screen.getByLabelText('Endereço ou ponto de encontro'), 'Mercado');
-  await user.click(screen.getByRole('button', { name: 'Buscar endereço com Photon' }));
+  await user.click(screen.getByRole('button', { name: 'Buscar endereço com Geoapify' }));
   await user.click(await screen.findByRole('button', { name: 'Mercado local · Saúde' }));
   await act(async () => finish([{ label: 'Antigo', context: '', area: 'Saúde', osm_type: 'node', osm_id: 16, lat: -23.61, lng: -46.63 }]));
   expect(screen.getByText('Mercado local', { selector: 'strong' })).toBeVisible();
@@ -359,12 +379,12 @@ it('não restaura uma busca pendente quando o pai troca o ponto e volta ao anter
   const original = { label: 'Mercado', lat: '', lng: '' };
   const set = vi.fn();
   const rendered = render(<RidePointInput name="Embarque" area="Saúde" value={original} set={set} />);
-  await user.click(screen.getByRole('button', { name: 'Buscar endereço com Photon' }));
-  expect(screen.getByRole('button', { name: 'Buscar endereço com Photon' })).toBeDisabled();
+  await user.click(screen.getByRole('button', { name: 'Buscar endereço com Geoapify' }));
+  expect(screen.getByRole('button', { name: 'Buscar endereço com Geoapify' })).toBeDisabled();
   rendered.rerender(<RidePointInput name="Embarque" area="Saúde" value={{ ...original, label: 'Praça' }} set={set} />);
   rendered.rerender(<RidePointInput name="Embarque" area="Saúde" value={original} set={set} />);
   await act(async () => finish([{ label: 'Antigo', context: '', area: 'Saúde', osm_type: 'node', osm_id: 16, lat: -23.61, lng: -46.63 }]));
-  expect(screen.getByRole('button', { name: 'Buscar endereço com Photon' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Buscar endereço com Geoapify' })).toBeEnabled();
   expect(screen.queryByText('Buscando endereços…')).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Antigo · Saúde' })).not.toBeInTheDocument();
 });
@@ -372,20 +392,20 @@ it('não restaura uma busca pendente quando o pai troca o ponto e volta ao anter
 it.each([
   { result: 'com resultado', rows: [{ label: 'Mercado local', area: 'Saúde', kind: 'place', osm_type: 'node', osm_id: 15, lat: -23.62, lng: -46.63 }] },
   { result: 'sem resultado', rows: [] },
-])('aguarda o catálogo $result antes de anunciar ausência quando o Photon termina primeiro', async ({ rows }) => {
+])('aguarda o catálogo $result antes de anunciar ausência quando a Geoapify termina primeiro', async ({ rows }) => {
   let finishCatalog!: (rows: Awaited<ReturnType<typeof searchRidePlaces>>) => void;
-  let finishPhoton!: (rows: Awaited<ReturnType<typeof searchWorldPlaces>>) => void;
+  let finishGeoapify!: (rows: Awaited<ReturnType<typeof searchWorldPlaces>>) => void;
   vi.mocked(searchRidePlaces).mockReturnValue(new Promise((resolve) => { finishCatalog = resolve; }));
-  vi.mocked(searchWorldPlaces).mockReturnValue(new Promise((resolve) => { finishPhoton = resolve; }));
+  vi.mocked(searchWorldPlaces).mockReturnValue(new Promise((resolve) => { finishGeoapify = resolve; }));
   const user = userEvent.setup();
   // Start with the whole query so slow typing cannot introduce partial catalog requests.
   render(<RidePointInput name="Embarque" area="Saúde" value={{ label: 'Mercado', lat: '', lng: '' }} set={vi.fn()} searchInitialLabel />);
   await waitFor(() => expect(searchRidePlaces).toHaveBeenCalledExactlyOnceWith('Mercado', 'Saúde'));
-  await user.click(screen.getByRole('button', { name: 'Buscar endereço com Photon' }));
+  await user.click(screen.getByRole('button', { name: 'Buscar endereço com Geoapify' }));
   expect(searchWorldPlaces).toHaveBeenCalledExactlyOnceWith('Mercado');
   expect(screen.getByRole('status')).toHaveTextContent('Buscando endereços…');
-  // Settle Photon explicitly while the catalog promise is still unresolved.
-  await act(async () => finishPhoton([]));
+  // Settle Geoapify explicitly while the catalog promise is still unresolved.
+  await act(async () => finishGeoapify([]));
   expect(screen.queryByText(/Nenhum endereço encontrado/)).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Mercado local · Saúde' })).not.toBeInTheDocument();
   await act(async () => finishCatalog(rows));
