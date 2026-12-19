@@ -39,8 +39,10 @@ const monthOffset = (date: string, months: number) => {
   const [year, month] = date.split('-').map(Number);
   return new Date(Date.UTC(year, month - 1 + months, 1)).toISOString().slice(0, 10);
 };
-export const advance = (date: string, view: View, direction: number) =>
-  view === 'mes' ? monthOffset(date, direction) : addDays(date, direction * (view === 'semana' ? 7 : 1));
+export const advance = (date: string, view: View, direction: number) => {
+  const next = view === 'mes' ? monthOffset(date, direction) : addDays(date, direction * (view === 'semana' ? 7 : 1));
+  return validDay(next) ? next : date;
+};
 
 export const calendarRange = (date: string, view: View) => {
   if (view === 'mes') return { first: monthOffset(date, 0), last: addDays(monthOffset(date, 1), -1) };
@@ -67,8 +69,10 @@ export const calendarDays = (date: string, view: View) => {
   return days;
 };
 
-export const dateParam = (day: string | null) =>
-  day && /^\d{4}-\d{2}-\d{2}$/.test(day) && saoPauloDateTime(day, '12:00') ? day : todayInSaoPaulo();
+// Neighbouring dates and the next month must still fit a four-digit ISO year.
+const validDay = (day: string) => /^\d{4}-\d{2}-\d{2}$/.test(day) && day >= '0101-01-01' && day < '9999-01-01'
+  && !!saoPauloDateTime(day, '12:00');
+export const dateParam = (day: string | null) => day && validDay(day) ? day : todayInSaoPaulo();
 
 /** The same account can run one team and work in another. Keep the two views separate. */
 export const scopedDashboard = (data: ShiftDashboard, manager: boolean, teamId?: string): ShiftDashboard => {

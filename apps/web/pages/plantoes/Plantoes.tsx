@@ -139,7 +139,7 @@ export default function Plantoes({ manager = false }: { manager?: boolean }) {
           </Link>
         </header>
         <TermsGate userId={userId}>
-          <Painel manager={manager} userId={userId} key={userId} />
+          <Painel manager={manager} userId={userId} key={`${userId}-${manager}`} />
         </TermsGate>
       </div>
     </RequireSession>

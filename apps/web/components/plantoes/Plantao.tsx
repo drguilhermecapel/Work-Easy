@@ -106,6 +106,9 @@ export default function Plantao(props: Props) {
       {shift.status === 'open' && (Date.parse(shift.starts_at) > now ? <Candidaturas {...props} /> :
         <p className="text-sm text-gray-600">O período de candidatura terminou.</p>)}
       <div className="flex flex-wrap gap-2 items-center empty:hidden">
+        {mine && !upcoming && shift.status === 'assigned' && (
+          <p className="text-sm text-amber-900">O prazo para confirmar terminou. Entre em contato com a gestão da equipe.</p>
+        )}
         {mine && upcoming && shift.status === 'assigned' &&
           <Button disabled={busy} onClick={() => run('confirm', data, 'Presença confirmada.')}>Confirmar presença</Button>}
         {mine && upcoming && <Link to={hasChange ? '?aba=trocas' : `?aba=trocas&turno=${shift.id}`} className={secondaryButton}>

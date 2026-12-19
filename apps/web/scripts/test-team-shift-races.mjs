@@ -5,9 +5,11 @@ import { act, race, run, withRaceDatabase } from './ride-race-harness.mjs';
 const rpc = (action, data) =>
   "select public.team_shifts_action('" + action + "', '" + JSON.stringify(data).replaceAll("'", "''") + "'::jsonb)";
 const contenders = ['provider_c', 'provider_d'];
-const oneWinner = results => {
+const oneWinner = (results, expectedError) => {
   const winners = results.filter(result => result.status === 'fulfilled');
   assert.equal(winners.length, 1, results.map(r => r.reason?.message ?? r.value).join('\n'));
+  const loser = results.find(result => result.status === 'rejected');
+  assert.match(loser.reason.message, expectedError);
   return results.indexOf(winners[0]);
 };
 
@@ -17,7 +19,7 @@ await withRaceDatabase({ prefix: 'team_shift_test_' }, async database => {
   const manage = (action, body) => perform('client_a', action, body);
   const { id: team_id } = await manage('create_team', { name: 'Equipe local', sector: 'Setor', unit: 'Unidade' });
   const { code } = await manage('invite', { team_id });
-  const first = oneWinner(await race(database, contenders.map(role => [role, rpc('join', { code })])));
+  const first = oneWinner(await race(database, contenders.map(role => [role, rpc('join', { code })])), /team_invite_invalid/);
   const invite = async role => perform(role, 'join', await manage('invite', { team_id }));
   await invite(contenders[1 - first]);
   await invite('provider_e');
@@ -31,10 +33,10 @@ await withRaceDatabase({ prefix: 'team_shift_test_' }, async database => {
   const owner = await uid('provider_e');
   await manage('select', { shift_id, provider_id: owner });
   const { id: change_id } = await perform('provider_e', 'change', { shift_id, kind: 'cover' });
-  const winner = oneWinner(await race(database, contenders.map(role => [role, rpc('accept_change', { change_id })])));
+  const winner = oneWinner(await race(database, contenders.map(role => [role, rpc('accept_change', { change_id })])), /not_allowed/);
   const assignee = () => run(database, "select provider_id from private.team_shifts where id='" + shift_id + "';");
   assert.equal(await assignee(), owner, 'a aceitação depende da decisão do gestor');
-  oneWinner(await race(database, [0, 1].map(() => ['client_a', rpc('approve_change', { change_id })])));
+  oneWinner(await race(database, [0, 1].map(() => ['client_a', rpc('approve_change', { change_id })])), /team_shift_closed/);
   assert.equal(await assignee(), await uid(contenders[winner]), 'o gestor confirmou um único substituto');
   assert.equal(await act(database, contenders[1 - winner], 'select public.team_shift_agenda()'), '[]');
   console.log('Plantões: convite, substituição e aprovação concorrentes passaram.');
