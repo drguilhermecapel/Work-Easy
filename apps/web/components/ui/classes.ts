@@ -1,8 +1,9 @@
 // Single source of the class names shared by every area (cliente, pro, admin, cuidado, captacao).
 // The area styles.ts files re-export these under their own names; change a look here, not there.
 
+// border-field: the edge of a field is the only sign of it on a white card, so it keeps 3:1 (index.css)
 const inputBase =
-  'w-full border border-gray-200 rounded-xl px-3 py-2.5 text-base bg-white focus:outline-hidden focus:ring-2 focus:ring-primary/40 focus:border-primary';
+  'w-full border border-field rounded-xl px-3 py-2.5 text-base bg-white focus:outline-hidden focus:ring-2 focus:ring-primary/40 focus:border-primary';
 export const inputClass = inputBase;
 /** Input that also greys out while disabled (Pro and care forms lock fields). */
 export const inputClassDisableable = `${inputBase} disabled:bg-gray-50 disabled:text-gray-500`;

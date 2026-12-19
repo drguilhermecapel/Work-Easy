@@ -93,7 +93,7 @@ const Home: React.FC = () => {
             <label htmlFor="home-service-search" className="mb-2 block px-2 text-left text-sm font-semibold">
               O que você precisa?
             </label>
-            <div className="flex items-center rounded-2xl bg-white p-2 shadow-lg">
+            <div className="home-search flex items-center rounded-2xl bg-white p-2 shadow-lg">
               <div className="pl-3 text-gray-400">
                 <Search size={20} />
               </div>

@@ -41,7 +41,7 @@ const HealthSearch: React.FC = () => {
           </h1>
           
           <div className="bg-white p-2 rounded-lg shadow-lg flex flex-col md:flex-row gap-2">
-            <div className="flex-1 flex items-center bg-gray-100 rounded-md px-3 py-3">
+            <div className="flex-1 flex items-center bg-gray-100 border border-field rounded-md px-3 py-3">
               <Search className="text-gray-400 mr-2" size={20} />
               <input 
                 type="text" 
@@ -52,7 +52,7 @@ const HealthSearch: React.FC = () => {
               />
             </div>
             
-            <div className="flex-1 flex items-center bg-gray-100 rounded-md px-3 py-3 relative">
+            <div className="flex-1 flex items-center bg-gray-100 border border-field rounded-md px-3 py-3 relative">
               <MapPin className="text-gray-400 mr-2" size={20} />
               <input 
                 type="text" 

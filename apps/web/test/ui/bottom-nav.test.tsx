@@ -143,3 +143,31 @@ describe('AppShell on a phone', () => {
     expect(container.firstElementChild).toHaveClass('max-md:pb-14');
   });
 });
+
+describe('AppShell header', () => {
+  const mark = () => screen.queryByText('Mobilidade', { selector: 'span' });
+  const at = (path: string) => {
+    account.current = demo();
+    return render(
+      <MemoryRouter initialEntries={[path]}>
+        <AppShell />
+      </MemoryRouter>,
+    );
+  };
+
+  it('shows the Mobilidade mark on every rides screen and on the trip of a booking', () => {
+    for (const path of ['/corridas', '/corridas/motorista', '/corridas/grupos', '/corridas/empresa', '/corridas/frota', '/corridas/modalidades', '/corridas/convite', '/atendimentos/abc/mobilidade']) {
+      const { unmount } = at(path);
+      expect(mark(), path).not.toBeNull();
+      unmount();
+    }
+  });
+
+  it('keeps the site header elsewhere', () => {
+    for (const path of ['/', '/pedidos', '/corridasx', '/atendimentos/abc']) {
+      const { unmount } = at(path);
+      expect(mark(), path).toBeNull();
+      unmount();
+    }
+  });
+});

@@ -29,6 +29,8 @@
     color: #e3e7ee;
     background-color: #10141c;
     --we-surface: #171c26;
+    /* Edge of text fields: 3.3:1 on the surface, 3.5:1 on the page and 3.1:1 on gray-100. */
+    --color-field: #636d80;
     --color-gray-50: #10141c;
     --color-gray-100: #1b212c;
     --color-gray-200: #2a3140;
@@ -131,11 +133,13 @@
   }
 
   /*
-    4. Dark rooms and panels (their text is text-white), the map and the ride entry page
-    (pages/mobilidade/ride-welcome.css, a light sheet with fixed colours).
+    4. Dark rooms and panels (their text is text-white), the map, the ride entry page
+    (pages/mobilidade/ride-welcome.css, a light sheet with fixed colours) and the white search box of
+    the home page, which sits on the same gradient in both themes and needs white to stand out from it.
   */
-  [data-theme='dark'] :is(.bg-gray-700, .bg-gray-800, .bg-gray-900, .bg-gray-900\/90, .bg-gray-700\/60, .bg-slate-900, .bg-slate-950, .bg-black, .bg-\[\#14233a\], .bg-\[\#e9efe9\], .ride-entry) {
+  [data-theme='dark'] :is(.bg-gray-700, .bg-gray-800, .bg-gray-900, .bg-gray-900\/90, .bg-gray-700\/60, .bg-slate-900, .bg-slate-950, .bg-black, .bg-\[\#14233a\], .bg-\[\#e9efe9\], .ride-entry, .home-search) {
     --we-surface: #fff;
+    --color-field: #848b98;
     --we-text-primary: initial;
     --we-text-secondary: initial;
     --we-text-teal: initial;
@@ -208,7 +212,7 @@
 /* 4, continued. Text that takes its colour from the page takes the light theme's inside an area; a text utility on the area still wins */
 @layer base {
   @media screen {
-    :where([data-theme='dark']) :is(.bg-gray-700, .bg-gray-800, .bg-gray-900, .bg-gray-900\/90, .bg-gray-700\/60, .bg-slate-900, .bg-slate-950, .bg-black, .bg-\[\#14233a\], .bg-\[\#e9efe9\], .ride-entry) {
+    :where([data-theme='dark']) :is(.bg-gray-700, .bg-gray-800, .bg-gray-900, .bg-gray-900\/90, .bg-gray-700\/60, .bg-slate-900, .bg-slate-950, .bg-black, .bg-\[\#14233a\], .bg-\[\#e9efe9\], .ride-entry, .home-search) {
       color: var(--color-gray-800);
       color-scheme: light;
     }

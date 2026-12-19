@@ -12,12 +12,25 @@
 // every colour stop and the worst one counts. Text over a CSS background picture is counted apart and
 // not measured. Disabled controls (and everything inside a disabled fieldset) and hidden text are skipped.
 //
-// What it does not measure: screens that need an account (demo mode shows their notice instead),
-// hover and focus states, the map, borders and icons, text over an <img> or a <video> (no demo screen
-// has one), and anything a real device changes. The totals count a page again for each extra state
-// (a tab) it is measured in, and six routes are the same kind of "needs an account" notice.
+// It also measures the edge of each text field and select (WCAG 2.1, 1.4.11, 3:1): the better of its
+// border colour and its own fill against what is painted around it. A field with neither is measured by
+// the box around it (a search bar, a chat composer) when that box is barely taller than the field.
+//
+// With --session it measures, instead of the demo routes, the ride screens of a signed-in account. That
+// needs the dev server pointed at a LOCAL Supabase (`npx supabase start`) whose simulation ride network is
+// switched on, and a file with a session of a local test account (the JSON that
+// POST /auth/v1/token?grant_type=password answers). The file goes to localStorage under --storage-key
+// (`sb-<first label of the Supabase host>-auth-token`; `sb-127-auth-token` for 127.0.0.1). Never point it
+// at the production project.
+//
+// What it does not measure: in demo mode, screens that need an account (demo mode shows their notice
+// instead); hover and focus states, the map, icons and the borders of anything but fields, text over an
+// <img> or a <video> (no measured screen has one), and anything a real device changes. The totals count a
+// page again for each extra state (a tab, an opened form) it is measured in, and in demo mode six routes
+// are the same kind of "needs an account" notice.
 // Exit status: 0 with no failure, 1 with failures, 2 when it could not run or a screen or a state did
 // not open.
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const arg = (name, fallback) => {
@@ -27,9 +40,24 @@ const arg = (name, fallback) => {
 const base = arg('base', 'http://localhost:5173').replace(/\/$/, '');
 const theme = arg('theme', 'light');
 const width = Number(arg('width', '390'));
-if (!['light', 'dark'].includes(theme) || !Number.isInteger(width) || width < 320) {
-  console.error('Uso: node scripts/audit-contrast.mjs [--theme light|dark] [--width 390] [--base http://localhost:5173]');
+const sessionFile = arg('session', '');
+const storageKey = arg('storage-key', 'sb-127-auth-token');
+if (!['light', 'dark'].includes(theme) || !Number.isInteger(width) || width < 320 || !/^sb-[a-z0-9-]+-auth-token$/.test(storageKey)) {
+  console.error('Uso: node scripts/audit-contrast.mjs [--theme light|dark] [--width 390] [--base http://localhost:5173] [--session sessao.json --storage-key sb-127-auth-token]');
   process.exit(2);
+}
+let session = null;
+if (sessionFile) {
+  try {
+    session = JSON.parse(readFileSync(sessionFile, 'utf8'));
+  } catch (error) {
+    console.error(`Não foi possível ler a sessão em ${sessionFile}: ${String(error).split('\n')[0]}`);
+    process.exit(2);
+  }
+  if (typeof session?.access_token !== 'string' || typeof session?.refresh_token !== 'string') {
+    console.error('A sessão precisa ter access_token e refresh_token (a resposta de /auth/v1/token).');
+    process.exit(2);
+  }
 }
 
 let chromium;
@@ -54,10 +82,31 @@ const ROUTES = [
   ['/admin', 'Administração indisponível na demonstração'],
 ];
 
+// Ride screens of a signed-in account (--session), with the text that shows the screen opened for an account
+const ACCOUNT_ROUTES = [
+  ['/corridas', 'Planejar corrida'], ['/corridas/motorista', 'Painel do motorista'],
+  ['/corridas/modalidades', 'Modalidades de corrida'], ['/corridas/grupos', 'Grupos e pessoas de confiança'],
+  ['/corridas/empresa', 'Criar conta de empresa'], ['/corridas/frota', 'Criar conta de frota'],
+];
+
 const tab = name => async page => { await page.getByRole('button', { name, exact: true }).click({ timeout: 4000 }); };
 // Other states of a page that show text the first render does not: the whole page is measured again
 const STATES = {
   '/doctor/doc-1': [['aba Convênios', tab('Convênios')], ['aba Opiniões', tab('Opiniões')]],
+};
+// The forms of the rides page that open on a click, measured with the rest of the page
+const ACCOUNT_STATES = {
+  '/corridas': [
+    ['pedido de corrida aberto', async page => {
+      await page.getByPlaceholder('Endereço ou ponto de destino').fill('Avenida Paulista, 1000', { timeout: 4000 });
+      await page.getByRole('button', { name: 'Buscar destino' }).click({ timeout: 4000 });
+      await page.getByRole('heading', { name: 'Pedir corrida' }).waitFor({ timeout: 5000 });
+    }],
+    ['outro aplicativo aberto', async page => {
+      await page.getByRole('button', { name: 'Informar embarque e destino' }).click({ timeout: 4000 });
+      await page.getByText('Rua e número, cidade').or(page.getByPlaceholder('Rua e número, cidade')).first().waitFor({ timeout: 5000 });
+    }],
+  ],
 };
 // What opens a dialog on a page; only the dialog is measured then
 const DIALOGS = {
@@ -139,7 +188,7 @@ const measure = scope => {
   };
 
   const root = scope ? document.querySelector(scope) : document.body;
-  if (!root) return { total: 0, onGradient: 0, onPicture: 0, inFields: 0, failures: [] };
+  if (!root) return { total: 0, onGradient: 0, onPicture: 0, inFields: 0, edges: 0, failures: [] };
   const failures = new Map();
   let total = 0, onGradient = 0, onPicture = 0, inFields = 0;
   // One piece of text: `colour` and `ownOpacity` are those of the text itself (a placeholder has its own)
@@ -192,18 +241,69 @@ const measure = scope => {
       check(field, placeholder.color, Number(placeholder.opacity), field.placeholder, 'placeholder');
     }
   }
-  return { total, onGradient, onPicture, inFields, failures: [...failures.entries()] };
+  // The edge of each field: its border, or its own fill, against what is painted around it (1.4.11, 3:1)
+  let edges = 0;
+  const contrast = (x, y) => { const a = luminance(x), b = luminance(y); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+  for (const field of root.querySelectorAll('input, textarea, select')) {
+    if (field.tagName === 'INPUT' && !typed.test(field.getAttribute('type') ?? '')) continue;
+    const style = getComputedStyle(field);
+    if (style.visibility === 'hidden' || style.display === 'none' || Number(style.opacity) === 0) continue;
+    const box = field.getBoundingClientRect();
+    if (box.width < 2 || box.height < 2) continue;
+    if (field.closest('.sr-only,[hidden],[aria-hidden="true"],:disabled,[aria-disabled="true"]')) continue;
+    // A field with no fill and no border of its own sits in a box that draws its edge (a search bar, a
+    // chat composer): that box is measured instead, when it is the nearest painted ancestor and barely
+    // taller than the field
+    const painted = element => {
+      const look = getComputedStyle(element);
+      const fill = parse(look.backgroundColor);
+      const sides = ['Top', 'Right', 'Bottom', 'Left']
+        .filter(side => parseFloat(look[`border${side}Width`]) >= 1 && look[`border${side}Style`] !== 'none')
+        .map(side => parse(look[`border${side}Color`])).filter(colour => colour && colour[3] > 0);
+      return { fill: fill ?? [0, 0, 0, 0], sides, look };
+    };
+    let edge = field, own = painted(field);
+    if (own.fill[3] === 0 && own.sides.length === 0) {
+      for (let e = field.parentElement, i = 0; e && i < 3; e = e.parentElement, i++) {
+        const candidate = painted(e);
+        if (candidate.fill[3] === 0 && candidate.sides.length === 0) continue;
+        if (e.getBoundingClientRect().height <= box.height * 2.5 + 24) { edge = e; own = candidate; }
+        break;
+      }
+    }
+    const around = edge.parentElement ? backgrounds(edge.parentElement) : null;
+    if (!around) continue;
+    let worst = Infinity, worstAround = null;
+    for (const outside of around.bases) {
+      const ownFill = over(own.fill, outside);
+      let best = contrast(ownFill, outside);
+      for (const border of own.sides) best = Math.max(best, contrast(over(border, ownFill), outside));
+      if (best < worst) { worst = best; worstAround = outside; }
+    }
+    edges++;
+    if (worst < 3) {
+      const label = field.labels?.[0]?.textContent || field.getAttribute('aria-label') || field.placeholder || field.name || '';
+      const where = edge === field ? '[borda]' : '[borda da caixa do campo]';
+      const key = `${where} ${String(edge.className).slice(0, 110)} | ${own.look.borderTopColor} sobre ${worstAround.slice(0, 3).map(Math.round).join(',')}`;
+      failures.set(key, { count: (failures.get(key)?.count ?? 0) + 1, ratio: worst.toFixed(2), text: label.trim().slice(0, 40) });
+    }
+  }
+  return { total, onGradient, onPicture, inFields, edges, failures: [...failures.entries()] };
 };
 
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width, height: 844 } });
 if (theme === 'dark') await context.addInitScript(() => { try { localStorage.setItem('workeasy:theme', 'dark'); } catch { /* storage off */ } });
+if (session) await context.addInitScript(([key, value]) => { try { localStorage.setItem(key, value); } catch { /* storage off */ } }, [storageKey, JSON.stringify(session)]);
+const routes = session ? ACCOUNT_ROUTES : ROUTES;
+const states = session ? ACCOUNT_STATES : STATES;
+const dialogs = session ? {} : DIALOGS;
 const page = await context.newPage();
-const sum = { texts: 0, gradient: 0, picture: 0, fields: 0, dialog: 0, failures: 0, notOpened: 0 };
+const sum = { texts: 0, gradient: 0, picture: 0, fields: 0, edges: 0, dialog: 0, failures: 0, notOpened: 0 };
 const report = (label, result) => {
   const failed = result.failures.reduce((count, [, failure]) => count + failure.count, 0);
-  sum.texts += result.total; sum.gradient += result.onGradient; sum.picture += result.onPicture; sum.fields += result.inFields; sum.failures += failed;
-  console.log(`== ${label}: textos=${result.total} sobre gradiente=${result.onGradient} sobre imagem (não medido)=${result.onPicture} falhas=${failed}`);
+  sum.texts += result.total; sum.gradient += result.onGradient; sum.picture += result.onPicture; sum.fields += result.inFields; sum.edges += result.edges; sum.failures += failed;
+  console.log(`== ${label}: textos=${result.total} sobre gradiente=${result.onGradient} sobre imagem (não medido)=${result.onPicture} bordas de campo=${result.edges} falhas=${failed}`);
   for (const [key, failure] of result.failures) console.log(`   ${failure.ratio} x${failure.count} "${failure.text}"  ${key}`);
 };
 const attempt = async (label, action) => {
@@ -211,23 +311,23 @@ const attempt = async (label, action) => {
 };
 
 try {
-  for (const [route, expected] of ROUTES) {
+  for (const [route, expected] of routes) {
     await page.goto(base + route, { waitUntil: 'networkidle' });
     await page.waitForTimeout(1500);
     const shown = await page.evaluate(() => document.documentElement.dataset.theme || 'light');
     if (shown !== theme) throw new Error(`a página mostra o tema ${shown}, não ${theme}`);
     if (!(await page.evaluate(text => document.body.textContent.includes(text), expected))) throw new Error(`${route} não mostrou "${expected}"`);
     report(`${route} -> ${new URL(page.url()).pathname}`, await page.evaluate(measure, null));
-    for (const [label, act] of STATES[route] ?? []) {
+    for (const [label, act] of states[route] ?? []) {
       await attempt(`${route} · ${label}`, async () => {
         await act(page);
         await page.waitForTimeout(400);
         report(`${route} · ${label}`, await page.evaluate(measure, null));
       });
     }
-    if (DIALOGS[route]) {
+    if (dialogs[route]) {
       await attempt(`${route} · diálogo`, async () => {
-        await DIALOGS[route](page);
+        await dialogs[route](page);
         await page.waitForSelector('[role="dialog"]', { timeout: 4000 });
         const result = await page.evaluate(measure, '[role="dialog"]');
         sum.dialog += result.total;
@@ -236,11 +336,12 @@ try {
     }
   }
 } catch (error) {
-  console.error(`Não foi possível medir: ${String(error).split('\n')[0]}. O servidor de desenvolvimento está em ${base}, em modo demonstração?`);
+  const mode = session ? 'apontado para o Supabase local, com a rede de corridas de ensaio ligada' : 'em modo demonstração';
+  console.error(`Não foi possível medir: ${String(error).split('\n')[0]}. O servidor de desenvolvimento está em ${base}, ${mode}?`);
   await browser.close();
   process.exit(2);
 }
 await browser.close();
-console.log(`\nTOTAL tema=${theme} largura=${width}: textos=${sum.texts} (sobre gradiente=${sum.gradient}, em campo ou placeholder=${sum.fields}, em diálogo=${sum.dialog}) ` +
-  `sobre imagem, não medidos=${sum.picture} estados que não abriram=${sum.notOpened} falhas=${sum.failures}`);
+console.log(`\nTOTAL ${session ? 'telas com conta' : 'demonstração'} tema=${theme} largura=${width}: textos=${sum.texts} (sobre gradiente=${sum.gradient}, em campo ou placeholder=${sum.fields}, em diálogo=${sum.dialog}) ` +
+  `bordas de campo=${sum.edges} sobre imagem, não medidos=${sum.picture} estados que não abriram=${sum.notOpened} falhas=${sum.failures}`);
 process.exit(sum.failures > 0 ? 1 : sum.notOpened > 0 ? 2 : 0);
