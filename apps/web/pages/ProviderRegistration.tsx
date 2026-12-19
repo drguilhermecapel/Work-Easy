@@ -121,7 +121,7 @@ const ProviderRegistration: React.FC = () => {
                   name="name" 
                   value={formData.name} 
                   onChange={handleChange}
-                  className="w-full p-3 border border-gray-300 rounded-xl outline-hidden focus:border-primary" 
+                  className="w-full p-3 border border-field rounded-xl outline-hidden focus:border-primary"
                   placeholder="Ex: Maria Silva" 
                 />
               </div>
@@ -132,7 +132,7 @@ const ProviderRegistration: React.FC = () => {
                   name="cpf" 
                   value={formData.cpf} 
                   onChange={handleChange}
-                  className="w-full p-3 border border-gray-300 rounded-xl outline-hidden focus:border-primary" 
+                  className="w-full p-3 border border-field rounded-xl outline-hidden focus:border-primary"
                   placeholder="000.000.000-00" 
                 />
               </div>
@@ -143,7 +143,7 @@ const ProviderRegistration: React.FC = () => {
                   name="phone" 
                   value={formData.phone} 
                   onChange={handleChange}
-                  className="w-full p-3 border border-gray-300 rounded-xl outline-hidden focus:border-primary" 
+                  className="w-full p-3 border border-field rounded-xl outline-hidden focus:border-primary"
                   placeholder="(11) 99999-9999" 
                 />
               </div>
@@ -168,7 +168,7 @@ const ProviderRegistration: React.FC = () => {
                   name="area"
                   value={formData.area}
                   onChange={handleChange}
-                  className="w-full p-3 border border-gray-300 rounded-xl outline-hidden focus:border-primary bg-white"
+                  className="w-full p-3 border border-field rounded-xl outline-hidden focus:border-primary bg-white"
                 >
                   <option value="">Selecione...</option>
                   {AREAS.map(a => <option key={a.slug} value={a.slug}>{a.name}</option>)}
@@ -182,7 +182,7 @@ const ProviderRegistration: React.FC = () => {
                   value={formData.occupation}
                   onChange={handleChange}
                   disabled={!formData.area}
-                  className="w-full p-3 border border-gray-300 rounded-xl outline-hidden focus:border-primary bg-white disabled:bg-gray-50 disabled:text-gray-400"
+                  className="w-full p-3 border border-field rounded-xl outline-hidden focus:border-primary bg-white disabled:bg-gray-50 disabled:text-gray-400"
                 >
                   <option value="">{formData.area ? 'Selecione...' : 'Escolha a área primeiro'}</option>
                   {occupationsInArea.map(o => <option key={o.slug} value={o.slug}>{o.name}</option>)}
@@ -194,7 +194,7 @@ const ProviderRegistration: React.FC = () => {
                   name="experience" 
                   value={formData.experience} 
                   onChange={handleChange}
-                  className="w-full p-3 border border-gray-300 rounded-xl outline-hidden focus:border-primary bg-white"
+                  className="w-full p-3 border border-field rounded-xl outline-hidden focus:border-primary bg-white"
                 >
                   <option value="">Selecione...</option>
                   <option value="1">Menos de 1 ano</option>

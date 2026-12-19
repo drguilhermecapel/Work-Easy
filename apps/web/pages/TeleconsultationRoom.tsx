@@ -386,7 +386,7 @@ const TeleconsultationRoom: React.FC = () => {
 
               {/* Chat Input */}
               <div className="p-3 bg-white border-t border-gray-200">
-                <form onSubmit={handleSendMessage} className="flex items-end gap-2 bg-gray-100 p-2 rounded-xl border border-gray-200 focus-within:ring-2 focus-within:ring-teal-500/20 focus-within:border-teal-500 transition-all">
+                <form onSubmit={handleSendMessage} className="flex items-end gap-2 bg-gray-100 p-2 rounded-xl border border-field focus-within:ring-2 focus-within:ring-teal-500/20 focus-within:border-teal-500 transition-all">
                   
                   {/* Hidden File Input */}
                   <input 

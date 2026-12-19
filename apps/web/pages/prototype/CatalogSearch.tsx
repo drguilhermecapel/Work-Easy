@@ -28,7 +28,7 @@ const SearchBox: React.FC<{ initial: string; onSearch: (query: string) => void }
           value={value}
           onChange={event => setValue(event.target.value)}
           placeholder="Procure um serviço ou profissão"
-          className="w-full min-w-0 pl-11 pr-4 py-3 bg-white border border-gray-200 rounded-xl outline-hidden focus:border-primary"
+          className="w-full min-w-0 pl-11 pr-4 py-3 bg-white border border-field rounded-xl outline-hidden focus:border-primary"
         />
       </div>
       <button type="submit" className="shrink-0 bg-primary text-white font-semibold px-5 rounded-xl hover:bg-primary-strong">

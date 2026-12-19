@@ -30,7 +30,9 @@ const OccupationNeighborhoodPage = lazy(() => import('./pages/OccupationNeighbor
 
 const PageFallback: React.FC = () => <PageStatus variant="skeleton" />;
 
-const mobilityScreens = ['/corridas', '/corridas/ensaio', '/corridas/motorista', '/atendimentos/:id/mobilidade'];
+// Every screen under /corridas (the order, the driver area, groups, company, fleet, modes, invitations) and
+// the trip of a booking get the compact header with the "Mobilidade" mark
+const mobilityScreens = ['/corridas/*', '/atendimentos/:id/mobilidade'];
 
 /** Layout and routes, independent of the router flavour (browser, hash or memory). */
 const AppShell: React.FC = () => {

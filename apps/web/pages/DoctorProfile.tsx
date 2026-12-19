@@ -283,7 +283,7 @@ const DoctorProfile: React.FC = () => {
                       onClick={() => setPendingTime(slot.time)}
                       className={`py-2 text-sm font-medium rounded-md transition-colors ${
                         slot.available 
-                        ? 'bg-teal-600 text-white hover:bg-teal-700 shadow-xs' 
+                        ? 'bg-teal-700 text-white hover:bg-teal-800 shadow-xs'
                         : 'bg-gray-100 text-gray-300 cursor-not-allowed box-decoration-slice line-through'
                       }`}
                     >

@@ -34,7 +34,7 @@ const Categories: React.FC = () => {
           onChange={e => setFilter(e.target.value)}
           placeholder="Procure um serviço ou profissão"
           aria-label="Procure um serviço ou profissão"
-          className="w-full min-w-0 pl-11 pr-4 py-3 bg-white border border-gray-200 rounded-xl outline-hidden focus:ring-2 focus:ring-primary/40 focus:border-primary"
+          className="w-full min-w-0 pl-11 pr-4 py-3 bg-white border border-field rounded-xl outline-hidden focus:ring-2 focus:ring-primary/40 focus:border-primary"
         />
       </div>
 
