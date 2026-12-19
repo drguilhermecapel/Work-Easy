@@ -14,6 +14,7 @@ import {
 import { RidePointInput as PointInput } from './RidePointInput';
 import { LocalRideMap } from './LocalRideMap';
 import {
+  getRidePointAreas,
   getRouteDetail,
   measureAutomaticRoute,
   setRouteWaypoints,
@@ -33,12 +34,14 @@ function DisplayPoint({ name, value, coordinates }: { name: string; value: RideP
   ) : null;
 }
 type End = 'origin' | 'destination';
-type Region = { area: string; auto: boolean };
+export type RideInitialPoints = Record<End, RidePoint & { area?: string | null }>;
+type Region = { area: string; auto: boolean; checked?: boolean };
 const noRegion: Region = { area: '', auto: false };
-/**
- * The region of one end of the route. A place chosen from the search comes with its region; any other
- * point (saved place, map, device position, typed coordinates) does not, and the person selects it.
- */
+const asDraft = (p: RidePoint): Draft => ({ label: p.label, lat: String(p.lat), lng: String(p.lng) });
+const initialRegion = (area: string | null | undefined, areas: string[]): Region =>
+  area && areas.includes(area) ? { area, auto: true } : noRegion;
+
+/** A person can always correct the suggested area or set it when no polygon matches. */
 function RegionField({ end, region, areas, pointChosen, set }: { end: End; region: Region; areas: string[]; pointChosen: boolean; set: (r: Region) => void }) {
   const label = 'Região ' + (end === 'origin' ? 'de embarque' : 'de destino');
   // "Alterar" is replaced by the select: the focus follows to it.
@@ -81,6 +84,9 @@ type Props = {
   isServiceClient?: boolean;
   /** Search text to start the destination point with (never coordinates): the visitor still has to choose a place. */
   initialDestination?: string;
+  /** Confirmed points and pickup note from the passenger's standalone planner. */
+  initialPoints?: RideInitialPoints;
+  initialInstruction?: string;
   /** Changes each time the destination search must start again from `initialDestination`; non-zero also focuses it. */
   destinationToken?: number;
   onChange?: () => void;
@@ -94,38 +100,83 @@ type Props = {
   /** Routes the request flow offers in its own list; every other route of the person stays listed here. */
   offered?: string[];
 };
-export function RouteCases({ bookingId, areas, admin = false, isServiceClient = false, initialDestination = '', destinationToken = 0, onChange, embedded = false, onMeasured, selected, collapsed = false, offered = [] }: Props) {
+export function RouteCases({
+  bookingId, areas, admin = false, isServiceClient = false, initialDestination = '', initialPoints,
+  initialInstruction = '', destinationToken = 0, onChange, embedded = false, onMeasured, selected,
+  collapsed = false, offered = [],
+}: Props) {
   const [list, setList] = useState<RideRouteCase[]>([]);
   const [revision, setRevision] = useState(0);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
-  const [regions, setRegions] = useState<Record<End, Region>>({ origin: noRegion, destination: noRegion });
+  const standalone = !admin && !bookingId;
+  const seed = standalone ? initialPoints : undefined;
+  const [regions, setRegions] = useState<Record<End, Region>>(() => ({
+    origin: initialRegion(seed?.origin.area, areas),
+    destination: initialRegion(seed?.destination.area, areas),
+  }));
   const originArea = regions.origin.area,
     destArea = regions.destination.area;
   const setRegion = (end: End) => (region: Region) => setRegions((all) => ({ ...all, [end]: region }));
   // The search answers with the region of each place. It is used only when it is one of the regions on offer;
   // a point changed in any other way drops a region that had come from the search.
-  const regionFromPlace = (end: End) => (area: string | null) =>
+  const regionFromPlace = (end: End) => (area: string | null, reset = false) =>
     setRegions((all) =>
       area && areas.includes(area)
         ? { ...all, [end]: { area, auto: true } }
-        : all[end].auto
+        : reset || all[end].auto || all[end].checked
           ? { ...all, [end]: noRegion }
           : all,
     );
   const [serviceEnd, setServiceEnd] = useState<'origin' | 'destination'>('destination');
-  const [origin, setOrigin] = useState(blank),
-    [dest, setDest] = useState<Draft>(initialDestination ? { ...blank, label: initialDestination } : blank);
+  const [origin, setOrigin] = useState(() => seed ? asDraft(seed.origin) : blank);
+  const [dest, setDest] = useState<Draft>(() => seed ? asDraft(seed.destination) : { ...blank, label: initialDestination });
   const [seen, setSeen] = useState(destinationToken);
   if (seen !== destinationToken) {
     // "Para onde?" was sent again: the destination search starts over with the new text.
     setSeen(destinationToken);
     setDest({ ...blank, label: initialDestination });
-    regionFromPlace('destination')(null);
+    regionFromPlace('destination')(null, true);
   }
   const [stops, setStops] = useState<Draft[]>([]);
-  const [instruction, setInstruction] = useState('');
+  const [instruction, setInstruction] = useState(() => standalone ? initialInstruction.slice(0, 180) : '');
   const op = useRef<{ payload: string; key: string } | null>(null);
+  // Only a passenger's own request may send both points for a coverage check. A booking
+  // has two authors, and the address of the other party must never be inferred here.
+  const checkAreas = standalone && !collapsed && areas.length > 0;
+  const checkOrigin = checkAreas && !originArea && !regions.origin.checked && origin.lat && origin.lng ? origin : null;
+  const checkDest = checkAreas && !destArea && !regions.destination.checked && dest.lat && dest.lng ? dest : null;
+  useEffect(() => {
+    const missing: { end: End; point: RidePoint }[] = [];
+    for (const [end, draft] of [['origin', checkOrigin], ['destination', checkDest]] as const) {
+      if (!draft) continue;
+      try {
+        missing.push({ end, point: point(draft) });
+      } catch {
+        // Manual coordinates may still be incomplete.
+      }
+    }
+    if (!missing.length) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      // Keep the manual selector on failure or no match. Don't submit the point again
+      // when the dashboard refreshes or when the other point gets its region.
+      void getRidePointAreas(missing.map((item) => item.point)).catch(() => []).then((found) => {
+        if (!active) return;
+        setRegions((previous) => {
+          const next = { ...previous };
+          missing.forEach(({ end }, i) => {
+            if (!previous[end].area) next[end] = { ...initialRegion(found?.[i], areas), checked: true };
+          });
+          return next;
+        });
+      });
+    }, 400);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [checkOrigin, checkDest, areas]);
   useEffect(() => {
     let active = true;
     void listRideRouteCases().then(
@@ -212,6 +263,11 @@ export function RouteCases({ bookingId, areas, admin = false, isServiceClient = 
             }
           }}
         >
+          {checkAreas && (
+            <p className="text-sm text-gray-600">
+              A WorkEasy usa as coordenadas dos pontos escolhidos para identificar a região atendida, sem enviá-las ao Photon.
+            </p>
+          )}
           {bookingId && (
             <label>
               O atendimento ocorre no{' '}

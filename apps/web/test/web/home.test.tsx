@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { readRideDraft } from '../../lib/rideDraft';
 import { expectAccessibleScreen } from '../a11y/contract';
 
 const auth = vi.hoisted(() => ({ mode: 'backend' }));
@@ -51,12 +52,13 @@ describe('Home · entrada de corrida', () => {
     expectAccessibleScreen();
   });
 
-  it('leva o destino digitado para /corridas, aparado e codificado', async () => {
+  it('leva o destino para /corridas sem expor o texto no endereço do navegador', async () => {
     const user = userEvent.setup();
     renderHome();
     await user.type(screen.getByRole('textbox', { name: 'Para onde?' }), '  Av. Paulista, 1000 & Sé  ');
     await user.click(screen.getByRole('button', { name: 'Ver opções de corrida' }));
-    expect(where()).toBe('/corridas?destino=Av.%20Paulista%2C%201000%20%26%20S%C3%A9');
+    expect(where()).toMatch(/^\/corridas\?retomar=[0-9a-f-]{36}$/);
+    expect(readRideDraft(new URL(where()!, 'https://x.invalid').searchParams.get('retomar'))?.text.destination).toBe('Av. Paulista, 1000 & Sé');
   });
 
   it('sem destino, vai para /corridas (também com Enter e só espaços)', async () => {

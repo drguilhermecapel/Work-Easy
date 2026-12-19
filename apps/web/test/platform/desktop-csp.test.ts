@@ -25,7 +25,7 @@ const NATIVO = read('docs', 'arquitetura', 'nativo.md');
 
 const SENTRY = ['https://*.ingest.sentry.io', 'https://*.ingest.de.sentry.io', 'https://*.ingest.us.sentry.io'];
 // ipc: and http://ipc.localhost are Tauri's internal channel (macOS and Linux, and Windows).
-const RELEASE_CONNECT = ["'self'", 'ipc:', 'http://ipc.localhost', 'https://*.supabase.co', 'wss://*.supabase.co', ...SENTRY];
+const RELEASE_CONNECT = ["'self'", 'ipc:', 'http://ipc.localhost', 'https://*.supabase.co', 'wss://*.supabase.co', ...SENTRY, 'https://tiles.openfreemap.org'];
 const DEVELOPMENT_ONLY_CONNECT = ['ws://localhost:3000', 'http://localhost:3000'];
 
 describe('desktop: connect-src lista só os hosts que o app usa', () => {

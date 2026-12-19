@@ -1,6 +1,6 @@
-// The ride entry of the Home hands a free-text destination to /corridas in the "destino" query parameter.
-// It is only ever a search text for the destination point: never coordinates, never a chosen place.
+import { holdRideDraft } from './rideDraft';
 
+// Old links may include only an unconfirmed destination text, never coordinates.
 export const RIDE_DESTINATION_PARAM = 'destino';
 export const RIDE_DESTINATION_MAX = 120;
 
@@ -14,8 +14,11 @@ export const cleanRideDestination = (text: string | null | undefined): string =>
     .slice(0, RIDE_DESTINATION_MAX)
     .trim();
 
-/** Where the ride entry goes: /corridas, with the destination text when there is one. */
+/** New entries keep the passenger's destination out of URLs and browser history. */
 export const rideEntryPath = (text: string): string => {
   const destination = cleanRideDestination(text);
-  return destination ? `/corridas?${RIDE_DESTINATION_PARAM}=${encodeURIComponent(destination)}` : '/corridas';
+  return destination ? holdRideDraft({
+    origin: null, destination: null, text: { origin: '', destination },
+    active: 'destination', instruction: '',
+  }) : '/corridas';
 };

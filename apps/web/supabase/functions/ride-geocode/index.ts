@@ -7,6 +7,7 @@ serve((req) =>
     authenticate: async (request) => (await authenticate(request))?.user.id ?? null,
     geocoderBase: Deno.env.get('GEOCODER_URL'),
     fetcher: fetch,
+    report: failure => console.warn(JSON.stringify({ event: 'ride_geocode_failure', ...failure })),
     gate: async (user) => {
       const { error } = await serviceClient().rpc('ride_geocode_gate', { p_user: user });
       if (!error) return;

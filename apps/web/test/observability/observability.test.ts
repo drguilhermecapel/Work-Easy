@@ -80,6 +80,26 @@ describe('scrubText', () => {
     expect(scrubText('/conta#secao')).toBe('/conta');
   });
 
+  it('masks tile paths even when the URL is encoded or lacks a host', async () => {
+    const { scrubText } = await loadModule();
+    const path = '/planet/20261214_190122_pt/14/6043/7564.pbf';
+    const resource = 'https://tiles.openfreemap.org' + path;
+    expect(scrubText('Falha ao abrir ' + resource + '?t=1')).toBe('Falha ao abrir https://tiles.openfreemap.org/[mapa]');
+    expect(scrubText(path)).toBe('/planet/[mapa]');
+    expect(scrubText(encodeURIComponent(resource))).not.toMatch(/6043|7564/);
+    expect(scrubText('https://app.example.com/assets/planet.js')).toBe('https://app.example.com/assets/planet.js');
+  });
+
+  it('removes ride handles and legacy destinations in OTP return paths', async () => {
+    const { scrubText } = await loadModule();
+    for (const query of ['retomar=opaque-handle', 'destino=Rua%20Secreta']) {
+      const next = encodeURIComponent('/corridas?' + query);
+      for (const value of [query, '?' + query, '/corridas?' + query, '/entrar?next=' + next, next, encodeURIComponent(next)]) {
+        expect(scrubText(value)).not.toMatch(/opaque-handle|Secreta/);
+      }
+    }
+  });
+
   it('leaves text without personal data unchanged', async () => {
     const { scrubText } = await loadModule();
     expect(scrubText('Falha ao carregar pedido 123 (tentativa 2)')).toBe('Falha ao carregar pedido 123 (tentativa 2)');
@@ -94,6 +114,23 @@ describe('scrubText', () => {
 });
 
 describe('scrubEvent', () => {
+  it('scrubs location data from breadcrumbs, structured fields and exception frames', async () => {
+    const { scrubEvent } = await loadModule();
+    const tile = 'https://tiles.openfreemap.org/planet/version/14/6051/7569.pbf';
+    const event = scrubEvent(asEvent({
+      request: { url: 'https://app.example.com/corridas?retomar=opaque-handle' },
+      exception: { values: [{ stacktrace: { frames: [{ filename: tile }] } }] },
+      extra: { retomar: 'opaque-handle', destino: 'Rua secreta', [tile]: 'map-key', retry: 1 },
+      breadcrumbs: [
+        { category: 'fetch', data: { url: tile, status_code: 502 } },
+        { category: 'navigation', data: { to: '%2Fcorridas%3Fretomar%3Dopaque-handle' } },
+      ],
+    }));
+    expect(event.extra).toEqual({ retry: 1 });
+    expect(event.breadcrumbs?.[0].data).toEqual({ url: 'https://tiles.openfreemap.org/[mapa]', status_code: 502 });
+    expect(JSON.stringify(event)).not.toMatch(/6051|7569|opaque-handle|secreta|map-key/);
+  });
+
   it('removes the request body, cookies, headers, query string and the user', async () => {
     const { scrubEvent } = await loadModule();
     const event = scrubEvent(

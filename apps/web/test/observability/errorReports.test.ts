@@ -10,6 +10,18 @@ const firstReport = (send: ReturnType<typeof sender>): ClientErrorReport => {
 };
 
 describe('createErrorReporter', () => {
+  it('keeps map viewport and ride draft parameters out of first-party reports', async () => {
+    const send = sender();
+    const report = createErrorReporter(send, { path: () => '/corridas?retomar=opaque-handle' });
+    const error = new Error('Falha https://tiles.openfreemap.org/planet/version/14/6051/7569.pbf');
+    error.stack = 'at %2Fcorridas%3Fretomar%3Dopaque-handle';
+    report(error);
+    await flush();
+    const sent = firstReport(send);
+    expect(sent.p_path).toBe('/corridas');
+    expect(JSON.stringify(sent)).not.toMatch(/6051|7569|opaque-handle/);
+  });
+
   it('sends the release, the bare path and the masked error', async () => {
     const send = sender();
     const report = createErrorReporter(send, { release: 'abc123', path: () => '/conta?token=segredo#topo' });

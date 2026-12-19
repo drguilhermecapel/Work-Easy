@@ -1,0 +1,48 @@
+.ride-city-map {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #f0efeb;
+  color: #222c41;
+}
+.ride-city-map .ride-city-surface { position: absolute; inset: 0; }
+.ride-city-map .maplibregl-ctrl-group { border-radius: 14px; overflow: hidden; }
+.ride-city-map .maplibregl-ctrl-group button { width: 44px; height: 44px; }
+.ride-city-map .maplibregl-canvas:focus-visible { outline-offset: -3px; }
+.ride-city-credit {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  padding: 3px 7px;
+  border-top-right-radius: 8px;
+  background: #fffffff0;
+  font-size: 11px;
+}
+.ride-city-credit a { text-decoration: underline; }
+.ride-city-pin {
+  position: absolute;
+  left: 50%;
+  bottom: calc(50% - 3px);
+  transform: translateX(-50%);
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px #10182766);
+  stroke: white;
+  fill: #3e5ce5;
+}
+.ride-city-marker {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid white;
+  background: #3e5ce5;
+  box-shadow: 0 2px 8px #18284750;
+  color: white;
+  font-size: 15px;
+  font-weight: 750;
+}
+.ride-city-marker.is-destination { background: #162235; border-radius: 10px; }

@@ -44,11 +44,12 @@ describe('entrada de mobilidade', () => {
   it('deixa o visitante escolher um trajeto, cotar e alterar o exemplo sem consultar o servidor', async () => {
     open('/corridas');
     expect(await screen.findByRole('heading', { name: 'Sua corrida' })).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Entrar para pedir uma corrida' }))
-      .toHaveAttribute('href', '/entrar?next=%2Fcorridas');
+    expect(screen.getAllByRole('textbox')).toHaveLength(2);
+    expect(screen.queryByText('Trajeto de exemplo')).toBeNull();
     expect(screen.getByRole('link', { name: 'Sou motorista' }))
       .toHaveAttribute('href', '/entrar?next=%2Fcorridas%2Fmotorista');
-    fireEvent.click(screen.getByRole('button', { name: 'Para onde?' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Ver exemplo' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Para onde?' }));
     const form = () => within(screen.getByRole('form', { name: 'Trajeto de exemplo' }));
     const origin = form().getByRole('combobox', { name: 'Embarque' });
     const destination = form().getByRole('combobox', { name: 'Destino' });

@@ -161,6 +161,12 @@ export default function ExternalRideApps({ routeId, leg = false, points, level =
   }
 
   // A list that could not be read shows nothing: the request on the WorkEasy network goes on without it.
+  if (!listed && points) return options.loading
+    ? <p role="status">Consultando aplicativos…</p>
+    : <div className="space-y-2">
+        <p role="status">{options.error ? 'Não foi possível carregar os aplicativos.' : 'Nenhum aplicativo disponível agora.'}</p>
+        <button type="button" className={linkClass} onClick={options.reload}>Tentar novamente</button>
+      </div>;
   if (!listed) return null;
   const last = opened && opened.route === routeId ? opened : null;
   const again = last?.link;

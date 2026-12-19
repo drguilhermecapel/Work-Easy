@@ -32,13 +32,21 @@ A visibilidade de perfis, pedidos e atendimentos depende do recurso e do víncul
 
 Na Central de Mobilidade, você pode escolher embarque e destino e abrir outro aplicativo. Confira os pontos antes de continuar. O pedido e o pagamento da viagem acontecem no serviço escolhido. O WorkEasy registra a escolha do aplicativo, sem contratar a viagem por você.
 
+### Embarque, destino e mapa
+
+Você pode começar a planejar a corrida antes de entrar na conta. Durante o login, o WorkEasy mantém o rascunho na memória da página por até 15 minutos para você retomar o preenchimento. Recarregar ou fechar a página pode apagar o rascunho.
+
+Usar o GPS é opcional e depende da permissão do aparelho ou navegador. Você também pode digitar um endereço, informar coordenadas ou marcar um ponto no mapa. O GPS e o pino não iniciam uma busca de endereço no Photon.
+
+Se você ativar o mapa, o aparelho pedirá ao OpenFreeMap (`tiles.openfreemap.org`) os dados necessários para exibir cada região. O serviço recebe seu endereço IP, a área exibida e o nível de zoom. Isso pode revelar sua localização, o embarque ou o destino, especialmente se você aproximar o mapa. O WorkEasy não inclui o texto digitado, os dados da conta ou a sessão nesses pedidos. O aparelho pode sugerir locais a partir dos dados já carregados. Você pode continuar sem ativar o mapa.
+
 ### Busca de endereços
 
-A busca externa começa quando você toca em **Buscar endereço com Photon**. O WorkEasy envia o texto daquele campo, por meio de suas funções no Supabase, ao serviço público Photon em `photon.komoot.io`, que utiliza dados do OpenStreetMap. As sugestões retornadas passam pelo Supabase para identificar áreas atendidas. Se o outro ponto da entrada direta já foi escolhido, sua localização aproximada, arredondada a duas casas decimais, acompanha a busca para ordenar as sugestões.
+Depois de entrar na conta, você pode solicitar uma busca externa pelo botão de busca ou pela tecla Enter. O WorkEasy envia o texto daquele campo, por meio de suas funções no Supabase, ao serviço público Photon em `photon.komoot.io`, que utiliza dados do OpenStreetMap. As sugestões retornadas passam pelo Supabase para identificar áreas atendidas. Se o outro ponto da entrada direta já foi escolhido, sua localização aproximada, arredondada a duas casas decimais, acompanha a busca para ordenar as sugestões.
 
 O envio ao Photon não acrescenta seu identificador de conta, sessão ou endereço IP. O serviço recebe o IP do servidor. O próprio texto e a localização podem identificar pessoas ou lugares, mesmo sem o identificador da conta. Evite incluir nomes, informações de saúde e outros detalhes desnecessários.
 
-Você pode usar a posição do aparelho ou informar coordenadas sem pedir essa busca externa. A permissão de localização é solicitada pelo navegador ou pelo sistema do aparelho. A escolha da posição não dispara uma busca de endereço no Photon. Na entrada direta, os pontos permanecem na página, exceto pela referência aproximada enviada se você solicitar a busca do outro ponto e pelo link que escolher abrir. No pedido da rede própria, os pontos também são usados pelos recursos de planejamento da viagem do WorkEasy.
+Se você escolher a rede própria do WorkEasy, o aplicativo pode consultar o catálogo interno enquanto você digita e enviar as coordenadas dos pontos ao Supabase para verificar a área atendida. Essa verificação não envia os pontos ao Photon.
 
 ### Abertura de outro aplicativo
 
@@ -57,7 +65,7 @@ Na entrada direta, o registro interno contém conta, aplicativo, chave de repeti
 
 Para limitar abuso da busca, o WorkEasy registra contagens por conta e minuto. A rotina de limpeza, programada a cada cinco minutos, remove contagens com mais de uma hora. Cada nova busca também limpa contagens da própria conta com mais de dez minutos. A eliminação depende da execução bem-sucedida dessas rotinas. A função de busca não grava o texto nem as respostas em tabelas. Logs técnicos e registros dos fornecedores têm regras próprias de conservação.
 
-A região de processamento, os prazos e as condições de transferência internacional aplicáveis ao Photon e aos aplicativos externos continuam em verificação. Esta página descreve os dados enviados e as alternativas disponíveis. O [SAC](/sac) recebe pedidos de informação, acesso e exclusão relacionados ao WorkEasy e orienta sobre solicitações aos serviços externos.
+A região de processamento, os prazos e as condições de transferência internacional aplicáveis ao Photon, ao OpenFreeMap e aos aplicativos externos continuam em verificação. Esta página descreve os dados enviados e as alternativas disponíveis. O [SAC](/sac) recebe pedidos de informação, acesso e exclusão relacionados ao WorkEasy e orienta sobre solicitações aos serviços externos.
 
 ## Sua sessão e suas escolhas
 
