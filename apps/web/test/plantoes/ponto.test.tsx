@@ -81,7 +81,7 @@ describe('Ponto de equipe', () => {
     render(<MemoryRouter><ToastProvider><Ponto manager={false} refresh={vi.fn()}/></ToastProvider></MemoryRouter>);
     await user.click(await screen.findByRole('button', { name: 'QR Code' }));
     const control = screen.getByLabelText('Fotografar QR Code');
-    expect(control).toHaveAttribute('capture', 'environment');
+    expect(control.getAttribute('capture')).toBe('environment');
     fireEvent.change(control, { target: { files: [new File(['foto'], 'foto.jpg', { type: 'image/jpeg' })] } });
     await waitFor(() => expect(rpc).toHaveBeenCalledWith('team_attendance_action', {
       p_action: 'mark', p_data: { method: 'qr', shift_id: 'night', kind: 'in', code },

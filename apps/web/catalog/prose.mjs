@@ -273,10 +273,14 @@ export const policyBadges = policy => {
 
 // ------------------------------------------------------------------- links
 
-/** The occupations of `list` that follow `index`, wrapping around, so that every page gets different related links. */
+/** Other services of this family, starting after the current occupation and wrapping around. */
 export const relatedWindow = (list, index, limit = RELATED_LIMIT) => {
   const out = [];
-  for (let step = 1; step < list.length && out.length < limit; step++) out.push(list[(index + step) % list.length]);
+  const family = list[index]?.family;
+  for (let step = 1; step < list.length && out.length < limit; step++) {
+    const item = list[(index + step) % list.length];
+    if (!family || family === item.family) out.push(item);
+  }
   return out;
 };
 

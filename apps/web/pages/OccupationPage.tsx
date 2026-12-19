@@ -65,6 +65,10 @@ const OccupationPage: React.FC = () => {
         <ChevronRight size={14} />
         {area && <Link to={`/categorias/${area.slug}`} className="inline-flex items-center max-sm:min-h-11 hover:text-primary">{area.name}</Link>}
         <ChevronRight size={14} />
+        <Link to={`/categorias/${occupation.areaSlug}?grupo=${encodeURIComponent(occupation.family)}`} className="inline-flex items-center max-sm:min-h-11 hover:text-primary">
+          {occupation.family}
+        </Link>
+        <ChevronRight size={14} aria-hidden="true" />
         <span aria-current="page" className="text-gray-700">{occupation.name}</span>
       </nav>
 
@@ -117,7 +121,7 @@ const OccupationPage: React.FC = () => {
       {bairros.length > 0 && <NeighborhoodLinks name={occupation.name} base={base} bairros={bairros} />}
 
       {area && related.length > 0 && (
-        <ProseSection title={SECTION.related(area.name)}>
+        <ProseSection title={SECTION.related(occupation.family)}>
           <LinkList links={related.map(o => ({ to: `/servicos/${o.slug}`, label: o.name }))} />
         </ProseSection>
       )}

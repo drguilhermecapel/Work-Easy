@@ -72,10 +72,11 @@ function Painel({ manager, userId }: { manager: boolean; userId: string }) {
     <>
       <div className="flex flex-wrap items-center gap-3 justify-between">
         <p className="text-sm text-gray-600">
-          {manager ? 'Gerencie as escalas das suas equipes.' : 'Consulte seus plantões e as vagas das suas equipes.'} Horário de Brasília.
+          <span className="hidden sm:inline">{manager ? 'Gerencie as escalas das suas equipes.' : 'Consulte seus plantões e as vagas das suas equipes.'} </span>
+          Horário de Brasília
         </p>
         <Button variant="secondary" onClick={reload} disabled={loading}>
-          <RefreshCw size={15} aria-hidden="true" /> {loading ? 'Atualizando…' : 'Atualizar'}
+          <RefreshCw size={15} aria-hidden="true" /> <span className="max-sm:sr-only">{loading ? 'Atualizando…' : 'Atualizar'}</span>
         </Button>
       </div>
       <ErrorAlert error={error} />
@@ -129,9 +130,12 @@ export default function Plantoes({ manager = false }: { manager?: boolean }) {
     <RequireSession>
       <div className="max-w-5xl mx-auto px-4 py-6 space-y-4 text-gray-800">
         <header className="flex items-center gap-3 flex-wrap justify-between">
-          <h1 className="font-bold text-2xl">{title}</h1>
-          <Link to={manager ? '/plantoes' : '/plantoes/gestao'} className={secondaryButton}>
-            <Users aria-hidden="true" size={16} /> {manager ? 'Meus plantões' : 'Gerenciar equipes'}
+          <h1 className="font-bold text-lg sm:text-2xl">{title}</h1>
+          <Link to={manager ? '/plantoes' : '/plantoes/gestao'} className={secondaryButton}
+            aria-label={manager ? 'Meus plantões' : 'Gerenciar equipes'}>
+            <Users aria-hidden="true" size={16} className="hidden sm:inline" />
+            <span className="hidden sm:inline">{manager ? 'Meus plantões' : 'Gerenciar equipes'}</span>
+            <span className="sm:hidden">{manager ? 'Agenda' : 'Gestão'}</span>
           </Link>
         </header>
         <TermsGate userId={userId}>

@@ -211,7 +211,7 @@ describe('/pro/pedidos', () => {
     await user.click(await screen.findByRole('button', { name: 'Enviar proposta' }));
     await user.type(screen.getByLabelText('Seu preço (R$)'), '150');
     await user.click(screen.getByRole('button', { name: 'Enviar proposta' }));
-    expect(await screen.findByRole('alert')).not.toHaveTextContent(/plano Pro|propostas grátis/);
+    expect(await screen.findByRole('alert')).not.toHaveTextContent(/plano Pro|plano grátis|propostas grátis/);
   });
 
   it('asks for a valid price before sending', async () => {
@@ -260,8 +260,8 @@ describe('/pro/pedidos: commission preview', () => {
     await user.click(await screen.findByRole('button', { name: 'Enviar proposta' }));
     await user.type(screen.getByLabelText('Seu preço (R$)'), '180,09');
     expect(screen.getByText(/Sem limite mensal de propostas/)).toBeInTheDocument();
-    expect(screen.queryByText(/plano Pro|propostas grátis/)).not.toBeInTheDocument();
-    const fee = screen.queryByText(/Comissão contratada/);
+    expect(screen.queryByText(/plano Pro|plano grátis|propostas grátis/)).not.toBeInTheDocument();
+    const fee = screen.queryByText(/Comissão prevista/);
     if (showFee) expect(fee).toHaveTextContent(/R\$\s18,00.*R\$\s162,09/);
     else expect(fee).not.toBeInTheDocument();
   });

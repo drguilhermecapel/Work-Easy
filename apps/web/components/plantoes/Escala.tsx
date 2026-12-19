@@ -4,13 +4,14 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { formatDateBR, todayInSaoPaulo } from '../../lib/timezone';
 import { timeOf, weekdayOf } from '../../services/proFormat';
 import type { TeamShift } from '../../services/teamShifts';
+import OccupationOptions from '../catalog/OccupationOptions';
 import Button from '../ui/Button';
 import Card from '../ui/Card';
 import EmptyState from '../ui/EmptyState';
 import Field from '../ui/Field';
 import { inputClass, linkClass } from '../ui/classes';
 import {
-  advance, calendarDays, calendarLabel, calendarRange, dateParam, daysOf, occupationLabel,
+  advance, calendarDays, calendarLabel, calendarRange, dateParam, daysOf,
   type ShiftPanelProps, type View,
 } from './agenda';
 import Plantao from './Plantao';
@@ -53,8 +54,7 @@ export default function Escala(props: ScheduleProps) {
     : !mine || shift.provider_id === dashboard.user_id);
   const withApplications = new Set(dashboard.applications.filter(row => row.status === 'applied' &&
     (manager || row.provider_id === dashboard.user_id)).map(row => row.shift_id));
-  const options = [...new Set(shifts.map(shift => shift.occupation_slug))].sort((a, b) =>
-    occupationLabel(a).localeCompare(occupationLabel(b), 'pt-BR'));
+  const options = [...new Set(shifts.map(shift => shift.occupation_slug))];
   const filtered = shifts.filter(shift => (!occupation || !options.includes(occupation) || shift.occupation_slug === occupation)
     && (!vacancies || !applied || withApplications.has(shift.id)));
   const range = calendarRange(day, view);
@@ -73,7 +73,7 @@ export default function Escala(props: ScheduleProps) {
   return (
     <div className="space-y-4">
       {vacancies && manager && dashboard.teams.length > 0 && <Publicar {...props} />}
-      <Card as="section" className="space-y-4">
+      <Card as="section" className="space-y-3 sm:space-y-4">
         {!manager && !vacancies && <h2 className="sr-only">Agenda de plantões</h2>}
         <div className="flex items-end gap-3 justify-between flex-wrap">
           {vacancies
@@ -89,13 +89,13 @@ export default function Escala(props: ScheduleProps) {
                 <Button variant={mine ? 'primary' : 'secondary'} aria-pressed={mine} onClick={() => setMine(true)}>Meus plantões</Button>
                 <Button variant={!mine ? 'primary' : 'secondary'} aria-pressed={!mine} onClick={() => setMine(false)}>Equipe</Button>
               </div>}
-          <Field id="filtro-servico" label="Serviço" className="w-full sm:max-w-xs">
+          {options.length > 1 && <Field id="filtro-servico" label="Serviço" className="w-full sm:max-w-xs">
             <select className={inputClass} id="filtro-servico" value={options.includes(occupation) ? occupation : ''}
               onChange={event => setOccupation(event.target.value)}>
               <option value="">Todos os serviços</option>
-              {options.map(slug => <option key={slug} value={slug}>{occupationLabel(slug)}</option>)}
+              <OccupationOptions occupations={options} />
             </select>
-          </Field>
+          </Field>}
         </div>
         {!vacancies && <>
           <div className="flex flex-wrap gap-2 justify-between items-center">

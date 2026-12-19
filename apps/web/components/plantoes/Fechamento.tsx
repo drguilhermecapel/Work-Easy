@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Download } from 'lucide-react';
 import { formatCents } from '../../lib/money';
 import { attendanceAction, type AttendanceShift } from '../../services/teamAttendance';
+import OccupationOptions from '../catalog/OccupationOptions';
 import ErrorAlert from '../ErrorAlert';
 import { dayKey, formatMoment } from '../cuidado/format';
 import { BOOKING_STATUS_LABELS } from '../pro/labels';
@@ -122,7 +123,7 @@ export default function Fechamento(props: AttendanceProps) {
           <Field label="Serviço ou especialidade" id="fechamento-servico">
             <select id="fechamento-servico" className={inputClass} value={occupation} onChange={event => setOccupation(event.target.value)}>
               <option value="">Todos os serviços</option>
-              {occupations.map(slug => <option key={slug} value={slug}>{occupationLabel(slug)}</option>)}
+              <OccupationOptions occupations={occupations} />
             </select>
           </Field>
           <Field label="Contratação" id="fechamento-tipo">

@@ -1,10 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { Plus } from 'lucide-react';
-import { findOccupation } from '../../catalog';
-import { groupFamilies } from '../../catalog/groups.mjs';
 import { formatDateBR } from '../../lib/timezone';
 import { formatCents } from '../../lib/money';
 import { addDays, parseReaisToCents } from '../../services/proFormat';
+import OccupationOptions from '../catalog/OccupationOptions';
 import ErrorAlert from '../ErrorAlert';
 import Button from '../ui/Button';
 import Card from '../ui/Card';
@@ -14,7 +13,7 @@ import { shiftPeriod, type ShiftPanelProps } from './agenda';
 import Horarios from './Horarios';
 import { useShiftAction } from './useShiftAction';
 
-export default function Publicar({ dashboard, refresh }: ShiftPanelProps) {
+export default function Publicar({ dashboard, refresh, now }: ShiftPanelProps & { now: number }) {
   const { run, busy, error } = useShiftAction(refresh);
   const [open, setOpen] = useState(!dashboard.shifts.length);
   const [team, setTeam] = useState(dashboard.teams[0]?.id ?? '');
@@ -26,6 +25,7 @@ export default function Publicar({ dashboard, refresh }: ShiftPanelProps) {
   const [count, setCount] = useState('1');
   const [interval, setIntervalDays] = useState('7');
   const period = shiftPeriod(from, to);
+  const started = period && Date.parse(period.starts_at) <= now;
   const tooLong = period && Date.parse(period.ends_at) - Date.parse(period.starts_at) > 86_400_000;
   const cents = parseReaisToCents(price);
   const validPrice = cents !== null && cents <= 10_000_000 && (!intermediated || cents > 0);
@@ -33,14 +33,9 @@ export default function Publicar({ dashboard, refresh }: ShiftPanelProps) {
   const days = copies > 1 ? Number(interval) : 7;
   const validSeries = copies >= 1 && copies <= 52 && days >= 1 && days <= 365 && Number.isInteger(copies) && Number.isInteger(days);
   const selected = dashboard.teams.find(row => row.id === team);
-  const families = groupFamilies(dashboard.publish_occupations
-    .map(slug => findOccupation(slug) ?? { slug, name: slug, family: 'Outros serviços', areaSlug: '' })
-    .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')))
-    .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
-
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!selected || !occupation || !period || tooLong || !validPrice || !validSeries) return;
+    if (!selected || !occupation || !period || started || tooLong || !validPrice || !validSeries) return;
     const result = await run('publish', {
       team_id: selected.id, occupation_slug: occupation, ...period, rate_cents: cents,
       intermediated, count: copies, repeat_days: days,
@@ -69,9 +64,7 @@ export default function Publicar({ dashboard, refresh }: ShiftPanelProps) {
           <Field id="vaga-servico" label="Serviço exigido" className="min-w-0">
             <select id="vaga-servico" className={inputClass} value={occupation} required onChange={event => setOccupation(event.target.value)}>
               <option value="">Escolha um serviço</option>
-              {families.map(family => <optgroup key={family.key} label={family.name}>
-                {family.items.map(service => <option key={service.slug} value={service.slug}>{service.name}</option>)}
-              </optgroup>)}
+              <OccupationOptions occupations={dashboard.publish_occupations} />
             </select>
           </Field>
         </div>
@@ -79,8 +72,8 @@ export default function Publicar({ dashboard, refresh }: ShiftPanelProps) {
           Cada vaga exige habilitação no serviço escolhido. {selected && `Nesta equipe, o limite é de ${selected.max_weekly_hours} h semanais e o descanso mínimo é de ${selected.min_rest_hours} h.`}
         </p>
         <Horarios from={from} to={to} setFrom={setFrom} setTo={setTo} />
-        {from && to && (!period || tooLong) &&
-          <p className="text-sm text-red-700" role="alert">O término deve ser depois do início e a duração máxima é de 24 horas.</p>}
+        {from && to && (!period || started || tooLong) &&
+          <p className="text-sm text-red-700" role="alert">{started ? 'Escolha um início futuro.' : 'O término deve ser depois do início e a duração máxima é de 24 horas.'}</p>}
         <div className="grid gap-3 sm:grid-cols-3">
           <Field id="vaga-valor" label="Valor por plantão (R$)" error={price && !validPrice ? 'Confira o valor e use vírgula para os centavos.' : undefined}>
             <input id="vaga-valor" className={inputClass} placeholder="Ex. 350,00" required inputMode="decimal"
@@ -111,13 +104,13 @@ export default function Publicar({ dashboard, refresh }: ShiftPanelProps) {
             ? 'O contratante paga o valor anunciado. Em serviços liberados e com termos aceitos, o Work Easy desconta 10% do repasse. Nos demais, a comissão é zero.'
             : 'A equipe acerta os valores diretamente, sem cobrança nem comissão pelo Work Easy.'}</p>
         </fieldset>
-        {validSeries && period && !tooLong && validPrice &&
+        {validSeries && period && !started && !tooLong && validPrice &&
           <p className="text-sm rounded-xl p-3 bg-gray-50" role="status">
             {copies === 1 ? '1 plantão' : `${copies} plantões de ${formatDateBR(from.slice(0, 10))} até ${formatDateBR(addDays(from.slice(0, 10), days * (copies - 1)))}`}
             {' · '}Total previsto de {formatCents(copies * cents)}
           </p>}
         <ErrorAlert error={error} />
-        <Button type="submit" disabled={busy || !period || !!tooLong || !validPrice || !validSeries || !occupation || !selected}>
+        <Button type="submit" disabled={busy || !period || !!started || !!tooLong || !validPrice || !validSeries || !occupation || !selected}>
           {copies > 1 ? `Publicar ${copies} vagas` : 'Publicar vaga'}
         </Button>
       </form>}

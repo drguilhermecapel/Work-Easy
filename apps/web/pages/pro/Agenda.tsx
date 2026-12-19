@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Scale } from 'lucide-react';
+import OccupationOptions from '../../components/catalog/OccupationOptions';
 import { findOccupation } from '../../catalog';
 import { loadPublicSettings } from '../../config/features';
 import { AppError } from '../../lib/errors';
@@ -433,11 +434,7 @@ const NewBookingSection: React.FC<{ data: Data; initialClient: string; loading: 
             </Field>
             <Field id="atd-ocupacao" label="Ocupação">
               <select id="atd-ocupacao" className={inputClass} disabled={busy} value={occupation} onChange={event => { setOccupation(event.target.value); changeReference(''); }}>
-                {data.occupations.map(item => (
-                  <option key={item.occupation_slug} value={item.occupation_slug}>
-                    {findOccupation(item.occupation_slug)?.name ?? item.occupation_slug}
-                  </option>
-                ))}
+                <OccupationOptions occupations={data.occupations.map(item => item.occupation_slug)} />
               </select>
             </Field>
           </div>
@@ -663,7 +660,7 @@ const Agenda: React.FC = () => {
                   <strong>{formatPeriodBR(shift.period)}</strong>
                   <p className="text-gray-700">{shift.team} · {shift.unit} · {shift.sector}</p>
                   <p>{findOccupation(shift.occupation_slug)?.name ?? shift.occupation_slug}</p>
-                  <Link className={linkClass} to={shift.status === 'checked_in' ? '/plantoes?aba=ponto' : '/plantoes'}>
+                  <Link className={linkClass} to={shift.status === 'checked_in' ? '/plantoes?aba=ponto' : `/plantoes?dia=${todayInSaoPaulo(shift.period.start)}`}>
                     {shift.status === 'checked_in' ? 'Ver ponto' : shift.status === 'assigned' ? 'Confirmar na escala' : 'Ver escala'}
                   </Link>
                 </li>)}

@@ -187,3 +187,49 @@ describe('trocas, passagem e substituição', () => {
     expect(teamAction).toHaveBeenCalledWith('approve_change', { change_id: 'pedido' });
   });
 });
+
+describe('transições e limites da escala', () => {
+  it('mantém as escalas privadas até a entrada em uma equipe', async () => {
+    vi.mocked(teamDashboard).mockResolvedValue({ ...dashboard, teams: [], shifts: [], occupations: [] });
+    show(<Plantoes />, '/plantoes?aba=vagas');
+    expect(await screen.findByRole('link', { name: 'Consultar cadastro' })).toHaveAttribute('href', '/pro/cadastro');
+    expect(screen.queryByLabelText('Código de convite do gestor')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Vagas abertas' })).toBeNull();
+    expectAccessibleScreen();
+  });
+
+  it('identifica quem se candidatou e permite retirar a candidatura', () => {
+    show(<Escala {...props} vacancies dashboard={{ ...dashboard, applications: [
+      { shift_id: 'c', provider_id: 'ana', status: 'applied' },
+    ] }} />);
+    click('Retirar candidatura');
+    expect(teamAction).toHaveBeenCalledWith('decline', { shift_id: 'c' });
+  });
+
+  it('só deixa confirmar o plantão antes da hora de início', () => {
+    const path = '/plantoes?dia=2032-02-28';
+    const first = show(<Escala {...props} />, path);
+    click('Confirmar presença');
+    expect(teamAction).toHaveBeenCalledWith('confirm', { shift_id: 'a' });
+    first.unmount();
+    show(<Escala {...props} now={Date.parse(shift.starts_at)} />, path);
+    expect(screen.queryByRole('button', { name: 'Confirmar presença' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Trocar ou passar plantão' })).toBeNull();
+  });
+
+  it.each(['no_show', 'canceled'] as const)('não prevê cobrança ou repasse para %s', status => {
+    show(<Escala {...props} dashboard={{ ...dashboard, shifts: [{ ...shift, status }] }} />, '/plantoes?dia=2032-02-28');
+    expect(screen.getByText('Sem cobrança')).toBeVisible();
+    expect(screen.queryByText(/Líquido previsto/)).toBeNull();
+  });
+
+  it('permite que um colega habilitado aceite a cobertura sem aprovar a própria alteração', () => {
+    show(<Trocas {...props} dashboard={{ ...dashboard, changes: [{
+      id: 'cobertura', team_id: 'centro', shift_id: 'b', requester_id: 'bia', kind: 'cover',
+      target_id: null, other_shift_id: null, status: 'pending',
+    }] }} />);
+    expect(screen.queryByRole('button', { name: 'Aprovar mudança' })).toBeNull();
+    click('Oferecer cobertura');
+    expect(teamAction).toHaveBeenCalledWith('accept_change', { change_id: 'cobertura' });
+  });
+});

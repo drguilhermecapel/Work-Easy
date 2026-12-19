@@ -686,7 +686,7 @@ export const buildPages = ({
       const related = relatedWindow(areaOccupations, areaIndex);
       const relatedSection =
         related.length > 0
-          ? section(SECTION.related(area.name), list(related.map(o => link(`/servicos/${o.slug}`, o.name))))
+          ? section(SECTION.related(occupation.family ?? area.name), list(related.map(o => link(`/servicos/${o.slug}`, o.name))))
           : '';
       const areaBairros = LAUNCH_AREA_SLUGS.includes(area.slug) ? bairros : [];
       const path = `/servicos/${occupation.slug}`;

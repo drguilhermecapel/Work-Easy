@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Pencil, Plus } from 'lucide-react';
+import OccupationOptions from '../../components/catalog/OccupationOptions';
 import { findOccupation } from '../../catalog';
 import { PRICE_UNIT_LABELS } from '../../catalog/labels';
 import type { PriceUnit } from '../../catalog/types';
@@ -117,11 +118,7 @@ const ServiceForm: React.FC<{ providerId: string; initial: Draft; occupations: s
             value={draft.occupation}
             onChange={e => setDraft(current => ({ ...current, occupation: e.target.value, unit: '' }))}
           >
-            {occupations.map(slug => (
-              <option key={slug} value={slug}>
-                {findOccupation(slug)?.name ?? slug}
-              </option>
-            ))}
+            <OccupationOptions occupations={occupations} />
           </select>
         </Field>
       )}

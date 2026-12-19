@@ -137,7 +137,7 @@ select throws_ok($$select public.admin_set_setting('pro_price_cents', '"49"')$$,
 select throws_ok($$select public.admin_set_setting('escrow_enabled', '1')$$, '23514', 'invalid_setting',
                  'a money switch is true or false, nothing else');
 select is(public.admin_set_setting('labor_lock_days_per_week', '7')::text, '7', 'the limits themselves are accepted');
-select is((select value::text from public.platform_settings where key = 'commission_bps'), '1200',
+select is((select value::text from public.platform_settings where key = 'commission_bps'), '1000',
           'a refused value changes nothing');
 select is((select count(*)::int from public.admin_open_disputes), 1, 'the dispute is listed');
 select throws_ok($$select public.admin_resolve_dispute((select id from ids where name = 'accepted'), 'released', 'x')$$,

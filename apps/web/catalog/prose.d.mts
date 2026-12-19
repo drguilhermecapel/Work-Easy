@@ -124,7 +124,7 @@ export function policyBadges(
   policy: Pick<ProsePolicy, 'regulated' | 'registryName' | 'regulatorBody' | 'providerType'> | undefined,
 ): string[];
 
-export function relatedWindow<T>(list: readonly T[], index: number, limit?: number): T[];
+export function relatedWindow<T extends { family?: string }>(list: readonly T[], index: number, limit?: number): T[];
 export function launchNeighborhoods<T extends ProseNeighborhood>(neighborhoods: readonly T[] | null | undefined): T[];
 export function groupByZone<T extends ProseNeighborhood>(bairros: readonly T[]): ZoneGroup<T>[];
 export function rotateNeighbors<T extends { slug: string }>(sameZone: readonly T[], slug: string, limit?: number): T[];

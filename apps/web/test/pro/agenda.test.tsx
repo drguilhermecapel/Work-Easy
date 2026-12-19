@@ -814,5 +814,5 @@ it('shows the professional’s own team shifts with a link to confirm the assign
   }]);
   renderPro('/pro/agenda');
   expect(await screen.findByText('Equipe Centro · Unidade A · Recepção')).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Confirmar na escala' })).toHaveAttribute('href', '/plantoes');
+  expect(screen.getByRole('link', { name: 'Confirmar na escala' })).toHaveAttribute('href', '/plantoes?dia=2030-01-15');
 });

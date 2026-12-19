@@ -76,6 +76,7 @@ export default function Plantao(props: Props) {
   const hasChange = dashboard.changes.some(row => (row.shift_id === shift.id || row.other_shift_id === shift.id)
     && (row.status === 'pending' || row.status === 'accepted'));
   const point = (manager && shift.status === 'assigned') || ((mine || manager) && ['confirmed', 'checked_in', 'completed', 'no_show'].includes(shift.status));
+  const noPayment = shift.status === 'no_show' || shift.status === 'canceled';
   const data = { shift_id: shift.id };
 
   return (
@@ -94,10 +95,11 @@ export default function Plantao(props: Props) {
           {shift.provider_id && !mine && <p className="text-sm">Responsável · {memberLabel(dashboard, shift.team_id, shift.provider_id)}</p>}
         </div>
         <div className="text-sm space-y-1">
-          <p className="font-bold text-base">{formatCents(shift.rate_cents)}</p>
+          <p className="font-bold text-base">{noPayment ? 'Sem cobrança' : formatCents(shift.rate_cents)}</p>
           <p className="text-gray-600">{shift.intermediated ? 'Pelo Work Easy' : 'Escala interna'}</p>
-          {!manager && shift.intermediated && (mine || shift.status === 'open') && <p className="text-gray-600">
-            Comissão prevista de {formatCents(shift.fee_cents)} · Líquido de {formatCents(shift.rate_cents - shift.fee_cents)}
+          {!manager && !noPayment && shift.intermediated && (mine || shift.status === 'open') && <p className="text-gray-600">
+            Comissão prevista{shift.fee_cents > 0 && ' de 10%'} · {formatCents(shift.fee_cents)}<br />
+            Líquido previsto de {formatCents(shift.rate_cents - shift.fee_cents)}
           </p>}
         </div>
       </div>
@@ -110,7 +112,7 @@ export default function Plantao(props: Props) {
           {hasChange ? 'Acompanhar solicitação' : 'Trocar ou passar plantão'}
         </Link>}
         {point && <Link to={`?aba=ponto&turno=${shift.id}`} className={secondaryButton}>
-          {shift.status === 'confirmed' || shift.status === 'checked_in' ? 'Registrar ponto' : 'Ver ponto'}
+          {!manager && (shift.status === 'confirmed' || shift.status === 'checked_in') ? 'Registrar ponto' : 'Ver ponto'}
         </Link>}
         {manager && ['open', 'assigned', 'confirmed'].includes(shift.status) &&
           <ConfirmButton disabled={busy} label="Cancelar plantão" confirmLabel="Sim, cancelar"
