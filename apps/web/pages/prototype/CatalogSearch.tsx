@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
-import { ChevronRight, Search } from 'lucide-react';
-import { OCCUPATIONS, findArea } from '../../catalog';
-import { searchOccupations } from '../../utils/search';
+import { Search } from 'lucide-react';
+import { findArea } from '../../catalog';
+import { searchCatalog } from '../../catalog/search';
+import CatalogResults from '../../components/catalog/CatalogResults';
 
 const LIMIT = 30;
 
@@ -47,7 +48,7 @@ const CatalogSearch: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const query = (params.get('q') ?? '').trim();
   const category = params.get('category');
-  const results = useMemo(() => searchOccupations(OCCUPATIONS, query, LIMIT), [query]);
+  const results = useMemo(() => searchCatalog(query, LIMIT), [query]);
 
   // The prototype filtered fictitious professionals by area; the area page lists its services
   if (category && findArea(category)) return <Navigate to={`/categorias/${encodeURIComponent(category)}`} replace />;
@@ -81,24 +82,9 @@ const CatalogSearch: React.FC = () => {
           <p role="status" className="text-sm text-gray-500 mb-4">
             {results.length === LIMIT
               ? `Mostrando os ${LIMIT} resultados mais próximos.`
-              : `${results.length} ${results.length === 1 ? 'serviço encontrado' : 'serviços encontrados'}.`}
+              : `${results.length} ${results.length === 1 ? 'resultado encontrado' : 'resultados encontrados'}.`}
           </p>
-          <ul aria-label="Serviços encontrados" className="grid sm:grid-cols-2 gap-3">
-            {results.map(occupation => (
-              <li key={occupation.slug}>
-                <Link
-                  to={`/servicos/${occupation.slug}`}
-                  className="flex items-center justify-between gap-3 bg-white border border-gray-100 rounded-xl px-4 py-3 hover:border-primary transition-colors"
-                >
-                  <span className="min-w-0">
-                    <span className="block font-medium text-gray-800 truncate">{occupation.name}</span>
-                    <span className="block text-xs text-gray-500 truncate">{findArea(occupation.areaSlug)?.name}</span>
-                  </span>
-                  <ChevronRight size={16} className="shrink-0 text-gray-400" aria-hidden="true" />
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <CatalogResults key={query} matches={results} />
         </>
       )}
     </div>

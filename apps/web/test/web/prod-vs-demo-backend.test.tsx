@@ -187,8 +187,11 @@ describe('a build with a backend, as a visitor', () => {
 
   it('sends the health category to its catalog page, not to the health search', async () => {
     renderApp('/');
-    const health = await screen.findByRole('button', { name: findArea('health')?.name });
-    health.click();
+    (await screen.findByRole('link', { name: 'Saúde' })).click();
+    await waitFor(() => expect(where()).toBe('/categorias?categoria=saude'));
+    const area = await screen.findByText(findArea('health')!.name);
+    expect(area.closest('details')).toHaveAttribute('open');
+    area.click();
     await waitFor(() => expect(where()).toBe('/categorias/health'));
   });
 

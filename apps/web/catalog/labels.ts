@@ -12,9 +12,9 @@ export const VERIFICATION_LABELS: Record<VerificationStep, string> = {
 };
 
 export const BILLING_LABELS: Record<Billing, string> = {
-  comissao_primeiro_servico: 'Comissão conforme o contrato. A regra original incide no primeiro serviço com cliente novo da plataforma.',
-  so_assinatura: 'Só a assinatura da ferramenta, sem comissão, por regra do conselho profissional',
-  sob_consulta_juridica: 'Modelo de cobrança em análise jurídica',
+  comissao_primeiro_servico: 'Sem mensalidade. Comissão de 10% por serviço intermediado, somente com a ocupação habilitada e o aceite do profissional',
+  so_assinatura: 'Sem comissão ou mensalidade',
+  sob_consulta_juridica: 'Sem comissão ou mensalidade durante a análise jurídica',
 };
 
 export const PRICE_UNIT_LABELS: Record<PriceUnit, string> = {

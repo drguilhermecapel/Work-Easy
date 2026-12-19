@@ -271,10 +271,6 @@ export type ClientErrorCode =
   | 'provider_not_approved'
   | 'onboarding_ambiguous'
   | 'payment_replace_failed'
-  | 'trial_unavailable'
-  | 'trial_requires_payment_account'
-  | 'trial_document_mismatch'
-  | 'trial_already_used'
   | 'auth_delete_failed'
   | 'timeout'
   | 'offline'
@@ -284,8 +280,7 @@ export type ClientErrorCode =
 
 export type ErrorCode = DatabaseErrorCode | ClientErrorCode;
 
-/** VITE_STORE_BUILD names an app store (read here, not from config/features, to keep this file free of the data client). */
-const inStoreBuild = (): boolean => ['android', 'ios'].includes((import.meta.env.VITE_STORE_BUILD ?? '').trim().toLowerCase());
+
 
 export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   report_limit: 'Você já fez muitas denúncias hoje. Tente de novo amanhã ou fale com o atendimento.',
@@ -566,13 +561,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
     'Você já registrou o máximo de 20 consentimentos desta finalidade hoje. O limite renova à meia-noite, no horário de Brasília.',
   storage_not_empty:
     'Ainda há arquivos enviados na sua conta. Tente excluir a conta de novo; se o erro continuar, fale com o suporte.',
-  // The monthly allowance comes from platform_settings, so the sentence does not state a number
-  // A store build does not point to the paid plan (the stores forbid steering to another way of paying)
-  get free_proposal_limit() {
-    return inStoreBuild()
-      ? 'Você usou as propostas grátis deste mês. As grátis voltam no mês que vem.'
-      : 'Você usou as propostas grátis deste mês. No plano Pro (menu Assinatura) as propostas são ilimitadas; as grátis voltam no mês que vem.';
-  },
+  free_proposal_limit: 'Não foi possível enviar a proposta. Atualize a página e tente novamente.',
   // App, auth, data access and network
   backend_disabled: 'Esta função ainda não está disponível nesta versão do app.',
   not_authenticated: 'Entre na sua conta para continuar.',
@@ -598,7 +587,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   provider_rate_limited: 'A busca online está sobrecarregada. Tente de novo em alguns minutos.',
   provider_timeout: 'A busca online demorou para responder. Tente de novo.',
   not_configured: 'Este recurso depende de configuração no servidor e ainda não está disponível.',
-  pro_required: 'Este recurso faz parte do plano Pro.',
+  pro_required: 'Esta operação está indisponível. Atualize a página e tente novamente.',
   profile_incomplete: 'Complete seu nome em Minha conta antes de continuar.',
   cpf_cnpj_required: 'Informe o CPF ou CNPJ para continuar.',
   customer_document_missing: 'Cadastre o CPF ou CNPJ do cliente no CRM antes de cobrar.',
@@ -616,17 +605,12 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
     'A conta de recebimento foi criada, mas a chave de cobrança não foi guardada. Fale com o suporte para concluir a ativação.',
   already_onboarded: 'O recebimento já está ativado para esta conta.',
   onboarding_in_progress: 'A ativação do recebimento já está em andamento. Aguarde alguns instantes e atualize a página.',
-  already_subscribed: 'Já existe uma assinatura Pro para esta conta.',
-  no_subscription: 'Não há assinatura Pro ativa para cancelar.',
-  provider_not_approved: 'Esta conta ainda não está aprovada para cobranças e assinaturas. Aguarde a análise do cadastro.',
+  already_subscribed: 'Já existe uma assinatura anterior para esta conta.',
+  no_subscription: 'Não há renovação ativa para cancelar.',
+  provider_not_approved: 'Esta conta ainda não está aprovada para cobranças. Aguarde a análise do cadastro.',
   onboarding_ambiguous: 'Há mais de uma conta de recebimento para este documento. Fale com o suporte para concluir a ativação.',
   payment_replace_failed:
     'Não foi possível trocar a forma de pagamento agora. A cobrança anterior continua em aberto; tente de novo.',
-  trial_unavailable: 'O teste grátis está indisponível no momento.',
-  trial_requires_payment_account:
-    'Para o teste grátis, o recebimento precisa estar ativado com o seu CPF. Conclua o cadastro de recebimento ou, se já o fez antes, fale com o suporte.',
-  trial_document_mismatch: 'Para o teste grátis, informe o CPF do seu cadastro de recebimento.',
-  trial_already_used: 'Este CPF já usou o teste grátis.',
   auth_delete_failed:
     'Seus dados pessoais foram anonimizados, mas o login não pôde ser removido. Tente excluir de novo ou fale com o suporte.',
   timeout: 'O servidor demorou para responder. Tente de novo.',

@@ -16,12 +16,11 @@ import {
 } from '../../supabase/functions/provider-document-upload/handler.ts';
 import { handler as quoteAssist, type QuoteAssistDeps } from '../../supabase/functions/quote-assist/handler.ts';
 import {
-  handler as subscriptions, TRIAL_ONBOARDING_MESSAGE, TRIAL_UNBOUND_ACCOUNT_MESSAGE, TRIAL_USED_MESSAGE, type SubscriptionRow, type SubscriptionsDeps,
+  handler as subscriptions, type SubscriptionRow, type SubscriptionsDeps,
 } from '../../supabase/functions/subscriptions-manage/handler.ts';
 import type { ModelResult } from '../../supabase/functions/_shared/ai-model.ts';
 import { slug as modelSlug } from '../../supabase/functions/_shared/ai-guard.ts';
 import { MAX_REFERENCE_CENTS, QUOTE_UNITS } from '../../supabase/functions/_shared/quote-assist.ts';
-import { documentFingerprint } from '../../supabase/functions/_shared/secrets.ts';
 import type { FakeSupabase } from '../web/fakeSupabase';
 import { serveFunction } from './clientContract.ts';
 import { asaasWith, baseDeps, BOOKING_ID, PROVIDER, USER, VALID_CNPJ, VALID_CPF } from './helpers.ts';
@@ -51,10 +50,9 @@ vi.mock('../../lib/imageMetadata', async importOriginal => {
 });
 
 const { supabase } = await import('../../lib/supabase');
-const { toAppError } = await import('../../lib/errors');
 const { createCharge } = await import('../../services/payments');
 const { voidOpenCharges, CHARGE_VOID_NOTICE } = await import('../../services/bookings');
-const { subscribePro, cancelPro, activateReceiving } = await import('../../services/proBilling');
+const { cancelPro, activateReceiving } = await import('../../services/proBilling');
 const { exportMyData, deleteMyAccount, DELETE_CONFIRMATION } = await import('../../services/account');
 const { uploadProviderDocument } = await import('../../services/providers');
 const { suggestQuote, summarizeWeek, QUOTE_ASSIST_LIMITS } = await import('../../services/aiAssist');
@@ -231,7 +229,7 @@ describe('payments-void: what voidOpenCharges sends and reads', () => {
   });
 });
 
-// ---- subscriptions-manage (provider's Pro plan) -----------------------------------------------------
+// ---- subscriptions-manage (legacy renewals) -----------------------------------------------------
 
 const APPROVED = {
   id: PROVIDER.id, plan: 'free', status: 'approved',
@@ -239,82 +237,30 @@ const APPROVED = {
 };
 const PLATFORM_SECRET = 'platform-token-0123456789abcdef0123456789';
 
-async function subscriptionsDeps(
-  over: { current?: SubscriptionRow | null; trialDays?: number; claimedHashes?: string[]; onboarded?: boolean; unboundAccount?: boolean } = {},
-) {
-  const accountHash = await documentFingerprint(PLATFORM_SECRET, VALID_CPF);
-  const claimed = over.claimedHashes ?? [];
-  const { client, calls } = asaasWith({
-    'POST /v3/subscriptions': { body: { id: 'sub_1', status: 'ACTIVE', nextDueDate: '2026-10-19' } },
-    'GET /v3/subscriptions/sub_1/payments': { body: { data: [{ id: 'pay_s1', invoiceUrl: 'https://sandbox.asaas.com/i/s1' }] } },
+const serveSubscriptions = ({ current = null }: { current?: SubscriptionRow | null } = {}) => {
+  const { client } = asaasWith({
     'DELETE /v3/subscriptions/sub_1': { body: { deleted: true, id: 'sub_1' } },
   });
   const deps: SubscriptionsDeps = {
     ...baseDeps,
     asaas: client,
-    documentSecret: PLATFORM_SECRET,
     session: async () => ({ user: PROVIDER, getProvider: async () => APPROVED }),
     admin: {
-      proSalesAllowed: async () => true,
-      getSubscription: async () => over.current ?? null,
+      getSubscription: async () => current,
       saveSubscription: async () => undefined,
-      claimSubscription: async () => true,
       setProviderPlan: async () => undefined,
-      isPaymentOnboardingComplete: async () => over.onboarded !== false,
-      getPaymentCpfHash: async () => (over.unboundAccount ? null : accountHash),
-      claimTrial: async hash => !claimed.includes(hash),
-      releaseTrial: async () => undefined,
-      getProPriceCents: async () => 4900,
-      getTrialDays: async () => over.trialDays ?? 0,
-      getCustomerId: async () => 'cus_p',
-      saveCustomerId: async () => undefined,
-      getProfile: async () => ({ full_name: 'Ana', phone: null }),
       audit: async () => undefined,
     },
   };
-  return { deps, calls, accountHash };
-}
-
-const serveSubscriptions = async (over: Parameters<typeof subscriptionsDeps>[0] = {}) => {
-  const built = await subscriptionsDeps(over);
-  serveFunction(fake, 'subscriptions-manage', request => subscriptions(request, built.deps));
-  return built;
+  serveFunction(fake, 'subscriptions-manage', request => subscriptions(request, deps));
 };
 
-describe('subscriptions-manage: what subscribePro and cancelPro send and read', () => {
-  it('subscribes with the method of the form and reads the fields the Assinatura screen shows', async () => {
-    await serveSubscriptions();
-    const result = await subscribePro({ method: 'boleto' });
-
-    expect(sentBody()).toEqual({ action: 'subscribe', method: 'boleto' });
-    expect(sentOptions()).toEqual({ method: 'POST', headers: undefined });
-    expect(result).toMatchObject({ status: 'pending', plan: 'free', price_cents: 4900, invoice_url: 'https://sandbox.asaas.com/i/s1', awaiting_payment: true });
-    expect(result.trial_ends_at).toBeNull();
-  });
-
-  it('takes every payment method of the form', async () => {
-    for (const method of ['pix', 'credit_card', 'boleto'] as const) {
-      fake.reset();
-      await serveSubscriptions();
-      await expect(subscribePro({ method }), method).resolves.toMatchObject({ status: 'pending' });
-    }
-  });
-
-  it('starts the free trial with the CPF typed with punctuation, and reads the end of the trial', async () => {
-    await serveSubscriptions({ trialDays: 7 });
-    const result = await subscribePro({ method: 'pix', cpfCnpj: '529.982.247-25' });
-
-    expect(sentBody()).toEqual({ action: 'subscribe', method: 'pix', cpf_cnpj: VALID_CPF });
-    expectNamedBy(sentBody(), 'subscriptions-manage/handler.ts');
-    expect(result).toMatchObject({ status: 'trialing', plan: 'pro', awaiting_payment: false });
-    expect(result.trial_ends_at).toMatch(/^\d{4}-\d{2}-\d{2}T23:59:59-03:00$/);
-  });
-
+describe('subscriptions-manage: legacy cancellation', () => {
   it('cancels with {action: "cancel"} and reads the date the Pro stays until', async () => {
     const current: SubscriptionRow = {
       provider_id: PROVIDER.id, plan: 'pro', status: 'active', asaas_subscription_id: 'sub_1', current_period_end: '2026-11-19T23:59:59-03:00', canceled_at: null,
     };
-    await serveSubscriptions({ current });
+    serveSubscriptions({ current });
     const result = await cancelPro();
 
     expect(sentBody()).toEqual({ action: 'cancel' });
@@ -322,29 +268,8 @@ describe('subscriptions-manage: what subscribePro and cancelPro send and read', 
     expect(result).toEqual({ status: 'canceled', plan: 'pro', pro_until: '2026-11-19T23:59:59-03:00' });
   });
 
-  it('shows the sentence of a refused trial instead of "this record already exists"', async () => {
-    const { accountHash } = await serveSubscriptions({ trialDays: 7 });
-    fake.reset();
-    await serveSubscriptions({ trialDays: 7, claimedHashes: [accountHash] });
-    const error = await subscribePro({ method: 'pix', cpfCnpj: VALID_CPF }).catch((err: unknown) => toAppError(err));
-    expect(error).toMatchObject({ message: TRIAL_USED_MESSAGE });
-  });
-
-  // The server has two reasons for the same code and a sentence for each: the app shows the one it sent
-  it('shows the sentence of the server when the trial needs the receiving account (two reasons, one code)', async () => {
-    await serveSubscriptions({ trialDays: 7, onboarded: false });
-    const notFinished = await subscribePro({ method: 'pix', cpfCnpj: VALID_CPF }).catch((err: unknown) => err);
-    expect(notFinished).toMatchObject({ message: TRIAL_ONBOARDING_MESSAGE });
-
-    fake.reset();
-    await serveSubscriptions({ trialDays: 7, unboundAccount: true });
-    const unbound = await subscribePro({ method: 'pix', cpfCnpj: VALID_CPF }).catch((err: unknown) => err);
-    expect(unbound).toMatchObject({ message: TRIAL_UNBOUND_ACCOUNT_MESSAGE });
-    expect(TRIAL_ONBOARDING_MESSAGE).not.toBe(TRIAL_UNBOUND_ACCOUNT_MESSAGE);
-  });
-
   it('says there is nothing to cancel, in the app words', async () => {
-    await serveSubscriptions();
+    serveSubscriptions();
     await expect(cancelPro()).rejects.toMatchObject({ code: 'no_subscription' });
   });
 });
@@ -358,7 +283,6 @@ function onboardDeps() {
     asaas: client,
     webhookUrl: 'https://proj.supabase.co/functions/v1/asaas-webhook',
     webhookToken: PLATFORM_SECRET,
-    trialDocumentSecret: PLATFORM_SECRET,
     sleep: async () => undefined,
     session: async () => ({ user: PROVIDER, getProvider: async () => APPROVED }),
     admin: {
@@ -391,7 +315,7 @@ describe('asaas-onboard: what activateReceiving sends and reads', () => {
     createdAccount = serveOnboard();
   });
 
-  it('opens the account of a person (CPF, birth date) and reads what the Assinatura screen shows', async () => {
+  it('opens the account of a person (CPF, birth date) and reads what the Recebimentos screen shows', async () => {
     const result = await activateReceiving(PERSON);
 
     expect(sentBody()).toEqual({
@@ -766,7 +690,7 @@ describe('charges-create: every optional field createCharge sends is one the fun
   it('reads the fields of the schema correctly (a control for the reader of the source)', () => {
     expect(schemaKeys('charges-create/handler.ts').sort()).toEqual(['booking_id', 'description', 'due_date', 'method', 'provider_client_id', 'quote_id']);
     expect(schemaKeys('asaas-onboard/handler.ts')).toContain('complement');
-    expect(schemaKeys('subscriptions-manage/handler.ts').sort()).toEqual(['action', 'cpf_cnpj', 'method']);
+    expect(schemaKeys('subscriptions-manage/handler.ts')).toEqual(['action']);
   });
 });
 

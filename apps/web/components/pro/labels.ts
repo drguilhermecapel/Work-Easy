@@ -132,11 +132,3 @@ export const PROPOSAL_STATUS_STYLES: Record<Enums<'proposal_status'>, string> = 
   declined: 'bg-gray-100 text-gray-600',
   withdrawn: 'bg-gray-100 text-gray-600',
 };
-
-export const SUBSCRIPTION_STATUS_LABELS: Record<Enums<'subscription_status'>, string> = {
-  pending: 'Aguardando o primeiro pagamento',
-  trialing: 'Período de teste',
-  active: 'Ativa',
-  past_due: 'Pagamento atrasado',
-  canceled: 'Cancelada',
-};

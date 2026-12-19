@@ -1,4 +1,4 @@
-// Who may move money: a provider charges clients, starts the Pro subscription (and its free trial)
+// Who may move money: a provider charges clients
 // or opens a receiving account only when the admin approved the account and at least one
 // occupation, whose registry was not rejected. Same rule the marketplace uses to show a provider.
 
@@ -32,7 +32,7 @@ export function requireApprovedProvider(provider: ProviderApproval, occupationSl
     throw new HttpError(
       403,
       'provider_not_approved',
-      'Esta conta ainda não está aprovada para cobranças e assinaturas. Aguarde a análise do cadastro.',
+      'Esta conta ainda não está aprovada para cobranças. Aguarde a análise do cadastro.',
     );
   }
 }

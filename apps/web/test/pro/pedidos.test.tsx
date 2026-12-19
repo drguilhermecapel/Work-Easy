@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { acceptedConsents, aiConsent, functionData, baseTables, isEq, ok, providerRow, ruleError, signInProvider, type ProFake, type TableCall } from './fake';
@@ -203,15 +203,15 @@ describe('/pro/pedidos', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Este pedido não está mais aberto.'));
   });
 
-  it('tells a free provider who used the monthly allowance that the Pro has no limit', async () => {
+  it('does not offer a subscription if an old server rejects a proposal', async () => {
     const base = fake.tables.proposals;
-    fake.tables.proposals = (call: TableCall) => (call.op === 'insert' ? ruleError('free_proposal_limit') : base(call));
+    fake.tables.proposals = call => call.op === 'insert' ? ruleError('free_proposal_limit') : base(call);
     const user = userEvent.setup();
     renderPro('/pro/pedidos');
     await user.click(await screen.findByRole('button', { name: 'Enviar proposta' }));
-    await user.type(screen.getByLabelText('Seu preço (R$)'), '180');
+    await user.type(screen.getByLabelText('Seu preço (R$)'), '150');
     await user.click(screen.getByRole('button', { name: 'Enviar proposta' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/Você usou as propostas grátis deste mês\. No plano Pro .* ilimitadas/);
+    expect(await screen.findByRole('alert')).not.toHaveTextContent(/plano Pro|plano grátis|propostas grátis/);
   });
 
   it('asks for a valid price before sending', async () => {
@@ -244,51 +244,25 @@ describe('/pro/pedidos', () => {
   });
 });
 
-describe('/pro/pedidos: proposal allowance', () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  /** The allowance is one platform_settings row read by key; the public settings are the whole table. */
-  const settings = (call: TableCall) =>
-    call.single
-      ? ok(isEq(call, 'key', 'free_proposals_per_month') ? { value: 5 } : null)
-      : ok([{ key: 'proposal_limit', value: 3 }]);
-  const sent = (id: string, status: string, createdAt: string) => ({
-    id,
-    request_id: `req-${id}`,
-    provider_id: 'prov-1',
-    price_cents: 9000,
-    message: null,
-    valid_until: null,
-    status,
-    created_at: createdAt,
-  });
-
-  it('shows the free proposals used this month on the free plan', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2026-10-22T15:00:00Z'));
-    fake.tables.platform_settings = settings;
-    proposals = [sent('this-month', 'sent', '2026-10-05T12:00:00Z'), sent('last-month', 'accepted', '2026-09-30T12:00:00Z')];
+describe('/pro/pedidos: commission preview', () => {
+  it.each([
+    [true, true, '2024-01-01', true],
+    [false, true, '2024-01-01', false],
+    [true, false, null, false],
+    [true, true, '2099-01-01', false],
+  ])('active=%s, accepted=%s, applies from=%s', async (enabled, signed, applies, showFee) => {
+    fake.rpcs.service_commission_options = () => ok([{
+      occupation_slug: REQUEST.occupation_slug, version: 'r1', charging_enabled: enabled,
+      terms_reference: 'https://terms.example.test/r1', accepted_at: signed ? '2024-01-01' : null, applies_from: applies,
+    }]);
+    const user = userEvent.setup();
     renderPro('/pro/pedidos');
-    expect(await screen.findByText(/Você usou 1 de 5 propostas grátis neste mês\./)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Ver o plano Pro' })).toHaveAttribute('href', '/pro/assinatura');
-  });
-
-  it('shows unlimited proposals on Pro, without reading the limit', async () => {
-    fake.tables.providers = () => ok(providerRow({ status: 'approved', plan: 'pro' }));
-    fake.tables.platform_settings = settings;
-    renderPro('/pro/pedidos');
-    expect(await screen.findByText('Propostas ilimitadas no plano Pro.')).toBeInTheDocument();
-    expect(fake.tableCalls.some(call => call.table === 'platform_settings' && call.single)).toBe(false);
-  });
-
-  it('leaves the line out, and keeps the screen, when the limit cannot be read', async () => {
-    fake.tables.platform_settings = (call: TableCall) =>
-      call.single ? { data: null, error: { code: '42501', message: 'rls' } } : ok([{ key: 'proposal_limit', value: 3 }]);
-    renderPro('/pro/pedidos');
-    expect(await screen.findByRole('heading', { name: 'Diarista' })).toBeInTheDocument();
-    expect(screen.queryByText(/propostas grátis/)).not.toBeInTheDocument();
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Enviar proposta' }));
+    await user.type(screen.getByLabelText('Seu preço (R$)'), '180,09');
+    expect(screen.getByText(/Sem limite mensal de propostas/)).toBeInTheDocument();
+    expect(screen.queryByText(/plano Pro|plano grátis|propostas grátis/)).not.toBeInTheDocument();
+    const fee = screen.queryByText(/Comissão prevista/);
+    if (showFee) expect(fee).toHaveTextContent(/R\$\s18,00.*R\$\s162,09/);
+    else expect(fee).not.toBeInTheDocument();
   });
 });

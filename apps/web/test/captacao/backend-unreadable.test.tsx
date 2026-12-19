@@ -12,7 +12,7 @@ vi.mock('../../lib/supabase', async () => {
 const { supabase } = await import('../../lib/supabase');
 const fake = supabase as unknown as FakeSupabase;
 
-// A backend that cannot be read: config/features answers its own defaults (price 49, three proposals,
+// A backend that cannot be read: config/features answers its own defaults (three proposals,
 // two days a week), and those are not values read from the platform, so no page may print them.
 beforeEach(() => {
   fake.reset();
@@ -29,11 +29,11 @@ describe('acquisition pages when platform_settings cannot be read', () => {
     expect(screen.queryByText(/Nesta versão de demonstração/)).not.toBeInTheDocument();
   });
 
-  it('prints none of the defaults of config/features on the Pro section', async () => {
+  it('prints none of the defaults of config/features on the professional page', async () => {
     const view = renderCaptacao('/para-profissionais');
     await screen.findByText(/Não foi possível ler esses valores agora/);
-    expect(screen.getByText(/O valor aparece na tela de assinatura, depois do cadastro/)).toBeInTheDocument();
-    expect(screen.getByText(/A forma de cobrança prevista para cada ocupação aparece na página do serviço/)).toBeInTheDocument();
+    expect(screen.getByText(/Confira a disponibilidade e as condições/)).toBeInTheDocument();
+    expect(screen.queryByText(/A cobrança está desativada/)).not.toBeInTheDocument();
     expect(pageText(view.container)).not.toMatch(/R\$/);
     expect(pageText(view.container)).not.toMatch(/comissão sobre serviços fechados/);
   });

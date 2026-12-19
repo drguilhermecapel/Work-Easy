@@ -86,6 +86,7 @@ beforeEach(() => {
   bookings = [];
   laborLock = true;
   setup();
+  fake.rpcs.team_shift_agenda = () => ok([]);
 });
 
 const fillBooking = async (user: ReturnType<typeof userEvent.setup>, overrides: { price?: string } = {}) => {
@@ -539,6 +540,21 @@ describe('/pro/agenda: recurring appointment suggestions', () => {
 });
 
 describe('/pro/agenda: bookings', () => {
+  it('keeps refusal available but requires a verified commission before acceptance', async () => {
+    bookings = [booking('b-2', { status: 'requested', origin: 'platform' })];
+    fake.rpcs.compute_platform_fee = () => ruleError('not_allowed');
+    const user = userEvent.setup();
+    renderPro('/pro/agenda');
+    expect(await screen.findByText(/Não foi possível verificar a comissão/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Aceitar' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Recusar' })).toBeEnabled();
+    fake.rpcs.compute_platform_fee = () => ok(1500);
+    await user.click(screen.getByRole('button', { name: 'Consultar novamente' }));
+    expect(await screen.findByText(/Comissão de R\$\s15,00/)).toHaveTextContent(/Repasse de R\$\s135,00/);
+    expect(screen.getByRole('button', { name: 'Aceitar' })).toBeEnabled();
+    expect(fake.rpcCalls.filter(c => c.name === 'transition_booking')).toHaveLength(0);
+  });
+
   it('moves a booking along with transition_booking and translates a refusal', async () => {
     bookings = [booking('b-1', { status: 'accepted' }), booking('b-2', { status: 'requested', origin: 'platform', period: '[2030-01-16T12:00:00Z,2030-01-16T14:00:00Z)' })];
     fake.rpcs.transition_booking = () => ruleError('invalid_transition');
@@ -558,10 +574,10 @@ describe('/pro/agenda: bookings', () => {
     expect(within(second).getByText('Pelo WorkEasy')).toBeInTheDocument();
     expect(within(second).queryByRole('link', { name: 'Cobrar' })).not.toBeInTheDocument();
     await user.click(within(second).getByRole('button', { name: 'Aceitar' }));
-    await waitFor(() => expect(fake.rpcCalls.at(-1)?.args).toEqual({ p_booking: 'b-2', p_to: 'accepted', p_reason: null }));
+    await waitFor(() => expect(fake.rpcCalls.filter(call => call.name === 'transition_booking').at(-1)?.args).toEqual({ p_booking: 'b-2', p_to: 'accepted', p_reason: null }));
     await user.click(within(second).getByRole('button', { name: 'Recusar' }));
     await user.click(within(second).getByRole('button', { name: 'Sim' }));
-    await waitFor(() => expect(fake.rpcCalls.at(-1)?.args).toEqual({ p_booking: 'b-2', p_to: 'canceled', p_reason: null }));
+    await waitFor(() => expect(fake.rpcCalls.filter(call => call.name === 'transition_booking').at(-1)?.args).toEqual({ p_booking: 'b-2', p_to: 'canceled', p_reason: null }));
   });
 
   it('cancels the open charge after canceling an accepted booking (payments-void)', async () => {
@@ -597,7 +613,7 @@ describe('/pro/agenda: bookings', () => {
     const item = (await screen.findByText('15/01/2030, 09:00 às 13:00')).closest('li') as HTMLElement;
     await user.click(within(item).getByRole('button', { name: 'Recusar' }));
     await user.click(within(item).getByRole('button', { name: 'Sim' }));
-    await waitFor(() => expect(fake.rpcCalls.at(-1)?.args).toEqual({ p_booking: 'b-2', p_to: 'canceled', p_reason: null }));
+    await waitFor(() => expect(fake.rpcCalls.filter(call => call.name === 'transition_booking').at(-1)?.args).toEqual({ p_booking: 'b-2', p_to: 'canceled', p_reason: null }));
     expect(fake.functionCalls).toEqual([]);
   });
 
@@ -789,4 +805,14 @@ describe('/pro/agenda: review link', () => {
     expect(screen.queryByRole('group', GROUP)).not.toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
+});
+
+it('shows the professional’s own team shifts with a link to confirm the assignment', async () => {
+  fake.rpcs.team_shift_agenda = () => ok([{
+    id: 'shift-a', status: 'assigned', team: 'Equipe Centro', unit: 'Unidade A', sector: 'Recepção',
+    occupation_slug: 'folguista', starts_at: '2030-01-15T12:00:00Z', ends_at: '2030-01-15T20:00:00Z',
+  }]);
+  renderPro('/pro/agenda');
+  expect(await screen.findByText('Equipe Centro · Unidade A · Recepção')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Confirmar na escala' })).toHaveAttribute('href', '/plantoes?dia=2030-01-15');
 });

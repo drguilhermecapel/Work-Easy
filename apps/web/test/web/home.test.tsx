@@ -122,6 +122,14 @@ describe('Home · busca de serviços como combobox', () => {
     expect(input).toHaveValue('diar');
   });
 
+  it('agrupa variações e abre a família pelo teclado', async () => {
+    const { user } = await setup('ar condicionado');
+    expect(options()[0]).toHaveTextContent('Ar-condicionado');
+    expect(options()[0]).toHaveTextContent('4 opções');
+    await user.keyboard('{ArrowDown}{Enter}');
+    expect(where()).toBe('/categorias/eletricista?grupo=Ar-condicionado');
+  });
+
   it('Enter na opção ativa abre o serviço, como o clique na sugestão', async () => {
     const { user } = await setup();
     const first = options()[0];

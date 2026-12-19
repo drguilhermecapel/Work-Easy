@@ -28,11 +28,10 @@ describe('acquisition pages in demo mode', () => {
     expect(text).not.toMatch(/\b\d+\s+(?:dias?|propostas?)\b/);
   });
 
-  it('says on the Pro section where the values will be', async () => {
+  it('shows the policy without claiming charges are enabled', async () => {
     renderCaptacao('/para-profissionais');
-    expect(await screen.findByText(/O valor aparece na tela de assinatura, depois do cadastro/)).toBeInTheDocument();
-    expect(screen.getByText(/Quando a plataforma oferece teste grátis, a tela de assinatura informa o prazo/)).toBeInTheDocument();
-    expect(screen.getByText(/A forma de cobrança prevista para cada ocupação aparece na página do serviço/)).toBeInTheDocument();
+    expect(await screen.findByText(/Confira a disponibilidade e as condições/)).toBeInTheDocument();
+    expect(screen.queryByText(/plano Pro|teste grátis/)).not.toBeInTheDocument();
   });
 
   it('explains the weekly limit without a number', async () => {

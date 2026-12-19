@@ -39,10 +39,14 @@ para essas duas já está em `supabase/config.toml` (e o `supabase functions ser
 herda essa configuração). Cada uma confere o próprio segredo no código
 (`asaas-access-token` e `x-cron-secret`).
 
-Cobranças e assinaturas (`charges-create`, `subscriptions-manage`, `asaas-onboard`) exigem
+Cobranças e ativação de recebimento (`charges-create`, `asaas-onboard`) exigem
 conta de prestador aprovada pelo admin (e ao menos uma ocupação aprovada). Em
 `charges-create` o pagador é um cliente do CRM: o corpo envia só `provider_client_id`
 (e nunca `customer`); CPF/CNPJ, nome, e-mail e telefone vêm do registro do cliente.
+
+A função `subscriptions-manage` aceita somente cancelamentos de renovações anteriores. A ação `subscribe` retorna 409 para clientes antigos. Não há venda de assinatura nem teste grátis.
+
+Em `payments-create`, cada atendimento intermediado elegível usa a comissão aceita de 10% sem teto. O repasse é o preço menos a comissão truncada em centavos. A Work Easy arca com a tarifa de processamento desse repasse. No Asaas da plataforma, assine também os eventos `PAYMENT_PARTIALLY_REFUNDED` e `PAYMENT_REFUNDED` para conciliar estornos. A função lê a cobrança no Asaas e o banco recalcula a comissão sobre o saldo após os estornos concluídos. Divergências entram na fila de conferência de pagamentos. As cobranças diretas de clientes próprios não têm comissão.
 
 Exemplos (`$JWT` é o access token de um usuário logado; `$ANON` a chave publicável):
 
@@ -54,7 +58,6 @@ curl "${H[@]}" -d '{"name":"Ana","email":"ana@example.com","cpf_cnpj":"529982247
 curl "${H[@]}" -d '{"booking_id":"<uuid>","method":"pix","cpf_cnpj":"52998224725"}' $BASE/payments-create
 curl "${H[@]}" -d '{"quote_id":"<uuid>","method":"boleto","provider_client_id":"<uuid de um cliente do CRM com cpf_cnpj>"}' $BASE/charges-create
 curl "${H[@]}" -d '{"booking_id":"<uuid de um atendimento cancelado>"}' $BASE/payments-void
-curl "${H[@]}" -d '{"action":"subscribe","method":"pix"}' $BASE/subscriptions-manage
 curl "${H[@]}" -d '{"action":"cancel"}' $BASE/subscriptions-manage
 curl "${H[@]}" -X POST $BASE/account-export
 curl "${H[@]}" -d '{"confirm":"EXCLUIR"}' $BASE/account-delete

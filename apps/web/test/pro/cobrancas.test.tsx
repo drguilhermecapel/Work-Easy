@@ -116,27 +116,27 @@ describe('/pro/cobrancas: who can charge', () => {
     expect(fake.tableCalls.filter(call => call.table === 'payments')).toEqual([]);
   });
 
-  it('keeps charging for the Pro plan, as the database says, and still lists the payments', async () => {
+  it('offers direct collection without a plan or an occupation agreement and still lists payments', async () => {
     setup(providerRow({ plan: 'free' }));
     renderPro('/pro/cobrancas');
-    expect(await screen.findByText(/faz parte do plano Pro\. Seu plano atual é o grátis/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Ver o plano Pro' })).toHaveAttribute('href', '/pro/assinatura');
-    expect(screen.queryByRole('form', { name: 'Nova cobrança' })).not.toBeInTheDocument();
+    expect(await screen.findByLabelText('O que cobrar')).toBeInTheDocument();
+    expect(screen.queryByText(/plano Pro/)).not.toBeInTheDocument();
+    expect(fake.rpcCalls.filter(call => call.name.startsWith('service_'))).toEqual([]);
     expect(screen.getAllByText('Aguardando pagamento').length).toBeGreaterThan(0);
   });
 
-  it('asks a Pro provider without a receiving account to activate it first', async () => {
+  it('asks a provider without a receiving account to activate it first', async () => {
     account = null;
-    setup(providerRow({ plan: 'pro' }));
+    setup(providerRow({ plan: 'free' }));
     renderPro('/pro/cobrancas');
     expect(await screen.findByText(/ative o recebimento/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Ativar recebimento' })).toHaveAttribute('href', '/pro/assinatura#recebimento');
+    expect(screen.getByRole('link', { name: 'Ativar recebimento' })).toHaveAttribute('href', '/pro/recebimentos#recebimento');
     expect(screen.queryByRole('form', { name: 'Nova cobrança' })).not.toBeInTheDocument();
   });
 });
 
 describe('/pro/cobrancas: charging', () => {
-  beforeEach(() => setup(providerRow({ plan: 'pro' })));
+  beforeEach(() => setup(providerRow({ plan: 'free' })));
 
   it('offers own bookings that can be charged and accepted quotes, nothing else', async () => {
     renderPro('/pro/cobrancas');
@@ -266,7 +266,7 @@ describe('/pro/cobrancas: charging', () => {
     const reads = (table: string) => fake.tableCalls.filter(call => call.table === table && call.op === 'select').length;
 
     it('a document saved for the linked client is not asked again: the field becomes optional and empty', async () => {
-      setup(providerRow({ plan: 'pro' }));
+      setup(providerRow({ plan: 'free' }));
       const clients = statefulClients();
       failingOnce();
       const user = userEvent.setup();
@@ -290,7 +290,7 @@ describe('/pro/cobrancas: charging', () => {
     });
 
     it('a client registered for the quote becomes the picked client, with its document on file', async () => {
-      setup(providerRow({ plan: 'pro' }));
+      setup(providerRow({ plan: 'free' }));
       statefulClients();
       failingOnce();
       const user = userEvent.setup();
@@ -312,7 +312,7 @@ describe('/pro/cobrancas: charging', () => {
     });
 
     it('a failure that changed nothing in the CRM does not read it again', async () => {
-      setup(providerRow({ plan: 'pro' }));
+      setup(providerRow({ plan: 'free' }));
       const clients = statefulClients();
       failingOnce();
       const user = userEvent.setup();
@@ -325,7 +325,7 @@ describe('/pro/cobrancas: charging', () => {
     });
 
     it('if the list cannot be read again, the form stays as it was and the error shown is the charge\'s', async () => {
-      setup(providerRow({ plan: 'pro' }));
+      setup(providerRow({ plan: 'free' }));
       const clients = statefulClients();
       failingOnce();
       const user = userEvent.setup();
@@ -426,9 +426,9 @@ describe('/pro/cobrancas: charging', () => {
   });
 
   it.each<[label: string, answer: Result, message: RegExp]>([
-    ['pro_required', functionError(403, 'pro_required'), /Este recurso faz parte do plano Pro/],
+    ['pro_required', functionError(403, 'pro_required'), /Esta operação está indisponível/],
     ['payments_not_configured', functionError(503, 'payments_not_configured'), /depende de configuração no servidor e ainda não está disponível/],
-    ['provider_payment_account_missing', functionError(409, 'provider_payment_account_missing'), /Ative o recebimento em Assinatura/],
+    ['provider_payment_account_missing', functionError(409, 'provider_payment_account_missing'), /Ative o recebimento em Recebimentos e comissões/],
     ['booking_not_chargeable', functionError(409, 'booking_not_chargeable'), /não pode ser cobrado na situação atual/],
     ['already_paid', functionError(409, 'already_paid'), /Este item já foi pago/],
     ['customer_document_missing', functionError(409, 'customer_document_missing'), /Cadastre o CPF ou CNPJ do cliente no CRM/],
@@ -450,8 +450,15 @@ describe('/pro/cobrancas: charging', () => {
     await userEvent.setup().click(within(pending).getByText('Pix e link da fatura'));
     expect(within(pending).getByLabelText('Pix copia e cola')).toHaveValue('000201-antigo');
     const received = screen.getByText('Recebido').closest('li') as HTMLElement;
-    expect(within(received).getByText(/Taxa da plataforma neste pagamento: R\$\s12,00/)).toBeInTheDocument();
+    expect(within(received).getByText(/Valores originais do contrato · comissão de R\$\s12,00 · repasse de R\$\s288,00/)).toBeInTheDocument();
     expect(within(received).queryByText('Pix e link da fatura')).not.toBeInTheDocument();
+  });
+
+  it('does not promise a payout for a reversed charge', async () => {
+    fake.tables.payments = () => ok([{ ...PAYMENT, status: 'refunded', platform_fee_cents: 900 }]);
+    renderPro('/pro/cobrancas');
+    const refunded = (await screen.findByText('Estornado')).closest('li') as HTMLElement;
+    expect(within(refunded).queryByText(/repasse de/i)).not.toBeInTheDocument();
   });
 
   it('says there is nothing to charge yet', async () => {
@@ -467,7 +474,7 @@ describe('/pro/cobrancas: charging', () => {
 
 describe('/pro/cobrancas: invoice shortcut and CSV export', () => {
   it('links a received payment to the national NFS-e issuer and says the app does not issue invoices', async () => {
-    setup(providerRow({ plan: 'pro' }));
+    setup(providerRow({ plan: 'free' }));
     renderPro('/pro/cobrancas');
     const links = await screen.findAllByRole('link', { name: 'Emitir nota fiscal (NFS-e)' });
     expect(links).toHaveLength(1);
@@ -479,7 +486,7 @@ describe('/pro/cobrancas: invoice shortcut and CSV export', () => {
   });
 
   it('offers no invoice shortcut while nothing was received', async () => {
-    setup(providerRow({ plan: 'pro' }));
+    setup(providerRow({ plan: 'free' }));
     fake.tables.payments = () => ok([PAYMENT]);
     renderPro('/pro/cobrancas');
     expect((await screen.findAllByText('Aguardando pagamento')).length).toBeGreaterThan(0);
@@ -490,7 +497,7 @@ describe('/pro/cobrancas: invoice shortcut and CSV export', () => {
   it('exports the charges as a CSV file that opens in Excel', async () => {
     const downloads = captureDownloads();
     const user = userEvent.setup();
-    setup(providerRow({ plan: 'pro' }));
+    setup(providerRow({ plan: 'free' }));
     renderPro('/pro/cobrancas');
     await user.click(await screen.findByRole('button', { name: 'Exportar CSV' }));
 
@@ -506,7 +513,7 @@ describe('/pro/cobrancas: invoice shortcut and CSV export', () => {
   });
 
   it('has nothing to export without charges', async () => {
-    setup(providerRow({ plan: 'pro' }));
+    setup(providerRow({ plan: 'free' }));
     fake.tables.payments = () => ok([]);
     renderPro('/pro/cobrancas');
     expect(await screen.findByText(/Nenhuma cobrança ainda/)).toBeInTheDocument();

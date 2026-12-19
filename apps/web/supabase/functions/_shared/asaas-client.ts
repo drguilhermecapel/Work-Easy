@@ -8,8 +8,6 @@
 //   https://docs.asaas.com/reference/excluir-cobranca              DELETE /v3/payments/{id}
 //   https://docs.asaas.com/reference/estornar-cobranca             POST /v3/payments/{id}/refund (card and Pix only)
 //   https://docs.asaas.com/reference/criar-subconta                POST /v3/accounts (walletId, apiKey)
-//   https://docs.asaas.com/reference/criar-nova-assinatura         POST /v3/subscriptions
-//   https://docs.asaas.com/reference/listar-cobrancas-de-uma-assinatura  GET /v3/subscriptions/{id}/payments
 //   https://docs.asaas.com/reference/remover-assinatura            DELETE /v3/subscriptions/{id}
 //   https://docs.asaas.com/docs/sobre-os-webhooks                  asaas-access-token header
 //   (read 2026-11-24, docs only, nothing called) GET /v3/accounts?cpfCnpj (listAccounts, no apiKey in items),
@@ -159,16 +157,6 @@ export interface AsaasAccount {
   walletId: string;
   /** Returned only once, on creation. */
   apiKey: string | null;
-}
-
-export interface CreateSubscriptionInput {
-  customer: string;
-  billingType: BillingType;
-  value: number;
-  nextDueDate: string;
-  cycle: 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY' | 'BIMONTHLY' | 'QUARTERLY' | 'SEMIANNUALLY' | 'YEARLY';
-  description?: string;
-  externalReference?: string;
 }
 
 export interface AsaasSubscription {
@@ -323,18 +311,6 @@ export class AsaasClient {
 
   updateWebhook(webhookId: string, input: UpdateWebhookInput): Promise<AsaasWebhook> {
     return this.request('PUT', `/webhooks/${encodeURIComponent(webhookId)}`, input);
-  }
-
-  createSubscription(input: CreateSubscriptionInput): Promise<AsaasSubscription> {
-    return this.request('POST', '/subscriptions', input);
-  }
-
-  async listSubscriptionPayments(subscriptionId: string): Promise<AsaasPayment[]> {
-    const page = await this.request<{ data?: AsaasPayment[] }>(
-      'GET',
-      `/subscriptions/${encodeURIComponent(subscriptionId)}/payments`,
-    );
-    return page.data ?? [];
   }
 
   getSubscription(subscriptionId: string): Promise<AsaasSubscription | null> {

@@ -1,15 +1,13 @@
 import React, { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
 import { formatCents } from '../../lib/money';
-import { buildFunnel, SUBSCRIPTION_STATUSES, type MetricRow } from '../../services/admin';
+import { buildFunnel, type MetricRow } from '../../services/admin';
 import type { ProviderStatus } from '../../services/types';
 import { formatShare } from './format';
-import { BOOKING_FUNNEL_LABELS, PROVIDER_STATUS_LABELS, SUBSCRIPTION_STATUS_LABELS } from './labels';
-import { linkClass } from './styles';
+import { BOOKING_FUNNEL_LABELS, PROVIDER_STATUS_LABELS } from './labels';
 import { Card } from './ui';
 
 // The operating funnel of the panel: who offers the service, what is asked, what becomes a job and
-// a payment, who pays for Pro. Every number comes from the view admin_metrics; where the database
+// a payment. Every number comes from the view admin_metrics; where the database
 // has nothing to count, the card says so instead of showing a row of zeros as if it were a result.
 
 const PROVIDER_ORDER: ProviderStatus[] = ['draft', 'pending_review', 'approved', 'suspended'];
@@ -68,7 +66,6 @@ const FunnelSection: React.FC<{ rows: MetricRow[] }> = ({ rows }) => {
   const funnel = buildFunnel(rows);
   const providerTotal = PROVIDER_ORDER.reduce((total, status) => total + funnel.providers[status], 0);
   const bookingTotal = funnel.bookings.reduce((total, row) => total + row.total, 0);
-  const subscriberTotal = SUBSCRIPTION_STATUSES.reduce((total, status) => total + funnel.subscribers[status], 0);
   const { requests, requestsWithProposal, paymentsReceived } = funnel;
 
   return (
@@ -78,8 +75,7 @@ const FunnelSection: React.FC<{ rows: MetricRow[] }> = ({ rows }) => {
           Funil de operação
         </h2>
         <p className="text-sm text-gray-500 mt-1">
-          Do cadastro ao pagamento, com o que está gravado no banco. Os períodos de 7 e 30 dias são os últimos dias corridos, e cada pedido, atendimento ou
-          assinatura entra na data em que foi criado.
+          Do cadastro ao pagamento, com o que está gravado no banco. Os períodos de 7 e 30 dias são os últimos dias corridos, e cada pedido ou atendimento entra na data em que foi criado.
         </p>
       </div>
       <div className="grid gap-4 md:grid-cols-2">
@@ -138,7 +134,7 @@ const FunnelSection: React.FC<{ rows: MetricRow[] }> = ({ rows }) => {
           note={
             <>
               <p>Conta os pagamentos Recebido, Retido e Repassado. Confirmado (ainda não creditado), Devolvido e os demais ficam de fora.</p>
-              <p>O valor é o total pago pelos clientes, não a receita da WorkEasy: a assinatura Pro não entra nesta conta.</p>
+              <p>O valor corresponde ao total pago pelos clientes. A página de pagamentos detalha a comissão sobre cada serviço.</p>
             </>
           }
         >
@@ -152,47 +148,6 @@ const FunnelSection: React.FC<{ rows: MetricRow[] }> = ({ rows }) => {
                 { label: 'Pagamentos', cells: [paymentsReceived.monthCount, paymentsReceived.count] },
                 { label: 'Valor pago pelos clientes', cells: [formatCents(paymentsReceived.monthCents), formatCents(paymentsReceived.cents)] },
               ]}
-            />
-          )}
-        </FunnelCard>
-
-        <FunnelCard
-          title="No limite do plano gratuito"
-          note={
-            <>
-              <p>
-                Conta quem está no plano gratuito e já enviou, neste mês, todas as propostas que o plano permite. Só envia outra no mês seguinte ou
-                assinando o Pro. Com o limite em 0 (sem limite), ninguém chega a ele.
-              </p>
-              <p>
-                <Link to="/admin/configuracoes" className={linkClass}>
-                  Ver a configuração do limite
-                </Link>
-              </p>
-            </>
-          }
-        >
-          {funnel.atFreeLimit === 0 ? (
-            <Empty>Nenhum prestador chegou ao limite neste mês.</Empty>
-          ) : (
-            <p className="text-3xl font-bold text-gray-900 tabular-nums">
-              {funnel.atFreeLimit}{' '}
-              <span className="text-sm font-normal text-gray-600">{funnel.atFreeLimit === 1 ? 'prestador no limite' : 'prestadores no limite'}</span>
-            </p>
-          )}
-        </FunnelCard>
-
-        <FunnelCard
-          title="Assinantes do plano Pro"
-          note={<p>Uma assinatura por prestador. &quot;Aguardando o primeiro pagamento&quot; é a assinatura criada que ainda não foi paga e não tem teste grátis.</p>}
-        >
-          {subscriberTotal === 0 ? (
-            <Empty>Nenhuma assinatura Pro ainda.</Empty>
-          ) : (
-            <FunnelTable
-              caption="Funil: assinaturas Pro por situação"
-              columns={['Total']}
-              rows={SUBSCRIPTION_STATUSES.map(status => ({ label: SUBSCRIPTION_STATUS_LABELS[status], cells: [funnel.subscribers[status]] }))}
             />
           )}
         </FunnelCard>

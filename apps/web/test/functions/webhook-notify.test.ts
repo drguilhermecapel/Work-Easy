@@ -300,6 +300,27 @@ describe('asaas-webhook: payments', () => {
     expect(log.paymentUpdates[0][1].status).toBe('pending');
   });
 
+  it('uses the cumulative Asaas response for a partial refund and leaves the booking in place', async () => {
+    const refunds = [{ status: 'DONE', value: 10 }, { status: 'PENDING', value: 40 }];
+    const { deps, log, calls } = webhookDeps({
+      booking: 'paid',
+      remote: { 'GET /v3/payments/pay_1': { body: { ...(PAID_REMOTE.body as object), refunds } } },
+    });
+    const event = { id: 'evt_partial', event: 'PAYMENT_PARTIALLY_REFUNDED', payment: { id: 'pay_1', refunds: [{ status: 'DONE', value: 150 }] } };
+    const res = await read(await webhook(hook(event), deps));
+    expect(res.status).toBe(200);
+    expect(calls.map(call => call.method)).toEqual(['GET']);
+    expect(log.paymentUpdates).toEqual([['payrow-1', { raw: { ...(PAID_REMOTE.body as object), refunds } }]]);
+    expect(log.transitions).toEqual([]);
+  });
+
+  it('does not mark a partial refund as processed before the local payment exists', async () => {
+    const { deps, log } = webhookDeps({ payment: null });
+    const res = await read(await webhook(hook({ ...received, event: 'PAYMENT_PARTIALLY_REFUNDED' }), deps));
+    expect(res.body.data).toMatchObject({ ignored: 'unknown_payment', pending: true });
+    expect(log.processed).toEqual([]);
+  });
+
   it('refunds the payment and cancels the paid booking (the refund path)', async () => {
     const refunded: Remote = { body: { id: 'pay_1', status: 'REFUNDED' } };
     const { deps, log } = webhookDeps({
@@ -456,6 +477,17 @@ describe('asaas-webhook: payment received after the booking was canceled', () =>
     const res = await read(await webhook(hook({ ...received, id: 'evt_c', event: 'PAYMENT_CONFIRMED' }, providerToken, PROVIDER.id), deps));
     expect(res.body.data).toMatchObject({ refund: 'requested' });
     expect(calls.find(c => c.method === 'POST')?.headers.access_token).toBe(SUB_KEY);
+  });
+
+  it('keeps a pending refund out of the confirmed refund balance', async () => {
+    const { deps, log } = webhookDeps({
+      booking: 'canceled',
+      remote: { 'GET /v3/payments/pay_1': PAID_REMOTE, [REFUND]: { body: { id: 'pay_1', status: 'REFUND_IN_PROGRESS' } } },
+    });
+    const res = await read(await webhook(hook(received), deps));
+    expect(res.body.data).toMatchObject({ received_after_cancel: true, refund: 'requested', payment_status: 'received' });
+    expect(log.paymentUpdates.map(([, patch]) => patch.status)).toEqual(['received']);
+    expect(log.audits.map(a => a.action)).not.toContain('payment.refunded_after_cancel');
   });
 
   it('keeps the payment received and audits when Asaas refuses the refund (boleto, balance)', async () => {

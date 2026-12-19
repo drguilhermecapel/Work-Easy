@@ -20,7 +20,7 @@ const CONCIERGE_MESSAGE = 'Olá! Quero fazer um pedido pelo WorkEasy.';
 const RULES = [
   'O que se pede de quem presta o serviço: documentos, registro no conselho, antecedentes.',
   'Se a profissão é regulamentada e qual conselho cuida dela.',
-  'Como a plataforma cobra, por exemplo só a assinatura da ferramenta.',
+  'Se o serviço admite comissão. O cliente paga o valor combinado, sem acréscimo de comissão.',
   'Se a regra já foi conferida ou ainda está a confirmar com advogado.',
 ];
 

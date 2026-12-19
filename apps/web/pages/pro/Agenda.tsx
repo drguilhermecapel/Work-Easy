@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Scale } from 'lucide-react';
+import OccupationOptions from '../../components/catalog/OccupationOptions';
 import { findOccupation } from '../../catalog';
 import { loadPublicSettings } from '../../config/features';
 import { AppError } from '../../lib/errors';
@@ -28,12 +29,14 @@ import {
   type BookingView,
   type RepeatInterval,
 } from '../../services/proAgenda';
+import { listTeamAgenda } from '../../services/teamShifts';
 import { listClients } from '../../services/proClients';
 import { WEEKDAY_LABELS, formatDaysBR, formatPeriodBR, parseReaisToCents, periodForDuration, toPeriod } from '../../services/proFormat';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import { formatDuration } from '../../components/cliente/format';
 import ProPage from '../../components/pro/ProPage';
+import AcceptBooking from '../../components/pro/AcceptBooking';
 import BookingTravelEstimate from '../../components/pro/BookingTravelEstimate';
 import { useProvider } from '../../components/pro/proContext';
 import ReviewRequest from '../../components/pro/ReviewRequest';
@@ -62,7 +65,7 @@ const reviewableBookings = async (bookings: BookingView[], payments: PaymentRow[
 };
 
 const load = async (providerId: string) => {
-  const [bookings, availability, timeOff, clients, occupations, settings, payments] = await Promise.all([
+  const [bookings, availability, timeOff, clients, occupations, settings, payments, shifts] = await Promise.all([
     listMyBookings(providerId),
     listAvailability(providerId),
     listTimeOff(providerId),
@@ -71,11 +74,14 @@ const load = async (providerId: string) => {
     loadPublicSettings(),
     // Only tells which jobs were paid in the app: when it fails no review link is offered
     listMyPayments(providerId).catch((): PaymentRow[] => []),
+    listTeamAgenda().catch(() => null),
   ]);
   const policies = await getPolicies(occupations.map(item => item.occupation_slug));
   const reviewable = await reviewableBookings(bookings, payments);
   const chargedBookings = new Set(payments.map(item => item.booking_id));
-  return { bookings, availability, timeOff, clients, occupations, policies, settings, reviewable, chargedBookings, now: Date.now(), today: todayInSaoPaulo() };
+  // Keep holds separate from editable time off. The server also checks both on every write.
+  const unavailable = [...timeOff, ...(shifts ?? [])];
+  return { bookings, availability, shifts, unavailable, timeOff, clients, occupations, policies, settings, reviewable, chargedBookings, now: Date.now(), today: todayInSaoPaulo() };
 };
 
 type Data = Awaited<ReturnType<typeof load>>;
@@ -287,11 +293,11 @@ const NewBookingSection: React.FC<{ data: Data; initialClient: string; loading: 
   const reference = repeatable.find(booking => booking.id === referenceId);
   const repeating = Boolean(reference && repeatInterval);
   const repeatOptions = reference && repeatInterval
-    ? recurringBookingOptions(reference.period, repeatInterval, new Date(), data)
+    ? recurringBookingOptions(reference.period, repeatInterval, new Date(), { ...data, timeOff: data.unavailable })
     : [];
   const previousMinutes = reference ? (reference.period.end.getTime() - reference.period.start.getTime()) / 60_000 : 0;
   const suggestion = periodForDuration(day, start, previousMinutes);
-  const conflicts = suggestion && hasCalendarConflict(data.bookings, data.timeOff, suggestion.period);
+  const conflicts = suggestion && hasCalendarConflict(data.bookings, data.unavailable, suggestion.period);
 
   const changeReference = (id: string) => {
     setReferenceId(id);
@@ -428,11 +434,7 @@ const NewBookingSection: React.FC<{ data: Data; initialClient: string; loading: 
             </Field>
             <Field id="atd-ocupacao" label="Ocupação">
               <select id="atd-ocupacao" className={inputClass} disabled={busy} value={occupation} onChange={event => { setOccupation(event.target.value); changeReference(''); }}>
-                {data.occupations.map(item => (
-                  <option key={item.occupation_slug} value={item.occupation_slug}>
-                    {findOccupation(item.occupation_slug)?.name ?? item.occupation_slug}
-                  </option>
-                ))}
+                <OccupationOptions occupations={data.occupations.map(item => item.occupation_slug)} />
               </select>
             </Field>
           </div>
@@ -495,9 +497,9 @@ const BookingActions: React.FC<{ booking: BookingView; onMove: (to: BookingStatu
   return (
     <div className="flex flex-wrap items-center gap-2 mt-2">
       {status === 'requested' && (
-        <button type="button" className={primaryButton} onClick={() => onMove('accepted')}>
+        <AcceptBooking booking={booking} className={primaryButton} onAccept={() => onMove('accepted')}>
           Aceitar
-        </button>
+        </AcceptBooking>
       )}
       {(status === 'accepted' || status === 'paid') && (
         <button type="button" className={primaryButton} onClick={() => onMove('in_progress')}>
@@ -541,6 +543,11 @@ const BookingItem: React.FC<{
     <p className="text-sm text-gray-700">
       {booking.clientName ?? 'Cliente'} · {findOccupation(booking.occupation_slug)?.name ?? booking.occupation_slug} · {formatCents(booking.price_cents)}
     </p>
+    {booking.platform_fee_cents > 0 && booking.status !== 'canceled' && (
+      <p className="mt-1 text-sm text-gray-700">
+        Comissão de {formatCents(booking.platform_fee_cents)} · Repasse de {formatCents(booking.price_cents - booking.platform_fee_cents)}
+      </p>
+    )}
     {booking.notes && <p className="text-sm text-gray-500 mt-1 break-words">{booking.notes}</p>}
     <BookingActions booking={booking} onMove={(to, reason) => onMove(booking.id, to, reason)} />
     {reviewable && <ReviewRequest bookingId={booking.id} clientName={booking.clientName} />}
@@ -579,7 +586,7 @@ const BookingsSection: React.FC<{
                     key={`${item.period.start.getTime()}:${item.period.end.getTime()}`}
                     booking={item}
                     bookings={data.bookings}
-                    timeOff={data.timeOff}
+                    timeOff={data.unavailable}
                     today={data.today}
                     canConfirm={item.status === 'accepted' && item.client_id === null && !data.chargedBookings.has(item.id)}
                     onSaved={onRescheduled}
@@ -642,6 +649,24 @@ const Agenda: React.FC = () => {
       {data.data && (
         <>
           <LaborLockNotice data={data.data} />
+          {data.data.shifts === null && <p className="text-sm text-amber-800 bg-amber-50 rounded-xl p-3">
+            Não foi possível consultar seus plantões. <Link className={linkClass} to="/plantoes">Ver escala</Link>
+          </p>}
+          {data.data.shifts && data.data.shifts.length > 0 && (
+            <Card as="section">
+              <SectionTitle id="agenda-plantoes">Plantões da equipe</SectionTitle>
+              <ul className="divide-y divide-gray-100">
+                {data.data.shifts.map(shift => <li key={shift.id} className="text-sm py-3">
+                  <strong>{formatPeriodBR(shift.period)}</strong>
+                  <p className="text-gray-700">{shift.team} · {shift.unit} · {shift.sector}</p>
+                  <p>{findOccupation(shift.occupation_slug)?.name ?? shift.occupation_slug}</p>
+                  <Link className={linkClass} to={shift.status === 'checked_in' ? '/plantoes?aba=ponto' : `/plantoes?dia=${todayInSaoPaulo(shift.period.start)}`}>
+                    {shift.status === 'checked_in' ? 'Ver ponto' : shift.status === 'assigned' ? 'Confirmar na escala' : 'Ver escala'}
+                  </Link>
+                </li>)}
+              </ul>
+            </Card>
+          )}
           <BookingsSection data={data.data} onMove={move} onRescheduled={() => { setRescheduled(true); data.reload(); }} />
           <NewBookingSection data={data.data} initialClient={params.get('cliente') ?? ''} loading={data.loading} onCreated={data.reload} />
           <AvailabilitySection providerId={provider.id} data={data.data} onChanged={data.reload} />

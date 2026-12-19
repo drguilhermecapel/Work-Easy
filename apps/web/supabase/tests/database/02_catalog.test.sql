@@ -17,7 +17,7 @@ select is((select value from saved_settings where key = 'commission_enabled'), '
           'commission starts disabled');
 select is((select value from saved_settings where key = 'escrow_enabled'), 'false'::jsonb,
           'escrow starts disabled');
-select is((select value from saved_settings where key = 'commission_bps'), '1200'::jsonb, 'commission_bps 1200');
+select is((select value from saved_settings where key = 'commission_bps'), '1000'::jsonb, 'legacy commission setting mirrors the 10% contract');
 select is((select value from saved_settings where key = 'pro_price_cents'), '4900'::jsonb, 'pro price 4900');
 select is((select value from saved_settings where key = 'proposal_limit'), '3'::jsonb, 'proposal limit 3');
 select is((select value from saved_settings where key = 'labor_lock_days_per_week'), '2'::jsonb,

@@ -7,9 +7,8 @@ import { AppError } from '../../lib/errors';
 import { formatCents } from '../../lib/money';
 import { formatDateBR, todayInSaoPaulo } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
-import { serviceCommissionOptions, serviceProSalesAllowed } from '../../services/serviceCommission';
-import { getFreeProposalsPerMonth } from '../../services/proBilling';
-import { listMyProposals, listOpenRequests, proposalAllowance, sendProposal, withdrawProposal, type OpenRequest } from '../../services/proMarketplace';
+import { serviceCommissionOptions } from '../../services/serviceCommission';
+import { listMyProposals, listOpenRequests, sendProposal, withdrawProposal, type OpenRequest } from '../../services/proMarketplace';
 import { quoteSuggestionNotes, suggestionDrafts, trackSuggestion, type QuoteSuggestion } from '../../services/aiAssist';
 import { quoteTotalCents } from '../../services/quotes';
 import { centsToInput, parseReaisToCents } from '../../services/proFormat';
@@ -22,29 +21,24 @@ import PageStatus from '../../components/PageStatus';
 import ProPage from '../../components/pro/ProPage';
 import { useProvider } from '../../components/pro/proContext';
 import QuoteAssist from '../../components/pro/QuoteAssist';
-import ProposalAllowanceNote from '../../components/pro/ProposalAllowance';
 import { PROPOSAL_STATUS_LABELS, PROPOSAL_STATUS_STYLES, PROVIDER_STATUS_HELP } from '../../components/pro/labels';
 import { Badge, Card, ConfirmButton, CopyButton, EmptyState, Field, SectionTitle } from '../../components/pro/ui';
 import { inputClass, linkClass, primaryButton, secondaryButton } from '../../components/pro/styles';
 
-const load = async (provider: Pick<ProviderRow, 'id' | 'plan'>) => {
-  const [requests, proposals, settings, freeLimit, commissionOptions, canBuyPro] = await Promise.all([
+const load = async (provider: Pick<ProviderRow, 'id'>) => {
+  const [requests, proposals, settings, commissionOptions] = await Promise.all([
     listOpenRequests(),
     listMyProposals(provider.id),
     loadPublicSettings(),
-    // Only the free plan has a monthly limit; when it cannot be read the allowance line is just left out
-    provider.plan === 'pro' ? Promise.resolve(null) : getFreeProposalsPerMonth().catch(() => null),
     serviceCommissionOptions(),
-    serviceProSalesAllowed(provider.id),
   ]);
   return {
     requests,
     proposals,
     limit: settings.proposalLimit,
     today: todayInSaoPaulo(),
-    recurringOccupations: new Set(commissionOptions.filter(option => option.charging_enabled && option.applies_from &&
+    recurringOccupations: new Set(commissionOptions.filter(option => option.charging_enabled && option.accepted_at && option.applies_from &&
       Date.parse(option.applies_from) <= Date.now()).map(option => option.occupation_slug)),
-    allowance: !canBuyPro ? { kind: 'commission' as const } : proposalAllowance({ plan: provider.plan, limit: freeLimit, proposals }),
   };
 };
 
@@ -65,6 +59,7 @@ const ProposalForm: React.FC<{ providerId: string; request: OpenRequest; today: 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const enteredPrice = parseReaisToCents(price);
+  const estimatedFee = recurring && enteredPrice !== null ? Math.floor(enteredPrice / 10) : null;
   const prefix = `prop-${request.id}`;
   const appliedSuggestion = useRef<string | undefined>(undefined);
   const editedSuggestion = () => {
@@ -121,8 +116,11 @@ const ProposalForm: React.FC<{ providerId: string; request: OpenRequest; today: 
           <input id={`${prefix}-disponivel`} type="date" min={today} className={inputClass} value={availableFrom} onChange={e => setAvailableFrom(e.target.value)} />
         </Field>
       </div>
-      {recurring && enteredPrice !== null && (
-        <p className="text-sm">Comissão contratada de {formatCents(Math.floor(enteredPrice / 10))}. Você recebe {formatCents(enteredPrice - Math.floor(enteredPrice / 10))} de repasse. A WorkEasy assume a tarifa do meio de pagamento.</p>
+      {estimatedFee !== null && enteredPrice !== null && (
+        <p className="text-sm">
+          Comissão prevista de {formatCents(estimatedFee)}. Você recebe {formatCents(enteredPrice - estimatedFee)}.
+          O Work Easy cobre as tarifas do pagamento.
+        </p>
       )}
       <Field id={`${prefix}-mensagem`} label="Mensagem para o cliente (opcional)" hint="Diga o que está incluso e quando você pode ir. Não coloque telefone ou e-mail.">
         <textarea id={`${prefix}-mensagem`} className={inputClass} rows={3} maxLength={1000} value={message} onChange={e => { editedSuggestion(); setMessage(e.target.value); }} />
@@ -158,7 +156,7 @@ const RequestCard: React.FC<{ providerId: string; request: OpenRequest; data: Da
         {request.proposal_count} de {data.limit} propostas já enviadas · pedido aberto até {formatDateBR(request.expires_at)}
       </p>
       {!request.my_proposal_id && data.recurringOccupations.has(request.occupation_slug) && (
-        <p className="mt-2 text-sm text-gray-700">Sua política prevê 10% sobre o preço de cada atendimento desta ocupação pela plataforma. A franquia de propostas do plano grátis não se aplica.</p>
+        <p className="mt-2 text-sm text-gray-700">Sua política prevê comissão de 10% sobre cada atendimento desta ocupação contratado e pago pela plataforma.</p>
       )}
       {request.my_proposal_id ? (
         <div className="mt-3 space-y-2">
@@ -255,7 +253,7 @@ const Requests: React.FC = () => {
   const { provider } = useProvider();
   const approved = provider.status === 'approved';
   // A provider that is not approved never calls the function: the database answers empty for them
-  const data = useAsync(() => (approved ? load(provider) : Promise.resolve(null)), `${provider.id}:${approved}:${provider.plan}`);
+  const data = useAsync(() => (approved ? load(provider) : Promise.resolve(null)), `${provider.id}:${approved}`);
   const [error, setError] = useState<unknown>(null);
 
   if (!approved) {
@@ -291,7 +289,10 @@ const Requests: React.FC = () => {
             Pedidos de clientes para as suas ocupações e os bairros que você atende. O telefone e o e-mail do cliente não aparecem aqui:
             se ele escolher a sua proposta, o atendimento entra na sua agenda.
           </p>
-          <ProposalAllowanceNote allowance={data.data.allowance} />
+          <p className="text-sm text-gray-600">
+            Sem limite mensal de propostas. Consulte as condições por serviço em{' '}
+            <Link to="/pro/recebimentos" className={linkClass}>Recebimentos e comissões</Link>.
+          </p>
           <section aria-labelledby="ped-abertos" className="space-y-3">
             <SectionTitle id="ped-abertos">Pedidos abertos</SectionTitle>
             {data.data.requests.length === 0 ? (

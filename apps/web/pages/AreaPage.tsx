@@ -1,7 +1,8 @@
 import React, { Suspense, use } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
-import { ChevronRight } from 'lucide-react';
-import { findArea, loadAreaPolicies } from '../catalog';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
+import { ChevronDown, ChevronRight } from 'lucide-react';
+import { CATEGORIES, findArea, loadAreaPolicies } from '../catalog';
+import { groupFamilies } from '../catalog/groups.mjs';
 import type { Area, Occupation, OccupationPolicy } from '../catalog/types';
 import { LAUNCH_AREA_SLUGS, SECTION, areaFacts, areaMeta, policyBadges } from '../catalog/prose.mjs';
 import { MOCK_PROVIDERS } from '../constants';
@@ -12,15 +13,33 @@ import { Notice, OccupationCard, Paragraphs } from '../components/seo/Prose';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 import { HandoffPending } from '../components/HandoffMarks';
 
-const OccupationList: React.FC<{ occupations: Occupation[]; policies?: Record<string, OccupationPolicy> }> = ({ occupations, policies }) => (
-  <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-    {occupations.map(o => (
-      <li key={o.slug}>
-        <OccupationCard to={`/servicos/${o.slug}`} name={o.name} badges={policyBadges(policies?.[o.slug])} />
-      </li>
-    ))}
-  </ul>
-);
+const OccupationList: React.FC<{ occupations: Occupation[]; policies?: Record<string, OccupationPolicy> }> = ({ occupations, policies }) => {
+  const [params] = useSearchParams();
+  const selected = params.get('grupo');
+  const groups = groupFamilies(occupations).sort((a, b) =>
+    Number(b.name === selected) - Number(a.name === selected) || a.name.localeCompare(b.name, 'pt-BR'),
+  );
+  return (
+    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 items-start">
+      {groups.map(({ key, name, items }) => (
+        <details key={key} open={name === selected} className="group bg-white border border-gray-200 rounded-xl">
+          <summary className="flex min-h-11 items-center gap-3 px-4 py-3 cursor-pointer list-none">
+            <span className="flex-1 font-semibold text-gray-800">{name}</span>
+            <span className="text-xs text-gray-500">{items.length} opções</span>
+            <ChevronDown size={18} aria-hidden="true" className="shrink-0 text-secondary group-open:rotate-180" />
+          </summary>
+          <ul className="space-y-1 p-1">
+            {items.map(o => (
+              <li key={o.slug}>
+                <OccupationCard to={`/servicos/${o.slug}`} name={o.name} badges={policyBadges(policies?.[o.slug])} />
+              </li>
+            ))}
+          </ul>
+        </details>
+      ))}
+    </div>
+  );
+};
 
 const OccupationListWithPolicies: React.FC<{ areaSlug: string; occupations: Occupation[] }> = ({ areaSlug, occupations }) => {
   const policies = use(loadAreaPolicies(areaSlug));
@@ -45,6 +64,7 @@ const AreaPage: React.FC = () => {
   useDocumentTitle(area ? areaMeta(area, area.occupations.map(o => o.name)).title : null);
   if (!area) return <Navigate to="/categorias" replace />;
 
+  const category = CATEGORIES.find(item => item.areas.includes(area));
   const occupations = [...area.occupations].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
   // The fictitious profiles and the health search belong to the demonstration only
   const hasDemoProviders = !backendEnabled && filterProviders(MOCK_PROVIDERS, { categorySlug: area.slug }).length > 0;
@@ -52,9 +72,15 @@ const AreaPage: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8 min-h-screen">
-      <nav aria-label="Caminho" className="text-sm text-gray-500 mb-4 flex items-center gap-1">
+      <nav aria-label="Caminho" className="text-sm text-gray-500 mb-4 flex flex-wrap items-center gap-1">
         <Link to="/categorias" className="inline-flex items-center max-sm:min-h-11 hover:text-primary">Categorias</Link>
-        <ChevronRight size={14} />
+        {category && (
+          <>
+            <ChevronRight size={14} aria-hidden="true" />
+            <Link to={`/categorias?categoria=${category.slug}`} className="inline-flex items-center max-sm:min-h-11 hover:text-primary">{category.name}</Link>
+          </>
+        )}
+        <ChevronRight size={14} aria-hidden="true" />
         <span aria-current="page" className="text-gray-700">{area.name}</span>
       </nav>
 

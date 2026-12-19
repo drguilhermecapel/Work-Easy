@@ -1,5 +1,7 @@
 # Decisões de monetização do WorkEasy
 
+> **Atualização de 19/12/2026.** A oferta comercial passa a ser sem mensalidade e sem limite mensal de propostas. Para novas contratações autorizadas pela plataforma vale a comissão de 10% da D14, inclusive nos plantões intermediados de equipes. As ocupações sem autorização ou aceite ficam sem comissão. O regime substitui as ofertas de assinatura, o teste grátis, a cota mensal e a comissão de primeira contratação descritos nas decisões históricas abaixo. Permanecem os limites por pedido, as restrições profissionais e os critérios de liberação financeira. [Operação e critérios de cobrança](operacao/25-plantoes-e-servicos.md)
+
 Registro das decisões tomadas em 22/10/2026, por delegação do dono ("tome por mim as melhores decisões que beneficiem a plataforma e aumentem a rentabilidade"). Cada decisão diz o que foi escolhido, por quê, o que muda em receita, o risco e como desfazer. **Nada aqui é parecer jurídico ou contábil**, e nenhum número de receita é promessa: são premissas para o dono revisar.
 
 Marcas: **[fonte]** vem de fonte citada no plano estratégico privado; **[estimativa]** é cálculo ou juízo; **[incerto]** precisa de conferência antes de decidir em cima.

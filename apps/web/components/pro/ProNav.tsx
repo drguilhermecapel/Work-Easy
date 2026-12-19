@@ -6,11 +6,12 @@ const LINKS: Array<{ to: string; label: string; end?: boolean }> = [
   { to: '/pro/cadastro', label: 'Cadastro' },
   { to: '/pro/servicos', label: 'Serviços' },
   { to: '/pro/agenda', label: 'Agenda' },
+  { to: '/plantoes', label: 'Plantões' },
   { to: '/pro/pedidos', label: 'Pedidos' },
   { to: '/pro/orcamentos', label: 'Orçamentos' },
   { to: '/pro/clientes', label: 'Clientes' },
   { to: '/pro/cobrancas', label: 'Cobranças' },
-  { to: '/pro/assinatura', label: 'Assinatura' },
+  { to: '/pro/recebimentos', label: 'Recebimentos' },
 ];
 
 /** Tabs between the Pro screens; scrolls sideways on a phone instead of wrapping. */

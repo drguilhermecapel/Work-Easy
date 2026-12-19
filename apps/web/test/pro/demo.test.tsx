@@ -16,6 +16,7 @@ const ROUTES = [
   '/pro/clientes',
   '/pro/cobrancas',
   '/pro/assinatura',
+  '/pro/recebimentos',
 ];
 
 describe('Pro area in the demo mode', () => {

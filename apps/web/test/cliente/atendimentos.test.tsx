@@ -225,7 +225,8 @@ describe('/atendimentos and /atendimentos/:id with a backend', () => {
       expect(screen.queryByRole('button', { name: 'Marcar como concluído' })).not.toBeInTheDocument();
     });
 
-    it('professional accepts a requested booking', async () => {
+    it('professional sees the fee and payout before accepting a requested booking', async () => {
+      fake.rpcs.compute_platform_fee = () => ({ data: 1800, error: null });
       signInAs(PROVIDER_ID);
       world.bookings = [bookingRow({ status: 'requested' })];
       fake.rpcs.transition_booking = () => ({ data: 'accepted', error: null });
@@ -234,6 +235,8 @@ describe('/atendimentos and /atendimentos/:id with a backend', () => {
       expect(await screen.findByText(/Cliente: Maria Cliente/)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Recusar pedido' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Liberar atendimento' })).not.toBeInTheDocument();
+      expect(await screen.findByText(/Comissão de R\$\s18,00/)).toHaveTextContent(/Repasse de R\$\s162,00/);
+      expect(fake.rpcCalls.find(c => c.name === 'compute_platform_fee')?.args).toEqual({ p_booking: 'book-1' });
       await user.click(screen.getByRole('button', { name: 'Aceitar atendimento' }));
       await waitFor(() => expect(fake.rpcCalls.find(c => c.name === 'transition_booking')?.args).toEqual({
         p_booking: 'book-1',

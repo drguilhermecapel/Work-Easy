@@ -23,7 +23,7 @@ select tests.make_payment(tests.make_booking('provider_c','client_a','t-reparo',
 insert into booking_fixture values ('new', tests.make_booking('provider_c','client_a','t-reparo',tests.sp_period(tests.at(50,1,'09:00')),'accepted',300009));
 select is((select platform_fee_cents from public.bookings where id=(select id from booking_fixture where label='new')),30000,'10% floors cents without the former cap');
 update public.bookings set status='accepted' where id=(select id from booking_fixture where label='legacy');
-select is((select platform_fee_cents from public.bookings where id=(select id from booking_fixture where label='legacy')),15000,'A prior request preserves D5 at acceptance');
+select is((select platform_fee_cents from public.bookings where id=(select id from booking_fixture where label='legacy')),0,'A request before consent stays free instead of falling back to D5');
 insert into booking_fixture values ('own', tests.make_booking('provider_c','client_b','t-reparo',tests.sp_period(tests.at(50,2,'09:00')),'accepted',300009,'own'));
 select is((select platform_fee_cents from public.bookings where id=(select id from booking_fixture where label='own')),0,'Own-origin bookings stay outside commission');
 select tests.authenticate_as('provider_b');
@@ -31,7 +31,7 @@ select throws_ok($$select public.accept_service_commission('t-medico','r1')$$,'P
 select throws_ok($$select public.service_pro_sales_allowed(tests.uid('provider_c'))$$,'P0001','not_allowed','Another account cannot read the provider billing decision');
 select tests.authenticate_as('provider_a');
 select lives_ok($$select public.accept_service_commission('t-reparo','r1')$$,'Mixed provider accepts one occupation');
-select is(public.service_pro_sales_allowed(tests.uid('provider_a')),true,'Legacy occupation retains Pro on a mixed account');
+select is(public.service_pro_sales_allowed(tests.uid('provider_a')),false,'No Pro sale even on a mixed account');
 select tests.clear_authentication();
 create temp table service_test_requests as
   select gen_random_uuid() as id,x as n from generate_series(1,3) x;
@@ -44,8 +44,12 @@ select lives_ok($$insert into public.proposals(request_id,price_cents) select id
                 'Commission-only provider sends multiple eligible proposals without paying a subscription');
 select is((select count(*) from public.proposals where provider_id=tests.uid('provider_c') and service_fee_policy_version='r1'),3::bigint,'Server stamps each proposal');
 select tests.clear_authentication();
+-- Simulate an actual remote renewal from before retirement. The next line
+-- only prepares the fixture in this rolled back test.
+alter table public.subscriptions disable trigger subscriptions_12_service_model;
 insert into public.subscriptions(provider_id,plan,status,asaas_subscription_id,current_period_end)
  values(tests.uid('provider_d'),'pro','active','test_remote',now()+interval '10 days');
+alter table public.subscriptions enable trigger subscriptions_12_service_model;
 select tests.authenticate_as('provider_d');
 select throws_ok($$select public.accept_service_commission('t-reparo','r1')$$,'P0001','cancel_pro_renewal_first','Active external renewal blocks last occupation from migrating');
 select tests.clear_authentication();

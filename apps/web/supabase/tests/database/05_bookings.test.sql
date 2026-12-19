@@ -324,25 +324,34 @@ insert into ids values
   ('fee_reg', tests.make_booking('provider_b', 'client_a', 't-medico', tests.sp_period('2030-05-06 09:00')));
 select is((select platform_fee_cents from public.bookings where id = (select id from ids where name = 'fee_off')), 0,
           'no commission while commission_enabled is false');
-update public.platform_settings set value = 'true' where key = 'commission_enabled';
+update public.platform_settings set value = 'true' where key in ('commission_enabled','service_recurring_commission_enabled');
+insert into private.service_commission_releases(occupation_slug,version,terms_reference,starts_at)
+values ('t-reparo','test-v1','https://terms.example.test/v1',now()-interval '1 day');
+select tests.authenticate_as('provider_c');
+select public.accept_service_commission('t-reparo','test-v1');
+select tests.authenticate_as('provider_d');
+select public.accept_service_commission('t-reparo','test-v1');
+select tests.authenticate_as('provider_e');
+select public.accept_service_commission('t-reparo','test-v1');
+select tests.clear_authentication();
 insert into ids values
   ('fee_first', tests.make_booking('provider_e', 'client_b', 't-reparo', tests.sp_period('2030-05-07 09:00'), 'accepted', 25000)),
   ('fee_med', tests.make_booking('provider_b', 'client_b', 't-medico', tests.sp_period('2030-05-07 09:00'), 'accepted', 25000));
-select is((select platform_fee_cents from public.bookings where id = (select id from ids where name = 'fee_first')), 3000,
-          'first job with a platform client: price * 1200 bps');
+select is((select platform_fee_cents from public.bookings where id = (select id from ids where name = 'fee_first')), 2500,
+          'first job with a platform client: 10% of the gross');
 select is((select platform_fee_cents from public.bookings where id = (select id from ids where name = 'fee_med')), 0,
           'no commission when the policy is not comissao_primeiro_servico');
 update public.bookings set status = 'completed' where id = (select id from ids where name = 'fee_first');
 insert into ids values
   ('fee_unpaid', tests.make_booking('provider_e', 'client_b', 't-reparo', tests.sp_period('2030-05-08 09:00'), 'accepted', 25000));
-select is((select platform_fee_cents from public.bookings where id = (select id from ids where name = 'fee_unpaid')), 3000,
+select is((select platform_fee_cents from public.bookings where id = (select id from ids where name = 'fee_unpaid')), 2500,
           'a finished job nobody paid for in the app does not waive the commission');
 select tests.make_payment((select id from ids where name = 'fee_first'), 'received', 25000);
 insert into ids values
   ('fee_second', tests.make_booking('provider_e', 'client_b', 't-reparo', tests.sp_period('2030-05-09 11:00'), 'accepted', 25000));
-select is((select platform_fee_cents from public.bookings where id = (select id from ids where name = 'fee_second')), 0,
-          'no commission once a platform job with this client was completed and paid in the app');
-select is((select platform_fee_cents from public.bookings where id = (select id from ids where name = 'fee_unpaid')), 3000,
+select is((select platform_fee_cents from public.bookings where id = (select id from ids where name = 'fee_second')), 2500,
+          'the second paid job of the same pair has the same rate');
+select is((select platform_fee_cents from public.bookings where id = (select id from ids where name = 'fee_unpaid')), 2500,
           'a fee already fixed is not recomputed');
 
 -- The history has to be a platform job: a job of origin own (even a finished, paid one) waives nothing.
@@ -351,8 +360,8 @@ insert into ids values
 select tests.make_payment((select id from ids where name = 'own_hist'), 'received', 1);
 insert into ids values
   ('fee_vs_own', tests.make_booking('provider_d', 'client_b', 't-reparo', tests.sp_period('2030-05-10 13:00'), 'accepted', 20000));
-select is((select platform_fee_cents from public.bookings where id = (select id from ids where name = 'fee_vs_own')), 2400,
-          'a job of origin own never waives the first-service commission');
+select is((select platform_fee_cents from public.bookings where id = (select id from ids where name = 'fee_vs_own')), 2000,
+          'a job of origin own never waives the platform commission');
 
 -- The real paths: requested -> accepted fixes the fee (truncated); paying does not change it.
 insert into ids values
@@ -362,20 +371,20 @@ select is((select platform_fee_cents from public.bookings where id = (select id 
 select tests.authenticate_as('provider_d');
 select public.transition_booking((select id from ids where name = 'f_req'), 'accepted');
 select tests.clear_authentication();
-select is((select platform_fee_cents from public.bookings where id = (select id from ids where name = 'f_req')), 1199,
-          'the fee is fixed on requested -> accepted and truncated (9999 * 0.12 = 1199.88)');
+select is((select platform_fee_cents from public.bookings where id = (select id from ids where name = 'f_req')), 999,
+          'the fee is fixed on requested -> accepted and truncated (9999 * 0.10 = 999.90)');
 select tests.authenticate_service();
 select public.transition_booking((select id from ids where name = 'f_req'), 'paid');
 select tests.clear_authentication();
-select is((select platform_fee_cents from public.bookings where id = (select id from ids where name = 'f_req')), 1199,
+select is((select platform_fee_cents from public.bookings where id = (select id from ids where name = 'f_req')), 999,
           'accepted -> paid keeps the fee');
-update public.platform_settings set value = '1000' where key = 'commission_bps';
+update public.platform_settings set value = '1200' where key = 'commission_bps';
 insert into ids values
   ('f_bps', tests.make_booking('provider_e', 'client_a', 't-reparo', tests.sp_period('2030-05-14 09:00'), 'accepted', 10000));
 select is((select platform_fee_cents from public.bookings where id = (select id from ids where name = 'f_bps')), 1000,
-          'commission_bps is read from the settings at run time');
-update public.platform_settings set value = '1200' where key = 'commission_bps';
--- A history kept after an account deletion (client_id null) is still found through the CRM entry.
+          'a stale commission_bps cannot change the contracted 10%');
+update public.platform_settings set value = '1000' where key = 'commission_bps';
+-- A legacy completed booking remains unchanged even if its client has been deleted.
 insert into public.provider_clients (provider_id, name, origin) values (tests.uid('provider_d'), 'Cliente removido', 'platform');
 insert into ids select 'crm_gone', id from public.provider_clients where name = 'Cliente removido' and provider_id = tests.uid('provider_d');
 insert into public.bookings (client_id, provider_client_id, provider_id, occupation_slug, period, price_cents, status, origin)
@@ -383,9 +392,8 @@ values (null, (select id from ids where name = 'crm_gone'), tests.uid('provider_
         tests.sp_period('2030-05-15 09:00'), 5000, 'released', 'platform');
 select tests.make_payment((select id from public.bookings where provider_client_id = (select id from ids where name = 'crm_gone')),
                           'released', 5000);
-select is(private.platform_fee(gen_random_uuid(), null, (select id from ids where name = 'crm_gone'), tests.uid('provider_d'),
-                               't-reparo', 'platform', 20000), 0,
-          'the history is also matched by provider_client_id when client_id is null');
+select is((select platform_fee_cents from public.bookings where provider_client_id = (select id from ids where name = 'crm_gone')), 0,
+          'a completed booking cannot be retroactively charged');
 -- accept_proposal with the commission on.
 insert into public.requests (client_id, occupation_slug, neighborhood_id, description)
 values (tests.uid('client_b'), 't-reparo', tests.neighborhood('t-bairro-1'), 'Torneira nova na cozinha');
@@ -396,12 +404,12 @@ select tests.authenticate_as('client_b');
 select lives_ok(format($$insert into ids select 'fee_prop', public.accept_proposal(%L, %L)$$, (select id from ids where name = 'prop_fee'),
                        tests.sp_period(tests.at(30, 0, '10:00'))), 'client B accepts a proposal with the commission on');
 select tests.clear_authentication();
-select is((select platform_fee_cents from public.bookings where id = (select id from ids where name = 'fee_prop')), 3600,
-          'accept_proposal fixes the fee (30000 * 1200 bps)');
+select is((select platform_fee_cents from public.bookings where id = (select id from ids where name = 'fee_prop')), 3000,
+          'accept_proposal fixes the fee (30000 * 1000 bps)');
 update public.platform_settings set value = 'false' where key = 'commission_enabled';
 
 select tests.authenticate_as('client_b');
-select is(public.compute_platform_fee((select id from ids where name = 'fee_second')), 0,
+select is(public.compute_platform_fee((select id from ids where name = 'fee_second')), 2500,
           'compute_platform_fee agrees for a participant');
 select throws_ok($$select public.compute_platform_fee((select id from ids where name = 'fee_off'))$$,
                  'P0001', 'not_allowed', 'compute_platform_fee is not open to outsiders');

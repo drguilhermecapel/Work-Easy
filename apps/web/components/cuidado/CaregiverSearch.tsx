@@ -7,6 +7,7 @@ import { useAsync } from '../../lib/useAsync';
 import { listNeighborhoods } from '../../services/neighborhoods';
 import { LIMITS, listCareOccupations, offerShift, searchCaregivers, type ShiftOffer } from '../../services/care';
 import type { ProviderSummary } from '../../services/discovery';
+import OccupationOptions from '../catalog/OccupationOptions';
 import ErrorAlert from '../ErrorAlert';
 import CareError from './CareError';
 import { NeighborhoodOptions } from './HouseholdForm';
@@ -95,11 +96,7 @@ const CaregiverSearch: React.FC<Props> = ({ shiftId, neighborhoodId, offers, onO
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Field id="oferta-ocupacao" label="Tipo de cuidador">
           <select id="oferta-ocupacao" className={inputClass} value={slug} onChange={e => setOccupation(e.target.value)}>
-            {(occupations.data ?? []).map(o => (
-              <option key={o.slug} value={o.slug}>
-                {o.name}
-              </option>
-            ))}
+            <OccupationOptions occupations={occupations.data ?? []} />
           </select>
         </Field>
         <Field id="oferta-bairro" label="Bairro de atendimento">

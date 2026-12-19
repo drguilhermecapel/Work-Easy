@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Check, ChevronLeft, MessageCircle, Search, Send } from 'lucide-react';
-import { OCCUPATIONS, findArea, findOccupation } from '../../catalog';
-import { searchOccupations } from '../../utils/search';
+import { ChevronLeft, MessageCircle, Send } from 'lucide-react';
+import { findOccupation } from '../../catalog';
+import OccupationPicker from '../../components/catalog/OccupationPicker';
 import { useAuth } from '../../contexts/AuthContext';
 import { features, loadPublicSettings } from '../../config/features';
 import { DEFAULT_CITY, LOCAL_NEIGHBORHOODS } from '../../config/neighborhoods';
@@ -88,7 +88,6 @@ const Pedido: React.FC = () => {
 
   const [draft, setDraft] = useState<Draft>(() => initialDraft(params.get('servico')));
   const [step, setStep] = useState(0);
-  const [query, setQuery] = useState('');
   const [contactName, setContactName] = useState<string | null>(null);
   const [contactPhone, setContactPhone] = useState<string | null>(null);
   const [stepError, setStepError] = useState<string | null>(null);
@@ -138,7 +137,6 @@ const Pedido: React.FC = () => {
 
   const occupation = findOccupation(draft.occupationSlug);
   const neighborhood = options.find(o => o.value === draft.neighborhood);
-  const matches = searchOccupations(OCCUPATIONS, query, 8);
   const update = (changes: Partial<Draft>) => {
     if ('description' in changes || 'occupationSlug' in changes || 'when' in changes || 'urgent' in changes) {
       void trackSuggestion(appliedSuggestion.current, 'edited');
@@ -294,63 +292,16 @@ const Pedido: React.FC = () => {
 
         {step === 0 && (
           <form onSubmit={goNext} className="space-y-4" noValidate>
-            {occupation && (
-              <p className="flex items-center gap-2 text-sm bg-primary/5 border border-primary/20 rounded-lg p-3">
-                <Check size={16} className="text-primary shrink-0" aria-hidden="true" />
-                <span>
-                  Serviço escolhido: <strong>{occupation.name}</strong>
-                  {findArea(occupation.areaSlug) && <span className="text-gray-500"> · {findArea(occupation.areaSlug)?.name}</span>}
-                </span>
-              </p>
-            )}
-            <div>
-              <label htmlFor="pedido-busca" className="block text-sm font-medium text-gray-700 mb-1">
-                {occupation ? 'Trocar o serviço' : 'O que você precisa?'}
-              </label>
-              <div className="relative">
-                <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" aria-hidden="true" />
-                <input
-                  id="pedido-busca"
-                  type="search"
-                  className={`${inputClass} pl-9`}
-                  placeholder="Ex.: faxina, encanador, aula de inglês"
-                  value={query}
-                  onChange={e => setQuery(e.target.value)}
-                  autoComplete="off"
-                  aria-invalid={stepError ? true : undefined}
-                  aria-describedby={stepError ? 'pedido-erro' : undefined}
-                />
-              </div>
-            </div>
-            {query.trim().length >= 2 &&
-              (matches.length > 0 ? (
-                <ul className="space-y-2" aria-label="Serviços encontrados">
-                  {matches.map(o => (
-                    <li key={o.slug}>
-                      <button
-                        type="button"
-                        aria-pressed={draft.occupationSlug === o.slug}
-                        onClick={() => {
-                          update({ occupationSlug: o.slug });
-                          setQuery('');
-                          setStepError(null);
-                        }}
-                        className={`w-full text-left border rounded-xl px-3 py-2.5 text-sm ${
-                          draft.occupationSlug === o.slug ? 'border-primary bg-primary/5' : 'border-gray-200 hover:border-primary/50'
-                        }`}
-                      >
-                        <span className="font-medium text-gray-800">{o.name}</span>
-                        <span className="block text-xs text-gray-500">{findArea(o.areaSlug)?.name}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-sm text-gray-500">
-                  Nenhum serviço encontrado. Tente outra palavra ou veja as{' '}
-                  <Link to="/categorias" className="text-primary underline">categorias</Link>.
-                </p>
-              ))}
+            <OccupationPicker
+              id="pedido-busca"
+              label={occupation ? 'Trocar o serviço' : 'O que você precisa?'}
+              selected={draft.occupationSlug}
+              errorId={stepError ? 'pedido-erro' : undefined}
+              onSelect={item => {
+                update({ occupationSlug: item.slug });
+                setStepError(null);
+              }}
+            />
             {stepAlert}
             <div className="flex justify-between gap-3">
               {backButton}

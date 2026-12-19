@@ -1,4 +1,4 @@
-// charges-create (prestador Pro): charges the provider's own client (own
+// charges-create (prestador): charges the provider's own client (own
 // booking) or an accepted quote, in the provider's Asaas subaccount, with no
 // platform fee and no split. The payer is a client of the provider's CRM: name,
 // e-mail, phone and CPF/CNPJ come from that stored record, never from the request.
@@ -9,7 +9,7 @@ import { redactAsaasPayload } from '../_shared/asaas-events.ts';
 import {
   type AuditEntry, type AuthUser, type BaseDeps, auditSafely, callAsaas, corsOf, validated,
 } from '../_shared/handler-kit.ts';
-import { errors, HttpError, readJson, route } from '../_shared/http.ts';
+import { errors, readJson, route } from '../_shared/http.ts';
 import { centsToReais } from '../_shared/money.ts';
 import { type ProviderApproval, requireApprovedProvider } from '../_shared/provider-approval.ts';
 import { BILLING_TYPE, PAYMENT_METHODS } from '../_shared/types.ts';
@@ -63,7 +63,7 @@ export interface ChargesCreateDeps extends BaseDeps {
   asaas: AsaasClient | null;
   session(req: Request): Promise<{
     user: AuthUser;
-    getProvider(): Promise<(ProviderApproval & { id: string; plan: string; migratedOccupations?: string[]; fullyMigrated?: boolean }) | null>;
+    getProvider(): Promise<(ProviderApproval & { id: string }) | null>;
     getBooking(id: string): Promise<OwnBooking | null>;
     getQuote(id: string): Promise<ProviderQuote | null>;
     getProviderClient(id: string): Promise<ProviderClient | null>;
@@ -141,10 +141,6 @@ export function handler(req: Request, deps: ChargesCreateDeps): Promise<Response
 
     const provider = await session.getProvider();
     if (!provider || provider.id !== session.user.id) throw errors.notAllowed('Disponível apenas para prestadores.');
-    const fullAccess = provider.plan === 'pro' || provider.fullyMigrated === true;
-    const migratedOccupations = provider.migratedOccupations ?? [];
-    const proRequired = () => new HttpError(403, 'pro_required', 'A cobrança deste cliente próprio exige o plano Pro ou uma ocupação migrada.');
-    if (!fullAccess && (input.quote_id || migratedOccupations.length === 0)) throw proRequired();
     // Money moves only for an account the admin approved (checked again for the booking's occupation)
     requireApprovedProvider(provider);
 
@@ -162,7 +158,6 @@ export function handler(req: Request, deps: ChargesCreateDeps): Promise<Response
         throw errors.conflict('booking_not_chargeable', 'Este atendimento não pode ser cobrado no status atual.');
       }
       requireApprovedProvider(provider, booking.occupation_slug);
-      if (!fullAccess && !migratedOccupations.includes(booking.occupation_slug)) throw proRequired();
       amount = booking.price_cents ?? 0;
       linkedClient = booking.provider_client_id;
       // Generic on purpose, as in payments-create: the processor and the payer's statement see this text

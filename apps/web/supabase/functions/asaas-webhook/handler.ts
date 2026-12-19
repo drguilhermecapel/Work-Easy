@@ -171,7 +171,7 @@ export function handler(req: Request, deps: WebhookDeps): Promise<Response> {
     // acknowledged, so the Asaas queue is not penalized, but it stays unprocessed: when Asaas
     // delivers it again (or it is sent again from the Asaas panel) it is applied instead of being
     // dropped as a duplicate. The audit entry is what tells the administrator it happened.
-    if (result.ignored === 'unknown_payment' && (effect.paymentStatus !== null || effect.bookingTo !== null)) {
+    if (result.ignored === 'unknown_payment' && (effect.paymentStatus !== null || effect.bookingTo !== null || event.event === 'PAYMENT_PARTIALLY_REFUNDED')) {
       result.pending = true;
       try {
         await deps.store.audit({
@@ -219,7 +219,10 @@ async function applyEvent(
   result: Result,
 ): Promise<string | null> {
   const now = deps.now();
-  const hasPaymentEffect = effect.paymentStatus !== null || effect.bookingTo !== null;
+  // A partial refund updates the verified Asaas snapshot without canceling
+  // the booking. The database derives the cumulative service fee reversal.
+  const partial = event.event === 'PAYMENT_PARTIALLY_REFUNDED';
+  const hasPaymentEffect = effect.paymentStatus !== null || effect.bookingTo !== null || partial;
   // Pro subscriptions are root-account charges; a subaccount cannot affect them
   const wantsSubscription = source === null && effect.subscription !== null;
 
@@ -269,10 +272,11 @@ async function applyEvent(
   const remote = verified.payment;
 
   if (local && hasPaymentEffect) {
-    if (!remoteConfirms(effect, remote)) {
+    if (remote.id !== event.payment.id || (partial && remote.deleted) || !remoteConfirms(effect, remote)) {
       result.ignored = 'status_mismatch';
     } else {
-      await applyPaymentEffect(deps, local, effect, remote, verified.client, event.id, event.event, result);
+      const confirmed = partial && remote.status === 'REFUNDED' ? eventEffect('PAYMENT_REFUNDED') : effect;
+      await applyPaymentEffect(deps, local, confirmed, remote, verified.client, event.id, event.event, result);
     }
   }
 
@@ -359,7 +363,7 @@ async function applyPaymentEffect(
  * paid a Pix or boleto issued before the cancellation, or the void did not
  * reach Asaas in time). The payment stays recorded as received, the audit log
  * gets `payment.received_after_cancel`, and a full refund is requested
- * (POST /payments/{id}/refund: card and Pix). If Asaas accepts it the payment
+ * (POST /payments/{id}/refund: card and Pix). Once Asaas confirms the refund the payment
  * becomes `refunded`; if not (boleto, balance, network), it stays received with
  * `payment.refund_failed` in the audit log for an administrator to settle.
  */
@@ -381,8 +385,9 @@ async function refundAfterCancel(
     data: base,
   });
   result.received_after_cancel = true;
+  let refund: AsaasPayment;
   try {
-    await client.refundPayment(asaasPaymentId, 'Atendimento cancelado antes do pagamento');
+    refund = await client.refundPayment(asaasPaymentId, 'Atendimento cancelado antes do pagamento');
   } catch (error) {
     deps.logError(error);
     result.refund = 'failed';
@@ -401,7 +406,10 @@ async function refundAfterCancel(
     return;
   }
   result.refund = 'requested';
-  await deps.store.updatePayment(local.id, { status: 'refunded' });
+  // Pending requests are not proof of a refund. Leave the alert open until
+  // Asaas reports the completed reversal.
+  if (refund.id !== asaasPaymentId || refund.status !== 'REFUNDED') return;
+  await deps.store.updatePayment(local.id, { status: 'refunded', raw: redactAsaasPayload(refund) });
   result.payment_status = 'refunded';
   await deps.store.audit({
     actor_id: null,

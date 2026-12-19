@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { allowedNext, canStillDispute, transitionBooking, type BookingStatus, type BookingView } from '../../services/bookings';
 import ErrorAlert from '../ErrorAlert';
+import AcceptBooking from '../pro/AcceptBooking';
 import { dangerButton, inputClass, primaryButton, secondaryButton } from './styles';
 import { cardClassRoomy } from '../ui/classes';
 
@@ -104,6 +105,13 @@ const BookingActions: React.FC<Props> = ({ booking, now, onDone }) => {
         <div className="flex flex-wrap gap-2">
           {options.map(to => {
             const copy = actionCopy(role, booking.status, to);
+            if (to === 'accepted' && booking.origin === 'platform') {
+              return (
+                <AcceptBooking key={to} booking={booking} className={toneClass[copy.tone]} disabled={busy} onAccept={() => choose(to)}>
+                  {busy ? 'Enviando…' : copy.label}
+                </AcceptBooking>
+              );
+            }
             return (
               <button key={to} type="button" className={toneClass[copy.tone]} disabled={busy} onClick={() => choose(to)}>
                 {busy && !copy.confirm ? 'Enviando…' : copy.label}

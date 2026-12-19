@@ -19,8 +19,6 @@ const EVENT_LABELS: Record<FunnelEvent, string> = {
   provider_submitted: 'Cadastros enviados',
   provider_approved: 'Prestadores aprovados',
   occupation_approved: 'Ocupações aprovadas',
-  pro_trial_started: 'Testes do Pro',
-  pro_subscribed: 'Assinaturas Pro',
 };
 
 const WINDOWS = [7, 14, 30] as const;

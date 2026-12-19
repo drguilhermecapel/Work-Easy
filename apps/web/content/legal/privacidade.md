@@ -28,6 +28,14 @@ Os assistentes de IA pedem uma escolha específica antes de enviar conteúdo. A 
 
 A visibilidade de perfis, pedidos e atendimentos depende do recurso e do vínculo da pessoa com ele. Administradores autorizados podem acessar os dados necessários à operação e ao atendimento. Você pode solicitar informações sobre os destinatários dos seus dados e as condições de armazenamento pelo SAC.
 
+## Plantões em equipe
+
+O acesso à escala depende de convite. Os integrantes veem os dados de identificação profissional, os horários e os recados da equipe. O gestor recebe candidaturas, solicitações de troca, registros de ponto e justificativas para organizar a escala, conferir horas e fechar valores. A agenda pessoal permanece privada. Evite colocar dados de saúde ou de pacientes em recados e anexos.
+
+Você pode registrar o ponto por QR Code, pela localização autorizada ou por justificativa para avaliação do gestor. A leitura da câmera acontece no aparelho. No registro por GPS, o servidor compara as coordenadas com o local definido pela equipe. A marcação guarda o método e o horário, sem guardar suas coordenadas. O aplicativo não acompanha seu trajeto para fazer o registro de ponto.
+
+O profissional responsável pelo plantão e o gestor podem consultar os comprovantes de ponto. Os avisos de cada equipe podem ser desligados na área de plantões. A exportação da conta inclui seus vínculos, candidaturas, turnos, marcações, solicitações, recados e avisos. Os anexos podem ser baixados no painel de ponto e ficam fora do arquivo de exportação.
+
 ## Mobilidade e localização
 
 Na Central de Mobilidade, você pode escolher embarque e destino e abrir outro aplicativo. Confira os pontos antes de continuar. O pedido e o pagamento da viagem acontecem no serviço escolhido. O WorkEasy registra a escolha do aplicativo, sem contratar a viagem por você.

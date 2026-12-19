@@ -1,7 +1,8 @@
 import React, { Suspense, use, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { CheckCircle, ChevronRight, User, Briefcase, ShieldCheck, Upload, AlertCircle } from 'lucide-react';
-import { AREAS, findArea, findOccupation, loadAreaPolicies } from '../catalog';
+import { findOccupation, loadAreaPolicies } from '../catalog';
+import OccupationPicker from '../components/catalog/OccupationPicker';
 import { BILLING_LABELS, VERIFICATION_LABELS } from '../catalog/labels';
 import { cardSurface } from '../components/ui/classes';
 
@@ -53,9 +54,6 @@ const ProviderRegistration: React.FC = () => {
     if (formData.area) void loadAreaPolicies(formData.area);
   }, [formData.area]);
 
-  const occupationsInArea = [...(findArea(formData.area)?.occupations ?? [])].sort((a, b) =>
-    a.name.localeCompare(b.name, 'pt-BR'),
-  );
   const chosen = findOccupation(formData.occupation);
 
   const handleNext = () => {
@@ -65,9 +63,7 @@ const ProviderRegistration: React.FC = () => {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const value = e.target.type === 'checkbox' ? (e.target as HTMLInputElement).checked : e.target.value;
-    // A new area clears the occupation picked in the previous one
-    const reset = e.target.name === 'area' ? { occupation: '' } : {};
-    setFormData({ ...formData, ...reset, [e.target.name]: value });
+    setFormData({ ...formData, [e.target.name]: value });
   };
 
   const isStepValid = () => {
@@ -161,33 +157,12 @@ const ProviderRegistration: React.FC = () => {
                 <p className="text-sm text-gray-500">O que você faz de melhor?</p>
               </div>
 
-              <div>
-                <label htmlFor="area" className="block text-sm font-medium text-gray-700 mb-1">Área</label>
-                <select
-                  id="area"
-                  name="area"
-                  value={formData.area}
-                  onChange={handleChange}
-                  className="w-full p-3 border border-field rounded-xl outline-hidden focus:border-primary bg-white"
-                >
-                  <option value="">Selecione...</option>
-                  {AREAS.map(a => <option key={a.slug} value={a.slug}>{a.name}</option>)}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="occupation" className="block text-sm font-medium text-gray-700 mb-1">Serviço ou profissão principal</label>
-                <select
-                  id="occupation"
-                  name="occupation"
-                  value={formData.occupation}
-                  onChange={handleChange}
-                  disabled={!formData.area}
-                  className="w-full p-3 border border-field rounded-xl outline-hidden focus:border-primary bg-white disabled:bg-gray-50 disabled:text-gray-400"
-                >
-                  <option value="">{formData.area ? 'Selecione...' : 'Escolha a área primeiro'}</option>
-                  {occupationsInArea.map(o => <option key={o.slug} value={o.slug}>{o.name}</option>)}
-                </select>
-              </div>
+              <OccupationPicker
+                id="occupation"
+                label="Serviço ou profissão principal"
+                selected={formData.occupation}
+                onSelect={item => setFormData({ ...formData, area: item.areaSlug, occupation: item.slug })}
+              />
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Tempo de Experiência</label>
                 <select 

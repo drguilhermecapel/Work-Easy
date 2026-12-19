@@ -62,7 +62,7 @@ describe('public catalog pages', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Todas as categorias' })).toBeInTheDocument();
     expectAccessibleScreen();
     await user.type(screen.getByRole('searchbox', { name: 'Procure um serviço ou profissão' }), 'diarista');
-    expect(screen.getByRole('status')).toHaveTextContent(/serviços? encontrados?\./);
+    expect(screen.getByRole('status')).toHaveTextContent(/resultados? encontrados?\./);
     expectAccessibleScreen();
     await user.clear(screen.getByRole('searchbox'));
     await user.type(screen.getByRole('searchbox'), 'zzzzzz');

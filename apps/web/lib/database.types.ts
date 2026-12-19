@@ -2882,6 +2882,24 @@ isOneToOne: true
 "take_assist_quota":
 { Args: { "p_limit": number,"p_user": string }; Returns: boolean
                            },
+"team_attendance_action":
+{ Args: { "p_action": string,"p_data": Json }; Returns: Json
+                           },
+"team_attendance_dashboard":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"team_shift_agenda":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"team_shift_export":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"team_shifts_action":
+{ Args: { "p_action": string,"p_data": Json }; Returns: Json
+                           },
+"team_shifts_dashboard":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "transition_booking":
 { Args: { "p_booking": string,"p_reason"?: string,"p_to": Database["public"]['Enums']["booking_status"] }; Returns: Database["public"]['Enums']["booking_status"]
                            },

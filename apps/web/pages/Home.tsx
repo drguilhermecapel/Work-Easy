@@ -1,13 +1,13 @@
 import React, { useMemo, useState } from 'react';
-import { Search, MapPin, LayoutGrid, CarFront, ArrowRight } from 'lucide-react';
+import { Search, MapPin, CarFront, ArrowRight } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AREAS, OCCUPATIONS, featuredAreas, findArea } from '../catalog';
+import { CATEGORIES, findArea } from '../catalog';
 import Button from '../components/ui/Button';
 import Field from '../components/ui/Field';
 import { inputClass } from '../components/ui/classes';
 import { useAuth } from '../contexts/AuthContext';
 import { RIDE_DESTINATION_MAX, rideEntryPath } from '../lib/rideEntry';
-import { searchOccupations } from '../utils/search';
+import { searchCatalog, suggestionHref } from '../catalog/search';
 
 // Demo mode: the prototype's description of the flow. With a backend the steps
 // describe what the app really does (request, proposals, agreement, review).
@@ -25,17 +25,15 @@ const BACKEND_STEPS = [
 
 const Home: React.FC = () => {
   const navigate = useNavigate();
-  // With a backend only catalog content and real actions appear; the demo screens (health search) do not exist
   const backend = useAuth().mode === 'backend';
   const [searchTerm, setSearchTerm] = useState('');
-  const suggestions = useMemo(() => searchOccupations(OCCUPATIONS, searchTerm, 6), [searchTerm]);
+  const suggestions = useMemo(() => searchCatalog(searchTerm, 6), [searchTerm]);
   // Combobox state: the list opens while the visitor types; `active` is the option the arrow keys are on (-1: none).
   const [listOpen, setListOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const expanded = listOpen && suggestions.length > 0;
   const activeOption = expanded ? suggestions[active] : undefined;
   const [rideDestination, setRideDestination] = useState('');
-  const featured = featuredAreas();
   const steps = backend ? BACKEND_STEPS : DEMO_STEPS;
 
   const handleSearch = (e: React.FormEvent) => {
@@ -55,7 +53,7 @@ const Home: React.FC = () => {
     } else if (e.key === 'Enter' && activeOption) {
       // Same destination as a click on the suggestion; without an active option Enter submits the search
       e.preventDefault();
-      navigate(`/servicos/${activeOption.slug}`);
+      navigate(suggestionHref(activeOption));
     } else if (e.key === 'Escape' && expanded) {
       e.preventDefault();
       setListOpen(false);
@@ -66,10 +64,6 @@ const Home: React.FC = () => {
   const handleRide = (e: React.FormEvent) => {
     e.preventDefault();
     navigate(rideEntryPath(rideDestination));
-  };
-
-  const handleCategoryClick = (slug: string) => {
-    navigate(slug === 'health' && !backend ? '/health' : `/categorias/${encodeURIComponent(slug)}`);
   };
 
   return (
@@ -104,7 +98,7 @@ const Home: React.FC = () => {
                 aria-autocomplete="list"
                 aria-expanded={expanded}
                 aria-controls="home-service-suggestions"
-                aria-activedescendant={activeOption ? `home-service-suggestion-${activeOption.slug}` : undefined}
+                aria-activedescendant={activeOption ? `home-service-suggestion-${activeOption.items[0].slug}` : undefined}
                 autoComplete="off"
                 placeholder="Ex.: diarista, eletricista"
                 className="min-w-0 flex-1 rounded-lg bg-transparent p-3 text-gray-800 placeholder:text-gray-500"
@@ -135,21 +129,24 @@ const Home: React.FC = () => {
               // The focus stays in the field while a suggestion is clicked, so the list is still there for the click
               onMouseDown={(e) => e.preventDefault()}
             >
-              {suggestions.map((o, index) => (
-                <li key={o.slug} role="presentation">
-                  <Link
-                    id={`home-service-suggestion-${o.slug}`}
-                    role="option"
-                    aria-selected={index === active}
-                    tabIndex={-1}
-                    to={`/servicos/${o.slug}`}
-                    className={`flex items-baseline justify-between gap-3 px-4 py-2.5 hover:bg-gray-50 border-b border-gray-100 last:border-b-0 ${index === active ? 'bg-gray-100' : ''}`}
-                  >
-                    <span className="text-gray-800 font-medium truncate">{o.name}</span>
-                    <span className="text-xs text-gray-500 shrink-0">{findArea(o.areaSlug)?.name}</span>
-                  </Link>
-                </li>
-              ))}
+              {suggestions.map((group, index) => {
+                const o = group.items[0];
+                return (
+                  <li key={o.slug} role="presentation">
+                    <Link
+                      id={`home-service-suggestion-${o.slug}`}
+                      role="option"
+                      aria-selected={index === active}
+                      tabIndex={-1}
+                      to={suggestionHref(group)}
+                      className={`flex items-baseline justify-between gap-3 px-4 py-2.5 hover:bg-gray-50 border-b border-gray-100 last:border-b-0 ${index === active ? 'bg-gray-100' : ''}`}
+                    >
+                      <span className="text-gray-800 font-medium">{group.direct ? o.name : group.name}</span>
+                      <span className="text-xs text-gray-500 text-right">{group.direct ? findArea(o.areaSlug)?.name : `${group.items.length} opções`}</span>
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           )}
 
@@ -212,30 +209,24 @@ const Home: React.FC = () => {
           </Link>
         </div>
 
-        <div className="grid grid-cols-3 min-[480px]:grid-cols-4 md:grid-cols-6 gap-x-4 gap-y-8">
-          {featured.map((cat) => (
-            <button
-              type="button"
-              key={cat.slug}
-              onClick={() => handleCategoryClick(cat.slug)}
-              className="flex flex-col items-center gap-3 cursor-pointer group"
-            >
-              <div className="w-16 h-16 sm:w-20 sm:h-20 bg-white rounded-2xl shadow-xs border border-gray-100 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white group-hover:shadow-lg group-hover:shadow-primary/30 transition-all duration-300 ease-out transform group-hover:-translate-y-1">
-                <cat.icon strokeWidth={1.5} className="w-8 h-8 sm:w-10 sm:h-10 transition-transform duration-300 group-hover:scale-110" />
-              </div>
-              <span className="text-xs sm:text-sm font-medium text-gray-600 group-hover:text-primary transition-colors text-center leading-tight w-full px-1 line-clamp-2 h-8 flex items-start justify-center">
-                {cat.name}
-              </span>
-            </button>
-          ))}
-          <Link to="/categorias" className="flex flex-col items-center gap-3 group">
-            <div className="w-16 h-16 sm:w-20 sm:h-20 bg-primary/10 rounded-2xl flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-all duration-300 ease-out transform group-hover:-translate-y-1">
-              <LayoutGrid strokeWidth={1.5} className="w-8 h-8 sm:w-10 sm:h-10" />
-            </div>
-            <span className="text-xs sm:text-sm font-medium text-primary text-center leading-tight w-full px-1 line-clamp-2 h-8 flex items-start justify-center">
-              Todas as {AREAS.length} áreas
-            </span>
-          </Link>
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-x-4 gap-y-8">
+          {CATEGORIES.map(category => {
+            const Icon = category.areas[0].icon;
+            return (
+              <Link
+                key={category.slug}
+                to={`/categorias?categoria=${category.slug}`}
+                className="flex flex-col items-center gap-3 group"
+              >
+                <span className="w-16 h-16 sm:w-20 sm:h-20 bg-white rounded-2xl shadow-xs border border-gray-100 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white group-hover:shadow-lg group-hover:shadow-primary/30 transition-all duration-300 ease-out transform group-hover:-translate-y-1">
+                  <Icon aria-hidden="true" strokeWidth={1.5} className="w-8 h-8 sm:w-10 sm:h-10 transition-transform duration-300 group-hover:scale-110" />
+                </span>
+                <span className="text-sm font-medium text-gray-600 group-hover:text-primary transition-colors text-center leading-tight w-full px-1">
+                  {category.name}
+                </span>
+              </Link>
+            );
+          })}
         </div>
       </section>
 

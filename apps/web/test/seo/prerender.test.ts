@@ -129,6 +129,8 @@ describe('prerender: content of a page', () => {
     expect(html).toContain('href="/servicos/pintor"');
     const text = textOf(encanador.body);
     expect(text).toContain('por hora ou por serviço');
+    expect(text).toContain('10% de cada serviço intermediado');
+    expect(text).toContain('o profissional aceitou os termos');
     expect(text).toContain('na casa do cliente');
     // The documents are a list now, with the same wording as the app (catalog/labels.ts)
     expect(text).toContain('Documento com foto e selfie');
@@ -141,7 +143,8 @@ describe('prerender: content of a page', () => {
     const text = textOf(pages.find(p => p.path === '/servicos/cardiologista')!.body);
     expect(text).toContain('é profissão regulamentada: o profissional precisa de registro no CRM (CFM/CRM), com base em Lei 3.268/1957');
     expect(text).toContain('não são ordenados por nota, por regra do conselho profissional');
-    expect(text).toContain('apenas a assinatura da ferramenta');
+    expect(text).toContain('não cobra comissão nem mensalidade');
+    expect(text).not.toMatch(/assinatura da ferramenta|10%|12%/);
   });
 
   it('does not repeat the same paragraph on pages of different occupations', () => {

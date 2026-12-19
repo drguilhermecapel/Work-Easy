@@ -4,22 +4,17 @@ import type { VerificationStep } from '../catalog/types';
 // lib/errors.ts has the sentence of every code the Pro area meets. These are the
 // ones that read differently for a provider than for the client who pays.
 const PRO_MESSAGES: Record<string, string> = {
-  cancel_pro_renewal_first: 'Cancele a renovação do Pro antes de aceitar a última ocupação. Os benefícios seguem até o fim do período contratado.',
+  cancel_pro_renewal_first: 'Cancele a renovação anterior em Recebimentos e comissões antes de aceitar estas condições.',
   service_policy_unavailable: 'A versão desta política mudou ou está indisponível. Atualize a página para conferir as condições.',
-  service_commission_only: 'Suas ocupações usam comissão. A assinatura Pro não está disponível para esses serviços.',
-  provider_payment_account_missing: 'Ative o recebimento em Assinatura antes de cobrar clientes.',
+  service_commission_only: 'A área profissional é gratuita. Confira as condições em Recebimentos e comissões.',
+  provider_payment_account_missing: 'Ative o recebimento em Recebimentos e comissões antes de cobrar clientes.',
 };
 
 const asRecord = (value: unknown): Record<string, unknown> | null =>
   value && typeof value === 'object' ? (value as Record<string, unknown>) : null;
 
-/**
- * Codes whose sentence comes from the server when it sent one. The server has two reasons for the same
- * code (the payment account is not complete / it predates the CPF check), and each asks the provider to
- * do something different. lib/errors.ts keeps a sentence for both as the fallback. Every other code keeps
- * the app's own sentence: a server text is never shown for a code that is not listed here.
- */
-export const SERVER_SENTENCE_CODES: ReadonlySet<string> = new Set(['trial_requires_payment_account', 'route_unavailable']);
+/** Only allow explicitly supported messages from the server. */
+export const SERVER_SENTENCE_CODES: ReadonlySet<string> = new Set(['route_unavailable']);
 const SERVER_SENTENCE_MAX = 300;
 
 /**

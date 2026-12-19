@@ -157,7 +157,8 @@ describe('/pro/cadastro: becoming a provider', () => {
 
     // No registry field until the occupation asks for it
     expect(screen.queryByLabelText('Número do registro')).not.toBeInTheDocument();
-    await user.selectOptions(screen.getByLabelText('Ocupação principal'), 'cardiologista');
+    await user.type(screen.getByLabelText('Ocupação principal'), 'cardiologista');
+    await user.click(screen.getByRole('button', { name: 'Cardiologista' }));
     expect(await screen.findByLabelText('Número do registro')).toBeInTheDocument();
     expect(screen.getByText(/Esta ocupação exige o número do registro \(CRM\)/)).toBeInTheDocument();
 
@@ -191,13 +192,24 @@ describe('/pro/cadastro: becoming a provider', () => {
     expect(screen.queryByText(/verificado/i)).not.toBeInTheDocument();
   });
 
+  it('keeps the exact occupation and required registration from a service link', async () => {
+    becomeAs();
+    renderPro('/pro/cadastro?ocupacao=cardiologista');
+    expect(await screen.findByText(/Serviço escolhido:/)).toHaveTextContent('Cardiologista');
+    expect(await screen.findByLabelText('Número do registro')).toBeInTheDocument();
+  });
+
   it('does not ask for a registry when the policy does not', async () => {
     becomeAs(false);
     fake.rpcs.slug_available = () => ok(true);
     const user = userEvent.setup();
     renderPro('/pro/cadastro');
     await user.type(await screen.findByLabelText('Nome de exibição'), 'Maria Limpeza');
-    await user.selectOptions(screen.getByLabelText('Ocupação principal'), 'diarista');
+    await user.click(screen.getByText('Escolher por categoria'));
+    await user.selectOptions(screen.getByLabelText('Categoria'), 'casa');
+    await user.selectOptions(screen.getByLabelText('Área'), 'limpeza');
+    await user.click(screen.getByText('Faxina residencial'));
+    await user.click(screen.getByRole('button', { name: 'Diarista' }));
     expect(await screen.findByText('Esta ocupação não pede número de registro profissional.')).toBeInTheDocument();
     expect(screen.queryByLabelText('Número do registro')).not.toBeInTheDocument();
   });

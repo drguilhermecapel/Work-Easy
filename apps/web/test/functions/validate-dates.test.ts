@@ -4,7 +4,7 @@ import {
   addDays, addMonths, formatDateTimeBR, isIsoDate, saoPauloDate,
 } from '../../supabase/functions/_shared/dates.ts';
 import {
-  firstDueDate, laterPeriodEnd, periodEndFrom, planAfterCancel, planWhileOverdue,
+  laterPeriodEnd, periodEndFrom, planAfterCancel, planWhileOverdue,
 } from '../../supabase/functions/_shared/subscriptions.ts';
 import {
   boolean, cpfCnpj, email, int, isoDate, normalizePhoneBR, object, oneOf, optional, parse, phoneBR, postalCode, string, uuid,
@@ -110,12 +110,5 @@ describe('subscription periods', () => {
     expect(laterPeriodEnd('2026-12-19T23:59:59-03:00', '2026-11-19T23:59:59-03:00')).toBe('2026-12-19T23:59:59-03:00');
     expect(laterPeriodEnd('2026-10-19T23:59:59-03:00', '2026-11-19T23:59:59-03:00')).toBe('2026-11-19T23:59:59-03:00');
     expect(laterPeriodEnd('garbage', '2026-11-19T23:59:59-03:00')).toBe('2026-11-19T23:59:59-03:00');
-  });
-
-  it('starts charging when the paid period ends if the provider subscribes again inside it', () => {
-    const now = new Date('2026-10-19T15:00:00Z');
-    expect(firstDueDate('2026-10-19', '2026-11-10T23:59:59-03:00', now)).toBe('2026-11-10');
-    expect(firstDueDate('2026-10-19', '2026-10-01T23:59:59-03:00', now)).toBe('2026-10-19'); // period over
-    expect(firstDueDate('2026-10-19', null, now)).toBe('2026-10-19');
   });
 });
