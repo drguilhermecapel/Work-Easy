@@ -11,19 +11,26 @@ export interface RideDraft {
 
 // Only the one-time handle goes through the OTP return URL. The actual draft
 // never goes to storage, the auth provider, browser history or another tab.
-let pending: { handle: string; draft: RideDraft } | undefined;
+const DRAFT_TTL = 15 * 60_000;
+let pending: { handle: string; draft: RideDraft; expiresAt: number } | undefined;
 let expiry: ReturnType<typeof setTimeout> | undefined;
 
 export function holdRideDraft(draft: RideDraft) {
   const handle = crypto.randomUUID();
-  pending = { handle, draft };
+  pending = { handle, draft, expiresAt: Date.now() + DRAFT_TTL };
   clearTimeout(expiry);
-  expiry = setTimeout(() => releaseRideDraft(handle), 15 * 60_000);
+  expiry = setTimeout(() => releaseRideDraft(handle), DRAFT_TTL);
   return '/corridas?retomar=' + handle;
 }
 
 export function readRideDraft(handle: string | null) {
-  return pending?.handle === handle ? pending.draft : undefined;
+  if (!pending || pending.handle !== handle) return;
+  // A suspended tab can resume the login before its cleanup timer runs.
+  if (Date.now() >= pending.expiresAt) {
+    releaseRideDraft(handle);
+    return;
+  }
+  return pending.draft;
 }
 
 export function releaseRideDraft(handle: string | null) {

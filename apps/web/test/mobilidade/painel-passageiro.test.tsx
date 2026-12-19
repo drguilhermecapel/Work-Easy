@@ -96,6 +96,16 @@ describe('planejamento do passageiro', () => {
     expect(readRideDraft(replacement)).toBeUndefined();
   });
 
+  it('descarta o rascunho vencido ao voltar de uma aba suspensa antes de disparar o temporizador', () => {
+    vi.useFakeTimers();
+    const start = Date.now();
+    const handle = holdRideDraft(pendingTrip).split('=')[1];
+    vi.setSystemTime(start + 15 * 60_000);
+    expect(readRideDraft(handle)).toBeUndefined();
+    vi.setSystemTime(start);
+    expect(readRideDraft(handle)).toBeUndefined();
+  });
+
   it('ignora o GPS anterior após inverter o trajeto e busca com Enter depois do login', async () => {
     const user = userEvent.setup();
     vi.mocked(searchWorldPlaces).mockResolvedValue([]);
