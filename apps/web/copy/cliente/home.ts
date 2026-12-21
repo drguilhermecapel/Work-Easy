@@ -19,7 +19,7 @@ export const home = {
   ongoingAction: {
     accepted: 'Pagar para confirmar',
     completed: 'Confirmar e avaliar',
-    disputed: 'Ver a contestação',
+    disputed: 'Ver o problema',
     pedido: 'Ver respostas',
     atendimento: 'Ver o serviço',
   },

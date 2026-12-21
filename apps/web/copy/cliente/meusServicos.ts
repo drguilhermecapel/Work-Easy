@@ -14,7 +14,7 @@ export const meusServicos = {
   next: {
     accepted: 'Pagar para confirmar',
     completed: 'Confirmar e avaliar',
-    disputed: 'Ver a contestação',
+    disputed: 'Ver o problema',
   },
   emptyTitle: 'Você ainda não pediu nenhum serviço',
   emptyText: 'Conte o que precisa e profissionais do seu bairro respondem aqui.',

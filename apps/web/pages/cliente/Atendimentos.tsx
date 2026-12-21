@@ -6,6 +6,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { backendEnabled } from '../../lib/supabase';
 import { formatCents } from '../../lib/money';
 import { useAsync } from '../../lib/useAsync';
+import { useJourney } from '../../lib/useJourney';
 import { listMyBookings } from '../../services/bookings';
 import { listServiceProjectNoticeIds } from '../../services/projectPlans';
 import BackendNotice from '../../components/BackendNotice';
@@ -18,6 +19,7 @@ import { cardRowLink, panelFlat, primaryButton, secondaryButton } from '../../co
 
 const BookingList: React.FC<{ userId: string }> = ({ userId }) => {
   const bookings = useAsync(() => listMyBookings(userId), userId);
+  const journey = useJourney('cliente');
   const notices = useAsync(listServiceProjectNoticeIds, userId);
 
   if (bookings.loading && !bookings.data) return <PageStatus />;
@@ -51,7 +53,7 @@ const BookingList: React.FC<{ userId: string }> = ({ userId }) => {
             >
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2 mb-1">
-                  <BookingStatusBadge status={booking.status} />
+                  <BookingStatusBadge status={booking.status} simple={booking.role === 'client' && journey.ready && journey.isNew} />
                   {notices.data?.has(booking.id) && <span className="text-xs font-bold text-amber-900">Horário a revisar</span>}
                   {booking.role === 'provider' && <span className="text-xs font-bold px-2 py-0.5 rounded-sm bg-purple-100 text-purple-800">Como profissional</span>}
                 </div>

@@ -167,6 +167,9 @@
 // Revision of 2026-12-21 (plan SC-09, Pix in one tap). The Pix panel is lazy (about 2.1 kB) and its texts ride with
 // the booking screen, next to the old payment form, which stays until SC-14: 643.1 kB on a local build, over 641.
 // The total ceiling goes to 644 kB. About 1.5 kB comes back with SC-14.
+// Revision of 2026-12-21 (plan SC-10, finish and review in one screen). The client's booking flow is lazy (about 3 kB)
+// and the old actions and review form stay for the provider and the switched-off journey: about 648 kB on a local
+// build, over 644. The total ceiling goes to 649 kB. The old review form comes back with SC-14.
 //
 // No dependencies. Exit code 0 = within budget, 1 = over budget, 2 = no build to read.
 
@@ -187,7 +190,7 @@ export const BUDGETS_KB = {
   mobility: 305,
   shifts: 105,
   busca: 10,
-  total: 644,
+  total: 649,
 };
 
 const LABELS = {

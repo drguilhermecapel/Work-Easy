@@ -148,7 +148,7 @@ describe('paying with Pix (plan SC-09)', () => {
     expect(fake.functionCalls[1]).toEqual({ name: 'payments-create', body: { booking_id: 'book-1', method: 'pix', cpf_cnpj: '52998224725' } });
   });
 
-  it('keeps card and boleto under Mais opções', async () => {
+  it('keeps card and boleto under "Outras formas de pagar"', async () => {
     fake.functionsHandlers['payments-create'] = () => ({
       data: { ok: true, data: { ...CHARGE, method: 'credit_card', pix: null } },
       error: null,

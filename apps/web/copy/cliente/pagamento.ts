@@ -13,7 +13,7 @@ export const pagamento = {
   semSair: 'Pague com Pix sem sair do app.',
 
   documentoTitulo: 'CPF ou CNPJ',
-  documentoTexto: 'Pedido só no primeiro pagamento, para emitir a cobrança.',
+  documentoTexto: 'Pedido só no primeiro pagamento.',
 
   qrTitulo: 'Pix para pagar',
   qrTexto: 'Abra o app do seu banco, escolha Pix e leia o código ou cole o código copiado.',
@@ -28,12 +28,12 @@ export const pagamento = {
   trocarPix: 'Prefere Pix? Gere o código aqui.',
   minhaConta: 'Ir para Minha conta',
 
-  maisOpcoes: 'Mais opções',
+  maisOpcoes: 'Outras formas de pagar',
   cartao: 'Pagar com cartão de crédito',
   boleto: 'Pagar com boleto',
   outraPagina: 'Cartão e boleto abrem a página de pagamento, fora do app. Os dados do cartão nunca são digitados aqui.',
   abrirPagina: 'Abrir a página de pagamento',
 
   recebidoTitulo: 'Pagamento recebido',
-  recebidoTexto: 'O profissional vê que o pagamento chegou. Agora é só esperar o dia combinado.',
+  recebidoTexto: 'O profissional vê que o pagamento chegou.',
 } as const;

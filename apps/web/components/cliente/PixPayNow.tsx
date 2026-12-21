@@ -41,7 +41,7 @@ const POLL = { intervalMs: 5_000, slowAfterMs: 10 * 60_000, slowIntervalMs: 30_0
 /**
  * Plan SC-09: paying a booking with Pix in one tap on the booking screen. The QR code and the copy-and-paste code
  * show right there, an open charge is shown again instead of a new one, and the screen moves on by itself when the
- * payment arrives (asaas-webhook marks it; this screen only reads). Card and boleto stay under "Mais opções".
+ * payment arrives (asaas-webhook marks it; this screen only reads). Card and boleto stay under "Outras formas de pagar".
  * payments-create and the webhook do not change.
  */
 const PixPayNow: React.FC<{
