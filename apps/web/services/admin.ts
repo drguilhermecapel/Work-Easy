@@ -6,6 +6,7 @@ import { db, nullable, unwrap, unwrapMaybe } from './client';
 import { occupationNames } from './occupationNames';
 import type { BookingStatus } from './bookings';
 import type { DataRequestKind, PlanCode, ProviderStatus } from './types';
+import { getVerificationPlan, type VerificationPlan } from './verificationPlan';
 
 // Administration: everything here is allowed only by the database (is_admin()
 // in RLS and in the admin_* functions). The screens hide it from other users,
@@ -439,6 +440,8 @@ export interface AdminDocument {
   expires_at: string | null;
   rejection_reason: string | null;
   created_at: string;
+  /** documento_selfie sent as two files: which half this one is; null = the file covers both. */
+  part?: string | null;
 }
 
 export interface ProviderDetail {
@@ -446,21 +449,24 @@ export interface ProviderDetail {
   profile: { full_name: string | null; phone: string | null } | null;
   occupations: AdminOccupation[];
   documents: AdminDocument[];
+  /** Which step is asked for when (QT-03); null when it could not be read. */
+  plan: VerificationPlan | null;
 }
 
 const PROVIDER_COLUMNS = 'id, display_name, slug, bio, status, plan, created_at';
 const OCCUPATION_COLUMNS = 'provider_id, occupation_slug, is_primary, registry_number, registry_uf, registry_status, approved';
-const DOCUMENT_COLUMNS = 'id, provider_id, step, storage_path, status, reviewed_at, expires_at, rejection_reason, created_at';
+const DOCUMENT_COLUMNS = 'id, provider_id, step, storage_path, status, reviewed_at, expires_at, rejection_reason, created_at, part';
 const POLICY_COLUMNS = 'occupation_slug, regulated, regulator_body, registry_name, legal_basis, verification, sources';
 
 export const getProviderDetail = async (providerId: string): Promise<ProviderDetail> => {
-  const [provider, profile, occupations, documents] = await Promise.all([
+  const [provider, profile, occupations, documents, plan] = await Promise.all([
     db().from('providers').select(PROVIDER_COLUMNS).eq('id', providerId).maybeSingle(),
     db().from('profiles').select('full_name, phone').eq('id', providerId).maybeSingle(),
     db().from('provider_occupations').select(OCCUPATION_COLUMNS).eq('provider_id', providerId).order('is_primary', { ascending: false }),
     // A purged document has no file to open (its record stays in audit_log): the list leaves it out.
     db().from('provider_documents').select(DOCUMENT_COLUMNS).eq('provider_id', providerId)
       .in('status', ['submitted', 'accepted', 'rejected']).order('created_at', { ascending: false }),
+    getVerificationPlan(providerId),
   ]);
   const providerRow = unwrapMaybe<AdminProvider>(provider);
   if (!providerRow) throw new AppError('not_found');
@@ -480,12 +486,25 @@ export const getProviderDetail = async (providerId: string): Promise<ProviderDet
     profile: unwrapMaybe<{ full_name: string | null; phone: string | null }>(profile),
     occupations: occupationRows.map(row => ({ ...row, name: names.get(row.occupation_slug) ?? row.occupation_slug, policy: policies.get(row.occupation_slug) ?? null })),
     documents: documentRows,
+    plan,
   };
 };
 
-/** Verification steps of the occupation's policy that still lack an accepted document. */
-export const missingSteps = (policy: AdminPolicy | null, documents: Pick<AdminDocument, 'step' | 'status'>[]): VerificationStep[] =>
-  (policy?.verification ?? []).filter(step => !documents.some(d => d.step === step && d.status === 'accepted'));
+/**
+ * Verification steps that keep the occupation from being approved. The server's plan decides (a step of the payout
+ * stage does not block, and the photo document needs its selfie); without it, every step needs an accepted document.
+ */
+export const missingSteps = (
+  policy: AdminPolicy | null,
+  documents: Pick<AdminDocument, 'step' | 'status'>[],
+  plan: VerificationPlan | null = null,
+): VerificationStep[] =>
+  (policy?.verification ?? []).filter(step => {
+    const planned = plan?.steps.find(item => item.step === step);
+    return planned
+      ? planned.stage !== 'repasse' && planned.state !== 'accepted'
+      : !documents.some(d => d.step === step && d.status === 'accepted');
+  });
 
 /** Where one verification step of a policy stands: accepted, sent (to review), only rejected, or nothing sent. */
 export type StepState = 'accepted' | 'submitted' | 'rejected' | 'missing';
@@ -495,12 +514,16 @@ export interface StepStatus {
   state: StepState;
   /** Every document of the provider for this step, newest first as given. */
   documents: AdminDocument[];
+  /** Asked for only before the first payout, by the receiving account: it does not hold the approval. */
+  payout: boolean;
 }
 
 /** The steps the policy asks for, each with its state (an accepted document wins over a sent one, a sent one over a rejected one). */
-export const stepStatuses = (policy: AdminPolicy | null, documents: AdminDocument[]): StepStatus[] =>
+export const stepStatuses = (policy: AdminPolicy | null, documents: AdminDocument[], plan: VerificationPlan | null = null): StepStatus[] =>
   (policy?.verification ?? []).map(step => {
     const own = documents.filter(d => d.step === step);
+    const planned = plan?.steps.find(item => item.step === step);
+    if (planned) return { step, state: planned.state, documents: own, payout: planned.stage === 'repasse' };
     const state: StepState = own.some(d => d.status === 'accepted')
       ? 'accepted'
       : own.some(d => d.status === 'submitted')
@@ -508,7 +531,7 @@ export const stepStatuses = (policy: AdminPolicy | null, documents: AdminDocumen
         : own.some(d => d.status === 'rejected')
           ? 'rejected'
           : 'missing';
-    return { step, state, documents: own };
+    return { step, state, documents: own, payout: false };
   });
 
 /** Whether the policy asks for the professional registry, so the occupation must carry a registry number. */
@@ -527,6 +550,7 @@ export const hasRegistryNumber = (occupation: Pick<AdminOccupation, 'registry_nu
 export const approvalCheck = (
   occupation: Pick<AdminOccupation, 'registry_status' | 'policy'> & Partial<Pick<AdminOccupation, 'registry_number'>>,
   documents: AdminDocument[],
+  plan: VerificationPlan | null = null,
 ): { ok: boolean; reason: string | null } => {
   if (occupation.registry_status === 'rejected') {
     return { ok: false, reason: 'O registro está rejeitado. Com ele rejeitado a ocupação não pode ser aprovada.' };
@@ -539,7 +563,7 @@ export const approvalCheck = (
   if (requiresRegistry(occupation.policy) && occupation.registry_number !== undefined && !hasRegistryNumber({ registry_number: occupation.registry_number })) {
     return { ok: false, reason: REGISTRY_NUMBER_MISSING };
   }
-  const missing = missingSteps(occupation.policy, documents);
+  const missing = missingSteps(occupation.policy, documents, plan);
   if (missing.length > 0) {
     return { ok: false, reason: `Falta documento aceito para: ${missing.map(step => VERIFICATION_LABELS[step] ?? step).join('; ')}.` };
   }

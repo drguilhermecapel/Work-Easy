@@ -17,6 +17,7 @@ import { useProvider } from '../../components/pro/proContext';
 import { Badge, Card, EmptyState, SectionTitle } from '../../components/pro/ui';
 import { BOOKING_STATUS_LABELS, BOOKING_STATUS_STYLES, PROVIDER_STATUS_HELP, PROVIDER_STATUS_LABELS, PROVIDER_STATUS_STYLES } from '../../components/pro/labels';
 import { computePendencies } from '../../components/pro/pendencies';
+import { getVerificationPlan } from '../../services/verificationPlan';
 import { dayRange, formatPeriodBR, overlaps, weekRange } from '../../services/proFormat';
 import { linkClass } from '../../components/pro/styles';
 
@@ -43,6 +44,7 @@ const loadPanel = async (provider: ProviderRow) => {
     // Only an approved provider receives requests; the function answers empty for the others
     approved ? settle(() => listOpenRequests(), [], errors) : Promise.resolve([]),
   ]);
+  const plan = await getVerificationPlan(provider.id);
   const policies = await settle(() => getPolicies(occupations.map(item => item.occupation_slug)), {}, errors);
   const today = todayInSaoPaulo();
   const day = dayRange(today);
@@ -58,6 +60,7 @@ const loadPanel = async (provider: ProviderRow) => {
       occupations,
       policies,
       documents,
+      plan,
       neighborhoodCount: neighborhoodIds.length,
       services,
       availabilityCount: availability.length,

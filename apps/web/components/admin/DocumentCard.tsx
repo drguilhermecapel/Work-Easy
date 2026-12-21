@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ExternalLink, FileText } from 'lucide-react';
-import { VERIFICATION_LABELS } from '../../catalog/labels';
+import { DOCUMENT_PART_LABELS, VERIFICATION_LABELS } from '../../catalog/labels';
 import { createDocumentUrl, reviewDocument, SIGNED_URL_SECONDS, type AdminDocument } from '../../services/admin';
 import ErrorAlert from '../ErrorAlert';
 import { ActionButton } from './ConfirmAction';
@@ -15,7 +15,7 @@ const DocumentCard: React.FC<{ document: AdminDocument; onChanged: () => void }>
   const [url, setUrl] = useState<string | null>(null);
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const label = VERIFICATION_LABELS[doc.step] ?? doc.step;
+  const label = (doc.part && DOCUMENT_PART_LABELS[doc.part]) || (VERIFICATION_LABELS[doc.step] ?? doc.step);
 
   const open = async () => {
     setOpening(true);

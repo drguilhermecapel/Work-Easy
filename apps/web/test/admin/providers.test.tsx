@@ -454,6 +454,34 @@ describe('detalhe do prestador', () => {
     return world;
   };
 
+  it('lets the server say what holds the approval when the documents are asked for by stage (QT-03)', async () => {
+    const world = (await import('./fake')).current.world;
+    const plan = (selfie: string) => ({
+      progressive: true,
+      steps: [
+        { step: 'documento_selfie', stage: 'entrada', state: selfie, rejection_reason: null, occupations: [], parts: [] },
+        { step: 'registro_profissional', stage: 'aprovacao', state: 'accepted', rejection_reason: null, occupations: [], parts: [] },
+        { step: 'cadastro_fiscal', stage: 'repasse', state: 'missing', rejection_reason: null, occupations: [], parts: [] },
+      ],
+    });
+    world.tables.occupation_policies[0].verification = ['documento_selfie', 'cadastro_fiscal', 'registro_profissional'];
+    let selfie = 'missing';
+    fake.rpcs.provider_verification_plan = args => {
+      expect(args).toEqual({ p_provider: PROVIDER_ID });
+      return { data: plan(selfie), error: null };
+    };
+    const first = renderAdmin(`/admin/prestadores/${PROVIDER_ID}`);
+    expect(await screen.findByRole('button', { name: 'Aprovar ocupação' })).toBeDisabled();
+    expect(screen.getByText('Falta documento aceito para: Documento com foto e selfie.')).toBeInTheDocument();
+    expect(screen.getByText('Pedido só antes do primeiro recebimento, na conta do Asaas. Não segura a aprovação.')).toBeInTheDocument();
+    first.unmount();
+
+    selfie = 'accepted';
+    await open();
+    expect(screen.getByRole('button', { name: 'Aprovar ocupação' })).toBeEnabled();
+    expect(screen.getByText('Todos os documentos necessários para aprovar estão aceitos.')).toBeInTheDocument();
+  });
+
   it('approves one occupation, with a reason, once every step is accepted', async () => {
     await acceptAll();
     await open();

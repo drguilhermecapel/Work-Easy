@@ -733,14 +733,14 @@ isOneToOne: false
                   ]
                 },"provider_documents": {
                   Row: {
-                    "created_at": string,"deletion_requested_at": string | null,"expires_at": string | null,"id": string,"provider_id": string,"rejection_reason": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": Database["public"]['Enums']["document_status"],"step": Database["public"]['Enums']["verification_step"],"storage_path": string | null
+                    "created_at": string,"deletion_requested_at": string | null,"expires_at": string | null,"id": string,"part": string | null,"provider_id": string,"rejection_reason": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": Database["public"]['Enums']["document_status"],"step": Database["public"]['Enums']["verification_step"],"storage_path": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"deletion_requested_at"?: string | null,"expires_at"?: string | null,"id"?: string,"provider_id": string,"rejection_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"step": Database["public"]['Enums']["verification_step"],"storage_path"?: string | null
+                    "created_at"?: string,"deletion_requested_at"?: string | null,"expires_at"?: string | null,"id"?: string,"part"?: string | null,"provider_id": string,"rejection_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"step": Database["public"]['Enums']["verification_step"],"storage_path"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"deletion_requested_at"?: string | null,"expires_at"?: string | null,"id"?: string,"provider_id"?: string,"rejection_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"step"?: Database["public"]['Enums']["verification_step"],"storage_path"?: string | null
+                    "created_at"?: string,"deletion_requested_at"?: string | null,"expires_at"?: string | null,"id"?: string,"part"?: string | null,"provider_id"?: string,"rejection_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"step"?: Database["public"]['Enums']["verification_step"],"storage_path"?: string | null
                   }
                   Relationships: [
                     {
@@ -1897,6 +1897,7 @@ isOneToOne: true
 "deletion_requested_at": string | null,
 "expires_at": string | null,
 "id": string,
+"part": string | null,
 "provider_id": string,
 "rejection_reason": string | null,
 "reviewed_at": string | null,
@@ -2097,6 +2098,9 @@ isOneToOne: true
                            },
 "open_support_task":
 { Args: { "p_kind": string,"p_payload": Json }; Returns: string
+                           },
+"provider_verification_plan":
+{ Args: { "p_provider"?: string }; Returns: Json
                            },
 "publish_service_project_notice":
 { Args: { "p_booking": string,"p_expected_period": unknown,"p_expected_revision": number }; Returns: boolean

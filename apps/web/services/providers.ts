@@ -7,6 +7,7 @@ import { db, nullable, unwrap, unwrapMaybe } from './client';
 import { clearSignupSource, storedSignupSource } from '../lib/signupSource';
 import { guard } from './proErrors';
 import type { ProviderRow } from './types';
+import type { DocumentPart } from './verificationPlan';
 
 // Writes and reads of the provider's own record: onboarding, service area,
 // documents and the review request. The database decides who may do what.
@@ -24,7 +25,10 @@ export interface ProviderOccupationRow {
 type ProviderDocumentDbRow = Pick<
   Tables<'provider_documents'>,
   'id' | 'step' | 'storage_path' | 'status' | 'rejection_reason' | 'expires_at' | 'created_at'
->;
+> & {
+  /** documento_selfie sent as two files: which half this one is; null = the file covers both. */
+  part?: string | null;
+};
 
 /** A document with a file. A purged one (status 'purged', no file) is not listed: its step counts as missing. */
 export type ProviderDocumentRow = Omit<ProviderDocumentDbRow, 'status' | 'storage_path'> & {
@@ -37,7 +41,7 @@ const hasFile = (row: ProviderDocumentDbRow): row is ProviderDocumentRow => row.
 const PROVIDER_COLUMNS =
   'id, display_name, slug, bio, avatar_path, status, plan, base_neighborhood_id, accepts_platform_requests, created_at';
 const OCCUPATION_COLUMNS = 'occupation_slug, is_primary, registry_number, registry_uf, registry_status, approved';
-const DOCUMENT_COLUMNS = 'id, step, storage_path, status, rejection_reason, expires_at, created_at';
+const DOCUMENT_COLUMNS = 'id, step, storage_path, status, rejection_reason, expires_at, created_at, part';
 
 // ---- Occupation policy --------------------------------------------------------
 
@@ -369,7 +373,7 @@ const uploadRefusal = async (error: unknown): Promise<AppError> => {
  * first (stripImageMetadata); the function removes what is left, because a file can reach it without
  * the browser. A PDF is sent as it is. A refusal from the function is shown with its own sentence.
  */
-export const uploadProviderDocument = (input: { step: VerificationStep; file: File }): Promise<ProviderDocumentRow> =>
+export const uploadProviderDocument = (input: { step: VerificationStep; file: File; part?: DocumentPart }): Promise<ProviderDocumentRow> =>
   guard(async () => {
     const { step, file } = input;
     if (!DOCUMENT_TYPES[file.type]) {
@@ -383,6 +387,7 @@ export const uploadProviderDocument = (input: { step: VerificationStep; file: Fi
 
     const form = new FormData();
     form.append('step', step);
+    if (input.part) form.append('part', input.part);
     form.append('file', prepared, prepared.name);
     const { data, error } = await db().functions.invoke<DocumentUploadAnswer>(DOCUMENT_UPLOAD_FUNCTION, { body: form });
     if (error) throw await uploadRefusal(error);

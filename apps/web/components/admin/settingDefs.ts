@@ -90,6 +90,13 @@ export const INTERNAL_SWITCH_DEFS: InternalSwitchDef[] = [
     origin: 'FD-09',
   },
   {
+    key: 'progressive_verification_enabled',
+    title: 'Documentos pedidos por etapa',
+    what: 'Para enviar o cadastro bastam documento e selfie. Antecedentes, registro e os demais documentos continuam obrigatórios antes de aprovar a ocupação. O cadastro fiscal passa a ser a conta de recebimento, exigida antes de qualquer cobrança.',
+    whileOff: 'Desligada, todos os documentos são pedidos antes do envio, como antes. Ligar em produção só com a resposta escrita do advogado sobre o cadastro fiscal (pergunta 15). Desligar depois não desfaz aprovações já dadas.',
+    origin: 'QT-03',
+  },
+  {
     key: 'ride_guest_external_enabled',
     title: 'Outros apps de corrida sem conta',
     what: 'Quem ainda não tem conta escolhe embarque e destino e abre outro aplicativo de corrida sem entrar. Nada é registrado para essa pessoa. Vale só com a lista de outros aplicativos ligada.',

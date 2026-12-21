@@ -1,9 +1,11 @@
 import { findOccupation } from '../../catalog';
-import { VERIFICATION_LABELS } from '../../catalog/labels';
+import { DOCUMENT_PART_LABELS, VERIFICATION_LABELS } from '../../catalog/labels';
 import type { VerificationStep } from '../../catalog/types';
 import type { PolicyView, ProviderDocumentRow, ProviderOccupationRow } from '../../services/providers';
 import type { ServiceRow } from '../../services/proServices';
 import type { ProviderRow } from '../../services/types';
+import type { PlanStep, VerificationPlan, VerificationStage } from '../../services/verificationPlan';
+import { verificacao } from '../../copy/trabalho/verificacao';
 
 /** Verification steps the policies of the provider's occupations ask for, without repeats, in policy order. */
 export const requiredSteps = (
@@ -32,13 +34,18 @@ const RANK: Record<StepState, number> = { accepted: 3, submitted: 2, rejected: 1
 
 /**
  * State of each required step: accepted beats submitted beats rejected, because the
- * database counts a step as done with a submitted or accepted document.
+ * database counts a step as done with a submitted or accepted document. When the photo document
+ * came in halves (QT-03), both have to be there, whatever the switch says now.
  */
 export const summarizeSteps = (steps: VerificationStep[], documents: ProviderDocumentRow[]): StepSummary[] =>
   steps.map(step => {
     const own = documents.filter(doc => doc.step === step);
-    let state: StepState = 'missing';
-    for (const doc of own) if (RANK[doc.status] > RANK[state]) state = doc.status;
+    const best = (docs: ProviderDocumentRow[]) =>
+      docs.reduce<StepState>((state, doc) => (RANK[doc.status] > RANK[state] ? doc.status : state), 'missing');
+    const halves = ['documento', 'selfie'].map(part => best(own.filter(doc => !doc.part || doc.part === part)));
+    const state = own.some(doc => doc.part)
+      ? (['rejected', 'missing', 'submitted', 'accepted'] as const).find(item => halves.includes(item)) ?? 'missing'
+      : best(own);
     const rejected = own.find(doc => doc.status === 'rejected') ?? null;
     return {
       step,
@@ -67,21 +74,48 @@ export interface PendencyInput {
   occupations: ProviderOccupationRow[];
   policies: Record<string, PolicyView | undefined>;
   documents: ProviderDocumentRow[];
+  /** The server's plan (QT-03). It only changes the list when the documents are asked for by stage. */
+  plan?: VerificationPlan | null;
   neighborhoodCount: number;
   services: Pick<ServiceRow, 'active'>[];
   availabilityCount: number;
 }
 
-const stepLabels = (summaries: StepSummary[]): string =>
-  summaries.map(item => VERIFICATION_LABELS[item.step]).join('; ');
+/** The name of a step or, when only one half of it is in that state, the name of the half. */
+export const stepLabel = (item: Pick<PlanStep, 'step' | 'state'> & { parts?: PlanStep['parts'] }): string => {
+  const halves = (item.parts ?? []).filter(part => part.state === item.state);
+  return halves.length === 1 ? DOCUMENT_PART_LABELS[halves[0].part] : VERIFICATION_LABELS[item.step];
+};
+
+/** Whether the provider can already charge: approved, with an occupation approved (the server asks for both). */
+export const canActivatePayout = (
+  provider: Pick<ProviderRow, 'status'>,
+  occupations: Pick<ProviderOccupationRow, 'approved' | 'registry_status'>[],
+): boolean => provider.status === 'approved' && occupations.some(o => o.approved && o.registry_status !== 'rejected');
+
+const stepLabels = (summaries: Asked[]): string => summaries.map(stepLabel).join('; ');
+
+interface Asked {
+  step: VerificationStep;
+  state: StepState;
+  rejectionReason: string | null;
+  stage: VerificationStage;
+  parts?: PlanStep['parts'];
+}
 
 /** What is still missing in the registration, each item with the screen that fixes it. */
 export const computePendencies = (input: PendencyInput): Pendency[] => {
   const { provider, occupations, policies, documents, neighborhoodCount, services, availabilityCount } = input;
   const list: Pendency[] = [];
-  const summaries = summarizeSteps(requiredSteps(occupations, policies), documents);
-  const missing = summaries.filter(item => item.state === 'missing');
-  const rejected = summaries.filter(item => item.state === 'rejected');
+  const byStage = input.plan?.progressive ? input.plan : null;
+  const asked: Asked[] = byStage
+    ? byStage.steps.map(item => ({ ...item, rejectionReason: item.rejection_reason }))
+    : summarizeSteps(requiredSteps(occupations, policies), documents).map(item => ({ ...item, stage: 'entrada' }));
+  // A draft is asked only for what lets it be sent; the documents of the occupation come next
+  const wanted = (state: StepState, stage: VerificationStage) => asked.filter(item => item.state === state && item.stage === stage);
+  const missing = wanted('missing', 'entrada');
+  const later = provider.status === 'draft' ? [] : wanted('missing', 'aprovacao');
+  const rejected = [...wanted('rejected', 'entrada'), ...(provider.status === 'draft' ? [] : wanted('rejected', 'aprovacao'))];
 
   if (provider.status === 'suspended') {
     list.push({ id: 'suspended', text: 'Seu cadastro está suspenso. Fale com o suporte do WorkEasy.', to: '/pro/cadastro' });
@@ -90,15 +124,23 @@ export const computePendencies = (input: PendencyInput): Pendency[] => {
     const name = findOccupation(occupation.occupation_slug)?.name ?? occupation.occupation_slug;
     list.push({ id: `registry-${occupation.occupation_slug}`, text: `O registro profissional de ${name} foi recusado. Confira o número e a UF.`, to: '/pro/cadastro' });
   }
-  if (provider.status === 'draft' || provider.status === 'pending_review') {
-    if (missing.length > 0) list.push({ id: 'documents-missing', text: `Envie os documentos: ${stepLabels(missing)}.`, to: '/pro/cadastro' });
+  if (provider.status === 'draft' || provider.status === 'pending_review' || (byStage && provider.status === 'approved')) {
+    if (missing.length > 0) list.push({ id: 'documents-missing', text: verificacao.faltaEntrada(stepLabels(missing)), to: '/pro/cadastro' });
+    if (later.length > 0) list.push({ id: 'documents-occupation', text: verificacao.faltaAprovacao(stepLabels(later)), to: '/pro/cadastro' });
     for (const item of rejected) {
       list.push({
         id: `document-${item.step}`,
-        text: `Documento recusado (${VERIFICATION_LABELS[item.step]})${item.rejectionReason ? `: ${item.rejectionReason}` : ''}. Envie outro.`,
+        text: `Documento recusado (${stepLabel(item)})${item.rejectionReason ? `: ${item.rejectionReason}` : ''}. Envie outro.`,
         to: '/pro/cadastro',
       });
     }
+  }
+  if (byStage && provider.status === 'approved' && missing.length + later.length + rejected.length === 0
+    && occupations.some(o => o.registry_status !== 'rejected') && !occupations.some(o => o.approved)) {
+    list.push({ id: 'occupation-review', text: verificacao.ocupacaoEmAnalise, to: '/pro/cadastro' });
+  }
+  if (canActivatePayout(provider, occupations) && wanted('missing', 'repasse').length > 0) {
+    list.push({ id: 'payout', text: verificacao.faltaRepasse, to: '/pro/recebimentos' });
   }
   if (neighborhoodCount === 0) {
     list.push({ id: 'neighborhoods', text: 'Escolha os bairros em que você atende. Sem isso você não recebe pedidos.', to: '/pro/cadastro' });

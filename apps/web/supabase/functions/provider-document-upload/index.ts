@@ -2,7 +2,7 @@ import { authenticate, config, logError, must, now, serve, serviceClient } from 
 import { type DocumentRow, handler, type UploadDeps } from './handler.ts';
 
 const BUCKET = 'provider-documents';
-const RECORD_COLUMNS = 'id, step, storage_path, status, rejection_reason, expires_at, created_at';
+const RECORD_COLUMNS = 'id, step, storage_path, status, rejection_reason, expires_at, created_at, part';
 
 const deps: UploadDeps = {
   siteUrl: config.siteUrl,
