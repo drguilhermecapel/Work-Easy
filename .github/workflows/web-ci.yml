@@ -97,6 +97,9 @@ jobs:
             echo "::error::CLI do Supabase no CI ($actual) difere da do package.json ($expected)"
             exit 1
           fi
+      # As portas da stack ficam na faixa que o Linux empresta a conexões de saída; sem reserva, uma delas ocupa a porta do banco
+      - name: Reservar as portas da stack
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329,8083
       # Aplica as migrations e o seed.sql do zero. Sem Edge Functions, Studio, Realtime e
       # os serviços de log: o banco, o Auth, a API e o Storage bastam para os testes.
       - name: Subir a stack local
@@ -200,6 +203,9 @@ jobs:
           cache: npm
           cache-dependency-path: apps/web/package-lock.json
       - run: npm ci
+      # As portas da stack ficam na faixa que o Linux empresta a conexões de saída; sem reserva, uma delas ocupa a porta do banco
+      - name: Reservar as portas da stack
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329,8083
       # Com o edge-runtime, para a imagem e o volume de cache existirem no runner limpo.
       - name: Subir a stack local
         run: npx supabase start -x studio,imgproxy,logflare,vector,supavisor,realtime
