@@ -1,7 +1,7 @@
 -- Plan QT-03: documents asked for by stage, decided on the server and behind progressive_verification_enabled.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(39);
+select plan(38);
 select tests.setup_fixture();
 
 update public.occupation_policies set verification = '{documento_selfie,cadastro_fiscal,antecedentes}'
