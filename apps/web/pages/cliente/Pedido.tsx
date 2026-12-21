@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ChevronLeft, MessageCircle, Send } from 'lucide-react';
 import { findOccupation } from '../../catalog';
@@ -25,6 +25,11 @@ import PilotWaitlist from '../../components/cliente/PilotWaitlist';
 import { externalLinkProps } from '../../platform/external';
 import { buildConciergeMessage, conciergeLink } from './concierge';
 import { cardClassRoomy, inputClass } from '../../components/ui/classes';
+import Loading from '../../components/ui/Loading';
+import { useJourney } from '../../lib/useJourney';
+
+// Plan SC-05: with ui_journeys.cliente on for this device, the request is 3 decisions (pages/cliente/PedidoGuiado.tsx).
+const PedidoGuiado = lazy(() => import('./PedidoGuiado'));
 
 const STEPS = ['O que você precisa', 'Bairro', 'Descrição e quando', 'Contato'] as const;
 /** The field each step validates: it takes the focus when the step is refused. */
@@ -80,7 +85,7 @@ const primaryButton =
 const secondaryButton =
   'inline-flex items-center justify-center gap-1 bg-white border border-gray-200 text-gray-700 text-sm font-semibold rounded-xl px-4 py-3 hover:bg-gray-50';
 
-const Pedido: React.FC = () => {
+const PedidoAntigo: React.FC = () => {
   const auth = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -532,6 +537,22 @@ const Pedido: React.FC = () => {
         )}
       </section>
     </div>
+  );
+};
+
+const Pedido: React.FC = () => {
+  const auth = useAuth();
+  const [params] = useSearchParams();
+  const { isNew, ready } = useJourney('cliente');
+  // The guided screen needs the backend; the concierge (WhatsApp) version keeps the old form
+  const online = backendEnabled && auth.mode === 'backend';
+  if (online && !ready) return <Loading />;
+  return online && isNew ? (
+    <Suspense fallback={<Loading />}>
+      <PedidoGuiado servico={params.get('servico')} />
+    </Suspense>
+  ) : (
+    <PedidoAntigo />
   );
 };
 

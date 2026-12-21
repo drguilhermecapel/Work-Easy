@@ -933,14 +933,14 @@ isOneToOne: true
                   ]
                 },"requests": {
                   Row: {
-                    "client_id": string,"created_at": string,"description": string,"expires_at": string,"id": string,"neighborhood_id": string,"occupation_slug": string,"preferred_dates": string | null,"status": Database["public"]['Enums']["request_status"],"urgent": boolean
+                    "client_id": string,"created_at": string,"description": string,"expires_at": string,"id": string,"neighborhood_id": string,"occupation_slug": string,"preferred_dates": string | null,"status": Database["public"]['Enums']["request_status"],"urgent": boolean,"wanted_day": string | null,"wanted_period": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "client_id"?: string,"created_at"?: string,"description": string,"expires_at"?: string,"id"?: string,"neighborhood_id": string,"occupation_slug": string,"preferred_dates"?: string | null,"status"?: Database["public"]['Enums']["request_status"],"urgent"?: boolean
+                    "client_id"?: string,"created_at"?: string,"description": string,"expires_at"?: string,"id"?: string,"neighborhood_id": string,"occupation_slug": string,"preferred_dates"?: string | null,"status"?: Database["public"]['Enums']["request_status"],"urgent"?: boolean,"wanted_day"?: string | null,"wanted_period"?: string | null
                   }
                   Update: {
-                    "client_id"?: string,"created_at"?: string,"description"?: string,"expires_at"?: string,"id"?: string,"neighborhood_id"?: string,"occupation_slug"?: string,"preferred_dates"?: string | null,"status"?: Database["public"]['Enums']["request_status"],"urgent"?: boolean
+                    "client_id"?: string,"created_at"?: string,"description"?: string,"expires_at"?: string,"id"?: string,"neighborhood_id"?: string,"occupation_slug"?: string,"preferred_dates"?: string | null,"status"?: Database["public"]['Enums']["request_status"],"urgent"?: boolean,"wanted_day"?: string | null,"wanted_period"?: string | null
                   }
                   Relationships: [
                     {

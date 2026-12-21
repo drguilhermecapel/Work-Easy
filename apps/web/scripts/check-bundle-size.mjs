@@ -153,6 +153,9 @@
 // Revision of 2026-12-21 (plan LO-07, recruiting channel). The first load sat at 195,517 bytes on a local build,
 // 67 bytes under 191 kB, and the CI build of 01082ac landed on the line (191.0 kB, over). The initial ceiling goes
 // to 192 kB, for about 1 kB of margin. It comes back down with the old screens in CP-13 and SC-14.
+// Revision of 2026-12-21 (plan SC-05, request in 3 decisions). The guided request is a lazy page (about 4.9 kB)
+// next to the old one, which stays until SC-14: 623.3 kB on a local build, over 618. The total ceiling goes to
+// 624 kB. It comes back down when SC-14 retires the old request screen (about 7.7 kB).
 //
 // No dependencies. Exit code 0 = within budget, 1 = over budget, 2 = no build to read.
 
@@ -173,7 +176,7 @@ export const BUDGETS_KB = {
   mobility: 305,
   shifts: 105,
   busca: 10,
-  total: 618,
+  total: 624,
 };
 
 const LABELS = {

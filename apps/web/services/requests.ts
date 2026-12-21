@@ -11,7 +11,13 @@ export interface NewRequest {
   description: string;
   preferredDates?: string;
   urgent?: boolean;
+  /** Plan SC-05: the day wanted (YYYY-MM-DD) and the period of that day. */
+  wantedDay?: string | null;
+  wantedPeriod?: WantedPeriod | null;
 }
+
+export const WANTED_PERIODS = ['manha', 'tarde', 'noite', 'qualquer'] as const;
+export type WantedPeriod = (typeof WANTED_PERIODS)[number];
 
 /** Same bounds as the database check on requests.description. */
 export const DESCRIPTION_MIN = 10;
@@ -32,6 +38,8 @@ export const createRequest = async (input: NewRequest): Promise<RequestRow> => {
     description,
     preferred_dates: input.preferredDates?.trim() || null,
     urgent: input.urgent ?? false,
+    ...(input.wantedDay ? { wanted_day: input.wantedDay } : {}),
+    ...(input.wantedPeriod ? { wanted_period: input.wantedPeriod } : {}),
   };
   const client = db();
   const result = await client.from('requests').insert(row).select(REQUEST_COLUMNS).single();

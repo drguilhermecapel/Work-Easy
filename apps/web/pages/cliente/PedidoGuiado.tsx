@@ -1,0 +1,321 @@
+import React, { Suspense, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { findOccupation } from '../../catalog';
+import { searchCatalog } from '../../catalog/search';
+import { SearchExits, useLexicalEngine } from '../../catalog/useLexicalEngine';
+import ErrorAlert from '../../components/ErrorAlert';
+import TermsGate from '../../components/TermsGate';
+import PilotWaitlist from '../../components/cliente/PilotWaitlist';
+import Chips from '../../components/ui/Chips';
+import StepFlow, { type FlowStep } from '../../components/ui/StepFlow';
+import { simpleInput } from '../../components/ui/classes';
+import { loadPublicSettings } from '../../config/features';
+import { useAuth } from '../../contexts/AuthContext';
+import { pedido as t } from '../../copy/cliente/pedido';
+import { foldText } from '../../catalog/lexicalSearch';
+import { AppError } from '../../lib/errors';
+import { clearPendingRequestId, pendingRequestId } from '../../lib/requestDraft';
+import { clearDraft, useDraft } from '../../lib/useDraft';
+import { useAsync } from '../../lib/useAsync';
+import { todayInSaoPaulo } from '../../lib/timezone';
+import { updateProfile } from '../../services/account';
+import { listNeighborhoods } from '../../services/neighborhoods';
+import { createRequest } from '../../services/requests';
+import { EMPTY_GUIDED, buildDescription, wantedDay, whenReady, whenText, type GuidedDraft, type WhenChoice } from './pedidoGuiadoModel';
+
+// The request in 3 decisions of plan SC-05 (ui_journeys.cliente): what, where, when, then one screen to confirm.
+// The answers and the screen the person is on are kept for 24 hours (lib/useDraft.ts), so signing in on the way
+// comes back to the confirmation. Sending is idempotent: the same request id is reused on a retry.
+
+const DRAFT_KEY = 'pedido-guiado';
+const LAST_KEY = 'pedido-ultimo-bairro';
+const SUGGESTIONS = 3;
+const DISTRICTS_SHOWN = 8;
+
+interface District {
+  value: string;
+  name: string;
+  slug: string;
+}
+
+const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
+  const auth = useAuth();
+  const navigate = useNavigate();
+  const fromLink = findOccupation(servico);
+  const [draft, setDraft, forget] = useDraft<GuidedDraft>(DRAFT_KEY, { ...EMPTY_GUIDED, occupationSlug: fromLink?.slug ?? '' });
+  const [lastDistrict, setLastDistrict] = useDraft<string>(LAST_KEY, '', 365 * 24 * 60 * 60 * 1000);
+  const [query, setQuery] = useState(draft.phrase);
+  const [districtQuery, setDistrictQuery] = useState('');
+  const [error, setError] = useState<unknown>(null);
+  const attempt = useRef<{ clientId: string; id: string } | null>(null);
+  const sending = useRef(false);
+  // Set once the request exists: a second tap that lands before the next screen opens sends nothing
+  const sent = useRef(false);
+  const update = (changes: Partial<GuidedDraft>) => setDraft({ ...draft, ...changes });
+
+  // A link with ?servico= answers the first question
+  const occupationSlug = fromLink?.slug ?? draft.occupationSlug;
+  const occupation = findOccupation(occupationSlug);
+
+  const lexical = useLexicalEngine('cliente');
+  const matches = useMemo(
+    () => searchCatalog(query, SUGGESTIONS, lexical.engine).flatMap(match => match.items).slice(0, SUGGESTIONS),
+    [query, lexical.engine],
+  );
+  const typed = query.trim().length >= 2;
+
+  const remote = useAsync(listNeighborhoods, 'pedido-guiado-bairros');
+  const settings = useAsync(loadPublicSettings, 'public-settings');
+  const pilotSetting = settings.data?.pilotNeighborhoods;
+  const [served, outside] = useMemo((): [District[], District[]] => {
+    const pilot = pilotSetting ?? [];
+    const all = (remote.data ?? []).map(n => ({ value: n.id, name: n.name, slug: n.slug }));
+    const inPilot = pilot.length > 0 ? all.filter(n => pilot.includes(n.slug)) : all;
+    // A setting that matches nothing (a typo) must not empty the list
+    return inPilot.length > 0 && pilot.length > 0 ? [inPilot, all.filter(n => !pilot.includes(n.slug))] : [all, []];
+  }, [remote.data, pilotSetting]);
+  const district = served.find(n => n.value === draft.neighborhood);
+  const shownDistricts = useMemo(() => {
+    const needle = foldText(districtQuery.trim());
+    const filtered = needle ? served.filter(n => foldText(n.name).includes(needle)) : served;
+    const last = served.find(n => n.value === lastDistrict);
+    const chosen = district && !filtered.slice(0, DISTRICTS_SHOWN).includes(district) ? [district] : [];
+    const head = [...chosen, ...(last && !needle && last !== district ? [last] : [])];
+    return [...head, ...filtered.filter(n => !head.includes(n))].slice(0, DISTRICTS_SHOWN);
+  }, [served, districtQuery, lastDistrict, district]);
+
+  const today = todayInSaoPaulo();
+  const signedIn = auth.isAuthenticated && !!auth.authUser;
+  const askName = signedIn && !auth.profile?.full_name;
+
+  const send = async () => {
+    if (!signedIn) {
+      // The draft keeps this screen: coming back from /entrar opens the confirmation
+      navigate(`/entrar?next=${encodeURIComponent('/pedido')}`);
+      return;
+    }
+    if (sending.current || sent.current || !auth.authUser || !occupation || !district) return;
+    const day = wantedDay(draft, today);
+    if (!day) return;
+    if (navigator.onLine === false) {
+      setError(new AppError('offline'));
+      return;
+    }
+    const clientId = auth.authUser.id;
+    sending.current = true;
+    setError(null);
+    try {
+      if (askName && draft.name.trim()) {
+        await updateProfile(clientId, { full_name: draft.name.trim(), phone: auth.profile?.phone ?? null });
+        auth.refreshProfile?.();
+      }
+      if (attempt.current?.clientId !== clientId) attempt.current = { clientId, id: pendingRequestId(clientId) };
+      const requestId = attempt.current.id;
+      const request = await createRequest({
+        clientId,
+        requestId,
+        occupationSlug: occupation.slug,
+        neighborhoodId: district.value,
+        description: buildDescription(draft, occupation.name, district.name, today),
+        preferredDates: whenText(draft, today),
+        urgent: draft.when === 'asap',
+        wantedDay: day,
+        wantedPeriod: draft.when === 'asap' ? null : draft.period,
+      });
+      sent.current = true;
+      clearPendingRequestId(clientId, requestId);
+      attempt.current = null;
+      setLastDistrict(district.value);
+      forget();
+      clearDraft(`${DRAFT_KEY}:passo`);
+      navigate(`/pedidos/${request.id}`);
+    } catch (err) {
+      setError(err);
+    } finally {
+      sending.current = false;
+    }
+  };
+
+  const whatStep: FlowStep = {
+    id: 'oque',
+    title: t.oQue,
+    canContinue: !!occupation,
+    content: (
+      <div className="space-y-4">
+        <input
+          id="pedido-oque"
+          type="text"
+          aria-label={t.oQue}
+          autoComplete="off"
+          enterKeyHint="next"
+          placeholder={t.oQueAjuda}
+          className={simpleInput}
+          value={query}
+          onFocus={lexical.prime}
+          onChange={e => {
+            setQuery(e.target.value);
+            update({ phrase: e.target.value, occupationSlug: '' });
+          }}
+        />
+        {matches.length > 0 && (
+          <Chips
+            legend={t.oQueLegenda}
+            options={matches.map(item => ({ value: item.slug, label: item.name }))}
+            value={occupation?.slug ?? null}
+            onChange={slug => update({ occupationSlug: slug, phrase: query })}
+          />
+        )}
+        {occupation && (
+          <p role="status" className="text-base font-medium text-gray-800">
+            {t.entendi(occupation.name)}
+          </p>
+        )}
+        {typed && matches.length === 0 && !lexical.loading && <p className="text-base text-gray-700">{t.semResultado}</p>}
+        {lexical.on && typed && !occupation && (
+          <Suspense fallback={null}>
+            <SearchExits query={query} ride={lexical.engine?.isRide(query) ?? false} empty={matches.length === 0 && !lexical.loading} />
+          </Suspense>
+        )}
+      </div>
+    ),
+  };
+
+  const whereStep: FlowStep = {
+    id: 'onde',
+    title: t.onde,
+    canContinue: !!district,
+    content: (
+      <div className="space-y-4">
+        <input
+          id="pedido-onde"
+          type="text"
+          aria-label={t.onde}
+          autoComplete="off"
+          placeholder={t.ondeAjuda}
+          className={simpleInput}
+          value={districtQuery}
+          onChange={e => setDistrictQuery(e.target.value)}
+        />
+        {remote.loading && !remote.data ? (
+          <p role="status" className="text-base text-gray-600">
+            {t.carregandoBairros}
+          </p>
+        ) : shownDistricts.length > 0 ? (
+          <Chips
+            legend={t.ondeLegenda}
+            hideLegend
+            options={shownDistricts.map(n => ({ value: n.value, label: n.value === lastDistrict ? `${n.name} · ${t.ultimo}` : n.name }))}
+            value={district?.value ?? null}
+            onChange={value => update({ neighborhood: value })}
+          />
+        ) : (
+          <p className="text-base text-gray-700">{t.semBairro}</p>
+        )}
+        <ErrorAlert error={remote.error} />
+        {outside.length > 0 && <PilotWaitlist options={outside} occupationSlug={occupation?.slug ?? null} userId={auth.authUser?.id ?? null} />}
+      </div>
+    ),
+  };
+
+  const whenStep: FlowStep = {
+    id: 'quando',
+    title: t.quando,
+    canContinue: whenReady(draft, today),
+    content: (
+      <div className="space-y-4">
+        <Chips
+          legend={t.quandoLegenda}
+          hideLegend
+          options={(Object.keys(t.dias) as WhenChoice[]).map(value => ({ value, label: t.dias[value] }))}
+          value={draft.when || null}
+          onChange={value => update({ when: value as WhenChoice })}
+        />
+        {draft.when === 'day' && (
+          <div>
+            <label htmlFor="pedido-dia" className="mb-1 block text-base font-medium text-gray-800">
+              {t.diaEscolhido}
+            </label>
+            <input id="pedido-dia" type="date" min={today} className={simpleInput} value={draft.day} onChange={e => update({ day: e.target.value })} />
+          </div>
+        )}
+        {draft.when && draft.when !== 'asap' && (
+          <Chips
+            legend={t.periodoLegenda}
+            options={(Object.keys(t.periodos) as GuidedDraft['period'][]).map(value => ({ value, label: t.periodos[value] }))}
+            value={draft.period}
+            onChange={value => update({ period: value as GuidedDraft['period'] })}
+          />
+        )}
+      </div>
+    ),
+  };
+
+  const confirmStep: FlowStep = {
+    id: 'confirmar',
+    title: t.confirmar,
+    canContinue: !!occupation && !!district && whenReady(draft, today) && !auth.loading,
+    content: (
+      <div className="space-y-4">
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 rounded-xl bg-gray-50 p-4 text-base">
+          <dt className="text-gray-600">{t.resumo.servico}</dt>
+          <dd className="font-medium text-gray-800">{occupation?.name}</dd>
+          <dt className="text-gray-600">{t.resumo.bairro}</dt>
+          <dd className="font-medium text-gray-800">{district?.name}</dd>
+          <dt className="text-gray-600">{t.resumo.quando}</dt>
+          <dd className="font-medium text-gray-800">{whenText(draft, today)}</dd>
+        </dl>
+        <div>
+          <label htmlFor="pedido-mais" className="mb-1 block text-base font-medium text-gray-800">
+            {t.mais}
+          </label>
+          <textarea
+            id="pedido-mais"
+            className={`${simpleInput} min-h-24`}
+            maxLength={1500}
+            aria-describedby="pedido-mais-ajuda"
+            value={draft.details}
+            onChange={e => update({ details: e.target.value })}
+          />
+          <p id="pedido-mais-ajuda" className="mt-1 text-sm text-gray-600">
+            {t.maisAjuda}
+          </p>
+        </div>
+        {askName && (
+          <div>
+            <label htmlFor="pedido-nome" className="mb-1 block text-base font-medium text-gray-800">
+              {t.nome}
+            </label>
+            <input id="pedido-nome" className={simpleInput} autoComplete="name" value={draft.name} onChange={e => update({ name: e.target.value })} />
+          </div>
+        )}
+        {auth.loading && (
+          <p role="status" className="text-base text-gray-600">
+            {t.carregandoConta}
+          </p>
+        )}
+        <p className="text-base text-gray-700">{signedIn ? t.privacidade : t.entrarAviso}</p>
+        <ErrorAlert error={error} />
+      </div>
+    ),
+  };
+
+  const steps = fromLink ? [whereStep, whenStep, confirmStep] : [whatStep, whereStep, whenStep, confirmStep];
+  const flow = (
+    <StepFlow
+      steps={steps}
+      onFinish={send}
+      finishLabel={signedIn ? t.enviar : t.entrarEnviar}
+      draftKey={DRAFT_KEY}
+      track={{ journey: 'pedido', hasAccount: signedIn }}
+    />
+  );
+
+  return (
+    <div className="mx-auto max-w-xl space-y-5 px-4 py-6">
+      <h1 className="text-base font-semibold text-primary">{t.titulo}</h1>
+      {signedIn && auth.authUser ? <TermsGate userId={auth.authUser.id}>{flow}</TermsGate> : flow}
+    </div>
+  );
+};
+
+export default PedidoGuiado;
