@@ -1,7 +1,11 @@
 import React, { useState } from 'react';
+import { LAUNCH_CELL } from '../../config/launchCell';
 import { LOCAL_NEIGHBORHOODS } from '../../config/neighborhoods';
-import { parsePilotSlugs, setCareLineOpen, setPilotNeighborhoods, type SettingRow } from '../../services/admin';
+import { currentMarket } from '../../lib/market';
+import { useAsync } from '../../lib/useAsync';
+import { getWaitlistSummary, setCareLineOpen, setPilotNeighborhoods, type SettingRow, type WaitlistSummaryRow } from '../../services/admin';
 import ErrorAlert from '../ErrorAlert';
+import Button from '../ui/Button';
 import { formatDateTime } from './format';
 import { inputClass, primaryButton, secondaryButton } from './styles';
 import { Badge, Card, Field } from './ui';
@@ -10,15 +14,40 @@ import { Badge, Card, Field } from './ui';
 // whether the care line is listed in the menu. Both are public settings read by the app.
 
 const KNOWN = new Map(LOCAL_NEIGHBORHOODS.map(n => [n.slug, n.name]));
+const BY_NAME = new Map(LOCAL_NEIGHBORHOODS.map(n => [n.name, n.slug]));
+const CELL: readonly string[] = LAUNCH_CELL.districts;
+const cellNames = CELL.map(slug => KNOWN.get(slug) ?? slug).join(', ');
+const fold = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+
+/** People waiting per district slug, from the waitlist summary (rows come per district and occupation, by name). */
+const waitingBySlug = (rows: WaitlistSummaryRow[] | undefined): Map<string, number> => {
+  const totals = new Map<string, number>();
+  for (const row of rows ?? []) {
+    const slug = BY_NAME.get(row.neighborhood_name);
+    if (slug) totals.set(slug, (totals.get(slug) ?? 0) + row.entries);
+  }
+  return totals;
+};
 
 const PilotNeighborhoods: React.FC<{ row: SettingRow | undefined; onSaved: () => void }> = ({ row, onSaved }) => {
   const current = Array.isArray(row?.value) ? (row.value as unknown[]).filter((item): item is string => typeof item === 'string') : [];
-  const [text, setText] = useState(current.join(', '));
+  const [selected, setSelected] = useState<string[]>(current);
+  const [filter, setFilter] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [saved, setSaved] = useState(false);
-  const slugs = parsePilotSlugs(text);
-  const unknown = slugs.filter(slug => !KNOWN.has(slug));
+  const waitlist = useAsync(getWaitlistSummary, 'waitlist');
+  const waiting = waitingBySlug(waitlist.data);
+  const unknown = selected.filter(slug => !KNOWN.has(slug));
+  const wanted = fold(filter.trim());
+  const shown = LOCAL_NEIGHBORHOODS.filter(n => !wanted || fold(n.name).includes(wanted) || n.slug.includes(wanted));
+  const zones = [...new Set(shown.map(n => n.zone || 'Outros'))].sort((a, b) => a.localeCompare(b, currentMarket().locale));
+  const isCell = selected.length === CELL.length && CELL.every(slug => selected.includes(slug));
+
+  const toggle = (slug: string) => {
+    setSaved(false);
+    setSelected(list => (list.includes(slug) ? list.filter(item => item !== slug) : [...list, slug]));
+  };
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -27,7 +56,7 @@ const PilotNeighborhoods: React.FC<{ row: SettingRow | undefined; onSaved: () =>
     setError(null);
     setSaved(false);
     try {
-      await setPilotNeighborhoods(slugs);
+      await setPilotNeighborhoods(selected);
       setSaved(true);
       onSaved();
     } catch (err) {
@@ -49,14 +78,52 @@ const PilotNeighborhoods: React.FC<{ row: SettingRow | undefined; onSaved: () =>
         {row?.updated_at && <span className="text-xs text-gray-500"> · alterado em {formatDateTime(row.updated_at)}</span>}
       </p>
       <form onSubmit={save} className="mt-3 space-y-3" noValidate>
-        <Field
-          id="cfg-piloto"
-          label="Identificadores dos bairros, separados por vírgula"
-          hint="Use o identificador do bairro, por exemplo: moema, vila-mariana, saude, campo-belo, jabaquara."
-          error={unknown.length > 0 ? `Bairro não encontrado: ${unknown.join(', ')}.` : null}
-        >
-          <textarea id="cfg-piloto" className={inputClass} rows={2} value={text} onChange={e => setText(e.target.value)} />
+        <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 space-y-2">
+          <p className="text-sm text-gray-800">
+            Célula de lançamento: {cellNames}. Depois, pela ordem dos portões: {LAUNCH_CELL.nextDistricts.map(slug => KNOWN.get(slug) ?? slug).join(', ')}.
+          </p>
+          <Button variant="secondary" disabled={isCell} onClick={() => { setSaved(false); setSelected([...CELL]); }}>
+            Marcar só a célula de lançamento
+          </Button>
+        </div>
+        <p className="text-sm text-gray-800" aria-live="polite">
+          Marcados ({selected.length}): {selected.length === 0 ? 'nenhum, o formulário oferece todos' : selected.map(slug => KNOWN.get(slug) ?? slug).join(', ')}
+        </p>
+        {unknown.length > 0 && (
+          <p role="alert" className="text-sm text-red-700">
+            Bairro não encontrado: {unknown.join(', ')}. Desmarque para salvar.
+          </p>
+        )}
+        {unknown.map(slug => (
+          <label key={slug} className="flex min-h-11 items-center gap-2 text-sm text-red-700">
+            <input type="checkbox" checked onChange={() => toggle(slug)} />
+            {slug} (não encontrado)
+          </label>
+        ))}
+        <Field id="cfg-piloto-filtro" label="Procurar distrito">
+          <input id="cfg-piloto-filtro" type="search" className={inputClass} value={filter} onChange={e => setFilter(e.target.value)} />
         </Field>
+        <div className="max-h-96 overflow-y-auto space-y-3 rounded-lg border border-gray-200 p-3">
+          {zones.length === 0 && <p className="text-sm text-gray-600">Nenhum distrito com esse nome.</p>}
+          {zones.map(zone => (
+            <fieldset key={zone}>
+              <legend className="text-sm font-semibold text-gray-700">{zone}</legend>
+              <ul className="grid gap-x-4 sm:grid-cols-2">
+                {shown
+                  .filter(n => (n.zone || 'Outros') === zone)
+                  .map(n => (
+                    <li key={n.slug}>
+                      <label className="flex min-h-11 items-center gap-2 text-sm text-gray-800">
+                        <input type="checkbox" checked={selected.includes(n.slug)} onChange={() => toggle(n.slug)} />
+                        <span>{n.name}</span>
+                        {(waiting.get(n.slug) ?? 0) > 0 && <span className="text-xs text-gray-500">· {waiting.get(n.slug)} na espera</span>}
+                      </label>
+                    </li>
+                  ))}
+              </ul>
+            </fieldset>
+          ))}
+        </div>
         <ErrorAlert error={error} />
         {saved && <p role="status" className="text-sm text-green-700">Bairros do piloto salvos.</p>}
         <button type="submit" className={primaryButton} disabled={busy || unknown.length > 0}>

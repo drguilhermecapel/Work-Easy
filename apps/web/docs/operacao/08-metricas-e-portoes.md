@@ -20,6 +20,20 @@ Documento O08 · métricas do concierge de 08/11 e protocolo de mobilidade propo
 
 ---
 
+## Adendo de 21/12/2026: portões de partida e ciclo v2 (plano LO-02)
+
+**Célula de lançamento (plano, decisão 2).** Distritos: **Vila Mariana, Saúde e Moema** (slugs `vila-mariana`, `saude`, `moema`). Ocupações: **diarista e passadeira**, as duas com política conferida em `catalog/policies.json`. Ordem de abertura seguinte, sempre por portão: Campo Belo (`campo-belo`), Cursino (`cursino`), Ipiranga (`ipiranga`) e Jabaquara (`jabaquara`). Fora da célula, cliente e quem quer trabalhar vão para a lista de espera que já existe (`waitlist_entries`); a fila por distrito aparece ao lado de cada distrito em Administração > Configurações > Bairros do piloto e é o sinal de expansão. A referência no código é `config/launchCell.ts`; o filtro só vale quando você grava os 3 distritos ali (um toque em "Marcar só a célula de lançamento").
+
+**Ciclo v2, por portões e não por datas (plano, seção 5, Fase 4).** Substitui G1 a G4 da seção de portões para a célula; o ritmo é o seu (seção 7 do plano), e a partida prevista fica entre as semanas 8 e 12 do plano. As definições de pedido válido, proposta qualificada, serviço pago e o que não conta continuam as de antes.
+
+| Portão | Meta | Fonte de medição |
+|---|---|---|
+| **Partida** | 8 diaristas aprovadas, com pelo menos 5 atendendo cada distrito e com dia livre na semana; passadeira abre com 5 aprovadas. CNPJ aberto. Textos em vigor, ou decisão sua registrada de começar antes do parecer com a comissão desligada. Resposta escrita a A01, A02, A08 e A12, ou decisão sua registrada assumindo o risco. Conta de pagamento de produção aberta e homologação do Asaas pedida, com prazo por escrito. Devolução ensaiada 1 vez. Véspera do pagamento concluída (LO-10) | Aprovados por ocupação e distrito: `kpis.sql`, Q12 (ler só as linhas dos 3 distritos). Dia livre: agenda de cada aprovada. Atos: evidência anotada em `docs/ESTADO.md` |
+| **G1 (revisto)** | Primeiro serviço pago e avaliado em até 6 semanas depois da partida | `kpis.sql`, Q01 e Q02, mais avaliação publicada do mesmo atendimento |
+| **G2** | 20 serviços pagos em até 10 semanas, com disputas abaixo de 10% dos pagos e 80% dos serviços concluídos pagos no app | Q02 (pagos), Q10 (disputas), Q06 (parcela paga no app) |
+| **G3** | 70% dos pedidos válidos com proposta em até 2 h, com no mínimo 30 pedidos válidos, e 8 pedidos válidos por semana | Q03, linha `TOTAL`, só com os 3 distritos e as 2 ocupações |
+| ~~G4~~ | Fora deste ciclo: a linha Cuidado não entra na célula | Q09 continua disponível, sem portão |
+
 ## 0. Como usar
 
 | Quando | O que rodar | O que olhar |
