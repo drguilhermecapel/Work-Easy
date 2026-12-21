@@ -24,7 +24,7 @@ export const DESCRIPTION_MIN = 10;
 export const DESCRIPTION_MAX = 2000;
 
 const REQUEST_COLUMNS =
-  'id, client_id, occupation_slug, neighborhood_id, description, preferred_dates, urgent, status, expires_at, created_at';
+  'id, client_id, occupation_slug, neighborhood_id, description, preferred_dates, urgent, wanted_day, wanted_period, status, expires_at, created_at';
 const PROPOSAL_COLUMNS = 'id, request_id, provider_id, price_cents, message, valid_until, available_from, status, created_at';
 
 export const createRequest = async (input: NewRequest): Promise<RequestRow> => {
@@ -131,4 +131,87 @@ export const acceptProposal = async (proposalId: string, period: Period): Promis
     if (error.code === 'labor_lock') throw new AppError('labor_lock', { cause: err, detail: error.detail, message: ACCEPT_REFUSED_MESSAGE });
     throw error;
   }
+};
+
+/** Plan SC-06: what the owner sees while waiting (public.request_live_status). */
+export interface RequestLiveStatus {
+  status: RequestRow['status'];
+  expires_at: string;
+  /** Providers told about the request (first notice and second waves). */
+  notified: number;
+  /** Proposals sent or accepted. */
+  proposals: number;
+  /** Whether anyone can answer, never how many. */
+  eligible: 'none' | 'few' | 'many';
+  /** From when a second wave may be asked. */
+  renotify_after: string;
+}
+
+const ELIGIBLE = ['none', 'few', 'many'] as const;
+
+const asLiveStatus = (raw: unknown): RequestLiveStatus => {
+  const value = (raw ?? {}) as Record<string, unknown>;
+  const eligible = ELIGIBLE.find(band => band === value.eligible) ?? 'many';
+  return {
+    status: value.status as RequestRow['status'],
+    expires_at: String(value.expires_at ?? ''),
+    notified: Number(value.notified ?? 0) || 0,
+    proposals: Number(value.proposals ?? 0) || 0,
+    eligible,
+    renotify_after: String(value.renotify_after ?? ''),
+  };
+};
+
+export const getRequestLiveStatus = async (requestId: string): Promise<RequestLiveStatus> =>
+  asLiveStatus(unwrapMaybe<unknown>(await db().rpc('request_live_status', { p_request: requestId })));
+
+/** Second wave of notices; returns how many providers were told now. At most once a day, after the first day. */
+export const renotifyRequest = async (requestId: string): Promise<number> =>
+  Number(unwrapMaybe<unknown>(await db().rpc('renotify_request', { p_request: requestId })) ?? 0) || 0;
+
+/** What the card of someone who answered shows (public.request_responders). */
+export interface Responder {
+  provider_id: string;
+  first_name: string;
+  neighborhood: string | null;
+  approved_at: string | null;
+  registry_confirmed: boolean;
+  background_checked_at: string | null;
+  rating_avg: number | null;
+  rating_count: number;
+}
+
+export const listResponders = async (requestId: string): Promise<Responder[]> =>
+  unwrap<Responder[]>(await db().rpc('request_responders', { p_request: requestId }));
+
+/** The owner cancels an open request (requests_update_own and private.guard_request allow it). */
+export const cancelRequest = async (requestId: string): Promise<void> => {
+  unwrapMaybe(await db().from('requests').update({ status: 'canceled' }).eq('id', requestId).select('id').maybeSingle());
+};
+
+export interface RequestChanges {
+  description?: string;
+  urgent?: boolean;
+  wantedDay?: string | null;
+  wantedPeriod?: WantedPeriod | null;
+  preferredDates?: string | null;
+}
+
+/** The owner edits an open request. The description is locked once a proposal arrived (guard_request). */
+export const updateRequest = async (requestId: string, changes: RequestChanges): Promise<RequestRow> => {
+  const row: Partial<Pick<RequestRow, 'description' | 'urgent' | 'wanted_day' | 'wanted_period' | 'preferred_dates'>> = {};
+  if (changes.description !== undefined) {
+    const description = changes.description.trim();
+    if (description.length < DESCRIPTION_MIN || description.length > DESCRIPTION_MAX) throw new AppError('invalid_input');
+    row.description = description;
+  }
+  if (changes.urgent !== undefined) row.urgent = changes.urgent;
+  if (changes.wantedDay !== undefined) row.wanted_day = changes.wantedDay;
+  if (changes.wantedPeriod !== undefined) row.wanted_period = changes.wantedPeriod;
+  if (changes.preferredDates !== undefined) row.preferred_dates = changes.preferredDates?.trim() || null;
+  const updated = unwrapMaybe<RequestRow>(
+    await db().from('requests').update(row).eq('id', requestId).select(REQUEST_COLUMNS).maybeSingle(),
+  );
+  if (!updated) throw new AppError('not_found');
+  return updated;
 };

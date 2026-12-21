@@ -933,14 +933,14 @@ isOneToOne: true
                   ]
                 },"requests": {
                   Row: {
-                    "client_id": string,"created_at": string,"description": string,"expires_at": string,"id": string,"neighborhood_id": string,"occupation_slug": string,"preferred_dates": string | null,"status": Database["public"]['Enums']["request_status"],"urgent": boolean,"wanted_day": string | null,"wanted_period": string | null
+                    "client_id": string,"created_at": string,"description": string,"expires_at": string,"id": string,"last_renotify_at": string | null,"neighborhood_id": string,"occupation_slug": string,"preferred_dates": string | null,"status": Database["public"]['Enums']["request_status"],"urgent": boolean,"wanted_day": string | null,"wanted_period": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "client_id"?: string,"created_at"?: string,"description": string,"expires_at"?: string,"id"?: string,"neighborhood_id": string,"occupation_slug": string,"preferred_dates"?: string | null,"status"?: Database["public"]['Enums']["request_status"],"urgent"?: boolean,"wanted_day"?: string | null,"wanted_period"?: string | null
+                    "client_id"?: string,"created_at"?: string,"description": string,"expires_at"?: string,"id"?: string,"last_renotify_at"?: string | null,"neighborhood_id": string,"occupation_slug": string,"preferred_dates"?: string | null,"status"?: Database["public"]['Enums']["request_status"],"urgent"?: boolean,"wanted_day"?: string | null,"wanted_period"?: string | null
                   }
                   Update: {
-                    "client_id"?: string,"created_at"?: string,"description"?: string,"expires_at"?: string,"id"?: string,"neighborhood_id"?: string,"occupation_slug"?: string,"preferred_dates"?: string | null,"status"?: Database["public"]['Enums']["request_status"],"urgent"?: boolean,"wanted_day"?: string | null,"wanted_period"?: string | null
+                    "client_id"?: string,"created_at"?: string,"description"?: string,"expires_at"?: string,"id"?: string,"last_renotify_at"?: string | null,"neighborhood_id"?: string,"occupation_slug"?: string,"preferred_dates"?: string | null,"status"?: Database["public"]['Enums']["request_status"],"urgent"?: boolean,"wanted_day"?: string | null,"wanted_period"?: string | null
                   }
                   Relationships: [
                     {
@@ -2089,6 +2089,9 @@ isOneToOne: true
 "record_verified_live_ride_event":
 { Args: { "p_amount_cents": number,"p_driver_split_cents"?: number,"p_extras_cents"?: number,"p_kind": string,"p_leg": string,"p_operation": string,"p_psp_fee_cents"?: number }; Returns: Json
                            },
+"renotify_request":
+{ Args: { "p_request": string }; Returns: number
+                           },
 "report_client_error":
 { Args: { "p_message": string,"p_name": string,"p_path": string,"p_release": string,"p_stack": string }; Returns: undefined
                            },
@@ -2098,8 +2101,16 @@ isOneToOne: true
 "report_review":
 { Args: { "p_created_at": string,"p_details"?: string,"p_provider": string,"p_reason": string }; Returns: string
                            },
+"request_live_status":
+{ Args: { "p_request": string }; Returns: Json
+                           },
 "request_media_study":
 { Args: { "p_choice"?: string }; Returns: Json
+                           },
+"request_responders":
+{ Args: { "p_request": string }; Returns: {
+              "approved_at": string,"background_checked_at": string,"first_name": string,"neighborhood": string,"provider_id": string,"rating_avg": number,"rating_count": number,"registry_confirmed": boolean
+            }[]
                            },
 "reschedule_own_booking":
 { Args: { "p_booking": string,"p_client_confirmed": boolean,"p_expected_period": unknown,"p_period": unknown }; Returns: string

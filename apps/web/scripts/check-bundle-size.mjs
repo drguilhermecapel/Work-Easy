@@ -156,6 +156,9 @@
 // Revision of 2026-12-21 (plan SC-05, request in 3 decisions). The guided request is a lazy page (about 4.9 kB)
 // next to the old one, which stays until SC-14: 623.3 kB on a local build, over 618. The total ceiling goes to
 // 624 kB. It comes back down when SC-14 retires the old request screen (about 7.7 kB).
+// Revision of 2026-12-21 (plan SC-06, live wait of a request). The live block is lazy (about 2.9 kB) and the request
+// screen keeps both versions until SC-14 (about 2 kB more): 629.7 kB on a local build, over 624. The total ceiling
+// goes to 631 kB. It comes back down with SC-14.
 //
 // No dependencies. Exit code 0 = within budget, 1 = over budget, 2 = no build to read.
 
@@ -176,7 +179,7 @@ export const BUDGETS_KB = {
   mobility: 305,
   shifts: 105,
   busca: 10,
-  total: 624,
+  total: 631,
 };
 
 const LABELS = {

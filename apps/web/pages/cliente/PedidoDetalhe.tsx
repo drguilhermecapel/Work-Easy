@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { CalendarClock, CheckCircle2, ChevronLeft } from 'lucide-react';
 import { findOccupation } from '../../catalog';
@@ -7,8 +7,21 @@ import { backendEnabled } from '../../lib/supabase';
 import { AppError } from '../../lib/errors';
 import { formatCents } from '../../lib/money';
 import { useAsync } from '../../lib/useAsync';
+import { useJourney } from '../../lib/useJourney';
+import { usePolling } from '../../lib/usePolling';
+import { pedidoVivo } from '../../copy/cliente/pedidoVivo';
+import { listNeighborhoods } from '../../services/neighborhoods';
 import { saoPauloDateTime, todayInSaoPaulo } from '../../lib/timezone';
-import { acceptProposal, getRequest, listProposals, type ProposalWithProvider } from '../../services/requests';
+import {
+  acceptProposal,
+  getRequest,
+  getRequestLiveStatus,
+  listProposals,
+  listResponders,
+  type ProposalWithProvider,
+  type RequestLiveStatus as LiveStatus,
+  type Responder,
+} from '../../services/requests';
 import BackendNotice from '../../components/BackendNotice';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
@@ -16,6 +29,9 @@ import RequireSession from '../../components/RequireSession';
 import { PROPOSAL_STATUS_LABELS, REQUEST_STATUS_LABELS, REQUEST_STATUS_STYLES, formatDate, isExpired } from './labels';
 import { cardClassCompact, cardClassRoomy, inputClass, panelFlat, primaryButton, secondaryButton } from '../../components/ui/classes';
 
+// Plan SC-06: the live wait, loaded only for ui_journeys.cliente
+const RequestLiveStatus = lazy(() => import('../../components/cliente/RequestLiveStatus'));
+const ResponderInfo = lazy(() => import('../../components/cliente/RequestLiveStatus').then(m => ({ default: m.ResponderInfo })));
 
 /** Day and times typed by the user, always in São Paulo time (not the device's zone) → the period of the booking. */
 const toPeriod = (day: string, start: string, end: string) => {
@@ -88,13 +104,25 @@ const AcceptForm: React.FC<{ proposal: ProposalWithProvider; onAccepted: (bookin
   );
 };
 
-const RequestDetail: React.FC<{ id: string }> = ({ id }) => {
+const RequestDetail: React.FC<{ id: string; live?: boolean }> = ({ id, live = false }) => {
+  const auth = useAuth();
   const result = useAsync(async () => {
     const [request, proposals] = await Promise.all([getRequest(id), listProposals(id)]);
+    let status: LiveStatus | null = null;
+    let responders: Responder[] = [];
+    if (live) {
+      // Best effort: the old screen still works if the live functions are not there yet
+      [status, responders] = await Promise.all([
+        getRequestLiveStatus(id).catch(() => null),
+        proposals.length > 0 ? listResponders(id).catch(() => []) : Promise.resolve([]),
+      ]);
+    }
     // Reference time for "expired", taken when the data is read (not during render)
-    return { request, proposals, loadedAt: Date.now() };
+    return { request, proposals, status, responders, loadedAt: Date.now() };
   }, id);
+  const neighborhoods = useAsync(() => (live ? listNeighborhoods() : Promise.resolve([])), `pedido-bairros:${live}`);
   const [choosing, setChoosing] = useState<string | null>(null);
+  usePolling(result.reload, { enabled: live && result.data?.request.status === 'open' && choosing === null });
   const [accepted, setAccepted] = useState<{ bookingId: string | null } | null>(null);
 
   // Shown in every branch: if reloading after the accept fails, the user still knows it worked
@@ -120,8 +148,9 @@ const RequestDetail: React.FC<{ id: string }> = ({ id }) => {
     );
   }
 
-  const { request, proposals, loadedAt } = result.data;
+  const { request, proposals, status, responders, loadedAt } = result.data;
   const occupationName = findOccupation(request.occupation_slug)?.name ?? request.occupation_slug;
+  const neighborhoodName = neighborhoods.data?.find(n => n.id === request.neighborhood_id)?.name ?? '';
   const canAccept = request.status === 'open';
 
   return (
@@ -149,8 +178,25 @@ const RequestDetail: React.FC<{ id: string }> = ({ id }) => {
       {acceptedBanner}
       <ErrorAlert error={result.error} />
 
+      {live && (
+        <Suspense fallback={null}>
+          <RequestLiveStatus
+            request={request}
+            live={status}
+            occupationName={occupationName}
+            neighborhoodName={neighborhoodName}
+            userId={auth.authUser?.id ?? null}
+            loadedAt={loadedAt}
+            onChanged={result.reload}
+          />
+        </Suspense>
+      )}
+
+      {(!live || proposals.length > 0) && (
       <section aria-labelledby="pedido-propostas">
-        <h2 id="pedido-propostas" className="font-bold text-gray-800 mb-3">Propostas recebidas ({proposals.length})</h2>
+        <h2 id="pedido-propostas" className="font-bold text-gray-800 mb-3">
+          {live ? pedidoVivo.respostasTitulo(proposals.length) : `Propostas recebidas (${proposals.length})`}
+        </h2>
         {proposals.length === 0 ? (
           <p className={`${panelFlat} text-sm text-gray-500 p-5`}>
             Ainda não chegaram propostas. Você recebe um aviso quando um profissional mandar a dele, se as notificações estiverem
@@ -165,7 +211,17 @@ const RequestDetail: React.FC<{ id: string }> = ({ id }) => {
                 <li key={proposal.id} className={cardClassCompact}>
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="font-bold text-gray-900">{proposal.provider_name ?? 'Profissional'}</p>
+                      {live ? (
+                        <Suspense fallback={<p className="font-bold text-gray-900">{proposal.provider_name ?? 'Profissional'}</p>}>
+                          <ResponderInfo
+                            responder={responders.find(r => r.provider_id === proposal.provider_id)}
+                            fallbackName={proposal.provider_name?.split(' ')[0] ?? 'Profissional'}
+                            slug={proposal.provider_slug}
+                          />
+                        </Suspense>
+                      ) : (
+                        <p className="font-bold text-gray-900">{proposal.provider_name ?? 'Profissional'}</p>
+                      )}
                       <p className="text-xs text-gray-500">
                         {PROPOSAL_STATUS_LABELS[proposal.status]}
                         {proposal.valid_until && ` · ${expired ? 'venceu em' : 'válida até'} ${formatDate(proposal.valid_until)}`}
@@ -177,7 +233,7 @@ const RequestDetail: React.FC<{ id: string }> = ({ id }) => {
                     <p className="text-sm text-gray-700 mt-2">Pode ir a partir de {formatDate(proposal.available_from)}.</p>
                   )}
                   {proposal.message && <p className="text-sm text-gray-700 mt-2 whitespace-pre-line break-words">{proposal.message}</p>}
-                  {proposal.provider_slug && (
+                  {!live && proposal.provider_slug && (
                     <Link to={`/p/${proposal.provider_slug}`} className="text-xs text-primary underline mt-2 inline-block">
                       Ver página do profissional
                     </Link>
@@ -195,7 +251,7 @@ const RequestDetail: React.FC<{ id: string }> = ({ id }) => {
                       />
                     ) : (
                       <button type="button" className={`${primaryButton} mt-3`} onClick={() => setChoosing(proposal.id)}>
-                        Aceitar proposta
+                        {live ? pedidoVivo.escolher : 'Aceitar proposta'}
                       </button>
                     ))}
                 </li>
@@ -204,6 +260,7 @@ const RequestDetail: React.FC<{ id: string }> = ({ id }) => {
           </ul>
         )}
       </section>
+      )}
     </div>
   );
 };
@@ -211,6 +268,7 @@ const RequestDetail: React.FC<{ id: string }> = ({ id }) => {
 const PedidoDetalhe: React.FC = () => {
   const auth = useAuth();
   const { id = '' } = useParams();
+  const journey = useJourney('cliente');
   if (!backendEnabled || auth.mode !== 'backend') {
     return (
       <BackendNotice title="Pedidos online ainda não disponíveis">
@@ -220,7 +278,7 @@ const PedidoDetalhe: React.FC = () => {
   }
   return (
     <RequireSession>
-      <RequestDetail key={id} id={id} />
+      {journey.ready ? <RequestDetail key={id} id={id} live={journey.isNew} /> : <PageStatus />}
     </RequireSession>
   );
 };
