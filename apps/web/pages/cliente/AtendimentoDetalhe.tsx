@@ -144,7 +144,14 @@ const BookingDetail: React.FC<{ id: string; userId: string }> = ({ id, userId })
           Transporte opcional do profissional
         </Link>
       )}
-      <PaymentPanel booking={booking} payments={payments} escrowEnabled={escrowEnabled} today={today} onChanged={refresh} />
+      <PaymentPanel
+        booking={booking}
+        payments={payments}
+        escrowEnabled={escrowEnabled}
+        today={today}
+        onChanged={refresh}
+        simple={clientJourney.ready && clientJourney.isNew}
+      />
       <ReviewPanel
         booking={booking}
         payments={payments}

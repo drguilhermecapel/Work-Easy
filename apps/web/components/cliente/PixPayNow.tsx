@@ -1,0 +1,218 @@
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ExternalLink } from 'lucide-react';
+import { pagamento as t } from '../../copy/cliente/pagamento';
+import { AppError } from '../../lib/errors';
+import { formatCents } from '../../lib/money';
+import { isDateOnly } from '../../lib/timezone';
+import { usePolling } from '../../lib/usePolling';
+import type { BookingView } from '../../services/bookings';
+import { createCharge, isPaid, listBookingPayments, type PaymentMethod, type PaymentRow } from '../../services/payments';
+import Button from '../ui/Button';
+import LinkButton from '../ui/LinkButton';
+import ErrorAlert from '../ErrorAlert';
+import { CopyButton } from '../pro/ui';
+import { simpleInput, simpleLabel, simpleSecondaryButton } from '../ui/classes';
+
+/** The open charge on screen, from payments-create or from the payments table. */
+interface OpenCharge {
+  method: PaymentRow['method'];
+  pixPayload: string | null;
+  qrBase64: string | null;
+  invoiceUrl: string | null;
+  dueDate: string | null;
+}
+
+// Only an https link to the payment page is opened; a QR code only if it is plain base64.
+const safeUrl = (url: string | null): string | null => (url && /^https:\/\//i.test(url) ? url : null);
+const safeQr = (value: string | null): string | null => (value && /^[A-Za-z0-9+/=\s]+$/.test(value) ? value.replace(/\s/g, '') : null);
+
+const fromRow = (p: PaymentRow): OpenCharge => ({
+  method: p.method,
+  pixPayload: p.pix_payload,
+  qrBase64: p.pix_qr_code,
+  invoiceUrl: p.invoice_url,
+  dueDate: p.due_date,
+});
+
+/** Checking for the payment: every 5 s while the code is on screen, every 30 s after 10 minutes. */
+const POLL = { intervalMs: 5_000, slowAfterMs: 10 * 60_000, slowIntervalMs: 30_000 };
+
+/**
+ * Plan SC-09: paying a booking with Pix in one tap on the booking screen. The QR code and the copy-and-paste code
+ * show right there, an open charge is shown again instead of a new one, and the screen moves on by itself when the
+ * payment arrives (asaas-webhook marks it; this screen only reads). Card and boleto stay under "Mais opções".
+ * payments-create and the webhook do not change.
+ */
+const PixPayNow: React.FC<{
+  booking: Pick<BookingView, 'id' | 'price_cents'>;
+  pending: PaymentRow | null;
+  today: string;
+  onPaid: () => void;
+}> = ({ booking, pending, today, onPaid }) => {
+  const id = useId();
+  const usable = pending && !(pending.due_date && isDateOnly(pending.due_date) && pending.due_date < today) ? fromRow(pending) : null;
+  const [charge, setCharge] = useState<OpenCharge | null>(usable);
+  const [askDocument, setAskDocument] = useState(false);
+  const [docNumber, setDocNumber] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [notYet, setNotYet] = useState(false);
+  const [more, setMore] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const sending = useRef(false);
+  const done = useRef(false);
+
+  const pay = async (method: PaymentMethod) => {
+    if (sending.current) return;
+    sending.current = true;
+    tapped.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      const created = await createCharge({ bookingId: booking.id, method, cpfCnpj: askDocument ? docNumber : undefined });
+      setCharge({
+        method: created.method,
+        pixPayload: created.pix?.payload ?? null,
+        qrBase64: created.pix?.qr_code_base64 ?? null,
+        invoiceUrl: created.invoice_url,
+        dueDate: created.due_date,
+      });
+      setAskDocument(false);
+    } catch (err) {
+      if (err instanceof AppError && err.code === 'cpf_cnpj_required') setAskDocument(true);
+      setError(err);
+    } finally {
+      sending.current = false;
+      setBusy(false);
+    }
+  };
+
+  const check = useCallback(async (byHand = false) => {
+    if (done.current) return;
+    if (byHand) setChecking(true);
+    try {
+      const rows = await listBookingPayments(booking.id);
+      if (done.current) return;
+      if (rows.some(p => isPaid(p) || p.status === 'held')) {
+        done.current = true;
+        onPaid();
+        return;
+      }
+      if (byHand) setNotYet(true);
+    } catch (err) {
+      if (byHand) setError(err);
+    } finally {
+      if (byHand) setChecking(false);
+    }
+  }, [booking.id, onPaid]);
+
+  usePolling(() => void check(), { enabled: charge !== null, ...POLL });
+
+  // The tapped button goes away with the code: focus moves to the code's heading so it is announced
+  const heading = useRef<HTMLHeadingElement>(null);
+  const tapped = useRef(false);
+  useEffect(() => {
+    if (charge && tapped.current) heading.current?.focus();
+  }, [charge]);
+
+  const qr = safeQr(charge?.qrBase64 ?? null);
+  const invoice = safeUrl(charge?.invoiceUrl ?? null);
+
+  return (
+    <div className="space-y-4">
+      <p className="text-lg font-semibold text-gray-900">{t.valor(formatCents(booking.price_cents))}</p>
+      <div className="space-y-1 text-base text-gray-700">
+        <p>{t.destino}</p>
+        <p>
+          {t.devolucao}{' '}
+          <Link to="/sac" className="text-primary underline">{t.sac}</Link>
+        </p>
+      </div>
+
+      {charge && charge.method === 'pix' && (charge.pixPayload || qr) ? (
+        <div className="space-y-3 rounded-xl border border-gray-100 bg-gray-50 p-4">
+          <h3 ref={heading} tabIndex={-1} className="text-lg font-bold text-gray-900 focus:outline-none">{t.qrTitulo}</h3>
+          <p className="text-base text-gray-700">{t.qrTexto}</p>
+          {qr && (
+            <img src={`data:image/png;base64,${qr}`} alt={t.qrAlt} width={208} height={208} className="w-52 h-52 bg-white border border-gray-200 rounded-lg p-1" />
+          )}
+          {charge.pixPayload && (
+            <div className="space-y-2">
+              <label htmlFor={`${id}-pix`} className={simpleLabel}>{t.copiaCola}</label>
+              <textarea id={`${id}-pix`} readOnly rows={3} value={charge.pixPayload} className={`${simpleInput} font-mono text-sm`} onFocus={e => e.currentTarget.select()} />
+              <CopyButton text={charge.pixPayload} label={t.copiar} />
+            </div>
+          )}
+          <p role="status" className="text-base text-gray-700">{notYet ? t.aindaNao : t.esperando}</p>
+          <LinkButton onClick={() => void check(true)} disabled={checking}>
+            {checking ? t.verificando : t.verificar}
+          </LinkButton>
+        </div>
+      ) : charge ? (
+        <div className="space-y-3 rounded-xl border border-gray-100 bg-gray-50 p-4">
+          {charge.method === 'pix' && <p className="text-base text-gray-700">{t.semCodigo}</p>}
+          {invoice && (
+            <a href={invoice} target="_blank" rel="noopener noreferrer" className={`${simpleSecondaryButton} gap-2`}>
+              <ExternalLink size={20} aria-hidden="true" /> {t.abrirPagina}
+            </a>
+          )}
+          <p role="status" className="text-base text-gray-700">{notYet ? t.aindaNao : t.esperando}</p>
+          <LinkButton onClick={() => void check(true)} disabled={checking}>
+            {checking ? t.verificando : t.verificar}
+          </LinkButton>
+          {charge.method !== 'pix' && (
+            <>
+              <p className="text-base text-gray-700">{t.trocarPix}</p>
+              <Button type="button" variant="simple" onClick={() => void pay('pix')} disabled={busy}>
+                {busy ? t.gerando : t.pagar}
+              </Button>
+            </>
+          )}
+        </div>
+      ) : (
+        <>
+          {askDocument && (
+            <div>
+              <label htmlFor={`${id}-documento`} className={simpleLabel}>{t.documentoTitulo}</label>
+              <p id={`${id}-documento-ajuda`} className="text-base text-gray-600 mb-2">{t.documentoTexto}</p>
+              <input
+                id={`${id}-documento`}
+                inputMode="numeric"
+                autoComplete="off"
+                className={simpleInput}
+                value={docNumber}
+                aria-describedby={`${id}-documento-ajuda`}
+                onChange={e => setDocNumber(e.target.value)}
+              />
+            </div>
+          )}
+          <Button type="button" variant="simple" onClick={() => void pay('pix')} disabled={busy || (askDocument && !docNumber.trim())}>
+            {busy ? t.gerando : t.pagar}
+          </Button>
+          <p className="text-sm text-gray-600">{t.semSair}</p>
+        </>
+      )}
+
+      <ErrorAlert error={error} />
+      {error instanceof AppError && error.code === 'profile_incomplete' && (
+        <Link to="/conta" className="text-base text-primary underline">{t.minhaConta}</Link>
+      )}
+
+      {(!charge || charge.method === 'pix') && (
+        <div className="space-y-2">
+          <LinkButton onClick={() => setMore(!more)} aria-expanded={more} aria-controls={`${id}-mais`}>{t.maisOpcoes}</LinkButton>
+          {more && (
+            <div id={`${id}-mais`} className="space-y-2">
+              <p className="text-sm text-gray-600">{t.outraPagina}</p>
+              <Button type="button" variant="simpleSecondary" disabled={busy} onClick={() => void pay('credit_card')}>{t.cartao}</Button>
+              <Button type="button" variant="simpleSecondary" disabled={busy} onClick={() => void pay('boleto')}>{t.boleto}</Button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default PixPayNow;
