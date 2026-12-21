@@ -99,3 +99,4 @@ end $$;
 create trigger booking_addresses_forget after update of deleted_at on public.profiles
   for each row when (new.deleted_at is not null and old.deleted_at is null)
   execute function private.booking_addresses_forget();
+revoke all on function private.booking_addresses_forget() from public, anon, authenticated, service_role;
