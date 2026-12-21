@@ -75,8 +75,11 @@ create function pg_temp.tag_of(p_label text) returns text language sql stable se
   $$select h.tag from private.ride_place_history h where h.point ->> 'label' = p_label$$;
 grant execute on function pg_temp.tag_of(text) to authenticated;
 
+grant select on places to anon;
+select tests.authenticate_anon();
 select throws_ok($$select public.ride_set_place_tag((select id from places where label = 'Casa de ensaio'), 'casa')$$,
                  '42501', null, 'sem conta não marca nada');
+select tests.clear_authentication();
 
 select tests.authenticate_as('client_a');
 select lives_ok($$select public.ride_set_place_tag((select id from places where label = 'Casa de ensaio'), 'casa')$$, 'marca Casa num favorito próprio');
