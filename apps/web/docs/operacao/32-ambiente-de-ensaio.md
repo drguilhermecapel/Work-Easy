@@ -1,0 +1,91 @@
+# Ambiente de ensaio (O32, plano EN-01)
+
+O ensaio é uma cópia do sistema com dados de teste, num segundo projeto Supabase, onde as telas
+novas e a corrida são provadas antes da produção. Este roteiro diz o que só o dono faz e o que o
+workflow `.github/workflows/ensaio.yml` faz sozinho. Decisão: DD155.
+
+## 1. O que o dono faz uma vez (cerca de 1 hora)
+
+| # | Ato | Onde | Observação |
+|---|---|---|---|
+| 1 | Dizer "sim" à reconstrução | Conversa ou PR | A reconstrução apaga o banco do ensaio (hoje sem contas) |
+| 2 | Criar o ambiente `ensaio` | GitHub, Settings, Environments | Em "Deployment branches", só `main`. Em "Required reviewers", você mesmo |
+| 3 | Criar um token de acesso do Supabase só para o projeto de ensaio | Supabase, Account, Access Tokens | Se o painel não permitir restringir a um projeto, crie o projeto de ensaio numa organização separada (também mantém o plano gratuito, seção 8 do plano) |
+| 4 | Conta gratuita de envio de e-mail para o ensaio (Resend) | resend.com | Verifique um subdomínio só do ensaio (por exemplo `ensaio.` do domínio do Work Easy), com os registros no Cloudflare. Sem domínio verificado, o código só chega ao seu próprio e-mail |
+| 5 | Gravar variáveis e segredos no ambiente `ensaio` | GitHub, ambiente `ensaio` | Tabela da seção 2 |
+| 6 | (Opcional) Conta Asaas Sandbox | sandbox.asaas.com | Só para pagar serviços no ensaio; a corrida não cobra no ensaio |
+
+## 2. Variáveis e segredos do ambiente `ensaio`
+
+Nunca copie um segredo de produção para cá. O workflow recusa o projeto de produção antes de
+qualquer passo.
+
+| Nome | Tipo | Conteúdo |
+|---|---|---|
+| `SUPABASE_PROJECT_ID` | variável | Código do projeto de ensaio (20 letras, na URL do painel) |
+| `SUPABASE_ACCESS_TOKEN` | segredo | Token do item 3 |
+| `SUPABASE_DB_PASSWORD` | segredo, opcional | Senha do banco de ensaio |
+| `ENSAIO_SITE_URL` | variável | Endereço `https://` da prévia (pacote FD-02). Até ela existir, use o endereço de desenvolvimento que for usar |
+| `ENSAIO_EMAIL_FROM` | variável | Remetente verificado no item 4 |
+| `ENSAIO_RESEND_API_KEY` | segredo | Chave da conta do item 4 |
+| `ENSAIO_EMAILS` | segredo | Uma conta por linha, `papel:email`. Papéis: `admin` (2, obrigatórios: plantão e quatro olhos), `motorista` (2), `passageiro` (2), `leigo` (participantes de uma rodada) |
+
+Exemplo de `ENSAIO_EMAILS` (com seus e-mails de teste no lugar):
+
+```
+admin:primeiro-admin@exemplo
+admin:segundo-admin@exemplo
+motorista:motorista-1@exemplo
+motorista:motorista-2@exemplo
+passageiro:passageiro-1@exemplo
+passageiro:passageiro-2@exemplo
+```
+
+## 3. O que o workflow faz
+
+GitHub, Actions, "Ensaio", Run workflow, a partir de `main`. Cada execução pede a sua aprovação
+(ambiente `ensaio`).
+
+| Ação | O que acontece | Quando usar |
+|---|---|---|
+| `conferir` (padrão) | Lista as migrações pendentes e o que mudaria no login e nas contas. Nada é alterado | Antes de qualquer outra |
+| `reconstruir` (com a frase `APAGAR O ENSAIO`) | Apaga o banco do ensaio, aplica todas as migrações de `main`, o catálogo, a marca de ensaio, `APP_ENV=staging` (serviços pagam pelo Asaas Sandbox) e todas as funções; depois faz `contas` e `janela` | Uma vez agora; de novo só se o ensaio se perder |
+| `contas` | Fecha o cadastro público, aponta o login para a prévia, usa o remetente do ensaio, cria ou libera as contas da lista e bloqueia qualquer outra | Antes de cada rodada com leigos (acrescente as linhas `leigo:`) e depois (retire-as) |
+| `janela` | Abre ou estende por 30 dias a rede de corridas do ensaio (seção 4) | A cada 30 dias, ou depois de `reconstruir` |
+
+O resumo de cada execução mostra só contagens, nunca e-mails.
+
+## 4. O que a janela liga (roteiro `supabase/ops/ensaio-janela.sql`)
+
+Modo real fechado, depois: rede ligada para cotar e despachar, **sem cobrança**; Vila Mariana,
+Saúde e Moema autorizadas por 30 dias; matriz de minutos entre os três distritos (até o roteador
+de EN-02); tarifa de teste (R$ 5 + R$ 2 por km + R$ 0,40 por minuto, mínimo R$ 12) se ainda não
+houver; políticas de recibo e de dossiê de teste; piloto com teto; plantão com as 2 contas
+`admin` e canal de suporte pelo e-mail da primeira; localização do aparelho ligada; medição de
+passos (FD-01) ligada. O roteiro aborta num banco sem a marca de ensaio e é seguro rodar de novo.
+Ele é testado no CI contra um banco descartável com todas as migrações
+(`scripts/test-ensaio-janela.mjs`).
+
+Não faz: aprovar motoristas (cada motorista envia o dossiê no app e um `admin` aprova em `/admin`,
+como em produção) e ligar a cobrança da corrida (o modo real só cobra pelo Asaas de produção; Pix,
+gorjeta, disputas e carga são provados na pilha local, seção 9 do plano).
+
+## 5. Prova de aceite de EN-01
+
+1. `reconstruir` termina verde e `conferir` diz "nenhuma migração pendente".
+2. Os 2 motoristas entram, enviam o dossiê com fotos de amostra e um `admin` aprova.
+3. Com 2 aparelhos e o navegador do plantão, na tela de hoje de `/corridas`: um passageiro cota,
+   confirma; o motorista recebe, aceita, chega, digita o código, inicia e termina; o passageiro
+   avalia. Anotar cada estado e o horário em `docs/operacao/evidencias/AAAA-MM-DD-ensaio-corrida.md`,
+   sem e-mail nem nome.
+4. Uma pessoa de fora da equipe, com a linha `leigo:` na lista, abre a prévia, recebe o código por
+   e-mail e entra.
+
+## 6. A conferir na primeira execução
+
+- Se a confirmação da corrida exige a cobrança ligada mesmo no ensaio (o teste 149 do banco liga a
+  cobrança). Se exigir, a corrida do item 5.3 para em "confirmar" e a decisão volta ao dono:
+  ligar a cobrança no ensaio com o Asaas Sandbox exige mudar a regra do modo real (pacote novo).
+- Se o projeto de ensaio no plano gratuito pausa por 7 dias sem uso: o toque diário vem em LO-04.
+- O despacho por agendador precisa da credencial dos agendadores no ensaio; o roteiro do doc 18,
+  item do agendador, vale aqui com o projeto de ensaio.

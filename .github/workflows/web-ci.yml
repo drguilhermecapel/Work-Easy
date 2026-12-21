@@ -128,6 +128,12 @@ jobs:
           PGHOST: 127.0.0.1
           PGPORT: '5432'
         run: node scripts/test-auth-profile-restore.mjs
+      - name: Roteiro da janela do ensaio em banco descartável (EN-01)
+        env:
+          RIDE_TEST_DB_CONTAINER: supabase_db_workeasy
+          PGHOST: 127.0.0.1
+          PGPORT: '5432'
+        run: node scripts/test-ensaio-janela.mjs
       # Real concurrent sessions per race (payments, accounts and modalities), each script on its own
       # disposable database cloned inside the database container (its own psql and pg_dump, port 5432).
       # After pgTAP: 00_helpers left the tests schema.
