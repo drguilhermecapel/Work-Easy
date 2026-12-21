@@ -179,7 +179,7 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
           {!ready && <p className="journey-fine">Os aplicativos aparecem depois de escolher os dois pontos.</p>}
           {ready && origin && destination && <ExternalRideApps
             routeId={JSON.stringify([origin, destination])}
-            points={{ origin: linkPoint(origin), destination: linkPoint(destination) }} level={3} />}
+            points={{ origin: linkPoint(origin), destination: linkPoint(destination) }} level={3} visitor={guest} />}
         </>}
         {simple ? <RidePrivacyNote withSearch={!offlineDemo && !guest} /> : <footer className="journey-foot">
           {(guest || offlineDemo) && <Link to="/entrar?next=%2Fcorridas%2Fmotorista">Sou motorista</Link>}

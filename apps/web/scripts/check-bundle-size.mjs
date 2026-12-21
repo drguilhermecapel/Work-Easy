@@ -137,6 +137,10 @@
 // ship side by side; the new one is its own chunk, asked for only by devices with the switch on: 609.7 kB on the
 // CI build, over 606. The total ceiling goes to 612 kB. It comes back down to 600 in plan package SC-14, with
 // SC-01 and SC-04, when the old Home, menus and sign-in are retired.
+// Revision of 2026-12-21 (plan CP-01 and CP-03, single ride screen). The current ride page and the single screen
+// (ui_journeys.corrida) ship side by side, with "Avise-me" and the visitor list of other apps: 612.2 kB on the
+// CI build, over 612. The total ceiling goes to 614 kB. It comes back down in plan packages CP-13 and SC-14, with
+// the old screens.
 //
 // No dependencies. Exit code 0 = within budget, 1 = over budget, 2 = no build to read.
 
@@ -157,7 +161,7 @@ export const BUDGETS_KB = {
   mobility: 302,
   shifts: 105,
   busca: 10,
-  total: 612,
+  total: 614,
 };
 
 const LABELS = {

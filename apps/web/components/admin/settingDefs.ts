@@ -89,4 +89,11 @@ export const INTERNAL_SWITCH_DEFS: InternalSwitchDef[] = [
     whileOff: 'Desligada, cada aviso usa um só canal, como antes: sem o canal configurado, o aviso não é entregue.',
     origin: 'FD-09',
   },
+  {
+    key: 'ride_guest_external_enabled',
+    title: 'Outros apps de corrida sem conta',
+    what: 'Quem ainda não tem conta escolhe embarque e destino e abre outro aplicativo de corrida sem entrar. Nada é registrado para essa pessoa. Vale só com a lista de outros aplicativos ligada.',
+    whileOff: 'Desligada, quem não tem conta precisa entrar antes de ver os outros aplicativos, como antes. Ligar em produção só com a resposta escrita do advogado (decisão 18 do plano).',
+    origin: 'CP-03',
+  },
 ];

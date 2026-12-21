@@ -206,3 +206,16 @@ Código: [migração](../../supabase/migrations/20261212090000_ride_external_app
 A [revisão das prioridades](24-prioridades-20261213.md) registrou o comportamento de 13/12. Naquela versão, a busca externa pelo Photon dependia do botão específico e o GPS da entrada direta não disparava geocodificação reversa. A seção 10 descreve a revisão seguinte. A referência do outro ponto é arredondada no navegador. Os avisos indicam os dados transmitidos por aplicativo e aparelho. A 99 oferece nova tentativa sob um clique, reaproveitando a escolha já registrada.
 
 A política pública passa à edição `2026-12`, mantendo o aviso de revisão jurídica. A [análise de localização](../juridico/12-localizacao-d17-20261213.md) e a OP-32 registram os dados, o vínculo remanescente na auditoria e as condições externas que ainda precisam ser comprovadas. As escolhas D17 sem estimativa e DD148 sobre contratos e pagamento ficam preservadas.
+
+## Tela única sem motoristas: "Avise-me" e outros apps sem conta (21/12/2026, plano CP-01 e CP-03)
+
+Com `ui_journeys.corrida` mostrando a tela nova, `/corridas` termina em algo útil mesmo sem motoristas da WorkEasy:
+
+- **Sem rede e sem outros apps:** "Ainda não temos motoristas aqui", com "Avise-me quando chegar" como ação principal e "Voltar ao início".
+- **Outros apps ligados:** embarque e destino, a lista de outros aplicativos (mesmo aviso, sem preço, sem comparação, sem logotipo, sem a palavra "parceiro") e "Avise-me" abaixo.
+- **"Avise-me":** pede conta. A posição é pedida só no toque e guardada só como região (2 casas decimais, cerca de 1 km), em `private.ride_area_interest`: 1 linha por pessoa e região, até 5 regiões por pessoa. Repetir não duplica. Cada pessoa lê e cancela só as próprias regiões (`ride_notify_me_status`, `ride_notify_me_cancel`). A administração lê só a contagem por região (`admin_ride_area_interest`), nunca quem. Conta apagada não deixa região guardada.
+- **Outros apps sem conta:** `ride_external_direct_public()` devolve a mesma lista de `ride_external_direct_options` para quem não entrou, só com a entrada direta ligada **e** a chave interna `ride_guest_external_enabled` ligada. A chave começa desligada; ligar em produção depende da resposta escrita do advogado (decisão 18 do plano). Para o visitante nada é registrado: nem escolha, nem ponto. O link é montado no navegador, como para quem tem conta.
+
+O aviso efetivo de "chegamos à sua região" ainda não é enviado: a lista serve para medir a demanda e abrir a próxima região. O envio entra quando houver a primeira região com motoristas.
+
+Código: [migração](../../supabase/migrations/20261221130001_ride_area_interest.sql) · [tela](../../pages/mobilidade/RideScreen.tsx) · [Avise-me](../../components/mobility/screen/RideNotifyMe.tsx)

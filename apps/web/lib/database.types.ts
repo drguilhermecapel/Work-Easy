@@ -1676,6 +1676,9 @@ isOneToOne: true
 "admin_ride_appeals":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"admin_ride_area_interest":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "admin_ride_av_registry":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -2346,6 +2349,9 @@ isOneToOne: true
 "ride_external_direct_options":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"ride_external_direct_public":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "ride_external_handoff":
 { Args: { "p_app": string,"p_key": string,"p_route_case": string }; Returns: Json
                            },
@@ -2489,6 +2495,15 @@ isOneToOne: true
                            },
 "ride_navigation_data":
 { Args: { "p_leg": string }; Returns: Json
+                           },
+"ride_notify_me":
+{ Args: { "p_point": Json }; Returns: Json
+                           },
+"ride_notify_me_cancel":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"ride_notify_me_status":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "ride_observe_invoice_payment":
 { Args: { "p_environment": string,"p_fact": Json,"p_invoice": string }; Returns: Json
