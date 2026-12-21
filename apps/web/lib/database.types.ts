@@ -1923,6 +1923,9 @@ isOneToOne: true
 "book_direct":
 { Args: { "p_notes"?: string,"p_period": unknown,"p_provider": string,"p_service": string }; Returns: string
                            },
+"booking_address":
+{ Args: { "p_booking": string }; Returns: Json
+                           },
 "cancel_shift":
 { Args: { "p_reason"?: string,"p_shift": string }; Returns: Database["public"]['Enums']["shift_status"]
                            },
@@ -2933,6 +2936,9 @@ isOneToOne: true
                            },
 "service_pro_sales_allowed":
 { Args: { "p_provider": string }; Returns: boolean
+                           },
+"set_booking_address":
+{ Args: { "p_booking": string,"p_complement"?: string,"p_number": string,"p_reference"?: string,"p_street": string }; Returns: undefined
                            },
 "slug_available":
 { Args: { "p_slug": string }; Returns: boolean

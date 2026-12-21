@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { CalendarDays, CheckCircle2, ChevronLeft } from 'lucide-react';
 import { findOccupation, loadPolicies } from '../../catalog';
@@ -8,6 +8,7 @@ import { backendEnabled } from '../../lib/supabase';
 import { formatCents } from '../../lib/money';
 import { todayInSaoPaulo } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
+import { useJourney } from '../../lib/useJourney';
 import { getBooking, listBookingEvents } from '../../services/bookings';
 import { listBookingPayments } from '../../services/payments';
 import { getBookingReview } from '../../services/reviews';
@@ -24,7 +25,12 @@ import ReviewPanel from '../../components/cliente/ReviewPanel';
 import { formatDateTime, formatPeriod } from '../../components/cliente/format';
 import { cardClassRoomy } from '../../components/ui/classes';
 
+// Plan SC-08: "O combinado", the address and the contact, loaded only when they apply
+const BookingAgreement = lazy(() => import('../../components/cliente/BookingAgreement'));
+
 const BookingDetail: React.FC<{ id: string; userId: string }> = ({ id, userId }) => {
+  const clientJourney = useJourney('cliente');
+  const workJourney = useJourney('trabalho');
   const result = useAsync(async () => {
     const booking = await getBooking(id, userId);
     const [events, payments, review, settings, policies, projectNotice] = await Promise.all([
@@ -115,6 +121,15 @@ const BookingDetail: React.FC<{ id: string; userId: string }> = ({ id, userId })
         </section>
       )}
 
+      {booking.role && (booking.role === 'provider' || (clientJourney.ready && clientJourney.isNew)) && (
+        <Suspense fallback={null}>
+          <BookingAgreement
+            booking={booking}
+            occupationName={occupationName}
+            requireAddress={booking.role === 'provider' && !(workJourney.ready && workJourney.isNew)}
+          />
+        </Suspense>
+      )}
       <BookingActions
         key={booking.status}
         booking={booking}

@@ -161,6 +161,9 @@
 // goes to 631 kB. It comes back down with SC-14.
 // Revision of 2026-12-21 (plan SC-07, city question). The panel "Não é de São Paulo?" is lazy (about 2.7 kB) and
 // stays after SC-14, unlike the screens above: 633.1 kB on a local build, over 631. The total ceiling goes to 634 kB.
+// Revision of 2026-12-21 (plan SC-08, real times, address and contact). Choosing a time, the address form and the
+// agreement block are lazy (about 5.5 kB together) and the request screen keeps the old typed form until SC-14:
+// 640.1 kB on a local build, over 634. The total ceiling goes to 641 kB. About 1 kB comes back with SC-14.
 //
 // No dependencies. Exit code 0 = within budget, 1 = over budget, 2 = no build to read.
 
@@ -181,7 +184,7 @@ export const BUDGETS_KB = {
   mobility: 305,
   shifts: 105,
   busca: 10,
-  total: 634,
+  total: 641,
 };
 
 const LABELS = {

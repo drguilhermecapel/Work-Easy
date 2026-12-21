@@ -10,6 +10,7 @@ import { useAsync } from '../../lib/useAsync';
 import { useJourney } from '../../lib/useJourney';
 import { usePolling } from '../../lib/usePolling';
 import { pedidoVivo } from '../../copy/cliente/pedidoVivo';
+import { combinado } from '../../copy/cliente/combinado';
 import { listNeighborhoods } from '../../services/neighborhoods';
 import { saoPauloDateTime, todayInSaoPaulo } from '../../lib/timezone';
 import {
@@ -32,6 +33,9 @@ import { cardClassCompact, cardClassRoomy, inputClass, panelFlat, primaryButton,
 // Plan SC-06: the live wait, loaded only for ui_journeys.cliente
 const RequestLiveStatus = lazy(() => import('../../components/cliente/RequestLiveStatus'));
 const ResponderInfo = lazy(() => import('../../components/cliente/RequestLiveStatus').then(m => ({ default: m.ResponderInfo })));
+// Plan SC-08: real free times and the address right after the accept, same switch
+const LiveAccept = lazy(() => import('../../components/cliente/LiveAccept'));
+const BookingAddressSheet = lazy(() => import('../../components/cliente/BookingAddressSheet'));
 
 /** Day and times typed by the user, always in São Paulo time (not the device's zone) → the period of the booking. */
 const toPeriod = (day: string, start: string, end: string) => {
@@ -124,9 +128,25 @@ const RequestDetail: React.FC<{ id: string; live?: boolean }> = ({ id, live = fa
   const [choosing, setChoosing] = useState<string | null>(null);
   usePolling(result.reload, { enabled: live && result.data?.request.status === 'open' && choosing === null });
   const [accepted, setAccepted] = useState<{ bookingId: string | null } | null>(null);
+  const [address, setAddress] = useState<'asking' | 'saved' | 'later'>('asking');
 
   // Shown in every branch: if reloading after the accept fails, the user still knows it worked
-  const acceptedBanner = accepted && (
+  const acceptedBanner = accepted && live && accepted.bookingId ? (
+    <div role="status" className="bg-green-50 border border-green-100 rounded-2xl p-5 space-y-4">
+      <p className="text-lg font-semibold text-green-800 flex items-center gap-2">
+        <CheckCircle2 size={20} aria-hidden="true" /> {combinado.aceitoTitulo}
+      </p>
+      {address === 'asking' && (
+        <Suspense fallback={null}>
+          <BookingAddressSheet bookingId={accepted.bookingId} onSaved={() => setAddress('saved')} onSkip={() => setAddress('later')} />
+        </Suspense>
+      )}
+      {address === 'saved' && <p className="text-base text-gray-700">{combinado.salvo}</p>}
+      <Link to={`/atendimentos/${accepted.bookingId}`} className={`${primaryButton} w-full min-h-12`}>
+        {combinado.verAtendimento}
+      </Link>
+    </div>
+  ) : accepted && (
     <div role="status" className="bg-green-50 border border-green-100 text-green-800 rounded-2xl p-4 text-sm">
       <p className="font-semibold flex items-center gap-2">
         <CheckCircle2 size={16} aria-hidden="true" /> Proposta aceita. O atendimento foi criado.
@@ -239,7 +259,20 @@ const RequestDetail: React.FC<{ id: string; live?: boolean }> = ({ id, live = fa
                     </Link>
                   )}
                   {acceptable &&
-                    (choosing === proposal.id ? (
+                    (choosing === proposal.id && live ? (
+                      <Suspense fallback={null}>
+                        <LiveAccept
+                          proposal={proposal}
+                          request={request}
+                          onCancel={() => setChoosing(null)}
+                          onAccepted={bookingId => {
+                            setChoosing(null);
+                            setAccepted({ bookingId });
+                            result.reload();
+                          }}
+                        />
+                      </Suspense>
+                    ) : choosing === proposal.id ? (
                       <AcceptForm
                         proposal={proposal}
                         onCancel={() => setChoosing(null)}
