@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Clock } from 'lucide-react';
 import { findOccupation } from '../../catalog';
@@ -198,7 +198,7 @@ const CadastroRapido: React.FC<{ onCreated?: () => void }> = ({ onCreated }) => 
   const showsList = !!entry && !editing && !draft.signingIn;
   const entryName = entry ? findOccupation(entry.occupationSlug)?.name ?? entry.occupationSlug : '';
   const moveFocus = joined && showsList;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (moveFocus) listHeading.current?.focus();
   }, [moveFocus]);
 

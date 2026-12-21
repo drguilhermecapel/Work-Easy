@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { Camera, FileText, FileUp } from 'lucide-react';
 import { documentos as t } from '../../copy/trabalho/documentos';
 import { AppError } from '../../lib/errors';
@@ -39,7 +39,7 @@ const DocumentCapture: React.FC<{
   const [sending, setSending] = useState(false);
   const question = useRef<HTMLParagraphElement>(null);
   const url = chosen?.url;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!url) return;
     question.current?.focus();
     return () => URL.revokeObjectURL(url);

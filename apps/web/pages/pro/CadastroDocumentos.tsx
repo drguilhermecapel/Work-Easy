@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, type ReactNode } from 'react';
+import React, { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, MessageCircle } from 'lucide-react';
 import { VERIFICATION_LABELS } from '../../catalog/labels';
@@ -84,10 +84,11 @@ const CadastroDocumentos: React.FC<{
   const queue = plan ? documentQueue(plan, status, consent === false) : null;
   const target = queue?.targets[0];
 
-  // The step that had the focus is gone: the next heading takes it, but not on a plain visit
+  // The step that had the focus is gone: the next heading takes it, but not on a plain visit.
+  // Before the paint, so nobody sees (or hears) the new step while the focus is still lost
   const moves = justCreated || sentHere || submitted;
   const place = `${status}:${lost ? 'chegou' : target?.id ?? (queue ? 'fim' : '')}`;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (moves) heading.current?.focus();
   }, [moves, place]);
 
