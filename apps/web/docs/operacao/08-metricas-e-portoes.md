@@ -29,6 +29,7 @@ Documento O08 · métricas do concierge de 08/11 e protocolo de mobilidade propo
 | CP2, CP3... (O01 §5.3) | `kpis.sql` com `janela_g3=2026-11-09` | G3 acumulado desde o D1 (a janela padrão começa no D22) |
 | 21/12 (D43) | `kpis.sql` com `ate=2026-12-20` | semanas 5 e 6 fechadas: G1 e tabela de semanas |
 | 23/12 (D45) | `kpis.sql` com `ate=2026-12-23` | os portões aplicáveis (seção 2) e a decisão (seção 5) |
+| A cada 2 semanas, a partir da rodada zero (plano de 21/12/2026) | Rodada com 5 leigos pelo protocolo `27-teste-com-leigos.md`; painel "Onde as pessoas param" no `/admin` | quantos de 5 concluíram cada tarefa sem ajuda; portão da fase (4 de 5) e da jornada em `on` (8 de 10 em 2 rodadas) |
 
 Comando (guarde a URL do banco fora do repositório e do histórico do shell):
 
