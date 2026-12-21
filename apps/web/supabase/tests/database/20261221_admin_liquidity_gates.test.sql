@@ -50,8 +50,8 @@ select is((select round(100.0 * (w ->> 'in_2h')::int / (w ->> 'requests')::int) 
             where w ->> 'week' = '2026-12-14'), 75::numeric, '6 de 8 com proposta em 2 h dão 75%');
 select is((pg_temp.district('t-bairro-1') ->> 'approved')::int, 5, '5 aprovados atendem o distrito');
 select is((pg_temp.district('t-bairro-1') ->> 'ok')::boolean, true, 'duas semanas com 8 pedidos e 70% em 2 h: portão do distrito verde');
-select is((select (c ->> 'requests_14d')::int from board, jsonb_array_elements(v -> 'cell') c), 8,
-          'a célula conta os pedidos dos últimos 14 dias');
+select is((select (c ->> 'requests_14d')::int from board, jsonb_array_elements(v -> 'cell') c), 16,
+          'a célula conta os pedidos dos últimos 14 dias (08/12 a 21/12: as duas semanas)');
 select ok((select jsonb_typeof(v -> 'city') = 'object' and jsonb_typeof(v -> 'country') = 'object' from board), 'traz os dados de cidade e país');
 delete from board;
 select tests.clear_authentication();
