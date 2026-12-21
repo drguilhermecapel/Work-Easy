@@ -27,3 +27,15 @@ export function formatBRL(cents: number): string {
   const frac = (abs % 100).toString().padStart(2, '0');
   return `${negative ? '-' : ''}R$ ${whole},${frac}`;
 }
+
+/**
+ * Integer amount in the currency's minor unit, in any market (plan FD-05), with plain spaces for
+ * messages: formatMoney(123456) -> "R$ 1.234,56", formatMoney(123456, 'EUR', 'pt-PT') -> "1234,56 €".
+ * formatBRL stays for the existing São Paulo messages.
+ */
+export function formatMoney(minor: number, currency = 'BRL', locale = 'pt-BR'): string {
+  if (!Number.isSafeInteger(minor)) throw new MoneyError('amount must be an integer');
+  const formatter = new Intl.NumberFormat(locale, { style: 'currency', currency });
+  const digits = formatter.resolvedOptions().maximumFractionDigits ?? 2;
+  return formatter.format(minor / 10 ** digits).replace(/\s/g, ' ');
+}

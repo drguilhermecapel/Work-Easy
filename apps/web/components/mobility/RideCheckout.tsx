@@ -3,6 +3,7 @@ import ErrorAlert from '../ErrorAlert';
 import { formatCents } from '../../lib/money';
 import { useAsync } from '../../lib/useAsync';
 import { db, invokeFunction, unwrapMaybe } from '../../services/client';
+import { APP_TIME_ZONE } from '../../lib/timezone';
 
 interface Payment {
   state: string;
@@ -65,7 +66,7 @@ export function RidePspReviews({ legId }: { legId: string }) {
     <button className="font-semibold underline" aria-expanded={open} onClick={() => setOpen(!open)}>Ocorrências da cobrança</button>
     {open && <><ErrorAlert error={reviews.error} />
       {reviews.loading ? <p>Consultando…</p> : reviews.data?.length === 0 ? <p>Sem ocorrência registrada.</p> : reviews.data?.map(review =>
-        <p key={review.at + review.reason}>{new Date(review.at).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })} · {reasons[review.reason] ?? review.reason}
+        <p key={review.at + review.reason}>{new Date(review.at).toLocaleString('pt-BR', { timeZone: APP_TIME_ZONE })} · {reasons[review.reason] ?? review.reason}
           {typeof review.observed.gross === 'number' && <> · bruto observado {formatCents(review.observed.gross)}</>}</p>)}</>}
   </div>;
 }

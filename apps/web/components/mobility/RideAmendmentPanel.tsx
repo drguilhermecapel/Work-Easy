@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
 import ErrorAlert from '../ErrorAlert';
 import { formatCents } from '../../lib/money';
-import { saoPauloDateTime } from '../../lib/timezone';
+import { APP_TIME_ZONE, saoPauloDateTime } from '../../lib/timezone';
 import { amendmentState, decideAmendment, proposeAmendment } from '../../services/rideAmendments';
 import { listRideRouteCases, type Draft, type RidePoint } from '../../services/rideRoutes';
 import { useSafetyPoll } from './safety/state';
@@ -18,7 +18,7 @@ function point(value: Draft): RidePoint {
     !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) throw new Error('Confira o endereço e o pino de cada parada e do destino.');
   return { label: value.label.trim(), lat, lng };
 }
-const dateTime = (iso: string) => new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+const dateTime = (iso: string) => new Date(iso).toLocaleString('pt-BR', { timeZone: APP_TIME_ZONE });
 
 export function RideAmendmentPanel({ legId, legStatus, areas = [], onChanged, onAttention }: {
   legId: string; legStatus: string; areas?: string[]; onChanged: () => void;

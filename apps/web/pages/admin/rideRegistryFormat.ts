@@ -1,4 +1,4 @@
-import { todayInSaoPaulo, validityEnd } from '../../lib/timezone';
+import { APP_TIME_ZONE, todayInSaoPaulo, validityEnd } from '../../lib/timezone';
 import { toInstant } from '../../components/mobility/modes/modeState';
 
 // Plain helpers of the registry panels of the operation (DD125).
@@ -10,7 +10,7 @@ export const LIVE_RULE =
 
 /** "até 31/12/2027" or, for an open-ended rehearsal row, "sem prazo (ensaio)". */
 export const untilText = (until: string | null) =>
-  until ? 'válido até ' + new Date(until).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }) : 'sem prazo (ensaio)';
+  until ? 'válido até ' + new Date(until).toLocaleDateString('pt-BR', { timeZone: APP_TIME_ZONE }) : 'sem prazo (ensaio)';
 /** The São Paulo day of a stored validity end (exclusive midnight → the last valid day). */
 export const untilDay = (until: string | null) => {
   if (!until) return '';
@@ -27,7 +27,7 @@ export const validityForSave = (day: string, original?: string | null) =>
 /** Format the wall time in the operating timezone, independent of the browser timezone. */
 export function localTime(instant: string | null | undefined) {
   if (!instant) return '';
-  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(instant));
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: APP_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(instant));
   const part = (key: string) => parts.find((p) => p.type === key)?.value ?? '';
   return `${part('year')}-${part('month')}-${part('day')}T${part('hour')}:${part('minute')}`;
 }

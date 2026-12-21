@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { db } from '../../services/client';
+import { APP_TIME_ZONE } from '../../lib/timezone';
 
 type Progress = {
   status: string;
@@ -12,7 +13,7 @@ const clock = (value: string) =>
   new Intl.DateTimeFormat('pt-BR', {
     hour: '2-digit',
     minute: '2-digit',
-    timeZone: 'America/Sao_Paulo',
+    timeZone: APP_TIME_ZONE,
   }).format(new Date(value));
 
 // Use same-origin raster tiles supplied by the contracted map provider through

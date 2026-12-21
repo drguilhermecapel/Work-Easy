@@ -26,6 +26,7 @@ import JourneyLeg from './JourneyLeg';
 import PassengerRouteMap from './PassengerRouteMap';
 import QuoteCard from './QuoteCard';
 import { activeStages, secondary, statusNames } from './rideLabels';
+import { APP_TIME_ZONE } from '../../lib/timezone';
 
 // The guided request (trajectory, when and how, price) and the quote form of a cancelled leg load when asked for.
 const RideRequestFlow = lazy(() => import('./RideRequestFlow'));
@@ -73,7 +74,7 @@ function PassengerArea({ id, userId, destination = '', resumed }: {
       .filter(b => b.id !== id && b.role === 'provider' && b.origin === 'platform' &&
         ['paid', 'accepted'].includes(b.status) && b.when && b.when.start.getTime() >= cutoff)
       .sort((a, b) => a.when!.start.getTime() - b.when!.start.getTime())
-      .map(b => ({ id: b.id, label: b.when!.start.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }) + ' · ' + b.occupation_slug }));
+      .map(b => ({ id: b.id, label: b.when!.start.toLocaleString('pt-BR', { timeZone: APP_TIME_ZONE }) + ' · ' + b.occupation_slug }));
   }, JSON.stringify([provider, id, userId]));
   const [notice, setNotice] = useState('');
   // A destination typed in the Home's ride entry opens the planner; it only shows where the planner is available.
