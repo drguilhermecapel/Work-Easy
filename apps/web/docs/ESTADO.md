@@ -8,7 +8,7 @@ Uma página, atualizada a cada semana. Plano: [`operacao/26-plano-leigo-corrida-
 | Portões | Nenhum fechado. Placar completo virá com LO-06 |
 | Produção (20/12/2026) | 4 contas, 1 profissional em análise, 0 pagamentos, 0 motoristas; rede própria de corrida desligada |
 | Próximos 3 atos do dono | 1. Abrir a empresa (contador); 2. Contratar o advogado e enviar o [pacote de 15 perguntas](juridico/15-pacote-enxuto-para-parecer.md) até 04/01/2027 (texto do e-mail pronto no próprio arquivo); 3. Criar o ambiente `ensaio` no GitHub e dizer sim à reconstrução (EN-01) |
-| Pacotes entregues | LO-01 (plano e fichas), FD-03 (chaves por jornada), LO-03 em parte (pacote e caminho crítico em O18 prontos; o envio é ato do dono), FD-04 (textos e erros com próxima ação), FD-01 (medição de passos, desligada), LO-09 (protocolo das rodadas; a rodada zero depende de EN-01, FD-02 e de 5 pessoas), EN-01 em parte (workflow, roteiro e O32 prontos; rodar depende do seu sim e das contas do O32, seção 1) |
+| Pacotes entregues | LO-01 (plano e fichas), FD-03 (chaves por jornada), LO-03 em parte (pacote e caminho crítico em O18 prontos; o envio é ato do dono), FD-04 (textos e erros com próxima ação), FD-01 (medição de passos, desligada), LO-09 (protocolo das rodadas; a rodada zero depende de EN-01, FD-02 e de 5 pessoas), EN-01 em parte (workflow, roteiro e O32 prontos; rodar depende do seu sim e das contas do O32, seção 1), EN-02 em parte (roteador com reserva pronto; a chave gratuita é sua) |
 | Gasto do mês | R$ 0 |
 | Horas do dono nesta semana | a anotar (regra: acima de 8 h por 2 semanas, para primeiro o ensaio da corrida) |
 

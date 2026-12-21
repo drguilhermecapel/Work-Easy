@@ -13,6 +13,8 @@ name: Ensaio (reconstruir, liberar contas e abrir a janela de corridas)
 #   vars.ENSAIO_EMAIL_FROM       sender of the login code
 #   secrets.ENSAIO_RESEND_API_KEY  key of the rehearsal's own e-mail account
 #   secrets.ENSAIO_EMAILS        authorized accounts, one "papel:email" per line (admin, motorista, passageiro, leigo)
+#   secrets.ENSAIO_ORS_API_KEY     optional, openrouteservice key (road router, EN-02)
+#   secrets.ENSAIO_GEOAPIFY_API_KEY optional, Geoapify key (address search)
 
 on:
   workflow_dispatch:
@@ -114,6 +116,25 @@ jobs:
         run: |
           set -o pipefail
           python3 scripts/supabase_ensaio.py --apply | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Optional keys of the rehearsal's free accounts (EN-02): road router and address search.
+      - name: Chaves do roteador e do geocodificador do ensaio
+        if: ${{ inputs.acao != 'conferir' }}
+        env:
+          ORS_API_KEY: ${{ secrets.ENSAIO_ORS_API_KEY }}
+          GEOAPIFY_API_KEY: ${{ secrets.ENSAIO_GEOAPIFY_API_KEY }}
+        run: |
+          umask 077
+          : > "$RUNNER_TEMP/chaves.env"
+          if [ -n "$ORS_API_KEY" ]; then echo "ORS_API_KEY=$ORS_API_KEY" >> "$RUNNER_TEMP/chaves.env"; fi
+          if [ -n "$GEOAPIFY_API_KEY" ]; then echo "GEOAPIFY_API_KEY=$GEOAPIFY_API_KEY" >> "$RUNNER_TEMP/chaves.env"; fi
+          if [ -s "$RUNNER_TEMP/chaves.env" ]; then
+            supabase secrets set --remote="$SUPABASE_PROJECT_ID" --yes --env-file "$RUNNER_TEMP/chaves.env"
+            echo "Chaves do roteador/geocodificador gravadas nas funções: $(wc -l < "$RUNNER_TEMP/chaves.env")." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Sem chave de roteador ou geocodificador no ambiente ensaio: a medição fica assistida." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          rm -f "$RUNNER_TEMP/chaves.env"
 
       - name: Abrir ou estender a janela de corridas (30 dias)
         if: ${{ inputs.acao == 'janela' || inputs.acao == 'reconstruir' }}

@@ -13,7 +13,8 @@ workflow `.github/workflows/ensaio.yml` faz sozinho. Decisão: DD155.
 | 3 | Criar um token de acesso do Supabase só para o projeto de ensaio | Supabase, Account, Access Tokens | Se o painel não permitir restringir a um projeto, crie o projeto de ensaio numa organização separada (também mantém o plano gratuito, seção 8 do plano) |
 | 4 | Conta gratuita de envio de e-mail para o ensaio (Resend) | resend.com | Verifique um subdomínio só do ensaio (por exemplo `ensaio.` do domínio do Work Easy), com os registros no Cloudflare. Sem domínio verificado, o código só chega ao seu próprio e-mail |
 | 5 | Gravar variáveis e segredos no ambiente `ensaio` | GitHub, ambiente `ensaio` | Tabela da seção 2 |
-| 6 | (Opcional) Conta Asaas Sandbox | sandbox.asaas.com | Só para pagar serviços no ensaio; a corrida não cobra no ensaio |
+| 6 | Contas gratuitas do roteador (openrouteservice) e da busca de endereços (Geoapify) | openrouteservice.org, geoapify.com | Sem elas a medição do trajeto fica assistida (plano EN-02) |
+| 7 | (Opcional) Conta Asaas Sandbox | sandbox.asaas.com | Só para pagar serviços no ensaio; a corrida não cobra no ensaio |
 
 ## 2. Variáveis e segredos do ambiente `ensaio`
 
@@ -28,6 +29,8 @@ qualquer passo.
 | `ENSAIO_SITE_URL` | variável | Endereço `https://` da prévia (pacote FD-02). Até ela existir, use o endereço de desenvolvimento que for usar |
 | `ENSAIO_EMAIL_FROM` | variável | Remetente verificado no item 4 |
 | `ENSAIO_RESEND_API_KEY` | segredo | Chave da conta do item 4 |
+| `ENSAIO_ORS_API_KEY` | segredo, opcional | Chave do roteador (item 6). A reserva continua sendo o OSRM, se `OSRM_URL` existir |
+| `ENSAIO_GEOAPIFY_API_KEY` | segredo, opcional | Chave da busca de endereços (item 6) |
 | `ENSAIO_EMAILS` | segredo | Uma conta por linha, `papel:email`. Papéis: `admin` (2, obrigatórios: plantão e quatro olhos), `motorista` (2), `passageiro` (2), `leigo` (participantes de uma rodada) |
 
 Exemplo de `ENSAIO_EMAILS` (com seus e-mails de teste no lugar):

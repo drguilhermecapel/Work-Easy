@@ -1,11 +1,12 @@
 import { authenticate, config, serve, serviceClient } from '../_runtime/supabase.ts';
 import { errors } from '../_shared/http.ts';
+import { routersFromEnv } from '../_shared/ride-router.ts';
 import { routeMeasure } from './handler.ts';
 serve((req) =>
   routeMeasure(req, {
     cors: { siteUrl: config.siteUrl, allowDevOrigins: config.allowDevOrigins },
     authenticate: async (request) => (await authenticate(request))?.user.id ?? null,
-    osrmBase: Deno.env.get('OSRM_URL'),
+    routers: routersFromEnv((name) => Deno.env.get(name)),
     fetcher: fetch,
     getInput: async (id, user) => {
       const { data, error } = await serviceClient().rpc('ride_measure_input', { p_route: id, p_user: user });
