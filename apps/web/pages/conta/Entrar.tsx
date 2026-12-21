@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { KeyRound, Mail, Smartphone } from 'lucide-react';
 import { useAuth, type OtpTarget } from '../../contexts/AuthContext';
@@ -13,6 +13,22 @@ import ErrorAlert from '../../components/ErrorAlert';
 import { cardSurface, inputClass } from '../../components/ui/classes';
 import { entrar as t } from '../../copy/conta/entrar';
 import { trackStep } from '../../lib/journey';
+import { useJourney } from '../../lib/useJourney';
+import { clearLoginDraft, readLoginDraft, saveLoginDraft } from '../../lib/loginDraft';
+import { readRequestDraft } from '../../lib/requestDraft';
+import FieldError from '../../components/FieldError';
+import LinkButton from '../../components/ui/LinkButton';
+import { entrarSimples as s } from '../../copy/conta/entrarSimples';
+
+// The terms and the privacy policy open in a sheet on this screen (simple mode only): loaded on the first tap
+const LegalSheet = lazy(() => import('../../components/conta/LegalSheet'));
+const RESEND_SECONDS = 30;
+
+/** "eletricista-residencial-e-comercial" -> "Eletricista residencial e comercial", without loading the catalog. */
+const serviceName = (slug: string) => {
+  const words = slug.replace(/-/g, ' ').trim();
+  return words ? words[0].toUpperCase() + words.slice(1) : '';
+};
 
 type Channel = OtpTarget['kind'];
 
@@ -25,18 +41,28 @@ const Entrar: React.FC = () => {
   const auth = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const next = safeNext(params.get('next'));
+  // Simple mode (plan SC-04): sign in only at the moment of sending, and come back to the same step
+  const { isNew: simple } = useJourney('cliente');
+  const restored = simple ? readLoginDraft() : null;
+  const next = safeNext(params.get('next') ?? restored?.next, simple ? '/' : '/conta');
 
   const methods = features.loginMethods;
   const [channel, setChannel] = useState<Channel>(methods[0] ?? 'email');
   const [contact, setContact] = useState('');
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [declaredAge, setDeclaredAge] = useState(false);
-  const [target, setTarget] = useState<OtpTarget | null>(null);
+  const [target, setTarget] = useState<OtpTarget | null>(() => restored?.target ?? null);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [resent, setResent] = useState(false);
+  const [sentAt, setSentAt] = useState<number>(() => restored?.sentAt ?? 0);
+  const [now, setNow] = useState(() => Date.now());
+  const [missing, setMissing] = useState<{ contact: boolean; terms: boolean; age: boolean }>({ contact: false, terms: false, age: false });
+  const [legal, setLegal] = useState<'termos' | 'privacidade' | null>(null);
+  const contactRef = useRef<HTMLInputElement>(null);
+  const termsRef = useRef<HTMLInputElement>(null);
+  const ageRef = useRef<HTMLInputElement>(null);
   /** Signed in, but recording the acceptance of the terms failed: retry before going on. */
   const [consentUserId, setConsentUserId] = useState<string | null>(null);
 
@@ -45,6 +71,13 @@ const Entrar: React.FC = () => {
   useEffect(() => {
     if (measuring) trackStep('entrar', 'jornada', 'start', { hasAccount: false });
   }, [measuring]);
+
+  // The countdown of "Enviar de novo" ticks only while the code step is on screen
+  useEffect(() => {
+    if (!simple || !target) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [simple, target]);
 
   if (!backendEnabled || auth.mode !== 'backend') {
     return (
@@ -64,6 +97,16 @@ const Entrar: React.FC = () => {
   const send = async (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
+    if (simple) {
+      // The button never goes mute: what is missing is said next to its field, and the focus goes there
+      const gaps = { contact: contact.trim() === '', terms: !acceptedTerms, age: !declaredAge };
+      setMissing(gaps);
+      const first = gaps.contact ? contactRef : gaps.terms ? termsRef : gaps.age ? ageRef : null;
+      if (first) {
+        first.current?.focus();
+        return;
+      }
+    }
     setBusy(true);
     try {
       const normalized = normalizeTarget(currentTarget());
@@ -73,6 +116,10 @@ const Entrar: React.FC = () => {
       setTarget(normalized);
       setCode('');
       setResent(false);
+      const at = Date.now();
+      setSentAt(at);
+      setNow(at);
+      if (simple) saveLoginDraft({ target: normalized, next, sentAt: at });
     } catch (err) {
       setError(err);
     } finally {
@@ -87,6 +134,10 @@ const Entrar: React.FC = () => {
     try {
       await auth.signInWithOtp(target);
       setResent(true);
+      const at = Date.now();
+      setSentAt(at);
+      setNow(at);
+      if (simple) saveLoginDraft({ target, next, sentAt: at });
     } catch (err) {
       setError(err);
     } finally {
@@ -96,15 +147,20 @@ const Entrar: React.FC = () => {
 
   const verify = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!target) return;
+    await verifyCode(code);
+  };
+
+  const verifyCode = async (typed: string) => {
+    if (!target || typed.length !== 6) return;
     setError(null);
     setBusy(true);
     let userId: string | null;
     try {
       trackStep('entrar', 'entrou', 'start', { hasAccount: false });
-      userId = await auth.verifyOtp(target, code);
+      userId = await auth.verifyOtp(target, typed);
       trackStep('entrar', 'entrou', 'done', { hasAccount: true });
       trackStep('entrar', 'jornada', 'done', { hasAccount: true });
+      clearLoginDraft();
     } catch (err) {
       setError(err);
       setBusy(false);
@@ -143,6 +199,9 @@ const Entrar: React.FC = () => {
   };
 
   const phoneHint = channel === 'phone' && contact.length > 0 && !toE164BR(contact);
+  const waitLeft = Math.max(0, RESEND_SECONDS - Math.floor((now - sentAt) / 1000));
+  const draftService = simple && typeof readRequestDraft().occupationSlug === 'string' ? serviceName(readRequestDraft().occupationSlug as string) : '';
+  const describedBy = (...ids: Array<string | false>) => ids.filter(Boolean).join(' ') || undefined;
 
   return (
     <div className="max-w-md mx-auto px-4 py-10">
@@ -164,6 +223,12 @@ const Entrar: React.FC = () => {
           </div>
         ) : !target ? (
           <form onSubmit={send} className="mt-4 space-y-4" noValidate>
+            {draftService && (
+              <p className="text-base font-semibold text-gray-800">
+                {s.contextBefore} {draftService}
+                {s.contextAfter}
+              </p>
+            )}
             <p className="text-sm text-gray-600">{t.intro}</p>
 
             {/* One way of signing in needs no choice (VITE_LOGIN_METHODS) */}
@@ -198,21 +263,26 @@ const Entrar: React.FC = () => {
               </label>
               <input
                 id="entrar-contato"
+                ref={contactRef}
                 className={inputClass}
                 type={channel === 'email' ? 'email' : 'tel'}
                 inputMode={channel === 'email' ? 'email' : 'tel'}
                 autoComplete={channel === 'email' ? 'email' : 'tel'}
                 placeholder={t.contactPlaceholder[channel]}
                 value={contact}
-                onChange={e => setContact(e.target.value)}
+                onChange={e => {
+                  setContact(e.target.value);
+                  if (missing.contact) setMissing(m => ({ ...m, contact: false }));
+                }}
                 required
-                aria-invalid={error ? true : undefined}
-                aria-describedby={[channel === 'phone' ? 'entrar-sms-nota' : '', error ? 'entrar-erro' : ''].filter(Boolean).join(' ') || undefined}
+                aria-invalid={error || missing.contact ? true : undefined}
+                aria-describedby={describedBy(channel === 'phone' && 'entrar-sms-nota', missing.contact && 'entrar-contato-falta', Boolean(error) && 'entrar-erro')}
               />
+              {missing.contact && <FieldError id="entrar-contato-falta">{s.missingContact[channel]}</FieldError>}
               {channel === 'phone' && (
                 <p id="entrar-sms-nota" className="text-xs text-gray-500 mt-1">
                   {phoneHint ? `${t.phoneHint} ` : ''}
-                  {t.smsNote}
+                  {simple ? s.smsNote : t.smsNote}
                 </p>
               )}
             </div>
@@ -220,9 +290,15 @@ const Entrar: React.FC = () => {
             <label className="flex items-start gap-2 text-sm text-gray-700">
               <input
                 type="checkbox"
+                ref={termsRef}
                 className="mt-1"
                 checked={acceptedTerms}
-                onChange={e => setAcceptedTerms(e.target.checked)}
+                onChange={e => {
+                  setAcceptedTerms(e.target.checked);
+                  setMissing(m => ({ ...m, terms: false }));
+                }}
+                aria-invalid={missing.terms ? true : undefined}
+                aria-describedby={missing.terms ? 'entrar-termos-falta' : undefined}
               />
               <span>
                 {t.termsBefore}{' '}
@@ -237,17 +313,37 @@ const Entrar: React.FC = () => {
               </span>
             </label>
 
+            {missing.terms && <FieldError id="entrar-termos-falta">{s.missingTerms}</FieldError>}
+            {simple && (
+              <div className="flex flex-wrap gap-x-4 text-sm">
+                <LinkButton onClick={() => setLegal('termos')}>{s.readTerms}</LinkButton>
+                <LinkButton onClick={() => setLegal('privacidade')}>{s.readPrivacy}</LinkButton>
+              </div>
+            )}
+
             <label className="flex items-start gap-2 text-sm text-gray-700">
-              <input type="checkbox" className="mt-1" checked={declaredAge} onChange={e => setDeclaredAge(e.target.checked)} />
+              <input
+                type="checkbox"
+                ref={ageRef}
+                className="mt-1"
+                checked={declaredAge}
+                onChange={e => {
+                  setDeclaredAge(e.target.checked);
+                  setMissing(m => ({ ...m, age: false }));
+                }}
+                aria-invalid={missing.age ? true : undefined}
+                aria-describedby={missing.age ? 'entrar-idade-falta' : undefined}
+              />
               <span>{t.age}</span>
             </label>
+            {missing.age && <FieldError id="entrar-idade-falta">{s.missingAge}</FieldError>}
 
             <ErrorAlert id="entrar-erro" error={error} withAction />
 
             <button
               type="submit"
               className={primaryButton}
-              disabled={busy || !acceptedTerms || !declaredAge || contact.trim() === ''}
+              disabled={busy || (!simple && (!acceptedTerms || !declaredAge || contact.trim() === ''))}
             >
               {busy ? t.sending : t.send}
             </button>
@@ -271,7 +367,12 @@ const Entrar: React.FC = () => {
                 pattern="[0-9]*"
                 maxLength={6}
                 value={code}
-                onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                onChange={e => {
+                  const typed = e.target.value.replace(/\D/g, '').slice(0, 6);
+                  setCode(typed);
+                  // Simple mode: the sixth digit, typed or pasted, sends the code without another tap
+                  if (simple && typed.length === 6 && !busy) void verifyCode(typed);
+                }}
                 required
                 autoFocus
                 aria-invalid={error ? true : undefined}
@@ -290,9 +391,15 @@ const Entrar: React.FC = () => {
               {busy ? t.verifying : t.verify}
             </button>
             <div className="flex flex-wrap justify-between gap-2 text-sm">
-              <button type="button" className="text-primary hover:underline disabled:opacity-50" onClick={resend} disabled={busy}>
-                {t.resend}
-              </button>
+              {simple ? (
+                <LinkButton onClick={resend} disabled={busy || waitLeft > 0}>
+                  {waitLeft > 0 ? s.resendWait(waitLeft) : s.resendNow}
+                </LinkButton>
+              ) : (
+                <button type="button" className="text-primary hover:underline disabled:opacity-50" onClick={resend} disabled={busy}>
+                  {t.resend}
+                </button>
+              )}
               <button
                 type="button"
                 className="text-gray-500 hover:underline"
@@ -300,6 +407,7 @@ const Entrar: React.FC = () => {
                   setTarget(null);
                   setCode('');
                   setError(null);
+                  clearLoginDraft();
                 }}
               >
                 {t.otherContact[target.kind]}
@@ -308,6 +416,11 @@ const Entrar: React.FC = () => {
           </form>
         )}
       </div>
+      {legal && (
+        <Suspense fallback={null}>
+          <LegalSheet id={legal} onClose={() => setLegal(null)} />
+        </Suspense>
+      )}
     </div>
   );
 };

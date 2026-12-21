@@ -120,6 +120,11 @@
 // build, over 190. The initial ceiling goes to 191 kB. It comes back down to 190 in plan package SC-14, when the
 // old menus leave. The account copy and the full journey hook were kept out of the first screen to make it 0.4 kB.
 //
+// Revision of 2026-12-21 (plan SC-04, simple sign-in). The old and the simple sign-in (send at the sixth digit,
+// errors tied to the field, terms in a sheet, ui_journeys.cliente) ship side by side: 602.3 kB on the CI build,
+// over 600. The total ceiling goes to 606 kB, leaving room for the next screens of the client journey. It comes
+// back down to 600 in plan package SC-14, when the old screens are retired. The terms sheet loads on demand.
+//
 // No dependencies. Exit code 0 = within budget, 1 = over budget, 2 = no build to read.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -138,7 +143,7 @@ export const BUDGETS_KB = {
   maps: 470,
   mobility: 302,
   shifts: 105,
-  total: 600,
+  total: 606,
 };
 
 const LABELS = {

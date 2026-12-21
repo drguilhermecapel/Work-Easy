@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 // only use classes some other screen already uses, so it adds no CSS; the few new ones are listed here, each with
 // its reason, and the list never passes 12.
 const ROOT = process.cwd();
-const KIT = ['ActionBar', 'BottomSheet', 'Chips', 'EmptyState', 'LargeChoice', 'Loading', 'Select', 'StepFlow', 'Tabs'].map(
+const KIT = ['ActionBar', 'BottomSheet', 'Chips', 'EmptyState', 'LargeChoice', 'LinkButton', 'Loading', 'Select', 'StepFlow', 'Tabs'].map(
   name => `components/ui/${name}.tsx`,
 );
 const NEW_CLASSES: Record<string, string> = {
