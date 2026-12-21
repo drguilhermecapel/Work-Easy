@@ -492,8 +492,10 @@ select is((select array_agg(p.proname::text order by p.proname) from pg_proc p w
    and not has_function_privilege('authenticated',p.oid,'execute') and not has_function_privilege('anon',p.oid,'execute') and not has_function_privilege('service_role',p.oid,'execute')),
  array['ride_dashboard_before_parties','ride_export_before_parties'],'os corpos anteriores que ficaram em public não são executáveis por nenhum papel da API');
 select is((select array_agg(p.oid::regprocedure::text order by 1) from pg_proc p where p.pronamespace='public'::regnamespace
-   and (p.proname ~ '(^|_)rides?(_|$)' or p.proname in (select name from rpc)) and has_function_privilege('anon',p.oid,'execute')),
- null::text[],'nenhuma função das corridas em public é executável por visitante');
+   and (p.proname ~ '(^|_)rides?(_|$)' or p.proname in (select name from rpc)) and has_function_privilege('anon',p.oid,'execute')
+   -- the only exception (plan CP-03, DD171): the other-app list for a visitor, behind two switches, which records nothing
+   and p.oid::regprocedure::text <> 'ride_external_direct_public()'),
+ null::text[],'nenhuma função das corridas em public é executável por visitante, além da lista de outros apps');
 select is((select array_agg(p.oid::regprocedure::text order by 1) from pg_proc p where p.pronamespace='private'::regnamespace and p.proname ~ '(^|_)rides?(_|$)'
    and (has_function_privilege('anon',p.oid,'execute') or has_function_privilege('authenticated',p.oid,'execute') or has_function_privilege('service_role',p.oid,'execute')
      or exists(select from aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a where a.grantee=0 and a.privilege_type='EXECUTE'))),

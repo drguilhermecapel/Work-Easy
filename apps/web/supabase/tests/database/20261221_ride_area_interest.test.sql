@@ -16,7 +16,7 @@ select throws_ok($$select public.ride_notify_me('{"lat":-23.5874,"lng":-46.6367}
 
 select tests.authenticate_as('client_a');
 select is(public.ride_notify_me('{"lat":-23.58741,"lng":-46.63672}')->>'created', 'true', 'guarda o primeiro pedido');
-select is(public.ride_notify_me('{"lat":-23.5849,"lng":-46.6401}')->>'created', 'false', 'o mesmo quarteirão arredondado não duplica');
+select is(public.ride_notify_me('{"lat":-23.5851,"lng":-46.6401}')->>'created', 'false', 'o mesmo quarteirão arredondado não duplica');
 select is(public.ride_notify_me('{"lat":-23.58741,"lng":-46.63672}')->>'lat', '-23.59', 'responde o ponto arredondado a 2 casas');
 select is(pg_temp.rows_of((select a from interest_test)), 1, 'repetir não cria outra linha');
 select is(pg_temp.cells_of((select a from interest_test)), '-23.59,-46.64', 'só 2 casas ficam guardadas');
@@ -63,10 +63,12 @@ select is(public.ride_external_direct_public(), '[]'::jsonb, 'com a chave do vis
 select tests.clear_authentication();
 
 update public.platform_settings set value = 'true'::jsonb where key = 'ride_guest_external_enabled';
+create temp table listed_apps as select string_agg(a.code, ',' order by a.position) as codes from private.ride_external_apps a
+  where a.environment = 'simulation' and private.ride_external_app_listed(a);
+grant select on listed_apps to anon, authenticated;
 select tests.authenticate_anon();
 select is((select string_agg(e->>'code', ',' order by o) from jsonb_array_elements(public.ride_external_direct_public()) with ordinality x(e, o)),
-          (select string_agg(a.code, ',' order by a.position) from private.ride_external_apps a
-            where a.environment = 'simulation' and a.enabled and a.code in ('uber', 'indrive')),
+          (select codes from listed_apps),
           'com as duas chaves ligadas, o visitante lê os mesmos aplicativos, na mesma ordem');
 select ok(public.ride_external_direct_public()::text !~ '"estimate": *[^n]', 'nunca há estimativa de preço');
 select tests.clear_authentication();
