@@ -13,8 +13,14 @@
 -- through production Asaas; Pix, tip, disputes and load are proved on the local stack).
 
 do $$
+declare
+  v_marked boolean := false;
 begin
-  if to_regclass('private.ensaio_marker') is null or not exists (select 1 from private.ensaio_marker) then
+  -- Dynamic SQL: on a database without the mark, the table does not even exist
+  if to_regclass('private.ensaio_marker') is not null then
+    execute 'select exists (select 1 from private.ensaio_marker)' into v_marked;
+  end if;
+  if not v_marked then
     raise exception 'ensaio_janela: banco sem a marca de ensaio. Nada foi alterado.';
   end if;
   if to_regclass('pg_temp.ensaio_contas') is null then
