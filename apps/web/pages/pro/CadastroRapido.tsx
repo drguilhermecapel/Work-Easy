@@ -248,7 +248,7 @@ const CadastroRapido: React.FC<{ onCreated?: () => void }> = ({ onCreated }) => 
             aria-describedby={`trab-nome-dica${errors.nome ? ' trab-nome-erro' : ''}`}
             onChange={e => update({ name: e.target.value }, ['nome'])}
           />
-          <p id="trab-nome-dica" className="mt-1 text-sm text-gray-600">{t.nomeAjuda}</p>
+          <p id="trab-nome-dica" className="mt-1 text-base text-gray-600">{t.nomeAjuda}</p>
           {errors.nome && <FieldError id="trab-nome-erro">{errors.nome}</FieldError>}
         </div>
 
@@ -321,7 +321,7 @@ const CadastroRapido: React.FC<{ onCreated?: () => void }> = ({ onCreated }) => 
             aria-describedby={`trab-celular-dica${errors.celular ? ' trab-celular-erro' : ''}`}
             onChange={e => update({ phone: e.target.value }, ['celular'])}
           />
-          <p id="trab-celular-dica" className="mt-1 text-sm text-gray-600">{t.celularAjuda}</p>
+          <p id="trab-celular-dica" className="mt-1 text-base text-gray-600">{t.celularAjuda}</p>
           {errors.celular && <FieldError id="trab-celular-erro">{errors.celular}</FieldError>}
         </div>
 

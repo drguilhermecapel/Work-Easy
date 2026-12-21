@@ -175,6 +175,9 @@
 // 649. The total ceiling goes to 656 kB. It comes back down when QT-14 retires the old form.
 // Revision of 2026-12-21 (plan QT-03, documents by stage). The plan reader, the two upload fields and the texts by
 // stage: 656.5 kB on a local build, over 656. The total ceiling goes to 660 kB. It comes back down with QT-14.
+// Revision of 2026-12-21 (plan QT-04). The document and selfie by camera and the background-check guide, a lazy page
+// next to the old registration, took `total` to about 663 kB. The ceiling goes to 665 kB. It comes back down in plan
+// package QT-14, when the old registration screen goes.
 //
 // No dependencies. Exit code 0 = within budget, 1 = over budget, 2 = no build to read.
 
@@ -195,7 +198,7 @@ export const BUDGETS_KB = {
   mobility: 305,
   shifts: 105,
   busca: 10,
-  total: 660,
+  total: 665,
 };
 
 const LABELS = {

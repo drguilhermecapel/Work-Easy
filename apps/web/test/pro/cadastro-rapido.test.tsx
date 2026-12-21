@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { NEIGHBORHOODS, baseTables, ok, policyRow, profileRow, providerRow, ruleError, signInProvider, USER_ID, type ProFake, type TableCall } from './fake';
+import { NEIGHBORHOODS, baseTables, ok, policyRow, profileRow, providerRow, ruleError, signInProvider, USER_ID, verificationPlanOf, type ProFake, type TableCall } from './fake';
 import { cadastroRapido as t } from '../../copy/trabalho/cadastro';
+import { documentos } from '../../copy/trabalho/documentos';
 import { EMPTY_WORKER, checkWorker, isOpenFor, servedDistricts, workPhrase } from '../../pages/pro/cadastroRapidoModel';
 
 // The registration in one screen (plan QT-02), behind ui_journeys.trabalho.
@@ -73,6 +74,7 @@ beforeEach(() => {
     provider_documents: () => ok([]),
   };
   fake.rpcs.my_worker_waitlist = () => ok(waiting);
+  fake.rpcs.provider_verification_plan = () => ok(verificationPlanOf(['documento_selfie'], [], true));
   fake.rpcs.start_provider = args => {
     provider = providerRow({ status: 'draft', display_name: args?.p_display_name, slug: 'joana-lima' });
     return ok({ provider_id: USER_ID, slug: 'joana-lima', created: true });
@@ -117,7 +119,7 @@ describe('registration in one screen (plan QT-02)', () => {
     );
     expect(profile).toMatchObject({ phone: '+5511912345678', full_name: 'Joana Lima' });
     // The next steps take the screen's place, and the address is not called "endereço"
-    expect(await screen.findByText(t.criado)).toHaveFocus();
+    expect(await screen.findByRole('heading', { name: documentos.partes.documento.titulo })).toHaveFocus();
     expect(screen.queryByText(/Endereço da sua página/)).not.toBeInTheDocument();
     expect(localStorage.getItem('workeasy:rascunho:cadastro-trabalho')).toBeNull();
   });
@@ -190,8 +192,8 @@ describe('registration in one screen (plan QT-02)', () => {
   it('who already had a draft registration is not told it was just created', async () => {
     provider = providerRow({ status: 'draft' });
     renderPro('/pro/cadastro');
-    expect(await screen.findByRole('heading', { name: '1. Seu perfil' })).toBeInTheDocument();
-    expect(screen.queryByText(t.criado)).not.toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: documentos.partes.documento.titulo })).toBeInTheDocument();
+    expect(screen.queryByText(documentos.criado)).not.toBeInTheDocument();
   });
 
   it('districts that do not load can be tried again, without blaming the person', async () => {

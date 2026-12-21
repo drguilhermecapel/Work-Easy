@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { trackStep } from '../../lib/journey';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Camera, CheckCircle2, FileUp } from 'lucide-react';
@@ -55,6 +55,8 @@ import { inputClass, primaryButton, secondaryButton } from '../../components/pro
 
 // Plan QT-02: the one-screen registration, only in the new work journey
 const CadastroRapido = lazy(() => import('./CadastroRapido'));
+// Plan QT-04: the documents one by one, with the camera, in the same journey
+const CadastroDocumentos = lazy(() => import('./CadastroDocumentos'));
 
 const UFS = [
   'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO',
@@ -566,8 +568,8 @@ const DocumentsStep: React.FC<{ provider: ProviderRow; userId: string }> = ({ pr
                   <input type="checkbox" className="mt-1" checked={consentChecked} onChange={e => setConsentChecked(e.target.checked)} />
                   <span>
                     Autorizo o WorkEasy a usar a certidão de antecedentes para analisar o meu cadastro. Posso retirar a autorização em{' '}
-                    <Link to="/conta" className="text-primary underline">Minha conta</Link>. A retirada fica registrada, mas não apaga a
-                    certidão já enviada nem muda quem pode vê-la. Enquanto o cadastro estiver em rascunho e a certidão não tiver sido analisada,
+                    <Link to="/conta" className="text-primary underline">Minha conta</Link>. A certidão já enviada é removida 30 dias
+                    depois da retirada. A retirada fica registrada e, até a remoção, não muda quem pode vê-la. Enquanto o cadastro estiver em rascunho e a certidão não tiver sido analisada,
                     posso removê-la aqui; depois do envio para análise, não consigo removê-la, e a exclusão da minha conta também apaga a
                     certidão.
                   </span>
@@ -676,18 +678,10 @@ const StatusCard: React.FC<{ provider: ProviderRow }> = ({ provider }) => (
 
 // ---- Page ---------------------------------------------------------------------
 
-const Steps: React.FC<{ justCreated: boolean }> = ({ justCreated }) => {
+const Steps: React.FC = () => {
   const { provider, refresh, userId } = useProvider();
-  // The form that had the focus is gone: the confirmation takes it, once
-  const confirmation = useRef<HTMLParagraphElement>(null);
-  useEffect(() => {
-    if (justCreated) confirmation.current?.focus();
-  }, [justCreated]);
   return (
     <div className="space-y-5">
-      {justCreated && (
-        <p ref={confirmation} tabIndex={-1} className="rounded-2xl bg-green-50 p-4 text-base text-green-900">{cadastroRapido.criado}</p>
-      )}
       <StatusCard provider={provider} />
       <Card as="section">
         <SectionTitle id="cad-passo-perfil">1. Seu perfil</SectionTitle>
@@ -709,14 +703,21 @@ const Steps: React.FC<{ justCreated: boolean }> = ({ justCreated }) => {
   );
 };
 
-const Content: React.FC<{ justCreated: boolean }> = ({ justCreated }) => {
+const Content: React.FC<{ justCreated: boolean; stepByStep: boolean }> = ({ justCreated, stepByStep }) => {
   const { provider, refresh } = usePro();
   // FD-01: the sign-up journey starts when the screen opens for someone whose profile is a draft or not created yet
   const measuring = !provider || provider.status === 'draft';
   useEffect(() => {
     if (measuring) trackStep('cadastro', 'jornada', 'start', { hasAccount: true });
   }, [measuring]);
-  if (provider) return <Steps justCreated={justCreated} />;
+  if (provider && stepByStep && provider.status !== 'suspended') {
+    return (
+      <Suspense fallback={<PageStatus />}>
+        <CadastroDocumentos justCreated={justCreated} complete={<Steps />} />
+      </Suspense>
+    );
+  }
+  if (provider) return <Steps />;
   return (
     <Card as="section">
       <SectionTitle id="cad-passo-perfil">1. Seu perfil</SectionTitle>
@@ -733,6 +734,7 @@ const Cadastro: React.FC = () => {
   const auth = useAuth();
   const journey = useJourney('trabalho');
   const [justCreated, setJustCreated] = useState(false);
+  const [params] = useSearchParams();
   // A visitor fills the new screen before signing in, so it stands outside ProPage, which asks for a session
   if (backendEnabled && auth.mode === 'backend' && journey.isNew) {
     if (!journey.ready || (auth.loading && !auth.provider)) return <PageStatus />;
@@ -746,7 +748,7 @@ const Cadastro: React.FC = () => {
   }
   return (
     <ProPage title="Cadastro de profissional" needsProvider={false} banner={false}>
-      <Content justCreated={justCreated} />
+      <Content justCreated={justCreated} stepByStep={journey.isNew && params.get('ver') !== 'tudo'} />
     </ProPage>
   );
 };

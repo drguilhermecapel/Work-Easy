@@ -434,7 +434,7 @@ describe('/pro/cadastro: steps of a draft provider', () => {
     expect(consent?.payload).not.toHaveProperty('user_id');
   });
 
-  it('says what withdrawing the consent leaves in place, and how a certificate can be removed', async () => {
+  it('says what withdrawing the consent does to the certificate, and how a certificate can be removed', async () => {
     draft('diarista');
     fake.tables.consents = (call: TableCall) =>
       call.op === 'insert'
@@ -443,7 +443,7 @@ describe('/pro/cadastro: steps of a draft provider', () => {
     renderPro('/pro/cadastro');
 
     const checkbox = await screen.findByRole('checkbox', { name: /Autorizo o WorkEasy a usar a certidão/ });
-    expect(checkbox).toHaveAccessibleName(/A retirada fica registrada, mas não apaga a certidão já enviada nem muda quem pode vê-la/);
+    expect(checkbox).toHaveAccessibleName(/A certidão já enviada é removida 30 dias depois da retirada\. A retirada fica registrada e, até a remoção, não muda quem pode vê-la/);
     expect(checkbox).toHaveAccessibleName(/Enquanto o cadastro estiver em rascunho e a certidão não tiver sido analisada, posso removê-la aqui/);
     expect(checkbox).toHaveAccessibleName(/depois do envio para análise, não consigo removê-la, e a exclusão da minha conta também apaga a certidão/);
   });

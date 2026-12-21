@@ -80,7 +80,8 @@ export const CONSENT_VERSIONS: Record<ConsentPurpose, string> = {
     return privacidade.version;
   },
   marketing: '2026-10',
-  background_check: '2026-10',
+  // 2026-12: the text says that a certificate is removed 30 days after the consent is withdrawn (plan QT-04)
+  background_check: '2026-12',
   location: '2026-10',
   // The declaration that the person is 18 or over: its own text, asked of every account that lacks it
   age_declaration: '2026-11',
