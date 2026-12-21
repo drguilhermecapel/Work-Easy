@@ -2078,17 +2078,17 @@ isOneToOne: true
               "created_at": string,"label": string,"origin": string,"ref": string
             }[]
                            },
-"notification_opened":
-{ Args: { "p_id": string }; Returns: boolean
-                           },
-"offer_shift":
-{ Args: { "p_providers": (string)[],"p_shift": string }; Returns: number
-                           },
 "my_waitlists_export":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "my_worker_waitlist":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"notification_opened":
+{ Args: { "p_id": string }; Returns: boolean
+                           },
+"offer_shift":
+{ Args: { "p_providers": (string)[],"p_shift": string }; Returns: number
                            },
 "open_requests_for_me":
 { Args: Record<PropertyKey, never>; Returns: {
