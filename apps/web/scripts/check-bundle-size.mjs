@@ -110,6 +110,11 @@
 // downloads those 1.9 kB in the background, whether or not the theme is used.
 // Every other budget stays as it was.
 //
+// Revision of 2026-12-21 (plan FD-01, journey measurement). The ride screen and services/rides.ts call
+// trackStep (start and end of the journey, of the price and of the request): 300.1 kB on the CI build, over
+// 300. The mobility ceiling goes to 302 kB. It comes back down in plan package CP-13, when the old ride
+// screen is retired. Every other budget stays as it was.
+//
 // No dependencies. Exit code 0 = within budget, 1 = over budget, 2 = no build to read.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -126,7 +131,7 @@ export const BUDGETS_KB = {
   css: 16,
   theme: 3,
   maps: 470,
-  mobility: 300,
+  mobility: 302,
   shifts: 105,
   total: 600,
 };

@@ -19,8 +19,7 @@ on conflict (key) do nothing;
 alter table public.platform_settings add constraint journey_tracking_flag_boolean
   check (key <> 'journey_tracking_enabled' or jsonb_typeof(value) = 'boolean');
 alter table public.platform_settings add constraint surface_flags_boolean
-  check (key not in ('surface_staffing', 'surface_ride_extras', 'surface_ensaio', 'surface_prototypes')
-         or jsonb_typeof(value) = 'boolean');
+  check (left(key, 8) <> 'surface_' or jsonb_typeof(value) = 'boolean');
 alter table public.platform_settings add constraint min_client_build_number
   check (key <> 'min_client_build' or (jsonb_typeof(value) = 'number' and (value #>> '{}')::numeric >= 0));
 -- Each journey is off, opt_in or on; unknown journeys are refused so a typo cannot pass for a switch
