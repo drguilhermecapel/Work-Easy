@@ -53,7 +53,8 @@ export function splitNumber(label: string): [street: string, number: string] | n
 
 /** Puts Casa or Trabalho on one of the person's favorites (null removes it). */
 export async function setPlaceTag(id: string, tag: 'casa' | 'trabalho' | null) {
-  const { error } = await db().rpc('ride_set_place_tag', { p_id: id, p_tag: tag });
+  // The generated types cannot say that the database accepts null here (null removes the tag).
+  const { error } = await db().rpc('ride_set_place_tag', { p_id: id, p_tag: tag as string });
   if (error) throw error;
 }
 

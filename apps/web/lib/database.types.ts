@@ -1844,9 +1844,6 @@ isOneToOne: true
 "admin_set_registry_status":
 { Args: { "p_occupation": string,"p_provider": string,"p_reason"?: string,"p_status": Database["public"]['Enums']["registry_status"] }; Returns: Database["public"]['Enums']["registry_status"]
                            },
-"admin_today":
-{ Args: Record<PropertyKey, never>; Returns: Json
-                           },
 "admin_set_setting":
 { Args: { "p_key": string,"p_value": Json }; Returns: Json
                            },
@@ -1858,6 +1855,9 @@ isOneToOne: true
                            },
 "admin_simulate_ride_payment_event":
 { Args: { "p_amount_cents": number,"p_extras_cents"?: number,"p_kind": string,"p_leg": string,"p_operation": string }; Returns: Json
+                           },
+"admin_today":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "admin_verify_ride_account":
 { Args: { "p_account": string,"p_reference": string,"p_until": string }; Returns: boolean
@@ -2788,7 +2788,7 @@ isOneToOne: true
 { Args: { "p_online": boolean }; Returns: Json
                            },
 "ride_set_place_tag":
-{ Args: { "p_id": string,"p_tag": string | null }; Returns: undefined
+{ Args: { "p_id": string,"p_tag": string }; Returns: undefined
                            },
 "ride_share_invite":
 { Args: { "p_email": string,"p_leg": string,"p_minutes": number }; Returns: Json
