@@ -17,7 +17,7 @@
     "planned_templates[] não existe no código nem na migração 08 (a lista de nomes é uma restrição check): não registre antes de implementar.",
     "O rodapé 'Aviso automático do WorkEasy' não promete nenhum canal de resposta. Troque-o só depois de existir um caminho real para parar os avisos.",
     "pedido_novo, agendamento_solicitado, shift_canceled_by_deletion e booking_canceled_by_deletion foram acrescentados em 24/11/2026. pedido_novo (aviso ao prestador de pedido que ele pode responder) corre risco de ser aprovado como MARKETING, como plantao_oferecido. shift_canceled_by_deletion e booking_canceled_by_deletion não têm variáveis: o corpo não leva {{n}}, o item não leva example e o envio sai com components vazio.",
-    "FD-09 (21/12/2026), PENDENTE DE APROVAÇÃO DO DONO: os quatro modelos de pending_owner_approval.templates (cadastro_aprovado, cadastro_pendencia, cadastro_recusado e pedido_expirado) e o botão de URL de pending_owner_approval.url_button nos modelos que abrem um item. Não registre nem reenvie à Meta antes de o dono aprovar. Acrescentar o botão a um modelo já aprovado o devolve para análise. O código só manda o parâmetro do botão para os nomes listados em WHATSAPP_URL_BUTTON_TEMPLATES (supabase/functions/_shared/notifications.ts), hoje vazio: inclua um nome ali só depois de ver o modelo APPROVED com o botão."
+    "FD-09 (21/12/2026), PENDENTE DE APROVAÇÃO DO DONO: os cinco modelos de pending_owner_approval.templates (cadastro_aprovado, cadastro_pendencia, cadastro_recusado, pedido_expirado e, do QT-05, ocupacao_liberada) e o botão de URL de pending_owner_approval.url_button nos modelos que abrem um item. Não registre nem reenvie à Meta antes de o dono aprovar. Acrescentar o botão a um modelo já aprovado o devolve para análise. O código só manda o parâmetro do botão para os nomes listados em WHATSAPP_URL_BUTTON_TEMPLATES (supabase/functions/_shared/notifications.ts), hoje vazio: inclua um nome ali só depois de ver o modelo APPROVED com o botão."
   ],
   "templates": [
     {
@@ -632,7 +632,7 @@
   ],
   "pending_owner_approval": {
     "status": "PENDENTE: aprovação do dono, depois análise da Meta",
-    "origin": "plano FD-09 (docs/operacao/plano/FD-09.md)",
+    "origin": "planos FD-09 e QT-05 (docs/operacao/plano/FD-09.md, docs/operacao/plano/QT-05.md)",
     "templates": [
       {
         "name": "cadastro_aprovado",
@@ -738,6 +738,43 @@
               "body_text": [
                 [
                   "Encanador"
+                ]
+              ]
+            }
+          },
+          {
+            "type": "FOOTER",
+            "text": "Aviso automático do WorkEasy"
+          },
+          {
+            "type": "BUTTONS",
+            "buttons": [
+              {
+                "type": "URL",
+                "text": "Abrir no WorkEasy",
+                "url": "https://workeasy.ia.br/{{1}}",
+                "example": [
+                  "https://workeasy.ia.br/pro/cadastro"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "ocupacao_liberada",
+        "language": "pt_BR",
+        "category": "UTILITY",
+        "parameter_format": "POSITIONAL",
+        "message_send_ttl_seconds": 43200,
+        "components": [
+          {
+            "type": "BODY",
+            "text": "Sua ocupação de {{1}} foi liberada no WorkEasy. Abra o WorkEasy para ver os pedidos da sua região.",
+            "example": {
+              "body_text": [
+                [
+                  "Diarista"
                 ]
               ]
             }

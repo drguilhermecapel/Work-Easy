@@ -62,7 +62,7 @@ sinais do painel acima (S01 a S21, sem S14, aposentado com o plano Pro) e quatro
 
 | Sinal | O que conta |
 |---|---|
-| L01 | Profissional em análise há mais de 48 h (pela data do cadastro até QT-05 registrar o envio) |
+| L01 | Cadastro com a previsão de resposta vencida (`providers.review_due_at`, QT-05). Quem precisa corrigir algo não conta |
 | L02 | Pedido aberto sem nenhuma proposta há mais de 2 h |
 | L03 | Disputa aberta há mais de 24 h |
 

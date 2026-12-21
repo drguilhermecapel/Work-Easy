@@ -85,7 +85,7 @@ export const INTERNAL_SWITCH_DEFS: InternalSwitchDef[] = [
   {
     key: 'notify_failover_enabled',
     title: 'Avisos com ordem de canais',
-    what: 'Cada aviso tenta WhatsApp e depois e-mail, na mesma rodada, até um canal entregar. O e-mail leva o link do item, o envio sai em segundos e os avisos de cadastro aprovado, com pendência, não aprovado e de pedido encerrado passam a existir.',
+    what: 'Cada aviso tenta WhatsApp e depois e-mail, na mesma rodada, até um canal entregar. O e-mail leva o link do item, o envio sai em segundos e os avisos de cadastro aprovado, com pendência, não aprovado, de ocupação liberada e de pedido encerrado passam a existir.',
     whileOff: 'Desligada, cada aviso usa um só canal, como antes: sem o canal configurado, o aviso não é entregue.',
     origin: 'FD-09',
   },

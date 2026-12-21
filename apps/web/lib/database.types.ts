@@ -855,14 +855,14 @@ isOneToOne: true
                   ]
                 },"providers": {
                   Row: {
-                    "accepts_platform_requests": boolean,"approved_at": string | null,"avatar_path": string | null,"base_neighborhood_id": string | null,"bio": string | null,"created_at": string,"display_name": string,"id": string,"plan": Database["public"]['Enums']["plan_code"],"slug": string,"status": Database["public"]['Enums']["provider_status"]
+                    "accepts_platform_requests": boolean,"approved_at": string | null,"avatar_path": string | null,"base_neighborhood_id": string | null,"bio": string | null,"created_at": string,"display_name": string,"id": string,"plan": Database["public"]['Enums']["plan_code"],"review_due_at": string | null,"slug": string,"status": Database["public"]['Enums']["provider_status"],"submitted_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepts_platform_requests"?: boolean,"approved_at"?: string | null,"avatar_path"?: string | null,"base_neighborhood_id"?: string | null,"bio"?: string | null,"created_at"?: string,"display_name": string,"id": string,"plan"?: Database["public"]['Enums']["plan_code"],"slug": string,"status"?: Database["public"]['Enums']["provider_status"]
+                    "accepts_platform_requests"?: boolean,"approved_at"?: string | null,"avatar_path"?: string | null,"base_neighborhood_id"?: string | null,"bio"?: string | null,"created_at"?: string,"display_name": string,"id": string,"plan"?: Database["public"]['Enums']["plan_code"],"review_due_at"?: string | null,"slug": string,"status"?: Database["public"]['Enums']["provider_status"],"submitted_at"?: string | null
                   }
                   Update: {
-                    "accepts_platform_requests"?: boolean,"approved_at"?: string | null,"avatar_path"?: string | null,"base_neighborhood_id"?: string | null,"bio"?: string | null,"created_at"?: string,"display_name"?: string,"id"?: string,"plan"?: Database["public"]['Enums']["plan_code"],"slug"?: string,"status"?: Database["public"]['Enums']["provider_status"]
+                    "accepts_platform_requests"?: boolean,"approved_at"?: string | null,"avatar_path"?: string | null,"base_neighborhood_id"?: string | null,"bio"?: string | null,"created_at"?: string,"display_name"?: string,"id"?: string,"plan"?: Database["public"]['Enums']["plan_code"],"review_due_at"?: string | null,"slug"?: string,"status"?: Database["public"]['Enums']["provider_status"],"submitted_at"?: string | null
                   }
                   Relationships: [
                     {

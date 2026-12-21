@@ -282,6 +282,15 @@ export const updateMyProvider = (providerId: string, changes: ProviderChanges): 
     return unwrap<ProviderRow>(await db().from('providers').update(row).eq('id', providerId).select(PROVIDER_COLUMNS).single());
   });
 
+/**
+ * Expected answer date (YYYY-MM-DD, São Paulo) of a registration in review (QT-05); null while something waits for the
+ * person. Read apart from the account, so a database without the column costs only this line of the screen.
+ */
+export const getReviewDueDate = (providerId: string): Promise<string | null> =>
+  guard(async () =>
+    unwrapMaybe<{ review_due_at: string | null }>(await db().from('providers').select('review_due_at').eq('id', providerId).maybeSingle())?.review_due_at ?? null,
+  );
+
 export const listMyOccupations = (providerId: string): Promise<ProviderOccupationRow[]> =>
   guard(async () =>
     unwrap<ProviderOccupationRow[]>(

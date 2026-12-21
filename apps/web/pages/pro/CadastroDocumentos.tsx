@@ -8,6 +8,7 @@ import BackgroundCheckGuide from '../../components/pro/BackgroundCheckGuide';
 import DocumentCapture from '../../components/pro/DocumentCapture';
 import { documentQueue, type DocumentTarget } from '../../components/pro/documentQueue';
 import { useProvider } from '../../components/pro/proContext';
+import ReviewForecast from '../../components/pro/ReviewForecast';
 import Button from '../../components/ui/Button';
 import { cardClassRoomy } from '../../components/ui/classes';
 import { features } from '../../config/features';
@@ -238,6 +239,7 @@ const CadastroDocumentos: React.FC<{
             <CheckCircle2 size={22} className="shrink-0 text-green-700" aria-hidden="true" /> {head}
           </h2>
           <p className="text-base text-gray-700">{text}</p>
+          <ReviewForecast providerId={provider.id} status={status} version={place} className="text-base font-semibold text-gray-800" />
           {!step && !notes && <p className="text-base text-gray-700">{t.nadaAgora}</p>}
         </section>
         {step && (

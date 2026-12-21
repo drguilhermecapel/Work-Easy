@@ -68,7 +68,7 @@ describe('WhatsApp template payload', () => {
   it('has text for every contract template', () => {
     expect(Object.keys(TEMPLATES).sort()).toEqual([
       'agendamento_solicitado', 'alerta_operacional', 'atendimento_confirmado', 'atualizacao_corrida', 'booking_canceled_by_deletion',
-      'cadastro_aprovado', 'cadastro_pendencia', 'cadastro_recusado', 'lembrete_atendimento',
+      'cadastro_aprovado', 'cadastro_pendencia', 'cadastro_recusado', 'lembrete_atendimento', 'ocupacao_liberada',
       'orcamento_respondido', 'pagamento_recebido', 'pedido_expirado', 'pedido_novo', 'plantao_oferecido', 'proposta_recebida', 'shift_canceled_by_deletion',
     ]);
     for (const [name, spec] of Object.entries(TEMPLATES)) {
@@ -88,6 +88,18 @@ describe('WhatsApp template payload', () => {
       'Há um pedido novo de Diarista em Moema. Abra o WorkEasy para ver e enviar a sua proposta.',
     );
     expect(TEMPLATES.pedido_novo.params).toEqual(['occupation_name', 'neighborhood_name']);
+  });
+
+  it('tells a provider that an occupation was released', () => {
+    const params = { occupation_name: 'Diarista' };
+    expect(renderTemplateText('ocupacao_liberada', params)).toBe(
+      'Sua ocupação de Diarista foi liberada no WorkEasy. Abra o WorkEasy para ver os pedidos da sua região.',
+    );
+    const message = buildWhatsAppTemplate({ to: '5511987654321', template: 'ocupacao_liberada', params });
+    expect(message.template.components[0].parameters.map(p => p.text)).toEqual(['Diarista']);
+    const email = buildResendEmail({ from: 'a@b.co', to: 'c@d.co', template: 'ocupacao_liberada', params, siteUrl: 'https://workeasy.com.br', route: '/pro/pedidos' });
+    expect(email.subject).toBe('Ocupação liberada');
+    expect(email.text).toContain('https://workeasy.com.br/pro/pedidos');
   });
 
   it('has the account-deletion texts for the people left with a canceled shift or booking', () => {

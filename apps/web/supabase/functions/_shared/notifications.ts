@@ -33,6 +33,7 @@ export type TemplateName =
   | 'cadastro_aprovado'
   | 'cadastro_pendencia'
   | 'cadastro_recusado'
+  | 'ocupacao_liberada'
   | 'pedido_expirado';
 
 interface TemplateSpec {
@@ -123,6 +124,12 @@ export const TEMPLATES: Record<TemplateName, TemplateSpec> = {
     subject: 'Cadastro não aprovado',
     body: 'Seu cadastro de profissional no WorkEasy não foi aprovado nesta análise. Abra o WorkEasy para ver a situação do cadastro.',
   },
+  // QT-05. The occupation and the registration are approved. It does not say requests will come: that also depends on the area served.
+  ocupacao_liberada: {
+    params: ['occupation_name'],
+    subject: 'Ocupação liberada',
+    body: 'Sua ocupação de {occupation_name} foi liberada no WorkEasy. Abra o WorkEasy para ver os pedidos da sua região.',
+  },
   // To the client, when the request reached its deadline (private.expire_stale). The description stays out.
   pedido_expirado: {
     params: ['occupation_name'],
@@ -172,6 +179,7 @@ const ROUTE_OF: Partial<Record<TemplateName, (params: unknown) => string | null>
   agendamento_solicitado: params => (idParam(params, 'booking_id') ? `/atendimentos/${idParam(params, 'booking_id')}` : null),
   pagamento_recebido: params => (idParam(params, 'booking_id') ? `/atendimentos/${idParam(params, 'booking_id')}` : null),
   pedido_novo: () => '/pro/pedidos',
+  ocupacao_liberada: () => '/pro/pedidos',
   cadastro_aprovado: () => '/pro/cadastro',
   cadastro_pendencia: () => '/pro/cadastro',
   cadastro_recusado: () => '/pro/cadastro',

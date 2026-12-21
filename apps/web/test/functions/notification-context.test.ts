@@ -66,6 +66,12 @@ describe('notification context', () => {
     expect(await notificationContext({ template: 'plantao_oferecido', user_id: PROVIDER_ID, params: { shift_id: 'gone' } }, db)).toEqual({});
     expect(await notificationContext({ template: 'orcamento_respondido', user_id: PROVIDER_ID, params: {} }, db)).toEqual({});
   });
+
+  it('names the released occupation from the slug the trigger stored', async () => {
+    expect(await notificationContext({ template: 'ocupacao_liberada', user_id: PROVIDER_ID, params: { occupation_slug: 'eletricista' } }, db))
+      .toEqual({ occupation_name: 'Eletricista' });
+    expect(await notificationContext({ template: 'ocupacao_liberada', user_id: PROVIDER_ID, params: {} }, db)).toEqual({});
+  });
 });
 
 describe('resolveParams', () => {

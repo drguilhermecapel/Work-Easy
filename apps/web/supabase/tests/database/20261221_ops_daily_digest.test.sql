@@ -27,7 +27,7 @@ select ok((select params->>'detalhe' from public.notifications
             where template = 'alerta_operacional' and params->>'assunto' = 'Resumo semanal do WorkEasy')
           ~ 'Pontos de atenção hoje: nenhum', 'the summary says there is nothing to look at');
 
--- A professional waiting for more than 48 hours
+-- A professional whose expected answer date has passed (the insert writes it, QT-05)
 select tests.create_user('fila_l01');
 insert into public.providers (id, display_name, slug, status, base_neighborhood_id, created_at)
 values (tests.uid('fila_l01'), 'Pessoa Na Fila', 't-fila-l01', 'pending_review', tests.neighborhood('t-bairro-1'),
@@ -37,7 +37,7 @@ select is((select occurrences::int from private.ops_daily_counts('2030-01-08 13:
 select is(private.ops_daily_digest('2030-01-08 13:00+00'), 1, 'a day with an occurrence e-mails the admin');
 select ok((select params->>'detalhe' from public.notifications
             where template = 'alerta_operacional' and params->>'assunto' ~ 'pontos de atenção' order by id desc limit 1)
-          ~ 'L01 Profissional em análise há mais de 48 h: 1'
+          ~ 'L01 Cadastro com a previsão de resposta vencida: 1'
           and (select params::text from public.notifications where params->>'assunto' ~ 'pontos de atenção' order by id desc limit 1)
           !~ 'Pessoa Na Fila',
           'the e-mail has the count and no name');

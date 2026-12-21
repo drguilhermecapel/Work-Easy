@@ -22,7 +22,7 @@ const mockRegistration = async page => {
   const state = key => ({ state: sent.has(key) ? 'submitted' : 'missing', rejection_reason: null });
   const on = (path, build) => page.route(url => url.pathname.includes(path), route => (route.request().method() === 'OPTIONS' ? route.fulfill(answer({})) : route.fulfill(answer(build(route.request())))));
   await on('/rest/v1/providers', () =>
-    created ? { id, user_id: id, display_name: 'Diarista de Teste', slug: 'diarista-de-teste', bio: null, avatar_path: null, status, plan: 'free', base_neighborhood_id: null, accepts_platform_requests: true, created_at: new Date().toISOString() } : null,
+    created ? { id, user_id: id, display_name: 'Diarista de Teste', slug: 'diarista-de-teste', bio: null, avatar_path: null, status, plan: 'free', base_neighborhood_id: null, accepts_platform_requests: true, created_at: new Date().toISOString(), review_due_at: status === 'pending_review' ? '2099-12-24' : null } : null,
   );
   await on('/rest/v1/rpc/start_provider', () => {
     created = true;

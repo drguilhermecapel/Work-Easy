@@ -14,6 +14,7 @@ import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import ProPage from '../../components/pro/ProPage';
 import { useProvider } from '../../components/pro/proContext';
+import ReviewForecast from '../../components/pro/ReviewForecast';
 import { Badge, Card, EmptyState, SectionTitle } from '../../components/pro/ui';
 import { BOOKING_STATUS_LABELS, BOOKING_STATUS_STYLES, PROVIDER_STATUS_HELP, PROVIDER_STATUS_LABELS, PROVIDER_STATUS_STYLES } from '../../components/pro/labels';
 import { computePendencies } from '../../components/pro/pendencies';
@@ -99,6 +100,7 @@ const Panel: React.FC = () => {
           <Badge className={PROVIDER_STATUS_STYLES[provider.status]}>{PROVIDER_STATUS_LABELS[provider.status]}</Badge>
         </div>
         <p className="text-sm text-gray-600">{PROVIDER_STATUS_HELP[provider.status]}</p>
+        <ReviewForecast providerId={provider.id} status={provider.status} />
         <div className="flex flex-wrap gap-4 mt-3 text-sm">
           <Link to="/pro/cadastro" className={linkClass}>Cadastro</Link>
           {approved && <Link to={`/p/${provider.slug}`} className={linkClass}>Ver minha página</Link>}

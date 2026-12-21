@@ -42,6 +42,7 @@ import PageStatus from '../../components/PageStatus';
 import { Badge, Card, ConfirmButton, Field, SectionTitle } from '../../components/pro/ui';
 import ProPage from '../../components/pro/ProPage';
 import { useProvider, usePro } from '../../components/pro/proContext';
+import ReviewForecast from '../../components/pro/ReviewForecast';
 import {
   DOCUMENT_STATUS_LABELS,
   DOCUMENT_STATUS_STYLES,
@@ -426,7 +427,7 @@ const UploadField: React.FC<{
   </div>
 );
 
-const DocumentsStep: React.FC<{ provider: ProviderRow; userId: string }> = ({ provider, userId }) => {
+const DocumentsStep: React.FC<{ provider: ProviderRow; userId: string; onSent: () => void }> = ({ provider, userId, onSent }) => {
   const data = useAsync(async () => {
     const occupations = await listMyOccupations(provider.id);
     const policies = await getPolicies(occupations.map(item => item.occupation_slug));
@@ -471,6 +472,7 @@ const DocumentsStep: React.FC<{ provider: ProviderRow; userId: string }> = ({ pr
       if (step === 'antecedentes' && !data.data?.backgroundConsent) await recordConsent(userId, 'background_check', true);
       await uploadProviderDocument({ step, file, part });
       data.reload();
+      onSent();
     } catch (err) {
       setError(err);
     } finally {
@@ -666,13 +668,14 @@ const ReviewStep: React.FC<{ provider: ProviderRow; onSubmitted: () => void }> =
   );
 };
 
-const StatusCard: React.FC<{ provider: ProviderRow }> = ({ provider }) => (
+const StatusCard: React.FC<{ provider: ProviderRow; version: string }> = ({ provider, version }) => (
   <Card as="section">
     <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-gray-800">
       Situação do cadastro:
       <Badge className={PROVIDER_STATUS_STYLES[provider.status]}>{PROVIDER_STATUS_LABELS[provider.status]}</Badge>
     </p>
     <p className="text-sm text-gray-600 mt-1">{PROVIDER_STATUS_HELP[provider.status]}</p>
+    <ReviewForecast providerId={provider.id} status={provider.status} version={version} />
   </Card>
 );
 
@@ -680,9 +683,11 @@ const StatusCard: React.FC<{ provider: ProviderRow }> = ({ provider }) => (
 
 const Steps: React.FC = () => {
   const { provider, refresh, userId } = useProvider();
+  // Each document sent may change the expected answer date
+  const [sent, setSent] = useState(0);
   return (
     <div className="space-y-5">
-      <StatusCard provider={provider} />
+      <StatusCard provider={provider} version={String(sent)} />
       <Card as="section">
         <SectionTitle id="cad-passo-perfil">1. Seu perfil</SectionTitle>
         <ProfileSummary provider={provider} onSaved={refresh} />
@@ -693,7 +698,7 @@ const Steps: React.FC = () => {
       </Card>
       <Card as="section">
         <SectionTitle id="cad-passo-documentos">3. Documentos</SectionTitle>
-        <DocumentsStep provider={provider} userId={userId} />
+        <DocumentsStep provider={provider} userId={userId} onSent={() => setSent(n => n + 1)} />
       </Card>
       <Card as="section">
         <SectionTitle id="cad-passo-analise">4. Enviar para análise</SectionTitle>

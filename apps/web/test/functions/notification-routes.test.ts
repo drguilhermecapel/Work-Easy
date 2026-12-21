@@ -1,7 +1,7 @@
 // @vitest-environment node
 // FD-09: the direct link of a notice. routeFor maps each template to a closed list of in-app paths; the
 // e-mail links to the site plus that path, and the WhatsApp URL button carries it only once Meta approved it.
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   buildResendEmail, buildWhatsAppTemplate, isNotificationRoute, linkFor, NOTIFICATION_ROUTES, routeFor, TEMPLATES, type TemplateName,
@@ -13,11 +13,6 @@ const BOOKING = '33333333-3333-4333-8333-333333333333';
 const PARAMS = { request_id: REQUEST, booking_id: BOOKING };
 const SITE = 'https://workeasy.ia.br';
 
-const migration = readFileSync(
-  new URL('../../supabase/migrations/20261221110002_notification_failover_routes.sql', import.meta.url),
-  'utf8',
-);
-
 describe('routeFor', () => {
   it('sends each template to its item, inside the closed list', () => {
     const expected: Record<TemplateName, string | null> = {
@@ -28,6 +23,7 @@ describe('routeFor', () => {
       agendamento_solicitado: `/atendimentos/${BOOKING}`,
       pagamento_recebido: `/atendimentos/${BOOKING}`,
       pedido_novo: '/pro/pedidos',
+      ocupacao_liberada: '/pro/pedidos',
       cadastro_aprovado: '/pro/cadastro',
       cadastro_pendencia: '/pro/cadastro',
       cadastro_recusado: '/pro/cadastro',
@@ -65,8 +61,13 @@ describe('routeFor', () => {
     }
   });
 
-  it('is mirrored by private.notification_route in the migration', () => {
-    const body = migration.slice(migration.indexOf('create function private.notification_route'), migration.indexOf('revoke all on function private.notification_route'));
+  it('is mirrored by private.notification_route in the last migration that defines it', () => {
+    const dir = new URL('../../supabase/migrations/', import.meta.url);
+    const defining = readdirSync(dir).filter(name => name.endsWith('.sql')).sort()
+      .map(name => readFileSync(new URL(name, dir), 'utf8'))
+      .filter(sql => /create (or replace )?function private\.notification_route\(/.test(sql)).at(-1) ?? '';
+    const from = defining.search(/create (or replace )?function private\.notification_route\(/);
+    const body = defining.slice(from, defining.indexOf('$$;', from));
     for (const template of Object.keys(TEMPLATES)) {
       const route = routeFor(template, PARAMS);
       if (!route) {

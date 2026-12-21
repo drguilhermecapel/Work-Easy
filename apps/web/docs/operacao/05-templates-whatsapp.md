@@ -153,6 +153,7 @@ Os valores de texto passam por `formatParam`: máximo de 300 caracteres, quebras
 | 4.6-F | `cadastro_pendencia` (21/12/2026, **pendente de aprovação do dono**) | UTILITY | profissional | 0 | igual ao código |
 | 4.6-G | `cadastro_recusado` (21/12/2026, **pendente de aprovação do dono**) | UTILITY | profissional | 0 | igual ao código |
 | 4.6-H | `pedido_expirado` (21/12/2026, **pendente de aprovação do dono**) | UTILITY | cliente | 1 | igual ao código |
+| 4.6-I | `ocupacao_liberada` (22/12/2026, **pendente de aprovação do dono**) | UTILITY | profissional | 1 | igual ao código |
 
 Valores comuns a todos: idioma `pt_BR`; formato `POSITIONAL`; sem cabeçalho; sem botões; rodapé `Aviso automático do WorkEasy` (28 caracteres, estático, não promete canal de resposta); validade `message_send_ttl_seconds: 43200`.
 
@@ -371,7 +372,7 @@ Esperado: `status` = `APPROVED`, `category` = `UTILITY`, `correct_category` vazi
 
 **Sem aprovação do Meta, o envio por WhatsApp não acontece.** Sem modelo `APPROVED` com este nome, o envio falha e fica `failed`. O e-mail segue.
 
-### 4.6-E a 4.6-H Os quatro modelos do plano FD-09 (acrescentados em 21/12/2026)
+### 4.6-E a 4.6-I Os modelos dos planos FD-09 (21/12/2026) e QT-05 (22/12/2026)
 
 > **Pendente de aprovação do dono.** Nada foi enviado à Meta. Os corpos estão em `pending_owner_approval.templates` do JSON, fora de `templates[]`, para que o laço de 4.0 não os registre antes da aprovação. Todos levam o botão de URL de 4.9.
 
@@ -383,6 +384,7 @@ Só são enfileirados com a chave interna `notify_failover_enabled` ligada (migr
 | `cadastro_pendencia` | `Há uma pendência no seu cadastro de profissional no WorkEasy. Abra o WorkEasy para ver o que precisa ser corrigido.` | `Pendência no cadastro` | um documento (`provider_documents.status`) ou um registro profissional (`provider_occupations.registry_status`) passa a `rejected`; no máximo uma por hora por conta, para uma análise com vários itens gerar uma mensagem | nenhuma |
 | `cadastro_recusado` | `Seu cadastro de profissional no WorkEasy não foi aprovado nesta análise. Abra o WorkEasy para ver a situação do cadastro.` | `Cadastro não aprovado` | `providers.status` passa de `draft` ou `pending_review` a `suspended` (suspender uma conta já aprovada não conta); no máximo uma por dia por conta | nenhuma |
 | `pedido_expirado` | `Seu pedido de {{1}} chegou ao fim do prazo e foi encerrado. Se ainda precisar, abra o WorkEasy para fazer um novo pedido.` | `Pedido encerrado` | o pedido passa de `open` a `closed` (só `private.expire_stale`, no fim do prazo); uma vez por pedido | `{{1}}` = `occupation_name`, exemplo `Encanador` |
+| `ocupacao_liberada` | `Sua ocupação de {{1}} foi liberada no WorkEasy. Abra o WorkEasy para ver os pedidos da sua região.` | `Ocupação liberada` | cadastro e ocupação ficam aprovados, o que vier por último (migração `20261222000001`); no máximo uma por dia por ocupação | `{{1}}` = `occupation_name`, exemplo `Diarista` |
 
 Sem modelo `APPROVED` com o nome, o WhatsApp falha de vez e o aviso passa ao e-mail na mesma rodada (ordem de canais, 4.9).
 
@@ -421,8 +423,8 @@ Os dois componentes opcionais estão em `optional_components` no JSON.
 
 **O que falta, e de quem.**
 
-1. O dono aprova os quatro textos de 4.6-E a 4.6-H e o botão desta seção.
-2. Registrar os quatro modelos e reenviar os seis modelos existentes com o botão (`pending_owner_approval` no JSON). Mudar um modelo aprovado o devolve para análise [M13].
+1. O dono aprova os cinco textos de 4.6-E a 4.6-I e o botão desta seção.
+2. Registrar os cinco modelos e reenviar os seis modelos existentes com o botão (`pending_owner_approval` no JSON). Mudar um modelo aprovado o devolve para análise [M13].
 3. Só depois de ver cada modelo `APPROVED` com o botão, incluir o nome em `WHATSAPP_URL_BUTTON_TEMPLATES` (`_shared/notifications.ts`, hoje vazio). Antes disso o código não manda o parâmetro do botão: a Meta recusaria a mensagem de um modelo aprovado sem ele.
 
 O e-mail já leva o link do item (endereço do site mais o caminho) sem depender de aprovação. Sem sessão, o link abre a tela de entrar e, depois do login, o próprio item (`RequireSession` manda a `/entrar?next=<caminho>`).
