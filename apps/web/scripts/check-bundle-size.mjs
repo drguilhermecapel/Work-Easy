@@ -133,6 +133,11 @@
 // `busca`, with a ceiling of 10 kB. If one of them is ever imported on first load it is charged to `initial`. As
 // with the other groups, the service worker still precaches them. Every other budget stays as it was.
 //
+// Revision of 2026-12-21 (plan SC-03, simple Home). The old Home and the one-question Home (ui_journeys.cliente)
+// ship side by side; the new one is its own chunk, asked for only by devices with the switch on: 609.7 kB on the
+// CI build, over 606. The total ceiling goes to 612 kB. It comes back down to 600 in plan package SC-14, with
+// SC-01 and SC-04, when the old Home, menus and sign-in are retired.
+//
 // No dependencies. Exit code 0 = within budget, 1 = over budget, 2 = no build to read.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -152,7 +157,7 @@ export const BUDGETS_KB = {
   mobility: 302,
   shifts: 105,
   busca: 10,
-  total: 606,
+  total: 612,
 };
 
 const LABELS = {

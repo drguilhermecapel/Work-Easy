@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, lazy, useMemo, useState } from 'react';
 import { Search, MapPin, CarFront, ArrowRight } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CATEGORIES, findArea } from '../catalog';
@@ -8,6 +8,11 @@ import { inputClass } from '../components/ui/classes';
 import { useAuth } from '../contexts/AuthContext';
 import { RIDE_DESTINATION_MAX, rideEntryPath } from '../lib/rideEntry';
 import { searchCatalog, suggestionHref } from '../catalog/search';
+import Loading from '../components/ui/Loading';
+import { useJourney } from '../lib/useJourney';
+
+// Plan SC-03: with ui_journeys.cliente on for this device, the Home is one question (pages/HomeSimples.tsx).
+const HomeSimples = lazy(() => import('./HomeSimples'));
 
 // Demo mode: the prototype's description of the flow. With a backend the steps
 // describe what the app really does (request, proposals, agreement, review).
@@ -23,7 +28,7 @@ const BACKEND_STEPS = [
   { title: 'Combine e avalie', text: 'Você escolhe a proposta, combina os detalhes e, depois do atendimento, pode avaliar.' },
 ];
 
-const Home: React.FC = () => {
+const HomeAntiga: React.FC = () => {
   const navigate = useNavigate();
   const backend = useAuth().mode === 'backend';
   const [searchTerm, setSearchTerm] = useState('');
@@ -254,6 +259,18 @@ const Home: React.FC = () => {
         </div>
       </section>
     </div>
+  );
+};
+
+const Home: React.FC = () => {
+  const { isNew, ready } = useJourney('cliente');
+  if (!ready) return <Loading />;
+  return isNew ? (
+    <Suspense fallback={<Loading />}>
+      <HomeSimples />
+    </Suspense>
+  ) : (
+    <HomeAntiga />
   );
 };
 

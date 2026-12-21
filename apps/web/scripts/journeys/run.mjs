@@ -195,6 +195,13 @@ const runJourney = async ({ browser, origin, name, viewport, folder }) => {
       { method: 'POST', path: '/auth/v1/logout', status: 204 },
     );
     if (user) fixtures.seed.consents = [...(fixtures.seed.consents ?? []), ...consentRows(user.id)];
+    // With --ui nova the server's switches say opt_in, as on the rehearsal: without this row the app reads the
+    // defaults (every journey off) and draws the old screens whatever the device asked for.
+    if (ui === 'nova' && !fixtures.seed.platform_settings) {
+      fixtures.seed.platform_settings = [
+        { key: 'ui_journeys', value: { cliente: 'opt_in', trabalho: 'opt_in', corrida: 'opt_in', motorista: 'opt_in' } },
+      ];
+    }
   }
   await context.addInitScript(
     ({ choice, large, sessionKey, sessionValue }) => {

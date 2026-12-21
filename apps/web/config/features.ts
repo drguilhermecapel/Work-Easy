@@ -98,6 +98,8 @@ export interface PublicSettings {
   minClientBuild: number;
   /** Journey steps are measured without identifying the person (FD-01); off = the app sends nothing. */
   journeyTrackingEnabled: boolean;
+  /** Up to 6 occupation slugs shown as shortcuts on the simple Home (SC-03); empty = the launch cell's. */
+  featuredOccupations: string[];
 }
 
 /** Only explicit server switches can enable service commissions. */
@@ -113,6 +115,7 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   surfaces: { staffing: true, rideExtras: true, ensaio: true, prototypes: true },
   minClientBuild: 0,
   journeyTrackingEnabled: false,
+  featuredOccupations: [],
 };
 
 const SURFACE_KEYS: Record<string, keyof Surfaces> = {
@@ -132,6 +135,7 @@ const SETTING_KEYS: Record<string, keyof PublicSettings> = {
   pilot_neighborhoods: 'pilotNeighborhoods',
   min_client_build: 'minClientBuild',
   journey_tracking_enabled: 'journeyTrackingEnabled',
+  featured_occupations: 'featuredOccupations',
 };
 
 const parseJourneys = (value: unknown): Record<Journey, JourneyMode> => {
