@@ -121,6 +121,8 @@ select a.provider_id, p.display_name, a.status, a.asaas_account_id, a.asaas_wall
 
 -- ----------------------------------------------------------------------------
 -- S14. Plano Pro fora de sincronia com a assinatura (RUNBOOKS item 4)
+-- Revisto em 21/12/2026 (plano LO-04): o plano Pro foi aposentado; a linha fica
+-- como conferência histórica e fica fora do resumo diário por e-mail.
 -- Linha = providers.plan diverge da regra: Pro enquanto a assinatura está
 -- active/trialing, ou enquanto o período pago (mais a carência
 -- platform_settings.pro_grace_days) não acabou. O job

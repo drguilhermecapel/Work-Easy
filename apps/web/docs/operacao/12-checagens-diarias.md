@@ -53,6 +53,24 @@ O job `workeasy-dispatch-notifications` roda a cada minuto e aparece como `succe
 
 S20 e S20b usam os IDs registrados pelo próprio despachante a partir da migração `20261202230500`. A janela de S20b considera as respostas que o `pg_net` ainda conserva, até 24 horas. Em ambiente que ainda aguarda a migração, use o script da revisão publicada.
 
+## Resumo diário por e-mail (plano LO-04)
+
+Desde 21/12/2026 o banco faz esta conferência sozinho: `private.ops_daily_digest()`, tarefa
+`workeasy-ops-daily`, todo dia às 07h17 de São Paulo. Os administradores recebem **um e-mail só
+quando algum sinal tem ocorrência** (no máximo um por dia), com a contagem de cada um: os mesmos
+sinais do painel acima (S01 a S21, sem S14, aposentado com o plano Pro) e quatro do lançamento:
+
+| Sinal | O que conta |
+|---|---|
+| L01 | Profissional em análise há mais de 48 h (pela data do cadastro até QT-05 registrar o envio) |
+| L02 | Pedido aberto sem nenhuma proposta há mais de 2 h |
+| L03 | Disputa aberta há mais de 24 h |
+
+Às segundas chega também o **resumo semanal**, mesmo sem ocorrência: pedidos dos últimos 7 dias,
+quantos tiveram proposta em até 2 h, atendimentos pagos, profissionais aprovados e em análise.
+O e-mail traz só números, nunca nome ou endereço. O arquivo manual continua valendo para ver as
+linhas de cada sinal.
+
 ## Rotina sugerida
 
 1. Rodar o arquivo e olhar o painel.
