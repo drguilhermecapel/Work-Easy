@@ -27,7 +27,7 @@ const Navbar: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
       <div className={compact ? "mx-auto px-4 sm:px-6 lg:px-9" : "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"}>
         <div className={`flex justify-between ${compact ? 'h-14' : 'h-16'}`}>
           <div className="flex items-center">
-            <Link to="/" className="shrink-0 flex items-center">
+            <Link to="/" className="shrink-0 flex min-h-11 items-center">
               {compact && <span aria-hidden="true" className="mr-2 grid size-8 place-items-center rounded-[10px] bg-primary text-white"><Route size={19} strokeWidth={2.5} /></span>}
               <span className={compact ? 'text-xl font-extrabold tracking-tight text-slate-950' : 'text-2xl font-bold text-primary'}>WorkEasy</span>
             </Link>

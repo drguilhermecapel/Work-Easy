@@ -27,6 +27,10 @@ interface ImportMetaEnv {
   readonly VITE_STORE_BUILD?: string;
   /** Sign-in code channels offered: "email", "phone" or "email,phone" (default). */
   readonly VITE_LOGIN_METHODS?: string;
+  /** "1" only in the preview build (.github/workflows/preview-web.yml): shows the "Prévia — dados de teste" strip. */
+  readonly VITE_PREVIEW?: string;
+  /** "1" in the journeys' mock build (scripts/journeys/run.mjs): keeps the kit showcase /vitrine without the preview strip. */
+  readonly VITE_SHOWCASE?: string;
 }
 
 interface ImportMeta {

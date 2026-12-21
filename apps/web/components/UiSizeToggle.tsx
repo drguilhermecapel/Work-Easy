@@ -14,6 +14,8 @@ const UiSizeToggle: React.FC<{ className?: string }> = ({ className = '' }) => {
       onClick={() => setUiSize(large ? 'normal' : 'large')}
     >
       {kit.uiSize.label}
+      {/* The state is seen here and heard from aria-checked, so it stays out of the name */}
+      <span aria-hidden="true" className="font-semibold">{large ? kit.uiSize.on : kit.uiSize.off}</span>
     </button>
   );
 };

@@ -1,0 +1,15 @@
+{
+  "_sobre": "Cadastro de profissional em --mock: a conta nova (users.novo) cria o cadastro; become_provider grava o profissional em rascunho e a ocupação principal, como a função do banco faz. O nome de exibição digitado pelo roteiro é o mesmo daqui.",
+  "routes": [
+    { "method": "POST", "path": "/rest/v1/rpc/slug_available", "body": true },
+    {
+      "method": "POST",
+      "path": "/rest/v1/rpc/become_provider",
+      "body": "00000000-0000-4000-8000-000000000003",
+      "effects": [
+        { "table": "providers", "row": { "id": "$sub", "user_id": "$sub", "display_name": "Diarista de Teste", "slug": "diarista-de-teste", "bio": null, "avatar_path": null, "status": "draft", "plan": "free", "base_neighborhood_id": null, "accepts_platform_requests": true, "created_at": "$now" } },
+        { "table": "provider_occupations", "row": { "provider_id": "$sub", "occupation_slug": "diarista", "is_primary": true, "registry_number": null, "registry_uf": null, "registry_status": "not_required", "approved": false } }
+      ]
+    }
+  ]
+}

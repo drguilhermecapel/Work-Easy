@@ -2,6 +2,7 @@ import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate, matchPath, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import DemoBanner from './components/DemoBanner';
+import PreviewBanner from './components/PreviewBanner';
 import SiteFooter from './components/SiteFooter';
 import BottomNav from './components/BottomNav';
 import PageStatus from './components/PageStatus';
@@ -24,6 +25,9 @@ import ToastProvider from './components/ui/ToastProvider';
 // Each page is a separate chunk, so the first load only ships what it shows
 const TeamShifts = lazy(() => import('./pages/plantoes/Plantoes'));
 const Home = lazy(() => import('./pages/Home'));
+// The kit showcase (plan FD-06) exists only in the preview and journey builds: the constant drops it from the site
+const Vitrine =
+  import.meta.env.VITE_PREVIEW === '1' || import.meta.env.VITE_SHOWCASE === '1' ? lazy(() => import('./pages/dev/Vitrine')) : null;
 const Categories = lazy(() => import('./pages/Categories'));
 const AreaPage = lazy(() => import('./pages/AreaPage'));
 const OccupationPage = lazy(() => import('./pages/OccupationPage'));
@@ -44,12 +48,15 @@ const AppShell: React.FC = () => {
   return <ToastProvider><div className="min-h-screen bg-gray-50 font-sans max-md:pb-14 print:pb-0">
     <AccessibilityLayer />
     <RoutePrefetcher />
+    {/* Build-time constant: without VITE_PREVIEW=1 the bundler drops the strip and its module (plan FD-02) */}
+    {import.meta.env.VITE_PREVIEW === '1' && <PreviewBanner />}
     <DemoBanner />
     <Navbar compact={inMobility} key={inMobility ? pathname : 'site'} />
     <main id={MAIN_ID} tabIndex={-1} className="outline-hidden">
       <Suspense fallback={<PageFallback />}>
         <Routes>
           <Route path="/" element={<Home />} />
+          {Vitrine && <Route path="/vitrine" element={<Vitrine />} />}
           <Route path="/categorias" element={<Categories />} />
           <Route path="/categorias/:slug" element={<AreaPage />} />
           <Route path="/servicos/:slug" element={<OccupationPage />} />

@@ -17,16 +17,18 @@ const Select: React.FC<{
   value: string | null;
   onChange: (value: string) => void;
   error?: string | null;
-}> = ({ label, options, value, onChange, error }) => {
+  /** The screen's title already asks the question (StepFlow): the label stays for screen readers only. */
+  hideLabel?: boolean;
+}> = ({ label, options, value, onChange, error, hideLabel = false }) => {
   const id = useId();
   const [open, setOpen] = useState(false);
   if (options.length <= CHIP_LIMIT) {
-    return <Chips legend={label} options={options} value={value} onChange={onChange} error={error} />;
+    return <Chips legend={label} hideLegend={hideLabel} options={options} value={value} onChange={onChange} error={error} />;
   }
   const chosen = options.find(option => option.value === value);
   return (
     <div>
-      <span id={`${id}-rotulo`} className="block text-base font-semibold text-gray-800 mb-2">
+      <span id={`${id}-rotulo`} className={hideLabel ? 'sr-only' : 'block text-base font-semibold text-gray-800 mb-2'}>
         {label}
       </span>
       <button

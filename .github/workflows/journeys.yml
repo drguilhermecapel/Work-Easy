@@ -1,0 +1,109 @@
+name: Jornadas no celular (capturas)
+
+# Drives the 5 journeys of the plan (FD-02, apps/web/scripts/journeys/run.mjs) in a headless Chromium at
+# 390 x 844 and 360 x 640 and publishes the pictures as an artifact of the run. Runs only on demand: there is
+# no push or pull_request trigger. The job holds no secret: mock mode builds the app with a fake Supabase
+# address and answers every call from fixed files, without network; preview mode only reads a public address.
+#
+# Playwright is not a dependency of apps/web (npm ci never downloads it): this job installs one exact
+# version into a temporary folder and points NODE_PATH at it.
+#
+# The run fails when a screen has horizontal scroll, a primary button under 48 px, another tap target
+# under 44 px or (new screens) body text under 16 px. The pictures are uploaded even then.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch, tag ou commit a capturar'
+        required: true
+        type: string
+        default: main
+      modo:
+        description: 'mock: build local, sem rede. previa: o endereço de prévia abaixo'
+        required: true
+        type: choice
+        default: mock
+        options: [mock, previa]
+      endereco:
+        description: 'Só no modo previa: endereço https da prévia (por exemplo https://previa.<projeto>.pages.dev)'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: journeys-${{ inputs.ref }}
+  cancel-in-progress: true
+
+jobs:
+  journeys:
+    name: Capturas das jornadas
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PLAYWRIGHT_VERSION: '1.63.0'
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      # One exact version, in a folder outside the app: package.json and its lock stay untouched.
+      - name: Instalar o Playwright (versão fixa, fora do pacote do app)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/playwright" --no-save --no-audit --no-fund --ignore-scripts "playwright@$PLAYWRIGHT_VERSION"
+          "$RUNNER_TEMP/playwright/node_modules/.bin/playwright" install --with-deps chromium
+          echo "NODE_PATH=$RUNNER_TEMP/playwright/node_modules" >> "$GITHUB_ENV"
+
+      - name: Rodar as jornadas
+        env:
+          MODO: ${{ inputs.modo }}
+          ENDERECO: ${{ inputs.endereco }}
+        run: |
+          if [ "$MODO" = "mock" ]; then
+            node scripts/journeys/run.mjs --mock
+          else
+            if ! [[ "$ENDERECO" =~ ^https://[A-Za-z0-9.-]+(/.*)?$ ]]; then
+              echo "::error::No modo previa, informe o endereço https da prévia."
+              exit 2
+            fi
+            node scripts/journeys/run.mjs --base "$ENDERECO"
+          fi
+
+      - name: Resumo
+        if: always()
+        run: |
+          if [ -f artifacts/journeys/report.json ]; then
+            node -e '
+              const r = require("./artifacts/journeys/report.json");
+              const lines = [`Jornadas: ${r.screenshots} capturas, ${r.failedSteps} passo(s) com problema, em ${r.seconds} s.`];
+              for (const j of r.results) lines.push(`- ${j.viewport} ${j.journey}: ${j.steps.length} capturas${j.error ? " (quebrou)" : ""}`);
+              console.log(lines.join("\n"));
+            ' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Publicar as capturas
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: jornadas-${{ github.run_id }}
+          path: |
+            apps/web/artifacts/journeys/
+            !apps/web/artifacts/journeys/.build/
+          retention-days: 14
+          if-no-files-found: warn

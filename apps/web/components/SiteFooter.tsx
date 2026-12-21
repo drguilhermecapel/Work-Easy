@@ -6,7 +6,8 @@ import CompanyDetails from './CompanyDetails';
 import ThemeToggle from './ThemeToggle';
 import UiSizeToggle from './UiSizeToggle';
 
-const LINK = 'hover:text-primary';
+// min-h-11: each link is a 44 px tall target on a phone (plan, section 3, rule 9)
+const LINK = 'inline-flex min-h-11 min-w-11 items-center justify-center hover:text-primary';
 
 /**
  * Footer of every page. Demo mode keeps the prototype notice; with a backend it

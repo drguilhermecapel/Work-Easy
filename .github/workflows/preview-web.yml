@@ -1,0 +1,132 @@
+name: Prévia do site (Cloudflare Pages, branch previa)
+
+# Builds apps/web from any ref against the REHEARSAL Supabase project and publishes it to the "previa"
+# branch of a Cloudflare Pages project (plan FD-02): the owner opens the link on the phone before anything
+# reaches production. Runs only on demand: there is no push or pull_request trigger.
+#
+# Never production: every value comes from the GitHub environment "preview" under a PREVIEW_ name, so a
+# missing value never falls back to a production variable; the production Supabase project is refused
+# before the build; the build never writes the production release marker (/.well-known/workeasy-release.json)
+# and never publishes to the main branch. The pages answer X-Robots-Tag: noindex and robots.txt refuses
+# every crawler.
+#
+# Variables and secret of the "preview" environment:
+#   vars.PREVIEW_SUPABASE_URL              https://<rehearsal ref>.supabase.co (public)
+#   vars.PREVIEW_SUPABASE_PUBLISHABLE_KEY  publishable key of the rehearsal project (public by design)
+#   vars.PREVIEW_SITE_URL                  optional, the preview address (https://previa.<project>.pages.dev)
+#   vars.PREVIEW_CLOUDFLARE_ACCOUNT_ID     Cloudflare account
+#   vars.PREVIEW_CLOUDFLARE_PAGES_PROJECT  Pages project that receives the "previa" branch
+#   secrets.PREVIEW_CLOUDFLARE_PAGES_TOKEN API token limited to Cloudflare Pages: Edit
+# The preview address must be in the Auth redirect URLs of the rehearsal project (docs/operacao/10-checklist-de-publicacao.md).
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch, tag ou commit a publicar na prévia'
+        required: true
+        type: string
+        default: main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-web
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    name: Build e publicação da prévia
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment:
+      name: preview
+      url: ${{ steps.publish.outputs.url }}
+    # Every VITE_ value is embedded in the public bundle, so they are variables (not secrets).
+    env:
+      VITE_PREVIEW: '1'
+      VITE_ROUTER: browser
+      VITE_STORE_BUILD: ''
+      VITE_SUPABASE_URL: ${{ vars.PREVIEW_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.PREVIEW_SUPABASE_PUBLISHABLE_KEY }}
+      VITE_SITE_URL: ${{ vars.PREVIEW_SITE_URL }}
+      VITE_LOGIN_METHODS: email
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - name: Recusar produção e configuração incompleta
+        env:
+          PAGES_PROJECT: ${{ vars.PREVIEW_CLOUDFLARE_PAGES_PROJECT }}
+        run: |
+          production="$(python3 -c 'import sys; sys.path.insert(0, "scripts"); from supabase_management import PRODUCTION_PROJECT; print(PRODUCTION_PROJECT)')"
+          if ! [[ "$VITE_SUPABASE_URL" =~ ^https://([a-z0-9]+)\.supabase\.co/?$ ]]; then
+            echo "::error::PREVIEW_SUPABASE_URL vazio ou fora do formato https://<ref>.supabase.co. Nada foi feito."; exit 1
+          fi
+          if [ "${BASH_REMATCH[1]}" = "$production" ]; then
+            echo "::error::PREVIEW_SUPABASE_URL aponta para o projeto de produção. Nada foi feito."; exit 1
+          fi
+          if ! [[ "$VITE_SUPABASE_PUBLISHABLE_KEY" =~ ^sb_publishable_[A-Za-z0-9_-]+$ ]]; then
+            echo "::error::PREVIEW_SUPABASE_PUBLISHABLE_KEY precisa ser a chave publicável (sb_publishable_...)."; exit 1
+          fi
+          if [ -z "$PAGES_PROJECT" ]; then
+            echo "::error::PREVIEW_CLOUDFLARE_PAGES_PROJECT vazio."; exit 1
+          fi
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      # The wrangler of tools/wrangler/package-lock.json (exact version and integrity hashes).
+      - name: Instalar o wrangler
+        working-directory: apps/web/tools/wrangler
+        run: npm ci
+
+      - name: Build da prévia (inclui a pré-renderização)
+        run: npm run build
+
+      - name: Marcar como prévia (noindex) e conferir que não há marcador de produção
+        run: |
+          printf '\n# Preview build only (preview-web.yml): never indexed\n/*\n  X-Robots-Tag: noindex, nofollow\n' >> dist/_headers
+          printf 'User-agent: *\nDisallow: /\n' > dist/robots.txt
+          if [ -e dist/.well-known/workeasy-release.json ]; then
+            echo "::error::O build de prévia não pode ter o marcador de versão de produção."; exit 1
+          fi
+          grep -q 'X-Robots-Tag: noindex' dist/_headers
+
+      - name: Conferir que o bundle público não tem segredos
+        run: |
+          if ! node scripts/check-bundle-secrets.mjs --dist dist; then
+            echo "::error::Padrão de segredo encontrado no bundle público."
+            exit 1
+          fi
+
+      - name: Publicar na branch previa do Cloudflare Pages
+        id: publish
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.PREVIEW_CLOUDFLARE_PAGES_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.PREVIEW_CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_PAGES_PROJECT: ${{ vars.PREVIEW_CLOUDFLARE_PAGES_PROJECT }}
+          WRANGLER_SEND_METRICS: 'false'
+        # --branch previa makes this a preview deployment of the project, never the production branch.
+        run: |
+          tools/wrangler/node_modules/.bin/wrangler pages deploy dist --project-name "$CLOUDFLARE_PAGES_PROJECT" --branch previa --commit-hash "$(git rev-parse HEAD)" | tee "$RUNNER_TEMP/wrangler.log"
+          alias="https://previa.$CLOUDFLARE_PAGES_PROJECT.pages.dev"
+          deployment="$(grep -oE 'https://[a-z0-9.-]+\.pages\.dev' "$RUNNER_TEMP/wrangler.log" | head -n 1 || true)"
+          echo "url=$alias" >> "$GITHUB_OUTPUT"
+          {
+            echo "Prévia publicada (dados de teste, sem indexação): $alias"
+            if [ -n "$deployment" ]; then echo "Esta publicação: $deployment"; fi
+            echo "Commit: $(git rev-parse HEAD)"
+          } >> "$GITHUB_STEP_SUMMARY"

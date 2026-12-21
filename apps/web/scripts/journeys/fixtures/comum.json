@@ -1,0 +1,24 @@
+{
+  "_sobre": "Respostas fixas comuns a todas as jornadas em --mock (scripts/journeys/run.mjs). Contas e dados fictícios; nenhum dado de pessoa real. Cada jornada soma as suas em <jornada>.json, que têm prioridade.",
+  "users": {
+    "cliente": { "id": "00000000-0000-4000-8000-000000000001", "aud": "authenticated", "role": "authenticated", "email": "cliente@exemplo.invalid", "app_metadata": { "provider": "email" }, "user_metadata": {}, "created_at": "2026-12-01T12:00:00Z" },
+    "profissional": { "id": "00000000-0000-4000-8000-000000000002", "aud": "authenticated", "role": "authenticated", "email": "profissional@exemplo.invalid", "app_metadata": { "provider": "email" }, "user_metadata": {}, "created_at": "2026-12-01T12:00:00Z" },
+    "novo": { "id": "00000000-0000-4000-8000-000000000003", "aud": "authenticated", "role": "authenticated", "email": "novo@exemplo.invalid", "app_metadata": { "provider": "email" }, "user_metadata": {}, "created_at": "2026-12-01T12:00:00Z" }
+  },
+  "seed": {
+    "profiles": [
+      { "id": "00000000-0000-4000-8000-000000000001", "full_name": "Cliente de Teste", "phone": "+5511900000001", "role": "client", "city": "São Paulo", "deleted_at": null, "created_at": "2026-12-01T12:00:00Z" },
+      { "id": "00000000-0000-4000-8000-000000000002", "full_name": "Profissional de Teste", "phone": "+5511900000002", "role": "provider", "city": "São Paulo", "deleted_at": null, "created_at": "2026-12-01T12:00:00Z" },
+      { "id": "00000000-0000-4000-8000-000000000003", "full_name": "Pessoa Nova de Teste", "phone": null, "role": "client", "city": "São Paulo", "deleted_at": null, "created_at": "2026-12-01T12:00:00Z" }
+    ],
+    "neighborhoods": [
+      { "id": "00000000-0000-4000-8000-0000000b0001", "city": "São Paulo", "name": "Butantã", "slug": "butanta", "zone": "Oeste" },
+      { "id": "00000000-0000-4000-8000-0000000b0002", "city": "São Paulo", "name": "Mooca", "slug": "mooca", "zone": "Leste" },
+      { "id": "00000000-0000-4000-8000-0000000b0003", "city": "São Paulo", "name": "Pinheiros", "slug": "pinheiros", "zone": "Oeste" },
+      { "id": "00000000-0000-4000-8000-0000000b0004", "city": "São Paulo", "name": "Santana", "slug": "santana", "zone": "Norte" },
+      { "id": "00000000-0000-4000-8000-0000000b0005", "city": "São Paulo", "name": "Saúde", "slug": "saude", "zone": "Sul" },
+      { "id": "00000000-0000-4000-8000-0000000b0006", "city": "São Paulo", "name": "Sé", "slug": "se", "zone": "Centro" }
+    ]
+  },
+  "routes": []
+}

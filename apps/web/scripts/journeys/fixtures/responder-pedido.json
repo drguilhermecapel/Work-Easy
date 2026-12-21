@@ -1,0 +1,88 @@
+{
+  "_sobre": "Responder a um pedido em --mock: profissional aprovado (users.profissional) para diarista em Butantã e Pinheiros, com 2 pedidos abertos fictícios. A proposta enviada fica gravada pela API em memória com status 'sent'.",
+  "seed": {
+    "providers": [
+      {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "user_id": "00000000-0000-4000-8000-000000000002",
+        "display_name": "Profissional de Teste",
+        "slug": "profissional-de-teste",
+        "bio": "Limpeza residencial.",
+        "avatar_path": null,
+        "status": "approved",
+        "plan": "free",
+        "base_neighborhood_id": "00000000-0000-4000-8000-0000000b0001",
+        "accepts_platform_requests": true,
+        "created_at": "2026-12-01T12:00:00Z"
+      }
+    ],
+    "provider_occupations": [
+      {
+        "provider_id": "00000000-0000-4000-8000-000000000002",
+        "occupation_slug": "diarista",
+        "is_primary": true,
+        "registry_number": null,
+        "registry_uf": null,
+        "registry_status": "not_required",
+        "approved": true
+      }
+    ],
+    "provider_neighborhoods": [
+      {
+        "provider_id": "00000000-0000-4000-8000-000000000002",
+        "neighborhood_id": "00000000-0000-4000-8000-0000000b0001"
+      },
+      {
+        "provider_id": "00000000-0000-4000-8000-000000000002",
+        "neighborhood_id": "00000000-0000-4000-8000-0000000b0003"
+      }
+    ]
+  },
+  "defaults": {
+    "proposals": {
+      "status": "sent",
+      "service_fee_policy_version": null
+    }
+  },
+  "routes": [
+    {
+      "method": "POST",
+      "path": "/rest/v1/rpc/open_requests_for_me",
+      "body": [
+        {
+          "id": "00000000-0000-4000-8000-0000000a0001",
+          "occupation_slug": "diarista",
+          "neighborhood_id": "00000000-0000-4000-8000-0000000b0001",
+          "neighborhood_name": "Butantã",
+          "description": "Limpeza de apartamento de 2 quartos, com janelas e banheiro.",
+          "preferred_dates": "Sábado de manhã",
+          "urgent": false,
+          "expires_at": "now+6d",
+          "created_at": "now-1d",
+          "proposal_count": 1,
+          "my_proposal_id": null,
+          "my_proposal_status": null
+        },
+        {
+          "id": "00000000-0000-4000-8000-0000000a0002",
+          "occupation_slug": "diarista",
+          "neighborhood_id": "00000000-0000-4000-8000-0000000b0003",
+          "neighborhood_name": "Pinheiros",
+          "description": "Faxina pesada depois de pequena reforma na cozinha.",
+          "preferred_dates": null,
+          "urgent": true,
+          "expires_at": "now+2d",
+          "created_at": "now-1d",
+          "proposal_count": 0,
+          "my_proposal_id": null,
+          "my_proposal_status": null
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/rest/v1/rpc/service_commission_options",
+      "body": []
+    }
+  ]
+}
