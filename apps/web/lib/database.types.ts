@@ -1541,6 +1541,9 @@ isOneToOne: true
 "admin_cancel_shuttle_departure":
 { Args: { "p_departure": string,"p_key": string,"p_reason": string }; Returns: Json
                            },
+"admin_city_interest_summary":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "admin_close_ride_invoice":
 { Args: { "p_account": string,"p_key": string,"p_month": string }; Returns: string
                            },
@@ -2043,6 +2046,12 @@ isOneToOne: true
 "is_provider_approved":
 { Args: { "p_provider": string }; Returns: boolean
                            },
+"join_city_waitlist":
+{ Args: { "p_city": string,"p_uf": string }; Returns: Json
+                           },
+"leave_city_waitlist":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "log_event":
 { Args: { "p_action": string,"p_data"?: Json,"p_entity": string,"p_entity_id"?: string }; Returns: number
                            },
@@ -2088,6 +2097,9 @@ isOneToOne: true
                            },
 "record_verified_live_ride_event":
 { Args: { "p_amount_cents": number,"p_driver_split_cents"?: number,"p_extras_cents"?: number,"p_kind": string,"p_leg": string,"p_operation": string,"p_psp_fee_cents"?: number }; Returns: Json
+                           },
+"register_city_interest":
+{ Args: { "p_city": string,"p_uf": string }; Returns: Json
                            },
 "renotify_request":
 { Args: { "p_request": string }; Returns: number

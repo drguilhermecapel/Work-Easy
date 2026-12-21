@@ -5,6 +5,7 @@ import { searchCatalog } from '../../catalog/search';
 import { SearchExits, useLexicalEngine } from '../../catalog/useLexicalEngine';
 import ErrorAlert from '../../components/ErrorAlert';
 import TermsGate from '../../components/TermsGate';
+import CityInterest from '../../components/cliente/CityInterest';
 import PilotWaitlist from '../../components/cliente/PilotWaitlist';
 import Chips from '../../components/ui/Chips';
 import StepFlow, { type FlowStep } from '../../components/ui/StepFlow';
@@ -213,6 +214,7 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
         )}
         <ErrorAlert error={remote.error} />
         {outside.length > 0 && <PilotWaitlist options={outside} occupationSlug={occupation?.slug ?? null} userId={auth.authUser?.id ?? null} />}
+        <CityInterest />
       </div>
     ),
   };

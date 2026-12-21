@@ -1,4 +1,4 @@
-import React, { Suspense, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useMemo, useState } from 'react';
 import { ArrowRight, BriefcaseBusiness, CarFront, ChevronRight, LayoutGrid, MapPin, Search } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { findArea, findOccupation } from '../catalog';
@@ -12,6 +12,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { home as t } from '../copy/cliente/home';
 import { rideEntryPath } from '../lib/rideEntry';
 import { useAsync } from '../lib/useAsync';
+import { backendEnabled } from '../lib/supabase';
 import { listMyBookings } from '../services/bookings';
 import { listMyRequestSummaries } from '../services/requests';
 import { buildServiceList, type ServiceItem } from './cliente/meusServicosList';
@@ -22,6 +23,9 @@ import { ongoingItem, shortcutSlugs } from './homeSimplesModel';
 // device for its position; the city line says what the catalogue covers.
 
 const SUGGESTIONS = 5;
+
+// Plan SC-07: the city question loads on demand; until then the line says what is served.
+const CityInterest = lazy(() => import('../components/cliente/CityInterest'));
 
 /** A direct match opens the request of that service; a family opens its list of choices. */
 const hrefFor = (match: CatalogMatch): string => (match.direct ? `/pedido?servico=${match.items[0].slug}` : suggestionHref(match));
@@ -214,7 +218,13 @@ const HomeSimples: React.FC = () => {
           <MapPin size={16} aria-hidden="true" />
           {t.city}
         </p>
-        <p>{t.otherCity}</p>
+        {backendEnabled ? (
+          <Suspense fallback={<p>{t.otherCity}</p>}>
+            <CityInterest />
+          </Suspense>
+        ) : (
+          <p>{t.otherCity}</p>
+        )}
       </div>
     </div>
   );
