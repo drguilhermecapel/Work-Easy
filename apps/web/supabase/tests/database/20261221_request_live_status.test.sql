@@ -73,7 +73,6 @@ select is((select count(*)::int from public.notifications
           'the new provider got the notice');
 
 -- A proposal arrives: the card shows the first name, neighborhood and what the team checked
-update public.providers set approved_at = '2026-12-01 12:00-03' where id = tests.uid('provider_c');
 insert into public.proposals (request_id, provider_id, price_cents, message)
 values ((select id from ids where name = 'req'), tests.uid('provider_c'), 12000, 'Posso ir amanhã.');
 
@@ -85,7 +84,8 @@ select is((select first_name from public.request_responders((select id from ids 
 select is((select neighborhood from public.request_responders((select id from ids where name = 'req'))), 'Bairro Um',
           'and the base neighborhood');
 select is((select approved_at from public.request_responders((select id from ids where name = 'req'))),
-          '2026-12-01 12:00-03'::timestamptz, 'and when the team approved the account');
+          (select approved_at from public.providers where id = tests.uid('provider_c')),
+          'and when the team approved the account (stamped by the database on approval)');
 select is((select count(*)::int from public.request_responders((select id from ids where name = 'req'))), 1,
           'providers who did not answer do not appear');
 
