@@ -1,5 +1,7 @@
 import { UserType } from '../types';
 import type { AuthContextType } from '../contexts/AuthContext';
+import { DEFAULT_SETTINGS } from '../config/features';
+import type { Surfaces } from '../config/features';
 
 export interface NavItem {
   label: string;
@@ -21,12 +23,13 @@ const CATEGORIES: NavItem = { label: 'Categorias', to: '/categorias' };
  * visitor, client, provider and admin links appear only for who can use them.
  * Access is always enforced by the database; the menu only hides dead ends.
  * The care line is listed only for accounts with careAccess (docs/DECISOES.md, D12).
+ * surface_* switches take parts out of the menu without deleting them (plan, decision 1).
  */
-export const navModelFor = (auth: AuthContextType): NavModel => {
+export const navModelFor = (auth: AuthContextType, surfaces: Surfaces = DEFAULT_SETTINGS.surfaces): NavModel => {
   if (auth.mode === 'demo') {
     return auth.user.type === UserType.CLIENT
       ? {
-          items: [CATEGORIES, { label: 'Buscar', to: '/search' }, { label: 'Meus Pedidos', to: '/dashboard' }, { label: 'Ensaio de corrida', to: '/corridas' }],
+          items: [CATEGORIES, { label: 'Buscar', to: '/search' }, { label: 'Meus Pedidos', to: '/dashboard' }, ...(surfaces.ensaio ? [{ label: 'Ensaio de corrida', to: '/corridas' }] : [])],
           cta: { label: 'Sou Profissional', to: '/register-provider' },
         }
       : { items: [{ label: 'Meu Painel', to: '/dashboard' }], cta: null };
@@ -56,7 +59,7 @@ export const navModelFor = (auth: AuthContextType): NavModel => {
         ...(auth.careAccess ? [{ label: 'Cuidado', to: '/cuidado' }] : []),
       ];
 
-  items.push({ label: 'Plantões', to: '/plantoes' });
+  if (surfaces.staffing) items.push({ label: 'Plantões', to: '/plantoes' });
   items.push({ label: 'Corridas', to: '/corridas' });
   if (auth.isAdmin) items.push({ label: 'Administração', to: '/admin' });
 

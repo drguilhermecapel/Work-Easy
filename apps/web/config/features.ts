@@ -65,6 +65,21 @@ export const features = {
   },
 };
 
+/** The four journeys that get a new, simpler screen behind their own switch. */
+export const JOURNEYS = ['cliente', 'trabalho', 'corrida', 'motorista'] as const;
+export type Journey = (typeof JOURNEYS)[number];
+/** off = old screen for everyone; opt_in = new screen only on devices that asked for it; on = new screen by default. */
+export type JourneyMode = 'off' | 'opt_in' | 'on';
+const JOURNEY_MODES: readonly JourneyMode[] = ['off', 'opt_in', 'on'];
+
+/** Parts of the product that can leave the menu without being deleted. */
+export interface Surfaces {
+  staffing: boolean;
+  rideExtras: boolean;
+  ensaio: boolean;
+  prototypes: boolean;
+}
+
 export interface PublicSettings {
   commissionEnabled: boolean;
   serviceRecurringCommissionEnabled: boolean;
@@ -75,6 +90,12 @@ export interface PublicSettings {
   careLineOpen: boolean;
   /** Slugs of the neighborhoods the pilot serves; empty = every neighborhood. */
   pilotNeighborhoods: string[];
+  /** Mode of each journey's new screen (ui_journeys). */
+  uiJourneys: Record<Journey, JourneyMode>;
+  /** surface_* switches; true = shown, as today. */
+  surfaces: Surfaces;
+  /** Oldest native build allowed to run; 0 = no floor. */
+  minClientBuild: number;
 }
 
 /** Only explicit server switches can enable service commissions. */
@@ -86,6 +107,16 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   laborLockDaysPerWeek: 2,
   careLineOpen: false,
   pilotNeighborhoods: [],
+  uiJourneys: { cliente: 'off', trabalho: 'off', corrida: 'off', motorista: 'off' },
+  surfaces: { staffing: true, rideExtras: true, ensaio: true, prototypes: true },
+  minClientBuild: 0,
+};
+
+const SURFACE_KEYS: Record<string, keyof Surfaces> = {
+  surface_staffing: 'staffing',
+  surface_ride_extras: 'rideExtras',
+  surface_ensaio: 'ensaio',
+  surface_prototypes: 'prototypes',
 };
 
 const SETTING_KEYS: Record<string, keyof PublicSettings> = {
@@ -96,12 +127,32 @@ const SETTING_KEYS: Record<string, keyof PublicSettings> = {
   labor_lock_days_per_week: 'laborLockDaysPerWeek',
   care_line_open: 'careLineOpen',
   pilot_neighborhoods: 'pilotNeighborhoods',
+  min_client_build: 'minClientBuild',
+};
+
+const parseJourneys = (value: unknown): Record<Journey, JourneyMode> => {
+  const modes = { ...DEFAULT_SETTINGS.uiJourneys };
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return modes;
+  for (const journey of JOURNEYS) {
+    const mode = (value as Record<string, unknown>)[journey];
+    if (typeof mode === 'string' && (JOURNEY_MODES as readonly string[]).includes(mode)) modes[journey] = mode as JourneyMode;
+  }
+  return modes;
 };
 
 /** Turns platform_settings rows into typed settings, ignoring unknown keys and wrong types. */
 export const parseSettings = (rows: Array<{ key: string; value: unknown }>): PublicSettings => {
-  const settings: PublicSettings = { ...DEFAULT_SETTINGS };
+  const settings: PublicSettings = { ...DEFAULT_SETTINGS, surfaces: { ...DEFAULT_SETTINGS.surfaces } };
   for (const { key, value } of rows) {
+    if (key === 'ui_journeys') {
+      settings.uiJourneys = parseJourneys(value);
+      continue;
+    }
+    const surface = SURFACE_KEYS[key];
+    if (surface) {
+      if (typeof value === 'boolean') settings.surfaces[surface] = value;
+      continue;
+    }
     const field = SETTING_KEYS[key];
     if (!field) continue;
     const fallback = DEFAULT_SETTINGS[field];
@@ -115,6 +166,11 @@ export const parseSettings = (rows: Array<{ key: string; value: unknown }>): Pub
 };
 
 let settingsPromise: Promise<PublicSettings> | undefined;
+
+/** Drops the cached settings so the next read goes to the server (used on foreground and every 5 minutes). */
+export const refreshPublicSettings = (): void => {
+  settingsPromise = undefined;
+};
 
 /**
  * Public platform settings, read once per session. RLS exposes only the keys
