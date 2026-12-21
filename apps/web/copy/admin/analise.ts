@@ -1,0 +1,63 @@
+// Texts of the review queue and of the one-screen review of a registration (plan QT-06).
+
+export const analise = {
+  situacao: {
+    late: 'Atrasado',
+    today: 'Vence hoje',
+    review: 'Para analisar',
+    waiting: 'Aguardando a pessoa',
+  },
+  prazo: (data: string) => `Responder até ${data}`,
+  prazoVencido: (data: string) => `A previsão era ${data}`,
+  retirada: 'A equipe retirou a aprovação de uma ocupação.',
+  retiradaMotivo: (motivo: string) => `A equipe retirou esta aprovação. Motivo: ${motivo || 'não registrado'}`,
+  falta: (etapas: string) => `Falta: ${etapas}`,
+  intro: 'Primeiro o que está atrasado, depois o que vence antes. O que espera a pessoa fica no fim. Os outros filtros listam todos, por nome.',
+  menu: (total: number, atrasados: number) =>
+    `${total} para analisar${atrasados > 0 ? `, ${atrasados} ${atrasados === 1 ? 'atrasado' : 'atrasados'}` : ''}`,
+  painelAtrasados: 'Cadastros atrasados',
+
+  titulo: 'Conferir documentos',
+  compare: 'Compare a foto do documento com a selfie.',
+  registrado: 'Cada arquivo aberto fica registrado na auditoria.',
+  enviadoEm: (quando: string) => `Enviado em ${quando}`,
+  nadaAConferir: 'Nenhum documento para conferir agora.',
+  carregando: 'Abrindo a foto…',
+  verArquivo: 'Ver arquivo',
+  abrindo: 'Abrindo…',
+  semPrevia: 'Este arquivo não aparece aqui. Abra em nova aba para conferir.',
+  novaAba: 'Abrir em nova aba',
+  aceitar: 'Aceitar',
+  devolver: 'Devolver',
+  aguarde: 'Aguarde…',
+  abraAntes: 'Abra o arquivo antes de aceitar.',
+  aceito: (nome: string) => `${nome}: aceito.`,
+  devolvido: (nome: string) => `${nome}: devolvido para a pessoa.`,
+
+  motivoTitulo: 'O que a pessoa precisa corrigir?',
+  motivoTexto: 'Escreva o que corrigir',
+  motivoAviso: 'A pessoa lê este texto e envia outro arquivo.',
+  escolhaMotivo: 'Escolha o motivo.',
+  escrevaMotivo: 'Escreva o motivo. A pessoa precisa saber o que corrigir.',
+  confirmarDevolucao: 'Devolver para corrigir',
+  cancelar: 'Cancelar',
+
+  aprovar: 'Aprovar cadastro',
+  aprovarTitulo: 'Tudo certo com o cadastro?',
+  aprovado: 'Cadastro aprovado.',
+  aprovarMotivo: 'Documentos de entrada conferidos.',
+  entramJunto: (nomes: string) => `Já começam a receber pedidos: ${nomes}.`,
+  nenhumaEntra: 'Nenhuma ocupação é liberada agora: ainda faltam documentos aceitos.',
+  ficam: (nomes: string) => `Ficam para liberar depois: ${nomes}.`,
+  registroSoInformado: (nomes: string) => `Registro ainda não conferido no conselho: ${nomes}. Confira antes de aprovar.`,
+  aindaNaoAprova: (etapas: string) => `O botão de aprovar aparece quando estes documentos estiverem aceitos: ${etapas}.`,
+
+  liberar: (nome: string) => `Liberar ${nome}`,
+  liberarTitulo: (nome: string) => `${nome}: documentos completos`,
+  liberarExplica: 'A pessoa passa a aparecer na busca e a receber pedidos.',
+  liberada: (nome: string) => `${nome}: liberada para receber pedidos.`,
+  liberarMotivo: 'Documentos da ocupação conferidos.',
+
+  motivoHistorico: 'Motivo (fica no histórico)',
+  motivoVazio: 'Escreva o motivo. Ele fica no histórico.',
+} as const;

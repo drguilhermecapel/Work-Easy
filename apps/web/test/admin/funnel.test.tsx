@@ -208,8 +208,8 @@ describe('pendências do painel', () => {
 
   it('counts the occupations still to approve across the queue, next to the providers in it', async () => {
     const world = (await import('./fake')).current.world;
-    world.tables.admin_provider_queue.push({
-      ...world.tables.admin_provider_queue[0],
+    world.tables.admin_provider_queue_v2.push({
+      ...world.tables.admin_provider_queue_v2[0],
       provider_id: 'b0000000-0000-4000-8000-000000000020',
       display_name: 'Outro Prestador',
       slug: 'outro',
@@ -226,13 +226,13 @@ describe('pendências do painel', () => {
 
   it('shows 0 occupations to approve when the queue is empty, and a dash when it cannot be read', async () => {
     const world = (await import('./fake')).current.world;
-    world.tables.admin_provider_queue = [];
+    world.tables.admin_provider_queue_v2 = [];
     const view = renderAdmin('/admin/painel');
     const occupations = await screen.findByRole('link', { name: /Ocupações a aprovar/ });
     await waitFor(() => expect(within(occupations).getByText('0')).toBeInTheDocument());
     view.unmount();
 
-    world.errors.admin_provider_queue = { code: '42501', message: 'permission denied' };
+    world.errors.admin_provider_queue_v2 = { code: '42501', message: 'permission denied' };
     renderAdmin('/admin/painel');
     const failed = await screen.findByRole('link', { name: /Ocupações a aprovar/ });
     await waitFor(() => expect(within(failed).getByText('—')).toBeInTheDocument());

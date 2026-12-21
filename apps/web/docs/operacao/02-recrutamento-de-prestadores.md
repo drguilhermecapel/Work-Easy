@@ -424,8 +424,8 @@ Nomes que a tela usa: "Documento com foto e selfie", "CPF ou CNPJ (MEI, Simples 
 - [ ] **Antecedentes:** certidão legível, de quem se cadastra, dentro da idade máxima que você definir `[DECISÃO DO DONO]`. O app guarda `expires_at`, mas **nada preenche esse campo**; anote a validade por conta própria (seção 14). Na planilha, registre só "aceito" ou "recusado", nunca o conteúdo.
 - [ ] **Registro profissional:** consulte o cadastro público do conselho (endereços na matriz por conselho, `[caminho a definir na integração]`). O botão "Confirmar registro" **exige escrever como você conferiu** (por exemplo, a data da consulta). Divergência de nome, número ou situação: "Rejeitar registro" (a ocupação sai da busca, deixa de receber pedidos e perde a aprovação).
 - [ ] **Certificado de curso** (eletricista): legível, entidade e carga horária compatíveis com o que a política exige `[critério sugerido]`.
-- [ ] **Aceitar documento** (observação opcional) ou **Rejeitar documento** (motivo obrigatório, visível à pessoa).
-- [ ] **Aprovar prestador.** Na primeira aprovação, o banco já aprova as ocupações que cumprem a regra (documento aceito em cada passo e registro não rejeitado) e registra no histórico quais. As demais você aprova uma a uma em **Aprovar ocupação**.
+- [ ] **Aceitar** ou **Devolver** (motivo pronto ou escrito por você, visível à pessoa).
+- [ ] **Aprovar cadastro.** Na primeira aprovação, o banco já aprova as ocupações que cumprem a regra (documento aceito em cada passo e registro não rejeitado) e registra no histórico quais. As demais você aprova uma a uma em **Liberar [ocupação]** ou, com registro ainda não conferido, em **Aprovar ocupação**.
 - [x] **"Desfazer aceite":** o texto da tela foi corrigido para dizer que o banco retira a aprovação das ocupações que dependiam daquele documento (gatilho `provider_documents_revoke_approvals`, ARQUITETURA, seção Prestadores). Conte com a retirada ao decidir.
 
 ### 8.4 Definições de "pronto"

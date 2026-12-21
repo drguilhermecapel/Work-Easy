@@ -255,7 +255,10 @@ export const buildFunnel = (rows: MetricRow[]): Funnel => {
 export type RegistryStatus = 'not_required' | 'informed' | 'confirmed' | 'rejected';
 export type DocumentStatus = 'submitted' | 'accepted' | 'rejected';
 
-/** admin_provider_queue */
+/** Whose turn it is (plan QT-06), decided by the database: late, due today, for the team to do, or waiting for the person. */
+export type ReviewSituation = 'late' | 'today' | 'review' | 'waiting';
+
+/** admin_provider_queue_v2 */
 export interface QueueRow {
   provider_id: string;
   display_name: string;
@@ -272,28 +275,51 @@ export interface QueueRow {
   documents_rejected: number;
   /** The recruiting channel of the registration (?origem= of the QR card, plan LO-07); null when unknown. */
   signup_source: string | null;
+  /** The date shown to the person; null outside the review and while it waits for them. */
+  review_due_at: string | null;
+  situation: ReviewSituation;
+  /** Steps with no accepted document, by occupation still to approve. */
+  missing_steps: Partial<Record<string, VerificationStep[]>>;
+  /** The team took back the approval of an occupation, and it stands. */
+  withdrawn: boolean;
 }
 
 const QUEUE_COLUMNS =
-  'provider_id, display_name, slug, status, created_at, full_name, phone, occupations, registries_to_review, occupations_to_approve, documents_submitted, documents_accepted, documents_rejected, signup_source';
+  'provider_id, display_name, slug, status, created_at, full_name, phone, occupations, registries_to_review, occupations_to_approve, documents_submitted, documents_accepted, documents_rejected, signup_source, review_due_at, situation, missing_steps, withdrawn';
 
 const COUNTS = ['registries_to_review', 'occupations_to_approve', 'documents_submitted', 'documents_accepted', 'documents_rejected'] as const;
 
 export const listProviderQueue = async (): Promise<QueueRow[]> => {
-  const rows = unwrap<QueueRow[]>(await db().from('admin_provider_queue').select(QUEUE_COLUMNS));
+  const rows = unwrap<QueueRow[]>(await db().from('admin_provider_queue_v2').select(QUEUE_COLUMNS)
+    .order('priority').order('review_due_at').order('submitted_at').order('created_at'));
   // Counts are bigint in the view: make sure they are numbers
   return rows.map(row => {
-    const next = { ...row, occupations: row.occupations ?? [] };
+    const next = { ...row, occupations: row.occupations ?? [], missing_steps: row.missing_steps ?? {} };
     for (const key of COUNTS) next[key] = Number(row[key]) || 0;
     return next;
   });
+};
+
+export interface ReviewCounts {
+  /** Registrations that wait for the team. */
+  to_review: number;
+  late: number;
+  waiting: number;
+  documents: number;
+}
+
+/** Counters of the administration menu. */
+export const getReviewCounts = async (): Promise<ReviewCounts> => {
+  const raw = unwrap<Partial<ReviewCounts> | null>(await db().rpc('admin_review_counts'));
+  const read = (key: keyof ReviewCounts) => Number(raw?.[key]) || 0;
+  return { to_review: read('to_review'), late: read('late'), waiting: read('waiting'), documents: read('documents') };
 };
 
 // ---------------------------------------------------------------------------
 // List of providers (search by name, filter by status)
 // ---------------------------------------------------------------------------
 
-/** "queue": registrations in review and approved providers with an occupation still to approve (admin_provider_queue). */
+/** "queue": registrations in review and approved providers with an occupation still to approve (admin_provider_queue_v2). */
 export type ProviderListFilter = 'queue' | 'all' | ProviderStatus;
 export const PROVIDER_LIST_FILTERS: ProviderListFilter[] = ['queue', 'all', 'pending_review', 'approved', 'suspended', 'draft'];
 
@@ -308,7 +334,7 @@ export interface ProviderListRow {
   /** Occupations not approved yet. */
   occupations_to_approve: number;
   /** Review counters; only the queue view has them. */
-  review: Pick<QueueRow, 'documents_submitted' | 'documents_accepted' | 'documents_rejected' | 'registries_to_review'> | null;
+  review: Pick<QueueRow, 'documents_submitted' | 'documents_accepted' | 'documents_rejected' | 'registries_to_review' | 'review_due_at' | 'situation' | 'missing_steps' | 'withdrawn'> | null;
   /** The recruiting channel; only the queue view has it. */
   signup_source: string | null;
 }
@@ -320,7 +346,7 @@ const likeLiteral = (text: string): string => text.replace(/[\\%_]/g, char => `\
 
 /**
  * Providers for the administration list. The queue filter is the work to do (read from the queue view,
- * searched here, in order of arrival); the other filters read the whole table, a page at a time, by name.
+ * searched here, by expected date); the other filters read the whole table, a page at a time, by name.
  */
 export const listProviders = async ({
   filter = 'queue',
@@ -354,6 +380,10 @@ export const listProviders = async ({
           documents_accepted: row.documents_accepted,
           documents_rejected: row.documents_rejected,
           registries_to_review: row.registries_to_review,
+          review_due_at: row.review_due_at ?? null,
+          situation: row.situation,
+          missing_steps: row.missing_steps,
+          withdrawn: row.withdrawn === true,
         },
         signup_source: row.signup_source ?? null,
       })),
@@ -428,6 +458,8 @@ export interface AdminOccupation {
   registry_status: RegistryStatus;
   approved: boolean;
   policy: AdminPolicy | null;
+  /** Why the team took the approval back, when that was its last decision; undefined when it never was. */
+  withdrawn?: string;
 }
 
 export interface AdminDocument {
@@ -470,7 +502,7 @@ export const getProviderDetail = async (providerId: string): Promise<ProviderDet
   ]);
   const providerRow = unwrapMaybe<AdminProvider>(provider);
   if (!providerRow) throw new AppError('not_found');
-  const occupationRows = unwrap<Array<Omit<AdminOccupation, 'policy' | 'name'>>>(occupations);
+  const occupationRows = unwrap<Array<Omit<AdminOccupation, 'policy' | 'name' | 'withdrawn'>>>(occupations);
   const documentRows = unwrap<AdminDocument[]>(documents);
 
   const slugs = occupationRows.map(row => row.occupation_slug);
@@ -481,10 +513,23 @@ export const getProviderDetail = async (providerId: string): Promise<ProviderDet
     for (const policy of rows) policies.set(policy.occupation_slug, { ...policy, verification: policy.verification ?? [] });
   }
 
+  // The last decision on each occupation: one taken back on purpose is not offered again in one tap
+  const withdrawn = new Map<string, string | undefined>();
+  if (slugs.length > 0) {
+    const decisions = unwrap<Array<{ entity_id: string; data: { approved?: boolean; reason?: string | null } | null }>>(
+      await db().from('audit_log').select('entity_id, data').eq('action', 'occupation.approval')
+        .in('entity_id', slugs.map(slug => `${providerId}:${slug}`)).order('at', { ascending: false }),
+    );
+    for (const { entity_id, data } of decisions) {
+      const slug = entity_id.slice(providerId.length + 1);
+      if (!withdrawn.has(slug)) withdrawn.set(slug, data?.approved === false ? data.reason ?? '' : undefined);
+    }
+  }
+
   return {
     provider: providerRow,
     profile: unwrapMaybe<{ full_name: string | null; phone: string | null }>(profile),
-    occupations: occupationRows.map(row => ({ ...row, name: names.get(row.occupation_slug) ?? row.occupation_slug, policy: policies.get(row.occupation_slug) ?? null })),
+    occupations: occupationRows.map(row => ({ ...row, name: names.get(row.occupation_slug) ?? row.occupation_slug, policy: policies.get(row.occupation_slug) ?? null, withdrawn: withdrawn.get(row.occupation_slug) })),
     documents: documentRows,
     plan,
   };
@@ -505,6 +550,12 @@ export const missingSteps = (
       ? planned.stage !== 'repasse' && planned.state !== 'accepted'
       : !documents.some(d => d.step === step && d.status === 'accepted');
   });
+
+/** Steps needed to enter that have no accepted document yet; without the server's plan, every step of every occupation. */
+export const entrySteps = (occupations: AdminOccupation[], documents: AdminDocument[], plan: VerificationPlan | null): VerificationStep[] =>
+  plan
+    ? plan.steps.filter(item => item.stage === 'entrada' && item.state !== 'accepted').map(item => item.step)
+    : [...new Set(occupations.flatMap(item => missingSteps(item.policy, documents)))];
 
 /** Where one verification step of a policy stands: accepted, sent (to review), only rejected, or nothing sent. */
 export type StepState = 'accepted' | 'submitted' | 'rejected' | 'missing';
@@ -595,6 +646,22 @@ export const createDocumentUrl = async (storagePath: string): Promise<string> =>
   if (error) throw toAppError(error);
   if (!data?.signedUrl) throw new AppError('not_found');
   return data.signedUrl;
+};
+
+/** Files the page can show as an image; the others open in a new tab. */
+export const isImagePath = (path: string): boolean => /\.(jpe?g|png|webp)$/i.test(path);
+
+/**
+ * The image behind a signed address, to show on the page: the content policy of the site only accepts images of its
+ * own, so the file is read and shown from memory. null when it cannot be read; the address still opens in a new tab.
+ */
+export const fetchDocumentImage = async (address: string): Promise<Blob | null> => {
+  try {
+    const response = await fetch(address, { cache: 'no-store' });
+    return response.ok ? await response.blob() : null;
+  } catch {
+    return null;
+  }
 };
 
 /** Accepts or rejects a document; rejecting needs a reason (the provider sees it). */

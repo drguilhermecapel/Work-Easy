@@ -8,7 +8,7 @@ export const hoje = {
   pendencias: 'Pendências',
   contadores: {
     providers_to_review: { rotulo: 'Cadastros para analisar', para: '/admin/prestadores' },
-    occupations_to_approve: { rotulo: 'Ocupações para liberar', para: '/admin/prestadores' },
+    occupations_to_approve: { rotulo: 'Aprovados com ocupação para conferir', para: '/admin/prestadores' },
     requests_without_proposal: { rotulo: 'Pedidos sem proposta há mais de 2 h', para: '#pedidos-parados' },
     payments_to_review: { rotulo: 'Pagamentos para revisar', para: '/admin/pagamentos' },
     open_disputes: { rotulo: 'Disputas abertas', para: '/admin/disputas' },

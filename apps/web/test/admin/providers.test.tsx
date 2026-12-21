@@ -9,7 +9,7 @@ vi.mock('../../lib/supabase', async () => {
   return { supabase: createAdminFake(() => current.world), backendEnabled: true };
 });
 
-const { callsOf, fake, renderAdmin, resetWorld } = await import('./harness');
+const { callsOf, fake, renderAdmin, resetWorld, seePicture } = await import('./harness');
 
 describe('fila de prestadores', () => {
   beforeEach(() => {
@@ -31,19 +31,19 @@ describe('fila de prestadores', () => {
 
   it('says when the channel of a registration is unknown (plan LO-07)', async () => {
     const world = (await import('./fake')).current.world;
-    world.tables.admin_provider_queue[0].signup_source = null;
+    world.tables.admin_provider_queue_v2[0].signup_source = null;
     renderAdmin('/admin/prestadores');
     expect(within(await screen.findByRole('link', { name: /Dr\. Paulo Cardio/ })).getByText('Origem: não registrada')).toBeInTheDocument();
   });
 
   it('counts the occupations to approve in the plural, and says when there is nothing to approve or review', async () => {
     const world = (await import('./fake')).current.world;
-    world.tables.admin_provider_queue[0].occupations_to_approve = 2;
+    world.tables.admin_provider_queue_v2[0].occupations_to_approve = 2;
     const first = renderAdmin('/admin/prestadores');
     expect(within(await screen.findByRole('link', { name: /Dr\. Paulo Cardio/ })).getByText(/2 ocupações a aprovar/)).toBeInTheDocument();
     first.unmount();
 
-    Object.assign(world.tables.admin_provider_queue[0], { occupations_to_approve: 0, registries_to_review: 0, documents_submitted: 0 });
+    Object.assign(world.tables.admin_provider_queue_v2[0], { occupations_to_approve: 0, registries_to_review: 0, documents_submitted: 0 });
     renderAdmin('/admin/prestadores');
     expect(within(await screen.findByRole('link', { name: /Dr\. Paulo Cardio/ })).getByText(/Nada a aprovar nem a revisar/)).toBeInTheDocument();
   });
@@ -51,14 +51,14 @@ describe('fila de prestadores', () => {
   it('says the queue is empty', async () => {
     resetWorld();
     const world = (await import('./fake')).current.world;
-    world.tables.admin_provider_queue = [];
+    world.tables.admin_provider_queue_v2 = [];
     renderAdmin('/admin/prestadores');
     expect(await screen.findByText('Nenhum prestador esperando análise.')).toBeInTheDocument();
   });
 
   it('shows a translated error when the queue cannot be read', async () => {
     const world = resetWorld();
-    world.errors.admin_provider_queue = { code: '42501', message: 'permission denied for view admin_provider_queue' };
+    world.errors.admin_provider_queue_v2 = { code: '42501', message: 'permission denied for view admin_provider_queue_v2' };
     renderAdmin('/admin/prestadores');
     expect(await screen.findByRole('alert')).toHaveTextContent('Você não tem permissão para acessar ou alterar estes dados.');
   });
@@ -185,6 +185,9 @@ describe('detalhe do prestador', () => {
     resetWorld();
   });
 
+  const ACCEPT = 'Aceitar: Documento com foto e selfie';
+  const RETURN = 'Devolver: Documento com foto e selfie';
+
   const open = async () => {
     renderAdmin(`/admin/prestadores/${PROVIDER_ID}`);
     await screen.findByRole('heading', { name: 'Dr. Paulo Cardio' });
@@ -221,49 +224,61 @@ describe('detalhe do prestador', () => {
     expect(screen.queryByRole('button', { name: 'Confirmar registro' })).not.toBeInTheDocument();
   });
 
-  it('opens a document by a signed address of the private bucket', async () => {
+  it('shows the photo on the page, read by a signed address of the private bucket', async () => {
     await open();
-    await user.click(screen.getByRole('button', { name: 'Ver arquivo: Documento com foto e selfie' }));
-    const link = await screen.findByRole('link', { name: /Abrir em nova aba/ });
+    expect(await screen.findByRole('img', { name: 'Documento com foto e selfie' })).toHaveAttribute('src', 'blob:previa');
+    const link = screen.getByRole('link', { name: /Abrir em nova aba/ });
     expect(link).toHaveAttribute('href', `https://storage.test/provider-documents/${PROVIDER_ID}/rg-frente.jpg?token=abc`);
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'));
     expect(fake.signedUrlCalls).toEqual([{ bucket: 'provider-documents', path: `${PROVIDER_ID}/rg-frente.jpg`, seconds: 300 }]);
-    expect(screen.getByText(/vale por 5 minutos/)).toBeInTheDocument();
+    // Recorded once, before the address exists
+    expect(callsOf('admin_log_document_view').map(call => call.args)).toEqual([{ p_storage_path: `${PROVIDER_ID}/rg-frente.jpg` }]);
   });
 
-  it('explains when the file cannot be opened', async () => {
+  it('opens a decided document only on request', async () => {
+    await open();
+    await user.click(screen.getByRole('button', { name: 'Ver arquivo: CPF ou CNPJ (MEI, Simples ou empresa)' }));
+    expect(await screen.findByText(/vale por 5 minutos/)).toBeInTheDocument();
+    expect(fake.signedUrlCalls.map(call => call.path)).toContain(`${PROVIDER_ID}/cnpj.pdf`);
+  });
+
+  it('explains when the file cannot be opened, and does not let it be accepted', async () => {
     (await import('./fake')).current.world.storageError = { name: 'StorageApiError', message: 'Object not found', status: 404 };
     await open();
-    await user.click(screen.getByRole('button', { name: 'Ver arquivo: Documento com foto e selfie' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Não encontramos o que você procurou.');
     expect(screen.queryByRole('link', { name: /Abrir em nova aba/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: ACCEPT })).toBeDisabled();
+    expect(screen.getByRole('button', { name: ACCEPT })).toHaveAccessibleDescription('Abra o arquivo antes de aceitar.');
+    expect(screen.getByRole('button', { name: 'Ver arquivo: Documento com foto e selfie' })).toBeInTheDocument();
   });
 
   it('offers review only for submitted documents', async () => {
     await open();
-    expect(screen.getAllByRole('button', { name: 'Aceitar documento' })).toHaveLength(1);
-    expect(screen.getAllByRole('button', { name: 'Rejeitar documento' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /^Aceitar: / })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /^Devolver: / })).toHaveLength(1);
   });
 
-  it('refuses to reject a document without a reason, in the interface', async () => {
+  it('refuses to return a document without a reason, in the interface', async () => {
     await open();
-    await user.click(screen.getByRole('button', { name: 'Rejeitar documento' }));
-    await user.click(screen.getByRole('button', { name: 'Confirmar rejeição' }));
-    expect(await screen.findByText('Informe o motivo. Ele fica no histórico da ação.')).toBeInTheDocument();
-    expect(callsOf('admin_review_document')).toHaveLength(0);
+    await user.click(screen.getByRole('button', { name: RETURN }));
+    await user.click(screen.getByRole('button', { name: 'Devolver para corrigir' }));
+    expect(await screen.findByText('Escolha o motivo.')).toBeInTheDocument();
 
     // Spaces are not a reason either
-    await user.type(screen.getByLabelText('Motivo (obrigatório)'), '   ');
-    await user.click(screen.getByRole('button', { name: 'Confirmar rejeição' }));
+    await user.click(screen.getByRole('radio', { name: 'Outro' }));
+    await user.type(screen.getByLabelText('Escreva o que corrigir'), '   ');
+    await user.click(screen.getByRole('button', { name: 'Devolver para corrigir' }));
+    expect(await screen.findByText('Escreva o motivo. A pessoa precisa saber o que corrigir.')).toBeInTheDocument();
     expect(callsOf('admin_review_document')).toHaveLength(0);
   });
 
-  it('rejects a document with the reason and updates the list', async () => {
+  it('returns a document with a text of its own and updates the list', async () => {
     await open();
-    await user.click(screen.getByRole('button', { name: 'Rejeitar documento' }));
-    await user.type(screen.getByLabelText('Motivo (obrigatório)'), '  Foto cortada, não dá para ler o número.  ');
-    await user.click(screen.getByRole('button', { name: 'Confirmar rejeição' }));
+    await user.click(screen.getByRole('button', { name: RETURN }));
+    await user.click(screen.getByRole('radio', { name: 'Outro' }));
+    await user.type(screen.getByLabelText('Escreva o que corrigir'), '  Foto cortada, não dá para ler o número.  ');
+    await user.click(screen.getByRole('button', { name: 'Devolver para corrigir' }));
 
     await waitFor(() => expect(callsOf('admin_review_document')).toHaveLength(1));
     expect(callsOf('admin_review_document')[0].args).toEqual({
@@ -272,36 +287,35 @@ describe('detalhe do prestador', () => {
       p_reason: 'Foto cortada, não dá para ler o número.',
     });
     expect((await screen.findAllByText(/Motivo da rejeição: Foto cortada/)).length).toBeGreaterThan(0);
-    expect(screen.queryByRole('button', { name: 'Rejeitar documento' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: RETURN })).not.toBeInTheDocument();
   });
 
-  it('accepts a document, with an optional note', async () => {
+  it('accepts a document in one tap, once the photo was on the screen', async () => {
     await open();
-    await user.click(screen.getByRole('button', { name: 'Aceitar documento' }));
-    await user.click(screen.getByRole('button', { name: 'Confirmar aceite' }));
+    expect(screen.getByRole('button', { name: ACCEPT })).toBeDisabled();
+    await seePicture('Documento com foto e selfie');
+    await user.click(screen.getByRole('button', { name: ACCEPT }));
     await waitFor(() => expect(callsOf('admin_review_document')).toHaveLength(1));
     expect(callsOf('admin_review_document')[0].args).toEqual({ p_document: DOC_ID, p_accept: true, p_reason: null });
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Aceitar documento' })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole('button', { name: ACCEPT })).not.toBeInTheDocument());
   });
 
-  it('lets the administrator cancel a confirmation without calling the server', async () => {
+  it('lets the administrator cancel a return without calling the server', async () => {
     await open();
-    await user.click(screen.getByRole('button', { name: 'Rejeitar documento' }));
+    await user.click(screen.getByRole('button', { name: RETURN }));
     await user.click(screen.getByRole('button', { name: 'Cancelar' }));
-    expect(screen.getByRole('button', { name: 'Rejeitar documento' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: RETURN })).toHaveFocus());
     expect(callsOf('admin_review_document')).toHaveLength(0);
   });
 
   it('shows the server refusal in pt-BR when the review fails', async () => {
-    const world = (await import('./fake')).current.world;
-    world.isAdmin = true;
     fake.rpcs.admin_review_document = () => ({ data: null, error: { code: 'P0001', message: 'not_allowed' } });
     await open();
-    await user.click(screen.getByRole('button', { name: 'Aceitar documento' }));
-    await user.click(screen.getByRole('button', { name: 'Confirmar aceite' }));
+    await seePicture('Documento com foto e selfie');
+    await user.click(screen.getByRole('button', { name: ACCEPT }));
     expect(await screen.findByText('Você não tem permissão para fazer isso.')).toBeInTheDocument();
-    // The confirmation stays open to try again
-    expect(screen.getByRole('button', { name: 'Confirmar aceite' })).toBeInTheDocument();
+    // The button stays to try again
+    expect(screen.getByRole('button', { name: ACCEPT })).toBeEnabled();
   });
 
   it('confirms the registry only with a reason', async () => {
@@ -338,26 +352,34 @@ describe('detalhe do prestador', () => {
     expect(await screen.findByText('Registro rejeitado')).toBeInTheDocument();
   });
 
-  it('approves the provider with a reason', async () => {
+  it('approves the registration in one tap, with the reason already written', async () => {
+    await acceptAll();
     await open();
-    await user.click(screen.getByRole('button', { name: 'Aprovar prestador' }));
-    const form = screen.getByRole('form', { name: 'Aprovar este prestador' });
-    await user.click(within(form).getByRole('button', { name: 'Confirmar' }));
-    expect(within(form).getByText('Informe o motivo. Ele fica no histórico da ação.')).toBeInTheDocument();
-    expect(callsOf('admin_set_provider_status')).toHaveLength(0);
-
-    await user.type(within(form).getByLabelText('Motivo (obrigatório)'), 'Documentos e registro conferidos.');
-    await user.click(within(form).getByRole('button', { name: 'Confirmar' }));
+    await user.click(screen.getByRole('button', { name: 'Aprovar cadastro' }));
     await waitFor(() => expect(callsOf('admin_set_provider_status')).toHaveLength(1));
     expect(callsOf('admin_set_provider_status')[0].args).toEqual({
       p_provider: PROVIDER_ID,
       p_status: 'approved',
-      p_reason: 'Documentos e registro conferidos.',
+      p_reason: 'Documentos de entrada conferidos.',
     });
     expect(await screen.findByText('Aprovado')).toBeInTheDocument();
+    expect(screen.getByText('Cadastro aprovado.')).toBeInTheDocument();
     // Approved providers are offered the suspension instead
     expect(screen.getByRole('button', { name: 'Suspender prestador' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Aprovar prestador' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Aprovar cadastro' })).not.toBeInTheDocument();
+  });
+
+  it('lets the reason of the approval be changed, but not emptied', async () => {
+    await acceptAll();
+    await open();
+    const reason = screen.getByLabelText('Motivo (fica no histórico)');
+    await user.clear(reason);
+    await user.click(screen.getByRole('button', { name: 'Aprovar cadastro' }));
+    expect(await screen.findByText('Escreva o motivo. Ele fica no histórico.')).toBeInTheDocument();
+    expect(callsOf('admin_set_provider_status')).toHaveLength(0);
+    await user.type(reason, 'Conferido por telefone.');
+    await user.click(screen.getByRole('button', { name: 'Aprovar cadastro' }));
+    await waitFor(() => expect(callsOf('admin_set_provider_status')[0]?.args).toMatchObject({ p_reason: 'Conferido por telefone.' }));
   });
 
   it('suspends the provider only with a reason', async () => {
@@ -529,8 +551,8 @@ describe('detalhe do prestador', () => {
   it('explains the other refusals of the database in the words of the administration', async () => {
     fake.rpcs.admin_review_document = () => ({ data: null, error: { code: 'P0001', message: 'not_allowed', details: 'file missing' } });
     await open();
-    await user.click(screen.getByRole('button', { name: 'Aceitar documento' }));
-    await user.click(screen.getByRole('button', { name: 'Confirmar aceite' }));
+    await seePicture('Documento com foto e selfie');
+    await user.click(screen.getByRole('button', { name: ACCEPT }));
     expect(await screen.findByText(/O arquivo deste documento não está no armazenamento/)).toBeInTheDocument();
   });
 
@@ -564,13 +586,12 @@ describe('detalhe do prestador', () => {
   });
 
   it('shows the same explanation when the first approval of the provider is refused for the registry number', async () => {
+    await acceptAll();
     fake.rpcs.admin_set_provider_status = () => ({ data: null, error: { code: 'P0001', message: 'registry_required', details: null } });
     await open();
-    await user.click(screen.getByRole('button', { name: 'Aprovar prestador' }));
-    const form = screen.getByRole('form', { name: 'Aprovar este prestador' });
-    await user.type(within(form).getByLabelText('Motivo (obrigatório)'), 'Cadastro conferido.');
-    await user.click(within(form).getByRole('button', { name: 'Confirmar' }));
-    expect(await within(form).findByRole('alert')).toHaveTextContent('exige o número do registro e o prestador ainda não o informou');
+    await user.click(screen.getByRole('button', { name: 'Aprovar cadastro' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('exige o número do registro e o prestador ainda não o informou');
+    expect(screen.getByRole('button', { name: 'Aprovar cadastro' })).toBeEnabled();
   });
 
   it('withdraws the approval of an occupation with a reason', async () => {
@@ -590,7 +611,7 @@ describe('detalhe do prestador', () => {
     const world = (await import('./fake')).current.world;
     world.tables.provider_occupations[0].approved = true;
     await open();
-    expect(screen.getByRole('status')).toHaveTextContent(/aprovada, mas hoje falta documento aceito para: Documento com foto e selfie; Registro no conselho/);
+    expect(screen.getByText(/Esta ocupação está/)).toHaveTextContent(/aprovada, mas hoje falta documento aceito para: Documento com foto e selfie; Registro no conselho/);
   });
 
   it('tells which occupations come in with the first approval of the provider, and which stay to approve', async () => {
@@ -614,13 +635,11 @@ describe('detalhe do prestador', () => {
       sources: [],
     });
     await open();
-    await user.click(screen.getByRole('button', { name: 'Aprovar prestador' }));
-    const form = screen.getByRole('form', { name: 'Aprovar este prestador' });
-    expect(within(form).getByText(/Entram junto, porque já têm todos os documentos aceitos: Cardiologista\./)).toBeInTheDocument();
-    expect(within(form).getByText(/Ficam a aprovar: Diarista\./)).toBeInTheDocument();
-
-    await user.type(within(form).getByLabelText('Motivo (obrigatório)'), 'Cadastro conferido.');
-    await user.click(within(form).getByRole('button', { name: 'Confirmar' }));
+    expect(screen.getByText('Já começam a receber pedidos: Cardiologista.')).toBeInTheDocument();
+    expect(screen.getByText('Ficam para liberar depois: Diarista.')).toBeInTheDocument();
+    // The council was not consulted yet
+    expect(screen.getByText(/Registro ainda não conferido no conselho: Cardiologista/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Aprovar cadastro' }));
     await waitFor(() => expect(callsOf('admin_set_provider_status')).toHaveLength(1));
     // Like the database: the covered occupation came in, the other one did not
     const rows = (await import('./fake')).current.world.tables.provider_occupations;
@@ -631,12 +650,22 @@ describe('detalhe do prestador', () => {
     expect(await screen.findByText('1 de 2 ocupações aprovadas.', { exact: false })).toBeInTheDocument();
   });
 
-  it('says that no occupation comes in with the approval when none has all its documents', async () => {
+  it('offers the approval only with the entry documents accepted, and says when no occupation comes in with it', async () => {
+    const step = (name: string, stage: string, state: string) => ({ step: name, stage, state, rejection_reason: null, occupations: [], parts: [] });
+    let entry = 'submitted';
+    fake.rpcs.provider_verification_plan = () => ({
+      data: { progressive: true, steps: [step('documento_selfie', 'entrada', entry), step('registro_profissional', 'aprovacao', 'missing')] }, error: null,
+    });
+    const first = renderAdmin(`/admin/prestadores/${PROVIDER_ID}`);
+    expect(await screen.findByText('O botão de aprovar aparece quando estes documentos estiverem aceitos: Documento com foto e selfie.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Aprovar cadastro' })).not.toBeInTheDocument();
+    first.unmount();
+
+    entry = 'accepted';
     await open();
-    await user.click(screen.getByRole('button', { name: 'Aprovar prestador' }));
-    const form = screen.getByRole('form', { name: 'Aprovar este prestador' });
-    expect(within(form).getByText(/Nenhuma ocupação entra junto/)).toBeInTheDocument();
-    expect(within(form).getByText(/Ficam a aprovar: Cardiologista\./)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Aprovar cadastro' })).toBeEnabled();
+    expect(screen.getByText(/Nenhuma ocupação é liberada agora/)).toBeInTheDocument();
+    expect(screen.getByText('Ficam para liberar depois: Cardiologista.')).toBeInTheDocument();
   });
 
   it('reverts the acceptance of a document, with a reason', async () => {
@@ -665,7 +694,7 @@ describe('detalhe do prestador', () => {
     const world = (await import('./fake')).current.world;
     world.tables.providers[0].status = 'suspended';
     await open();
-    expect(screen.queryByRole('button', { name: 'Aprovar prestador' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Aprovar cadastro' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Suspender prestador' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Reativar prestador' }));
     const form = screen.getByRole('form', { name: 'Reativar este prestador' });
@@ -684,7 +713,7 @@ describe('detalhe do prestador', () => {
     const world = (await import('./fake')).current.world;
     world.tables.providers[0].status = 'approved';
     world.tables.provider_occupations[0].approved = true;
-    world.tables.admin_provider_queue = [];
+    world.tables.admin_provider_queue_v2 = [];
     renderAdmin('/admin/prestadores');
     await user.selectOptions(await screen.findByLabelText('Situação'), 'approved');
     await user.click(await screen.findByRole('link', { name: /Dr\. Paulo Cardio/ }));

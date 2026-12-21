@@ -1,6 +1,7 @@
 import React from 'react';
 import { ExternalLink } from 'lucide-react';
 import { VERIFICATION_LABELS } from '../../catalog/labels';
+import { analise } from '../../copy/admin/analise';
 import {
   approvalCheck,
   missingSteps,
@@ -57,6 +58,7 @@ const OccupationCard: React.FC<{
         <Badge className={REGISTRY_STATUS_STYLES[occ.registry_status]}>{REGISTRY_STATUS_LABELS[occ.registry_status]}</Badge>
       </div>
       <h3 className="font-semibold text-gray-900 break-words">{name}</h3>
+      {!occ.approved && occ.withdrawn !== undefined && <p className="text-sm text-amber-800 mt-1">{analise.retiradaMotivo(occ.withdrawn)}</p>}
 
       {showRegistry && (
         <dl className="text-sm text-gray-700 mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
@@ -124,7 +126,7 @@ const OccupationCard: React.FC<{
                     )}
                     {item.payout && <p className="text-xs text-gray-500">Pedido só antes do primeiro recebimento, na conta do Asaas. Não segura a aprovação.</p>}
                     {!item.payout && item.state === 'missing' && <p className="text-xs text-gray-500">O prestador ainda não enviou.</p>}
-                    {item.state === 'submitted' && <p className="text-xs text-gray-500">Abra o arquivo em &quot;Documentos&quot; e aceite ou rejeite.</p>}
+                    {item.state === 'submitted' && <p className="text-xs text-gray-500">Confira em &quot;Conferir documentos&quot;, acima.</p>}
                   </div>
                   <Badge className={STEP_STATE_STYLES[item.state]}>{item.payout ? (item.state === 'accepted' ? 'Recebimento ativo' : 'Depois') : STEP_STATE_LABELS[item.state]}</Badge>
                 </li>

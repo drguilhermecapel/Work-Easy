@@ -618,7 +618,8 @@ Os horários são os do banco (UTC no Supabase). A remoção de antecedentes ret
 - Visões para o painel (security invoker + RLS de admin, e filtro `is_admin()` na própria
   visão porque participantes leem parte das linhas de origem):
   `admin_provider_queue` (prestadores `pending_review` e `approved` com ocupação ainda a
-  aprovar; coluna `occupations_to_approve`), `admin_open_disputes`, `admin_metrics`
+  aprovar; coluna `occupations_to_approve`) e `admin_provider_queue_v2` (as mesmas linhas, com data
+  prevista, situação e etapas que faltam; é a que o app lê), `admin_open_disputes`, `admin_metrics`
   (pedidos, propostas, atendimentos por status, pagamentos por status, prestadores
   por status, na semana e no mês), `admin_payments_attention` (entradas do `audit_log`
   `payment.refund_failed` e `payment.received_after_cancel`, com os dados do pagamento, que ainda

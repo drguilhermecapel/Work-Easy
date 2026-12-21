@@ -29,7 +29,7 @@ describe('route guard of /admin (backend)', () => {
     expect(await screen.findByRole('heading', { name: 'Acesso restrito' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Voltar ao início' })).toHaveAttribute('href', '/');
     expect(screen.queryByRole('navigation', { name: 'Administração' })).not.toBeInTheDocument();
-    expect(queried('admin_provider_queue')).toBe(false);
+    expect(queried('admin_provider_queue_v2')).toBe(false);
     expect(queried('admin_metrics')).toBe(false);
   });
 

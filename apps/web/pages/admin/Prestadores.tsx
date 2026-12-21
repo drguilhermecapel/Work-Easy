@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, Search } from 'lucide-react';
 import { formatDateTime } from '../../components/admin/format';
-import { PROVIDER_STATUS_LABELS, PROVIDER_STATUS_STYLES } from '../../components/admin/labels';
+import { PROVIDER_STATUS_LABELS, PROVIDER_STATUS_STYLES, REVIEW_SITUATION_STYLES } from '../../components/admin/labels';
 import { inputClass, primaryButton } from '../../components/admin/styles';
 import { Badge, EmptyState, Field, Pager } from '../../components/admin/ui';
 import ErrorAlert from '../../components/ErrorAlert';
@@ -10,6 +10,9 @@ import PageStatus from '../../components/PageStatus';
 import { useAsync } from '../../lib/useAsync';
 import { listProviders, PROVIDER_LIST_FILTERS, type ProviderListFilter, type ProviderListRow } from '../../services/admin';
 import { cardRowLink, panelFlat } from '../../components/ui/classes';
+import { VERIFICATION_LABELS } from '../../catalog/labels';
+import { analise } from '../../copy/admin/analise';
+import { formatDateBR } from '../../lib/timezone';
 import { channelName, origem } from '../../copy/admin/origem';
 
 const FILTER_LABELS: Record<ProviderListFilter, string> = {
@@ -39,6 +42,12 @@ const pending = (row: ProviderListRow): string[] =>
     row.occupations_to_approve > 0 && count(row.occupations_to_approve, 'ocupação a aprovar', 'ocupações a aprovar'),
   ].filter((text): text is string => Boolean(text));
 
+/** What the person still has to send, only when it is their turn. */
+const missing = (row: ProviderListRow): string =>
+  row.review?.situation === 'waiting'
+    ? [...new Set(Object.values(row.review.missing_steps).flatMap(steps => steps ?? []))].map(step => VERIFICATION_LABELS[step] ?? step).join('; ')
+    : '';
+
 const Prestadores: React.FC = () => {
   const [filter, setFilter] = useState<ProviderListFilter>('queue');
   const [typed, setTyped] = useState('');
@@ -59,8 +68,7 @@ const Prestadores: React.FC = () => {
       <header>
         <h1 className="text-2xl font-bold text-gray-800">Prestadores</h1>
         <p className="text-sm text-gray-500 mt-1">
-          A fila de análise traz cadastros em análise e prestadores aprovados com ocupação ainda a aprovar, do mais antigo ao mais novo. Os outros filtros
-          listam todos os prestadores, por nome.
+          {analise.intro}
         </p>
       </header>
 
@@ -120,11 +128,19 @@ const Prestadores: React.FC = () => {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2 mb-1">
                       <Badge className={PROVIDER_STATUS_STYLES[row.status]}>{PROVIDER_STATUS_LABELS[row.status]}</Badge>
+                      {row.review && <Badge className={REVIEW_SITUATION_STYLES[row.review.situation]}>{analise.situacao[row.review.situation]}</Badge>}
                       <span className="text-xs text-gray-500">Cadastro em {formatDateTime(row.created_at)}</span>
                     </div>
                     <p className="font-bold text-gray-900 break-words">{row.display_name}</p>
                     {row.full_name && row.full_name !== row.display_name && <p className="text-sm text-gray-600 break-words">{row.full_name}</p>}
                     <p className="text-sm text-gray-600 break-words">{row.occupations.map(o => o.name).join(', ') || 'Sem ocupação'}</p>
+                    {row.review?.review_due_at && (
+                      <p className="text-sm font-semibold text-gray-800">
+                        {(row.review.situation === 'late' ? analise.prazoVencido : analise.prazo)(formatDateBR(row.review.review_due_at))}
+                      </p>
+                    )}
+                    {row.review?.withdrawn && <p className="text-sm text-gray-700">{analise.retirada}</p>}
+                    {missing(row) && <p className="text-sm text-gray-700">{analise.falta(missing(row))}</p>}
                     <p className="text-xs text-gray-500 mt-1">
                       {pending(row).join(' · ') || 'Nada a aprovar nem a revisar'}
                       {row.review && ` · ${row.review.documents_accepted} aceitos, ${row.review.documents_rejected} rejeitados`}

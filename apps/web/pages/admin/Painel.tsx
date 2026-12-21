@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, Flag, ListChecks, UserCheck } from 'lucide-react';
+import { AlertTriangle, CalendarClock, Flag, ListChecks, UserCheck } from 'lucide-react';
 import { DailyFunnel, WaitlistCard } from '../../components/admin/DailyFunnel';
 import FunnelSection from '../../components/admin/FunnelSection';
 import GateBoard from '../../components/admin/GateBoard';
@@ -8,6 +8,7 @@ import { METRIC_ENTITY_LABELS, METRIC_STATUS_LABELS } from '../../components/adm
 import { Card, EmptyState } from '../../components/admin/ui';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
+import { analise } from '../../copy/admin/analise';
 import { useAsync } from '../../lib/useAsync';
 import { countOpenReports, getMetrics, groupMetrics, listOpenDisputes, listProviderQueue, METRIC_ENTITIES, type MetricRow } from '../../services/admin';
 import { cardRowLink } from '../../components/ui/classes';
@@ -58,9 +59,13 @@ const Pending: React.FC = () => {
   const queue = useAsync(listProviderQueue, 'queue');
   const disputes = useAsync(listOpenDisputes, 'disputes');
   const reports = useAsync(countOpenReports, 'reports');
-  const toApprove = queue.data?.reduce((total, row) => total + row.occupations_to_approve, 0);
+  // What waits for the person is not work left to do, as in the menu and in "Hoje"
+  const ours = queue.data?.filter(row => row.situation !== 'waiting');
+  const toApprove = ours?.reduce((total, row) => total + row.occupations_to_approve, 0);
+  const late = queue.data?.filter(row => row.situation === 'late').length;
   const items = [
-    { to: '/admin/prestadores', icon: UserCheck, label: 'Prestadores na fila', state: queue, value: queue.data?.length, noun: 'na fila' },
+    { to: '/admin/prestadores', icon: UserCheck, label: 'Prestadores na fila', state: queue, value: ours?.length, noun: 'na fila' },
+    { to: '/admin/prestadores', icon: CalendarClock, label: analise.painelAtrasados, state: queue, value: late, noun: 'atrasados' },
     { to: '/admin/prestadores', icon: ListChecks, label: 'Ocupações a aprovar', state: queue, value: toApprove, noun: 'a aprovar' },
     { to: '/admin/disputas', icon: AlertTriangle, label: 'Disputas abertas', state: disputes, value: disputes.data?.length, noun: 'abertas' },
     { to: '/admin/denuncias', icon: Flag, label: 'Denúncias abertas', state: reports, value: reports.data, noun: 'abertas' },
@@ -68,7 +73,7 @@ const Pending: React.FC = () => {
   return (
     <section aria-labelledby="admin-pendencias" className="space-y-3">
       <h2 id="admin-pendencias" className="text-lg font-bold text-gray-800">Pendências</h2>
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {items.map(({ to, icon: Icon, label, state, value, noun }) => (
           <li key={label}>
             <Link to={to} className={cardRowLink}>

@@ -180,6 +180,8 @@
 // package QT-14, when the old registration screen goes.
 //
 // No dependencies. Exit code 0 = within budget, 1 = over budget, 2 = no build to read.
+// Plan QT-06 (21/12/2026): the review of a registration on one screen (photos side by side, ready reasons, one-tap
+// decisions), loaded only by administrators, took `total` to 666.7 kB. The ceiling goes to 668 kB.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -198,7 +200,7 @@ export const BUDGETS_KB = {
   mobility: 305,
   shifts: 105,
   busca: 10,
-  total: 665,
+  total: 668,
 };
 
 const LABELS = {

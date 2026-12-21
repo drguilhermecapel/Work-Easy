@@ -147,6 +147,12 @@ isOneToOne: false
       foreignKeyName: "availability_provider_id_fkey"
       columns: ["provider_id"]
 isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "availability_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
       referencedRelation: "providers"
       referencedColumns: ["id"]
     }
@@ -229,6 +235,12 @@ isOneToOne: false
       foreignKeyName: "bookings_provider_id_fkey"
       columns: ["provider_id"]
 isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "bookings_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
       referencedRelation: "providers"
       referencedColumns: ["id"]
     },{
@@ -282,6 +294,12 @@ isOneToOne: false
       columns: ["provider_id"]
 isOneToOne: false
       referencedRelation: "admin_provider_queue"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "checkins_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
       referencedColumns: ["provider_id"]
     },{
       foreignKeyName: "checkins_provider_id_fkey"
@@ -414,6 +432,12 @@ isOneToOne: true
       columns: ["provider_id"]
 isOneToOne: false
       referencedRelation: "admin_provider_queue"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "daily_reports_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
       referencedColumns: ["provider_id"]
     },{
       foreignKeyName: "daily_reports_provider_id_fkey"
@@ -615,6 +639,12 @@ isOneToOne: false
       foreignKeyName: "payments_provider_id_fkey"
       columns: ["provider_id"]
 isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "payments_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
       referencedRelation: "providers"
       referencedColumns: ["id"]
     },{
@@ -689,6 +719,12 @@ isOneToOne: false
       foreignKeyName: "proposals_provider_id_fkey"
       columns: ["provider_id"]
 isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "proposals_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
       referencedRelation: "providers"
       referencedColumns: ["id"]
     },{
@@ -727,6 +763,12 @@ isOneToOne: false
       foreignKeyName: "provider_clients_provider_id_fkey"
       columns: ["provider_id"]
 isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "provider_clients_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
       referencedRelation: "providers"
       referencedColumns: ["id"]
     }
@@ -748,6 +790,12 @@ isOneToOne: false
       columns: ["provider_id"]
 isOneToOne: false
       referencedRelation: "admin_provider_queue"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "provider_documents_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
       referencedColumns: ["provider_id"]
     },{
       foreignKeyName: "provider_documents_provider_id_fkey"
@@ -791,6 +839,12 @@ isOneToOne: false
       foreignKeyName: "provider_neighborhoods_provider_id_fkey"
       columns: ["provider_id"]
 isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "provider_neighborhoods_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
       referencedRelation: "providers"
       referencedColumns: ["id"]
     }
@@ -823,6 +877,12 @@ isOneToOne: false
       foreignKeyName: "provider_occupations_provider_id_fkey"
       columns: ["provider_id"]
 isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "provider_occupations_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
       referencedRelation: "providers"
       referencedColumns: ["id"]
     }
@@ -844,6 +904,12 @@ isOneToOne: false
       columns: ["provider_id"]
 isOneToOne: true
       referencedRelation: "admin_provider_queue"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "provider_payment_accounts_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: true
+      referencedRelation: "admin_provider_queue_v2"
       referencedColumns: ["provider_id"]
     },{
       foreignKeyName: "provider_payment_accounts_provider_id_fkey"
@@ -902,6 +968,12 @@ isOneToOne: false
       columns: ["provider_id"]
 isOneToOne: false
       referencedRelation: "admin_provider_queue"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "quotes_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
       referencedColumns: ["provider_id"]
     },{
       foreignKeyName: "quotes_provider_id_fkey"
@@ -998,6 +1070,12 @@ isOneToOne: false
       columns: ["provider_id"]
 isOneToOne: false
       referencedRelation: "admin_provider_queue"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "reviews_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
       referencedColumns: ["provider_id"]
     },{
       foreignKeyName: "reviews_provider_id_fkey"
@@ -1199,6 +1277,12 @@ isOneToOne: false
       foreignKeyName: "shift_offers_provider_id_fkey"
       columns: ["provider_id"]
 isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "shift_offers_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
       referencedRelation: "providers"
       referencedColumns: ["id"]
     },{
@@ -1237,6 +1321,12 @@ isOneToOne: false
       foreignKeyName: "shifts_provider_id_fkey"
       columns: ["provider_id"]
 isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "shifts_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
       referencedRelation: "providers"
       referencedColumns: ["id"]
     },{
@@ -1269,6 +1359,12 @@ isOneToOne: false
       foreignKeyName: "subscription_status_history_provider_id_fkey"
       columns: ["provider_id"]
 isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "subscription_status_history_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
       referencedRelation: "providers"
       referencedColumns: ["id"]
     }
@@ -1290,6 +1386,12 @@ isOneToOne: false
       columns: ["provider_id"]
 isOneToOne: true
       referencedRelation: "admin_provider_queue"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "subscriptions_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: true
+      referencedRelation: "admin_provider_queue_v2"
       referencedColumns: ["provider_id"]
     },{
       foreignKeyName: "subscriptions_provider_id_fkey"
@@ -1336,6 +1438,12 @@ isOneToOne: false
       columns: ["provider_id"]
 isOneToOne: false
       referencedRelation: "admin_provider_queue"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "time_off_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
       referencedColumns: ["provider_id"]
     },{
       foreignKeyName: "time_off_provider_id_fkey"
@@ -1456,6 +1564,12 @@ isOneToOne: false
       foreignKeyName: "bookings_provider_id_fkey"
       columns: ["provider_id"]
 isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "bookings_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
       referencedRelation: "providers"
       referencedColumns: ["id"]
     }
@@ -1488,6 +1602,12 @@ isOneToOne: false
       foreignKeyName: "payments_provider_id_fkey"
       columns: ["provider_id"]
 isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "payments_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
       referencedRelation: "providers"
       referencedColumns: ["id"]
     }
@@ -1495,6 +1615,20 @@ isOneToOne: false
                 },"admin_provider_queue": {
                   Row: {
                     "created_at": string,"display_name": string,"documents_accepted": number | null,"documents_rejected": number | null,"documents_submitted": number | null,"full_name": string | null,"occupations": (string)[] | null,"occupations_to_approve": number | null,"phone": string | null,"provider_id": string,"registries_to_review": number | null,"signup_source": string | null,"slug": string,"status": Database["public"]['Enums']["provider_status"]
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "providers_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"admin_provider_queue_v2": {
+                  Row: {
+                    "created_at": string,"display_name": string,"documents_accepted": number | null,"documents_rejected": number | null,"documents_submitted": number | null,"full_name": string | null,"missing_steps": Json | null,"occupations": (string)[] | null,"occupations_to_approve": number | null,"phone": string | null,"priority": number | null,"provider_id": string,"registries_to_review": number | null,"review_due_at": string | null,"signup_source": string | null,"situation": string | null,"slug": string,"status": Database["public"]['Enums']["provider_status"],"submitted_at": string | null,"withdrawn": boolean | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1648,6 +1782,9 @@ isOneToOne: true
                            },
 "admin_resolve_ride_voucher_hold":
 { Args: { "p_action": string,"p_key": string,"p_leg": string,"p_reference": string }; Returns: Json
+                           },
+"admin_review_counts":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "admin_review_dependent":
 { Args: { "p_approve": boolean,"p_dependent": string,"p_evidence": string,"p_until": string }; Returns: boolean
