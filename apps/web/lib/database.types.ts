@@ -2113,6 +2113,9 @@ isOneToOne: true
 "ride_add_order_component":
 { Args: { "p_cents": number,"p_component": string,"p_key": string,"p_leg": string,"p_method": string }; Returns: string
                            },
+"ride_address_reverse_allowed":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "ride_admin_external_apps":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -2586,6 +2589,9 @@ isOneToOne: true
 "ride_propose_extension":
 { Args: { "p_key": string,"p_km": number,"p_leg": string,"p_minutes": number }; Returns: Json
                            },
+"ride_public_gate":
+{ Args: { "p_key": string }; Returns: string
+                           },
 "ride_purge_dossier_rows":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -2777,6 +2783,9 @@ isOneToOne: true
                            },
 "ride_set_online":
 { Args: { "p_online": boolean }; Returns: Json
+                           },
+"ride_set_place_tag":
+{ Args: { "p_id": string,"p_tag": string | null }; Returns: undefined
                            },
 "ride_share_invite":
 { Args: { "p_email": string,"p_leg": string,"p_minutes": number }; Returns: Json

@@ -39,10 +39,30 @@ A busca global depende do segredo `GEOAPIFY_API_KEY` nas funções do Supabase. 
 
 Para versões anteriores, `GEOCODER_URL` define a base HTTPS compatível com Photon e tem como padrão `https://photon.komoot.io`. Essa variável não altera o destino da chave da Geoapify. Atualizar os avisos de privacidade e o registro OP-32 se o destinatário mudar.
 
+## Campo único de endereço (plano CP-02)
+
+Na tela única de corrida (`ui_journeys.corrida`), `components/address/AddressSearch.tsx` substitui o campo antigo dentro de `DirectRideRequest simple`. Um campo, com sugestões locais do índice de ruas do pacote (sem rede), "Qual o número?" para rua sem número, "Usar minha posição", "Escolher no mapa", Casa, Trabalho e recentes com o campo vazio. Coordenadas nunca aparecem na tela (nem no confirmar do pino). Ler `services/addressSearch.ts` para as chamadas.
+
+A decisão 18 do plano dá chave própria a cada ajuste que manda mais ao fornecedor. As três ficam numa linha pública, `platform_settings.ride_address`, todas desligadas:
+
+| Chave | Ligada | Desligada (regra de hoje) | Quem confere |
+|---|---|---|---|
+| `autosearch` | A busca externa sai após 400 ms sem digitar, até 5 por endereço | Só no toque em "Buscar mais endereços" ou Enter | Só a tela |
+| `reverse` | Posição e pino viram "Rua X, perto do N" (com conta) | "Minha posição" ou "Ponto no mapa" | `ride-geocode` recusa `{point}` com 409 `ride_feature_disabled` |
+| `guest` | Visitante busca por texto, com limite anônimo | Visitante só tem as sugestões locais e o convite para entrar | `public.ride_public_gate` |
+
+**Limite do visitante.** A função de borda reduz o IP a um resumo SHA-256 com sal secreto e o dia (`_shared/public-limit.ts`); o IP nunca vai ao banco. `private.ride_public_usage` guarda resumo, dia e contagem: 30 buscas por resumo por dia (`rate_limited`), 2.000 por dia no serviço inteiro (a resposta vem vazia com `capped: true` e a tela pede conta). Linhas com mais de 2 dias somem a cada chamada. O visitante só busca por texto: ponto e conferência de área continuam exigindo conta. Sal: segredo `RIDE_PUBLIC_SALT` (na falta, a chave de serviço).
+
+**Antes de ligar `guest`.** A função `ride-geocode` é publicada com verificação de JWT. Conferir no ensaio se o portão de funções aceita a chave publicável sem sessão; se recusar, publicar `ride-geocode` sem essa verificação (o próprio handler autentica e aplica o limite).
+
+**Casa e Trabalho.** `private.ride_place_history.tag` (`casa` ou `trabalho`, só em favorito, uma de cada por pessoa) e `public.ride_set_place_tag`. A tela já mostra as marcas; marcar ainda não tem botão, porque favoritos só são gravados com a rede própria ligada.
+
+Ligar: `update public.platform_settings set value = '{"autosearch": true, "reverse": true, "guest": false}' where key = 'ride_address';` no ensaio, pelo roteiro do ensaio. Produção só com a resposta escrita do advogado.
+
 ## Fornecedores com pedido e pagamento (sem uso)
 
 `_shared/ride-providers/` tem o contrato (`quote`, `schedule`, `status`, `cancel`, `finalCost`), o seletor do menor preço (`cheapestQuote`: descarta cotação vencida, acima do teto ou que estoura 8 s; empate fica na ordem dada; taxa do WorkEasy sempre zero) e um fornecedor simulado. Nenhuma função publicada importa esses arquivos. Adaptador real e cobrança dependem do que está em DD148.
 
 ## Testes
 
-`test/functions/ride-geocode.test.ts`, `test/functions/ride-providers.test.ts` (rodam também no Deno), `test/mobilidade/entrada-direta.test.tsx`, `test/mobilidade/enderecos-passageiro.test.tsx`, pgTAP 223. A verificação autenticada em `scripts/check-ride-geocode-live.mjs` é separada dos testes locais. A abertura dos links em aparelho exige teste manual.
+`test/functions/ride-geocode.test.ts`, `test/functions/ride-providers.test.ts` (rodam também no Deno), `test/mobilidade/entrada-direta.test.tsx`, `test/mobilidade/enderecos-passageiro.test.tsx`, `test/endereco/busca-endereco.test.tsx`, pgTAP 223 e `20261221_ride_public_search`. A verificação autenticada em `scripts/check-ride-geocode-live.mjs` é separada dos testes locais. A abertura dos links em aparelho exige teste manual.

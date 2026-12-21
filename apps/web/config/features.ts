@@ -100,6 +100,15 @@ export interface PublicSettings {
   journeyTrackingEnabled: boolean;
   /** Up to 6 occupation slugs shown as shortcuts on the simple Home (SC-03); empty = the launch cell's. */
   featuredOccupations: string[];
+  /** Address changes of the ride screen (CP-02, plan decision 18), each with its own switch; all off = today's rule. */
+  rideAddress: RideAddressFlags;
+}
+
+/** autosearch: ask the provider without a tap; reverse: a position or pin becomes a street; guest: search without an account. */
+export interface RideAddressFlags {
+  autosearch: boolean;
+  reverse: boolean;
+  guest: boolean;
 }
 
 /** Only explicit server switches can enable service commissions. */
@@ -116,6 +125,7 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   minClientBuild: 0,
   journeyTrackingEnabled: false,
   featuredOccupations: [],
+  rideAddress: { autosearch: false, reverse: false, guest: false },
 };
 
 const SURFACE_KEYS: Record<string, keyof Surfaces> = {
@@ -154,6 +164,11 @@ export const parseSettings = (rows: Array<{ key: string; value: unknown }>): Pub
   for (const { key, value } of rows) {
     if (key === 'ui_journeys') {
       settings.uiJourneys = parseJourneys(value);
+      continue;
+    }
+    if (key === 'ride_address') {
+      const flags = value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+      settings.rideAddress = { autosearch: flags.autosearch === true, reverse: flags.reverse === true, guest: flags.guest === true };
       continue;
     }
     const surface = SURFACE_KEYS[key];

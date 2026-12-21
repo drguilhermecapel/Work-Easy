@@ -98,7 +98,7 @@ describe('single ride screen (plan CP-01)', () => {
     state.dashboard = { ...closed, external_direct: true };
     const { container } = open();
     expect(await screen.findByRole('heading', { level: 2, name: 'Para onde?' })).toBeInTheDocument();
-    expect(within(screen.getByRole('group', { name: 'Destino' })).getByRole('textbox')).toBeInTheDocument();
+    expect(within(screen.getByRole('group', { name: 'Destino' })).getByRole('combobox')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Pedir por outro aplicativo' })).toBeInTheDocument();
     expect(screen.getAllByText(t.privacidade)).toHaveLength(1);
     expect(container.querySelectorAll('#journey-map-info')).toHaveLength(1);

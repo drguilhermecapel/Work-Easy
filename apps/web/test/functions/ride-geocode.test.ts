@@ -319,3 +319,62 @@ describe('busca de endereços (ride-geocode)', () => {
     }
   });
 });
+
+describe('visitor search and the reverse switch (plan CP-02)', () => {
+  const visitor = () => ({ ...dependencies(), authenticate: vi.fn(async () => null) });
+
+  it('refuses a visitor while the public gate is not wired', async () => {
+    const deps = visitor();
+    const response = await rideGeocode(request({ q: 'Avenida Paulista' }), deps);
+    expect(response.status).toBe(401);
+    expect(deps.fetcher).not.toHaveBeenCalled();
+  });
+
+  it('lets a visitor search by text through the public gate, without the account gate', async () => {
+    const publicGate = vi.fn(async () => 'ok' as const);
+    const deps = { ...visitor(), publicGate };
+    const response = await rideGeocode(request({ q: 'Avenida Paulista' }), deps);
+    expect(response.status).toBe(200);
+    expect(publicGate).toHaveBeenCalledTimes(1);
+    expect(deps.gate).not.toHaveBeenCalled();
+    expect((await response.json()).data.places.length).toBeGreaterThan(0);
+  });
+
+  it('answers an empty list marked capped when the daily ceiling is reached, asking no provider', async () => {
+    const deps = { ...visitor(), publicGate: vi.fn(async () => 'capped' as const) };
+    const response = await rideGeocode(request({ q: 'Avenida Paulista' }), deps);
+    expect(response.status).toBe(200);
+    expect((await response.json()).data).toEqual({ places: [], capped: true });
+    expect(deps.fetcher).not.toHaveBeenCalled();
+  });
+
+  it('keeps a point and a coverage check for accounts only', async () => {
+    for (const body of [{ point: { lat: -23.56, lng: -46.65 } }, { area_points: [{ lat: -23.56, lng: -46.65 }] }]) {
+      const deps = { ...visitor(), publicGate: vi.fn(async () => 'ok' as const) };
+      const response = await rideGeocode(request(body), deps);
+      expect(response.status).toBe(401);
+      expect(deps.publicGate).not.toHaveBeenCalled();
+      expect(deps.fetcher).not.toHaveBeenCalled();
+    }
+  });
+
+  it('passes on the error of the public gate (rate limit) without asking the provider', async () => {
+    const deps = { ...visitor(), publicGate: vi.fn(async () => { throw new HttpError(429, 'rate_limited', 'Muitas buscas.'); }) };
+    const response = await rideGeocode(request({ q: 'Avenida Paulista' }), deps);
+    expect(response.status).toBe(429);
+    expect(deps.fetcher).not.toHaveBeenCalled();
+  });
+
+  it('refuses a point while the reverse switch is off, and answers it when on', async () => {
+    const off = { ...dependencies(), reverseAllowed: vi.fn(async () => false) };
+    const refused = await rideGeocode(request({ point: { lat: -23.56, lng: -46.65 } }), off);
+    expect(refused.status).toBe(409);
+    expect((await refused.json()).error.code).toBe('ride_feature_disabled');
+    expect(off.fetcher).not.toHaveBeenCalled();
+    const on = { ...dependencies(), reverseAllowed: vi.fn(async () => true) };
+    expect((await rideGeocode(request({ point: { lat: -23.56, lng: -46.65 } }), on)).status).toBe(200);
+    const text = { ...dependencies(), reverseAllowed: vi.fn(async () => false) };
+    expect((await rideGeocode(request({ q: 'Avenida Paulista' }), text)).status).toBe(200);
+    expect(text.reverseAllowed).not.toHaveBeenCalled();
+  });
+});

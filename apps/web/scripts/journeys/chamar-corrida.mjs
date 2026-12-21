@@ -20,9 +20,11 @@ export const journey = {
     await j.step('para-onde');
     await page.locator('main input[type="text"]').nth(1).fill('Avenida Paulista');
     await j.step('destino-digitado');
-    await page.getByRole('button', { name: /Bela Vista/ }).first().click();
+    // A suggestion is a button on the old screen and an option of the single address field (plan CP-02).
+    await page.getByRole('button', { name: /Bela Vista/ }).or(page.getByRole('option', { name: /Bela Vista/ })).first().click();
     await j.step('destino-escolhido');
-    await page.getByRole('button', { name: 'Usar ponto aproximado' }).click();
+    // A street without number: the old screen offers the approximate point; the new one asks the number first.
+    await page.getByRole('button', { name: 'Usar ponto aproximado' }).or(page.getByRole('button', { name: 'Seguir sem número' })).first().click();
     await page.locator('main input[type="text"]').first().click();
     await j.step('embarque');
     await page.getByRole('button', { name: 'Usar minha posição' }).first().click();

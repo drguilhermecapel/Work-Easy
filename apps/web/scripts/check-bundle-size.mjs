@@ -141,6 +141,9 @@
 // (ui_journeys.corrida) ship side by side, with "Avise-me" and the visitor list of other apps: 612.2 kB on the
 // CI build, over 612. The total ceiling goes to 614 kB. It comes back down in plan packages CP-13 and SC-14, with
 // the old screens.
+// Revision of 2026-12-21 (plan CP-02, single address field). The single field (local suggestions, number,
+// position, pin, Casa and Trabalho) lives beside the old one inside the ride group: 304.4 kB on the CI build,
+// over 302. The mobility ceiling goes to 305 kB. It comes back down in plan package CP-13, with the old field.
 //
 // No dependencies. Exit code 0 = within budget, 1 = over budget, 2 = no build to read.
 
@@ -158,7 +161,7 @@ export const BUDGETS_KB = {
   css: 16,
   theme: 3,
   maps: 470,
-  mobility: 302,
+  mobility: 305,
   shifts: 105,
   busca: 10,
   total: 614,

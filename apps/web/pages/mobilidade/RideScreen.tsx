@@ -9,6 +9,7 @@ import Loading from '../../components/ui/Loading';
 import { tela as t } from '../../copy/corrida/tela';
 import type { RideDraft } from '../../lib/rideDraft';
 import { useAsync } from '../../lib/useAsync';
+import { DEFAULT_SETTINGS, loadPublicSettings } from '../../config/features';
 import { externalRideDirectPublic } from '../../services/rideInterest';
 import { getRideDashboard } from '../../services/rides';
 import { rideScreenState } from './rideScreenState';
@@ -35,6 +36,8 @@ export default function RideScreen({ guest, offlineDemo, userId, destination, re
   // leaves the visitor as before: choose the points, then sign in.
   const visitorApps = useAsync(() => guest && !offlineDemo ? externalRideDirectPublic().catch(() => []) : Promise.resolve([]),
     JSON.stringify([guest, offlineDemo]));
+  // Plan CP-02: address switches of decision 18 (all off by default). Until read, the defaults apply.
+  const settings = useAsync(() => loadPublicSettings().catch(() => DEFAULT_SETTINGS), 'ride-address');
   const state = rideScreenState({ guest, offlineDemo, userId, dashboard: dashboard.data });
   if (!state) {
     if (dashboard.loading || !dashboard.error) return <div className="mx-auto max-w-xl px-4 py-8"><Loading label={t.carregando} lines={2} /></div>;
@@ -49,7 +52,7 @@ export default function RideScreen({ guest, offlineDemo, userId, destination, re
     {state === 'sem_rede' ? <RideNoNetwork><RideNotifyMe guest={false} primary /></RideNoNetwork> : <>
       <DirectRideRequest simple guest={state === 'visitante'} offlineDemo={state === 'demo'}
         direct={state === 'outros_apps' || (state === 'visitante' && (visitorApps.data?.length ?? 0) > 0)}
-        initial={resumed} destination={destination} />
+        initial={resumed} destination={destination} addressFlags={(settings.data ?? DEFAULT_SETTINGS).rideAddress} />
       {state !== 'demo' && <div className="mx-auto w-full max-w-xl px-4 pb-4"><RideNotifyMe guest={state === 'visitante'} /></div>}
     </>}
     <RideMoreOptions guest={!signedIn} />

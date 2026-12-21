@@ -1,6 +1,10 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ArrowDownUp, ArrowRight, CarFront, ChevronDown, ChevronUp, Compass, MapPin, Navigation, X } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import type { RideAddressFlags } from '../../config/features';
+import { reverseAddress, splitNumber } from '../../services/addressSearch';
+import { busca } from '../../copy/endereco/busca';
+import AddressSearch from '../address/AddressSearch';
 import { holdRideDraft, type RideDraft, type RideEnd } from '../../lib/rideDraft';
 import { externalLinkProps } from '../../platform/external';
 import type { RidePoint } from '../../platform/rideApps';
@@ -36,10 +40,12 @@ interface Props {
   onPlan?: (trip?: PlannedRide) => void;
   /** Single ride screen (plan CP-01): one privacy line with "Saiba mais" and no footer links. */
   simple?: boolean;
+  /** Address switches of decision 18; with `simple`, the single address field (plan CP-02) replaces the old one. */
+  addressFlags?: RideAddressFlags;
 }
 
 /** Standalone rides only. No route or trip is created until the user chooses the WorkEasy network. */
-export default function DirectRideRequest({ destination: typed = '', initial, guest = false, offlineDemo = false, direct = false, onPlan, simple = false }: Props) {
+export default function DirectRideRequest({ destination: typed = '', initial, guest = false, offlineDemo = false, direct = false, onPlan, simple = false, addressFlags }: Props) {
   const navigate = useNavigate();
   const [draft, setDraft] = useState<RideDraft>(() => initial ?? {
     origin: null, destination: null, text: { origin: '', destination: typed },
@@ -54,6 +60,7 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
   const root = useRef<HTMLElement>(null);
   const pickerTitle = useRef<HTMLHeadingElement>(null);
   const picking = !!picker;
+  const signedIn = !guest && !offlineDemo;
   const ready = origin && destination && !same(origin, destination);
   const points = [origin, destination].filter((p): p is WorldPoint => !!p);
   const login = () => navigate('/entrar?next=' + encodeURIComponent(holdRideDraft(draft)));
@@ -75,7 +82,18 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
   };
   const closePicker = (accept: boolean) => {
     if (!picker) return;
-    if (accept && picker.candidate) choose(picker.end, picker.candidate);
+    if (accept && picker.candidate) {
+      const { end, candidate } = picker;
+      choose(end, candidate);
+      // A pin becomes a street name only where the switch allows it, and only with an account.
+      if (simple && addressFlags?.reverse && signedIn) {
+        void reverseAddress(candidate).then(found => {
+          if (!found) return;
+          const parts = splitNumber(found.label);
+          setDraft(old => old[end] === candidate ? { ...old, [end]: { ...found, label: parts ? busca.perto(parts[0], parts[1]) : found.label, lat: candidate.lat, lng: candidate.lng, approximate: true } } : old);
+        }, () => undefined);
+      }
+    }
     setPicker(null);
     setRevision(r => r + 1);
     requestAnimationFrame(() => root.current?.querySelector<HTMLElement>('.journey-heading')?.focus({ preventScroll: true }));
@@ -84,7 +102,16 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
     const candidate = { lat, lng, label: 'Ponto no mapa', context: '' };
     setPicker(old => old ? { ...old, candidate } : { end: active, center: candidate, candidate });
   };
-  const field = (end: RideEnd) => <WorldPointInput key={end + revision} name={endName[end]} value={draft[end]}
+  const field = (end: RideEnd) => simple && addressFlags ? <AddressSearch key={end + revision} label={endName[end]} value={draft[end]}
+    near={draft[other(end)]} initialText={draft.text[end]} signedIn={signedIn} autoFocus={active === end && !draft[end] && revision > 0}
+    flags={offlineDemo ? { ...addressFlags, guest: false } : addressFlags} onLogin={guest ? login : undefined}
+    onText={s => setDraft(old => ({ ...old, active: end, text: { ...old.text, [end]: s } }))}
+    onChange={p => choose(end, p)}
+    onMap={() => {
+      setExpanded(false);
+      setMapOpen(true);
+      setPicker({ end, center: draft[end] ?? draft[other(end)] ?? undefined, candidate: draft[end] ?? undefined });
+    }} /> : <WorldPointInput key={end + revision} name={endName[end]} value={draft[end]}
     near={draft[other(end)]} initialText={draft.text[end]} active={active === end}
     allowSaved={!guest && !offlineDemo} mapOpen={mapOpen} offlineDemo={offlineDemo}
     local={local} onLogin={guest ? login : undefined}
@@ -133,7 +160,7 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
       {picker ? <div className="space-y-4">
         <h2 tabIndex={-1} ref={pickerTitle} className="journey-heading">Confirmar {endName[picker.end].toLowerCase()}</h2>
         <p>Arraste o mapa ou toque no local exato. Confira o ponto antes de continuar.</p>
-        {picker.candidate && <p className="journey-note" role="status">{picker.candidate.label} · {picker.candidate.lat.toFixed(6)}, {picker.candidate.lng.toFixed(6)}
+        {picker.candidate && <p className="journey-note" role="status">{picker.candidate.label}{!simple && <> · {picker.candidate.lat.toFixed(6)}, {picker.candidate.lng.toFixed(6)}</>}
           {picker.candidate.approximate && <strong className="block">Ponto aproximado</strong>}</p>}
         <button type="button" className="journey-primary" disabled={!picker.candidate} onClick={() => closePicker(true)}>
           <MapPin size={19} aria-hidden="true" /> Usar este ponto
