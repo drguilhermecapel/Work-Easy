@@ -110,9 +110,10 @@ select is(
     where p.pronamespace = 'public'::regnamespace
       and has_function_privilege('anon', p.oid, 'execute')),
   array['available_slots(uuid, date, integer)', 'get_provider_page(text)', 'get_quote_by_token(uuid)',
-        'is_admin()', 'is_provider_approved(uuid)', 'report_client_error(text, text, text, text, text)',
+        'is_admin()', 'is_provider_approved(uuid)',
         -- plan SC-07 (DD178): a visitor registers interest in a city; anonymous counter with daily caps
         'register_city_interest(text, text)',
+        'report_client_error(text, text, text, text, text)',
         'respond_quote(uuid, boolean, integer)',
         -- plan CP-03 (DD171): the other-app list for a visitor; empty unless two switches are on, records nothing
         'ride_external_direct_public()',
