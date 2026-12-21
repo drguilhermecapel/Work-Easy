@@ -96,6 +96,8 @@ export interface PublicSettings {
   surfaces: Surfaces;
   /** Oldest native build allowed to run; 0 = no floor. */
   minClientBuild: number;
+  /** Journey steps are measured without identifying the person (FD-01); off = the app sends nothing. */
+  journeyTrackingEnabled: boolean;
 }
 
 /** Only explicit server switches can enable service commissions. */
@@ -110,6 +112,7 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   uiJourneys: { cliente: 'off', trabalho: 'off', corrida: 'off', motorista: 'off' },
   surfaces: { staffing: true, rideExtras: true, ensaio: true, prototypes: true },
   minClientBuild: 0,
+  journeyTrackingEnabled: false,
 };
 
 const SURFACE_KEYS: Record<string, keyof Surfaces> = {
@@ -128,6 +131,7 @@ const SETTING_KEYS: Record<string, keyof PublicSettings> = {
   care_line_open: 'careLineOpen',
   pilot_neighborhoods: 'pilotNeighborhoods',
   min_client_build: 'minClientBuild',
+  journey_tracking_enabled: 'journeyTrackingEnabled',
 };
 
 const parseJourneys = (value: unknown): Record<Journey, JourneyMode> => {

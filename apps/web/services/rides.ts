@@ -1,4 +1,5 @@
 import type { Json } from '../lib/database.types';
+import { trackStep } from '../lib/journey';
 import { db, unwrap } from './client';
 
 /** Who a request may name as payer of a leg. */
@@ -133,6 +134,7 @@ export interface RideDashboard {
 export const getRideDashboard = async () => unwrap<RideDashboard>(await db().rpc('ride_dashboard'));
 
 export const quoteRide = async (key: string, booking: string | null, scheduledAt: string | null, legs: RideLegInput[]) => {
+  trackStep('corrida', 'preco', 'start', { hasAccount: true });
   // These SQL parameters accept JSON null via PostgREST, which emits non-null scalar argument types.
   const result = await db().rpc('ride_quote', {
     p_key: key,
@@ -140,11 +142,20 @@ export const quoteRide = async (key: string, booking: string | null, scheduledAt
     p_scheduled_at: scheduledAt as string,
     p_legs: legs.map(leg => ({ ...leg })) satisfies Json,
   });
-  return unwrap<Pick<RideQuote, 'id' | 'expires_at' | 'total_cents' | 'legs'>>(result);
+  const quote = unwrap<Pick<RideQuote, 'id' | 'expires_at' | 'total_cents' | 'legs'>>(result);
+  trackStep('corrida', 'preco', 'done', { hasAccount: true });
+  return quote;
 };
 
-export const consentToRide = async (id: string, accept: boolean) =>
-  unwrap<{ ride_id: string | null; status: string }>(await db().rpc('ride_consent', { p_quote: id, p_accept: accept }));
+export const consentToRide = async (id: string, accept: boolean) => {
+  if (accept) trackStep('corrida', 'pedida', 'start', { hasAccount: true });
+  const answer = unwrap<{ ride_id: string | null; status: string }>(await db().rpc('ride_consent', { p_quote: id, p_accept: accept }));
+  if (accept) {
+    trackStep('corrida', 'pedida', 'done', { hasAccount: true });
+    trackStep('corrida', 'jornada', 'done', { hasAccount: true });
+  }
+  return answer;
+};
 
 export const applyDriver = async (vehicle: string) =>
   unwrap(await db().rpc('ride_apply_driver', { p_vehicle: vehicle }));

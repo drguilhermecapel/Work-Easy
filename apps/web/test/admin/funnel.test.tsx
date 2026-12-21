@@ -292,3 +292,30 @@ describe('leitura do funil', () => {
     expect(Object.values(grouped).flat().some(row => ['subscriptions', 'free_allowance', 'requests_with_proposal'].includes(row.entity))).toBe(false);
   });
 });
+
+describe('onde as pessoas param (FD-01)', () => {
+  beforeEach(() => {
+    resetWorld();
+  });
+
+  it('shows starts, finishes, abandons and median time per journey step, in plain words', async () => {
+    const world = (await import('./fake')).current.world;
+    world.tables.admin_journey_funnel = [
+      { journey: 'pedido', step: 'jornada', starts: 10, finishes: 4, abandons: 5, median_seconds: 200, dropped: 0 },
+      { journey: 'pedido', step: 'enviado', starts: 4, finishes: 4, abandons: 0, median_seconds: 2.5, dropped: 0 },
+    ];
+    renderAdmin('/admin');
+    const table = await screen.findByRole('table', { name: 'Inícios, fins, abandonos e tempo mediano por jornada e passo' });
+    expect(cells(table, /Jornada inteira/)).toEqual(['Jornada inteira', '10', '4', '5', '3 min 20 s']);
+    expect(cells(table, /Enviar/)).toEqual(['Enviar', '4', '4', '0', '3 s']);
+    expect(within(table).getAllByRole('rowheader')[0]).toHaveTextContent('Pedir serviço');
+    // The switch is off by default: the screen says so
+    expect(screen.getByText(/A medição está desligada/)).toBeInTheDocument();
+  });
+
+  it('says when nothing was recorded', async () => {
+    renderAdmin('/admin');
+    const heading = await screen.findByRole('heading', { name: 'Onde as pessoas param' });
+    await waitFor(() => expect(within(heading.closest('section') as HTMLElement).getByText('Nenhum passo registrado no período.')).toBeInTheDocument());
+  });
+});

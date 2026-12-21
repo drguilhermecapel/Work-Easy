@@ -5,6 +5,7 @@ import { useAsync } from '../../lib/useAsync';
 import { FUNNEL_EVENTS, getDailyFunnel, getWaitlistSummary, type FunnelEvent } from '../../services/admin';
 import ErrorAlert from '../ErrorAlert';
 import { Card } from './ui';
+import { JourneyFunnel } from './JourneyFunnel';
 
 // Events of the product by day (admin_funnel_daily) and demand outside the pilot (waiting list).
 // A day with nothing has no row, and an empty table says so: zeros are never drawn as a result.
@@ -93,6 +94,7 @@ export const DailyFunnel: React.FC = () => {
         )}
         <p className="text-xs text-gray-500 mt-3">Dias no fuso de Brasília. Só aparecem os dias e as colunas com algum evento.</p>
       </Card>
+      <JourneyFunnel fromDay={daysBefore(today, days - 1)} toDay={today} />
     </section>
   );
 };

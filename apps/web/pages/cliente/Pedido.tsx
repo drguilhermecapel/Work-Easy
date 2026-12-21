@@ -4,6 +4,7 @@ import { ChevronLeft, MessageCircle, Send } from 'lucide-react';
 import { findOccupation } from '../../catalog';
 import OccupationPicker from '../../components/catalog/OccupationPicker';
 import { useAuth } from '../../contexts/AuthContext';
+import { trackStep } from '../../lib/journey';
 import { features, loadPublicSettings } from '../../config/features';
 import { DEFAULT_CITY, LOCAL_NEIGHBORHOODS } from '../../config/neighborhoods';
 import { backendEnabled } from '../../lib/supabase';
@@ -97,6 +98,13 @@ const Pedido: React.FC = () => {
   const submitting = useRef(false);
   const appliedSuggestion = useRef<string | undefined>(undefined);
   const attempt = useRef<{ clientId: string; id: string } | null>(null);
+
+  // FD-01: the request journey starts when the screen opens with a backend
+  useEffect(() => {
+    if (online) trackStep('pedido', 'jornada', 'start', { hasAccount: auth.isAuthenticated });
+    // once per visit to the screen; signing in on the way does not start a new journey
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [online]);
 
   const remote = useAsync(() => (online ? listNeighborhoods() : Promise.resolve([])), online ? 'remote' : 'local');
   // The pilot serves a few neighborhoods (platform_settings.pilot_neighborhoods); empty = all of them.
@@ -194,6 +202,7 @@ const Pedido: React.FC = () => {
         attempt.current = { clientId, id: pendingRequestId(clientId) };
       }
       const requestId = attempt.current.id;
+      trackStep('pedido', 'enviado', 'start', { hasAccount: true });
       const request = await createRequest({
         clientId,
         requestId,
@@ -203,6 +212,8 @@ const Pedido: React.FC = () => {
         preferredDates: draft.when,
         urgent: draft.urgent,
       });
+      trackStep('pedido', 'enviado', 'done', { hasAccount: true });
+      trackStep('pedido', 'jornada', 'done', { hasAccount: true });
       clearPendingRequestId(clientId, requestId);
       attempt.current = null;
       clearRequestDraft();

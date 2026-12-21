@@ -1,4 +1,5 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { trackStep } from '../../lib/journey';
 import { Link } from 'react-router-dom';
 import { MapPin, Send } from 'lucide-react';
 import { findOccupation } from '../../catalog';
@@ -94,7 +95,10 @@ const ProposalForm: React.FC<{ providerId: string; request: OpenRequest; today: 
     try {
       const priceCents = parseReaisToCents(price);
       if (priceCents === null) throw new AppError('invalid_input', { message: 'Informe o preço em reais, por exemplo 180,00.' });
+      trackStep('resposta', 'proposta_enviada', 'start', { hasAccount: true });
       await sendProposal({ providerId, requestId: request.id, priceCents, message, validUntilDay: validUntil, availableFromDay: availableFrom });
+      trackStep('resposta', 'proposta_enviada', 'done', { hasAccount: true });
+      trackStep('resposta', 'jornada', 'done', { hasAccount: true });
       onSent();
     } catch (err) {
       setError(err);
@@ -255,6 +259,10 @@ const Requests: React.FC = () => {
   // A provider that is not approved never calls the function: the database answers empty for them
   const data = useAsync(() => (approved ? load(provider) : Promise.resolve(null)), `${provider.id}:${approved}`);
   const [error, setError] = useState<unknown>(null);
+  // FD-01: the answer journey starts when an approved professional opens the requests
+  useEffect(() => {
+    if (approved) trackStep('resposta', 'jornada', 'start', { hasAccount: true });
+  }, [approved]);
 
   if (!approved) {
     return (

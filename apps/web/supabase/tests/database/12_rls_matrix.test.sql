@@ -112,7 +112,8 @@ select is(
   array['available_slots(uuid, date, integer)', 'get_provider_page(text)', 'get_quote_by_token(uuid)',
         'is_admin()', 'is_provider_approved(uuid)', 'report_client_error(text, text, text, text, text)',
         'respond_quote(uuid, boolean, integer)',
-        'search_providers(text, uuid, integer, integer)', 'slug_available(text)'],
+        'search_providers(text, uuid, integer, integer)', 'slug_available(text)',
+        'track_journey_step(text, text, text, uuid, boolean, text, text)'],
   'anon executes exactly the approved public RPC signatures');
 
 select is(

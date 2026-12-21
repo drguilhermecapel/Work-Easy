@@ -1072,6 +1072,30 @@ export const getDailyFunnel = async (fromDay: string, toDay: string): Promise<Da
     unwrap<Array<{ day: string; event: string; events: number | string }>>(await db().rpc('admin_funnel_daily', { p_from: fromDay, p_to: toDay })),
   );
 
+export interface JourneyFunnelRow {
+  journey: string;
+  step: string;
+  starts: number;
+  finishes: number;
+  abandons: number;
+  /** Median seconds between start and finish; null without any finished pair. */
+  medianSeconds: number | null;
+  /** Events the hourly cap dropped in the period (the same number on every row). */
+  dropped: number;
+}
+
+/** Where people stop, per journey and step, between two São Paulo dates (admin_journey_funnel, plan FD-01). */
+export const getJourneyFunnel = async (fromDay: string, toDay: string): Promise<JourneyFunnelRow[]> =>
+  (unwrap<Array<Record<string, number | string | null>> | null>(await db().rpc('admin_journey_funnel', { p_from: fromDay, p_to: toDay })) ?? []).map(row => ({
+    journey: String(row.journey),
+    step: String(row.step),
+    starts: Number(row.starts ?? 0),
+    finishes: Number(row.finishes ?? 0),
+    abandons: Number(row.abandons ?? 0),
+    medianSeconds: row.median_seconds === null || row.median_seconds === undefined ? null : Number(row.median_seconds),
+    dropped: Number(row.dropped ?? 0),
+  }));
+
 // ---------------------------------------------------------------------------
 // Launch controls (platform_settings care_line_open and pilot_neighborhoods)
 // ---------------------------------------------------------------------------

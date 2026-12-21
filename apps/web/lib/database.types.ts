@@ -1567,6 +1567,11 @@ isOneToOne: true
 "admin_get_payment_raw":
 { Args: { "p_payment": string }; Returns: Json
                            },
+"admin_journey_funnel":
+{ Args: { "p_from": string,"p_to": string }; Returns: {
+              "abandons": number,"dropped": number,"finishes": number,"journey": string,"median_seconds": number,"starts": number,"step": string
+            }[]
+                           },
 "admin_list_reports":
 { Args: { "p_limit"?: number,"p_offset"?: number,"p_status"?: string }; Returns: {
               "created_at": string,"details": string,"id": string,"open_reports_on_target": number,"reason": string,"reporter_id": string,"resolution_note": string,"resolved_at": string,"status": string,"target_id": string,"target_label": string,"target_text": string,"target_type": string,"target_user_id": string
@@ -2899,6 +2904,9 @@ isOneToOne: true
                            },
 "team_shifts_dashboard":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"track_journey_step":
+{ Args: { "p_attempt": string,"p_has_account": boolean,"p_journey": string,"p_phase": string,"p_step": string,"p_surface": string,"p_ui_version": string }; Returns: undefined
                            },
 "transition_booking":
 { Args: { "p_booking": string,"p_reason"?: string,"p_to": Database["public"]['Enums']["booking_status"] }; Returns: Database["public"]['Enums']["booking_status"]

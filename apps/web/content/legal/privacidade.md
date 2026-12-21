@@ -83,6 +83,8 @@ A sessão de acesso é mantida no navegador para permitir continuar conectado. U
 
 O relato de erros só funciona quando configurado. Sua configuração remove dados de usuário, corpos de requisição e outros campos, sem gravação de sessão ou reprodução da navegação. Essa redução não representa garantia de anonimização de qualquer texto.
 
+Para saber em que passo as pessoas desistem de pedir um serviço, chamar uma corrida, entrar, se cadastrar ou responder a um pedido, o app pode registrar o início e o fim de cada passo. Esse registro guarda só a jornada, o passo, o horário, se havia conta, qual versão da tela e o tipo de aparelho (site, site instalado, Android ou iPhone), com um código aleatório que vale para aquela visita. Não guarda nome, e-mail, conta, endereço, posição nem o que foi digitado. A medição fica desligada até ser ativada e os registros têm prazo de 90 dias.
+
 ## Cópia dos dados
 
 Em Minha conta, você pode baixar uma cópia em JSON dos dados associados à sua conta. O arquivo informa quais conjuntos não puderam ser incluídos. Documentos enviados aparecem como referências de armazenamento; seus arquivos não são incorporados ao JSON. Para pedir ajuda ou dados ausentes da cópia, utilize o SAC.

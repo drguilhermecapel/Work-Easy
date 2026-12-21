@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { KeyRound, Mail, Smartphone } from 'lucide-react';
 import { useAuth, type OtpTarget } from '../../contexts/AuthContext';
@@ -12,6 +12,7 @@ import BackendNotice from '../../components/BackendNotice';
 import ErrorAlert from '../../components/ErrorAlert';
 import { cardSurface, inputClass } from '../../components/ui/classes';
 import { entrar as t } from '../../copy/conta/entrar';
+import { trackStep } from '../../lib/journey';
 
 type Channel = OtpTarget['kind'];
 
@@ -39,6 +40,12 @@ const Entrar: React.FC = () => {
   /** Signed in, but recording the acceptance of the terms failed: retry before going on. */
   const [consentUserId, setConsentUserId] = useState<string | null>(null);
 
+  // FD-01: the sign-in journey starts when the screen opens for someone who is not signed in
+  const measuring = backendEnabled && auth.mode === 'backend' && !auth.isAuthenticated;
+  useEffect(() => {
+    if (measuring) trackStep('entrar', 'jornada', 'start', { hasAccount: false });
+  }, [measuring]);
+
   if (!backendEnabled || auth.mode !== 'backend') {
     return (
       <BackendNotice title={t.demoTitle}>
@@ -60,7 +67,9 @@ const Entrar: React.FC = () => {
     setBusy(true);
     try {
       const normalized = normalizeTarget(currentTarget());
+      trackStep('entrar', 'codigo_enviado', 'start', { hasAccount: false });
       await auth.signInWithOtp(normalized);
+      trackStep('entrar', 'codigo_enviado', 'done', { hasAccount: false });
       setTarget(normalized);
       setCode('');
       setResent(false);
@@ -92,7 +101,10 @@ const Entrar: React.FC = () => {
     setBusy(true);
     let userId: string | null;
     try {
+      trackStep('entrar', 'entrou', 'start', { hasAccount: false });
       userId = await auth.verifyOtp(target, code);
+      trackStep('entrar', 'entrou', 'done', { hasAccount: true });
+      trackStep('entrar', 'jornada', 'done', { hasAccount: true });
     } catch (err) {
       setError(err);
       setBusy(false);

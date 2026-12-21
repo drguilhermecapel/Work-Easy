@@ -13,6 +13,7 @@ import { inputClass } from '../../components/ui/classes';
 import { listRideRouteCases } from '../../services/rideRoutes';
 import { RideOrderPayments } from '../../components/mobility/RideOrderPayments';
 import { useAuth } from '../../contexts/AuthContext';
+import { trackStep } from '../../lib/journey';
 import { cleanRideDestination, RIDE_DESTINATION_MAX, RIDE_DESTINATION_PARAM } from '../../lib/rideEntry';
 import { readRideDraft, releaseRideDraft, type RideDraft } from '../../lib/rideDraft';
 import type { PlannedRide } from '../../components/mobility/DirectRideRequest';
@@ -304,6 +305,13 @@ export default function Corridas() {
   const { id } = useParams();
   const [query] = useSearchParams();
   const offlineDemo = !backendEnabled || auth.mode !== 'backend';
+  // FD-01: the ride journey starts when the ride screen opens with a backend, before any early return
+  const measuring = !offlineDemo && !id && !auth.loading;
+  useEffect(() => {
+    if (measuring) trackStep('corrida', 'jornada', 'start', { hasAccount: auth.isAuthenticated });
+    // once per visit; signing in on the way does not start a new journey
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [measuring]);
   if ((!id && query.get('exemplo') === '1') || (id && offlineDemo)) return <Suspense fallback={<PageStatus />}>
     <Link to="/corridas" className={secondary}>Voltar às corridas</Link>
     <Ensaio />

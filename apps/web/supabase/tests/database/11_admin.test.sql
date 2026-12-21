@@ -1,7 +1,7 @@
 -- Administration: every admin_* function requires is_admin() and writes audit_log;
 -- dashboard views return rows to admins only.
 begin;
-select plan(111);
+select plan(112);
 select has_function('tests', 'setup_fixture', 'test helpers are installed (run 00_helpers first)');
 select tests.setup_fixture();
 
@@ -20,6 +20,7 @@ from (values
   ('public.admin_resolve_dispute(uuid,public.booking_status,text)'),
   ('public.admin_close_service_commission(text,text,timestamptz)'),
   ('public.admin_funnel_daily(date,date)'),
+  ('public.admin_journey_funnel(date,date)'),
   ('public.admin_get_payment_raw(uuid)'),
   ('public.admin_list_reports(text,integer,integer)'),
   ('public.admin_log_document_view(text)'),

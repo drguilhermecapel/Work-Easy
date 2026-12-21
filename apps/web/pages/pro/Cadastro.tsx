@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { trackStep } from '../../lib/journey';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Camera, CheckCircle2, FileUp } from 'lucide-react';
 import { findOccupation } from '../../catalog';
@@ -530,7 +531,10 @@ const ReviewStep: React.FC<{ provider: ProviderRow; onSubmitted: () => void }> =
     setBusy(true);
     setError(null);
     try {
+      trackStep('cadastro', 'enviado', 'start', { hasAccount: true });
       await submitForReview();
+      trackStep('cadastro', 'enviado', 'done', { hasAccount: true });
+      trackStep('cadastro', 'jornada', 'done', { hasAccount: true });
       setSent(true);
       onSubmitted();
     } catch (err) {
@@ -612,6 +616,11 @@ const Steps: React.FC = () => {
 
 const Content: React.FC = () => {
   const { provider, refresh } = usePro();
+  // FD-01: the sign-up journey starts when the screen opens for someone whose profile is a draft or not created yet
+  const measuring = !provider || provider.status === 'draft';
+  useEffect(() => {
+    if (measuring) trackStep('cadastro', 'jornada', 'start', { hasAccount: true });
+  }, [measuring]);
   if (provider) return <Steps />;
   return (
     <Card as="section">
