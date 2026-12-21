@@ -15,8 +15,8 @@ export const journey = {
     const { page } = j;
     await j.goto('/');
     await j.step('inicio');
-    // The "Corridas" tab of the bottom bar, as a person on a phone would open it
-    await page.getByRole('navigation').getByRole('link', { name: 'Corridas' }).last().click();
+    // The ride tab of the bottom bar, as a person on a phone would open it ("Corridas", or "Corrida" in the new menu)
+    await page.getByRole('navigation').getByRole('link', { name: /^Corridas?$/ }).last().click();
     await j.step('para-onde');
     await page.locator('main input[type="text"]').nth(1).fill('Avenida Paulista');
     await j.step('destino-digitado');

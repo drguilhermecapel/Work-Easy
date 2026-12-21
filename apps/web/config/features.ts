@@ -187,7 +187,10 @@ export const refreshPublicSettings = (): void => {
 export const loadPublicSettings = (): Promise<PublicSettings> =>
   (settingsPromise ??= (async () => {
     if (!supabase) return DEFAULT_SETTINGS;
-    const { data, error } = await supabase.from('platform_settings').select('key, value');
+    // A client that throws (offline, a half-built client) counts as a failed read, as the comment above promises.
+    const { data, error } = await Promise.resolve()
+      .then(() => supabase!.from('platform_settings').select('key, value'))
+      .catch((caught: unknown) => ({ data: null, error: caught }));
     if (error || !data) {
       settingsPromise = undefined; // try again next time
       return DEFAULT_SETTINGS;

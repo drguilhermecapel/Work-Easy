@@ -141,3 +141,6 @@
   .journey-cover { gap: 1.25rem; background-image: linear-gradient(#eef4fc22, #eef4fcaa 42%, #eef4fce0 62%, #eef4fc30), url('/maps/saude-preview.webp'); }
   .journey-handle { display: none; }
 }
+/* Single ride screen (plan CP-01, rule 15): no text under 16 px. */
+.journey.is-simple :where(p, span, label, a, strong, li, summary, input) { font-size: 1rem; }
+.journey.is-simple .journey-foot a { display: inline-flex; align-items: center; min-height: 44px; font-size: 1rem; }

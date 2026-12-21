@@ -1,0 +1,47 @@
+import type { ReactNode } from 'react';
+import ErrorAlert from '../../components/ErrorAlert';
+import DirectRideRequest from '../../components/mobility/DirectRideRequest';
+import RideMoreOptions from '../../components/mobility/screen/RideMoreOptions';
+import RideNoNetwork from '../../components/mobility/screen/RideNoNetwork';
+import Button from '../../components/ui/Button';
+import Loading from '../../components/ui/Loading';
+import { tela as t } from '../../copy/corrida/tela';
+import type { RideDraft } from '../../lib/rideDraft';
+import { useAsync } from '../../lib/useAsync';
+import { getRideDashboard } from '../../services/rides';
+import { rideScreenState } from './rideScreenState';
+
+interface Props {
+  guest: boolean;
+  offlineDemo: boolean;
+  userId: string;
+  destination: string;
+  resumed?: RideDraft;
+  /** The current passenger page, still used while a ride is under way or the WorkEasy network takes requests. */
+  legacy: () => ReactNode;
+}
+
+/**
+ * The single ride screen (plan CP-01), behind `ui_journeys.corrida`. One state at a time, read from the server:
+ * the points first, then other apps or an honest "not here yet". No links to modalities, family, company, fleet,
+ * rehearsal or the example; driving sits under "Mais opções".
+ */
+export default function RideScreen({ guest, offlineDemo, userId, destination, resumed, legacy }: Props) {
+  const signedIn = !guest && !offlineDemo;
+  const dashboard = useAsync(() => signedIn ? getRideDashboard() : Promise.resolve(null), JSON.stringify([signedIn, userId]));
+  const state = rideScreenState({ guest, offlineDemo, userId, dashboard: dashboard.data });
+  if (!state) {
+    if (dashboard.loading || !dashboard.error) return <div className="mx-auto max-w-xl px-4 py-8"><Loading label={t.carregando} lines={2} /></div>;
+    return <div className="mx-auto max-w-xl space-y-3 px-4 py-8">
+      <ErrorAlert error={dashboard.error} />
+      <Button type="button" variant="simple" onClick={dashboard.reload}>{t.tentarDeNovo}</Button>
+    </div>;
+  }
+  if (state === 'em_viagem' || state === 'com_rede') return <>{legacy()}</>;
+  return <>
+    <h1 className="sr-only">{t.titulo}</h1>
+    {state === 'sem_rede' ? <RideNoNetwork /> : <DirectRideRequest simple guest={state === 'visitante'}
+      offlineDemo={state === 'demo'} direct={state === 'outros_apps'} initial={resumed} destination={destination} />}
+    <RideMoreOptions guest={!signedIn} />
+  </>;
+}

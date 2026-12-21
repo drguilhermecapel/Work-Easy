@@ -5,6 +5,7 @@ import { holdRideDraft, type RideDraft, type RideEnd } from '../../lib/rideDraft
 import { externalLinkProps } from '../../platform/external';
 import type { RidePoint } from '../../platform/rideApps';
 import ExternalRideApps from './ExternalRideApps';
+import RidePrivacyNote from './screen/RidePrivacyNote';
 import { WorldPointInput, type WorldPoint } from './WorldPointInput';
 import './journey.css';
 
@@ -33,10 +34,12 @@ interface Props {
   offlineDemo?: boolean;
   direct?: boolean;
   onPlan?: (trip?: PlannedRide) => void;
+  /** Single ride screen (plan CP-01): one privacy line with "Saiba mais" and no footer links. */
+  simple?: boolean;
 }
 
 /** Standalone rides only. No route or trip is created until the user chooses the WorkEasy network. */
-export default function DirectRideRequest({ destination: typed = '', initial, guest = false, offlineDemo = false, direct = false, onPlan }: Props) {
+export default function DirectRideRequest({ destination: typed = '', initial, guest = false, offlineDemo = false, direct = false, onPlan, simple = false }: Props) {
   const navigate = useNavigate();
   const [draft, setDraft] = useState<RideDraft>(() => initial ?? {
     origin: null, destination: null, text: { origin: '', destination: typed },
@@ -102,7 +105,7 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
       setPicker({ end, center: p ?? draft[other(end)] ?? undefined, candidate: p });
     }} />;
 
-  return <section ref={root} aria-label="Planejamento de corrida" className={'journey' + (expanded ? ' is-expanded' : '') + (picker ? ' is-picking' : '')}>
+  return <section ref={root} aria-label="Planejamento de corrida" className={'journey' + (simple ? ' is-simple' : '') + (expanded ? ' is-expanded' : '') + (picker ? ' is-picking' : '')}>
     <div className="journey-map">
       {mapOpen ? <>
         <Suspense fallback={<p role="status" className="m-auto">Carregando mapa…</p>}>
@@ -121,7 +124,7 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
         <button type="button" className="journey-show-map" aria-describedby="journey-map-info" onClick={() => { setExpanded(false); setMapOpen(true); }}>
           <Compass size={20} aria-hidden="true" /> Abrir mapa interativo
         </button>
-        {!expanded && mapInfo}
+        {!expanded && !simple && mapInfo}
       </div>}
     </div>
     <div className="journey-sheet">
@@ -153,7 +156,7 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
           {field('origin')}
           {field('destination')}
         </div>
-        {expanded && !mapOpen && mapInfo}
+        {expanded && !mapOpen && !simple && mapInfo}
         {origin && destination && !ready && <p role="alert" className="text-red-700">O embarque e o destino são o mesmo ponto. Troque um deles.</p>}
         {guest && <>
           <button type="button" className="journey-primary" onClick={login}>{ready ? 'Entrar para ver opções' : 'Entrar para buscar endereços'} <ArrowRight size={19} /></button>
@@ -178,12 +181,12 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
             routeId={JSON.stringify([origin, destination])}
             points={{ origin: linkPoint(origin), destination: linkPoint(destination) }} level={3} />}
         </>}
-        <footer className="journey-foot">
+        {simple ? <RidePrivacyNote withSearch={!offlineDemo && !guest} /> : <footer className="journey-foot">
           {(guest || offlineDemo) && <Link to="/entrar?next=%2Fcorridas%2Fmotorista">Sou motorista</Link>}
           <Link to="/corridas?exemplo=1">Ver exemplo</Link>
           {!offlineDemo && !guest && GEOAPIFY && <a {...GEOAPIFY}>Powered by Geoapify</a>}
           {OSM && <a {...OSM}>© Colaboradores do OpenStreetMap</a>}
-        </footer>
+        </footer>}
       </>}
     </div>
   </section>;

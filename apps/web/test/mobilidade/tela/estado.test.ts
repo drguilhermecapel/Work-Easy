@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest';
+import { rideScreenState, type RideScreenDashboard } from '../../../pages/mobilidade/rideScreenState';
+
+// Plan CP-01: the single ride screen reads its state only from what the server said.
+const base: RideScreenDashboard = { enabled: false, quote_enabled: false, external_direct: false, rides: [] };
+const leg = (status: string) => ({ status, legs: [] }) as never;
+const ride = (passenger: string, status: string) => ({ passenger_id: passenger, legs: [leg(status)] }) as never;
+const run = (dashboard: Partial<RideScreenDashboard> | null, extra: { guest?: boolean; offlineDemo?: boolean } = {}) =>
+  rideScreenState({ guest: false, offlineDemo: false, userId: 'eu', ...extra, dashboard: dashboard && { ...base, ...dashboard } });
+
+describe('single ride screen state (plan CP-01)', () => {
+  it('without a backend shows the demonstration, whatever else is known', () => {
+    expect(run(null, { offlineDemo: true })).toBe('demo');
+    expect(run(null, { offlineDemo: true, guest: true })).toBe('demo');
+  });
+
+  it('a visitor chooses the points before any reading', () => {
+    expect(run(null, { guest: true })).toBe('visitante');
+  });
+
+  it('waits for the dashboard of a signed-in person', () => {
+    expect(run(null)).toBeNull();
+  });
+
+  it('covers every combination of network, other apps and a ride under way', () => {
+    const cases: Array<[Partial<RideScreenDashboard>, string]> = [];
+    for (const enabled of [false, true]) for (const quote of [false, true]) for (const direct of [false, true, undefined]) for (const riding of [false, true]) {
+      const expected = riding ? 'em_viagem' : enabled && quote ? 'com_rede' : direct === true ? 'outros_apps' : 'sem_rede';
+      cases.push([{ enabled, quote_enabled: quote, external_direct: direct, rides: riding ? [ride('eu', 'accepted')] : [] }, expected]);
+    }
+    expect(cases).toHaveLength(24);
+    for (const [dashboard, expected] of cases) expect(run(dashboard)).toBe(expected);
+  });
+
+  it("only the passenger's own ride in an active stage counts as under way", () => {
+    expect(run({ rides: [ride('outra', 'boarded')] })).toBe('sem_rede');
+    expect(run({ rides: [ride('eu', 'completed')], external_direct: true })).toBe('outros_apps');
+    expect(run({ rides: [ride('eu', 'cancelled')] })).toBe('sem_rede');
+    for (const status of ['boarded', 'arriving', 'accepted', 'assigned', 'offered', 'requested', 'scheduled'])
+      expect(run({ rides: [ride('eu', status)] })).toBe('em_viagem');
+  });
+});

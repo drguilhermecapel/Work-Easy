@@ -8,6 +8,7 @@ import PageStatus from '../../components/PageStatus';
 import RequireSession from '../../components/RequireSession';
 import { RouteCases } from '../../components/mobility/RouteCases';
 import Button from '../../components/ui/Button';
+import Loading from '../../components/ui/Loading';
 import Field from '../../components/ui/Field';
 import { inputClass } from '../../components/ui/classes';
 import { listRideRouteCases } from '../../services/rideRoutes';
@@ -19,6 +20,7 @@ import { readRideDraft, releaseRideDraft, type RideDraft } from '../../lib/rideD
 import type { PlannedRide } from '../../components/mobility/DirectRideRequest';
 import { backendEnabled } from '../../lib/supabase';
 import { useAsync } from '../../lib/useAsync';
+import { useJourney } from '../../lib/useJourney';
 import { getBooking, listMyBookings } from '../../services/bookings';
 import { parties } from '../../services/rideParties';
 import { getRideDashboard } from '../../services/rides';
@@ -37,6 +39,8 @@ const Ensaio = lazy(() => import('./Ensaio'));
 // The passenger chooses points once and decides where to continue.
 const DirectRideRequest = lazy(() => import('../../components/mobility/DirectRideRequest'));
 const LocalRideMap = lazy(() => import('../../components/mobility/LocalRideMap'));
+// Plan CP-01: the single ride screen, only where `ui_journeys.corrida` shows the new screen on this device.
+const RideScreen = lazy(() => import('./RideScreen'));
 
 // Stage 5 (who rides and who pays): the invites already sent load only where they are listed.
 const SentRiderInvites = lazy(() => import('../../components/mobility/parties/InviteRider').then(m => ({ default: m.SentRiderInvites })));
@@ -278,6 +282,7 @@ function RideEntry({ guest = false, offlineDemo = false, id, userId }: {
   guest?: boolean; offlineDemo?: boolean; id: string | null; userId: string;
 }) {
   const [query, setQuery] = useSearchParams();
+  const journey = useJourney('corrida');
   const handle = id ? null : query.get('retomar');
   const [draft] = useState(() => readRideDraft(handle));
   const [destination] = useState(() => id ? '' : cleanRideDestination(query.get(RIDE_DESTINATION_PARAM)));
@@ -291,6 +296,15 @@ function RideEntry({ guest = false, offlineDemo = false, id, userId }: {
       return next;
     }, { replace: true });
   }, [id, query, handle, setQuery]);
+  if (!journey.ready && !id) return <PageStatus />;
+  // A professional's transport to a booking (with `id`) keeps the current page.
+  if (journey.isNew && !id) {
+    const screen = <Suspense fallback={<div className="mx-auto max-w-xl px-4 py-8"><Loading lines={2} /></div>}>
+      <RideScreen guest={guest} offlineDemo={offlineDemo} userId={userId} destination={destination} resumed={draft}
+        legacy={() => <PassengerArea id={null} userId={userId} destination={destination} resumed={draft} />} />
+    </Suspense>;
+    return guest || offlineDemo ? screen : <RequireSession>{screen}<RideDisplayMode /></RequireSession>;
+  }
   if (guest || offlineDemo) return <Suspense fallback={<PageStatus />}>
     <h1 className="sr-only">Sua corrida</h1>
     <DirectRideRequest guest={guest} offlineDemo={offlineDemo} initial={draft} destination={destination} />
