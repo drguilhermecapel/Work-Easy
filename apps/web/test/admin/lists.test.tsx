@@ -36,7 +36,7 @@ describe('painel', () => {
   });
 
   it('shows the counts per entity and status, with week, month and total', async () => {
-    renderAdmin('/admin');
+    renderAdmin('/admin/painel');
     const requests = (await screen.findByRole('table', { name: 'Pedidos por situação' })) as HTMLElement;
     const open = within(requests).getByRole('row', { name: /Aberto/ });
     expect(within(open).getAllByRole('cell').map(c => c.textContent)).toEqual(['2', '5', '9']);
@@ -48,7 +48,7 @@ describe('painel', () => {
   });
 
   it('links the pending work: queue and disputes', async () => {
-    renderAdmin('/admin');
+    renderAdmin('/admin/painel');
     const queue = await screen.findByRole('link', { name: /Prestadores na fila/ });
     expect(queue).toHaveAttribute('href', '/admin/prestadores');
     await waitFor(() => expect(within(queue).getByText('1')).toBeInTheDocument());
@@ -58,7 +58,7 @@ describe('painel', () => {
   it('does not break when a view cannot be read', async () => {
     const world = resetWorld();
     world.errors.admin_metrics = { code: '42501', message: 'permission denied' };
-    renderAdmin('/admin');
+    renderAdmin('/admin/painel');
     expect(await screen.findByRole('alert')).toHaveTextContent('Você não tem permissão');
     expect(screen.getByRole('heading', { name: 'Painel' })).toBeInTheDocument();
   });
@@ -185,7 +185,7 @@ describe('auditoria', () => {
     expect(await screen.findByText('provider.status')).toBeInTheDocument();
     expect(screen.getByText('Ana Administradora (a0000000)')).toBeInTheDocument();
     expect(screen.getByText('Motivo 0')).toBeInTheDocument();
-    expect(screen.getByText('Sistema')).toBeInTheDocument();
+    expect(screen.getByText('Sistema', { selector: 'dd' })).toBeInTheDocument();
     expect(screen.getAllByText('Dados da ação')).toHaveLength(2);
   });
 

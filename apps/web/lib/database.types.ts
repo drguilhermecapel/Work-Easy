@@ -1844,6 +1844,9 @@ isOneToOne: true
 "admin_set_registry_status":
 { Args: { "p_occupation": string,"p_provider": string,"p_reason"?: string,"p_status": Database["public"]['Enums']["registry_status"] }; Returns: Database["public"]['Enums']["registry_status"]
                            },
+"admin_today":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "admin_set_setting":
 { Args: { "p_key": string,"p_value": Json }; Returns: Json
                            },

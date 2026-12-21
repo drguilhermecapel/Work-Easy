@@ -9,6 +9,7 @@ const RideScoreboard = lazy(() => import('./RideScoreboard'));
 const RideActivation = lazy(() => import('./RideActivation'));
 const OperacaoCorridas = lazy(() => import('../mobilidade/Operacao'));
 const AdminLayout = lazy(() => import('./AdminLayout'));
+const Hoje = lazy(() => import('./Hoje'));
 const Painel = lazy(() => import('./Painel'));
 const Prestadores = lazy(() => import('./Prestadores'));
 const PrestadorDetalhe = lazy(() => import('./PrestadorDetalhe'));
@@ -22,7 +23,8 @@ const Denuncias = lazy(() => import('./Denuncias'));
 /** Administration routes, placed inside <Routes> in AppShell.tsx. */
 export const adminRoutes = (
   <Route path="/admin" element={<AdminLayout />}>
-    <Route index element={<Painel />} />
+    <Route index element={<Hoje />} />
+    <Route path="painel" element={<Painel />} />
     <Route path="corridas/piloto" element={<RidePilot />} />
     <Route path="corridas/contas" element={<RideParties />} />
     <Route path="corridas/modalidades" element={<RideModes />} />

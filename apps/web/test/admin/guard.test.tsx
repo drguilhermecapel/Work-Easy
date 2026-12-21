@@ -17,7 +17,7 @@ describe('route guard of /admin (backend)', () => {
   });
 
   it('shows the panel to an administrator', async () => {
-    renderAdmin('/admin');
+    renderAdmin('/admin/painel');
     expect(await screen.findByRole('heading', { name: 'Painel' })).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Administração' })).toBeInTheDocument();
     expect(queried('admin_metrics')).toBe(true);
@@ -57,7 +57,7 @@ describe('route guard of /admin (backend)', () => {
     let offline = true;
     fake.rpcs.is_admin = args => (offline ? { data: null, error: { name: 'TypeError', message: 'Failed to fetch' } } : real(args));
     try {
-      renderAdmin('/admin');
+      renderAdmin('/admin/painel');
       expect(await screen.findByRole('heading', { name: 'Não foi possível confirmar o seu acesso' })).toBeInTheDocument();
       expect(screen.queryByRole('heading', { name: 'Acesso restrito' })).not.toBeInTheDocument();
       offline = false;

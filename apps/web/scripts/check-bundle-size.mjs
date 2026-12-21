@@ -144,6 +144,9 @@
 // Revision of 2026-12-21 (plan CP-02, single address field). The single field (local suggestions, number,
 // position, pin, Casa and Trabalho) lives beside the old one inside the ride group: 304.4 kB on the CI build,
 // over 302. The mobility ceiling goes to 305 kB. It comes back down in plan package CP-13, with the old field.
+// Revision of 2026-12-21 (plan LO-05, "Hoje" screen of the administration). The new entry of /admin (one read,
+// 8 counters, the stuck requests and the grouped menu) adds to the admin pages: 614.8 kB on the CI build, over
+// 614. The total ceiling goes to 616 kB. It comes back down with the old screens in CP-13 and SC-14.
 //
 // No dependencies. Exit code 0 = within budget, 1 = over budget, 2 = no build to read.
 
@@ -164,7 +167,7 @@ export const BUDGETS_KB = {
   mobility: 305,
   shifts: 105,
   busca: 10,
-  total: 614,
+  total: 616,
 };
 
 const LABELS = {

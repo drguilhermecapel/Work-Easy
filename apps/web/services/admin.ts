@@ -1122,3 +1122,40 @@ export const parsePilotSlugs = (text: string): string[] => [
 export const setPilotNeighborhoods = async (slugs: string[]): Promise<void> => {
   await guarded(async () => unwrapMaybe<unknown>(await db().rpc('admin_set_setting', { p_key: 'pilot_neighborhoods', p_value: slugs })));
 };
+
+// ---------------------------------------------------------------------------
+// "Hoje" (plan LO-05): what the owner has to do today, in one read.
+// ---------------------------------------------------------------------------
+
+export const TODAY_COUNTERS = [
+  'providers_to_review', 'occupations_to_approve', 'requests_without_proposal', 'payments_to_review',
+  'open_disputes', 'open_reports', 'waitlist', 'ride_proposals',
+] as const;
+export type TodayCounter = (typeof TODAY_COUNTERS)[number];
+
+export interface TodayRequest {
+  id: string;
+  occupation: string;
+  occupation_name: string;
+  neighborhood: string;
+  created_at: string;
+  urgent: boolean;
+}
+
+export interface AdminToday {
+  counts: Record<TodayCounter, number>;
+  waitlist_top: { neighborhood: string; entries: number } | null;
+  requests: TodayRequest[];
+  rides_on: boolean;
+}
+
+export const getAdminToday = async (): Promise<AdminToday> => {
+  const raw = unwrap<Partial<AdminToday> | null>(await db().rpc('admin_today'));
+  const counts = Object.fromEntries(TODAY_COUNTERS.map(key => [key, Number(raw?.counts?.[key] ?? 0)])) as Record<TodayCounter, number>;
+  return {
+    counts,
+    waitlist_top: raw?.waitlist_top ?? null,
+    requests: Array.isArray(raw?.requests) ? raw.requests : [],
+    rides_on: raw?.rides_on === true,
+  };
+};

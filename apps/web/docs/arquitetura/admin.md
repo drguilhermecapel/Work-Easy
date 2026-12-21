@@ -9,6 +9,12 @@ administrador e explica a recusa do banco. Nada aqui é validação clínica nem
 regulatória: a conferência do registro no conselho é feita por uma pessoa, e o sistema só guarda
 o que ela informou.
 
+## 0. Hoje e menu em grupos (plano LO-05)
+
+`/admin` abre `pages/admin/Hoje.tsx`: uma leitura, `public.admin_today()` (só administradores, nada gravado), com 8 contadores (cadastros para analisar, ocupações para liberar, pedidos sem proposta há mais de 2 h, pagamentos para revisar, disputas, denúncias, lista de espera com o bairro mais pedido, liberações de corrida esperando a segunda pessoa). Contador zerado não aparece; dia sem pendência diz "Nada pendente agora". Cada linha leva à lista que resolve em 1 toque (`components/admin/TodayList.tsx`). A tela também lista até 20 pedidos abertos parados, só com ocupação, bairro, idade e urgência (sem cliente nem descrição). Sem gráfico. O Painel antigo segue em `/admin/painel`.
+
+O menu `pages/admin/AdminLayout.tsx` tem "Hoje" e 3 grupos: Serviços (Prestadores, Disputas, Denúncias, Pagamentos, Painel), Corridas (6 páginas, recolhido fora das próprias páginas) e Sistema (Configurações, Auditoria, LGPD). Alvos de 44 px.
+
 ## 1. Configurações da plataforma
 
 Tabela `platform_settings`, escrita pela API de usuário apenas por `admin_set_setting(p_key, p_value)`; o service role também grava. A migração `20261109400001_platform_settings_writes_admin_only.sql` tira de `authenticated` os privilégios de insert, update e delete. A função

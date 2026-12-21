@@ -17,7 +17,7 @@
 1. **O produto não casa pedido com profissional sozinho.** Você escolhe quem chamar, confere a proposta, leva ao cliente e acompanha até o pagamento (O01, §0 e §10).
 2. **Dois caminhos.** Pedido feito no app segue a **Trilha A** (proposta aceita e cobrança no app). Pedido que chegou pelo WhatsApp segue a **Trilha B** (orçamento com link e cobrança na conta Asaas do próprio profissional). Detalhe na seção 3. Há ainda o agendamento direto (`/agendar/:slug`), sem pedido nem proposta (L17).
 3. **Você não cria pedido, proposta, aceite, cobrança nem pagamento em nome de ninguém.** Cada ação é feita pelo cliente ou pelo profissional, na própria conta. Você orienta, confere o status e registra.
-4. **O painel `/admin` mostra contagens, a fila de prestadores, as disputas e os pagamentos que pedem atenção.** Não mostra a lista de pedidos nem a de atendimentos (lacuna L1, seção 1.2).
+4. **A entrada `/admin` é a tela "Hoje" (plano LO-05): até 8 contadores do que pede ação, cada um abre a lista certa, e a lista de pedidos abertos há mais de 2 horas sem proposta.** Comece o dia por ela. Os números completos (contagens e funil) ficam em `/admin/painel`. A lista de atendimentos continua fora do admin (lacuna L1, seção 1.2).
 5. **Nunca marque nada como pago, cancelado ou devolvido fora do que o app e o Asaas mostram.** Comprovante enviado no WhatsApp não muda status.
 6. **Aprovação de prestador:** documentos, depois registro, depois ocupação, depois o prestador. Só de quem está em "Em análise" (seção 5).
 7. **Rotina:** 20 minutos por dia (seção 7) e 60 minutos por semana (seção 8). Tudo vai para o log (seção 9).
