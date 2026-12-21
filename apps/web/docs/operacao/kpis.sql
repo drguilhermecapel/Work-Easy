@@ -568,145 +568,10 @@ select to_char(date_trunc('week', (c.em at time zone 'America/Sao_Paulo')), 'YYY
  order by 1;
 
 -- =============================================================================
--- Q07. PRO: teste, conversão e base atual (DECISOES, D3 e seção 7).
---   Eventos vêm de audit_log (entity 'subscriptions'): subscription.create (trial_days),
---   subscription.status (de/para) e subscription.cancel. A base atual vem de subscriptions.
---   Taxa de conversão do teste = virou pagante / (virou pagante + não pagou ao fim do teste).
---   Cancelou sem pagar = cancelamento de prestador sem nenhum 'active' no audit (aproximação).
---   Desde 24/11/2026, subscription_status_history guarda cada estado com o anterior; a consulta
---   ainda lê o audit_log, que cobre também as linhas antigas.
+-- Q07 e Q08 (Pro) foram aposentadas em 21/12/2026 (plano LO-06): o Pro deixou de existir
+--   e a receita é a comissão de 10% por serviço, sem mensalidade (D14). Os números ficam
+--   reservados para não confundir memorandos antigos. Placar da célula e portões: Q14 a Q16.
 -- =============================================================================
-with teste as (
-  select :'contas_teste'::uuid[] as ids
-),
-periodo as (
-  select ((:'desde')::date::timestamp at time zone 'America/Sao_Paulo') as ini,
-         (((:'ate')::date + 1)::timestamp at time zone 'America/Sao_Paulo') as fim
-),
-eventos as (
-  select (case when a.entity_id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-               then a.entity_id::uuid end) as prestador,
-         a.at,
-         a.action,
-         a.data->>'from' as de,
-         a.data->>'to' as para,
-         coalesce((a.data->>'trial_days')::int, 0) as dias_teste
-    from audit_log a
-   where a.entity = 'subscriptions'
-),
-resumo as (
-  select count(*) filter (where e.action = 'subscription.create' and e.dias_teste > 0)
-           as testes_iniciados,
-         count(distinct e.prestador) filter (where e.action = 'subscription.status'
-           and e.de = 'trialing' and e.para = 'active') as virou_pagante,
-         count(distinct e.prestador) filter (where e.action = 'subscription.status'
-           and e.de = 'trialing' and e.para = 'past_due') as nao_pagou_fim_do_teste,
-         count(distinct e.prestador) filter (
-           where (e.action = 'subscription.cancel'
-                  or (e.action = 'subscription.status' and e.para = 'canceled'))
-             and not exists (select 1 from eventos x
-                              where x.prestador = e.prestador
-                                and x.action = 'subscription.status' and x.para = 'active')
-         ) as cancelou_sem_pagar
-    from eventos e
-   cross join teste t
-   cross join periodo pr
-   where e.at >= pr.ini and e.at < pr.fim
-     and not coalesce(e.prestador = any (t.ids), false)
-)
-select 'testes iniciados (no periodo)'::text as metrica, testes_iniciados::numeric as valor from resumo
-union all
-select 'viraram pagantes (trialing -> active)', virou_pagante from resumo
-union all
-select 'nao pagaram ao fim do teste (trialing -> past_due)', nao_pagou_fim_do_teste from resumo
-union all
-select 'cancelaram sem nunca pagar (aprox.)', cancelou_sem_pagar from resumo
-union all
-select 'taxa de conversao do teste (%)',
-       round(100.0 * virou_pagante / nullif(virou_pagante + nao_pagou_fim_do_teste, 0), 1) from resumo
-union all
-select 'pagantes ativos agora (subscriptions.status = active)',
-       (select count(*) from subscriptions s, teste t
-         where s.status = 'active' and not coalesce(s.provider_id = any (t.ids), false))
-union all
-select 'em teste agora (subscriptions.status = trialing)',
-       (select count(*) from subscriptions s, teste t
-         where s.status = 'trialing' and not coalesce(s.provider_id = any (t.ids), false))
-union all
-select 'prestadores aprovados agora (base para a taxa)',
-       (select count(*) from providers p, teste t
-         where p.status = 'approved' and not coalesce(p.id = any (t.ids), false))
-union all
-select 'pagantes sobre aprovados (%)',
-       round(100.0 * (select count(*) from subscriptions s, teste t
-                       where s.status = 'active' and not coalesce(s.provider_id = any (t.ids), false))
-             / nullif((select count(*) from providers p, teste t
-                        where p.status = 'approved' and not coalesce(p.id = any (t.ids), false)), 0), 1);
-
--- =============================================================================
--- Q08. CHURN PRO MENSAL (O01, 11.1; DECISOES, D2).
---   Pagantes no início do mês = prestadores que tiveram 'active' antes do mês e nenhum
---     cancelamento antes dele.
---   Cancelamentos no mês = entre os pagantes do início, os que cancelaram no mês
---     (subscription.cancel pelo app, ou subscription.status para 'canceled' vindo do Asaas).
---   Inadimplentes no mês = subscription.status para 'past_due' (contado à parte: pode voltar).
---   Limite: o audit não guarda o estado de origem de subscription.cancel; um pagante que
---     voltou de past_due conta como ativo. Sem histórico de estado: é aproximação.
--- =============================================================================
-with teste as (
-  select :'contas_teste'::uuid[] as ids
-),
-eventos as (
-  select (case when a.entity_id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-               then a.entity_id::uuid end) as prestador,
-         a.at,
-         case
-           when a.action = 'subscription.status' and a.data->>'to' = 'active' then 'ativou'
-           when a.action = 'subscription.cancel' then 'cancelou'
-           when a.action = 'subscription.status' and a.data->>'to' = 'canceled'
-                and a.data->>'from' is distinct from a.data->>'to' then 'cancelou'
-           when a.action = 'subscription.status' and a.data->>'to' = 'past_due' then 'inadimplente'
-         end as tipo
-    from audit_log a
-   where a.entity = 'subscriptions'
-),
-meses as (
-  select g as mes_ini,
-         g at time zone 'America/Sao_Paulo' as ini,
-         (g + interval '1 month') at time zone 'America/Sao_Paulo' as fim
-    from generate_series(date_trunc('month', (:'desde')::date::timestamp),
-                         (:'ate')::date::timestamp,
-                         interval '1 month') as g
-),
-contagem as (
-  select m.mes_ini,
-         (select count(distinct a.prestador) from eventos a, teste t
-           where a.tipo = 'ativou' and a.at < m.ini
-             and not coalesce(a.prestador = any (t.ids), false)
-             and not exists (select 1 from eventos c
-                              where c.prestador = a.prestador and c.tipo = 'cancelou' and c.at < m.ini)
-         ) as pagantes_no_inicio,
-         (select count(distinct a.prestador) from eventos a, teste t
-           where a.tipo = 'cancelou' and a.at >= m.ini and a.at < m.fim
-             and not coalesce(a.prestador = any (t.ids), false)
-             and exists (select 1 from eventos x
-                          where x.prestador = a.prestador and x.tipo = 'ativou' and x.at < m.ini)
-             and not exists (select 1 from eventos c
-                              where c.prestador = a.prestador and c.tipo = 'cancelou' and c.at < m.ini)
-         ) as cancelamentos_no_mes,
-         (select count(distinct a.prestador) from eventos a, teste t
-           where a.tipo = 'inadimplente' and a.at >= m.ini and a.at < m.fim
-             and not coalesce(a.prestador = any (t.ids), false)
-         ) as inadimplentes_no_mes
-    from meses m
-)
-select to_char(c.mes_ini, 'YYYY-MM') as mes,
-       c.pagantes_no_inicio,
-       c.cancelamentos_no_mes,
-       round(100.0 * c.cancelamentos_no_mes / nullif(c.pagantes_no_inicio, 0), 1) as churn_pct,
-       c.inadimplentes_no_mes
-  from contagem c
- order by c.mes_ini;
 
 -- =============================================================================
 -- Q09. CUIDADO: G4 e plantões por semana (O01, 5.1 e 12).
@@ -990,5 +855,153 @@ select cat.categoria,
 --   lista de contas de teste (planilha contas_de_teste) não estão no banco. Nenhuma
 --   consulta deste arquivo as lê. Use os totais da planilha no memorando do D45.
 -- =============================================================================
+
+-- =============================================================================
+-- Q14. PLACAR DA CÉLULA (plano LO-06; O08, seção 3.1): por ocupação e distrito.
+--   Célula = ocupações diarista e passadeira (edite a lista "ocupacoes" para ler outra
+--     categoria) nos distritos gravados em platform_settings.pilot_neighborhoods.
+--   Aprovados = prestador aprovado, com a ocupação aprovada e o distrito entre os que atende.
+--   Pedido válido = não cancelado, sem contas de teste, criado nos 14 dias até ate.
+--   Proposta em 2 h = proposta de prestador fora de contas_teste até 2 h depois da criação
+--     (simplificação do relógio do Q03, que também pula para a janela de atendimento).
+--   Pago = atendimento do pedido com pagamento recebido (received, confirmed, held,
+--     released) nos 30 dias até ate, fora de contas_teste e pagamentos_teste.
+--   Mesma conta da tela "Portões de abertura" do admin (admin_liquidity_gates).
+-- =============================================================================
+with teste as (
+  select :'contas_teste'::uuid[] as ids, :'pagamentos_teste'::uuid[] as pagamentos
+),
+corte as (
+  select (:'ate')::date as dia
+),
+ocupacoes(slug) as (values ('diarista'), ('passadeira')),
+distritos as (
+  select n.id, n.slug from neighborhoods n
+   where n.slug in (select jsonb_array_elements_text(coalesce(
+           (select s.value from platform_settings s where s.key = 'pilot_neighborhoods'), '[]'::jsonb)))
+),
+pedidos as (
+  select r.occupation_slug as ocupacao, r.neighborhood_id as distrito,
+         exists (select from proposals p cross join teste t2
+                  where p.request_id = r.id and p.created_at >= r.created_at
+                    and p.created_at <= r.created_at + interval '2 hours'
+                    and not coalesce(p.provider_id = any (t2.ids), false)) as em_2h
+    from requests r cross join teste t cross join corte c
+   where r.status <> 'canceled'
+     and not coalesce(r.client_id = any (t.ids), false)
+     and (r.created_at at time zone 'America/Sao_Paulo')::date between c.dia - 13 and c.dia
+),
+pagos as (
+  select b.occupation_slug as ocupacao, r.neighborhood_id as distrito
+    from bookings b
+    join requests r on r.id = b.request_id
+    join payments pay on pay.booking_id = b.id and pay.status in ('received', 'confirmed', 'held', 'released')
+   cross join teste t cross join corte c
+   where not coalesce(b.client_id = any (t.ids), false)
+     and not (pay.id = any (t.pagamentos))
+   group by b.id, b.occupation_slug, r.neighborhood_id, c.dia
+  having (min(coalesce(pay.received_at, pay.updated_at)) at time zone 'America/Sao_Paulo')::date between c.dia - 29 and c.dia
+)
+select o.slug as ocupacao,
+       d.slug as distrito,
+       (select count(distinct pr.id) from providers pr
+          join provider_occupations po on po.provider_id = pr.id and po.occupation_slug = o.slug and po.approved
+          join provider_neighborhoods pn on pn.provider_id = pr.id and pn.neighborhood_id = d.id
+         cross join teste t
+         where pr.status = 'approved' and not coalesce(pr.id = any (t.ids), false)) as aprovados,
+       (select count(*) from pedidos x where x.ocupacao = o.slug and x.distrito = d.id) as pedidos_14d,
+       (select count(*) from pedidos x where x.ocupacao = o.slug and x.distrito = d.id and x.em_2h) as com_proposta_2h,
+       (select count(*) from pagos x where x.ocupacao = o.slug and x.distrito = d.id) as pagos_30d,
+       exists (select from occupation_policies op where op.occupation_slug = o.slug) as politica_conferida
+  from ocupacoes o cross join distritos d
+ order by 1, 2;
+
+-- =============================================================================
+-- Q15. PORTÃO DE DISTRITO (O08, seção 3.2): as 8 semanas ISO até a semana de ate, por distrito.
+--   Semana verde = pelo menos 8 pedidos válidos da célula e 70% deles com proposta em 2 h.
+--   O portão abre com 2 semanas COMPLETAS verdes seguidas, 5 aprovados no distrito novo e
+--   o dono abaixo de 10 h por semana (fora do banco). A semana de ate pode estar incompleta.
+--   Mesmas regras de pedido válido e de proposta do Q14.
+-- =============================================================================
+with teste as (
+  select :'contas_teste'::uuid[] as ids
+),
+corte as (
+  select (:'ate')::date as dia, date_trunc('week', (:'ate')::date)::date as semana
+),
+ocupacoes(slug) as (values ('diarista'), ('passadeira')),
+distritos as (
+  select n.id, n.slug from neighborhoods n
+   where n.slug in (select jsonb_array_elements_text(coalesce(
+           (select s.value from platform_settings s where s.key = 'pilot_neighborhoods'), '[]'::jsonb)))
+),
+semanas as (
+  select c.semana - 7 * k as inicio, k = 0 as incompleta from corte c cross join generate_series(0, 7) k
+),
+pedidos as (
+  select r.neighborhood_id as distrito,
+         date_trunc('week', (r.created_at at time zone 'America/Sao_Paulo')::date)::date as semana,
+         exists (select from proposals p cross join teste t2
+                  where p.request_id = r.id and p.created_at >= r.created_at
+                    and p.created_at <= r.created_at + interval '2 hours'
+                    and not coalesce(p.provider_id = any (t2.ids), false)) as em_2h
+    from requests r cross join teste t cross join corte c
+   where r.status <> 'canceled'
+     and r.occupation_slug in (select slug from ocupacoes)
+     and not coalesce(r.client_id = any (t.ids), false)
+     and (r.created_at at time zone 'America/Sao_Paulo')::date <= c.dia
+)
+select d.slug as distrito,
+       s.inicio as semana_inicio,
+       s.incompleta,
+       count(x.distrito) as pedidos,
+       count(x.distrito) filter (where x.em_2h) as com_proposta_2h,
+       round(100.0 * count(x.distrito) filter (where x.em_2h) / nullif(count(x.distrito), 0), 1) as pct_2h,
+       count(x.distrito) >= 8 and count(x.distrito) filter (where x.em_2h) * 10 >= count(x.distrito) * 7 as verde
+  from distritos d
+ cross join semanas s
+  left join pedidos x on x.distrito = d.id and x.semana = s.inicio
+ group by d.slug, s.inicio, s.incompleta
+ order by 1, 2 desc;
+
+-- =============================================================================
+-- Q16. PORTÃO DE CIDADE E DE PAÍS (O08, seções 3.3 e 3.4): números do banco, até ate.
+--   Pago = atendimento com pagamento recebido, no dia do primeiro recebimento (Q14).
+--   Recompra = clientes cujo segundo serviço pago veio até 30 dias depois do primeiro, entre
+--     os clientes com o primeiro pago há pelo menos 30 dias.
+--   Disputa = atendimento pago que passou pelo estado disputed.
+--   Distritos verdes por 8 semanas: leia o Q15. Itens fora do banco (comissão conciliada,
+--   pagos sem toque, segunda pessoa, responsável local, custo fixo, moeda, parecer): à mão.
+-- =============================================================================
+with teste as (
+  select :'contas_teste'::uuid[] as ids, :'pagamentos_teste'::uuid[] as pagamentos
+),
+corte as (
+  select (:'ate')::date as dia
+),
+pagos as (
+  select b.id, b.client_id,
+         (min(coalesce(pay.received_at, pay.updated_at)) at time zone 'America/Sao_Paulo')::date as dia,
+         exists (select from booking_events e where e.booking_id = b.id and e.to_status = 'disputed') as disputa
+    from bookings b
+    join payments pay on pay.booking_id = b.id and pay.status in ('received', 'confirmed', 'held', 'released')
+   cross join teste t
+   where not coalesce(b.client_id = any (t.ids), false)
+     and not (pay.id = any (t.pagamentos))
+   group by b.id, b.client_id
+),
+validos as (
+  select p.* from pagos p cross join corte c where p.dia <= c.dia
+),
+clientes as (
+  select v.client_id, min(v.dia) as primeiro, (array_agg(v.dia order by v.dia))[2] as segundo
+    from validos v where v.client_id is not null group by v.client_id
+)
+select (select count(*) from validos) as pagos_total,
+       (select count(*) from validos v cross join corte c where v.dia > c.dia - 30) as pagos_30d,
+       (select count(*) from clientes cl cross join corte c where cl.primeiro <= c.dia - 30) as clientes_recompra_base,
+       (select count(*) from clientes cl cross join corte c
+         where cl.primeiro <= c.dia - 30 and cl.segundo <= cl.primeiro + 30) as clientes_voltaram,
+       (select count(*) from validos where disputa) as pagos_com_disputa;
 
 rollback;

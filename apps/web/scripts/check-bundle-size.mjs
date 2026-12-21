@@ -147,6 +147,9 @@
 // Revision of 2026-12-21 (plan LO-05, "Hoje" screen of the administration). The new entry of /admin (one read,
 // 8 counters, the stuck requests and the grouped menu) adds to the admin pages: 614.8 kB on the CI build, over
 // 614. The total ceiling goes to 616 kB. It comes back down with the old screens in CP-13 and SC-14.
+// Revision of 2026-12-21 (plan LO-06, gate scoreboard on the Painel). The board of the 4 gate levels (one read,
+// value, target and what is missing per gate) adds to the admin pages: 617.1 kB on the CI build, over 616. The total
+// ceiling goes to 618 kB. It comes back down with the old screens in CP-13 and SC-14.
 //
 // No dependencies. Exit code 0 = within budget, 1 = over budget, 2 = no build to read.
 
@@ -167,7 +170,7 @@ export const BUDGETS_KB = {
   mobility: 305,
   shifts: 105,
   busca: 10,
-  total: 616,
+  total: 618,
 };
 
 const LABELS = {

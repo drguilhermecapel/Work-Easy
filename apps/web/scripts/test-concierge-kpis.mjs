@@ -156,6 +156,22 @@ select shift_id, 'out', ended_at from care_fixture where shift_id <> '${id(611)}
 insert into daily_reports
 select shift_id, reported_at from care_fixture where reported_at is not null;
 
+-- Launch cell (Q14 to Q16): Moema saved, two approved diaristas, a suspended one and a test account.
+create temp table platform_settings (key text primary key, value jsonb);
+create temp table provider_neighborhoods (provider_id uuid, neighborhood_id uuid);
+create temp table occupation_policies (occupation_slug text);
+alter table bookings add column request_id uuid;
+insert into platform_settings values ('pilot_neighborhoods', '["moema"]');
+insert into provider_occupations values
+  ('${id(202)}','diarista',true), ('${id(203)}','diarista',true),
+  ('${id(209)}','diarista',true), ('${id(299)}','diarista',true), ('${id(204)}','diarista',false);
+insert into provider_neighborhoods
+select provider_id, '${id(101)}' from provider_occupations;
+insert into occupation_policies values ('diarista');
+update bookings set request_id = '${id(1)}' where id in ('${id(31)}', '${id(32)}');
+create temp view q14 as ${query('Q14')};
+create temp view q15 as ${query('Q15')};
+create temp view q16 as ${query('Q16')};
 create temp view g2 as ${query('Q02')};
 create temp view g2_without_payment_exclusions as ${query('Q02', { pagamentos_teste: '{}' })};
 create temp view q11 as ${query('Q11')};
@@ -210,7 +226,30 @@ begin
   end if;
 end $$;
 
-select 'Regressões de G1, G2, G3, G4, Q04b e Q11 verificadas com dados sintéticos.';
+do $$
+begin
+  -- 5 valid requests (one canceled, one from a test account); 2 with a real proposal within 2 h.
+  if (select row(aprovados, pedidos_14d, com_proposta_2h, pagos_30d, politica_conferida) from q14
+       where ocupacao = 'diarista' and distrito = 'moema')
+     is distinct from row(2::bigint, 5::bigint, 2::bigint, 1::bigint, true) then
+    raise exception 'Q14 deve contar aprovados, pedidos válidos, propostas em 2 h e pagos da célula.';
+  end if;
+  if (select row(aprovados, pedidos_14d, politica_conferida) from q14 where ocupacao = 'passadeira')
+     is distinct from row(0::bigint, 0::bigint, false) then
+    raise exception 'Q14 deve listar a passadeira mesmo sem dados.';
+  end if;
+  if (select count(*) from q15) <> 8
+     or (select row(incompleta, pedidos, com_proposta_2h, pct_2h, verde) from q15 where semana_inicio = '2026-11-30')
+        is distinct from row(true, 5::bigint, 2::bigint, 40.0::numeric, false) then
+    raise exception 'Q15 deve mostrar 8 semanas por distrito e fechar a semana abaixo de 8 pedidos.';
+  end if;
+  if (select row(pagos_total, pagos_30d, clientes_recompra_base, pagos_com_disputa) from q16)
+     is distinct from row(1::bigint, 1::bigint, 0::bigint, 0::bigint) then
+    raise exception 'Q16 deve contar o serviço pago fora das contas e dos pagamentos de teste.';
+  end if;
+end $$;
+
+select 'Regressões de G1, G2, G3, G4, Q04b, Q11 e do placar da célula (Q14 a Q16) verificadas com dados sintéticos.';
 rollback;
 `;
 

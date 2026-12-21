@@ -1159,3 +1159,52 @@ export const getAdminToday = async (): Promise<AdminToday> => {
     rides_on: raw?.rides_on === true,
   };
 };
+
+// ---------------------------------------------------------------------------
+// Gate scoreboard (plan LO-06): liquidity of the cell and the 4 gate levels of O08.
+// ---------------------------------------------------------------------------
+
+export interface GateCell {
+  occupation: string;
+  district: string;
+  district_name: string;
+  approved: number;
+  requests_14d: number;
+  in_2h_14d: number;
+  paid_30d: number;
+  policy: boolean;
+}
+export interface GateWeek { week: string; requests: number; in_2h: number }
+export interface GateDistrict {
+  district: string;
+  district_name: string;
+  weeks: GateWeek[];
+  approved: number;
+  green_weeks_8: number;
+  ok: boolean;
+}
+export interface LiquidityGates {
+  today: string;
+  cell: GateCell[];
+  districts: GateDistrict[];
+  city: {
+    districts_green_8w: number;
+    paid_total: number;
+    paid_30d: number;
+    repurchase: { clients: number; again: number };
+    disputed: number;
+    commission_on: boolean;
+  };
+  country: { paid_30d: number };
+}
+
+export const getLiquidityGates = async (): Promise<LiquidityGates> => {
+  const raw = unwrap<LiquidityGates | null>(await db().rpc('admin_liquidity_gates', {}));
+  if (!raw) throw new AppError('unknown');
+  return {
+    ...raw,
+    cell: raw.cell ?? [],
+    districts: raw.districts ?? [],
+    city: { ...raw.city, repurchase: raw.city?.repurchase ?? { clients: 0, again: 0 } },
+  };
+};

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { AlertTriangle, Flag, ListChecks, UserCheck } from 'lucide-react';
 import { DailyFunnel, WaitlistCard } from '../../components/admin/DailyFunnel';
 import FunnelSection from '../../components/admin/FunnelSection';
+import GateBoard from '../../components/admin/GateBoard';
 import { METRIC_ENTITY_LABELS, METRIC_STATUS_LABELS } from '../../components/admin/labels';
 import { Card, EmptyState } from '../../components/admin/ui';
 import ErrorAlert from '../../components/ErrorAlert';
@@ -102,6 +103,7 @@ const Painel: React.FC = () => {
       </header>
       <ErrorAlert error={metrics.error} />
       <Pending />
+      <GateBoard />
       {empty && <EmptyState>Ainda não há pedidos, atendimentos nem prestadores para contar.</EmptyState>}
       {!empty && metrics.data && (
         <>

@@ -1572,6 +1572,9 @@ isOneToOne: true
               "abandons": number,"dropped": number,"finishes": number,"journey": string,"median_seconds": number,"starts": number,"step": string
             }[]
                            },
+"admin_liquidity_gates":
+{ Args: { "p_occupations"?: string[],"p_today"?: string }; Returns: Json
+                           },
 "admin_list_reports":
 { Args: { "p_limit"?: number,"p_offset"?: number,"p_status"?: string }; Returns: {
               "created_at": string,"details": string,"id": string,"open_reports_on_target": number,"reason": string,"reporter_id": string,"resolution_note": string,"resolved_at": string,"status": string,"target_id": string,"target_label": string,"target_text": string,"target_type": string,"target_user_id": string
