@@ -282,343 +282,9 @@ export type ErrorCode = DatabaseErrorCode | ClientErrorCode;
 
 
 
-export const ERROR_MESSAGES: Record<ErrorCode, string> = {
-  report_limit: 'Você já fez muitas denúncias hoje. Tente de novo amanhã ou fale com o atendimento.',
-  block_limit: 'Você chegou ao limite de bloqueios. Remova algum em Minha conta para bloquear outro.',
-  waitlist_limit: 'Você já está em muitas listas de espera. Não é preciso entrar de novo.',
-  // Database rules
-  // The weekly limit comes from platform_settings, so the sentence does not state a number
-  labor_lock:
-    'Este atendimento passaria do limite semanal de dias com o mesmo profissional para esta família. A plataforma aplica esse limite porque a lei pode tratar a relação como emprego doméstico (LC 150/2015). Escolha outra semana ou outro profissional.',
-  proposal_limit: 'Este pedido já recebeu o número máximo de propostas.',
-  request_not_open: 'Este pedido não está mais aberto.',
-  ride_financial_mismatch: 'Os valores confirmados pelo PSP divergem do trecho. A operação precisa de conciliação.',
-  ride_financial_state: 'Confira os saldos e a situação deste trecho antes de registrar o evento.',
-  ride_operation_conflict: 'Esta referência financeira já corresponde a outro lançamento. Confira a conciliação.',
-  ride_reconciliation_required: 'Existe uma operação financeira incerta. Concilie a referência original antes de continuar.',
-  ride_scope_expired: 'A autorização da região precisa cobrir toda a viagem. Consulte o plantão antes de seguir.',
-  ride_service_changed: 'O atendimento mudou. Confirme o novo trajeto e peça outra cotação ao plantão.',
-  ride_driver_expired: 'A habilitação do motorista ou do veículo vence antes da chegada prevista. Consulte o plantão.',
-  ride_feature_disabled: 'Este recurso de corridas está desativado neste ambiente.',
-  ride_external_app_unavailable: 'Este aplicativo não está mais na lista. Atualize a página e escolha outra opção.',
-  driver_has_active_ride: 'Conclua ou resolva o trecho ativo antes de alterar o cadastro.',
-  driver_ineligible: 'Confira a aprovação e a validade do cadastro de motorista.',
-  driver_not_found: 'Cadastro de motorista não encontrado. Atualize a lista.',
-  invalid_vehicle: 'Escolha uma das categorias de veículo disponíveis.',
-  invalid_validity: 'Informe uma validade futura para a habilitação.',
-  missing_driver_evidence: 'Faltam comprovantes válidos para aprovar este motorista.',
-  invalid_ride_request: 'Confira os dados e solicite outra cotação.',
-  invalid_leg: 'Confira a origem, o destino e o horário do trecho.',
-  invalid_continuation: 'Escolha um próximo atendimento confirmado e uma rota que caiba entre os dois compromissos.',
-  verified_route_required: 'O trecho precisa de pontos medidos e aprovados pela operação.',
-  invalid_itinerary: 'Confira a sequência de trechos do itinerário.',
-  invalid_online: 'Escolha uma opção de disponibilidade do motorista.',
-  invalid_schedule: 'Escolha horários nos próximos 30 dias, com tempo suficiente entre os trechos.',
-  invalid_payer: 'Escolha um pagador habilitado para cada trecho.',
-  ride_quote_limit: 'O limite de cotações recentes foi atingido. Aguarde para tentar novamente.',
-  idempotency_conflict: 'Esta tentativa já está ligada a outra operação. Atualize os dados antes de continuar.',
-  booking_not_eligible: 'O atendimento não permite solicitar transporte nesta situação.',
-  ride_already_requested: 'Este atendimento já tem uma solicitação de transporte. Consulte os trechos existentes.',
-  no_active_tariff: 'Não há tarifa disponível para cotar este trajeto.',
-  route_unavailable: 'Não há cobertura para os pontos escolhidos. Consulte outro trajeto.',
-  dispatch_unavailable: 'A operação não está recebendo reservas para este trajeto.',
-  quote_unavailable: 'Esta cotação perdeu a validade ou já foi decidida. Atualize suas cotações.',
-  requote_required: 'As condições desta cotação mudaram. Solicite um novo preço antes de aceitar.',
-  ride_invite_unavailable:
-    'Este convite não está disponível para a sua conta: pode ter expirado, sido revogado ou respondido, ou ser de outro e-mail. Confira com qual e-mail você entrou ou peça um novo convite a quem enviou.',
-  ride_invite_reprice:
-    'O preço desta viagem passou do valor que quem convidou autorizou. Nada foi cobrado e a viagem não foi pedida. Peça a quem convidou uma nova cotação e um novo convite.',
-  ride_limit_exceeded:
-    'Esta corrida passa do limite combinado com quem paga: o limite do mês, o seu limite individual ou o valor máximo por corrida. Peça a quem paga para aumentar o limite ou cote no seu nome, em “Eu viajo e eu pago”.',
-  ride_mandate_revoked:
-    'Quem pagava suas corridas retirou a autorização, ou você saiu do grupo. Atualize a página e cote de novo no seu nome ou com outro pagador.',
-  ride_account_role_required:
-    'Seu papel nesta conta não permite esta ação, ou a conta não é sua. Peça a quem administra a conta para fazer isso ou para ajustar o seu papel.',
-  ride_voucher_unavailable:
-    'O voucher da empresa não cobre esta viagem: o programa pode estar pausado, fora da validade, sem saldo, ou não aceitar esta área, esta categoria ou este valor. Fale com quem gere o programa na empresa ou cote no seu nome.',
-  ride_approval_required:
-    'Esta viagem pela empresa precisa de uma autorização aprovada para este programa, este centro de custo e este horário. Peça a autorização em Empresa e cote de novo depois da aprovação.',
-  ride_invoice_closed:
-    'Esta fatura já foi fechada e não pode ser alterada. Para corrigir um valor, conteste o item: se aceito, o crédito entra na fatura seguinte.',
-  ride_invoice_contract_required:
-    'O contrato de cobrança da empresa precisa estar conferido e vigente. Programas sem vínculo prévio continuam como demonstrativo; o financeiro confere a situação.',
-  ride_invoice_contract_frozen:
-    'Este contrato já tem compromissos. Cliente, referências e prazo não podem mudar; use um novo contrato para futuros programas.',
-  ride_invoice_program_frozen:
-    'Este programa já concedeu vouchers e não pode trocar de contrato de cobrança. Crie outro programa para os próximos compromissos.',
-  ride_invoice_credit_limit:
-    'O limite de crédito aprovado da empresa não cobre este compromisso. O financeiro precisa conferir os recebimentos e o limite antes de continuar.',
-  ride_invoice_period_order:
-    'Prepare primeiro as competências anteriores deste contrato, incluindo as que têm crédito. Assim cada crédito é compensado uma única vez.',
-  ride_invoice_no_payment:
-    'Esta competência foi compensada por créditos e não tem pagamento a emitir.',
-  ride_minor_unavailable:
-    'A viagem de adolescente não está liberada para este trajeto: confira se o cadastro do dependente foi conferido e está na validade e se a origem e o destino aceitam a faixa etária. Se estiver tudo certo, escolha outro horário ou fale com o plantão.',
-  ride_fleet_review_required:
-    'Você dirige por uma frota e falta uma cessão aprovada, documentação válida ou autorização de recebimento da frota para esta corrida. Confira a situação em Frota e peça à operação que regularize o cadastro.',
-  ride_fleet_receiving_required:
-    'A frota precisa de autorização válida para receber nesta carteira e neste contrato. O pagamento preserva o beneficiário do compromisso. Peça ao financeiro que confira o recebimento; autorização de split não permite recebimento em dinheiro pelo motorista.',
-  ride_account_owner_required:
-    'Só quem é titular desta conta pode fazer isso. Peça a quem é titular para transferir a conta ou para mudar a administração.',
-  ride_transfer_target_invalid:
-    'A conta só pode ir para outra pessoa que esteja na administração e com o perfil ativo. Nomeie a pessoa para a administração e tente de novo.',
-  ride_transfer_dependents_open:
-    'Você é responsável por dependentes cadastrados neste grupo familiar, e essa responsabilidade não passa para outra pessoa. Retire os dependentes do grupo e tente transferir de novo.',
-  ride_modality_unavailable:
-    'Esta modalidade não está liberada para este trajeto e horário. Nada foi solicitado. Veja em Modalidades o que está aberto agora ou escolha outro horário.',
-  ride_assistance_unavailable:
-    'Não há veículo e motorista compatíveis com esta assistência neste trajeto e horário. Nenhuma cotação foi criada. Escolha outra janela ou fale com o plantão.',
-  ride_reserve_window:
-    'O horário pedido está fora da janela aceita para esta reserva. Escolha outro horário dentro do limite mostrado na reserva.',
-  ride_terminal_unavailable:
-    'Este terminal não tem ponto de embarque autorizado para esta reserva. Mantenha o terminal atual ou cancele e faça uma nova reserva.',
-  ride_seat_unavailable:
-    'Não há assentos suficientes nesta partida, ou a reserva do assento não pode mais mudar. Atualize a lista e escolha outra partida ou menos assentos.',
-  ride_block_unavailable:
-    'Este bloco de horas não está disponível para a área e o horário escolhidos. Escolha outro bloco, outra área ou outro início.',
-  ride_extension_unavailable:
-    'A extensão não pode ser aplicada agora: ela venceu, o trecho mudou ou não cabe na agenda do motorista. O bloco contratado continua valendo; proponha outra extensão se precisar.',
-  ride_corridor_unavailable:
-    'Não há corredor entre municípios autorizado para este trajeto e horário. Nenhuma cotação foi criada. Escolha outro corredor ou outro horário.',
-  ride_class_required: 'Este trajeto medido pede uma classe de veículo. Escolha a classe antes de consultar o preço.',
-  ride_capacity_changed:
-    'A classe ou o veículo deixou de atender o que foi cotado. Atualize as corridas e peça uma nova cotação.',
-  route_measurement_locked:
-    'Este trajeto já tem uma cotação em andamento com outra classe. Decida essa cotação ou espere ela vencer antes de trocar a classe.',
-  ride_mode_frozen: 'A modalidade desta cotação já foi registrada e não muda. Peça uma nova cotação para outra modalidade.',
-  ride_seat_frozen: 'Esta partida já tem assentos reservados e não pode ser alterada assim. Cancele a partida ou atualize a lista.',
-  ride_rebook_limit:
-    'Esta reserva já chegou ao limite de remarcações da área. Você pode cancelar a reserva, sem manter o preço combinado, ou pedir uma nova cotação para outro horário.',
-  driver_unavailable: 'Este trecho não cabe na sua agenda agora. Atualize as ofertas e escolha outro trecho.',
-  ride_work_area_frozen:
-    'Este bairro faz parte de um serviço ou plantão já assumido por um motorista. Aguarde a conclusão ou cancele o compromisso antes de mudar o bairro.',
-  ride_voucher_pending:
-    'Este trecho tem um voucher da empresa que ainda não foi usado. Confira o trecho em Corridas e use “Usar voucher”: a empresa paga a parte dela e só a diferença que você aceitou fica para pagar.',
-  ride_voucher_on_hold:
-    'O voucher da empresa deste trecho está aguardando a operação. Nada será cobrado de você enquanto isso; confira o trecho em Corridas mais tarde.',
-  ride_voucher_returned:
-    'O voucher deste trecho voltou para o programa da empresa. A tarifa agora é paga pelo caminho comum, em "Formas de pagamento do trecho".',
-  ride_dependent_in_trip:
-    'O dependente está em uma viagem que ainda não terminou. Confira a viagem em Corridas e retire o cadastro depois que ela terminar ou for cancelada.',
-  ride_registry_evidence_required:
-    'No ambiente real, um cadastro só é ligado com a referência da evidência conferida, que não seja de ensaio, e uma data de validade futura de no máximo 24 meses.',
-  ride_registry_frozen:
-    'Este cadastro já está em uso e não muda de área nem de código. Desligue este e crie um novo cadastro com os dados novos.',
-  ride_registry_duplicate: 'Já existe um cadastro com estes dados. Atualize a lista e altere o cadastro existente.',
-  ride_transit_connection_in_use:
-    'Esta parada faz parte de uma conexão entre linhas. Remova a conexão no cadastro antes de mudar a área, o nome ou a ordem da parada. Depois confira e cadastre novamente a conexão.',
-  ride_departure_not_ready:
-    'A partida só é marcada como realizada com um motorista designado e em dia, depois de chegado o horário marcado.',
-  ride_taxi_fare_unavailable: 'Não há regra tarifária de táxi admitida para este embarque e destino.',
-  ride_taxi_permit_required: 'O motorista não tem permissão de táxi válida para este município.',
-  ride_taxi_permit_expired: 'A permissão de táxi vence antes do fim da viagem.',
-  ride_moto_clearance_missing: 'Nenhum condutor de moto liberado atende este trajeto agora.',
-  ride_moto_clearance_expired: 'A liberação ou o seguro da moto vence antes do fim da viagem.',
-  ride_moto_vehicle_irregular: 'A moto está com o veículo irregular e não pode levar passageiro.',
-  ride_moto_helmet_missing: 'Não há capacete disponível para o passageiro.',
-  ride_moto_area_not_permitted: 'O embarque ou o destino fica fora das áreas permitidas para moto.',
-  ride_moto_road_not_permitted: 'Uma das vias informadas não é permitida para moto.',
-  ride_moto_roads_required: 'Informe ao menos uma via do trajeto para a moto.',
-  ride_pool_unavailable: 'Não há agrupamento de ensaio para este trajeto e horário.',
-  ride_pool_price_above_cap: 'O preço compartilhado passa do limite que você informou.',
-  ride_pool_walk_above_limit: 'A caminhada até o ponto passa do limite que você informou.',
-  ride_pool_seats_full: 'Não há assentos suficientes para esse pedido.',
-  ride_pool_closed: 'Esta proposta não está mais aberta. Confira a lista atualizada.',
-  ride_pool_frozen: 'Este pedido não pode mais ser alterado.',
-  ride_transit_unit_unavailable: 'O operador não tem unidade livre nesta área agora. Nenhum pedido foi criado.',
-  ride_transit_request_open: 'Você já tem um pedido aberto deste tipo. Encerre ou cancele o anterior antes de pedir outro.',
-  ride_transit_request_closed: 'Este pedido já foi encerrado e não aceita mais esta ação.',
-  ride_transit_request_expired: 'O pedido venceu sem confirmação do operador. Faça um novo pedido se ainda precisar.',
-  ride_rental_requirement_unmet: 'A exigência de habilitação desta oferta não foi atendida.',
-  ride_rental_state_invalid: 'Esta etapa não cabe na situação atual da reserva. Atualize a lista.',
-  ride_rental_deposit_invalid: 'O valor retido não pode passar da avaria registrada nem da caução.',
-  ride_rental_outside_pickup_window: 'A indisponibilidade e a retirada só são registradas a partir de duas horas antes do início da locação.',
-  ride_av_outside_zone: 'Origem ou destino fora da zona autorizada do parceiro. Você pode pedir uma corrida com motorista.',
-  ride_av_outside_hours: 'Fora do horário autorizado da zona. Você pode pedir uma corrida com motorista.',
-  ride_av_conditions_unmet: 'A zona está suspensa por uma condição de operação (por exemplo, chuva forte). Você pode pedir uma corrida com motorista.',
-  ride_av_confirmation_required: 'Para confirmar, marque que entende que o veículo não tem motorista a bordo.',
-  ride_av_state_invalid: 'Esta etapa não cabe na situação atual da viagem. Atualize a lista.',
-  o17_criteria_frozen:
-    'O denominador desta jornada já foi congelado: nenhum critério entra, muda ou sai. Só a exclusão por inaplicabilidade, com motivo, continua possível.',
-  o17_criterion_not_frozen: 'Congele o denominador da jornada antes de registrar a prova externa deste critério.',
-  o17_criterion_excluded: 'Este critério foi excluído por inaplicabilidade e não recebe nova exclusão, prova ou disponibilidade.',
-  o17_criterion_duplicate: 'Já existe um critério com este ID, subcapacidade e recorte. Altere o critério existente.',
-  o17_pilot_draft_conflict: 'Revise os critérios existentes desta jornada no formulário de critério local antes de preparar os 25 do piloto.',
-  o17_exclusion_reason_required: 'Informe o motivo da inaplicabilidade, com 4 a 300 caracteres, para excluir o critério.',
-  o17_live_proof_required: 'A disponibilidade comercial só é registrada depois de uma prova do ambiente real para este critério.',
-  o17_live_reference_required: 'Uma prova do ambiente real precisa da referência de um documento que não seja de ensaio.',
-  o17_record_immutable: 'Este registro do placar não pode ser alterado nem apagado.',
-  o17_proof_before_freeze:
-    'A data da prova não pode ser anterior ao congelamento do denominador da jornada. Confira a data do documento.',
-  o17_live_deployment_required:
-    'Esta implantação é de ensaio: a prova do ambiente real só é registrada na implantação real.',
-  ride_activation_domain_unknown:
-    'Este tipo de registro não faz parte da liberação do turno.',
-  ride_activation_evidence_required:
-    'No ambiente real, a proposta precisa da referência de uma evidência arquivada que não seja de ensaio, fictícia ou de teste, e de uma validade futura de no máximo 24 meses.',
-  ride_activation_switch_order:
-    'As chaves ligam em ordem: módulo, cotação, despacho e cobrança. Despacho e cobrança da área só ligam com a cotação.',
-  ride_activation_needs_area:
-    'Falta uma área real com validade em dia e com a mesma chave ligada.',
-  ride_activation_needs_modality:
-    'Falta autorizar o carro econômico na praça antes de ligar a cotação real.',
-  ride_activation_needs_finance:
-    'Falta a liberação financeira ligada e em dia antes de ligar a cobrança real.',
-  ride_activation_not_operational:
-    'Esta modalidade não tem fluxo operacional e não pode ser autorizada.',
-  ride_activation_not_found:
-    'Registro não encontrado. Atualize a página.',
-  ride_activation_no_change:
-    'A proposta é igual à situação atual. Nada muda.',
-  ride_activation_pending_exists:
-    'Já existe uma proposta pendente para este registro. Decida ou retire a proposta antes de enviar outra.',
-  ride_activation_not_pending:
-    'Esta proposta já foi decidida, retirada ou venceu. Atualize a página.',
-  ride_activation_expired:
-    'Esta proposta venceu depois de 72 horas e não pode mais ser aprovada. Envie uma nova proposta.',
-  ride_activation_own_proposal:
-    'Quem fez a proposta não pode decidi-la. Outro administrador financeiro ativo precisa aprovar ou rejeitar.',
-  ride_activation_stale:
-    'A situação mudou desde a proposta. Rejeite esta proposta e envie uma nova sobre a situação atual.',
-  ride_activation_proposer_inactive:
-    'Quem fez a proposta deixou de ser administrador financeiro ativo. A proposta foi retirada; envie uma nova se ainda for preciso.',
-  ride_activation_needs_safety:
-    'Falta uma apólice real em vigor nos dois sentidos entre áreas reais com cotação antes de ligar a cotação real.',
-  ride_activation_overlap: 'Já existe outra apólice nesse sentido do corredor com período sobreposto.',
-  ride_activation_staff_invalid: 'Titular e suplente precisam ser dois administradores diferentes, com perfil ativo.',
-  ride_activation_needs_pilot: 'A escala precisa de um piloto aprovado, não congelado, que cubra o período.',
-  ride_activation_method_unsupported:
-    'Só o Pix pode ser liberado no ambiente real por este console. Cartão e os demais meios seguem desligados.',
-  ride_activation_needs_corridor: 'O sentido do corredor precisa estar em vigor no PSP durante toda a validade proposta.',
-  ride_activation_wallet_conflict: 'A carteira da plataforma não pode ser a carteira de um motorista.',
-  invalid_ride_transition: 'Esta ação não se aplica ao estado atual do trecho. Atualize as corridas.',
-  outside_waiting_area: 'A posição informada está fora da área autorizada de espera do terminal.',
-  offer_unavailable: 'A oferta de viagem já foi atendida ou está indisponível. Atualize as ofertas.',
-  previous_leg_open: 'Conclua ou resolva o trecho anterior antes de iniciar este.',
-  invalid_ride_evidence: 'Confira a referência da ocorrência e o horário confirmado do embarque ou da conclusão.',
-  ride_pin_required: 'Confirme o PIN do passageiro antes de embarcar.',
-  ride_pin_unavailable: 'O código só fica disponível com um motorista atribuído antes do embarque.',
-  ride_pin_wait: 'Aguarde antes de gerar outro PIN.',
-  ride_identity_verification_required: 'Confirme seu e-mail ou telefone ou procure o plantão para verificar sua identidade.',
-  ride_recording_notice_required: 'Os dois participantes precisam confirmar o aviso de gravação.',
-  ride_media_disabled: 'O anexo está indisponível para esta ocorrência.',
-  ride_assistance_requote: 'A assistência precisa de um motorista e veículo habilitados até o fim do trecho. Consulte o plantão ou solicite nova cotação.',
-  ride_already_rated: 'Sua avaliação definitiva deste trecho já foi registrada.',
-  ride_pair_unavailable: 'Esta combinação não está disponível para o trecho.',
-  ride_urgent_support_overdue: 'O plantão prioriza uma ocorrência urgente. Novos despachos estão pausados.',
-  ride_support_closed: 'Outro operador já encerrou esta ocorrência. Atualize a fila para consultar o resultado.',
-  ride_support_off_duty: 'A ação exige um plantão vigente. Consulte a escala atual.',
-  ride_support_claimed: 'Outro operador já assumiu o atendimento. Atualize a fila para ver a atribuição.',
-  ride_support_not_owner: 'Assuma este atendimento antes de encerrá-lo.',
-  ride_support_unstaffed: 'A equipe ainda não tem cobertura de atendimento para todo este trecho. Escolha outra janela ou peça ajuda.',
-  ride_resolution_proof_required: 'Registre a evidência do embarque ou da conclusão antes de resolver o trecho.',
-  benefit_unavailable: 'O benefício está indisponível para este valor, trecho ou período.',
-  share_code_unavailable: 'O código de divisão venceu ou pertence a uma conta indisponível.',
-  ride_order_reapproval_required: 'A alteração exige uma nova cotação e o aceite dos pagadores. Consulte a operação para conciliar as parcelas abertas.',
-  ride_psp_review: 'A operação precisa conferir a cobrança deste trecho.',
-  ride_psp_unknown: 'O Asaas ainda não confirmou a situação da cobrança. Consulte novamente para reconciliar.',
-  service_commission_only: 'O modelo vigente para esta ocupação usa comissão de serviço. Confira as condições na sua conta.',
-  service_split_review: 'Esta cobrança aguarda conferência do repasse. Entre em contato com o suporte.',
-  service_split_method: 'Escolha Pix, boleto ou cartão para calcular o repasse do serviço.',
-  service_split_unavailable: 'Esta forma de pagamento não cobre o repasse do serviço. Escolha outra forma.',
-  not_allowed: 'Você não tem permissão para fazer isso.',
-  invalid_transition: 'Esta mudança de situação não é permitida agora. Atualize a página e tente de novo.',
-  slot_unavailable: 'Este horário não está mais livre. Escolha outro horário.',
-  booking_period_changed: 'O horário deste atendimento mudou. Atualize a agenda antes de confirmar.',
-  booking_reschedule_busy: 'O atendimento está sendo processado. Tente confirmar a mudança em instantes.',
-  booking_reschedule_linked: 'Este atendimento já tem cobrança ou transporte vinculado. Confira as condições com o suporte.',
-  registry_required: 'Esta profissão exige o número de registro no conselho para continuar.',
-  documents_missing: 'Faltam documentos obrigatórios para enviar o cadastro para análise.',
-  review_not_allowed: 'A avaliação só pode ser feita depois de um atendimento concluído e pago pelo app.',
-  quote_expired: 'Este orçamento passou da validade ou já foi respondido.',
-  quote_total_changed:
-    'O valor deste orçamento mudou depois que você abriu a página. Atualize a página e confira o novo valor antes de aceitar.',
-  unit_not_allowed: 'Esta unidade de preço não é permitida para esta ocupação.',
-  quote_items_invalid:
-    'Confira os itens do orçamento: cada item precisa de descrição de até 500 caracteres, quantidade maior que zero e preço unitário.',
-  slug_taken: 'Este endereço de página já está em uso. Escolha outro.',
-  checkin_window: 'Fora do horário de registro. O registro vale de 2 horas antes a 2 horas depois do horário previsto.',
-  // The same code covers three rules: open requests of the client, its requests to one provider
-  // (a cancelled one counts for 24 hours), and the open requests the provider already holds.
-  booking_limit:
-    'Você não pode enviar outro pedido agora: há muitos pedidos abertos seus ou deste profissional, e pedidos cancelados com ele contam por 24 horas. Aguarde as respostas ou escolha outro profissional.',
-  request_limit: 'Você já tem 5 pedidos abertos. Aguarde uma resposta ou o vencimento de um deles para criar outro.',
-  availability_limit: 'Você já tem o máximo de 50 janelas de horário. Remova alguma antes de adicionar outra.',
-  availability_overlap: 'Este horário se sobrepõe a outro do mesmo dia da semana. Ajuste o início ou o término.',
-  offer_limit:
-    'Este plantão já tem o número máximo de cuidadores convidados, ou a casa já enviou o máximo de convites nas últimas 24 horas. Para convidar mais, crie outro plantão ou tente de novo depois.',
-  shift_too_long: 'Um plantão pode durar no máximo 60 dias corridos. Para um período maior, crie um plantão para cada trecho.',
-  offer_declined: 'Este cuidador recusou este plantão e não pode ser convidado de novo.',
-  household_has_shifts:
-    'Esta casa tem plantões e não pode ser apagada. Se não vai mais usar a casa, basta não criar novos plantões nela.',
-  client_has_history: 'Este cliente tem atendimentos ou orçamentos e não pode ser apagado da lista. O histórico precisa ficar.',
-  cpf_cnpj_invalid: 'CPF ou CNPJ inválido. Confira os números.',
-  quote_daily_limit: 'Você já criou o máximo de 30 orçamentos hoje. O limite renova à meia-noite, no horário de Brasília.',
-  data_request_limit: 'Você já tem solicitações pendentes deste tipo. Aguarde a resolução antes de pedir outra.',
-  request_daily_limit:
-    'Você já criou o máximo de 20 pedidos hoje, e pedidos cancelados também contam. O limite renova à meia-noite, no horário de Brasília.',
-  consent_daily_limit:
-    'Você já registrou o máximo de 20 consentimentos desta finalidade hoje. O limite renova à meia-noite, no horário de Brasília.',
-  storage_not_empty:
-    'Ainda há arquivos enviados na sua conta. Tente excluir a conta de novo; se o erro continuar, fale com o suporte.',
-  free_proposal_limit: 'Não foi possível enviar a proposta. Atualize a página e tente novamente.',
-  // App, auth, data access and network
-  backend_disabled: 'Esta função ainda não está disponível nesta versão do app.',
-  not_authenticated: 'Entre na sua conta para continuar.',
-  session_expired: 'Sua sessão expirou. Entre de novo para continuar.',
-  permission_denied: 'Você não tem permissão para acessar ou alterar estes dados.',
-  not_found: 'Não encontramos o que você procurou.',
-  duplicate: 'Este registro já existe.',
-  invalid_reference: 'Um dos itens escolhidos não existe mais. Atualize a página e tente de novo.',
-  invalid_input: 'Confira os dados informados e tente de novo.',
-  otp_invalid: 'Código incorreto ou vencido. Confira o código ou peça um novo.',
-  otp_disabled: 'O login por código não está habilitado. Fale com o suporte.',
-  invalid_email: 'Confira o e-mail informado.',
-  invalid_phone: 'Confira o número de telefone informado, com DDD.',
-  sms_unavailable: 'O envio de código por SMS não está disponível agora. Tente entrar pelo e-mail.',
-  email_unavailable: 'O envio de código por e-mail não está disponível agora. Tente entrar pelo celular.',
-  signup_disabled: 'Novos cadastros estão fechados no momento.',
-  user_banned: 'Esta conta está bloqueada. Fale com o suporte.',
-  captcha_failed: 'Não foi possível confirmar que você não é um robô. Tente de novo.',
-  rate_limited: 'Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.',
-  active_bookings: 'Você tem atendimento pago, em andamento ou em contestação. Conclua ou resolva antes de excluir a conta.',
-  function_unavailable: 'Este serviço está indisponível no momento. Tente mais tarde.',
-  provider_unavailable: 'A busca online está indisponível agora.',
-  provider_rate_limited: 'A busca online está sobrecarregada. Tente de novo em alguns minutos.',
-  provider_timeout: 'A busca online demorou para responder. Tente de novo.',
-  not_configured: 'Este recurso depende de configuração no servidor e ainda não está disponível.',
-  pro_required: 'Esta operação está indisponível. Atualize a página e tente novamente.',
-  profile_incomplete: 'Complete seu nome em Minha conta antes de continuar.',
-  cpf_cnpj_required: 'Informe o CPF ou CNPJ para continuar.',
-  customer_document_missing: 'Cadastre o CPF ou CNPJ do cliente no CRM antes de cobrar.',
-  already_paid: 'Este item já foi pago. Não é possível cobrar de novo.',
-  booking_not_canceled: 'A cobrança só é cancelada depois que o atendimento é cancelado.',
-  booking_not_chargeable: 'Este atendimento não pode ser cobrado na situação atual.',
-  booking_not_payable: 'Só atendimentos aceitos pelo profissional podem ser pagos.',
-  quote_not_accepted: 'Só orçamentos aceitos pelo cliente podem ser cobrados.',
-  platform_booking: 'Atendimentos vindos da plataforma são pagos pelo cliente no app.',
-  own_booking: 'Este atendimento é cobrado pelo próprio profissional.',
-  price_missing: 'O valor ainda não está definido. Confira o preço antes de continuar.',
-  payment_in_progress: 'Já existe um pagamento em andamento para este item.',
-  provider_payment_account_missing: 'O recebimento pelo Asaas ainda não foi ativado para este profissional.',
-  payment_key_missing:
-    'A conta de recebimento foi criada, mas a chave de cobrança não foi guardada. Fale com o suporte para concluir a ativação.',
-  already_onboarded: 'O recebimento já está ativado para esta conta.',
-  onboarding_in_progress: 'A ativação do recebimento já está em andamento. Aguarde alguns instantes e atualize a página.',
-  already_subscribed: 'Já existe uma assinatura anterior para esta conta.',
-  no_subscription: 'Não há renovação ativa para cancelar.',
-  provider_not_approved: 'Esta conta ainda não está aprovada para cobranças. Aguarde a análise do cadastro.',
-  onboarding_ambiguous: 'Há mais de uma conta de recebimento para este documento. Fale com o suporte para concluir a ativação.',
-  payment_replace_failed:
-    'Não foi possível trocar a forma de pagamento agora. A cobrança anterior continua em aberto; tente de novo.',
-  auth_delete_failed:
-    'Seus dados pessoais foram anonimizados, mas o login não pôde ser removido. Tente excluir de novo ou fale com o suporte.',
-  timeout: 'O servidor demorou para responder. Tente de novo.',
-  offline: 'Você está sem conexão com a internet.',
-  network: 'Não foi possível falar com o servidor. Confira sua conexão e tente de novo.',
-  server_error: 'Erro no servidor. Tente de novo em alguns minutos.',
-  unknown: 'Algo deu errado. Tente de novo.',
-};
+export { ERROR_MESSAGES } from '../copy/comum/erros';
+import { ERROR_MESSAGES, HIDDEN_PRODUCT_ERROR_CODES, OPERATOR_ERROR_CODES } from '../copy/comum/erros';
+import type { PersonErrorCode } from '../copy/comum/erros';
 
 /**
  * The sentence for a refused acceptance (a proposal, a shift offer), whatever the rule behind the refusal. It does not
@@ -841,3 +507,151 @@ export const toAppErrorAsync = async (err: unknown): Promise<AppError> => {
 
 /** The sentence to show for any error. */
 export const errorMessage = (err: unknown): string => toAppError(err).message;
+
+/**
+ * The one next step each error offers (plan FD-04): try again, sign in, go back, wait, or talk to a person.
+ * Typed over every code a person can meet, so a new code without an action does not compile. Codes only an operator
+ * or a hidden product sees are exempt (copy/comum/erros.ts).
+ */
+export type ErrorAction = 'retry' | 'signin' | 'back' | 'wait' | 'human';
+
+export const ERROR_ACTIONS: Record<PersonErrorCode, ErrorAction> = {
+  report_limit: 'human',
+  block_limit: 'wait',
+  waitlist_limit: 'wait',
+  labor_lock: 'back',
+  proposal_limit: 'wait',
+  request_not_open: 'back',
+  ride_scope_expired: 'human',
+  ride_service_changed: 'back',
+  ride_driver_expired: 'human',
+  ride_feature_disabled: 'back',
+  ride_external_app_unavailable: 'retry',
+  driver_has_active_ride: 'back',
+  driver_ineligible: 'back',
+  invalid_ride_request: 'back',
+  invalid_leg: 'back',
+  invalid_continuation: 'back',
+  invalid_itinerary: 'back',
+  invalid_online: 'back',
+  invalid_schedule: 'back',
+  invalid_payer: 'back',
+  ride_quote_limit: 'wait',
+  booking_not_eligible: 'human',
+  ride_already_requested: 'back',
+  route_unavailable: 'back',
+  dispatch_unavailable: 'back',
+  quote_unavailable: 'retry',
+  requote_required: 'back',
+  ride_class_required: 'back',
+  ride_capacity_changed: 'retry',
+  route_measurement_locked: 'wait',
+  ride_mode_frozen: 'back',
+  driver_unavailable: 'retry',
+  invalid_ride_transition: 'retry',
+  outside_waiting_area: 'back',
+  offer_unavailable: 'retry',
+  previous_leg_open: 'back',
+  ride_pin_required: 'back',
+  ride_pin_unavailable: 'back',
+  ride_pin_wait: 'wait',
+  ride_identity_verification_required: 'human',
+  ride_recording_notice_required: 'back',
+  ride_media_disabled: 'back',
+  ride_already_rated: 'back',
+  ride_support_closed: 'retry',
+  ride_support_off_duty: 'human',
+  ride_support_unstaffed: 'human',
+  share_code_unavailable: 'back',
+  not_allowed: 'back',
+  invalid_transition: 'retry',
+  slot_unavailable: 'back',
+  booking_period_changed: 'retry',
+  booking_reschedule_busy: 'wait',
+  booking_reschedule_linked: 'human',
+  registry_required: 'back',
+  documents_missing: 'back',
+  review_not_allowed: 'back',
+  quote_expired: 'back',
+  quote_total_changed: 'retry',
+  unit_not_allowed: 'back',
+  quote_items_invalid: 'back',
+  slug_taken: 'back',
+  checkin_window: 'back',
+  booking_limit: 'wait',
+  request_limit: 'wait',
+  availability_limit: 'wait',
+  availability_overlap: 'back',
+  offer_limit: 'wait',
+  shift_too_long: 'back',
+  offer_declined: 'back',
+  household_has_shifts: 'back',
+  client_has_history: 'back',
+  cpf_cnpj_invalid: 'back',
+  quote_daily_limit: 'wait',
+  data_request_limit: 'wait',
+  request_daily_limit: 'wait',
+  consent_daily_limit: 'wait',
+  storage_not_empty: 'human',
+  free_proposal_limit: 'retry',
+  backend_disabled: 'back',
+  not_authenticated: 'signin',
+  session_expired: 'signin',
+  permission_denied: 'back',
+  not_found: 'back',
+  duplicate: 'back',
+  invalid_reference: 'retry',
+  invalid_input: 'retry',
+  otp_invalid: 'retry',
+  otp_disabled: 'human',
+  invalid_email: 'back',
+  invalid_phone: 'back',
+  sms_unavailable: 'retry',
+  email_unavailable: 'retry',
+  signup_disabled: 'back',
+  user_banned: 'human',
+  captcha_failed: 'retry',
+  rate_limited: 'wait',
+  active_bookings: 'human',
+  function_unavailable: 'retry',
+  provider_unavailable: 'retry',
+  provider_rate_limited: 'wait',
+  provider_timeout: 'retry',
+  not_configured: 'human',
+  pro_required: 'retry',
+  profile_incomplete: 'back',
+  cpf_cnpj_required: 'back',
+  customer_document_missing: 'back',
+  already_paid: 'back',
+  booking_not_canceled: 'back',
+  booking_not_chargeable: 'back',
+  booking_not_payable: 'back',
+  quote_not_accepted: 'back',
+  platform_booking: 'back',
+  own_booking: 'back',
+  price_missing: 'back',
+  payment_in_progress: 'back',
+  provider_payment_account_missing: 'back',
+  payment_key_missing: 'human',
+  already_onboarded: 'back',
+  onboarding_in_progress: 'wait',
+  already_subscribed: 'back',
+  no_subscription: 'back',
+  provider_not_approved: 'wait',
+  onboarding_ambiguous: 'human',
+  payment_replace_failed: 'retry',
+  auth_delete_failed: 'human',
+  timeout: 'retry',
+  offline: 'retry',
+  network: 'retry',
+  server_error: 'retry',
+  unknown: 'retry',
+};
+
+const EXEMPT_CODES = new Set<string>([...OPERATOR_ERROR_CODES, ...HIDDEN_PRODUCT_ERROR_CODES]);
+
+/** The next action for an error; exempt codes only offer a person to talk to. */
+export const errorAction = (err: unknown): ErrorAction => {
+  const { code } = toAppError(err);
+  return EXEMPT_CODES.has(code) ? 'human' : ERROR_ACTIONS[code as PersonErrorCode];
+};

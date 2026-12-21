@@ -11,6 +11,7 @@ import { normalizeTarget } from '../../services/auth';
 import BackendNotice from '../../components/BackendNotice';
 import ErrorAlert from '../../components/ErrorAlert';
 import { cardSurface, inputClass } from '../../components/ui/classes';
+import { entrar as t } from '../../copy/conta/entrar';
 
 type Channel = OtpTarget['kind'];
 
@@ -40,9 +41,10 @@ const Entrar: React.FC = () => {
 
   if (!backendEnabled || auth.mode !== 'backend') {
     return (
-      <BackendNotice title="Login ainda não disponível">
-        <p>Esta versão é uma demonstração: não há contas reais e nada do que você digita é armazenado.</p>
-        <p>Para ver as telas de cliente, prestador e médico, use o seletor de papel no menu.</p>
+      <BackendNotice title={t.demoTitle}>
+        {t.demoLines.map(line => (
+          <p key={line}>{line}</p>
+        ))}
       </BackendNotice>
     );
   }
@@ -134,35 +136,30 @@ const Entrar: React.FC = () => {
     <div className="max-w-md mx-auto px-4 py-10">
       <div className={`${cardSurface} p-6`}>
         <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-          <KeyRound size={22} className="text-primary" aria-hidden="true" /> Entrar
+          <KeyRound size={22} className="text-primary" aria-hidden="true" /> {t.title}
         </h1>
 
         {consentUserId ? (
           <div className="mt-4 space-y-4">
-            <p className="text-sm text-gray-700">
-              Você entrou, mas não conseguimos registrar o aceite dos Termos de Uso e da Política de Privacidade. Sem esse
-              registro, não é possível continuar.
-            </p>
-            <ErrorAlert error={error} />
+            <p className="text-sm text-gray-700">{t.consentFailed}</p>
+            <ErrorAlert error={error} withAction />
             <button type="button" className={primaryButton} disabled={busy} onClick={() => recordTerms(consentUserId)}>
-              {busy ? 'Registrando…' : 'Tentar registrar de novo'}
+              {busy ? t.consentRetrying : t.consentRetry}
             </button>
             <button type="button" className="w-full text-sm text-gray-500 hover:underline" onClick={signOutInstead} disabled={busy}>
-              Sair da conta
+              {t.signOut}
             </button>
           </div>
         ) : !target ? (
           <form onSubmit={send} className="mt-4 space-y-4" noValidate>
-            <p className="text-sm text-gray-600">
-              Receba um código de 6 dígitos para entrar ou criar sua conta. Não há senha.
-            </p>
+            <p className="text-sm text-gray-600">{t.intro}</p>
 
             {/* One way of signing in needs no choice (VITE_LOGIN_METHODS) */}
-            {methods.length > 1 && <div role="group" aria-label="Receber o código por" className="grid grid-cols-2 gap-2 bg-gray-100 rounded-xl p-1">
+            {methods.length > 1 && <div role="group" aria-label={t.channelGroup} className="grid grid-cols-2 gap-2 bg-gray-100 rounded-xl p-1">
               {(
                 [
-                  ['email', 'E-mail', Mail],
-                  ['phone', 'Celular', Smartphone],
+                  ['email', t.channels.email, Mail],
+                  ['phone', t.channels.phone, Smartphone],
                 ] as const
               ).filter(([value]) => methods.includes(value)).map(([value, label, Icon]) => (
                 <button
@@ -185,7 +182,7 @@ const Entrar: React.FC = () => {
 
             <div>
               <label htmlFor="entrar-contato" className="block text-sm font-medium text-gray-700 mb-1">
-                {channel === 'email' ? 'Seu e-mail' : 'Seu celular com DDD'}
+                {t.contactLabel[channel]}
               </label>
               <input
                 id="entrar-contato"
@@ -193,7 +190,7 @@ const Entrar: React.FC = () => {
                 type={channel === 'email' ? 'email' : 'tel'}
                 inputMode={channel === 'email' ? 'email' : 'tel'}
                 autoComplete={channel === 'email' ? 'email' : 'tel'}
-                placeholder={channel === 'email' ? 'voce@exemplo.com' : '(11) 98765-4321'}
+                placeholder={t.contactPlaceholder[channel]}
                 value={contact}
                 onChange={e => setContact(e.target.value)}
                 required
@@ -202,9 +199,8 @@ const Entrar: React.FC = () => {
               />
               {channel === 'phone' && (
                 <p id="entrar-sms-nota" className="text-xs text-gray-500 mt-1">
-                  {phoneHint ? 'Informe DDD e número, por exemplo (11) 98765-4321. ' : ''}
-                  O envio por SMS depende do provedor de SMS configurado na plataforma. Se o código não chegar, entre
-                  pelo e-mail.
+                  {phoneHint ? `${t.phoneHint} ` : ''}
+                  {t.smsNote}
                 </p>
               )}
             </div>
@@ -217,42 +213,43 @@ const Entrar: React.FC = () => {
                 onChange={e => setAcceptedTerms(e.target.checked)}
               />
               <span>
-                Li e aceito os{' '}
+                {t.termsBefore}{' '}
                 <Link to="/termos" className="text-primary underline">
-                  Termos de Uso
+                  {t.termsLink}
                 </Link>{' '}
-                e a{' '}
+                {t.termsMiddle}{' '}
                 <Link to="/privacidade" className="text-primary underline">
-                  Política de Privacidade
+                  {t.privacyLink}
                 </Link>
-                .
+                {t.termsAfter}
               </span>
             </label>
 
             <label className="flex items-start gap-2 text-sm text-gray-700">
               <input type="checkbox" className="mt-1" checked={declaredAge} onChange={e => setDeclaredAge(e.target.checked)} />
-              <span>Declaro que tenho 18 anos completos.</span>
+              <span>{t.age}</span>
             </label>
 
-            <ErrorAlert id="entrar-erro" error={error} />
+            <ErrorAlert id="entrar-erro" error={error} withAction />
 
             <button
               type="submit"
               className={primaryButton}
               disabled={busy || !acceptedTerms || !declaredAge || contact.trim() === ''}
             >
-              {busy ? 'Enviando…' : 'Enviar código'}
+              {busy ? t.sending : t.send}
             </button>
           </form>
         ) : (
           <form onSubmit={verify} className="mt-4 space-y-4" noValidate>
             <p className="text-sm text-gray-600" aria-live="polite">
-              Enviamos um código de 6 dígitos para <strong className="text-gray-800 break-all">{describeTarget(target)}</strong>.
-              {target.kind === 'email' && ' Confira também a caixa de spam.'}
+              {t.sentBefore} <strong className="text-gray-800 break-all">{describeTarget(target)}</strong>
+              {t.sentAfter}
+              {target.kind === 'email' && ` ${t.spamHint}`}
             </p>
             <div>
               <label htmlFor="entrar-codigo" className="block text-sm font-medium text-gray-700 mb-1">
-                Código
+                {t.codeLabel}
               </label>
               <input
                 id="entrar-codigo"
@@ -270,19 +267,19 @@ const Entrar: React.FC = () => {
               />
             </div>
 
-            <ErrorAlert id="entrar-codigo-erro" error={error} />
+            <ErrorAlert id="entrar-codigo-erro" error={error} withAction />
             {resent && !error && (
               <p role="status" className="text-sm text-green-700">
-                Enviamos um novo código.
+                {t.resent}
               </p>
             )}
 
             <button type="submit" className={primaryButton} disabled={busy || code.length !== 6}>
-              {busy ? 'Entrando…' : 'Entrar'}
+              {busy ? t.verifying : t.verify}
             </button>
             <div className="flex flex-wrap justify-between gap-2 text-sm">
               <button type="button" className="text-primary hover:underline disabled:opacity-50" onClick={resend} disabled={busy}>
-                Reenviar código
+                {t.resend}
               </button>
               <button
                 type="button"
@@ -293,7 +290,7 @@ const Entrar: React.FC = () => {
                   setError(null);
                 }}
               >
-                {target.kind === 'email' ? 'Usar outro e-mail' : 'Usar outro celular'}
+                {t.otherContact[target.kind]}
               </button>
             </div>
           </form>

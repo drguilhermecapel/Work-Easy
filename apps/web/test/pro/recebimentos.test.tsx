@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ERROR_MESSAGES } from '../../lib/errors';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { baseTables, functionData, functionError, ok, providerRow, signInProvider, type ProFake } from './fake';
@@ -155,7 +156,7 @@ describe('/pro/recebimentos: receiving account', () => {
     renderPro('/pro/recebimentos');
     await fill(user);
     await user.click(screen.getByRole('button', { name: 'Ativar recebimento' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Este recurso depende de configuração no servidor e ainda não está disponível.');
+    expect(await screen.findByRole('alert')).toHaveTextContent(ERROR_MESSAGES.not_configured);
   });
 
   it('checks the income before calling the function', async () => {

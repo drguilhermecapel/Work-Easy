@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ERROR_MESSAGES } from '../../lib/errors';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -329,7 +330,7 @@ describe('/entrar with a backend', () => {
     await user.click(screen.getByRole('button', { name: 'Entrar' }));
 
     expect(await screen.findByText(/não conseguimos registrar o aceite/)).toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível falar com o servidor');
+    expect(screen.getByRole('alert')).toHaveTextContent(ERROR_MESSAGES.network);
     expect(screen.queryByRole('heading', { name: 'Minha conta' })).not.toBeInTheDocument();
 
     failInsert = false;

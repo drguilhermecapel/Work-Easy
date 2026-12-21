@@ -100,7 +100,7 @@ it.each([
   ['provider_timeout', /busca online demorou/],
   ['provider_rate_limited', /busca online está sobrecarregada/],
   ['rate_limited', /Muitas buscas/],
-  ['network', /Confira sua conexão/],
+  ['network', /Confira a internet/],
 ] as const)('mantém o resultado local após falha %s da busca explícita', async (code, message) => {
   const user = userEvent.setup();
   vi.mocked(searchWorldPlaces).mockRejectedValue(new AppError(code, { message: 'Erro interno do serviço' }));

@@ -94,7 +94,7 @@ describe('lib/errors', () => {
     for (const [status, code, expected] of cases) {
       expect((await toAppErrorAsync(functionFailure(status, code))).code, code).toBe(expected);
     }
-    expect(ERROR_MESSAGES.not_configured).toMatch(/depende de configuração/);
+    expect(ERROR_MESSAGES.not_configured).toMatch(/ainda não está disponível/);
   });
 
   it('translates the rules of the database and the conflicts of the Edge Functions that used to read as "duplicate"', async () => {
@@ -124,7 +124,7 @@ describe('lib/errors', () => {
 
   it('translates the rules of the limits of November into the sentence the user can act on', () => {
     const cases: Array<[code: string, sentence: RegExp]> = [
-      ['shift_too_long', /^Um plantão pode durar no máximo 60 dias corridos\./],
+      ['shift_too_long', /^Um plantão dura no máximo 60 dias corridos\./],
       ['offer_declined', /^Este cuidador recusou este plantão e não pode ser convidado de novo\./],
       ['household_has_shifts', /^Esta casa tem plantões e não pode ser apagada\. Se não vai mais usar a casa, basta não criar novos plantões nela\./],
       ['client_has_history', /^Este cliente tem atendimentos ou orçamentos e não pode ser apagado da lista\. O histórico precisa ficar\./],

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppError, toAppError } from '../../lib/errors';
+import { AppError, toAppError, ERROR_MESSAGES } from '../../lib/errors';
 import {
   careCode,
   careError,
@@ -45,7 +45,7 @@ describe('care errors', () => {
   });
 
   it('translates the rules of shifts, offers and households with the sentence of lib/errors', () => {
-    expect(careError(dbRule('shift_too_long')).message).toBe('Um plantão pode durar no máximo 60 dias corridos. Para um período maior, crie um plantão para cada trecho.');
+    expect(careError(dbRule('shift_too_long')).message).toBe(ERROR_MESSAGES.shift_too_long);
     expect(careError(dbRule('offer_declined')).message).toBe('Este cuidador recusou este plantão e não pode ser convidado de novo.');
     expect(careError(dbRule('household_has_shifts')).message).toMatch(/^Esta casa tem plantões e não pode ser apagada\./);
     expect(careError(dbRule('household_has_shifts')).code).toBe('household_has_shifts');

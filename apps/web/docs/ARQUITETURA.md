@@ -941,6 +941,15 @@ banco. Mudou aqui, muda `supabase/functions` no mesmo commit.
 - Leitura de dados nas telas: hooks simples (`useAsync`) ou `use()` com
   Suspense; nada de biblioteca nova sem necessidade.
 
+### Textos e chaves de interface
+
+- Textos de tela em `copy/<área>/<tela>.ts`, erros com próxima ação em
+  `copy/comum/erros.ts` e `ERROR_ACTIONS`: [textos.md](arquitetura/textos.md).
+- Tela nova ao lado da antiga, por jornada: `ui_journeys` em `platform_settings`
+  (`off`, `opt_in`, `on`), escolha do aparelho com `?ui=nova`, `?ui=antiga` ou
+  `?ui=padrao` (`lib/uiMode.ts`, `lib/useJourney.ts`). Chaves `surface_*` tiram
+  partes do menu sem apagar nada (`components/navItems.ts`).
+
 ### Rotas novas
 
 | Rota | Quem | Tela |

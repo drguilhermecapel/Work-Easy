@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ERROR_MESSAGES } from '../../lib/errors';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import WeekSummary from '../../components/cuidado/WeekSummary';
@@ -130,7 +131,7 @@ describe('/cuidado/relatorios: Resumo da semana', () => {
       summary: { ...SUMMARY.summary, references: { overview: [2], activities: [[1]], routine: [[1], [1]], follow_up: [[1]] } },
     });
     await userEvent.setup().click(await open());
-    expect(await screen.findByRole('alert')).toHaveTextContent('Erro no servidor. Tente de novo em alguns minutos.');
+    expect(await screen.findByRole('alert')).toHaveTextContent(ERROR_MESSAGES.server_error);
     expect(screen.getByText('Sopa no jantar')).toBeInTheDocument();
   });
 
@@ -142,7 +143,7 @@ describe('/cuidado/relatorios: Resumo da semana', () => {
       source_reports: [{ shift_id: 'https://example.com/relatorio', date: '2030-01-15' }],
     });
     await userEvent.setup().click(await open());
-    expect(await screen.findByRole('alert')).toHaveTextContent('Erro no servidor. Tente de novo em alguns minutos.');
+    expect(await screen.findByRole('alert')).toHaveTextContent(ERROR_MESSAGES.server_error);
     expect(screen.getByText('Sopa no jantar')).toBeInTheDocument();
   });
 
@@ -216,7 +217,7 @@ describe('/cuidado/relatorios: Resumo da semana', () => {
     fake.functionsHandlers['care-summary'] = () => functionData({ summary: 'texto solto' });
     const user = userEvent.setup();
     await user.click(await open());
-    expect(await screen.findByRole('alert')).toHaveTextContent('Erro no servidor. Tente de novo em alguns minutos.');
+    expect(await screen.findByRole('alert')).toHaveTextContent(ERROR_MESSAGES.server_error);
   });
 
   it('offers one button per house when the family has several, and asks for the one chosen', async () => {

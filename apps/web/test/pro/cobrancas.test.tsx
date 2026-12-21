@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ERROR_MESSAGES } from '../../lib/errors';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS } from '../../components/pro/labels';
@@ -425,13 +426,13 @@ describe('/pro/cobrancas: charging', () => {
     expect(fake.tableCalls.filter(call => call.table === 'provider_clients' && call.op === 'update')).toEqual([]);
   });
 
-  it.each<[label: string, answer: Result, message: RegExp]>([
+  it.each<[label: string, answer: Result, message: RegExp | string]>([
     ['pro_required', functionError(403, 'pro_required'), /Esta operação está indisponível/],
-    ['payments_not_configured', functionError(503, 'payments_not_configured'), /depende de configuração no servidor e ainda não está disponível/],
+    ['payments_not_configured', functionError(503, 'payments_not_configured'), ERROR_MESSAGES.not_configured],
     ['provider_payment_account_missing', functionError(409, 'provider_payment_account_missing'), /Ative o recebimento em Recebimentos e comissões/],
     ['booking_not_chargeable', functionError(409, 'booking_not_chargeable'), /não pode ser cobrado na situação atual/],
     ['already_paid', functionError(409, 'already_paid'), /Este item já foi pago/],
-    ['customer_document_missing', functionError(409, 'customer_document_missing'), /Cadastre o CPF ou CNPJ do cliente no CRM/],
+    ['customer_document_missing', functionError(409, 'customer_document_missing'), ERROR_MESSAGES.customer_document_missing],
   ])('translates %s', async (_label, answer, message) => {
     fake.functionsHandlers['charges-create'] = () => answer;
     const user = userEvent.setup();
