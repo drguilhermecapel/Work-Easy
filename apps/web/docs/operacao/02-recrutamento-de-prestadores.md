@@ -21,6 +21,16 @@ Campos fixos dos textos: `[RAZÃO SOCIAL]`, `[CNPJ]`, `[E-MAIL DO SAC]`, `[E-MAI
 
 ---
 
+## Adendo de 21/12/2026: recrutamento da célula, medido por canal (plano LO-07)
+
+**O que vale agora.** O recrutamento é só para a célula: diarista e passadeira em Vila Mariana, Saúde e Moema, até 8 diaristas aprovadas (5 por distrito) e 5 passadeiras (O08, adendo LO-02). Canais permitidos: 1, 2, 3, 4, 5 e 7 da seção 4; o 6 não se aplica a essas ocupações e o 8 continua fora. O material de campo (link e QR por canal, cartão, roteiro de 60 segundos, cadastro assistido de 15 minutos e meta por semana) está no [kit de campo (O28)](28-kit-de-campo.md).
+
+**Origem do cadastro.** Cada link leva `?origem=<canal>` (`indicacao`, `portaria`, `comercio`, `grupo-bairro`, `escola`, `cate-sebrae`, `perfil-publico`). O app grava a origem uma vez, quando o cadastro é criado, numa tabela privada que só o admin lê. A fila de análise mostra a origem; a consulta Q17 do `kpis.sql` conta cadastros, enviados e aprovados por canal. Custo por aprovado em horas do dono = horas do canal na planilha (seção 13) ÷ aprovados do canal.
+
+**Textos desatualizados.** O cartaz da seção 6.4 cita o plano Pro, que deixou de existir: use o cartão do O28. A receita é a comissão de 10% por serviço pago no app, sem mensalidade, e segue desligada (D14).
+
+**Regras mantidas.** Nunca usar contatos da clínica; primeira mensagem de WhatsApp só se a pessoa escreveu antes ou deu o número com permissão; nada de lista comprada; documentos só pelo app; farmácia fica fora dos locais de cartão e cartaz.
+
 ## 1. Leia primeiro
 
 ### 1.1 Objetivo

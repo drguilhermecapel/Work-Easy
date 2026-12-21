@@ -61,6 +61,8 @@
 \set ON_ERROR_STOP on
 
 begin read only;
+-- Q17 lê a tabela privada de origens (provider_signup_sources); as demais tabelas são de public.
+set local search_path = public, private, pg_catalog;
 
 -- =============================================================================
 -- Q01. ESTRELA: serviços concluídos e pagos no app, por mês.
@@ -1003,5 +1005,42 @@ select (select count(*) from validos) as pagos_total,
        (select count(*) from clientes cl cross join corte c
          where cl.primeiro <= c.dia - 30 and cl.segundo <= cl.primeiro + 30) as clientes_voltaram,
        (select count(*) from validos where disputa) as pagos_com_disputa;
+
+-- =============================================================================
+-- Q17. RECRUTAMENTO POR CANAL (plano LO-07; O02, adendo de 21/12/2026): cadastros criados de
+--   desde a ate, por origem do link (?origem= do cartão com QR ou da mensagem).
+--   Origem: provider_signup_sources (tabela privada; gravada uma vez, no cadastro). Sem origem:
+--     "nao-registrada" (o cadastro não veio por link com origem).
+--   Enviado: saiu do rascunho (em análise, aprovado ou suspenso). Aprovado: status 'approved'
+--     hoje. Na célula: aprovado com diarista ou passadeira aprovada.
+--   Custo por aprovado em horas do dono = horas do canal (planilha, O02 seção 13) ÷ aprovados.
+--   Meta do plano: origem preenchida em 90% dos cadastros novos.
+-- =============================================================================
+with teste as (
+  select :'contas_teste'::uuid[] as ids
+),
+periodo as (
+  select ((:'desde')::date::timestamp at time zone 'America/Sao_Paulo') as ini,
+         (((:'ate')::date + 1)::timestamp at time zone 'America/Sao_Paulo') as fim
+),
+cadastros as (
+  select p.id, p.status, coalesce(s.source, 'nao-registrada') as origem,
+         exists (select from provider_occupations po where po.provider_id = p.id and po.approved
+                  and po.occupation_slug in ('diarista', 'passadeira')) as na_celula
+    from providers p
+    left join provider_signup_sources s on s.provider_id = p.id
+   cross join teste t
+   cross join periodo pr
+   where p.created_at >= pr.ini and p.created_at < pr.fim
+     and not coalesce(p.id = any (t.ids), false)
+)
+select origem,
+       count(*) as cadastros,
+       count(*) filter (where status::text in ('pending_review', 'approved', 'suspended')) as enviados,
+       count(*) filter (where status::text = 'approved') as aprovados,
+       count(*) filter (where status::text = 'approved' and na_celula) as aprovados_na_celula
+  from cadastros
+ group by origem
+ order by (origem = 'nao-registrada'), aprovados desc, origem;
 
 rollback;

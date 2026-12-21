@@ -269,10 +269,12 @@ export interface QueueRow {
   documents_submitted: number;
   documents_accepted: number;
   documents_rejected: number;
+  /** The recruiting channel of the registration (?origem= of the QR card, plan LO-07); null when unknown. */
+  signup_source: string | null;
 }
 
 const QUEUE_COLUMNS =
-  'provider_id, display_name, slug, status, created_at, full_name, phone, occupations, registries_to_review, occupations_to_approve, documents_submitted, documents_accepted, documents_rejected';
+  'provider_id, display_name, slug, status, created_at, full_name, phone, occupations, registries_to_review, occupations_to_approve, documents_submitted, documents_accepted, documents_rejected, signup_source';
 
 const COUNTS = ['registries_to_review', 'occupations_to_approve', 'documents_submitted', 'documents_accepted', 'documents_rejected'] as const;
 
@@ -306,6 +308,8 @@ export interface ProviderListRow {
   occupations_to_approve: number;
   /** Review counters; only the queue view has them. */
   review: Pick<QueueRow, 'documents_submitted' | 'documents_accepted' | 'documents_rejected' | 'registries_to_review'> | null;
+  /** The recruiting channel; only the queue view has it. */
+  signup_source: string | null;
 }
 
 const fold = (text: string): string => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
@@ -350,6 +354,7 @@ export const listProviders = async ({
           documents_rejected: row.documents_rejected,
           registries_to_review: row.registries_to_review,
         },
+        signup_source: row.signup_source ?? null,
       })),
       hasMore: false,
       page: 0,
@@ -385,6 +390,7 @@ export const listProviders = async ({
         occupations: own.map(o => ({ slug: o.occupation_slug, name: labels.get(o.occupation_slug) ?? o.occupation_slug })),
         occupations_to_approve: own.filter(o => !o.approved).length,
         review: null,
+        signup_source: null,
       };
     }),
   };

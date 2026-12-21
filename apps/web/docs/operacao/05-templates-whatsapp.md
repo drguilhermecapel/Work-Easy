@@ -20,6 +20,10 @@
 
 ---
 
+## Adendo de 21/12/2026: link de conversa do kit de campo (plano LO-07)
+
+O kit de campo ([O28](28-kit-de-campo.md)) usa um link `wa.me` com mensagem pronta e o código do canal (por exemplo, `(POR)` para portaria). Não é modelo da Meta: quem envia a primeira mensagem é a pessoa, pelo próprio WhatsApp, e a resposta sai do número da operação dentro da janela de 24 horas aberta por ela. Nenhum modelo novo precisa ser registrado para o recrutamento.
+
 ## 1. Resumo: o que decide e o que bloqueia
 
 | # | Achado (23/10/2026) | Efeito | O que fazer |

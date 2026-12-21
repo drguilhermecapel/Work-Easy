@@ -1494,7 +1494,7 @@ isOneToOne: false
                   ]
                 },"admin_provider_queue": {
                   Row: {
-                    "created_at": string,"display_name": string,"documents_accepted": number | null,"documents_rejected": number | null,"documents_submitted": number | null,"full_name": string | null,"occupations": (string)[] | null,"occupations_to_approve": number | null,"phone": string | null,"provider_id": string,"registries_to_review": number | null,"slug": string,"status": Database["public"]['Enums']["provider_status"]
+                    "created_at": string,"display_name": string,"documents_accepted": number | null,"documents_rejected": number | null,"documents_submitted": number | null,"full_name": string | null,"occupations": (string)[] | null,"occupations_to_approve": number | null,"phone": string | null,"provider_id": string,"registries_to_review": number | null,"signup_source": string | null,"slug": string,"status": Database["public"]['Enums']["provider_status"]
                   }
                   ComputedFields: never
                   Relationships: [
@@ -2082,6 +2082,9 @@ isOneToOne: true
                            },
 "record_ride_sandbox_financial_event":
 { Args: { "p_amount_cents": number,"p_extras_cents"?: number,"p_kind": string,"p_leg": string,"p_operation": string }; Returns: Json
+                           },
+"record_signup_source":
+{ Args: { "p_source": string }; Returns: boolean
                            },
 "record_verified_live_ride_event":
 { Args: { "p_amount_cents": number,"p_driver_split_cents"?: number,"p_extras_cents"?: number,"p_kind": string,"p_leg": string,"p_operation": string,"p_psp_fee_cents"?: number }; Returns: Json

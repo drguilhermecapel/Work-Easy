@@ -10,6 +10,7 @@ import PageStatus from '../../components/PageStatus';
 import { useAsync } from '../../lib/useAsync';
 import { listProviders, PROVIDER_LIST_FILTERS, type ProviderListFilter, type ProviderListRow } from '../../services/admin';
 import { cardRowLink, panelFlat } from '../../components/ui/classes';
+import { channelName, origem } from '../../copy/admin/origem';
 
 const FILTER_LABELS: Record<ProviderListFilter, string> = {
   queue: 'Fila de análise',
@@ -128,6 +129,7 @@ const Prestadores: React.FC = () => {
                       {pending(row).join(' · ') || 'Nada a aprovar nem a revisar'}
                       {row.review && ` · ${row.review.documents_accepted} aceitos, ${row.review.documents_rejected} rejeitados`}
                     </p>
+                    {filter === 'queue' && <p className="text-xs text-gray-500">{origem.rotulo}: {channelName(row.signup_source)}</p>}
                   </div>
                   <ChevronRight size={18} className="text-gray-500 shrink-0" aria-hidden="true" />
                 </Link>

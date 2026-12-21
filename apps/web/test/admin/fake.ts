@@ -343,6 +343,7 @@ export const newWorld = (overrides: Partial<AdminWorld> = {}): AdminWorld => ({
         documents_submitted: 1,
         documents_accepted: 1,
         documents_rejected: 0,
+        signup_source: 'portaria',
       },
     ],
     admin_open_disputes: [

@@ -172,6 +172,12 @@ update bookings set request_id = '${id(1)}' where id in ('${id(31)}', '${id(32)}
 create temp view q14 as ${query('Q14')};
 create temp view q15 as ${query('Q15')};
 create temp view q16 as ${query('Q16')};
+-- Recruiting channel (Q17): providers get a creation date; two came by link, one did not, one is a test account.
+alter table providers add column created_at timestamptz default '2026-12-04 15:00Z';
+create temp table provider_signup_sources (provider_id uuid primary key, source text);
+insert into provider_signup_sources values ('${id(202)}','portaria'), ('${id(203)}','portaria'), ('${id(209)}','escola'), ('${id(299)}','escola');
+update providers set created_at = '2026-11-01 12:00Z' where id = '${id(204)}';
+create temp view q17 as ${query('Q17')};
 create temp view g2 as ${query('Q02')};
 create temp view g2_without_payment_exclusions as ${query('Q02', { pagamentos_teste: '{}' })};
 create temp view q11 as ${query('Q11')};
@@ -243,13 +249,17 @@ begin
         is distinct from row(true, 5::bigint, 2::bigint, 40.0::numeric, false) then
     raise exception 'Q15 deve mostrar 8 semanas por distrito e fechar a semana abaixo de 8 pedidos.';
   end if;
+  if (select array_agg(origem || ':' || cadastros || ':' || enviados || ':' || aprovados || ':' || aprovados_na_celula order by origem) from q17)
+     is distinct from array['escola:1:1:0:0', 'nao-registrada:5:5:5:0', 'portaria:2:2:2:2'] then
+    raise exception 'Q17 deve contar cadastros, enviados e aprovados por origem, sem contas de teste e só no período.';
+  end if;
   if (select row(pagos_total, pagos_30d, clientes_recompra_base, pagos_com_disputa) from q16)
      is distinct from row(1::bigint, 1::bigint, 0::bigint, 0::bigint) then
     raise exception 'Q16 deve contar o serviço pago fora das contas e dos pagamentos de teste.';
   end if;
 end $$;
 
-select 'Regressões de G1, G2, G3, G4, Q04b, Q11 e do placar da célula (Q14 a Q16) verificadas com dados sintéticos.';
+select 'Regressões de G1, G2, G3, G4, Q04b, Q11, do placar da célula (Q14 a Q16) e do recrutamento por canal (Q17) verificadas com dados sintéticos.';
 rollback;
 `;
 

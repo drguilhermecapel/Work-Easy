@@ -25,6 +25,15 @@ describe('fila de prestadores', () => {
     expect(within(link).getByText(/1 registro a conferir/)).toBeInTheDocument();
     expect(within(link).getByText(/1 ocupação a aprovar/)).toBeInTheDocument();
     expect(within(link).getByText(/Cardiologista/)).toBeInTheDocument();
+    // Plan LO-07: the recruiting channel of the registration
+    expect(within(link).getByText('Origem: Portaria ou síndico')).toBeInTheDocument();
+  });
+
+  it('says when the channel of a registration is unknown (plan LO-07)', async () => {
+    const world = (await import('./fake')).current.world;
+    world.tables.admin_provider_queue[0].signup_source = null;
+    renderAdmin('/admin/prestadores');
+    expect(within(await screen.findByRole('link', { name: /Dr\. Paulo Cardio/ })).getByText('Origem: não registrada')).toBeInTheDocument();
   });
 
   it('counts the occupations to approve in the plural, and says when there is nothing to approve or review', async () => {

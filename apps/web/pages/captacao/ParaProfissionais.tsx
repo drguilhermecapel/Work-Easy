@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Briefcase, CalendarClock, ClipboardList, FileText, Send, UserRound } from 'lucide-react';
 import { VERIFICATION_LABELS } from '../../catalog/labels';
@@ -14,6 +14,7 @@ import { BulletList, FactList, FeatureGrid, InfoCard, Notice, Section, Steps } f
 import WorkDoor from '../../components/captacao/WorkDoor';
 import { porta } from '../../copy/trabalho/porta';
 import { usePlatformFacts } from '../../components/captacao/usePlatformFacts';
+import { captureSignupSource } from '../../lib/signupSource';
 
 const entry = staticPage('/para-profissionais');
 // The four paragraphs of data/static-pages.json open the page and its three text sections, in this order
@@ -84,6 +85,10 @@ const NOT_PROMISED = [
 const ParaProfissionais: React.FC = () => {
   const { facts, loading } = usePlatformFacts();
   const demo = !features.backendEnabled;
+  // The QR card and the messages of the field kit point here with ?origem=<canal> (plan LO-07)
+  useEffect(() => {
+    captureSignupSource(window.location.search, window.location.hash);
+  }, []);
 
   return (
     <CaptacaoPage entry={entry}>

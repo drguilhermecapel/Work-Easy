@@ -4,6 +4,7 @@ import { AppError, toAppErrorAsync } from '../lib/errors';
 import { stripImageMetadata } from '../lib/imageMetadata';
 import type { Tables } from '../lib/database.types';
 import { db, nullable, unwrap, unwrapMaybe } from './client';
+import { clearSignupSource, storedSignupSource } from '../lib/signupSource';
 import { guard } from './proErrors';
 import type { ProviderRow } from './types';
 
@@ -160,8 +161,27 @@ export const becomeProvider = (input: BecomeProviderInput): Promise<string | nul
         p_registry_uf: nullable(uf || null),
       }),
     );
-    return typeof data === 'string' ? data : null;
+    const id = typeof data === 'string' ? data : null;
+    if (id) await recordSignupSource();
+    return id;
   });
+
+/**
+ * Records the recruiting channel kept on this device (?origem= of the QR card, plan LO-07), once. Best effort:
+ * a failure never blocks the registration, and without a channel nothing is sent.
+ */
+export const recordSignupSource = async (): Promise<boolean> => {
+  const source = storedSignupSource();
+  if (!source) return false;
+  try {
+    const { data, error } = await db().rpc('record_signup_source', { p_source: source });
+    if (error) return false;
+    clearSignupSource();
+    return data === true;
+  } catch {
+    return false;
+  }
+};
 
 /**
  * Whether the page address is free (slug_available: every provider counts, approved or not,
