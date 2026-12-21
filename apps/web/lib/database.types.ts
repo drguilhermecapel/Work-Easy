@@ -1573,7 +1573,7 @@ isOneToOne: true
             }[]
                            },
 "admin_liquidity_gates":
-{ Args: { "p_occupations"?: string[],"p_today"?: string }; Returns: Json
+{ Args: { "p_occupations"?: (string)[],"p_today"?: string }; Returns: Json
                            },
 "admin_list_reports":
 { Args: { "p_limit"?: number,"p_offset"?: number,"p_status"?: string }; Returns: {
