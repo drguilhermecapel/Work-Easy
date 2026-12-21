@@ -14,6 +14,8 @@ export interface ExportDeps extends BaseDeps {
   session(req: Request): Promise<{
     user: AuthUser;
     teamShifts?(): Promise<Row>;
+    /** Places in the waiting lists kept in private tables (work and city). */
+    waitlists?(): Promise<Row>;
     /** select <columns | *> from table where <PostgREST or-filter> */
     selectOwned(table: string, orFilter: string, columns?: string[]): Promise<Row[]>;
     selectIn(table: string, column: string, values: string[]): Promise<Row[]>;
@@ -59,6 +61,14 @@ export function handler(req: Request, deps: ExportDeps): Promise<Response> {
       } catch (error) {
         deps.logError(error);
         unavailable.push('team_shifts');
+      }
+    }
+    if (session.waitlists) {
+      try {
+        tables.waitlists = [await session.waitlists()];
+      } catch (error) {
+        deps.logError(error);
+        unavailable.push('waitlists');
       }
     }
     const now = deps.now();

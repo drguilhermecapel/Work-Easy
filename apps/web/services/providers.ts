@@ -166,6 +166,65 @@ export const becomeProvider = (input: BecomeProviderInput): Promise<string | nul
     return id;
   });
 
+/** How far from the home district the person works (plan QT-02). */
+export type Coverage = 'bairro' | 'zona' | 'cidade';
+
+export interface StartProviderInput {
+  displayName: string;
+  occupation: string;
+  neighborhoodId: string;
+  coverage: Coverage;
+  registryNumber?: string;
+  registryUf?: string;
+}
+
+/**
+ * Creates the registration of the one-screen form (plan QT-02): the database makes the page address and records the
+ * districts. Calling it again answers the registration that already exists.
+ */
+export const startProvider = (input: StartProviderInput): Promise<void> =>
+  guard(async () => {
+    unwrapMaybe<unknown>(
+      await db().rpc('start_provider', {
+        p_display_name: input.displayName.trim(),
+        p_occupation: input.occupation,
+        p_neighborhood: input.neighborhoodId,
+        p_coverage: input.coverage,
+        p_registry_number: nullable(input.registryNumber?.trim() || null),
+        p_registry_uf: nullable(input.registryUf?.trim() || null),
+      }),
+    );
+    await recordSignupSource();
+  });
+
+/** The caller's place in the waiting list of who wants to work outside the launch cell. */
+export interface WorkerWaitlistEntry {
+  occupationSlug: string;
+  neighborhoodId: string;
+  coverage: Coverage;
+}
+
+export const joinWorkerWaitlist = (entry: WorkerWaitlistEntry): Promise<void> =>
+  guard(async () => {
+    unwrapMaybe<unknown>(
+      await db().rpc('join_worker_waitlist', {
+        p_occupation: entry.occupationSlug,
+        p_neighborhood: entry.neighborhoodId,
+        p_coverage: entry.coverage,
+      }),
+    );
+  });
+
+export const myWorkerWaitlist = async (): Promise<WorkerWaitlistEntry | null> => {
+  const row = unwrapMaybe<{ occupation_slug: string; neighborhood_id: string; coverage: Coverage }>(await db().rpc('my_worker_waitlist'));
+  return row ? { occupationSlug: row.occupation_slug, neighborhoodId: row.neighborhood_id, coverage: row.coverage } : null;
+};
+
+export const leaveWorkerWaitlist = (): Promise<void> =>
+  guard(async () => {
+    unwrapMaybe<unknown>(await db().rpc('leave_worker_waitlist'));
+  });
+
 /**
  * Records the recruiting channel kept on this device (?origem= of the QR card, plan LO-07), once. Best effort:
  * a failure never blocks the registration, and without a channel nothing is sent.

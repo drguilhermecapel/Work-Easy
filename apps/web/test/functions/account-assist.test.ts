@@ -17,6 +17,10 @@ describe('account-export', () => {
       ...baseDeps,
       session: async () => ({
         user: USER,
+        waitlists: async () => {
+          if (failing.includes('waitlists')) throw new Error('unavailable');
+          return { work: { occupation_slug: 'diarista' }, cities: [] };
+        },
         teamShifts: async () => {
           if (failing.includes('team_shifts')) throw new Error('unavailable');
           return { shifts: [{ id: 'my-shift' }] };
@@ -42,6 +46,7 @@ describe('account-export', () => {
     expect(res.status).toBe(200);
     expect(filters.every(([, f]) => f.includes(`.eq.${USER.id}`))).toBe(true);
     expect(res.body.data.data.team_shifts).toEqual([{ shifts: [{ id: 'my-shift' }] }]);
+    expect(res.body.data.data.waitlists).toEqual([{ work: { occupation_slug: 'diarista' }, cities: [] }]);
     expect(res.body.data.data.profiles).toEqual([{ id: USER.id, full_name: 'Ana' }]);
     expect(res.body.data.data.care_recipients).toEqual([{ id: 'c1', household_id: 'h1', first_name: 'Dona' }]);
     expect(res.body.data.data.provider_payment_accounts).toEqual([{ provider_id: USER.id, asaas_wallet_id: 'w' }]);
@@ -49,9 +54,9 @@ describe('account-export', () => {
   });
 
   it('lists tables it could not read instead of failing', async () => {
-    const res = await read(await accountExport(post('account-export', {}), exportDeps(['checkins', 'team_shifts']).deps));
+    const res = await read(await accountExport(post('account-export', {}), exportDeps(['checkins', 'team_shifts', 'waitlists']).deps));
     expect(res.status).toBe(200);
-    expect(res.body.data.unavailable).toEqual(['checkins', 'team_shifts']);
+    expect(res.body.data.unavailable).toEqual(['checkins', 'team_shifts', 'waitlists']);
   });
 
   it('requires a session', async () => {

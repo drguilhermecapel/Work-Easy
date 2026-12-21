@@ -41,6 +41,7 @@ export const EXPORT_PLAN: ExportQuery[] = [
   { table: 'request_media_preferences', ownerColumns: ['account_id'], columns: ['choice', 'recorded_at'] },
   { table: 'service_project_plans', ownerColumns: ['client_id'], columns: ['client_id', 'revision', 'steps', 'updated_at'] },
   { table: 'proposals', ownerColumns: ['provider_id'] },
+  { table: 'waitlist_entries', ownerColumns: ['user_id'] },
   { table: 'bookings', ownerColumns: ['client_id', 'provider_id'] },
   { table: 'provider_payment_accounts', ownerColumns: ['provider_id'], columns: PROVIDER_PAYMENT_ACCOUNT_COLUMNS, omit: ['api_key_secret_id'] },
   { table: 'customer_payment_profiles', ownerColumns: ['user_id'] },

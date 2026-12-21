@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { trackStep } from '../../lib/journey';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Camera, CheckCircle2, FileUp } from 'lucide-react';
@@ -9,6 +9,10 @@ import type { VerificationStep } from '../../catalog/types';
 import { DEFAULT_CITY } from '../../config/neighborhoods';
 import { formatDateBR } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
+import { useJourney } from '../../lib/useJourney';
+import { backendEnabled } from '../../lib/supabase';
+import { useAuth } from '../../contexts/AuthContext';
+import { cadastroRapido } from '../../copy/trabalho/cadastro';
 import { latestConsents, listConsents, recordConsent } from '../../services/account';
 import { listNeighborhoods } from '../../services/neighborhoods';
 import {
@@ -31,6 +35,7 @@ import { missingStepsOf } from '../../services/proErrors';
 import type { ProviderRow } from '../../services/types';
 import { captureFile } from '../../platform/files';
 import ErrorAlert from '../../components/ErrorAlert';
+import PageStatus from '../../components/PageStatus';
 import { Badge, Card, ConfirmButton, Field, SectionTitle } from '../../components/pro/ui';
 import ProPage from '../../components/pro/ProPage';
 import { useProvider, usePro } from '../../components/pro/proContext';
@@ -44,6 +49,9 @@ import {
 } from '../../components/pro/labels';
 import { canRemoveDocument, requiredSteps, summarizeSteps } from '../../components/pro/pendencies';
 import { inputClass, primaryButton, secondaryButton } from '../../components/pro/styles';
+
+// Plan QT-02: the one-screen registration, only in the new work journey
+const CadastroRapido = lazy(() => import('./CadastroRapido'));
 
 const UFS = [
   'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO',
@@ -184,6 +192,7 @@ const BecomeProviderForm: React.FC<{ onCreated: () => void }> = ({ onCreated }) 
 };
 
 const ProfileSummary: React.FC<{ provider: ProviderRow; onSaved: () => void }> = ({ provider, onSaved }) => {
+  const { isNew: newWords } = useJourney('trabalho');
   const [displayName, setDisplayName] = useState(provider.display_name);
   const [bio, setBio] = useState(provider.bio ?? '');
   const [acceptsRequests, setAcceptsRequests] = useState(provider.accepts_platform_requests);
@@ -214,7 +223,7 @@ const ProfileSummary: React.FC<{ provider: ProviderRow; onSaved: () => void }> =
   return (
     <div className="space-y-4">
       <p className="text-sm text-gray-700">
-        Endereço da sua página: <strong>/p/{provider.slug}</strong>.{' '}
+        {newWords ? cadastroRapido.suaPagina : 'Endereço da sua página'}: <strong>/p/{provider.slug}</strong>.{' '}
         {provider.status === 'approved' ? (
           <Link to={`/p/${provider.slug}`} className="text-primary underline">Ver minha página</Link>
         ) : (
@@ -590,10 +599,18 @@ const StatusCard: React.FC<{ provider: ProviderRow }> = ({ provider }) => (
 
 // ---- Page ---------------------------------------------------------------------
 
-const Steps: React.FC = () => {
+const Steps: React.FC<{ justCreated: boolean }> = ({ justCreated }) => {
   const { provider, refresh, userId } = useProvider();
+  // The form that had the focus is gone: the confirmation takes it, once
+  const confirmation = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (justCreated) confirmation.current?.focus();
+  }, [justCreated]);
   return (
     <div className="space-y-5">
+      {justCreated && (
+        <p ref={confirmation} tabIndex={-1} className="rounded-2xl bg-green-50 p-4 text-base text-green-900">{cadastroRapido.criado}</p>
+      )}
       <StatusCard provider={provider} />
       <Card as="section">
         <SectionTitle id="cad-passo-perfil">1. Seu perfil</SectionTitle>
@@ -615,14 +632,14 @@ const Steps: React.FC = () => {
   );
 };
 
-const Content: React.FC = () => {
+const Content: React.FC<{ justCreated: boolean }> = ({ justCreated }) => {
   const { provider, refresh } = usePro();
   // FD-01: the sign-up journey starts when the screen opens for someone whose profile is a draft or not created yet
   const measuring = !provider || provider.status === 'draft';
   useEffect(() => {
     if (measuring) trackStep('cadastro', 'jornada', 'start', { hasAccount: true });
   }, [measuring]);
-  if (provider) return <Steps />;
+  if (provider) return <Steps justCreated={justCreated} />;
   return (
     <Card as="section">
       <SectionTitle id="cad-passo-perfil">1. Seu perfil</SectionTitle>
@@ -635,10 +652,26 @@ const Content: React.FC = () => {
   );
 };
 
-const Cadastro: React.FC = () => (
-  <ProPage title="Cadastro de profissional" needsProvider={false} banner={false}>
-    <Content />
-  </ProPage>
-);
+const Cadastro: React.FC = () => {
+  const auth = useAuth();
+  const journey = useJourney('trabalho');
+  const [justCreated, setJustCreated] = useState(false);
+  // A visitor fills the new screen before signing in, so it stands outside ProPage, which asks for a session
+  if (backendEnabled && auth.mode === 'backend' && journey.isNew) {
+    if (!journey.ready || (auth.loading && !auth.provider)) return <PageStatus />;
+    if (!auth.provider) {
+      return (
+        <Suspense fallback={<PageStatus />}>
+          <CadastroRapido onCreated={() => setJustCreated(true)} />
+        </Suspense>
+      );
+    }
+  }
+  return (
+    <ProPage title="Cadastro de profissional" needsProvider={false} banner={false}>
+      <Content justCreated={justCreated} />
+    </ProPage>
+  );
+};
 
 export default Cadastro;

@@ -1879,6 +1879,9 @@ isOneToOne: true
               "entries": number,"last_entry_at": string,"neighborhood_id": string,"neighborhood_name": string,"occupation_slug": string
             }[]
                            },
+"admin_worker_waitlist_summary":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "ai_pilot_available":
 { Args: { "p_feature": string }; Returns: boolean
                            },
@@ -2052,8 +2055,14 @@ isOneToOne: true
 "join_city_waitlist":
 { Args: { "p_city": string,"p_uf": string }; Returns: Json
                            },
+"join_worker_waitlist":
+{ Args: { "p_coverage": string,"p_neighborhood": string,"p_occupation": string }; Returns: undefined
+                           },
 "leave_city_waitlist":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"leave_worker_waitlist":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "log_event":
 { Args: { "p_action": string,"p_data"?: Json,"p_entity": string,"p_entity_id"?: string }; Returns: number
@@ -2074,6 +2083,12 @@ isOneToOne: true
                            },
 "offer_shift":
 { Args: { "p_providers": (string)[],"p_shift": string }; Returns: number
+                           },
+"my_waitlists_export":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_worker_waitlist":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "open_requests_for_me":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -2942,6 +2957,9 @@ isOneToOne: true
                            },
 "slug_available":
 { Args: { "p_slug": string }; Returns: boolean
+                           },
+"start_provider":
+{ Args: { "p_coverage": string,"p_display_name": string,"p_neighborhood": string,"p_occupation": string,"p_registry_number"?: string,"p_registry_uf"?: string }; Returns: Json
                            },
 "store_provider_payment_secret":
 { Args: { "p_provider": string,"p_secret": string }; Returns: string

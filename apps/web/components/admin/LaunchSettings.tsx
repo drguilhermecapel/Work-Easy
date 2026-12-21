@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
+import { findOccupation } from '../../catalog';
 import { LAUNCH_CELL } from '../../config/launchCell';
 import { LOCAL_NEIGHBORHOODS } from '../../config/neighborhoods';
 import { currentMarket } from '../../lib/market';
 import { useAsync } from '../../lib/useAsync';
-import { getWaitlistSummary, setCareLineOpen, setPilotNeighborhoods, type SettingRow, type WaitlistSummaryRow } from '../../services/admin';
+import { getWaitlistSummary, getWorkerWaitlistSummary, setCareLineOpen, setPilotNeighborhoods, type SettingRow, type WaitlistSummaryRow } from '../../services/admin';
 import ErrorAlert from '../ErrorAlert';
 import Button from '../ui/Button';
 import { formatDateTime } from './format';
@@ -194,12 +195,35 @@ const CareLine: React.FC<{ row: SettingRow | undefined; onSaved: () => void }> =
   );
 };
 
+/** People who want to work where there are no requests yet (plan QT-02): where to open next, and for what. */
+const WorkerWaitlist: React.FC = () => {
+  const list = useAsync(getWorkerWaitlistSummary, 'worker-waitlist');
+  return (
+    <Card>
+      <h3 className="font-bold text-gray-900">Querem trabalhar, na lista de espera</h3>
+      <p className="text-sm text-gray-600 mt-1">Pessoas de fora da célula de lançamento, por ocupação e bairro. Nenhum documento foi pedido a elas.</p>
+      <ErrorAlert error={list.error} className="mt-3" />
+      {list.data && list.data.length === 0 && <p className="text-sm text-gray-600 mt-3">Ninguém na lista ainda.</p>}
+      {list.data && list.data.length > 0 && (
+        <ul className="mt-3 max-h-72 overflow-y-auto space-y-1 text-sm text-gray-800">
+          {list.data.map(row => (
+            <li key={`${row.occupation_slug}:${row.neighborhood_name}`}>
+              {findOccupation(row.occupation_slug)?.name ?? row.occupation_slug} · {row.neighborhood_name}: <strong>{row.waiting}</strong>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+};
+
 const LaunchSettings: React.FC<{ rows: SettingRow[]; onSaved: () => void }> = ({ rows, onSaved }) => {
   const pilot = rows.find(row => row.key === 'pilot_neighborhoods');
   return (
     <section aria-labelledby="cfg-lancamento" className="space-y-3">
       <h2 id="cfg-lancamento" className="text-lg font-bold text-gray-800">Lançamento</h2>
       <PilotNeighborhoods key={JSON.stringify(pilot?.value ?? null)} row={pilot} onSaved={onSaved} />
+      <WorkerWaitlist />
       <CareLine row={rows.find(row => row.key === 'care_line_open')} onSaved={onSaved} />
     </section>
   );

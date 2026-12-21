@@ -125,6 +125,16 @@ describe('launch controls of /admin/configuracoes', () => {
     expect(await within(label).findByText('· 5 na espera')).toBeInTheDocument();
   });
 
+  it('counts who wants to work outside the launch cell, by occupation and district (plan QT-02)', async () => {
+    fake.rpcs.admin_worker_waitlist_summary = () => ({
+      data: [{ occupation_slug: 'diarista', neighborhood_name: 'Lapa', waiting: 3 }],
+      error: null,
+    });
+    renderAdmin('/admin/configuracoes');
+    const row = await screen.findByText(/Diarista · Lapa/);
+    expect(row).toHaveTextContent('Diarista · Lapa: 3');
+  });
+
   it('opens the care line only after a second, explicit confirmation', async () => {
     const user = userEvent.setup();
     renderAdmin('/admin/configuracoes');

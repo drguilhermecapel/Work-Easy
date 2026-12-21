@@ -1038,6 +1038,16 @@ export interface WaitlistSummaryRow {
 export const getWaitlistSummary = async (): Promise<WaitlistSummaryRow[]> =>
   unwrap<WaitlistSummaryRow[]>(await db().rpc('admin_waitlist_summary')).map(row => ({ ...row, entries: Number(row.entries) }));
 
+export interface WorkerWaitlistRow {
+  occupation_slug: string;
+  neighborhood_name: string;
+  waiting: number;
+}
+
+/** Who wants to work outside the launch cell, counted per occupation and district (plan QT-02), never who. */
+export const getWorkerWaitlistSummary = async (): Promise<WorkerWaitlistRow[]> =>
+  unwrapMaybe<WorkerWaitlistRow[]>(await db().rpc('admin_worker_waitlist_summary')) ?? [];
+
 /** Steps of the product funnel, in the order a request travels (events of public.product_events). */
 export const FUNNEL_EVENTS = [
   'request_created',

@@ -18,6 +18,9 @@ const deps: ExportDeps = {
       async teamShifts() {
         return must(await caller.db.rpc('team_shift_export')) as Row;
       },
+      async waitlists() {
+        return must(await caller.db.rpc('my_waitlists_export')) as Row;
+      },
       async selectOwned(table, orFilter, columns) {
         const select = columns?.length ? columns.join(', ') : '*';
         // The column list is built at runtime, so the client cannot type the rows
