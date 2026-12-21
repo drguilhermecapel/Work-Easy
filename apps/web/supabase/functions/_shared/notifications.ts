@@ -29,7 +29,11 @@ export type TemplateName =
   | 'shift_canceled_by_deletion'
   | 'booking_canceled_by_deletion'
   | 'pedido_novo'
-  | 'alerta_operacional';
+  | 'alerta_operacional'
+  | 'cadastro_aprovado'
+  | 'cadastro_pendencia'
+  | 'cadastro_recusado'
+  | 'pedido_expirado';
 
 interface TemplateSpec {
   /** Ordered keys of `notifications.params`; they fill {{1}}, {{2}}, ... */
@@ -102,12 +106,88 @@ export const TEMPLATES: Record<TemplateName, TemplateSpec> = {
     subject: 'Alerta operacional do WorkEasy',
     body: 'Alerta do WorkEasy: {assunto}. {detalhe}',
   },
+  // FD-09. The texts state what happened and where to look, and promise no date, result or channel.
+  // The admin's reason (free text) stays out: it is read in the app, on the registration screen.
+  cadastro_aprovado: {
+    params: [],
+    subject: 'Cadastro aprovado',
+    body: 'Seu cadastro de profissional no WorkEasy foi aprovado. Abra o WorkEasy para ver o que já está liberado e o que ainda falta.',
+  },
+  cadastro_pendencia: {
+    params: [],
+    subject: 'Pendência no cadastro',
+    body: 'Há uma pendência no seu cadastro de profissional no WorkEasy. Abra o WorkEasy para ver o que precisa ser corrigido.',
+  },
+  cadastro_recusado: {
+    params: [],
+    subject: 'Cadastro não aprovado',
+    body: 'Seu cadastro de profissional no WorkEasy não foi aprovado nesta análise. Abra o WorkEasy para ver a situação do cadastro.',
+  },
+  // To the client, when the request reached its deadline (private.expire_stale). The description stays out.
+  pedido_expirado: {
+    params: ['occupation_name'],
+    subject: 'Pedido encerrado',
+    body: 'Seu pedido de {occupation_name} chegou ao fim do prazo e foi encerrado. Se ainda precisar, abra o WorkEasy para fazer um novo pedido.',
+  },
 };
 
 export class TemplateError extends Error {}
 
 export function isTemplateName(name: string): name is TemplateName {
   return Object.hasOwn(TEMPLATES, name);
+}
+
+// ---------------------------------------------------------------------------
+// Direct link (FD-09): the in-app path of the item a notice is about
+// ---------------------------------------------------------------------------
+
+const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+
+/**
+ * The closed list of paths a notice may open. The same list is a check on notifications.route
+ * (migration 20261221110002) and private.notification_route mirrors routeFor below.
+ */
+export const NOTIFICATION_ROUTES: readonly RegExp[] = [
+  new RegExp(`^/pedidos/${UUID}$`),
+  new RegExp(`^/atendimentos/${UUID}$`),
+  /^\/pro\/pedidos$/,
+  /^\/pro\/cadastro$/,
+  /^\/corridas$/,
+];
+
+export const isNotificationRoute = (route: unknown): route is string =>
+  typeof route === 'string' && NOTIFICATION_ROUTES.some(pattern => pattern.test(route));
+
+const idParam = (params: unknown, key: string): string | null => {
+  if (!params || typeof params !== 'object' || Array.isArray(params)) return null;
+  const value = (params as Record<string, unknown>)[key];
+  return typeof value === 'string' && new RegExp(`^${UUID}$`).test(value.toLowerCase()) ? value.toLowerCase() : null;
+};
+
+const ROUTE_OF: Partial<Record<TemplateName, (params: unknown) => string | null>> = {
+  proposta_recebida: params => (idParam(params, 'request_id') ? `/pedidos/${idParam(params, 'request_id')}` : null),
+  pedido_expirado: params => (idParam(params, 'request_id') ? `/pedidos/${idParam(params, 'request_id')}` : null),
+  atendimento_confirmado: params => (idParam(params, 'booking_id') ? `/atendimentos/${idParam(params, 'booking_id')}` : null),
+  lembrete_atendimento: params => (idParam(params, 'booking_id') ? `/atendimentos/${idParam(params, 'booking_id')}` : null),
+  agendamento_solicitado: params => (idParam(params, 'booking_id') ? `/atendimentos/${idParam(params, 'booking_id')}` : null),
+  pagamento_recebido: params => (idParam(params, 'booking_id') ? `/atendimentos/${idParam(params, 'booking_id')}` : null),
+  pedido_novo: () => '/pro/pedidos',
+  cadastro_aprovado: () => '/pro/cadastro',
+  cadastro_pendencia: () => '/pro/cadastro',
+  cadastro_recusado: () => '/pro/cadastro',
+  atualizacao_corrida: () => '/corridas',
+};
+
+/** The path a notice opens, or null when it opens the site itself. Never a path outside NOTIFICATION_ROUTES. */
+export function routeFor(template: string, params: unknown): string | null {
+  if (!isTemplateName(template)) return null;
+  const route = ROUTE_OF[template]?.(params) ?? null;
+  return isNotificationRoute(route) ? route : null;
+}
+
+/** Site address plus the path, or the site address alone (no path, or a path outside the list). */
+export function linkFor(siteUrl: string, route: string | null | undefined): string {
+  return isNotificationRoute(route) ? `${siteUrl.replace(/\/+$/, '')}${route}` : siteUrl;
 }
 
 /** `*_cents` -> BRL, `*_at` -> São Paulo date and time, booleans for quote answers. */
@@ -172,6 +252,10 @@ export function templateValues(template: TemplateName, params: unknown): string[
   return spec.params.map(key => formatParam(key, record[key]));
 }
 
+type WhatsAppComponent =
+  | { type: 'body'; parameters: Array<{ type: 'text'; text: string }> }
+  | { type: 'button'; sub_type: 'url'; index: '0'; parameters: Array<{ type: 'text'; text: string }> };
+
 export interface WhatsAppTemplateMessage {
   messaging_product: 'whatsapp';
   recipient_type: 'individual';
@@ -180,26 +264,41 @@ export interface WhatsAppTemplateMessage {
   template: {
     name: string;
     language: { code: string };
-    components: Array<{ type: 'body'; parameters: Array<{ type: 'text'; text: string }> }>;
+    components: WhatsAppComponent[];
   };
 }
 
-export function buildWhatsAppTemplate(input: { to: string; template: TemplateName; params: unknown }): WhatsAppTemplateMessage {
+/**
+ * Templates approved by Meta with a URL button (`https://<site>/{{1}}`, docs/operacao/05-templates-whatsapp.md,
+ * section 4.9). A button sent for a template approved without one is refused by Meta, so a name goes in here
+ * only after the owner sees it APPROVED with the button. Pending approval: empty.
+ */
+export const WHATSAPP_URL_BUTTON_TEMPLATES: ReadonlySet<TemplateName> = new Set<TemplateName>();
+
+export function buildWhatsAppTemplate(input: {
+  to: string;
+  template: TemplateName;
+  params: unknown;
+  /** In-app path for the URL button; used only for a template in `buttonTemplates`. */
+  route?: string | null;
+  buttonTemplates?: ReadonlySet<TemplateName>;
+}): WhatsAppTemplateMessage {
   const to = normalizePhoneBR(input.to);
   if (!to) throw new TemplateError('invalid phone');
   const values = templateValues(input.template, input.params);
+  const components: WhatsAppComponent[] = values.length
+    ? [{ type: 'body', parameters: values.map(text => ({ type: 'text', text })) }]
+    : [];
+  if (isNotificationRoute(input.route) && (input.buttonTemplates ?? WHATSAPP_URL_BUTTON_TEMPLATES).has(input.template)) {
+    // The approved button URL ends in {{1}}: the path goes without its leading slash
+    components.push({ type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text: input.route.slice(1) }] });
+  }
   return {
     messaging_product: 'whatsapp',
     recipient_type: 'individual',
     to,
     type: 'template',
-    template: {
-      name: input.template,
-      language: { code: WHATSAPP_LANGUAGE },
-      components: values.length
-        ? [{ type: 'body', parameters: values.map(text => ({ type: 'text', text })) }]
-        : [],
-    },
+    template: { name: input.template, language: { code: WHATSAPP_LANGUAGE }, components },
   };
 }
 
@@ -233,15 +332,18 @@ export function buildResendEmail(input: {
   template: TemplateName;
   params: unknown;
   siteUrl?: string;
+  /** In-app path of the item (FD-09); the link goes to siteUrl plus this path. Outside the closed list: siteUrl. */
+  route?: string | null;
 }): ResendEmail {
   const to = input.to.trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) throw new TemplateError('invalid email');
   const spec = TEMPLATES[input.template];
   const message = renderTemplateText(input.template, input.params);
   const footer = 'Você recebe esta mensagem porque tem uma conta no WorkEasy.';
-  const link = input.siteUrl ? `\n\n${input.siteUrl}` : '';
-  const linkHtml = input.siteUrl
-    ? `<p><a href="${escapeHtml(input.siteUrl)}">Abrir o WorkEasy</a></p>`
+  const url = input.siteUrl ? linkFor(input.siteUrl, input.route) : null;
+  const link = url ? `\n\n${url}` : '';
+  const linkHtml = url
+    ? `<p><a href="${escapeHtml(url)}">Abrir o WorkEasy</a></p>`
     : '';
   return {
     from: input.from,
@@ -262,6 +364,10 @@ export interface NotificationRow {
   template: string;
   params: unknown;
   attempts: number | null;
+  /** Channels still to try, in order (FD-09). Empty or absent: no fallback, as before. */
+  next_channels?: NotificationChannel[] | null;
+  /** In-app path of the item (FD-09); null for a row queued with the switch off. */
+  route?: string | null;
 }
 
 export type SendOutcome =
@@ -277,6 +383,9 @@ export interface NotificationUpdate {
   error: string | null;
   sent_at?: string;
   scheduled_for?: string;
+  /** Channel that delivered, failed or is to be retried, when the run moved on from the claimed one (FD-09). */
+  channel?: NotificationChannel;
+  next_channels?: NotificationChannel[];
 }
 
 /**

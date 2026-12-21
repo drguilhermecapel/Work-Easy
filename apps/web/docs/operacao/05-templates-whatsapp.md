@@ -145,6 +145,10 @@ Os valores de texto passam por `formatParam`: máximo de 300 caracteres, quebras
 | 4.6-B | `agendamento_solicitado` (24/11/2026) | UTILITY | prestador | 1 | igual ao código |
 | 4.6-C | `shift_canceled_by_deletion` (24/11/2026) | UTILITY | família, cuidador | 0 | igual ao código |
 | 4.6-D | `booking_canceled_by_deletion` (24/11/2026) | UTILITY | a outra parte do atendimento | 0 | igual ao código |
+| 4.6-E | `cadastro_aprovado` (21/12/2026, **pendente de aprovação do dono**) | UTILITY | profissional | 0 | igual ao código |
+| 4.6-F | `cadastro_pendencia` (21/12/2026, **pendente de aprovação do dono**) | UTILITY | profissional | 0 | igual ao código |
+| 4.6-G | `cadastro_recusado` (21/12/2026, **pendente de aprovação do dono**) | UTILITY | profissional | 0 | igual ao código |
+| 4.6-H | `pedido_expirado` (21/12/2026, **pendente de aprovação do dono**) | UTILITY | cliente | 1 | igual ao código |
 
 Valores comuns a todos: idioma `pt_BR`; formato `POSITIONAL`; sem cabeçalho; sem botões; rodapé `Aviso automático do WorkEasy` (28 caracteres, estático, não promete canal de resposta); validade `message_send_ttl_seconds: 43200`.
 
@@ -363,6 +367,21 @@ Esperado: `status` = `APPROVED`, `category` = `UTILITY`, `correct_category` vazi
 
 **Sem aprovação do Meta, o envio por WhatsApp não acontece.** Sem modelo `APPROVED` com este nome, o envio falha e fica `failed`. O e-mail segue.
 
+### 4.6-E a 4.6-H Os quatro modelos do plano FD-09 (acrescentados em 21/12/2026)
+
+> **Pendente de aprovação do dono.** Nada foi enviado à Meta. Os corpos estão em `pending_owner_approval.templates` do JSON, fora de `templates[]`, para que o laço de 4.0 não os registre antes da aprovação. Todos levam o botão de URL de 4.9.
+
+Só são enfileirados com a chave interna `notify_failover_enabled` ligada (migração `20261221110002`). Os textos dizem o que aconteceu e onde olhar; não prometem prazo, resultado nem canal de resposta, e não levam o motivo digitado pelo administrador (fica no app).
+
+| Modelo | Corpo (e-mail igual) | E-mail, assunto | Quando é enfileirado | Variáveis |
+|---|---|---|---|---|
+| `cadastro_aprovado` | `Seu cadastro de profissional no WorkEasy foi aprovado. Abra o WorkEasy para ver o que já está liberado e o que ainda falta.` | `Cadastro aprovado` | `providers.status` passa de `draft` ou `pending_review` a `approved` (gatilho `providers_notify_review`); uma vez por conta | nenhuma |
+| `cadastro_pendencia` | `Há uma pendência no seu cadastro de profissional no WorkEasy. Abra o WorkEasy para ver o que precisa ser corrigido.` | `Pendência no cadastro` | um documento (`provider_documents.status`) ou um registro profissional (`provider_occupations.registry_status`) passa a `rejected`; no máximo uma por hora por conta, para uma análise com vários itens gerar uma mensagem | nenhuma |
+| `cadastro_recusado` | `Seu cadastro de profissional no WorkEasy não foi aprovado nesta análise. Abra o WorkEasy para ver a situação do cadastro.` | `Cadastro não aprovado` | `providers.status` passa de `draft` ou `pending_review` a `suspended` (suspender uma conta já aprovada não conta); no máximo uma por dia por conta | nenhuma |
+| `pedido_expirado` | `Seu pedido de {{1}} chegou ao fim do prazo e foi encerrado. Se ainda precisar, abra o WorkEasy para fazer um novo pedido.` | `Pedido encerrado` | o pedido passa de `open` a `closed` (só `private.expire_stale`, no fim do prazo); uma vez por pedido | `{{1}}` = `occupation_name`, exemplo `Encanador` |
+
+Sem modelo `APPROVED` com o nome, o WhatsApp falha de vez e o aviso passa ao e-mail na mesma rodada (ordem de canais, 4.9).
+
 ### 4.7 Cabeçalho, rodapé e botões
 
 | Item | Decisão | Motivo |
@@ -380,6 +399,29 @@ Os dois componentes opcionais estão em `optional_components` no JSON.
 2. A cobrança passa à tarifa de marketing do Brasil (valor `[incerto]`, seção 9) e passam a valer limites por usuário para marketing [M20]; o erro 131049, "This message was not delivered to maintain healthy ecosystem engagement", remete a esses limites [M20].
 3. Opções: aceitar; reescrever sem nenhum convite e pedir revisão de categoria (prazo de 60 dias, pelo WhatsApp Manager, em Business Support Home) [M4]; ou mover essa mensagem para e-mail e app.
 4. **Não** recriar o mesmo texto com outro nome para tentar utilidade (ver "Categoria errada repetida", seção 3).
+
+### 4.9 Link direto e ordem de canais (plano FD-09, 21/12/2026), **pendente de aprovação do dono**
+
+**Ordem de canais.** Com a chave interna `notify_failover_enabled` ligada, cada aviso guarda a ordem dos canais da pessoa: aviso no aparelho (quando existir, plano FD-10), WhatsApp (celular confirmado) e e-mail (endereço confirmado). Se o canal da vez não tem credencial, não tem contato ou falha de vez (por exemplo, modelo não aprovado), `notify-dispatch` passa ao próximo na mesma rodada e grava o canal que entregou. Falha temporária (429, 5xx, rede) tenta de novo depois, no mesmo canal. O aviso só vira `skipped` quando a lista acaba. O teto diário conta 1 por aviso. Com a chave desligada, nada muda: um canal só, como antes (achado 4 da seção 1).
+
+**Botão de URL.** O link direto no WhatsApp exige um botão de URL dinâmico em cada modelo que abre um item:
+
+| Campo | Valor |
+|---|---|
+| Texto do botão | `Abrir no WorkEasy` (17 caracteres; limite de 25) |
+| URL | `https://workeasy.ia.br/{{1}}` (confirme o domínio final) |
+| Exemplo para a Meta | `https://workeasy.ia.br/pro/cadastro` |
+| `{{1}}` no envio | o caminho do item sem a barra inicial, da lista fechada de `routeFor` (`_shared/notifications.ts`): `pedidos/<id>`, `atendimentos/<id>`, `pro/pedidos`, `pro/cadastro`, `corridas` |
+| Recebem o botão | `proposta_recebida`, `atendimento_confirmado`, `lembrete_atendimento`, `pagamento_recebido`, `agendamento_solicitado`, `pedido_novo` e os quatro de 4.6-E a 4.6-H |
+| Ficam sem botão | `orcamento_respondido`, `plantao_oferecido`, `shift_canceled_by_deletion`, `booking_canceled_by_deletion` (nenhuma tela da lista fechada serve) |
+
+**O que falta, e de quem.**
+
+1. O dono aprova os quatro textos de 4.6-E a 4.6-H e o botão desta seção.
+2. Registrar os quatro modelos e reenviar os seis modelos existentes com o botão (`pending_owner_approval` no JSON). Mudar um modelo aprovado o devolve para análise [M13].
+3. Só depois de ver cada modelo `APPROVED` com o botão, incluir o nome em `WHATSAPP_URL_BUTTON_TEMPLATES` (`_shared/notifications.ts`, hoje vazio). Antes disso o código não manda o parâmetro do botão: a Meta recusaria a mensagem de um modelo aprovado sem ele.
+
+O e-mail já leva o link do item (endereço do site mais o caminho) sem depender de aprovação. Sem sessão, o link abre a tela de entrar e, depois do login, o próprio item (`RequireSession` manda a `/entrar?next=<caminho>`).
 
 ---
 

@@ -21,7 +21,8 @@ export type SubscriptionStatus = 'pending' | 'trialing' | 'active' | 'past_due' 
 
 export type PlanCode = 'free' | 'pro';
 
-export type NotificationChannel = 'whatsapp' | 'email';
+/** 'push' (device) exists since FD-09; nothing queues it until FD-10 creates the device table. */
+export type NotificationChannel = 'whatsapp' | 'email' | 'push';
 
 export type NotificationStatus = 'queued' | 'sending' | 'sent' | 'failed' | 'skipped';
 

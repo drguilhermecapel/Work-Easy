@@ -3,6 +3,13 @@
 // (approved templates) or Resend. Without credentials a notification is
 // marked `skipped`; temporary failures go back to the queue with backoff.
 //
+// Channel order (FD-09): a row queued with notify_failover_enabled on carries the
+// channels still to try in `next_channels`. When the current channel has no
+// credential, no contact or fails for good, the run moves on to the next one at
+// once and records the channel it ended on; `skipped` only when the list is over.
+// A temporary failure is retried later on the same channel. A row without
+// `next_channels` (switch off) is handled exactly as before.
+//
 // Time: an Edge Function is cut at its wall-clock limit (150 s on the free
 // plan), so the run keeps a budget (`budgetMs`, default 100 s). Each request is
 // capped by what is left of it, and rows claimed but not reached are returned
@@ -14,10 +21,11 @@ import type { FunctionConfig } from '../_shared/config.ts';
 import { type BaseDeps, corsOf, validated } from '../_shared/handler-kit.ts';
 import { HttpError, readJson, route } from '../_shared/http.ts';
 import {
-  buildResendEmail, buildWhatsAppTemplate, isRetryableStatus, isTemplateName, nextNotificationState,
+  buildResendEmail, buildWhatsAppTemplate, isNotificationRoute, isRetryableStatus, isTemplateName, nextNotificationState,
   type NotificationRow, type NotificationUpdate, releaseNotification, resolveParams, RESEND_URL, type SendOutcome, TemplateError,
   type TemplateName, whatsAppUrl,
 } from '../_shared/notifications.ts';
+import type { NotificationChannel } from '../_shared/types.ts';
 import { bearerToken, secretMatches } from '../_shared/secrets.ts';
 import { int, object, optional } from '../_shared/validate.ts';
 
@@ -86,12 +94,18 @@ export async function deliver(row: NotificationRow, deps: NotifyDeps, timeoutMs 
   // triggers queue each message for a confirmed contact of that user. Neither case is retried.
   if (!isTemplateName(row.template)) return { kind: 'error', reason: `unknown_template: ${row.template}`, retryable: false };
   if (!row.user_id) return { kind: 'skipped', reason: 'unlinked_recipient' };
+  // A path outside the closed list is refused: the message then links to the site itself
+  const route = isNotificationRoute(row.route) ? row.route : null;
   try {
+    if (row.channel === 'push') {
+      // Seam for FD-10 (device notices with data.route): until then the next channel takes over
+      return { kind: 'skipped', reason: 'push_not_available' };
+    }
     if (row.channel === 'whatsapp') {
       const { token, phoneNumberId, graphVersion } = deps.whatsapp;
       if (!token || !phoneNumberId) return { kind: 'skipped', reason: 'whatsapp_not_configured' };
       if (!row.phone) return { kind: 'skipped', reason: 'missing_phone' };
-      const message = buildWhatsAppTemplate({ to: row.phone, template: row.template, params: await paramsFor(row, row.template, deps) });
+      const message = buildWhatsAppTemplate({ to: row.phone, template: row.template, params: await paramsFor(row, row.template, deps), route });
       return await post(deps, whatsAppUrl(phoneNumberId, graphVersion), { Authorization: `Bearer ${token}` }, message, timeoutMs);
     }
     if (row.channel === 'email') {
@@ -99,7 +113,7 @@ export async function deliver(row: NotificationRow, deps: NotifyDeps, timeoutMs 
       if (!resendApiKey || !from) return { kind: 'skipped', reason: 'email_not_configured' };
       if (!row.email) return { kind: 'skipped', reason: 'missing_email' };
       const email = buildResendEmail({
-        from, to: row.email, template: row.template, params: await paramsFor(row, row.template, deps), siteUrl: deps.siteUrl,
+        from, to: row.email, template: row.template, params: await paramsFor(row, row.template, deps), siteUrl: deps.siteUrl, route,
       });
       return await post(
         deps,
@@ -113,6 +127,48 @@ export async function deliver(row: NotificationRow, deps: NotifyDeps, timeoutMs 
   } catch (error) {
     if (error instanceof TemplateError) return { kind: 'error', reason: `invalid_params: ${error.message}`, retryable: false };
     throw error;
+  }
+}
+
+/** Row-level outcomes that no other channel can change. */
+const ROW_LEVEL = /^(unknown_template|unlinked_recipient)/;
+
+const movesOn = (outcome: SendOutcome): outcome is Exclude<SendOutcome, { kind: 'sent' }> =>
+  (outcome.kind === 'skipped' || (outcome.kind === 'error' && !outcome.retryable)) && !ROW_LEVEL.test(outcome.reason);
+
+export interface Delivery {
+  outcome: SendOutcome;
+  /** Set when the run moved on from the claimed channel. */
+  channel?: NotificationChannel;
+  next_channels?: NotificationChannel[];
+  /** The time budget ran out before the next channel could be tried. */
+  outOfTime?: boolean;
+}
+
+/**
+ * Tries the row's channel and, while it has no credential, no contact or fails for good, the next ones
+ * in `next_channels`. A skipped row records every channel it passed, in order.
+ */
+export async function deliverInOrder(row: NotificationRow, deps: NotifyDeps, timeout: () => number): Promise<Delivery> {
+  let channel = row.channel;
+  const rest = [...(row.next_channels ?? [])];
+  const passed: string[] = [];
+  for (;;) {
+    let outcome: SendOutcome;
+    try {
+      outcome = await deliver({ ...row, channel }, deps, timeout());
+    } catch (error) {
+      deps.logError(error);
+      outcome = { kind: 'error', reason: 'internal', retryable: true };
+    }
+    const moved = channel !== row.channel ? { channel, next_channels: rest } : {};
+    if (!movesOn(outcome) || rest.length === 0) {
+      if (outcome.kind === 'skipped' && passed.length) outcome = { kind: 'skipped', reason: [...passed, outcome.reason].join(', ') };
+      return { outcome, ...moved };
+    }
+    passed.push(outcome.reason);
+    channel = rest.shift() as NotificationChannel;
+    if (timeout() <= 0) return { outcome, channel, next_channels: rest, outOfTime: true };
   }
 }
 
@@ -146,14 +202,14 @@ export async function handler(req: Request, deps: NotifyDeps): Promise<Response>
         if (await save(row, releaseNotification(row.attempts))) summary.released++;
         continue;
       }
-      let outcome: SendOutcome;
-      try {
-        outcome = await deliver(row, deps, Math.min(REQUEST_TIMEOUT_MS, remaining()));
-      } catch (error) {
-        deps.logError(error);
-        outcome = { kind: 'error', reason: 'internal', retryable: true };
+      const delivery = await deliverInOrder(row, deps, () => Math.min(REQUEST_TIMEOUT_MS, remaining()));
+      const moved = delivery.channel ? { channel: delivery.channel, next_channels: delivery.next_channels ?? [] } : {};
+      if (delivery.outOfTime) {
+        // Back to the queue on the channel it reached, without spending an attempt
+        if (await save(row, { ...releaseNotification(row.attempts), ...moved })) summary.released++;
+        continue;
       }
-      const patch = nextNotificationState(outcome, row.attempts, deps.now());
+      const patch: NotificationUpdate = { ...nextNotificationState(delivery.outcome, row.attempts, deps.now()), ...moved };
       if (!(await save(row, patch))) continue;
       if (patch.status === 'sent') summary.sent++;
       else if (patch.status === 'skipped') summary.skipped++;

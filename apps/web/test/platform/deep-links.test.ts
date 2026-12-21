@@ -33,6 +33,13 @@ describe('routeFromAppUrl', () => {
     expect(routeFromAppUrl('https://workeasy.example', SITE)).toBe('/');
   });
 
+  it('opens the item of every notice link in the app (FD-09 closed list)', () => {
+    const id = '33333333-3333-4333-8333-333333333333';
+    for (const route of [`/pedidos/${id}`, `/atendimentos/${id}`, '/pro/pedidos', '/pro/cadastro', '/corridas']) {
+      expect(routeFromAppUrl(`${SITE}${route}`, SITE)).toBe(route);
+    }
+  });
+
   it('reads the route after "#" of a link copied from the app', () => {
     expect(routeFromAppUrl('https://workeasy.example/#/orcamento/abc', SITE)).toBe('/orcamento/abc');
   });

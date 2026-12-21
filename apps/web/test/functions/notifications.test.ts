@@ -1,9 +1,11 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import {
-  buildResendEmail, buildWhatsAppTemplate, formatParam, nextNotificationState, releaseNotification, renderTemplateText, TEMPLATES,
-  TemplateError, templateValues, whatsAppUrl,
+  buildResendEmail, buildWhatsAppTemplate, formatParam, nextNotificationState, type NotificationRow, type NotificationUpdate, releaseNotification,
+  renderTemplateText, TEMPLATES, TemplateError, templateValues, whatsAppUrl,
 } from '../../supabase/functions/_shared/notifications.ts';
+import { handler as dispatch, type NotifyDeps } from '../../supabase/functions/notify-dispatch/handler.ts';
+import { baseDeps, fakeFetch, FIXED_NOW, post, read } from './helpers.ts';
 
 describe('WhatsApp template payload', () => {
   it('builds the Cloud API template message with ordered body parameters', () => {
@@ -65,8 +67,9 @@ describe('WhatsApp template payload', () => {
 
   it('has text for every contract template', () => {
     expect(Object.keys(TEMPLATES).sort()).toEqual([
-      'agendamento_solicitado', 'alerta_operacional', 'atendimento_confirmado', 'atualizacao_corrida', 'booking_canceled_by_deletion', 'lembrete_atendimento',
-      'orcamento_respondido', 'pagamento_recebido', 'pedido_novo', 'plantao_oferecido', 'proposta_recebida', 'shift_canceled_by_deletion',
+      'agendamento_solicitado', 'alerta_operacional', 'atendimento_confirmado', 'atualizacao_corrida', 'booking_canceled_by_deletion',
+      'cadastro_aprovado', 'cadastro_pendencia', 'cadastro_recusado', 'lembrete_atendimento',
+      'orcamento_respondido', 'pagamento_recebido', 'pedido_expirado', 'pedido_novo', 'plantao_oferecido', 'proposta_recebida', 'shift_canceled_by_deletion',
     ]);
     for (const [name, spec] of Object.entries(TEMPLATES)) {
       for (const key of spec.params) expect(spec.body, `${name}.${key}`).toContain(`{${key}}`);
@@ -171,5 +174,129 @@ describe('invalid dates in params', () => {
     expect(() => formatParam('starts_at', 'ontem de manhã')).toThrow(TemplateError);
     expect(() => formatParam('starts_at', 'ontem de manhã')).toThrow(/starts_at/);
     expect(() => templateValues('lembrete_atendimento', ['Diarista', 'nope', 'Carlos'])).toThrow(TemplateError);
+  });
+});
+
+describe('the four templates of FD-09', () => {
+  it('say what happened and where to look, without a reason, a date or a promise', () => {
+    expect(renderTemplateText('cadastro_aprovado', {})).toBe(
+      'Seu cadastro de profissional no WorkEasy foi aprovado. Abra o WorkEasy para ver o que já está liberado e o que ainda falta.',
+    );
+    expect(renderTemplateText('cadastro_pendencia', {})).toBe(
+      'Há uma pendência no seu cadastro de profissional no WorkEasy. Abra o WorkEasy para ver o que precisa ser corrigido.',
+    );
+    expect(renderTemplateText('cadastro_recusado', {})).toBe(
+      'Seu cadastro de profissional no WorkEasy não foi aprovado nesta análise. Abra o WorkEasy para ver a situação do cadastro.',
+    );
+    expect(renderTemplateText('pedido_expirado', { occupation_name: 'Encanador' })).toBe(
+      'Seu pedido de Encanador chegou ao fim do prazo e foi encerrado. Se ainda precisar, abra o WorkEasy para fazer um novo pedido.',
+    );
+    expect(TEMPLATES.pedido_expirado.params).toEqual(['occupation_name']);
+    for (const name of ['cadastro_aprovado', 'cadastro_pendencia', 'cadastro_recusado'] as const) expect(TEMPLATES[name].params).toEqual([]);
+  });
+});
+
+describe('notify-dispatch: channel order (FD-09)', () => {
+  const CRON = 'cron-secret-value';
+  const call = () => post('notify-dispatch', {}, { 'x-cron-secret': CRON });
+  const WA = { token: 'wa', phoneNumberId: '1', graphVersion: 'v26.0' };
+  const MAIL = { resendApiKey: 're_key', from: 'WorkEasy <avisos@workeasy.com.br>' };
+  const NONE_WA = { token: undefined, phoneNumberId: undefined, graphVersion: 'v26.0' };
+  const NONE_MAIL = { resendApiKey: undefined, from: undefined };
+  const BOOKING = '33333333-3333-4333-8333-333333333333';
+
+  // As private.notify writes it with notify_failover_enabled on
+  const row = (over: Partial<NotificationRow> = {}): NotificationRow => ({
+    id: 'n1', user_id: '7a1b2c3d-0000-4000-8000-000000000001', phone: '11987654321', email: 'a@example.com', channel: 'whatsapp',
+    next_channels: ['email'], route: `/atendimentos/${BOOKING}`, template: 'pagamento_recebido',
+    params: { amount_cents: 15000, client_name: 'Ana', booking_id: BOOKING }, attempts: 1, ...over,
+  });
+
+  async function run(rows: NotificationRow[], over: Partial<NotifyDeps>, routes: Parameters<typeof fakeFetch>[0] = {}) {
+    const updates: Array<[string, NotificationUpdate]> = [];
+    const { fetch, calls } = fakeFetch(routes);
+    const deps: NotifyDeps = {
+      ...baseDeps, cronSecret: CRON, whatsapp: NONE_WA, email: NONE_MAIL, fetch,
+      store: { claim: async () => rows, update: async (id, patch) => void updates.push([id, patch]) },
+      ...over,
+    };
+    const res = await read(await dispatch(call(), deps));
+    return { updates, calls, summary: res.body.data };
+  }
+
+  it('falls to e-mail in the same run when WhatsApp has no credential, and records the channel that sent', async () => {
+    const { updates, calls, summary } = await run([row()], { email: MAIL }, { 'POST /emails': { body: { id: 'email-1' } } });
+    expect(summary).toMatchObject({ claimed: 1, sent: 1, skipped: 0 });
+    expect(calls.map(c => c.url)).toEqual(['https://api.resend.com/emails']);
+    expect(updates).toEqual([['n1', {
+      status: 'sent', attempts: 1, error: null, sent_at: FIXED_NOW.toISOString(), channel: 'email', next_channels: [],
+    }]]);
+    // The e-mail opens the item
+    expect((calls[0].body as { text: string }).text).toContain(`https://workeasy.com.br/atendimentos/${BOOKING}`);
+  });
+
+  it('falls to e-mail when the row has no phone or WhatsApp refuses for good', async () => {
+    const noPhone = await run([row({ phone: null })], { whatsapp: WA, email: MAIL }, { 'POST /emails': { body: { id: 'e' } } });
+    expect(noPhone.updates[0][1]).toMatchObject({ status: 'sent', channel: 'email' });
+    const refused = await run([row()], { whatsapp: WA, email: MAIL }, {
+      'POST /v26.0/1/messages': { status: 400, body: { error: { message: 'Template name does not exist' } } },
+      'POST /emails': { body: { id: 'e' } },
+    });
+    expect(refused.calls.map(c => new URL(c.url).pathname)).toEqual(['/v26.0/1/messages', '/emails']);
+    expect(refused.updates[0][1]).toMatchObject({ status: 'sent', channel: 'email', next_channels: [] });
+  });
+
+  it('does not change channel on a temporary failure: retried later on the same channel', async () => {
+    const { updates, calls } = await run([row()], { whatsapp: WA, email: MAIL }, {
+      'POST /v26.0/1/messages': { status: 503, body: {} },
+      'POST /emails': { body: { id: 'e' } },
+    });
+    expect(calls).toHaveLength(1);
+    expect(updates[0][1]).toMatchObject({ status: 'queued', error: 'http_503' });
+    expect(updates[0][1].channel).toBeUndefined();
+  });
+
+  it('retries a temporary e-mail failure on e-mail, after WhatsApp was passed', async () => {
+    const { updates } = await run([row()], { email: MAIL }, { 'POST /emails': { status: 500, body: {} } });
+    expect(updates[0][1]).toMatchObject({ status: 'queued', channel: 'email', next_channels: [] });
+  });
+
+  it('marks skipped only when the list is over, naming every channel passed', async () => {
+    const { updates, summary } = await run([row()], {});
+    expect(summary).toMatchObject({ skipped: 1, sent: 0 });
+    expect(updates[0][1]).toMatchObject({
+      status: 'skipped', error: 'whatsapp_not_configured, email_not_configured', channel: 'email', next_channels: [],
+    });
+  });
+
+  it('passes the device channel on until FD-10 exists', async () => {
+    const { updates } = await run([row({ channel: 'push', next_channels: ['whatsapp', 'email'] })], { whatsapp: WA }, {
+      'POST /v26.0/1/messages': { body: { messages: [{ id: 'wamid' }] } },
+    });
+    expect(updates[0][1]).toMatchObject({ status: 'sent', channel: 'whatsapp', next_channels: ['email'] });
+  });
+
+  it('never moves a row-level failure to another channel', async () => {
+    const { updates, calls } = await run([row({ template: 'nao_existe' }), row({ id: 'n2', user_id: null })], { email: MAIL });
+    expect(calls).toHaveLength(0);
+    expect(updates.map(([id, u]) => [id, u.status, u.error, u.channel])).toEqual([
+      ['n1', 'failed', 'unknown_template: nao_existe', undefined],
+      ['n2', 'skipped', 'unlinked_recipient', undefined],
+    ]);
+  });
+
+  it('keeps a row queued with the switch off exactly as before: one channel, no fallback, link to the site', async () => {
+    const { updates, calls } = await run([row({ next_channels: [], route: null })], { email: MAIL }, { 'POST /emails': { body: { id: 'e' } } });
+    expect(calls).toHaveLength(0);
+    expect(updates).toEqual([['n1', { status: 'skipped', attempts: 1, error: 'whatsapp_not_configured' }]]);
+    const email = await run([row({ channel: 'email', next_channels: [], route: null })], { email: MAIL }, { 'POST /emails': { body: { id: 'e' } } });
+    expect((email.calls[0].body as { text: string }).text).toContain('\n\nhttps://workeasy.com.br\n\n');
+  });
+
+  it('refuses a route outside the closed list and links to the site instead', async () => {
+    const { calls } = await run([row({ channel: 'email', next_channels: [], route: 'https://evil.example/x' })], { email: MAIL }, {
+      'POST /emails': { body: { id: 'e' } },
+    });
+    expect((calls[0].body as { text: string }).text).not.toContain('evil');
   });
 });

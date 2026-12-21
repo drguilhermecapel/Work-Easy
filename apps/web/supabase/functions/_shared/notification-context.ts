@@ -53,6 +53,14 @@ export async function notificationContext(row: ContextRow, db: LookupDb): Promis
       set('occupation_name', await occupationName(db, text(request?.occupation_slug)));
       break;
     }
+    case 'pedido_expirado': {
+      // The trigger stores the slug (FD-09); an older row would carry only the request
+      const request = !text(params.occupation_slug) && text(params.request_id)
+        ? await db.one('requests', 'occupation_slug', 'id', String(params.request_id))
+        : null;
+      set('occupation_name', await occupationName(db, text(params.occupation_slug) ?? text(request?.occupation_slug)));
+      break;
+    }
     case 'atendimento_confirmado':
     case 'lembrete_atendimento': {
       const booking = text(params.booking_id)

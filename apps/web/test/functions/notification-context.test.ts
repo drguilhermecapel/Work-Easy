@@ -52,6 +52,14 @@ describe('notification context', () => {
     expect(await ask('p3')).toEqual({ client_name: 'Sr. Paulo' });
   });
 
+  it('names the occupation of an expired request, from the slug the trigger stores or from the request', async () => {
+    expect(await notificationContext({ template: 'pedido_expirado', user_id: CLIENT, params: { request_id: 'r1', occupation_slug: 'eletricista' } }, db))
+      .toEqual({ occupation_name: 'Eletricista' });
+    expect(await notificationContext({ template: 'pedido_expirado', user_id: CLIENT, params: { request_id: 'r1' } }, db))
+      .toEqual({ occupation_name: 'Eletricista' });
+    expect(await notificationContext({ template: 'pedido_expirado', user_id: CLIENT, params: { request_id: 'gone' } }, db)).toEqual({});
+  });
+
   it('finds the neighborhood of the shift and leaves out what does not exist', async () => {
     expect(await notificationContext({ template: 'plantao_oferecido', user_id: PROVIDER_ID, params: { shift_id: 's1' } }, db))
       .toEqual({ neighborhood_name: 'Pinheiros' });

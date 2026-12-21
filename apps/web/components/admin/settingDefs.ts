@@ -67,3 +67,26 @@ export const SETTING_FIELDS = {
   proposal_limit: 'proposalLimit',
   labor_lock_days_per_week: 'laborLockDaysPerWeek',
 } as const satisfies Record<NumberSettingKey, keyof typeof DEFAULT_SETTINGS>;
+
+/**
+ * Internal switches (platform_settings.internal = true): only administrators read them, and they change by the
+ * audited admin_set_setting. The screen lists them under "Outras chaves" until the "O que está ligado" screen (FD-12).
+ */
+export interface InternalSwitchDef {
+  key: string;
+  title: string;
+  what: string;
+  whileOff: string;
+  /** Plan package that created the switch. */
+  origin: string;
+}
+
+export const INTERNAL_SWITCH_DEFS: InternalSwitchDef[] = [
+  {
+    key: 'notify_failover_enabled',
+    title: 'Avisos com ordem de canais',
+    what: 'Cada aviso tenta WhatsApp e depois e-mail, na mesma rodada, até um canal entregar. O e-mail leva o link do item, o envio sai em segundos e os avisos de cadastro aprovado, com pendência, não aprovado e de pedido encerrado passam a existir.',
+    whileOff: 'Desligada, cada aviso usa um só canal, como antes: sem o canal configurado, o aviso não é entregue.',
+    origin: 'FD-09',
+  },
+];
