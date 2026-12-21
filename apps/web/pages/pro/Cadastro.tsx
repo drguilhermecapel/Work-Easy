@@ -133,6 +133,7 @@ const BecomeProviderForm: React.FC<{ onCreated: () => void }> = ({ onCreated }) 
       </Field>
       <OccupationPicker
         id="cad-ocupacao"
+        audience="profissional"
         label="Ocupação principal"
         selected={occupation}
         onSelect={item => {

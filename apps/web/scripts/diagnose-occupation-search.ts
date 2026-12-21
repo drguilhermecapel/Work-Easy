@@ -3,61 +3,16 @@ import { readFileSync } from 'node:fs';
 import { normalize, searchOccupations } from '../utils/search.ts';
 import { rankOccupations, tokens } from '../supabase/functions/_shared/assist.ts';
 import type { Occupation } from '../catalog/types.ts';
-import { contextCases, intentCases, lessonCases, validationCases } from './occupation-search-validation.ts';
+import { createLexicalEngine, type IntentsData } from '../catalog/lexicalSearch.ts';
+import { contextCases, initialCases, intentCases, lessonCases, qaCases, validationCases } from './occupation-search-validation.ts';
 
 const catalog = JSON.parse(readFileSync(new URL('../catalog/areas.json', import.meta.url), 'utf8')) as {
   areas: { slug: string; occupations: Omit<Occupation, 'areaSlug'>[] }[];
 };
 const occupations = catalog.areas.flatMap(area => area.occupations.map(occupation => ({ ...occupation, areaSlug: area.slug })));
-
-const initialCases = [
-  { id: 'C01', group: 'catálogo', text: 'Encanador', expected: ['encanador'] },
-  { id: 'C02', group: 'catálogo', text: 'montador de móveis', expected: ['montador-de-moveis'] },
-  { id: 'C03', group: 'catálogo', text: 'costureira', expected: ['costureira'] },
-  { id: 'S01', group: 'sinônimo', text: 'faxina', expected: ['diarista'] },
-  { id: 'S02', group: 'sinônimo', text: 'tratamento de cupim', expected: ['descupinizacao'] },
-  { id: 'S03', group: 'sinônimo', text: 'dog walker', expected: ['passeador-de-caes'] },
-  { id: 'S04', group: 'sinônimo', text: 'higienização de sofá', expected: ['limpeza-de-estofados'] },
-  { id: 'D01', group: 'descrição', text: 'minha pia está vazando', expected: ['encanador'] },
-  { id: 'D02', group: 'descrição', text: 'preciso pintar duas paredes', expected: ['pintor'] },
-  { id: 'D03', group: 'descrição', text: 'montar um armário de cozinha', expected: ['montador-de-moveis'] },
-  { id: 'D04', group: 'descrição', text: 'trocar um vidro da janela', expected: ['vidraceiro'] },
-  { id: 'D05', group: 'descrição', text: 'ar condicionado não gela', expected: ['conserto-de-ar-condicionado'] },
-  { id: 'D06', group: 'descrição', text: 'preciso trocar a fechadura da porta da frente', expected: ['chaveiro'] },
-  { id: 'D07', group: 'descrição', text: 'a máquina de lavar parou de centrifugar', expected: ['conserto-de-maquina-de-lavar'] },
-  { id: 'D08', group: 'descrição', text: 'meu disjuntor desarma toda vez que ligo o chuveiro', expected: ['eletricista-residencial-e-comercial'] },
-  { id: 'E01', group: 'variação', text: 'eletrisista', expected: ['eletricista-residencial-e-comercial', 'eletricista-industrial'] },
-  { id: 'E02', group: 'variação', text: 'encanadô', expected: ['encanador'] },
-  { id: 'E03', group: 'variação', text: 'conserto de interfon', expected: ['interfone-e-videoporteiro'] },
-  { id: 'N01', group: 'pedir clareza', text: 'não sei', expected: [] },
-  { id: 'N02', group: 'pedir clareza', text: 'ajuda com a porta', expected: [] },
-  { id: 'N03', group: 'pedir clareza', text: 'fazer manutenção', expected: [] },
-  { id: 'N04', group: 'pedir clareza', text: 'preciso de ajuda', expected: [] },
-  { id: 'N05', group: 'pedir clareza', text: 'como está o tempo', expected: [] },
-  { id: 'N06', group: 'pedir clareza', text: 'a', expected: [] },
-] as const;
-
-// The longer descriptions from the complementary QA rehearsal recorded in GUI-146.
-const qaCases = [
-  { id: 'Q01', text: 'o ralo do banheiro não escoa nem com desentupidor de borracha', expected: ['desentupidor'] },
-  { id: 'Q02', text: 'tirar o chuveiro queimado e instalar um novo', expected: ['instalacao-de-chuveiro-eletrico'] },
-  { id: 'Q03', text: 'meu notebook liga mas fica com a tela preta', expected: ['conserto-de-computador-e-notebook'] },
-  { id: 'Q04', text: 'meu micro-ondas parou de esquentar a comida', expected: ['conserto-de-micro-ondas'] },
-  { id: 'Q05', text: 'colocar um suporte pra pendurar a televisão na parede', expected: ['instalacao-de-suporte-de-tv'] },
-  { id: 'Q06', text: 'professor particular de Excel pra uma planilha de estoque', expected: ['aulas-de-excel-e-pacote-office'] },
-  { id: 'Q07', text: 'instalar um ventilador na laje do quarto', expected: ['instalacao-de-ventilador-de-teto'] },
-  { id: 'Q08', text: 'aula particular pra conversar em espanhol nas férias', expected: ['aulas-de-espanhol', 'aulas-de-idiomas'] },
-  { id: 'Q09', text: 'instalar um ar split que já comprei', expected: ['instalacao-de-ar-condicionado'] },
-  { id: 'Q10', text: 'quem coloca tomada nova atrás da geladeira?', expected: ['instalacao-de-tomadas-e-interruptores'] },
-  { id: 'Q11', text: 'o vidro do box trincou e preciso trocar', expected: ['vidraceiro'] },
-  { id: 'Q12', text: 'fechar a varanda com vidro de correr', expected: ['envidracamento-de-sacadas-e-varandas'] },
-  { id: 'Q13', text: 'preciso instalar uma coisa aqui', expected: [] },
-  { id: 'Q14', text: 'o aparelho deu problema', expected: [] },
-  { id: 'Q15', text: 'queria uma aula', expected: [] },
-  { id: 'Q16', text: 'consertar a parede', expected: [] },
-  { id: 'Q17', text: 'mexer na janela', expected: [] },
-  { id: 'Q18', text: 'não funciona de novo', expected: [] },
-].map(item => ({ ...item, group: item.expected.length > 0 ? 'descrição' : 'pedir clareza' }));
+// SC-02: the lexical engine the web search uses when the client journey's switch is on
+const intents = JSON.parse(readFileSync(new URL('../catalog/intents.json', import.meta.url), 'utf8')) as IntentsData;
+const lexicalEngine = createLexicalEngine(occupations, intents);
 
 const [sample = 'initial', ...extraArgs] = process.argv.slice(2);
 const samples = { initial: initialCases, qa: qaCases, validation: validationCases, intent: intentCases, context: contextCases, lessons: lessonCases };
@@ -233,6 +188,7 @@ const searchResults = cases.map(item => {
   return {
     ...item,
     web,
+    lexical: lexicalEngine.rank(item.text, 8).map(occupation => occupation.slug),
     candidates,
     fallback: web.length ? web : candidates.slice(0, 8),
     limitedFallback: web.length || new Set(terms).size < 2 ? web : candidates.slice(0, 8),
@@ -270,6 +226,7 @@ console.log(JSON.stringify({
   sample,
   catalog_size: occupations.length,
   web: evaluate('web'),
+  web_lexical: evaluate('lexical'),
   server_candidates: evaluate('candidates'),
   web_with_lexical_fallback: evaluate('fallback'),
   web_with_limited_lexical_fallback: evaluate('limitedFallback'),

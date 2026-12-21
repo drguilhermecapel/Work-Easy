@@ -125,6 +125,14 @@
 // over 600. The total ceiling goes to 606 kB, leaving room for the next screens of the client journey. It comes
 // back down to 600 in plan package SC-14, when the old screens are retired. The terms sheet loads on demand.
 //
+// Revision of 2026-12-21 (plan SC-02, search that understands lay phrases). The lexical engine
+// (catalog/lexicalSearch.ts), its curated problem terms (catalog/intents.json) and the exits of a search with no
+// result (components/catalog/SearchFallback.tsx, with its copy) are asked for only on the first focus of a search
+// field while ui_journeys.cliente is on: three lazy chunks, never on the first load. The catalog stays at 135 kB
+// (areas.json alone is close to it) and `total` has no room, so they are measured apart in a group of their own,
+// `busca`, with a ceiling of 10 kB. If one of them is ever imported on first load it is charged to `initial`. As
+// with the other groups, the service worker still precaches them. Every other budget stays as it was.
+//
 // No dependencies. Exit code 0 = within budget, 1 = over budget, 2 = no build to read.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -143,6 +151,7 @@ export const BUDGETS_KB = {
   maps: 470,
   mobility: 302,
   shifts: 105,
+  busca: 10,
   total: 606,
 };
 
@@ -157,6 +166,7 @@ const LABELS = {
   mobility: 'jornadas opcionais de mobilidade',
   shifts: 'plantões e leitura de QR Code sob demanda',
   maps: 'mapa opcional (motor, worker e estilos)',
+  busca: 'busca por frase sob demanda (motor e termos)',
   total: 'JavaScript do app sem os grupos medidos à parte',
 };
 
@@ -252,6 +262,11 @@ export const summarize = ({ files, initial }) => {
     'Comunicacao', 'Horarios', 'teamShifts', 'attendance', 'useShiftAction', 'shiftQr', 'jsQR']);
   const shiftAssets = new Set([...files.keys()].filter(file =>
     file.endsWith('.js') && !initial.has(file) && shifts.has(chunkName(file))));
+  // Plan SC-02: the lexical search, its curated terms and the exits of an empty search, fetched on the first focus
+  // of a search field (revision of 2026-12-21 in the header). Loaded by index.html they count as initial.
+  const search = new Set(['lexicalSearch', 'intents', 'SearchFallback']);
+  const searchAssets = new Set([...files.keys()].filter(file =>
+    file.endsWith('.js') && !initial.has(file) && search.has(chunkName(file))));
   const lazy = [...files.keys()].filter(file => file.endsWith('.js') && !initial.has(file)
     && !isData(file) && !mapAssets.has(file) && chunkName(file) !== 'jsQR');
   const largest = lazy.reduce((best, file) => (files.get(file) > (files.get(best) ?? 0) ? file : best), '');
@@ -269,9 +284,11 @@ export const summarize = ({ files, initial }) => {
     maps: sum(mapAssets),
     mobility: sum(mobilityAssets),
     shifts: sum(shiftAssets),
+    busca: sum(searchAssets),
     allScripts: sum(js),
     // every script but the rules, which have their own two figures (the sum of all areas is not a download)
-    total: sum(js.filter(file => !isPolicies(file) && !mapAssets.has(file) && !mobilityAssets.has(file) && !shiftAssets.has(file))),
+    total: sum(js.filter(file => !isPolicies(file) && !mapAssets.has(file) && !mobilityAssets.has(file) && !shiftAssets.has(file)
+      && !searchAssets.has(file))),
     largestRoute: largest,
   };
 };

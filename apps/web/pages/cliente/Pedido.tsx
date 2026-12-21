@@ -312,6 +312,7 @@ const Pedido: React.FC = () => {
                 update({ occupationSlug: item.slug });
                 setStepError(null);
               }}
+              onDescribe={description => update({ description })}
             />
             {stepAlert}
             <div className="flex justify-between gap-3">

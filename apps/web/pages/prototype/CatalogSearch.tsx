@@ -1,13 +1,15 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { findArea } from '../../catalog';
 import { searchCatalog } from '../../catalog/search';
 import CatalogResults from '../../components/catalog/CatalogResults';
+import { SearchExits, useLexicalEngine } from '../../catalog/useLexicalEngine';
 
 const LIMIT = 30;
 
-const SearchBox: React.FC<{ initial: string; onSearch: (query: string) => void }> = ({ initial, onSearch }) => {
+
+const SearchBox: React.FC<{ initial: string; onSearch: (query: string) => void; onFocus?: () => void }> = ({ initial, onSearch, onFocus }) => {
   const [value, setValue] = useState(initial);
   return (
     <form
@@ -28,6 +30,7 @@ const SearchBox: React.FC<{ initial: string; onSearch: (query: string) => void }
           type="search"
           value={value}
           onChange={event => setValue(event.target.value)}
+          onFocus={onFocus}
           placeholder="Procure um serviço ou profissão"
           className="w-full min-w-0 pl-11 pr-4 py-3 bg-white border border-field rounded-xl outline-hidden focus:border-primary"
         />
@@ -48,7 +51,14 @@ const CatalogSearch: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const query = (params.get('q') ?? '').trim();
   const category = params.get('category');
-  const results = useMemo(() => searchCatalog(query, LIMIT), [query]);
+  const lexical = useLexicalEngine('cliente');
+  const { engine, prime } = lexical;
+  const results = useMemo(() => searchCatalog(query, LIMIT, engine), [query, engine]);
+  const ride = engine?.isRide(query) ?? false;
+  // A query that arrives in the address (the Home sends one) is a first use of the search too
+  useEffect(() => {
+    if (query.length >= 2) prime();
+  }, [query, prime]);
 
   // The prototype filtered fictitious professionals by area; the area page lists its services
   if (category && findArea(category)) return <Navigate to={`/categorias/${encodeURIComponent(category)}`} replace />;
@@ -59,7 +69,15 @@ const CatalogSearch: React.FC = () => {
     <div className="max-w-4xl mx-auto px-4 py-8 min-h-screen">
       <h1 className="text-2xl md:text-3xl font-bold text-gray-800 mb-4">{ready ? `Resultados para "${query}"` : 'Buscar serviço'}</h1>
 
-      <SearchBox key={query} initial={query} onSearch={next => setParams(next ? { q: next } : {})} />
+      <SearchBox key={query} initial={query} onSearch={next => setParams(next ? { q: next } : {})} onFocus={prime} />
+
+      {ready && lexical.on && (
+        <Suspense fallback={null}>
+          <div className="mb-4">
+            <SearchExits query={query} ride={ride} empty={results.length === 0 && !lexical.loading} />
+          </div>
+        </Suspense>
+      )}
 
       {!ready && (
         <p className="text-gray-600">
@@ -67,7 +85,7 @@ const CatalogSearch: React.FC = () => {
         </p>
       )}
 
-      {ready && results.length === 0 && (
+      {ready && results.length === 0 && !lexical.on && (
         <div role="status" className="text-gray-600 space-y-2">
           <p>Nenhum serviço encontrado para "{query}". Tente outra palavra.</p>
           <p>

@@ -1,11 +1,13 @@
-import { useMemo, useState } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { CATEGORIES, findOccupation } from '../../catalog';
 import { groupFamilies } from '../../catalog/groups.mjs';
 import { searchCatalog } from '../../catalog/search';
 import type { Occupation } from '../../catalog/types';
 import { inputClass, labelClass } from '../ui/classes';
+import { SearchExits, useLexicalEngine } from '../../catalog/useLexicalEngine';
 import CatalogResults from './CatalogResults';
+
 
 interface Props {
   id: string;
@@ -13,16 +15,28 @@ interface Props {
   selected?: string;
   errorId?: string;
   onSelect: (item: Occupation) => void;
+  /**
+   * Who is choosing. A client (default) gets the new search of the client journey with its exits and the ride
+   * shortcut; a professional choosing what they do gets the new search of the work journey and no client exits.
+   */
+  audience?: 'cliente' | 'profissional';
+  /** "Conte com suas palavras" on a screen that already is the request: the screen keeps the text itself. */
+  onDescribe?: (text: string) => void;
 }
 
 /** The browse and text paths both return a concrete occupation, never a family. */
-export default function OccupationPicker({ id, label, selected, errorId, onSelect }: Props) {
+export default function OccupationPicker({ id, label, selected, errorId, onSelect, audience = 'cliente', onDescribe }: Props) {
   const [query, setQuery] = useState('');
   const [categorySlug, setCategorySlug] = useState('');
   const [areaSlug, setAreaSlug] = useState('');
   const category = CATEGORIES.find(c => c.slug === categorySlug);
   const area = category?.areas.find(a => a.slug === areaSlug);
-  const matches = useMemo(() => searchCatalog(query, 8), [query]);
+  const client = audience === 'cliente';
+  const lexical = useLexicalEngine(client ? 'cliente' : 'trabalho');
+  const { engine } = lexical;
+  const matches = useMemo(() => searchCatalog(query, 8, engine), [query, engine]);
+  const ride = engine?.isRide(query) ?? false;
+  const exits = client && lexical.on;
   const chosen = findOccupation(selected);
   const choose = (item: Occupation) => {
     onSelect(item);
@@ -48,12 +62,20 @@ export default function OccupationPicker({ id, label, selected, errorId, onSelec
           autoComplete="off"
           value={query}
           onChange={event => setQuery(event.target.value)}
+          onFocus={lexical.prime}
           aria-invalid={errorId ? true : undefined}
           aria-describedby={errorId}
         />
       </div>
+      {query.trim().length >= 2 && exits && (
+        <Suspense fallback={null}>
+          <SearchExits query={query} ride={ride} empty={matches.length === 0 && !lexical.loading}
+            onDescribe={onDescribe && (text => { onDescribe(text); setQuery(''); })} />
+        </Suspense>
+      )}
       {query.trim().length >= 2 ? (
         matches.length > 0 ? <CatalogResults key={query} matches={matches} selected={selected} onSelect={choose} /> :
+          exits ? null :
           <p role="status" className="text-sm text-gray-600">Nenhum serviço encontrado. Tente outra palavra ou apague a busca para explorar as categorias.</p>
       ) : (
         <details key={selected} className="space-y-2">
