@@ -70,7 +70,8 @@ select tests.authenticate_anon();
 select is((select string_agg(e->>'code', ',' order by o) from jsonb_array_elements(public.ride_external_direct_public()) with ordinality x(e, o)),
           (select codes from listed_apps),
           'com as duas chaves ligadas, o visitante lê os mesmos aplicativos, na mesma ordem');
-select ok(public.ride_external_direct_public()::text !~ '"estimate": *[^n]', 'nunca há estimativa de preço');
+select ok(not exists(select from jsonb_array_elements(public.ride_external_direct_public()) e
+            where e->'estimate' is distinct from 'null'::jsonb), 'nunca há estimativa de preço');
 select tests.clear_authentication();
 
 update private.ride_network set external_apps_enabled = false where environment = 'simulation';
