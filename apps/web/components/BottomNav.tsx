@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { ClipboardList, House, Route, User } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { bottomNavFor, isNavActive } from './navItems';
+import { useSimpleNav } from '../lib/useSimpleNav';
 
 const icons = { home: House, rides: Route, orders: ClipboardList, account: User };
 
@@ -14,6 +15,7 @@ const icons = { home: House, rides: Route, orders: ClipboardList, account: User 
 const BottomNav: React.FC = () => {
   const { pathname } = useLocation();
   const auth = useAuth();
+  const { simple, role } = useSimpleNav();
   if (pathname.startsWith('/profile/')) return null;
 
   return (
@@ -22,7 +24,7 @@ const BottomNav: React.FC = () => {
       className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden print:hidden"
     >
       <ul className="mx-auto flex max-w-md">
-        {bottomNavFor(auth).map(item => {
+        {bottomNavFor(auth, simple, role).map(item => {
           const active = isNavActive(pathname, item.to);
           const Icon = icons[item.icon];
           return (

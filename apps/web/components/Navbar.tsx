@@ -7,6 +7,7 @@ import { UserType } from '../types';
 import { isNavActive, navModelFor } from './navItems';
 import { DEFAULT_SETTINGS, loadPublicSettings } from '../config/features';
 import { useAsync } from '../lib/useAsync';
+import { useSimpleNav } from '../lib/useSimpleNav';
 
 const Navbar: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -16,7 +17,8 @@ const Navbar: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
   const demo = auth.mode === 'demo';
   // surface_* switches; until the server answers, the menu is the same as before (all shown)
   const settings = useAsync(loadPublicSettings, 'public-settings');
-  const nav = navModelFor(auth, settings.data?.surfaces ?? DEFAULT_SETTINGS.surfaces);
+  const { simple, role } = useSimpleNav();
+  const nav = navModelFor(auth, settings.data?.surfaces ?? DEFAULT_SETTINGS.surfaces, simple, role);
   // With a backend the menu can hold up to seven links, so it needs the wider breakpoint
   const accountName = demo ? user.name : auth.profile?.full_name || 'Minha conta';
 

@@ -26,6 +26,8 @@ import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import TermsGate from '../../components/TermsGate';
 import UiSizeToggle from '../../components/UiSizeToggle';
+import RoleAndMore from '../../components/conta/RoleAndMore';
+import { useSimpleNav } from '../../lib/useSimpleNav';
 import { cardClassRoomy, inputClass, primaryButton, secondaryButton } from '../../components/ui/classes';
 
 const card = cardClassRoomy;
@@ -393,6 +395,7 @@ const Conta: React.FC = () => {
   const [deleted, setDeleted] = useState(false);
   const [signOutError, setSignOutError] = useState<unknown>(null);
   const [consentsVersion, setConsentsVersion] = useState(0);
+  const { simple: simpleNav } = useSimpleNav();
 
   if (!backendEnabled || auth.mode !== 'backend') {
     return (
@@ -462,6 +465,7 @@ const Conta: React.FC = () => {
       <ErrorAlert error={signOutError} />
       {/* Whoever came in by the e-mail link (or whose acceptance failed in /entrar) accepts here */}
       <TermsGate userId={authUser.id} onAccepted={() => setConsentsVersion(v => v + 1)} />
+      {simpleNav && <RoleAndMore />}
 
       <section className={card} aria-labelledby="conta-dados">
         <h2 id="conta-dados" className="font-bold text-gray-800 flex items-center gap-2 mb-4">

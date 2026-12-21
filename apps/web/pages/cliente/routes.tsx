@@ -15,6 +15,7 @@ const Pedidos = lazy(() => import('./Pedidos'));
 const ProjetoServicos = lazy(() => import('./ProjetoServicos'));
 const PedidoDetalhe = lazy(() => import('./PedidoDetalhe'));
 const Atendimentos = lazy(() => import('./Atendimentos'));
+const MeusServicos = lazy(() => import('./MeusServicos'));
 const AtendimentoDetalhe = lazy(() => import('./AtendimentoDetalhe'));
 
 /** Client area routes, placed inside <Routes> in AppShell.tsx. */
@@ -30,6 +31,7 @@ export const clienteRoutes = (
     <Route path="/corridas/modalidades" element={<Modalidades />} />
     <Route path="/atendimentos/:id/mobilidade" element={<Corridas />} />
     <Route path="/pedido" element={<Pedido />} />
+    <Route path="/meus-servicos" element={<MeusServicos />} />
     <Route path="/pedidos" element={<Pedidos />} />
     <Route path="/pedidos/projeto" element={<ProjetoServicos />} />
     <Route path="/pedidos/:id" element={<PedidoDetalhe />} />
