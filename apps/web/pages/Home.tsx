@@ -185,8 +185,8 @@ const Home: React.FC = () => {
               <Link to="/pedido" className="bg-white text-primary font-semibold px-5 py-2.5 rounded-xl shadow-xs hover:bg-gray-50 transition-colors">
                 Pedir um serviço
               </Link>
-              <Link to="/pro/cadastro" className="border border-white/70 text-white font-semibold px-5 py-2.5 rounded-xl hover:bg-black/10 transition-colors">
-                Sou profissional
+              <Link to="/para-profissionais" className="border border-white/70 text-white font-semibold px-5 py-2.5 rounded-xl hover:bg-black/10 transition-colors">
+                Quero trabalhar
               </Link>
             </div>
           )}
@@ -248,7 +248,7 @@ const Home: React.FC = () => {
            {backend && (
              <p className="text-center text-gray-600 mt-10">
                Presta algum serviço?{' '}
-               <Link to="/pro/cadastro" className="text-primary font-semibold hover:underline">Cadastre-se como profissional</Link>.
+               <Link to="/para-profissionais" className="text-primary font-semibold hover:underline">Veja como trabalhar no WorkEasy</Link>.
              </p>
            )}
         </div>

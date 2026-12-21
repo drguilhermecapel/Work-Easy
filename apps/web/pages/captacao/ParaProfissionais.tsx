@@ -10,7 +10,9 @@ import SeeAlso from '../../components/captacao/SeeAlso';
 import { staticPage } from '../../components/captacao/content';
 import { proRows } from '../../components/captacao/copy';
 import { linkClass } from '../../components/captacao/styles';
-import { BulletList, FactList, FeatureGrid, Hero, InfoCard, Notice, Section, Steps } from '../../components/captacao/ui';
+import { BulletList, FactList, FeatureGrid, InfoCard, Notice, Section, Steps } from '../../components/captacao/ui';
+import WorkDoor from '../../components/captacao/WorkDoor';
+import { porta } from '../../copy/trabalho/porta';
 import { usePlatformFacts } from '../../components/captacao/usePlatformFacts';
 
 const entry = staticPage('/para-profissionais');
@@ -85,63 +87,73 @@ const ParaProfissionais: React.FC = () => {
 
   return (
     <CaptacaoPage entry={entry}>
-      <Hero title={entry.h1} lead={intro}>
-        <div className="flex flex-wrap gap-3">
-          <CtaLink to="/pro/cadastro">Criar meu cadastro</CtaLink>
-          <ConciergeLink message={CONCIERGE_MESSAGE} />
-        </div>
-        {demo && (
-          <Notice>Nesta versão de demonstração o cadastro de profissional ainda não funciona: o botão leva a uma tela que explica isso.</Notice>
-        )}
-      </Hero>
+      <WorkDoor title={entry.h1} />
+      {demo && (
+        <Notice>Nesta versão de demonstração o cadastro de profissional ainda não funciona: o botão leva a uma tela que explica isso.</Notice>
+      )}
 
-      <Section id="pro-gratis" title="Ferramentas sem mensalidade">
-        <FeatureGrid items={FREE_TOOLS} />
-      </Section>
+      {/* Plan QT-01: the long page stays whole for search engines and for the caveats, folded under one summary. */}
+      <details>
+        <summary className="flex min-h-12 cursor-pointer items-center rounded-xl border border-gray-200 bg-white px-4 py-3 text-base font-semibold text-primary">
+          {porta.saibaMais}
+        </summary>
+        <div className="mt-6 space-y-10">
+          <p className="text-base text-gray-700 leading-relaxed max-w-3xl">{intro}</p>
+          <div className="flex flex-wrap gap-3">
+            <CtaLink to="/pro/cadastro">Criar meu cadastro</CtaLink>
+            <ConciergeLink message={CONCIERGE_MESSAGE} />
+          </div>
 
-      <Section id="pro-recebimentos" title="Recebimentos e comissões" lead={feesLead}>
-        <FactList busy={loading} rows={proRows(facts, loading)} />
-        <FactsNote facts={facts} loading={loading} />
-      </Section>
+          <Section id="pro-gratis" title="Ferramentas sem mensalidade">
+            <FeatureGrid items={FREE_TOOLS} />
+          </Section>
 
-      <Section id="pro-cadastro" title="Como funcionam o cadastro e a conferência" lead={onboardingLead}>
-        <Steps items={ONBOARDING_STEPS} />
-        <div className="grid md:grid-cols-2 gap-3">
-          <InfoCard title="Documentos que podem ser pedidos">
-            <p>Conforme a ocupação, a regra pede alguns destes:</p>
-            <BulletList items={Object.values(VERIFICATION_LABELS)} />
-          </InfoCard>
-          <InfoCard title="Conferido ou informado?">
-            <p>
-              <strong>A regra da ocupação</strong> pode estar conferida, quando a base legal foi checada em fonte oficial ou confiável, ou a confirmar, quando
-              ainda precisa de advogado. A página do serviço mostra esse aviso.
+          <Section id="pro-recebimentos" title="Recebimentos e comissões" lead={feesLead}>
+            <FactList busy={loading} rows={proRows(facts, loading)} />
+            <FactsNote facts={facts} loading={loading} />
+          </Section>
+
+          <Section id="pro-cadastro" title="Como funcionam o cadastro e a conferência" lead={onboardingLead}>
+            <Steps items={ONBOARDING_STEPS} />
+            <div className="grid md:grid-cols-2 gap-3">
+              <InfoCard title="Documentos que podem ser pedidos">
+                <p>Conforme a ocupação, a regra pede alguns destes:</p>
+                <BulletList items={Object.values(VERIFICATION_LABELS)} />
+              </InfoCard>
+              <InfoCard title="Conferido ou informado?">
+                <p>
+                  <strong>A regra da ocupação</strong> pode estar conferida, quando a base legal foi checada em fonte oficial ou confiável, ou a confirmar, quando
+                  ainda precisa de advogado. A página do serviço mostra esse aviso.
+                </p>
+                <p>
+                  <strong>O seu registro</strong> começa como “informado, não verificado”: é o que você digitou. Os clientes o veem como informado pelo
+                  profissional. Depois que a equipe confere o documento, ele aparece como confirmado pelo WorkEasy.
+                </p>
+              </InfoCard>
+            </div>
+            <p className="text-sm text-gray-700">
+              Para ver a regra da sua ocupação, procure o serviço em{' '}
+              <Link to="/categorias" className={linkClass}>
+                áreas e ocupações
+              </Link>
+              .
             </p>
-            <p>
-              <strong>O seu registro</strong> começa como “informado, não verificado”: é o que você digitou. Os clientes o veem como informado pelo
-              profissional. Depois que a equipe confere o documento, ele aparece como confirmado pelo WorkEasy.
-            </p>
-          </InfoCard>
-        </div>
-        <p className="text-sm text-gray-700">
-          Para ver a regra da sua ocupação, procure o serviço em{' '}
-          <Link to="/categorias" className={linkClass}>
-            áreas e ocupações
-          </Link>
-          .
-        </p>
-      </Section>
+          </Section>
 
-      <Section id="pro-limites" title="O que o WorkEasy não promete" lead={limitsLead}>
-        <BulletList items={NOT_PROMISED} />
-      </Section>
+          <Section id="pro-limites" title="O que o WorkEasy não promete" lead={limitsLead}>
+            <BulletList items={NOT_PROMISED} />
+          </Section>
 
-      <Section id="pro-comecar" title="Pronto para começar?">
-        <p className="text-sm text-gray-700">Crie o cadastro, envie os documentos da sua ocupação e aguarde a análise da equipe.</p>
-        <div className="flex flex-wrap gap-3">
-          <CtaLink to="/pro/cadastro">Criar meu cadastro</CtaLink>
-          <ConciergeLink message={CONCIERGE_MESSAGE} />
+          <Section id="pro-comecar" title="Pronto para começar?">
+            <p className="text-sm text-gray-700">Crie o cadastro, envie os documentos da sua ocupação e aguarde a análise da equipe.</p>
+            <div className="flex flex-wrap gap-3">
+              <CtaLink to="/pro/cadastro">Criar meu cadastro</CtaLink>
+              <ConciergeLink message={CONCIERGE_MESSAGE} />
+            </div>
+          </Section>
+
         </div>
-      </Section>
+      </details>
 
       <SeeAlso links={entry.links} />
     </CaptacaoPage>

@@ -46,7 +46,7 @@ export const navModelFor = (
   if (!auth.session) {
     return {
       items: [CATEGORIES, { label: 'Pedir serviço', to: '/pedido' }, { label: 'Corridas', to: '/corridas' }],
-      cta: { label: 'Sou profissional', to: '/pro/cadastro' },
+      cta: { label: 'Quero trabalhar', to: '/para-profissionais' },
     };
   }
 
@@ -71,7 +71,7 @@ export const navModelFor = (
   items.push({ label: 'Corridas', to: '/corridas' });
   if (auth.isAdmin) items.push({ label: 'Administração', to: '/admin' });
 
-  return { items, cta: auth.provider ? null : { label: 'Sou profissional', to: '/pro/cadastro' } };
+  return { items, cta: auth.provider ? null : { label: 'Quero trabalhar', to: '/para-profissionais' } };
 };
 
 /**
@@ -80,7 +80,7 @@ export const navModelFor = (
  */
 const simpleNavModel = (auth: AuthContextType, stored: RoleMode | null): NavModel => {
   if (!auth.session) {
-    return { items: [{ label: menu.pedir, to: '/pedido' }, { label: menu.corrida, to: '/corridas' }], cta: { label: menu.quero, to: '/pro/cadastro' } };
+    return { items: [{ label: menu.pedir, to: '/pedido' }, { label: menu.corrida, to: '/corridas' }], cta: { label: menu.quero, to: '/para-profissionais' } };
   }
   if (roleModeFor(Boolean(auth.provider), stored) === 'profissional') {
     return {
@@ -90,7 +90,7 @@ const simpleNavModel = (auth: AuthContextType, stored: RoleMode | null): NavMode
   }
   return {
     items: [{ label: menu.pedir, to: '/pedido' }, { label: menu.meusServicos, to: '/meus-servicos' }, { label: menu.corrida, to: '/corridas' }, { label: menu.conta, to: '/conta' }],
-    cta: auth.provider ? null : { label: menu.quero, to: '/pro/cadastro' },
+    cta: auth.provider ? null : { label: menu.quero, to: '/para-profissionais' },
   };
 };
 

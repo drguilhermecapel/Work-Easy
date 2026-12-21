@@ -31,19 +31,19 @@ const top = (auth: AuthContextType, role: 'cliente' | 'profissional' | null = nu
 describe('simple menu (plan SC-01, ui_journeys.cliente)', () => {
   it('gives a visitor 3 destinations at the bottom', () => {
     expect(bottom(backend())).toEqual([['Início', '/'], ['Corrida', '/corridas'], ['Entrar', '/entrar']]);
-    expect(top(backend())).toEqual(['/pedido', '/corridas', '/pro/cadastro']);
+    expect(top(backend())).toEqual(['/pedido', '/corridas', '/para-profissionais']);
   });
 
   it('gives a signed-in client 4, with Meus serviços', () => {
     expect(bottom(backend({ session }))).toEqual([['Início', '/'], ['Corrida', '/corridas'], ['Meus serviços', '/meus-servicos'], ['Conta', '/conta']]);
-    expect(top(backend({ session }))).toEqual(['/pedido', '/meus-servicos', '/corridas', '/conta', '/pro/cadastro']);
+    expect(top(backend({ session }))).toEqual(['/pedido', '/meus-servicos', '/corridas', '/conta', '/para-profissionais']);
   });
 
   it('follows the role a professional chose on the device', () => {
     const pro = backend({ session, provider });
     expect(bottom(pro).map(([, to]) => to)).toEqual(['/', '/pro', '/pro/pedidos', '/conta']);
     expect(bottom(pro, 'cliente').map(([, to]) => to)).toEqual(['/', '/corridas', '/meus-servicos', '/conta']);
-    expect(top(pro, 'cliente')).not.toContain('/pro/cadastro');
+    expect(top(pro, 'cliente')).not.toContain('/para-profissionais');
     expect(roleModeFor(false, 'profissional')).toBe('cliente');
   });
 

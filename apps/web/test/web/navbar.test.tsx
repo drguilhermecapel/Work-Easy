@@ -56,13 +56,13 @@ describe('navModelFor', () => {
   it('shows a visitor only what works without an account', () => {
     const model = navModelFor(backend({}));
     expect(model.items.map(i => i.to)).toEqual(['/categorias', '/pedido', '/corridas']);
-    expect(model.cta?.to).toBe('/pro/cadastro');
+    expect(model.cta?.to).toBe('/para-profissionais');
   });
 
   it('shows a signed-in client the client areas and the way to become a provider', () => {
     const model = navModelFor(backend({ session }));
     expect(model.items.map(i => i.to)).toEqual(['/categorias', '/pedido', '/pedidos', '/atendimentos', '/plantoes', '/corridas']);
-    expect(model.cta?.to).toBe('/pro/cadastro');
+    expect(model.cta?.to).toBe('/para-profissionais');
   });
 
   it('lists the care line only for accounts already in it (D12)', () => {
