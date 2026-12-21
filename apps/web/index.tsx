@@ -8,10 +8,13 @@ import { createErrorReporter, listenForUncaughtErrors } from './lib/errorReports
 import { supabase } from './lib/supabase';
 import { mountWithStaticHandoff } from './lib/staticHandoff';
 import { applyTheme, storedTheme } from './lib/theme';
+import { applyUiSize, storedUiSize } from './lib/uiSize';
 import './index.css';
 
 // Before the first paint of React: a stored dark theme marks the document and starts fetching its stylesheet
 void applyTheme(storedTheme());
+// and "Letras e botões maiores" sets the root size, so the first paint already has the size the person chose
+applyUiSize(storedUiSize());
 
 void initNativeShell();
 // Checked here, on the variable itself, so the build can drop the SDK when no DSN is set.

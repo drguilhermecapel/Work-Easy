@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useSyncExternalStore, type ReactNode } from 'react';
+import { activeUiSize, setUiSize, subscribeUiSize } from '../../../lib/uiSize';
 import { label } from './state';
 import { secondaryButton } from '../../admin/styles';
 
@@ -28,26 +29,12 @@ export function TaskButton({
     </button>
   );
 }
+/** The ride screens' own way to "Letras e botões maiores": the same switch as the footer (lib/uiSize.ts). */
 export function RideDisplayMode() {
-  const [simple, setSimple] = useState(() => {
-    try {
-      return localStorage.getItem('ride-simple') === 'on';
-    } catch {
-      return false;
-    }
-  });
-  useEffect(() => {
-    document.documentElement.classList.toggle('ride-simple', simple);
-    try {
-      localStorage.setItem('ride-simple', simple ? 'on' : 'off');
-    } catch {
-      /* Storage may be unavailable in a private session. */
-    }
-    return () => document.documentElement.classList.remove('ride-simple');
-  }, [simple]);
+  const simple = useSyncExternalStore(subscribeUiSize, activeUiSize, () => 'normal' as const) === 'large';
   return (
     <div className="mx-auto max-w-3xl px-4 pt-3">
-      <button aria-pressed={simple} type="button" className={secondaryButton} onClick={() => setSimple(!simple)}>
+      <button aria-pressed={simple} type="button" className={secondaryButton} onClick={() => setUiSize(simple ? 'normal' : 'large')}>
         Modo simplificado {simple ? 'ativado' : 'desativado'}
       </button>
     </div>

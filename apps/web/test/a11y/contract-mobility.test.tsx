@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi, afterEach } from 'vitest';
+import { setUiSize } from '../../lib/uiSize';
 import { expectAccessibleScreen } from './contract';
 
 // The accessibility contract of the ride screens (O17 PAR-501..508). Every service is the real one:
@@ -143,7 +144,8 @@ beforeEach(() => {
 });
 
 describe('Corridas in the simplified mode keeps the accessibility contract', () => {
-  beforeEach(() => localStorage.setItem('ride-simple', 'on'));
+  beforeEach(() => setUiSize('large'));
+  afterEach(() => setUiSize('normal'));
 
   it('asks for a quote paid by the family group, from the first field to the confirmation', async () => {
     world.answers.ride_my_accounts = [memberOfFamily];
@@ -151,7 +153,7 @@ describe('Corridas in the simplified mode keeps the accessibility contract', () 
     open('/corridas', '/corridas', <Corridas />);
     expect(await screen.findByRole('heading', { level: 1, name: 'Corridas' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Modo simplificado ativado' })).toHaveAttribute('aria-pressed', 'true');
-    expect(document.documentElement).toHaveClass('ride-simple');
+    expect(document.documentElement).toHaveAttribute('data-ui-size', 'large');
     // "Para onde?" is a text field: sending it opens the guided request (trajectory, when and how, price)
     const planner = () => document.getElementById('planejar-corrida');
     expect(planner()).toHaveAttribute('hidden');
@@ -537,7 +539,8 @@ const shuttleBoard = {
 };
 
 describe('the stage 6 modalities keep the accessibility contract', () => {
-  beforeEach(() => localStorage.setItem('ride-simple', 'on'));
+  beforeEach(() => setUiSize('large'));
+  afterEach(() => setUiSize('normal'));
 
   it('/corridas/modalidades: the market, the records, the consulted trip and the seat panel opened by the server door', async () => {
     world.answers.ride_market_catalog = marketCatalog;
@@ -690,7 +693,8 @@ describe('the stage 6 modalities keep the accessibility contract', () => {
 });
 
 describe('the other ride apps beside the WorkEasy network keep the accessibility contract', () => {
-  beforeEach(() => localStorage.setItem('ride-simple', 'on'));
+  beforeEach(() => setUiSize('large'));
+  afterEach(() => setUiSize('normal'));
 
   it('the quote form with a measured route: both headings, the cards with and without an estimate, and the link after a choice', async () => {
     // The blank tab the click asks for; the link is clicked inside it once the server answered

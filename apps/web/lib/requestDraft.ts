@@ -2,12 +2,15 @@
 // back does not lose the form. Cleared on sign-out and account deletion, so
 // the next person on a shared computer does not see it.
 
+import { clearAllDrafts } from './useDraft';
+
 const DRAFT_KEY = 'workeasy:pedido-rascunho';
 const PROJECT_PREFIX = 'workeasy:projeto:';
 export const projectDraftKey = (accountId: string) => `${PROJECT_PREFIX}${accountId}`;
 
 export const clearAccountDrafts = (): void => {
   clearRequestDraft();
+  clearAllDrafts();
   try {
     for (let index = sessionStorage.length - 1; index >= 0; index--) {
       const key = sessionStorage.key(index);

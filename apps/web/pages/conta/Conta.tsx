@@ -25,6 +25,7 @@ import BackendNotice from '../../components/BackendNotice';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import TermsGate from '../../components/TermsGate';
+import UiSizeToggle from '../../components/UiSizeToggle';
 import { cardClassRoomy, inputClass, primaryButton, secondaryButton } from '../../components/ui/classes';
 
 const card = cardClassRoomy;
@@ -471,6 +472,8 @@ const Conta: React.FC = () => {
         ) : (
           <p className="text-sm text-gray-500">Não foi possível carregar seu perfil. Atualize a página.</p>
         )}
+        {/* "Letras e botões maiores" also lives in the footer; here it is found by whoever looks in the account */}
+        <UiSizeToggle className="mt-4" />
       </section>
 
       <section className={card} aria-labelledby="conta-consentimentos">

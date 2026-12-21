@@ -1,0 +1,115 @@
+import React, { ReactNode, useEffect, useRef, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
+import ActionBar from './ActionBar';
+import { simpleButton } from './classes';
+import { readDraft, writeDraft } from '../../lib/useDraft';
+import { trackStep, type TrackOptions, type TrackedJourney } from '../../lib/journey';
+import { kit } from '../../copy/comum/kit';
+
+export interface FlowStep {
+  id: string;
+  /** The one question of this screen. */
+  title: string;
+  content: ReactNode;
+  /** False keeps "Continuar" off until the answer is given. */
+  canContinue?: boolean;
+}
+
+/**
+ * One question per screen (plan FD-06): title, one field or choice, "Voltar", "Passo 2 de 4" and the main action at
+ * the bottom. The question takes the focus when the screen changes, so a screen reader reads it first. With
+ * `draftKey`, the step the person is on survives a reload for 24 hours (the answers are the parent's, see
+ * lib/useDraft.ts). With `track`, the journey's start and end are measured by itself (lib/journey.ts).
+ */
+const StepFlow: React.FC<{
+  steps: readonly FlowStep[];
+  onFinish: () => void | Promise<void>;
+  finishLabel?: string;
+  draftKey?: string;
+  track?: { journey: TrackedJourney } & TrackOptions;
+  /** "Voltar" on the first screen: leave the flow. */
+  onExit?: () => void;
+}> = ({ steps, onFinish, finishLabel = kit.finish, draftKey, track, onExit }) => {
+  const [index, setIndex] = useState(() => {
+    const saved = draftKey ? readDraft<number>(`${draftKey}:passo`) : null;
+    return saved !== null && saved >= 0 && saved < steps.length ? saved : 0;
+  });
+  const [busy, setBusy] = useState(false);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const moved = useRef(false);
+  const tracked = useRef(false);
+
+  useEffect(() => {
+    if (!track || tracked.current) return;
+    tracked.current = true;
+    trackStep(track.journey, 'jornada', 'start', { hasAccount: track.hasAccount, uiVersion: track.uiVersion ?? 'nova' });
+  }, [track]);
+
+  useEffect(() => {
+    if (draftKey) writeDraft(`${draftKey}:passo`, index);
+    // The first screen keeps the page's own focus; later ones put the question first
+    if (moved.current) titleRef.current?.focus();
+  }, [draftKey, index]);
+
+  const step = steps[Math.min(index, steps.length - 1)];
+  const last = index === steps.length - 1;
+  const canContinue = step.canContinue !== false && !busy;
+
+  const go = (next: number) => {
+    moved.current = true;
+    setIndex(next);
+  };
+
+  const advance = async () => {
+    if (!canContinue) return;
+    if (!last) {
+      go(index + 1);
+      return;
+    }
+    setBusy(true);
+    try {
+      await onFinish();
+      if (track) trackStep(track.journey, 'jornada', 'done', { hasAccount: track.hasAccount, uiVersion: track.uiVersion ?? 'nova' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form
+      noValidate
+      onSubmit={event => {
+        event.preventDefault();
+        void advance();
+      }}
+      className="flex flex-col gap-4"
+    >
+      <div className="flex items-center justify-between gap-2">
+        {index > 0 || onExit ? (
+          <button
+            type="button"
+            onClick={() => (index > 0 ? go(index - 1) : onExit?.())}
+            className="inline-flex min-h-12 items-center gap-2 rounded-xl px-2 text-base font-medium text-gray-700 hover:bg-gray-50"
+          >
+            <ArrowLeft size={20} aria-hidden="true" />
+            {kit.back}
+          </button>
+        ) : (
+          <span />
+        )}
+        {steps.length > 1 && <p className="text-base text-gray-600">{kit.progress(index + 1, steps.length)}</p>}
+      </div>
+      <h2 ref={titleRef} tabIndex={-1} className="text-2xl font-bold text-gray-800 focus:outline-hidden">
+        {step.title}
+      </h2>
+      <div key={step.id}>{step.content}</div>
+      <ActionBar>
+        <button type="submit" className={simpleButton} disabled={!canContinue}>
+          {busy ? kit.busy : last ? finishLabel : kit.next}
+        </button>
+      </ActionBar>
+    </form>
+  );
+};
+
+export default StepFlow;
