@@ -12,6 +12,7 @@ import { useAsync } from '../../lib/useAsync';
 import { DEFAULT_SETTINGS, loadPublicSettings } from '../../config/features';
 import { guestPriceOpen } from '../../services/rideEstimate';
 import { externalRideDirectPublic } from '../../services/rideInterest';
+import { rideNoticePending } from '../../services/rideRequest';
 import { getRideDashboard } from '../../services/rides';
 import { rideScreenState } from './rideScreenState';
 
@@ -21,7 +22,7 @@ interface Props {
   userId: string;
   destination: string;
   resumed?: RideDraft;
-  /** The current passenger page: a ride under way, a price waiting for an answer and, until CP-05, the request itself. */
+  /** The current passenger page: a ride under way, a price waiting for an answer, and a request that needs somebody else. */
   legacy: (trip?: RideDraft) => ReactNode;
 }
 
@@ -45,6 +46,8 @@ export default function RideScreen({ guest, offlineDemo, userId, destination, re
   const [back, setBack] = useState<RideDraft>();
   // Plan CP-02: address switches of decision 18 (all off by default). Until read, the defaults apply.
   const settings = useAsync(() => loadPublicSettings().catch(() => DEFAULT_SETTINGS), 'ride-address');
+  // Plan CP-05: the notice of the first ride. Until read, or if the read fails, it shows.
+  const notice = useAsync(() => signedIn ? rideNoticePending(userId).catch(() => true) : Promise.resolve(true), 'aviso' + JSON.stringify([signedIn, userId]));
   const state = rideScreenState({ guest, offlineDemo, userId, dashboard: dashboard.data });
   if (!state) {
     if (dashboard.loading || !dashboard.error) return <div className="mx-auto max-w-xl px-4 py-8"><Loading label={t.carregando} lines={2} /></div>;
@@ -66,6 +69,7 @@ export default function RideScreen({ guest, offlineDemo, userId, destination, re
     {state === 'sem_rede' ? <RideNoNetwork><RideNotifyMe guest={false} primary /></RideNoNetwork> : <>
       <DirectRideRequest simple guest={state === 'visitante'} offlineDemo={state === 'demo'}
         priced={priced} onContinue={trip => setLeft({ trip })}
+        onRequested={state === 'com_rede' && dashboard.data?.dispatch_enabled ? dashboard.reload : undefined} notice={notice.data ?? true}
         direct={state === 'outros_apps' || (state === 'com_rede' && dashboard.data?.external_direct === true) || (state === 'visitante' && (visitorApps.data?.length ?? 0) > 0)}
         initial={back ?? resumed} destination={destination} addressFlags={(settings.data ?? DEFAULT_SETTINGS).rideAddress} />
       {state === 'com_rede' && <div className="mx-auto w-full max-w-xl px-4 pb-4">

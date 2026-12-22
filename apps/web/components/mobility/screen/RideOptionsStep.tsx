@@ -10,7 +10,7 @@ interface Props {
   estimate: EstimateState;
   guest: boolean;
   /** Goes on with the ride: to the request, or to signing in for a visitor. */
-  onContinue: () => void;
+  onContinue: (option?: string) => void;
   /** Shown under "no drivers here". */
   notifyMe?: ReactNode;
 }
@@ -28,7 +28,7 @@ export default function RideOptionsStep({ estimate, guest, onContinue, notifyMe 
     const signIn = guest && (error.code === 'rate_limited' || error.code === 'not_authenticated');
     return <div className="space-y-3">
       <p role="alert">{signIn ? t.entreParaVer : error.code === 'route_unavailable' ? t.semCaminho : error.code === 'rate_limited' ? t.limite : t.falhou}</p>
-      {signIn ? <Button type="button" variant="simple" className="w-full" onClick={onContinue}>{t.entrar}</Button>
+      {signIn ? <Button type="button" variant="simple" className="w-full" onClick={() => onContinue()}>{t.entrar}</Button>
         : error.code !== 'rate_limited' && <Button type="button" variant="simpleSecondary" onClick={retry}>{t.tentarDeNovo}</Button>}
     </div>;
   }
@@ -50,7 +50,7 @@ export default function RideOptionsStep({ estimate, guest, onContinue, notifyMe 
           { label: t.viagem, value: minutes(option.duration_minutes ?? data.route.minutes) },
         ]} />
     </div>
-    <Button type="button" variant="simple" className="w-full" onClick={onContinue}>{guest ? t.entrar : t.continuar(option.label)}</Button>
-    <p>{t.confirmaDepois}</p>
+    <Button type="button" variant="simple" className="w-full" onClick={() => onContinue(option.code)}>{guest ? t.entrar : t.pedir(option.label)}</Button>
+    {!guest && <p>{t.confirmaDepois}</p>}
   </div>;
 }

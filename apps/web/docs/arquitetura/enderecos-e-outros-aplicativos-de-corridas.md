@@ -65,6 +65,14 @@ Ligar: `update public.platform_settings set value = '{"autosearch": true, "rever
 
 Limites por dia em `private.ride_public_usage`: 100 por conta, 20 por visitante e 1.000 para todos os visitantes (linha `*price`). O sinal `guest_price` de `private.ride_signal_settings` libera o visitante; a tela lê `public.ride_guest_price_open()` antes de enviar qualquer ponto. O preço é refeito pelo servidor na cotação: a estimativa não reserva motorista nem valor.
 
+## Pedido em um toque (CP-05)
+
+`ride-request` exige sessão e recebe `{ key, origin, destination, option, expected_cents, notice }`. A ordem é fixa: `ride_request_begin`, medição (`_shared/ride-measure.ts`, a mesma de `ride-route-measure`), `ride_choose_class`, `ride_quote` e `ride_request_confirm`. As chamadas usam a sessão do passageiro; só a medição usa a chave de serviço.
+
+Respostas: `requested` com a corrida, `price_changed` com o valor novo (nada aceito) ou `other_screen`. Recusa do banco volta como 409 com o próprio código. Erro 5xx ou queda de rede: repetir com a **mesma** `key`, que acha a corrida se ela existir. Recusa definitiva: chave nova.
+
+A versão do aviso está em `private.ride_notice_version()` e em `copy/corrida/tela.ts`; um teste compara as duas.
+
 ## Fornecedores com pedido e pagamento (sem uso)
 
 `_shared/ride-providers/` tem o contrato (`quote`, `schedule`, `status`, `cancel`, `finalCost`), o seletor do menor preço (`cheapestQuote`: descarta cotação vencida, acima do teto ou que estoura 8 s; empate fica na ordem dada; taxa do WorkEasy sempre zero) e um fornecedor simulado. Nenhuma função publicada importa esses arquivos. Adaptador real e cobrança dependem do que está em DD148.

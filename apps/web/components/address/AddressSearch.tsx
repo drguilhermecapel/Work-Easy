@@ -4,9 +4,10 @@ import type { RideAddressFlags } from '../../config/features';
 import { busca as t } from '../../copy/endereco/busca';
 import { toAppError } from '../../lib/errors';
 import { locate } from '../../platform/geolocation';
-import { addressLine, hasNumber, reverseAddress, searchAddresses, splitNumber, type AddressPoint } from '../../services/addressSearch';
+import { addressLine, hasNumber, searchAddresses, type AddressPoint } from '../../services/addressSearch';
 import { listMyRidePlaces, type SavedPlace } from '../../services/rideLocalMap';
 import Button from '../ui/Button';
+import { pointHere } from './pointHere';
 import { simpleInput, simpleLabel } from '../ui/classes';
 
 // One field that understands an address as a lay person writes it (plan CP-02). Local suggestions come from the
@@ -170,16 +171,7 @@ export default function AddressSearch({ label, value, initialText = '', near, si
       setMessage({ text: place.error ?? t.falhou });
       return;
     }
-    let point: AddressPoint = { label: t.minhaPosicao, context: '', lat: place.coords.lat, lng: place.coords.lng, approximate: true };
-    if (flags.reverse && signedIn) {
-      try {
-        const found = await reverseAddress(place.coords);
-        const parts = found && splitNumber(found.label);
-        if (found) point = { ...found, label: parts ? t.perto(parts[0], parts[1]) : found.label, lat: place.coords.lat, lng: place.coords.lng, approximate: true };
-      } catch {
-        // "Minha posição" stays; the point itself is known.
-      }
-    }
+    const point = await pointHere(place.coords, flags.reverse && signedIn);
     setBusy(null);
     setSearched(0);
     onChange(point);

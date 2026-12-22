@@ -16,6 +16,7 @@ export const tela = {
     'Ao abrir o mapa, o OpenFreeMap recebe seu IP e a região que aparece na tela.',
     'A busca de endereços fora da lista local é feita pela Geoapify, só com conta.',
     'Para mostrar o preço, a WorkEasy recebe os dois pontos. Um serviço de rotas calcula o caminho entre eles.',
+    'Se você já permitiu a localização, o embarque começa na sua posição.',
     'Ao abrir outro aplicativo de corrida, cada opção diz quais dados vão pelo link.',
     'A WorkEasy registra qual opção de corrida você escolheu.',
   ],
@@ -31,9 +32,9 @@ export const preco = {
   chegaEm: 'Chega em',
   viagem: 'Viagem',
   minutos: (n: number) => `${n} min`,
-  continuar: (tipo: string) => `Continuar com ${tipo}`,
+  pedir: (tipo: string) => `Pedir ${tipo}`,
   entrar: 'Entrar para pedir',
-  confirmaDepois: 'Ainda não é o pedido. Você confere tudo antes de confirmar.',
+  confirmaDepois: 'Ainda não é o pedido. Você confirma o embarque na próxima tela.',
   entreParaVer: 'Entre na sua conta para ver o preço desta corrida.',
   semCaminho: 'Não achamos um caminho de carro entre os dois pontos. Confira os endereços.',
   limite: 'Você já viu muitos preços hoje. Tente de novo amanhã.',
@@ -43,6 +44,46 @@ export const preco = {
   ninguemLivre: 'Nenhum motorista livre perto do embarque agora.',
   minhasCorridas: 'Minhas corridas',
   voltarAoPreco: 'Voltar ao preço',
+} as const;
+
+/** Plan CP-05: confirm where the driver comes and ask for the ride. */
+export const embarque = {
+  titulo: 'Confirme o embarque',
+  motoristaVem: 'O motorista vai até:',
+  destino: 'Destino:',
+  ajustar: 'Ajustar o ponto no mapa',
+  pagamento: 'Pagamento',
+  pix: 'Pix',
+  confirmar: 'Confirmar embarque e pedir',
+  concordar: 'Concordar e pedir',
+  pedirPor: (valor: string) => `Pedir por ${valor}`,
+  pedindo: 'Pedindo…',
+  precoMudou: (antes: string, agora: string) => `O preço mudou de ${antes} para ${agora}. Nada foi pedido ainda.`,
+  semResposta: 'A resposta não chegou. Toque de novo: isso não cria outra corrida.',
+  jaTemCorrida: 'Você já tem uma corrida em andamento.',
+  verCorrida: 'Ver minha corrida',
+  fechado: 'Os pedidos de corrida estão fechados agora. Tente mais tarde.',
+  venceu: 'O pedido não foi feito. Veja o preço de novo.',
+  verPreco: 'Ver o preço de novo',
+  leiaAviso: 'Leia o aviso e toque em "Concordar e pedir".',
+  pedido: 'Corrida pedida',
+  procurando: 'Procurando um motorista para você.',
+  acompanhar: 'Acompanhar a corrida',
+  voltar: 'Voltar',
+} as const;
+
+/**
+ * Notice of the first ride, accepted with the tap on "Concordar e pedir". A new text takes a new version
+ * here and in the database (private.ride_notice_version), which records it in the consent history. Waits for the lawyer's review.
+ */
+export const avisoCorrida = {
+  versao: '2026-12',
+  titulo: 'Antes da sua primeira corrida',
+  itens: [
+    'A WorkEasy usa os dois endereços para calcular o preço e achar um motorista.',
+    'O motorista que aceitar recebe o embarque e o destino.',
+    'O preço é fechado e o pagamento é por Pix.',
+  ],
 } as const;
 
 /** Plan CP-03: "Avise-me quando chegar". The point is rounded to about 1 km. */

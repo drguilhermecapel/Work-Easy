@@ -627,6 +627,7 @@ ls -d supabase/functions/*/ | grep -v '/_'
 | 2026-12-19-D17-mapa | 19/12/2026 | OP-32 inclui o mapa opcional do OpenFreeMap, rascunho do visitante, consulta interna de cobertura e busca externa por ação explícita. CSV sincronizado e política pública na edição 2026-12-19. | Revisão de engenharia, sem parecer jurídico. |
 | 2026-12-19-D17-busca | 19/12/2026 | OP-32 inclui o índice local de ruas de São Paulo, a busca pela Geoapify e o Photon em versões anteriores. CSV sincronizado e política pública na edição 2026-12-19.2. | Revisão de engenharia, sem parecer jurídico. |
 | 2026-12-22-CP04 | 22/12/2026 | OP-32 inclui a estimativa de preço da corrida: dois pontos ao serviço de rotas, sem gravação. Para visitante, só com o sinal "Preço da corrida antes de entrar" aprovado. CSV sincronizado. | Revisão de engenharia, sem parecer jurídico. A política pública precisa citar o serviço de rotas antes de ligar. |
+| 2026-12-22-CP05 | 22/12/2026 | OP-31: o aceite do aviso da primeira corrida entra no histórico de consentimentos (`ride_notice`), com versão e data. Nenhum outro dado novo; o pedido usa os mesmos pontos de antes. | Revisão de engenharia, sem parecer jurídico. O texto do aviso espera o advogado. |
 
 ## 14. Pontos para o advogado
 

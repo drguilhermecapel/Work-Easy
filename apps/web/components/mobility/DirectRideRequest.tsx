@@ -2,15 +2,17 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ArrowDownUp, ArrowRight, CarFront, ChevronDown, ChevronUp, Compass, MapPin, Navigation, X } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { RideAddressFlags } from '../../config/features';
-import { reverseAddress, splitNumber } from '../../services/addressSearch';
 import { busca } from '../../copy/endereco/busca';
 import AddressSearch from '../address/AddressSearch';
+import { pointHere, positionAllowed } from '../address/pointHere';
 import { holdRideDraft, type RideDraft, type RideEnd } from '../../lib/rideDraft';
 import { externalLinkProps } from '../../platform/external';
+import { locate } from '../../platform/geolocation';
 import type { RidePoint } from '../../platform/rideApps';
 import ExternalRideApps from './ExternalRideApps';
 import RideOptionsStep from './screen/RideOptionsStep';
 import RideNotifyMe from './screen/RideNotifyMe';
+import RidePickupStep from './screen/RidePickupStep';
 import RidePrivacyNote from './screen/RidePrivacyNote';
 import { useRideEstimate } from './screen/useRideEstimate';
 import { WorldPointInput, type WorldPoint } from './WorldPointInput';
@@ -47,12 +49,16 @@ interface Props {
   addressFlags?: RideAddressFlags;
   /** Plan CP-04: with two points, ask for route, price and arrival by itself. Only where the server says it is open. */
   priced?: boolean;
-  /** Goes on from the price to the request, for a person with an account. */
+  /** Opens the full request with these points, for a person with an account. */
   onContinue?: (draft: RideDraft) => void;
+  /** Plan CP-05: the ride can be asked for here, in one tap; called when it exists. Without it, the full request opens. */
+  onRequested?: () => void;
+  /** The notice of the first ride still has to be shown. */
+  notice?: boolean;
 }
 
 /** Standalone rides only. No route or trip is created until the user chooses the WorkEasy network. */
-export default function DirectRideRequest({ destination: typed = '', initial, guest = false, offlineDemo = false, direct = false, onPlan, simple = false, addressFlags, priced = false, onContinue }: Props) {
+export default function DirectRideRequest({ destination: typed = '', initial, guest = false, offlineDemo = false, direct = false, onPlan, simple = false, addressFlags, priced = false, onContinue, onRequested, notice = true }: Props) {
   const navigate = useNavigate();
   const [draft, setDraft] = useState<RideDraft>(() => initial ?? {
     origin: null, destination: null, text: { origin: '', destination: typed },
@@ -66,12 +72,15 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
   const [revision, setRevision] = useState(0);
   const root = useRef<HTMLElement>(null);
   const pickerTitle = useRef<HTMLHeadingElement>(null);
+  // The option being asked for: the sheet shows the pickup step while the two points are there.
+  const [asking, setAsking] = useState('');
   const picking = !!picker;
   const signedIn = !guest && !offlineDemo;
   const ready = origin && destination && !same(origin, destination);
   const estimate = useRideEstimate(priced && ready ? origin : null, priced && ready ? destination : null, !guest);
   const routeLine = estimate?.data?.network ? estimate.data.route.geometry.coordinates : undefined;
-  const points = [origin, destination].filter((p): p is WorldPoint => !!p);
+  const pickup = asking && estimate && origin && destination && onRequested ? { origin, destination, estimate } : null;
+  const points = (pickup ? [origin] : [origin, destination]).filter((p): p is WorldPoint => !!p);
   const login = () => navigate('/entrar?next=' + encodeURIComponent(holdRideDraft(draft)));
   const query = draft[active] || picking ? '' : draft.text[active].trim();
   useEffect(() => {
@@ -79,6 +88,23 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
     pickerTitle.current?.focus({ preventScroll: true });
     root.current?.scrollIntoView?.({ block: 'start' });
   }, [picking]);
+
+  // Where the position was already allowed, the ride starts from it: one field less to fill in. Never asks for it here.
+  const startHere = priced && signedIn && !origin && !draft.text.origin;
+  const reverse = simple && addressFlags?.reverse === true && signedIn;
+  useEffect(() => {
+    if (!startHere) return;
+    let current = true;
+    void positionAllowed().then(async allowed => {
+      const place = allowed && current ? await locate() : null;
+      if (!place?.coords || !current) return;
+      const here = await pointHere(place.coords, reverse);
+      if (current) setDraft(old => old.origin || old.text.origin ? old : { ...old, origin: here, active: old.destination ? 'origin' : 'destination' });
+    });
+    return () => { current = false; };
+    // Only when the screen opens: a pickup the person cleared stays empty.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const choose = (end: RideEnd, p: WorldPoint | null) => {
     setDraft(old => ({
@@ -95,12 +121,8 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
       const { end, candidate } = picker;
       choose(end, candidate);
       // A pin becomes a street name only where the switch allows it, and only with an account.
-      if (simple && addressFlags?.reverse && signedIn) {
-        void reverseAddress(candidate).then(found => {
-          if (!found) return;
-          const parts = splitNumber(found.label);
-          setDraft(old => old[end] === candidate ? { ...old, [end]: { ...found, label: parts ? busca.perto(parts[0], parts[1]) : found.label, lat: candidate.lat, lng: candidate.lng, approximate: true } } : old);
-        }, () => undefined);
+      if (reverse) {
+        void pointHere(candidate, true).then(found => setDraft(old => old[end] === candidate && found.label !== busca.minhaPosicao ? { ...old, [end]: found } : old));
       }
     }
     setPicker(null);
@@ -175,7 +197,13 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
           <MapPin size={19} aria-hidden="true" /> Usar este ponto
         </button>
         <button type="button" className="journey-sub" onClick={() => closePicker(false)}>Voltar sem alterar</button>
-      </div> : <>
+      </div> : pickup ? <><RidePickupStep key={JSON.stringify([asking, pickup.origin.lat, pickup.origin.lng, pickup.destination.lat, pickup.destination.lng])}
+        {...pickup} option={asking} notice={notice} onRequested={() => onRequested?.()} onOther={() => onContinue?.(draft)} onBack={() => setAsking('')}
+        onAdjust={() => {
+          setExpanded(false);
+          setMapOpen(true);
+          setPicker({ end: 'origin', center: pickup.origin, candidate: pickup.origin });
+        }} /><RidePrivacyNote withSearch /></> : <>
         <div className="journey-title">
           <span><CarFront size={18} aria-hidden="true" /> {ready ? 'Seu trajeto' : 'Planejar corrida'}</span>
           <button className="journey-icon journey-swap" type="button" aria-label="Inverter embarque e destino"
@@ -194,7 +222,7 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
         </div>
         {expanded && !mapOpen && !simple && mapInfo}
         {origin && destination && !ready && <p role="alert" className="text-red-700">O embarque e o destino são o mesmo ponto. Troque um deles.</p>}
-        {estimate && <RideOptionsStep estimate={estimate} guest={guest} onContinue={guest ? login : () => onContinue?.(draft)} notifyMe={<RideNotifyMe guest={guest} />} />}
+        {estimate && <RideOptionsStep estimate={estimate} guest={guest} onContinue={option => guest ? login() : option && onRequested ? setAsking(option) : onContinue?.(draft)} notifyMe={<RideNotifyMe guest={guest} />} />}
         {guest && !estimate && <>
           <button type="button" className="journey-primary" onClick={login}>{ready ? 'Entrar para ver opções' : 'Entrar para buscar endereços'} <ArrowRight size={19} /></button>
           <p className="journey-fine">Você pode usar sugestões locais de São Paulo, GPS ou mapa antes de entrar. Seus pontos ficam nesta aba durante o login.</p>

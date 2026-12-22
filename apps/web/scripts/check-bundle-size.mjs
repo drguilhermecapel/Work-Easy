@@ -199,6 +199,8 @@
 // SC-14 and QT-14, when the old screens go.
 // Plan CP-04 (22/12/2026): the price before the request, next to the old quote form, took the ride group to 306.5 kB on
 // the CI build, over 305. The mobility ceiling goes to 308 kB. It comes back down in CP-13, with the old form.
+// Plan CP-05 (22/12/2026): confirming the pickup and asking for the ride on the same screen took it to 308.4 kB.
+// The ceiling goes to 311 kB, with the same return in CP-13.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -214,7 +216,7 @@ export const BUDGETS_KB = {
   css: 16,
   theme: 3,
   maps: 470,
-  mobility: 308,
+  mobility: 311,
   shifts: 105,
   busca: 10,
   total: 709,

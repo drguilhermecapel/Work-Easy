@@ -116,11 +116,12 @@ describe('price before the request (plan CP-04)', () => {
     expect(screen.queryByText(price)).not.toBeInTheDocument();
   });
 
-  it('goes on to the request with the same points, and back to the price', async () => {
+  it('where requests are not taken yet, goes on to the full request with the same points, and back to the price', async () => {
+    state.answers.ride_dashboard = { ...network, dispatch_enabled: false };
     open();
     await screen.findByText(p.calculando);
     await settle(estimates()[0], estimate());
-    await userEvent.click(screen.getByRole('button', { name: p.continuar('Comum') }));
+    await userEvent.click(screen.getByRole('button', { name: p.pedir('Comum') }));
     expect(await screen.findByText('Pedido de Rua A, 10 a Rua B, 20')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: p.voltarAoPreco }));
     await waitFor(() => expect(estimates()).toHaveLength(2));

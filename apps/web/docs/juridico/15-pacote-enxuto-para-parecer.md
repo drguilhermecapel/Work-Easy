@@ -114,6 +114,7 @@
 | f | Posição e pino viram nome de rua (consulta reversa) | CP-02 |
 | g | Visitante busca endereço e abre outro aplicativo sem conta | CP-03 |
 | h | Mapa abre sozinho a partir da segunda visita | CP-01 |
+| i | Aviso curto na primeira corrida, aceito com o toque em "Concordar e pedir" e gravado com versão. Texto em `copy/corrida/tela.ts` (`avisoCorrida`) | CP-05 |
 
 **O que já vale.** Cada item tem chave própria no servidor e liga primeiro no ensaio, sem dados reais. Em produção, ligar passa por dois administradores (pergunta 13). O texto do aviso no aparelho continua sem nome, preço e endereço.
 

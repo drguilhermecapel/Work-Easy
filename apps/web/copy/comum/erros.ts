@@ -41,6 +41,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   idempotency_conflict: 'Esta tentativa já está ligada a outra operação. Atualize os dados antes de continuar.',
   booking_not_eligible: 'O atendimento não permite solicitar transporte nesta situação.',
   ride_already_requested: 'Este atendimento já tem uma corrida pedida. Confira em Corridas.',
+  ride_notice_required: 'Leia e aceite o aviso da corrida para pedir.',
   no_active_tariff: 'Não há tarifa disponível para cotar este trajeto.',
   route_unavailable: 'Não há cobertura para os pontos escolhidos. Consulte outro trajeto.',
   dispatch_unavailable: 'A operação não está recebendo reservas para este trajeto.',
