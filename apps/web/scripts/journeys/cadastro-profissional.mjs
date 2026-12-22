@@ -85,6 +85,10 @@ const newScreens = async j => {
   await send('Certidão de antecedentes', 'antecedentes', 'Escolher um arquivo');
   await page.getByText('Você não precisa fazer nada agora.').waitFor();
   await j.step('nada-a-fazer');
+  // Plan QT-07: the home says what to do while the registration is analyzed
+  await j.goto('/pro');
+  await page.getByRole('heading', { name: 'O seu cadastro está em análise' }).waitFor();
+  await j.step('inicio');
 };
 
 export const journey = {

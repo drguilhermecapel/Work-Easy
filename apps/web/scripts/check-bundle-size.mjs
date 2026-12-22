@@ -182,6 +182,8 @@
 // No dependencies. Exit code 0 = within budget, 1 = over budget, 2 = no build to read.
 // Plan QT-06 (21/12/2026): the review of a registration on one screen (photos side by side, ready reasons, one-tap
 // decisions), loaded only by administrators, took `total` to 666.7 kB. The ceiling goes to 668 kB.
+// Plan QT-07 (22/12/2026): the home with one next step, lazy, next to the old panel, took `total` to 671.6 kB. The
+// ceiling goes to 673 kB. It comes back down in QT-14, when the old panel goes.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -200,7 +202,7 @@ export const BUDGETS_KB = {
   mobility: 305,
   shifts: 105,
   busca: 10,
-  total: 668,
+  total: 673,
 };
 
 const LABELS = {

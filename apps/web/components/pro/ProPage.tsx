@@ -2,6 +2,7 @@ import React, { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Briefcase } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { useJourney } from '../../lib/useJourney';
 import { backendEnabled } from '../../lib/supabase';
 import BackendNotice from '../BackendNotice';
 import RequireSession from '../RequireSession';
@@ -26,6 +27,8 @@ interface Props {
 const Inner: React.FC<Props & { userId: string }> = ({ title, children, needsProvider = true, banner = true, actions, userId }) => {
   const auth = useAuth();
   const provider = auth.mode === 'backend' ? auth.provider : null;
+  // In the new journey the home says what is missing (plan QT-07)
+  const { isNew } = useJourney('trabalho');
   const refresh = auth.mode === 'backend' ? auth.refreshProfile : () => undefined;
 
   return (
@@ -37,7 +40,7 @@ const Inner: React.FC<Props & { userId: string }> = ({ title, children, needsPro
           {actions}
         </header>
         <TermsGate userId={userId}>
-          {provider && banner && provider.status !== 'approved' && (
+          {provider && banner && !isNew && provider.status !== 'approved' && (
             <div role="note" className="bg-amber-50 border border-amber-100 rounded-2xl p-4 text-sm text-gray-700 space-y-1">
               <p className="flex flex-wrap items-center gap-2 font-semibold text-gray-800">
                 Cadastro <Badge className={PROVIDER_STATUS_STYLES[provider.status]}>{PROVIDER_STATUS_LABELS[provider.status]}</Badge>
