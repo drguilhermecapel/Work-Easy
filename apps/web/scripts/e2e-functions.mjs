@@ -1123,18 +1123,40 @@ async function flows(stack, fx, fake, conciergeBuyer) {
   check('nenhuma rota falsa ausente foi chamada', fake.state.unknown.length === 0, fake.state.unknown.join('; '));
 }
 
-/** Opens port 443; when another program holds it, waits up to 30 s for it to be free and then says so. */
+/** The host as the containers see it (`host-gateway` on Linux). Null when Docker does not say. */
+function bridgeAddress() {
+  try {
+    return sh('docker', ['network', 'inspect', 'bridge', '--format', '{{(index .IPAM.Config 0).Gateway}}']).trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+const listenAt = (server, address) => new Promise(resolve => {
+  const done = error => {
+    server.off('error', done);
+    server.off('listening', opened);
+    resolve(error);
+  };
+  const opened = () => done(null);
+  server.once('error', done);
+  server.once('listening', opened);
+  server.listen(443, address);
+});
+
+/**
+ * Opens port 443. A program holding it on one address is enough to refuse 0.0.0.0 (GitHub's runner keeps an outbound
+ * proxy at 127.0.0.2:443), so the second choice is the only address the containers use. Waits up to 30 s for either.
+ */
 async function listenOnHttps(server) {
   const deadline = Date.now() + 30_000;
+  const bridge = bridgeAddress();
   for (;;) {
-    const error = await new Promise(resolve => {
-      const failed = reason => resolve(reason);
-      server.once('error', failed);
-      server.listen(443, '0.0.0.0', () => {
-        server.off('error', failed);
-        resolve(null);
-      });
-    });
+    let error = await listenAt(server, '0.0.0.0');
+    if (error?.code === 'EADDRINUSE' && bridge) {
+      error = await listenAt(server, bridge);
+      if (!error) log('porta 443 em uso em outro endereço; servidor falso só no endereço dos contêineres');
+    }
     if (!error) return;
     if (error.code !== 'EADDRINUSE' || Date.now() > deadline) throw new Error(`servidor falso na porta 443: ${error.message}`);
     log('porta 443 ocupada por outro programa; nova tentativa em 2 s');
