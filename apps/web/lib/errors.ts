@@ -283,7 +283,7 @@ export type ErrorCode = DatabaseErrorCode | ClientErrorCode;
 
 
 export { ERROR_MESSAGES } from '../copy/comum/erros';
-import { ERROR_MESSAGES, HIDDEN_PRODUCT_ERROR_CODES, OPERATOR_ERROR_CODES } from '../copy/comum/erros';
+import { ERROR_MESSAGES } from '../copy/comum/erros';
 import type { PersonErrorCode } from '../copy/comum/erros';
 
 /**
@@ -648,10 +648,11 @@ export const ERROR_ACTIONS: Record<PersonErrorCode, ErrorAction> = {
   unknown: 'retry',
 };
 
-const EXEMPT_CODES = new Set<string>([...OPERATOR_ERROR_CODES, ...HIDDEN_PRODUCT_ERROR_CODES]);
-
-/** The next action for an error; exempt codes only offer a person to talk to. */
+/**
+ * The next action for an error. An exempt code is one without an entry above (the type and a test hold it), so the
+ * lists of exempt codes stay out of the first load; it only offers a person to talk to.
+ */
 export const errorAction = (err: unknown): ErrorAction => {
   const { code } = toAppError(err);
-  return EXEMPT_CODES.has(code) ? 'human' : ERROR_ACTIONS[code as PersonErrorCode];
+  return (ERROR_ACTIONS as Partial<Record<ErrorCode, ErrorAction>>)[code] ?? 'human';
 };

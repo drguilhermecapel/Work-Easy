@@ -7,6 +7,7 @@
 //
 // With --ui nova (plan QT-09) the account also has one booking to accept in one tap; after it, a request arrives with
 // the screen open, and the agenda shows what still waits for the payment.
+// Plan QT-10 goes on: the proposal with two answers, the working hours in one tap and the short quote.
 
 const BOOKING = {
   id: '00000000-0000-4000-8000-0000000d0001', client_id: null, provider_client_id: null, occupation_slug: 'diarista',
@@ -48,10 +49,25 @@ const newScreens = async j => {
   await page.getByText('Chegou um pedido novo.').waitFor({ timeout: 20_000 });
   await j.step('chegou-novo');
   await page.getByRole('button', { name: 'Mandar o meu preço' }).first().click();
+  await page.getByLabel('Seu preço (R$)').fill('180');
+  await page.getByText('Amanhã', { exact: true }).click();
   await j.step('proposta');
+  await page.getByRole('button', { name: 'Enviar proposta' }).click();
+  await page.locator('form[aria-label="Enviar proposta"]').waitFor({ state: 'detached' });
   await j.goto('/pro/agenda');
   await page.getByText('O cliente ainda não pagou').first().waitFor();
   await j.step('agenda-espera-pagamento');
+  await page.getByRole('button', { name: 'Dias úteis, 8h às 18h' }).click();
+  await page.getByText('Segunda a sexta, 8h às 18h').waitFor();
+  await j.step('agenda-horarios');
+  await page.getByText('Mais opções').click();
+  await j.step('agenda-mais-opcoes');
+  await j.goto('/pro/orcamentos');
+  await page.getByRole('button', { name: 'Novo orçamento' }).click();
+  await page.getByLabel('Nome do cliente').fill('Cliente de Teste');
+  await page.getByLabel('O que é o serviço').fill('Limpeza depois da obra');
+  await page.getByLabel('Quanto custa (R$)').fill('250');
+  await j.step('orcamento');
 };
 
 export const journey = {

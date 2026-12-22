@@ -7,16 +7,17 @@ import PageStatus from '../../components/PageStatus';
 import { PROPOSAL_STATUS_LABELS, PROVIDER_STATUS_HELP } from '../../components/pro/labels';
 import OfferCard from '../../components/pro/OfferCard';
 import { useProvider } from '../../components/pro/proContext';
-import ProposalForm from '../../components/pro/ProposalForm';
 import { loadRequests, type RequestsData } from '../../components/pro/requestsData';
+import SimpleProposalForm from '../../components/pro/SimpleProposalForm';
 import SentProposals from '../../components/pro/SentProposals';
 import ReportButton from '../../components/ReportButton';
 import Button from '../../components/ui/Button';
+import LinkButton from '../../components/ui/LinkButton';
 import { cardClassRoomy, linkClass } from '../../components/ui/classes';
 import EmptyState from '../../components/ui/EmptyState';
-import LinkButton from '../../components/ui/LinkButton';
 import { features } from '../../config/features';
 import { pedidos as t } from '../../copy/trabalho/pedidos';
+import { simples } from '../../copy/trabalho/simples';
 import { trackStep } from '../../lib/journey';
 import { formatCents } from '../../lib/money';
 import { useAsync } from '../../lib/useAsync';
@@ -54,6 +55,7 @@ const Request: React.FC<{
     card.current?.scrollIntoView?.({ block: 'center' });
     card.current?.focus({ preventScroll: true });
   }, [linked]);
+  const full = request.proposal_count >= data.limit;
   const mine = data.proposals.find(item => item.id === request.my_proposal_id);
   return (
     <li ref={card} tabIndex={-1} className={`${cardClassRoomy} space-y-3 ${fresh || linked ? 'ring-2 ring-primary' : ''}`}>
@@ -72,12 +74,11 @@ const Request: React.FC<{
           {t.jaMandou(mine ? formatCents(mine.price_cents) : null, request.my_proposal_status ? PROPOSAL_STATUS_LABELS[request.my_proposal_status].toLowerCase() : '')}
         </p>
       ) : writing ? (
-        <ProposalForm
+        <SimpleProposalForm
           providerId={provider.id}
           request={request}
           today={data.today}
           recurring={data.recurringOccupations.has(request.occupation_slug)}
-          uiVersion="nova"
           onCancel={() => onWrite(false)}
           onSent={() => {
             onWrite(false);
@@ -86,8 +87,10 @@ const Request: React.FC<{
         />
       ) : (
         <>
-          <p className="text-base text-gray-600">{t.propostas(request.proposal_count, data.limit)}</p>
-          <Button variant="simple" onClick={() => onWrite(true)}>{t.mandarPreco}</Button>
+          <p id={`ped-vagas-${request.id}`} className="text-base text-gray-600">
+            {full ? simples.proposta.cheio(data.limit) : t.propostas(request.proposal_count, data.limit)}
+          </p>
+          <Button variant="simple" disabled={full} aria-describedby={`ped-vagas-${request.id}`} onClick={() => onWrite(true)}>{t.mandarPreco}</Button>
         </>
       )}
       <LinkButton onClick={() => setOptions(!options)} aria-expanded={options}>{t.opcoes}</LinkButton>

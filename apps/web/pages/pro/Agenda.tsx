@@ -11,6 +11,10 @@ import { useAsync } from '../../lib/useAsync';
 import { useJourney } from '../../lib/useJourney';
 import { usePolling } from '../../lib/usePolling';
 import { pedidos as textos } from '../../copy/trabalho/pedidos';
+import { simples } from '../../copy/trabalho/simples';
+import Button from '../../components/ui/Button';
+import { cardClassRoomy, simpleButton } from '../../components/ui/classes';
+import SimpleEmpty from '../../components/ui/EmptyState';
 import { listMyPayments, type PaymentRow } from '../../services/charges';
 import { getPolicies, listMyOccupations } from '../../services/providers';
 import {
@@ -40,6 +44,9 @@ import PageStatus from '../../components/PageStatus';
 import { formatDuration } from '../../components/cliente/format';
 import ProPage from '../../components/pro/ProPage';
 import AcceptBooking from '../../components/pro/AcceptBooking';
+import AvailabilityPresets from '../../components/pro/AvailabilityPresets';
+import MoreOptions from '../../components/pro/MoreOptions';
+import { WEEK_ORDER } from '../../components/pro/weekSummary';
 import { waitsForPayment } from '../../components/pro/paymentGate';
 import BookingTravelEstimate from '../../components/pro/BookingTravelEstimate';
 import { useProvider } from '../../components/pro/proContext';
@@ -48,9 +55,6 @@ import RescheduleBooking from '../../components/pro/RescheduleBooking';
 import { BOOKING_STATUS_LABELS, BOOKING_STATUS_STYLES } from '../../components/pro/labels';
 import { Badge, Card, ConfirmButton, EmptyState, Field, SectionTitle } from '../../components/pro/ui';
 import { inputClass, linkClass, primaryButton, secondaryButton } from '../../components/pro/styles';
-
-/** Monday first, as the Brazilian week is read; the value is availability.weekday (0 = Sunday). */
-const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0] as const;
 
 /** Same statuses the database accepts for a review (check_review): the money was received, confirmed or released. */
 const PAID_IN_APP: PaymentRow['status'][] = ['received', 'confirmed', 'released'];
@@ -562,18 +566,42 @@ const BookingItem: React.FC<{
   </Card>
 );
 
-const BookingsSection: React.FC<{
+interface BookingsProps {
   data: Data;
   onMove: (id: string, to: BookingStatus, reason?: string) => Promise<void>;
   onRescheduled: () => void;
-}> = ({ data, onMove, onRescheduled }) => {
+}
+
+/** The trip and the new time of one upcoming booking, when each applies; null when there is nothing to offer. */
+const useBookingTools = ({ data, onRescheduled }: Omit<BookingsProps, 'onMove'>) => {
   const { provider } = useProvider();
+  const approved = provider.status === 'approved';
+  return (item: BookingView): React.ReactNode => {
+    const travel = approved && item.origin === 'platform' && (item.status === 'accepted' || item.status === 'paid' || item.status === 'in_progress');
+    const reschedule =
+      approved && item.origin === 'own' && item.period.start.getTime() > data.now &&
+      (item.status === 'accepted' || item.status === 'paid') &&
+      data.clients.some(client => client.id === item.provider_client_id && client.origin === 'own');
+    if (travel) return <BookingTravelEstimate key={item.period.start.getTime()} bookingId={item.id} />;
+    if (!reschedule) return null;
+    return (
+      <RescheduleBooking
+        key={`${item.period.start.getTime()}:${item.period.end.getTime()}`}
+        booking={item}
+        bookings={data.bookings}
+        timeOff={data.unavailable}
+        today={data.today}
+        canConfirm={item.status === 'accepted' && item.client_id === null && !data.chargedBookings.has(item.id)}
+        onSaved={onRescheduled}
+      />
+    );
+  };
+};
+
+const BookingsSection: React.FC<BookingsProps> = ({ data, onMove, onRescheduled }) => {
+  const toolsOf = useBookingTools({ data, onRescheduled });
   const upcoming = data.bookings.filter(item => !ENDED.includes(item.status) && item.period.end.getTime() > data.now);
   const past = data.bookings.filter(item => !upcoming.includes(item)).reverse().slice(0, 20);
-  const canPrepareReschedule = (item: BookingView) =>
-    provider.status === 'approved' && item.origin === 'own' && item.period.start.getTime() > data.now &&
-    (item.status === 'accepted' || item.status === 'paid') &&
-    data.clients.some(client => client.id === item.provider_client_id && client.origin === 'own');
   return (
     <div className="space-y-4">
       <section aria-labelledby="agenda-proximos" className="space-y-3">
@@ -584,36 +612,147 @@ const BookingsSection: React.FC<{
           <ul className="space-y-3">
             {upcoming.map(item => (
               <BookingItem key={item.id} booking={item} reviewable={data.reviewable.has(item.id)} onMove={onMove}>
-                {provider.status === 'approved' && item.origin === 'platform' &&
-                  (item.status === 'accepted' || item.status === 'paid' || item.status === 'in_progress') && (
-                    <BookingTravelEstimate key={item.period.start.getTime()} bookingId={item.id} />
-                  )}
-                {canPrepareReschedule(item) && (
-                  <RescheduleBooking
-                    key={`${item.period.start.getTime()}:${item.period.end.getTime()}`}
-                    booking={item}
-                    bookings={data.bookings}
-                    timeOff={data.unavailable}
-                    today={data.today}
-                    canConfirm={item.status === 'accepted' && item.client_id === null && !data.chargedBookings.has(item.id)}
-                    onSaved={onRescheduled}
-                  />
-                )}
+                {toolsOf(item)}
               </BookingItem>
             ))}
           </ul>
         )}
       </section>
-      {past.length > 0 && (
-        <section aria-labelledby="agenda-anteriores" className="space-y-3">
-          <SectionTitle id="agenda-anteriores">Anteriores</SectionTitle>
-          <ul className="space-y-3">
-            {past.map(item => (
-              <BookingItem key={item.id} booking={item} reviewable={data.reviewable.has(item.id)} onMove={onMove} />
-            ))}
-          </ul>
-        </section>
+      <PastBookings items={past} data={data} onMove={onMove} />
+    </div>
+  );
+};
+
+const PastBookings: React.FC<{ items: BookingView[] } & Omit<BookingsProps, 'onRescheduled'>> = ({ items, data, onMove }) =>
+  items.length === 0 ? null : (
+    <section aria-labelledby="agenda-anteriores" className="space-y-3">
+      <SectionTitle id="agenda-anteriores">Anteriores</SectionTitle>
+      <ul className="space-y-3">
+        {items.map(item => (
+          <BookingItem key={item.id} booking={item} reviewable={data.reviewable.has(item.id)} onMove={onMove} />
+        ))}
+      </ul>
+    </section>
+  );
+
+const TeamShifts: React.FC<{ shifts: Data['shifts'] }> = ({ shifts }) => {
+  if (shifts === null) {
+    return (
+      <p className="text-sm text-amber-800 bg-amber-50 rounded-xl p-3">
+        Não foi possível consultar seus plantões. <Link className={linkClass} to="/plantoes">Ver escala</Link>
+      </p>
+    );
+  }
+  if (shifts.length === 0) return null;
+  return (
+    <Card as="section">
+      <SectionTitle id="agenda-plantoes">Plantões da equipe</SectionTitle>
+      <ul className="divide-y divide-gray-100">
+        {shifts.map(shift => <li key={shift.id} className="text-sm py-3">
+          <strong>{formatPeriodBR(shift.period)}</strong>
+          <p className="text-gray-700">{shift.team} · {shift.unit} · {shift.sector}</p>
+          <p>{findOccupation(shift.occupation_slug)?.name ?? shift.occupation_slug}</p>
+          <Link className={linkClass} to={shift.status === 'checked_in' ? '/plantoes?aba=ponto' : `/plantoes?dia=${todayInSaoPaulo(shift.period.start)}`}>
+            {shift.status === 'checked_in' ? 'Ver ponto' : shift.status === 'assigned' ? 'Confirmar na escala' : 'Ver escala'}
+          </Link>
+        </li>)}
+      </ul>
+    </Card>
+  );
+};
+
+// ---- Simple mode (plan QT-10, ui_journeys.trabalho) -------------------------------------
+
+/** A started or paid job still asks for a tap after its hour, so it stays with the next ones. */
+const needsAction = (item: BookingView, now: number) =>
+  !ENDED.includes(item.status) && (item.period.end.getTime() > now || item.status === 'paid' || item.status === 'in_progress');
+
+/** One job, one action; the rest is under "Outras opções". */
+const SimpleBooking: React.FC<{ booking: BookingView; tools: React.ReactNode; onMove: BookingsProps['onMove'] }> = ({ booking, tools, onMove }) => {
+  const { status } = booking;
+  const [busy, setBusy] = useState(false);
+  const move = async (to: BookingStatus) => {
+    if (busy) return;
+    setBusy(true);
+    await onMove(booking.id, to);
+    setBusy(false);
+  };
+  const waiting = waitsForPayment(booking);
+  const cancelable = status === 'requested' || status === 'accepted';
+  const chargeable = booking.origin === 'own' && (status === 'accepted' || status === 'in_progress');
+  return (
+    <li className={`${cardClassRoomy} space-y-3`}>
+      <div>
+        <h3 className="text-lg font-bold text-gray-900">{formatPeriodBR(booking.period)}</h3>
+        <p className="text-base text-gray-700">
+          {booking.clientName ?? 'Cliente'} · {findOccupation(booking.occupation_slug)?.name ?? booking.occupation_slug} · {formatCents(booking.price_cents)}
+        </p>
+        {booking.platform_fee_cents > 0 && <p className="text-base text-gray-700">{textos.recebe(formatCents(booking.price_cents - booking.platform_fee_cents))}</p>}
+        {booking.notes && <p className="text-base text-gray-600 break-words">{booking.notes}</p>}
+      </div>
+      <p><span className={`rounded-full px-3 py-1 text-base font-semibold ${BOOKING_STATUS_STYLES[status]}`}>{BOOKING_STATUS_LABELS[status]}</span></p>
+      {status === 'requested' && (
+        <AcceptBooking booking={booking} className={simpleButton} disabled={busy} onAccept={() => void move('accepted')} simple>{simples.agenda.aceitar}</AcceptBooking>
       )}
+      {waiting && <p className="text-base text-gray-700">{textos.esperaPagamento}</p>}
+      {!waiting && (status === 'accepted' || status === 'paid') && (
+        <Button variant="simple" disabled={busy} onClick={() => void move('in_progress')}>{textos.comecar}</Button>
+      )}
+      {status === 'in_progress' && <Button variant="simple" disabled={busy} onClick={() => void move('completed')}>{simples.agenda.concluir}</Button>}
+      {(cancelable || chargeable || Boolean(tools)) && (
+        <MoreOptions label={simples.agenda.outrasOpcoes}>
+          {chargeable && <p><Link to={`/pro/cobrancas?atendimento=${booking.id}`} className={`${linkClass} text-base`}>Cobrar</Link></p>}
+          {tools}
+          {cancelable && (
+            <ConfirmButton
+              label={status === 'requested' ? 'Recusar' : 'Cancelar atendimento'}
+              question={status === 'requested' ? 'Recusar este pedido?' : 'Cancelar este atendimento?'}
+              confirmLabel="Sim"
+              onConfirm={() => onMove(booking.id, 'canceled')}
+            />
+          )}
+        </MoreOptions>
+      )}
+    </li>
+  );
+};
+
+/** The next jobs, the hours in one line, and everything else of the old agenda under "Mais opções". */
+const SimpleAgenda: React.FC<BookingsProps & { providerId: string; loading: boolean; client: string; onChanged: () => void }> = ({
+  data,
+  onMove,
+  onRescheduled,
+  providerId,
+  loading,
+  client,
+  onChanged,
+}) => {
+  const toolsOf = useBookingTools({ data, onRescheduled });
+  const next = data.bookings.filter(item => needsAction(item, data.now));
+  const past = data.bookings.filter(item => !next.includes(item)).reverse().slice(0, 20);
+  return (
+    <div className="mx-auto max-w-xl space-y-6">
+      <section aria-labelledby="agenda-proximos" className="space-y-3">
+        <h2 id="agenda-proximos" className="text-lg font-bold text-gray-800">{simples.agenda.proximos}</h2>
+        {next.length === 0 ? (
+          <SimpleEmpty title={simples.agenda.nenhum} text={simples.agenda.nenhumTexto} action={{ label: simples.agenda.verPedidos, to: '/pro/pedidos' }} />
+        ) : (
+          <ul className="space-y-3">
+            {next.map(item => <SimpleBooking key={item.id} booking={item} tools={toolsOf(item)} onMove={onMove} />)}
+          </ul>
+        )}
+      </section>
+      <AvailabilityPresets providerId={providerId} availability={data.availability} onChanged={onChanged}>
+        <AvailabilitySection providerId={providerId} data={data} onChanged={onChanged} />
+      </AvailabilityPresets>
+      {/* "Marcar atendimento" of a client's page comes here with ?cliente= */}
+      <MoreOptions hint={simples.agenda.maisDica} open={client !== ''}>
+        <LaborLockNotice data={data} />
+        <NewBookingSection data={data} initialClient={client} loading={loading} onCreated={onChanged} />
+        <TimeOffSection providerId={providerId} data={data} onChanged={onChanged} />
+        <PastBookings items={past} data={data} onMove={onMove} />
+        <TeamShifts shifts={data.shifts} />
+      </MoreOptions>
     </div>
   );
 };
@@ -656,33 +795,26 @@ const Agenda: React.FC = () => {
         </p>
       )}
       {rescheduled && <p role="status" className="text-sm text-green-700">Atendimento reagendado.</p>}
-      {data.data && (
+      {data.data && (isNew ? (
+        <SimpleAgenda
+          data={data.data}
+          providerId={provider.id}
+          loading={data.loading}
+          client={params.get('cliente') ?? ''}
+          onMove={move}
+          onRescheduled={() => { setRescheduled(true); data.reload(); }}
+          onChanged={data.reload}
+        />
+      ) : (
         <>
           <LaborLockNotice data={data.data} />
-          {data.data.shifts === null && <p className="text-sm text-amber-800 bg-amber-50 rounded-xl p-3">
-            Não foi possível consultar seus plantões. <Link className={linkClass} to="/plantoes">Ver escala</Link>
-          </p>}
-          {data.data.shifts && data.data.shifts.length > 0 && (
-            <Card as="section">
-              <SectionTitle id="agenda-plantoes">Plantões da equipe</SectionTitle>
-              <ul className="divide-y divide-gray-100">
-                {data.data.shifts.map(shift => <li key={shift.id} className="text-sm py-3">
-                  <strong>{formatPeriodBR(shift.period)}</strong>
-                  <p className="text-gray-700">{shift.team} · {shift.unit} · {shift.sector}</p>
-                  <p>{findOccupation(shift.occupation_slug)?.name ?? shift.occupation_slug}</p>
-                  <Link className={linkClass} to={shift.status === 'checked_in' ? '/plantoes?aba=ponto' : `/plantoes?dia=${todayInSaoPaulo(shift.period.start)}`}>
-                    {shift.status === 'checked_in' ? 'Ver ponto' : shift.status === 'assigned' ? 'Confirmar na escala' : 'Ver escala'}
-                  </Link>
-                </li>)}
-              </ul>
-            </Card>
-          )}
+          <TeamShifts shifts={data.data.shifts} />
           <BookingsSection data={data.data} onMove={move} onRescheduled={() => { setRescheduled(true); data.reload(); }} />
           <NewBookingSection data={data.data} initialClient={params.get('cliente') ?? ''} loading={data.loading} onCreated={data.reload} />
           <AvailabilitySection providerId={provider.id} data={data.data} onChanged={data.reload} />
           <TimeOffSection providerId={provider.id} data={data.data} onChanged={data.reload} />
         </>
-      )}
+      ))}
     </div>
   );
 };

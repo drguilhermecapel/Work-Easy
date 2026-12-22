@@ -186,6 +186,8 @@
 // ceiling goes to 673 kB. It comes back down in QT-14, when the old panel goes.
 // Plan QT-09 (22/12/2026): the live requests with one-tap acceptance, lazy, next to the old list, took `total` to
 // 678.6 kB. The ceiling goes to 680 kB. It comes back down in QT-14, when the old list goes.
+// Plan QT-10 (22/12/2026): the short proposal, quote and agenda, lazy, next to the old forms, took `total` to 683.6 kB.
+// The ceiling goes to 685 kB. It comes back down in QT-14, when the old forms go.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -204,7 +206,7 @@ export const BUDGETS_KB = {
   mobility: 305,
   shifts: 105,
   busca: 10,
-  total: 680,
+  total: 685,
 };
 
 const LABELS = {
