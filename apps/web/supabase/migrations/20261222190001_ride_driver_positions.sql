@@ -93,9 +93,9 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 -- The nearest drivers who can be called now: online, approved, heard from recently and not on a ride.
--- Whether one of them may take a given leg stays with private.ride_offer_eligible.
+-- Whether one of them may take a given leg stays with private.ride_offer_eligible. With p_driver, only that one.
 create function private.ride_nearby_drivers(p_env text, p_market text, p_lat double precision, p_lng double precision,
-  p_radius_m integer, p_limit integer, p_fresh_seconds integer)
+  p_radius_m integer, p_limit integer, p_fresh_seconds integer, p_driver uuid default null)
 returns table (driver_id uuid, meters integer, seen_at timestamptz)
 language sql stable security definer set search_path = '' as $$
   select n.driver_id, round(n.m)::integer, n.seen_at
@@ -104,7 +104,7 @@ language sql stable security definer set search_path = '' as $$
       private.ride_point_distance(jsonb_build_object('lat', p.lat, 'lng', p.lng), jsonb_build_object('lat', p_lat, 'lng', p_lng)) as m
     from private.ride_driver_positions p
     join public.ride_drivers d on d.id = p.driver_id and d.environment = p.environment and d.online and d.status = 'approved'
-    where p.environment = p_env and p.market = p_market
+    where p.environment = p_env and p.market = p_market and (p_driver is null or p.driver_id = p_driver)
       and p.seen_at > now() - make_interval(secs => p_fresh_seconds)
       -- A box a little larger than the circle spares the exact distance to who is far
       and abs(p.lat - p_lat) <= p_radius_m / 111000.0
@@ -147,7 +147,7 @@ language sql immutable set search_path = '' as $$
   limit 1
 $$;
 revoke all on function private.ride_dispatch_config(text, text), private.ride_point_area(text, double precision, double precision),
-  private.ride_nearby_drivers(text, text, double precision, double precision, integer, integer, integer),
+  private.ride_nearby_drivers(text, text, double precision, double precision, integer, integer, integer, uuid),
   private.ride_route_progress(jsonb, double precision, double precision, double precision)
   from public, anon, authenticated, service_role;
 

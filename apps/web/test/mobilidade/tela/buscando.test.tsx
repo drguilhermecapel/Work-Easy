@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { busca as t } from '../../../copy/corrida/busca';
@@ -177,6 +177,20 @@ describe('looking for a driver (plan CP-06)', () => {
     state.answers.ride_dashboard = board([leg('requested', { dispatch_state: 'no_driver' })]);
     await open();
     expect(screen.getByRole('heading', { name: t.ninguem })).toBeInTheDocument();
+  });
+
+  it('when the server ends the search first, keeps the ways out; an old search does not come back', async () => {
+    const lapsed = board([leg('cancelled', { dispatch_state: 'no_driver' })]);
+    await open();
+    await pass(30_000);
+    state.answers.ride_dashboard = lapsed;
+    await pass(5_000);
+    expect(screen.getByRole('heading', { name: t.ninguem })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t.deNovo })).toBeInTheDocument();
+    expect(calls('ride_search_stop')).toHaveLength(0);
+    cleanup();
+    await open();
+    expect(screen.queryByRole('heading', { name: t.ninguem })).not.toBeInTheDocument();
   });
 
   it('if ending fails, says so and tries again with the same key', async () => {

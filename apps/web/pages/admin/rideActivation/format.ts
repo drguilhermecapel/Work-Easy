@@ -1,4 +1,5 @@
 import { whenSP } from '../../../components/mobility/modes/modeState';
+import { proximidade } from '../../../copy/admin/proximidade';
 import { sinais } from '../../../copy/admin/sinais';
 
 // Labels and values of the live records, as the release console shows them.
@@ -73,6 +74,7 @@ const LABELS: Record<string, string> = {
   ownership_ref: 'Referência da titularidade',
   revoked_at: 'Revogada em',
   signal: 'Sinal',
+  ...proximidade.campos,
 };
 const STATUS: Record<string, string> = { inventory: 'Inventário', pilot: 'Piloto', authorized: 'Autorizada' };
 const ROLES: Record<string, string> = { passenger: 'passageiro', driver: 'motorista' };

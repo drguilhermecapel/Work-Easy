@@ -39,6 +39,8 @@ interface Deps {
     asker: Asker,
     areas: { origin: string; destination: string },
     measured: Pick<RouteMeasurement, 'meters' | 'minutes'>,
+    /** Where the drivers near are looked for, in a market with dispatch by position (plan DM-03). */
+    origin: EstimatePoint,
   ): Promise<{ options: EstimateOption[]; currency: string; market: string }>;
   routers: RideRouter[];
   fetcher: typeof fetch;
@@ -76,7 +78,7 @@ export function rideEstimate(req: Request, deps: Deps): Promise<Response> {
       [destination.lng, destination.lat],
     ];
     const { meters, minutes, geometry } = await measureWithRouters(deps.routers, line, deps.fetcher);
-    const priced = await deps.options(asker, { origin: served.origin, destination: served.destination }, { meters, minutes });
+    const priced = await deps.options(asker, { origin: served.origin, destination: served.destination }, { meters, minutes }, origin);
     const estimate: RideEstimate = { network: true, route: { meters, minutes, geometry }, ...priced };
     return { data: estimate };
   });

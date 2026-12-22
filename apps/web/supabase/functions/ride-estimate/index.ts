@@ -34,13 +34,15 @@ serve((req) =>
       if (error?.message?.includes('not_allowed')) throw 'key' in asker ? errors.unauthorized() : errors.notAllowed();
       throw new Error('ride_estimate_gate failed');
     },
-    options: async (asker, areas, measured) => {
+    options: async (asker, areas, measured, origin) => {
       const { data, error } = await serviceClient().rpc('ride_estimate_options', {
         p_user: person(asker),
         p_origin: areas.origin,
         p_destination: areas.destination,
         p_meters: measured.meters,
         p_minutes: measured.minutes,
+        p_lat: origin.lat,
+        p_lng: origin.lng,
       });
       if (error || !data) throw new Error('ride_estimate_options failed');
       return data;

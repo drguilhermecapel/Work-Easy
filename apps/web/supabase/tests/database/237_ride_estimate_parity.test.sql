@@ -33,7 +33,7 @@ select tests.clear_authentication();
 
 -- ── Who calls what ──
 select ok(not exists (select from unnest(array['anon', 'authenticated']) r, unnest(array[
-    'public.ride_estimate_gate(uuid, text, jsonb, jsonb)', 'public.ride_estimate_options(uuid, text, text, int, int)',
+    'public.ride_estimate_gate(uuid, text, jsonb, jsonb)', 'public.ride_estimate_options(uuid, text, text, int, int, double precision, double precision)',
     'private.ride_quote_open()', 'private.ride_guest_price_on()']) f where has_function_privilege(r, f, 'execute')),
   'only the edge function asks for a price');
 select ok(has_function_privilege('anon', 'public.ride_guest_price_open()', 'execute'), 'the visitor reads whether a price can be shown');

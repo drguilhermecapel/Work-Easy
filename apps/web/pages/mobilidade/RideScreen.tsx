@@ -14,7 +14,7 @@ import { DEFAULT_SETTINGS, loadPublicSettings } from '../../config/features';
 import { guestPriceOpen } from '../../services/rideEstimate';
 import { externalRideDirectPublic } from '../../services/rideInterest';
 import { rideNoticePending } from '../../services/rideRequest';
-import { arrivingLeg, searchingLeg } from '../../services/rideSearch';
+import { arrivingLeg, searchingLeg, unansweredLeg } from '../../services/rideSearch';
 import { getRideDashboard } from '../../services/rides';
 import { rideScreenState } from './rideScreenState';
 
@@ -59,6 +59,11 @@ export default function RideScreen({ guest, offlineDemo, userId, destination, re
   // Plan CP-05: the notice of the first ride. Until read, or if the read fails, it shows.
   const notice = useAsync(() => signedIn ? rideNoticePending(userId).catch(() => true) : Promise.resolve(true), 'aviso' + JSON.stringify([signedIn, userId]));
   const state = rideScreenState({ guest, offlineDemo, userId, dashboard: dashboard.data, endedLeg: over?.leg });
+  // Plan DM-03: the server may end the search first. The leg followed here keeps its ways out on the screen.
+  const [followed, setFollowed] = useState('');
+  const looking = state === 'buscando' ? searchingLeg(dashboard.data?.rides, userId)?.id : undefined;
+  if (looking && looking !== followed) setFollowed(looking);
+  if (!looking && followed && over?.leg !== followed && unansweredLeg(dashboard.data?.rides, userId)?.id === followed) setOver({ leg: followed });
   const searched = useRef(false);
   useEffect(() => {
     if (searched.current && (state === 'a_caminho' || state === 'em_viagem')) trackStep('corrida', 'motorista', 'done', { hasAccount: true, uiVersion: 'nova' });

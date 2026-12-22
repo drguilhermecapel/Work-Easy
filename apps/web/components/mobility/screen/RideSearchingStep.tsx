@@ -116,11 +116,11 @@ export default function RideSearchingStep({ userId, leg, noDriver, ended, extern
       setBusy(null);
     }
   };
-  const track = (step: 'sem_motorista' | 'busca_cancelada') => trackStep('corrida', step, 'done', { hasAccount: true, uiVersion: 'nova' });
+  // Whoever ended it: this screen or the server (plan DM-03)
+  useEffect(() => { if (ended) trackStep('corrida', 'sem_motorista', 'done', { hasAccount: true, uiVersion: 'nova' }); }, [ended]);
   const end = async () => {
     if (ended) return true;
     if (!await stop()) return false;
-    track('sem_motorista');
     onEnded();
     return true;
   };
@@ -137,7 +137,7 @@ export default function RideSearchingStep({ userId, leg, noDriver, ended, extern
 
   const cancel = () => run('stop', async () => {
     if (!await stop()) return;
-    track('busca_cancelada');
+    trackStep('corrida', 'busca_cancelada', 'done', { hasAccount: true, uiVersion: 'nova' });
     leave(true);
   });
   const otherApp = () => run('stop', async () => { if (await end()) setApps(true); });

@@ -38,7 +38,7 @@ describe('ride estimate (plan CP-04)', () => {
       data: { network: true, route: { meters: 2000, minutes: 12, geometry: { type: 'LineString', coordinates: line } }, ...priced },
     });
     expect(deps.gate).toHaveBeenCalledWith({ user: 'signed-user' }, origin, destination);
-    expect(deps.options).toHaveBeenCalledWith({ user: 'signed-user' }, { origin: 'A', destination: 'B' }, { meters: 2000, minutes: 12 });
+    expect(deps.options).toHaveBeenCalledWith({ user: 'signed-user' }, { origin: 'A', destination: 'B' }, { meters: 2000, minutes: 12 }, origin);
     expect(deps.visitorKey).toHaveBeenCalledTimes(0);
   });
 

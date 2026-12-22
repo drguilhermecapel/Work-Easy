@@ -12,7 +12,7 @@ Este documento diz como o banco guarda a posição dos motoristas, como ligar o 
 | `private.ride_nearby_drivers` | Motoristas mais próximos que podem ser chamados: online, aprovados, com contato recente e fora de corrida |
 | `private.ride_route_progress` | Onde o carro está na rota: desvio, trecho feito e total, em metros |
 
-**Ainda não muda nada no despacho.** Quem grava a posição é o DM-02 (seção 5), e quem usa a proximidade é o DM-03.
+Quem grava a posição é o DM-02 (seção 5). Quem usa a proximidade é o DM-03 (seção 6).
 
 ## 2. Números de partida
 
@@ -30,7 +30,11 @@ Este documento diz como o banco guarda a posição dos motoristas, como ligar o 
 ## 3. Como ligar
 
 - **Simulação:** um administrador usa `admin_set_market_dispatch`. A posição fictícia para teste vem de `admin_seed_ride_position`.
-- **Rede real:** um administrador só consegue voltar para `areas`. Ligar `proximity` exige duas pessoas (DD132) e chega com o DM-03.
+- **Rede real:** um administrador só consegue voltar para `areas`. Ligar `proximity` exige duas pessoas (DD132):
+  1. Em `/admin/corridas/liberacao`, abra "Sinais da corrida" e confira se "Posição do motorista" está ligada.
+  2. Abra "Despacho por posição", preencha evidência e validade e envie a proposta.
+  3. Outro administrador financeiro aprova em "Propostas e decisões".
+- **Desligar:** um administrador, na mesma tela, com motivo. Vale na hora. No fim da validade, desliga sozinho; o aviso por e-mail sai 30 e 7 dias antes.
 
 ## 4. Quando trocar para PostGIS
 
@@ -64,3 +68,22 @@ O servidor contratado pode ser mais lento, e a medida não inclui gravações ao
 | Fim do turno e sem corrida | Offline, com aviso na tela |
 
 Conferir a cadência de um motorista de teste no ensaio, durante a prova da seção 7 do [ambiente de ensaio](32-ambiente-de-ensaio.md): `select now() - seen_at, now() - observed_at from private.ride_driver_positions`.
+
+## 6. Como a busca funciona (DM-03)
+
+| Passo | Regra |
+|---|---|
+| Quando vale | Corrida para agora, primeiro trecho, trajeto medido, praça em `proximity`. Agendada, continuação e praça sem linha seguem por área |
+| Quem recebe | O mais próximo do embarque que pode ir: contato de até 45 s, dentro do turno, sem serviço, plantão ou corrida no horário |
+| Oferta | Uma por vez, de 20 s. Cada motorista tem no máximo uma aberta, somando todas as buscas |
+| Próximo | Recusou: na hora. Não respondeu: em até 5 s depois do prazo |
+| Ninguém por perto | Procura de novo a cada 5 s |
+| Limite | 6 motoristas, até 8 se houver recusa. Depois disso o passageiro lê que não há motorista |
+| Fim | 120 s. O servidor cancela o pedido, com a tela aberta ou não |
+| Preço | A mesma posição decide se a opção aparece disponível e em quantos minutos |
+
+**Tarefas:** `workeasy-offer-expiry-fast` roda a cada 5 s e não faz nada sem praça em `proximity`. `workeasy-offer-expiry-history` apaga todo dia o histórico dela com mais de 3 dias. A tarefa de 1 minuto continua e cobre a rápida se ela parar.
+
+**Se uma busca não anda:** `select * from private.ride_dispatch_rounds where leg_id = '...'` mostra o estado e a próxima procura; `private.ride_driver_offers` mostra quem foi chamado. Um erro em uma corrida não para as outras e aparece no log do Postgres como `recover_proximity_dispatch`.
+
+**Provas:** `supabase/tests/database/243_ride_proximity_dispatch.test.sql` e as 10 disputas de `scripts/test-ride-proximity-races.mjs`.

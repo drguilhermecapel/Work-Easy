@@ -2595,7 +2595,7 @@ isOneToOne: true
 { Args: { "p_destination": Json,"p_key": string,"p_origin": Json,"p_user": string }; Returns: Json
                            },
 "ride_estimate_options":
-{ Args: { "p_destination": string,"p_meters": number,"p_minutes": number,"p_origin": string,"p_user": string }; Returns: Json
+{ Args: { "p_destination": string,"p_lat"?: number,"p_lng"?: number,"p_meters": number,"p_minutes": number,"p_origin": string,"p_user": string }; Returns: Json
                            },
 "ride_export_before_modes":
 { Args: Record<PropertyKey, never>; Returns: Json
