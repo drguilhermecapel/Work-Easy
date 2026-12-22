@@ -149,6 +149,7 @@ describe('administração · liberação do turno · seguro, plantão, PSP e mei
       'Recebimento da frota',
       'Cobrança de empresas',
       'Outros aplicativos',
+      'Sinais da corrida',
     ]);
   });
 
@@ -235,5 +236,57 @@ describe('administração · liberação do turno · seguro, plantão, PSP e mei
       { origin: 'Saúde', destination: 'Jabaquara', from: '2026-11-01T12:00:00.000000Z' },
       'Apólice cancelada',
     ]);
+  });
+});
+
+// Plan FD-12: the ride signals follow the same four eyes, evidence and validity.
+describe('sinais da corrida', () => {
+  const signals: ActivationOverview = {
+    ...overview,
+    domains: [
+      {
+        domain: 'signal',
+        label: 'Sinais da corrida',
+        live: [
+          { signal: 'location', enabled: true, evidence_ref: 'PAR-2026-01', valid_until: FAR },
+          { signal: 'push', enabled: false, evidence_ref: null, valid_until: null },
+        ],
+      },
+    ],
+  };
+  const open = async () => {
+    vi.mocked(rideActivation.overview).mockResolvedValue(signals);
+    render(
+      <MemoryRouter>
+        <RideActivation />
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Sinais da corrida' }));
+    return within(await screen.findByRole('region', { name: 'Aviso no aparelho do motorista' }));
+  };
+
+  it('propõe ligar um sinal com evidência e validade, sem outro dado', async () => {
+    vi.mocked(rideActivation.propose).mockResolvedValue({} as never);
+    const push = await open();
+    expect(push.getByText('Desligado.')).toBeInTheDocument();
+    const form = push.getByRole('form');
+    fireEvent.submit(form);
+    expect(rideActivation.propose).not.toHaveBeenCalled();
+    fireEvent.change(push.getByLabelText(/evidência/i), { target: { value: 'PAR-2026-02' } });
+    fireEvent.change(push.getByLabelText(/validade|válida/i), { target: { value: '2030-01-10T12:00' } });
+    fireEvent.submit(form);
+    await waitFor(() => expect(rideActivation.propose).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(rideActivation.propose).mock.calls[0][0]).toMatchObject({
+      domain: 'signal', target: { signal: 'push' }, payload: {}, evidenceRef: 'PAR-2026-02',
+    });
+  });
+
+  it('desliga um sinal na hora, com motivo', async () => {
+    vi.mocked(rideActivation.disable).mockResolvedValue({ changed: true } as ActivationStop);
+    await open();
+    fireEvent.change(screen.getByLabelText('Motivo para desligar posição do motorista'), { target: { value: 'Parecer retirado' } });
+    fireEvent.submit(screen.getByRole('form', { name: 'Desligar posição do motorista' }));
+    await waitFor(() => expect(rideActivation.disable).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(rideActivation.disable).mock.calls[0].slice(0, 3)).toEqual(['signal', { signal: 'location' }, 'Parecer retirado']);
   });
 });

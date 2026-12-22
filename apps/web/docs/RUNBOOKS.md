@@ -662,7 +662,7 @@ A validação mostrou que `vault.update_secret` não acusa erro com um id inexis
 **Procedimento.**
 
 1. **Contenha escritas arriscadas** enquanto decide. Desligue o disparo de mensagens (S37) e o assistente (item 12). Não desligue o webhook do Asaas (item 12 explica o motivo).
-2. **Escolha o alvo.** Restaure para um projeto novo, sempre que possível. Só sobrescreva o projeto de produção com decisão registrada do dono.
+2. **Escolha o alvo.** Para voltar uma cópia manual, siga `docs/operacao/29-copia-e-restauracao.md` e volte ao passo 3 daqui. Restaure para um projeto novo, sempre que possível. Só sobrescreva o projeto de produção com decisão registrada do dono.
 3. **Depois do restauro, confira** (no projeto restaurado):
    - Migrações e agendamentos: S40, S39, e a checagem geral de S34.
    - **Segredos das funções:** são do projeto e não estão no banco. Recrie com `supabase secrets set` (item 6). Não presuma que vieram com o backup.
@@ -699,8 +699,8 @@ select a.provider_id, a.status
 - O CI web ensaia um restauro parcial com contas sintéticas em dois bancos descartáveis. O teste recria Auth e perfis no ponto exportado, verifica o vínculo e acesso por conta e confirma que novos cadastros continuam criando perfis. A restauração hospedada ainda precisa de um backup autorizado e das verificações deste item.
 - O [ensaio ponta a ponta](../scripts/e2e-functions.mjs) simula uma cobrança ausente no ponto de recuperação. O evento do Asaas simulado aguarda a reposição do vínculo fictício. A nova entrega concilia o mesmo evento, confirma o valor em centavos e avança o atendimento. Uma entrega adicional é reconhecida como duplicada e preserva um único efeito no histórico.
 - Escolha a retenção de PITR conforme a janela de perda aceitável. Não encontrei um RPO definido no repositório nesta revisão **[lacuna]**.
-- Exporte periodicamente com `supabase db dump --remote -f <caminho fora do repositório>` (o dump tem dados pessoais: não o versione).
-- Ensaie um restauro em projeto novo antes de precisar. Não encontrei frequência definida no repositório nesta revisão.
+- Exporte periodicamente com `supabase db dump --remote --data-only --use-copy -s public,private,auth -f <caminho fora do repositório>` (a cópia tem dados pessoais: não a versione). Sem `--data-only`, o comando grava só a estrutura, nenhum dado. Roteiro em `docs/operacao/29-copia-e-restauracao.md`.
+- Ensaie um restauro em projeto novo antes de precisar, e de novo antes da primeira cobrança real. **Ensaio de 22/12/2026, em banco local com dados inventados:** 5,1 s para criar o banco com todas as migrações, 0,2 s para copiar e 1,5 s para carregar; 328 tabelas com a mesma contagem.
 
 ---
 
@@ -1030,7 +1030,7 @@ select cron.schedule('workeasy-dispatch-notifications', '* * * * *', 'select pri
 **Antes (um a dois dias antes).**
 
 - [ ] Confirme o backup: plano do projeto e janela de retenção (item 7).
-- [ ] Faça um dump manual: `supabase db dump --remote -f <caminho fora do repositório>`. O arquivo tem dados pessoais: guarde fora do repositório.
+- [ ] Faça a cópia manual dos dados: `supabase db dump --remote --data-only --use-copy -s public,private,auth -f <caminho fora do repositório>`. O arquivo tem dados pessoais: guarde fora do repositório.
 - [ ] Registre o estado: S39 (agendamentos), S40 (migrações), S36 (chaves), S16 (fila), S01 (eventos parados).
 - [ ] Dry run: `supabase db push --remote --skip-vault --dry-run`.
 - [ ] Teste local: `supabase db reset` e `supabase test db`.

@@ -17,6 +17,7 @@ export type ActivationDomain =
   | 'method'
   | 'fleet_receiving'
   | 'org_billing'
+  | 'signal'
   | (string & {});
 export type ProposalStatus = 'pending' | 'approved' | 'rejected' | 'expired' | 'withdrawn';
 

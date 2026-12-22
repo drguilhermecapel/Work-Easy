@@ -28,6 +28,7 @@ export const hoje = {
 } as const;
 
 export const menuAdmin = {
+  ligado: 'O que está ligado',
   nome: 'Administração',
   hoje: 'Hoje',
   grupos: {
@@ -35,4 +36,12 @@ export const menuAdmin = {
     corridas: 'Corridas',
     sistema: 'Sistema',
   },
+} as const;
+
+/** Dates that end soon, at the top of Hoje and Painel and in "O que está ligado" (plan FD-12). */
+export const validade = {
+  faltam: (n: number) => (n === 0 ? 'Acaba hoje' : n === 1 ? 'Falta 1 dia' : `Faltam ${n} dias`),
+  acabou: (n: number) => (n === 1 ? 'Acabou ontem' : `Acabou há ${n} dias`),
+  aviso: 'Validade perto do fim',
+  ver: 'Ver as datas de validade',
 } as const;

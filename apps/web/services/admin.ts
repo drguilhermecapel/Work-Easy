@@ -2,6 +2,7 @@ import { VERIFICATION_LABELS } from '../catalog/labels';
 import type { VerificationStep } from '../catalog/types';
 import { AppError, toAppError } from '../lib/errors';
 import { saoPauloDateTime } from '../lib/timezone';
+import type { Json } from '../lib/database.types';
 import { db, nullable, unwrap, unwrapMaybe } from './client';
 import { occupationNames } from './occupationNames';
 import type { BookingStatus } from './bookings';
@@ -90,6 +91,9 @@ export const explainAdminError = (err: unknown): AppError => {
   }
   if (/^invalid_setting\b/.test(app.detail ?? '')) {
     return new AppError('invalid_input', { cause: app.cause, detail: app.detail, message: settingRefusal(text) });
+  }
+  if (/^setting_without_effect\b/.test(app.detail ?? '')) {
+    return new AppError('invalid_input', { cause: app.cause, detail: app.detail, message: 'Esta chave ainda não tem efeito no sistema. Por isso não pode ser ligada.' });
   }
   if (app.code === 'documents_missing') {
     const steps = stepList(text);
@@ -1314,4 +1318,69 @@ export const getLiquidityGates = async (): Promise<LiquidityGates> => {
     districts: raw.districts ?? [],
     city: { ...raw.city, repurchase: raw.city?.repurchase ?? { clients: 0, again: 0 } },
   };
+};
+
+// ---------------------------------------------------------------------------
+// "O que está ligado" (plan FD-12): one read with everything that changes the behaviour of the product. The screen
+// only shows; each change goes through admin_set_setting or the four-eyes console, both audited.
+
+export const CHANNELS = [
+  'email', 'whatsapp', 'web_push', 'android_push', 'ios_push', 'payments', 'payments_webhook', 'ai', 'route', 'address',
+] as const;
+export type Channel = (typeof CHANNELS)[number];
+
+export interface SwitchboardSetting {
+  key: string;
+  value: Json;
+  internal: boolean;
+  has_effect: boolean;
+  changed_at: string | null;
+  changed_by: string | null;
+}
+export interface RideSignal {
+  signal: 'location' | 'push';
+  enabled: boolean;
+  evidence_ref: string | null;
+  valid_until: string | null;
+}
+export interface Validity {
+  item: string;
+  label: string;
+  due_at: string;
+  days_left: number;
+}
+export interface Switchboard {
+  settings: SwitchboardSetting[];
+  rides: {
+    environment: string;
+    domains: Array<{ domain: string; label: string; active: number | null; pending: number }>;
+    signals: RideSignal[];
+  };
+  validities: Validity[];
+  channels: Array<{ channel: string; configured: boolean; reported_at: string }>;
+  ai_pilot_accounts: number;
+}
+
+/** Days before the end when an item asks for attention (the same number as private.ops_validity_alerts). */
+export const VALIDITY_WARNING_DAYS = 30;
+export const nearTheEnd = (validities: Validity[]): Validity[] => validities.filter(v => v.days_left <= VALIDITY_WARNING_DAYS);
+
+export const getSwitchboard = async (): Promise<Switchboard> => {
+  const raw = unwrap<Partial<Switchboard> | null>(await db().rpc('admin_switchboard'));
+  return {
+    settings: raw?.settings ?? [],
+    rides: { environment: raw?.rides?.environment ?? '', domains: raw?.rides?.domains ?? [], signals: raw?.rides?.signals ?? [] },
+    validities: raw?.validities ?? [],
+    channels: raw?.channels ?? [],
+    ai_pilot_accounts: raw?.ai_pilot_accounts ?? 0,
+  };
+};
+
+/** Stores one setting; the database checks the type and the range, refuses what has no effect and writes the audit row. */
+export const saveSetting = async (key: string, value: Json): Promise<void> => {
+  try {
+    unwrapMaybe<unknown>(await db().rpc('admin_set_setting', { p_key: key, p_value: value }));
+  } catch (error) {
+    throw explainAdminError(error);
+  }
 };

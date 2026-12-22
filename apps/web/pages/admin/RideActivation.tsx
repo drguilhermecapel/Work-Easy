@@ -20,6 +20,7 @@ const PANELS = [
   { id: 'recebimento-frota', label: 'Recebimento da frota', Panel: lazy(() => import('./rideActivation/FleetReceivingPanel')) },
   { id: 'empresas', label: 'Cobrança de empresas', Panel: lazy(() => import('./rideActivation/OrgBillingPanel')) },
   { id: 'outros-aplicativos', label: 'Outros aplicativos', Panel: lazy(() => import('./rideActivation/ExternalAppsPanel')) },
+  { id: 'sinais', label: 'Sinais da corrida', Panel: lazy(() => import('./rideActivation/SignalsPanel')) },
 ];
 
 export default function RideActivation() {

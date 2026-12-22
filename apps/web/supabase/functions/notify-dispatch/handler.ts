@@ -42,6 +42,8 @@ export interface NotifyDeps extends BaseDeps {
   email: FunctionConfig['email'];
   /** Credentials of the device notices; absent = the next channel takes over. */
   push?: Pick<PushSender, 'vapid' | 'env'>;
+  /** Tells the database which channels have a credential, as yes or no (FD-12). */
+  reportChannels?(): Promise<void>;
   fetch: FetchLike;
   store: {
     claim(limit: number): Promise<NotificationRow[]>;
@@ -214,6 +216,7 @@ export async function handler(req: Request, deps: NotifyDeps): Promise<Response>
 
     const input = validated(Body, await readJson(req));
     const rows = await deps.store.claim(input.limit ?? 50);
+    await deps.reportChannels?.();
     const summary = { claimed: rows.length, sent: 0, skipped: 0, retried: 0, failed: 0, released: 0 };
     const startedAt = deps.now().getTime();
     const budget = deps.budgetMs ?? DEFAULT_BUDGET_MS;

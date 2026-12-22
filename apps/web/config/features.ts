@@ -137,14 +137,14 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   rideAddress: { autosearch: false, reverse: false, guest: false },
 };
 
-const SURFACE_KEYS: Record<string, keyof Surfaces> = {
+export const SURFACE_KEYS: Record<string, keyof Surfaces> = {
   surface_staffing: 'staffing',
   surface_ride_extras: 'rideExtras',
   surface_ensaio: 'ensaio',
   surface_prototypes: 'prototypes',
 };
 
-const SETTING_KEYS: Record<string, keyof PublicSettings> = {
+export const SETTING_KEYS: Record<string, keyof PublicSettings> = {
   commission_enabled: 'commissionEnabled',
   service_recurring_commission_enabled: 'serviceRecurringCommissionEnabled',
   escrow_enabled: 'escrowEnabled',

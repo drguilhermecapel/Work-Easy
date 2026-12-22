@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import ValidityNotice from '../../components/admin/ValidityNotice';
 import TodayList from '../../components/admin/TodayList';
 import ErrorAlert from '../../components/ErrorAlert';
 import Button from '../../components/ui/Button';
@@ -33,6 +34,7 @@ export default function Hoje() {
       <h1 className="text-2xl font-bold text-gray-900">{t.titulo}</h1>
       <p className="text-base text-gray-600">{t.intro}</p>
     </header>
+    <ValidityNotice />
     {today.loading && !today.data ? <Loading label={t.carregando} lines={4} />
       : today.error || !today.data ? <div className="space-y-3">
         <ErrorAlert error={today.error} />

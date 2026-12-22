@@ -1,5 +1,6 @@
 /** Local recovery rehearsal in two disposable databases with synthetic accounts. */
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { act, dumpTestDatabase, run, withRaceDatabase } from './ride-race-harness.mjs';
 
 await withRaceDatabase({ prefix: 'backup_source_' }, async (source) => {
@@ -23,6 +24,35 @@ await withRaceDatabase({ prefix: 'backup_source_' }, async (source) => {
 
     const newUser = await run(target, "select tests.create_user('after_restore', 'Cadastro após restauro');");
     assert.equal(await act(target, 'after_restore', 'select id from public.profiles'), newUser);
+  });
+});
+
+// The owner's manual copy (docs/operacao/29-copia-e-restauracao.md): the data of three schemas into a new project that
+// already has the migrations and their first rows. Same options as `supabase db dump --data-only -s public,private,auth`.
+const prepare = await readFile(new URL('../supabase/ops/restaurar-dados.sql', import.meta.url), 'utf8');
+const copyOf = async (database, ...schemas) =>
+  'set session_replication_role = replica;\n' + (await dumpTestDatabase(database, '--data-only', ...schemas.flatMap((name) => ['-n', name]))) + '\nreset all;\n';
+const seeds = await copyOf(process.env.PGDATABASE ?? 'postgres', 'public', 'private');
+const count = (database) =>
+  run(
+    database,
+    `select format('%s.%s=%s', n.nspname, c.relname, (xpath('/row/c/text()',
+       query_to_xml(format('select count(*) as c from %I.%I', n.nspname, c.relname), false, true, '')))[1])
+       from pg_class c join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname in ('public', 'private', 'auth') and c.relkind = 'r' order by 1;`,
+  );
+await withRaceDatabase({ prefix: 'copy_source_' }, async (source) => {
+  await run(source, seeds);
+  await run(source, "select tests.setup_fixture(); update public.platform_settings set value = '7' where key = 'proposal_limit';");
+  const copy = await copyOf(source, 'public', 'private', 'auth');
+  await withRaceDatabase({ prefix: 'copy_target_' }, async (target) => {
+    await run(target, seeds);
+    await run(target, 'begin;\n' + prepare + copy + 'commit;');
+    assert.equal(await count(target), await count(source));
+    assert.equal(await run(target, "select value from public.platform_settings where key = 'proposal_limit';"), '7');
+    const newUser = await run(target, "select tests.create_user('after_copy', 'Cadastro após a cópia');");
+    assert.equal(await act(target, 'after_copy', 'select id from public.profiles'), newUser);
+    await assert.rejects(run(target, 'begin;\n' + prepare + 'commit;'), /já tem contas/);
   });
 });
 

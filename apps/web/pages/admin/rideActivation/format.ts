@@ -1,4 +1,5 @@
 import { whenSP } from '../../../components/mobility/modes/modeState';
+import { sinais } from '../../../copy/admin/sinais';
 
 // Labels and values of the live records, as the release console shows them.
 
@@ -71,6 +72,7 @@ const LABELS: Record<string, string> = {
   wallet_id: 'Carteira recebedora',
   ownership_ref: 'Referência da titularidade',
   revoked_at: 'Revogada em',
+  signal: 'Sinal',
 };
 const STATUS: Record<string, string> = { inventory: 'Inventário', pilot: 'Piloto', authorized: 'Autorizada' };
 const ROLES: Record<string, string> = { passenger: 'passageiro', driver: 'motorista' };
@@ -93,6 +95,7 @@ export function showValue(key: string, value: unknown): string {
           })
           .join('; ');
   if (typeof value === 'object') return JSON.stringify(value);
+  if ((key === 'signal' || key === '') && sinais.nomes[String(value)]) return sinais.nomes[String(value)];
   return String(value);
 }
 

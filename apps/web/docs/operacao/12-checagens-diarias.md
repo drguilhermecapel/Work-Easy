@@ -8,7 +8,7 @@
 | Quando | Uma vez por dia útil, e logo depois de cada publicação |
 | Quem | Quem tem acesso ao banco de produção (papel `postgres`) |
 | Tempo | Cerca de 5 minutos, com tudo em ordem |
-| Origem das consultas | `docs/RUNBOOKS.md`, Apêndice B: S01, S03, S06, S07, S10, S14, S16, S17, S18 e S20. O arquivo acrescenta S21 (chaves do agendador) e um painel final |
+| Origem das consultas | `docs/RUNBOOKS.md`, Apêndice B: S01, S03, S06, S07, S10, S14, S16, S17, S18 e S20. O arquivo acrescenta S21 (chaves do agendador), S22 (validades; precisa da migração `20261222140001`) e um painel final |
 
 ## Garantia de somente leitura
 
@@ -41,6 +41,7 @@ Quem prefere o terminal: `psql "$DATABASE_URL" -f apps/web/scripts/ops-daily-che
 | S20 | Fila vencida e nenhuma chamada HTTP em 10 minutos (**agendador silencioso**) | O job aparece como `succeeded` mas não chama a função | item 5 e S21 |
 | S20b | Respostas HTTP do despachante diferentes de 200, ou com timeout (24 h) | 401 e 403: `cron_secret` do Vault diferente de `CRON_SECRET` | item 5 e item 6 |
 | S21 | Chaves do agendador ausentes no Vault (de 2) | `notify_dispatch_url` ou `cron_secret` não cadastrado | item 5 |
+| S22 | Validades que acabam em 30 dias ou menos | Uma liberação de corrida, a lista de outros aplicativos ou o grupo de teste da IA vai parar sozinha | tela **O que está ligado**, em Datas de validade |
 
 Em um banco local ou de teste, S21 acusa 2 (o Vault não tem as chaves) e S03 pode acusar eventos de testes antigos: é esperado. Em produção, o esperado é tudo `ok`.
 

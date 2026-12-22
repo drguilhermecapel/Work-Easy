@@ -1,4 +1,5 @@
 import { config, logError, must, now, serve, serviceClient } from '../_runtime/supabase.ts';
+import { channelReporter, channelStatus } from '../_shared/channel-status.ts';
 import { type LookupDb, notificationContext } from '../_shared/notification-context.ts';
 import type { NotificationRow } from '../_shared/notifications.ts';
 import type { PushDevice } from '../_shared/push.ts';
@@ -21,6 +22,14 @@ const deps: NotifyDeps = {
   whatsapp: config.whatsapp,
   email: config.email,
   push: { vapid: parseVapidKeys(config.webPushVapidPrivate), env: name => Deno.env.get(name) },
+  reportChannels: channelReporter(
+    () => channelStatus(config, name => Deno.env.get(name)),
+    async status => {
+      must(await serviceClient().rpc('report_channel_status', { p_status: status }));
+    },
+    now,
+    logError,
+  ),
   fetch: (input, init) => fetch(input, init),
   store: {
     async claim(limit) {

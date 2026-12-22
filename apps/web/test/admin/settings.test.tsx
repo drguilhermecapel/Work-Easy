@@ -82,10 +82,14 @@ describe('configurações', () => {
     expect(await screen.findByRole('button', { name: 'Desligar comissão da plataforma' })).toBeInTheDocument();
   });
 
-  it('asks a different phrase for the held payment', async () => {
+  it('keeps the held payment locked, because no rule of the system uses it yet (plan FD-12)', async () => {
     await open();
-    await user.click(screen.getByRole('button', { name: 'Ligar pagamento retido' }));
-    expect(screen.getByLabelText('Para confirmar, digite: ligar pagamento retido')).toBeInTheDocument();
+    const button = screen.getByRole('button', { name: 'Ligar pagamento retido' });
+    expect(button).toBeDisabled();
+    expect(screen.getByText(/Sem efeito hoje: o sistema ainda não retém valores/)).toBeInTheDocument();
+    await user.click(button);
+    expect(screen.queryByRole('form', { name: /Pagamento retido/ })).not.toBeInTheDocument();
+    expect(within(screen.getByText(/As demais chaves/)).getByRole('link', { name: 'O que está ligado' })).toHaveAttribute('href', '/admin/ligado');
   });
 
   it('turns a feature off after a confirmation, without a phrase', async () => {

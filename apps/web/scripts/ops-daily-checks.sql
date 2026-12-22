@@ -315,6 +315,9 @@ with panel(id, verificacao, ocorrencias) as (
   select 'S21', 'Chaves do agendador ausentes no Vault (de 2)',
          (select 2 - count(*) from vault.secrets
            where name in ('notify_dispatch_url', 'cron_secret'))
+  union all
+  select 'S22', 'Validades que acabam em 30 dias ou menos (tela "O que está ligado")',
+         (select count(*) from private.expiring_items(now()) where days_left <= 30)
 )
 select id, verificacao, ocorrencias,
        case when ocorrencias = 0 then 'ok' else 'ATENCAO' end as leitura

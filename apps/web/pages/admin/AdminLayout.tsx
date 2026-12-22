@@ -33,6 +33,7 @@ const GROUPS = [
   },
   {
     id: 'sistema', label: t.grupos.sistema, links: [
+      { to: '/admin/ligado', label: t.ligado, end: false },
       { to: '/admin/configuracoes', label: 'Configurações', end: false },
       { to: '/admin/auditoria', label: 'Auditoria', end: false },
       { to: '/admin/lgpd', label: 'LGPD', end: false },

@@ -175,6 +175,7 @@ export const adminRpcs = (world: AdminWorld): FakeSupabase['rpcs'] => {
     admin_journey_funnel: guard(() => ok(world.tables.admin_journey_funnel ?? [])),
     admin_review_counts: guard(() => ok(world.tables.admin_review_counts?.[0] ?? null)),
     admin_today: guard(() => ok(world.tables.admin_today?.[0] ?? null)),
+    admin_switchboard: guard(() => ok(world.tables.admin_switchboard?.[0] ?? null)),
     admin_liquidity_gates: guard(() => ok(world.tables.admin_liquidity_gates?.[0] ?? null)),
     admin_log_document_view: guard(args => (blank(args.p_storage_path) ? rule('not_allowed') : ok(null))),
     admin_review_document: guard(args => {

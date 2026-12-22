@@ -6,6 +6,7 @@ import FunnelSection from '../../components/admin/FunnelSection';
 import GateBoard from '../../components/admin/GateBoard';
 import { METRIC_ENTITY_LABELS, METRIC_STATUS_LABELS } from '../../components/admin/labels';
 import { Card, EmptyState } from '../../components/admin/ui';
+import ValidityNotice from '../../components/admin/ValidityNotice';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import { analise } from '../../copy/admin/analise';
@@ -107,6 +108,7 @@ const Painel: React.FC = () => {
         <p className="text-sm text-gray-500 mt-1">Pendências, funil de operação e contagens por situação. Semana (segunda a domingo) e mês no fuso de Brasília.</p>
       </header>
       <ErrorAlert error={metrics.error} />
+      <ValidityNotice />
       <Pending />
       <GateBoard />
       {empty && <EmptyState>Ainda não há pedidos, atendimentos nem prestadores para contar.</EmptyState>}
