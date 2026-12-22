@@ -11,6 +11,25 @@
 | Responsáveis | **Técnico**, **Dono**, **Contador**. Assuntos jurídicos ficam com o dono, com parecer de advogado. |
 | Limites desta revisão | Primeira versão: leitura de arquivos e ajuda da CLI do Supabase 2.121.0. Revisão de 25/11/2026: leitura de arquivos e workflows, ajuda da CLI 3.4.0 e `npx vitest run` (147 arquivos, 4.111 testes). Nenhum workflow de publicação foi executado e nenhum serviço externo foi chamado. |
 
+## Publicar em 3 passos (FD-11)
+
+Em [Actions, "Publicar tudo"](https://github.com/drguilhermecapel/Work-Easy/actions/workflows/publicar.yml), botão **Run workflow**, sempre na branch `main`.
+
+1. **Ver.** Gere a [prévia](https://github.com/drguilhermecapel/Work-Easy/actions/workflows/preview-web.yml) e abra no celular. Se algo estiver errado, pare aqui.
+2. **Ensaiar.** Rode com "Ensaio" ligado, como já vem. Nada é publicado. Aprove as 2 vezes que o GitHub pedir e leia o resumo.
+3. **Publicar.** Rode de novo com "Ensaio" desligado e digite `DEPLOY`. Aprove o banco; quando ele terminar, aprove o site. São cerca de 7 minutos, sem contar as aprovações.
+
+| Situação | O que fazer |
+|---|---|
+| "Os testes ainda estão rodando" | Esperar e repetir. Nada foi feito |
+| Parou no banco | O site não foi tocado. Ver o item 8 de `docs/RUNBOOKS.md` antes de repetir |
+| Parou no site | O banco já está novo, e o site antigo continua no ar. Corrigir e apertar o botão de novo |
+| Publicou e apareceu defeito | O resumo traz a versão anterior e o caminho para voltar o site e as funções. O banco não volta |
+
+**Só na primeira vez:** ligue "Criar também as credenciais dos avisos". Ela cria a do despachante, a de e-mail e a do aviso no navegador. A partir daí, os avisos que estão na fila começam a sair.
+
+**Se o passo do site reclamar dos modelos de login**, rode uma vez o workflow "Publicar site" sozinho, com "Sincronizar" ligado.
+
 ## O que falta para publicar (só ações do dono)
 
 Tudo o que dependia só do repositório para a primeira publicação do site está feito (seções abaixo, "Feito no repositório"); o que resta depende de conta, painel, decisão ou parecer. Em ordem:
@@ -105,8 +124,8 @@ Vault do Postgres (gravado por SQL, nunca em arquivo):
 
 | Nome | Uso | Status | Evidência |
 |---|---|---|---|
-| `notify_dispatch_url` | URL de `notify-dispatch` para o agendador | **Pendente** (gravar em produção) | `infra.md` ("Vault do Postgres"); `RUNBOOKS` S21 |
-| `cron_secret` | igual a `CRON_SECRET` | **Pendente** | `infra.md`; `RUNBOOKS` item 6 |
+| `notify_dispatch_url` | URL de `notify-dispatch` para o agendador | **Feito**: presente no Vault de produção em 22/12/2026 (só o nome foi lido) | `infra.md` ("Vault do Postgres"); `RUNBOOKS` S21 |
+| `cron_secret` | igual a `CRON_SECRET` | **Feito**: presente no Vault de produção em 22/12/2026; o par nas funções é conferido pela opção de avisos de `publicar.yml` | `infra.md`; `RUNBOOKS` item 6 |
 
 As chaves das subcontas Asaas entram no Vault pela RPC `store_provider_payment_secret`, sem ação manual (`docs/ARQUITETURA.md`, "Conta de recebimento").
 

@@ -16,6 +16,7 @@ from supabase_management import OPENER, PRODUCTION_PROJECT, management_request
 
 SECRET = "CRON_SECRET"
 VAULT_NAME = "cron_secret"
+URL_NAME = "notify_dispatch_url"
 FUNCTION = "notify-dispatch"
 # 503 cron_not_configured and 401 both come from the version that answers HEAD.
 READY_WITHOUT_CREDENTIAL = (401, 503)
@@ -40,13 +41,20 @@ def status(credential=None):
         return None
 
 
+def register_url(token):
+    """The scheduler stays idle without this public address, so it goes in last, once the credential works."""
+    present = sql(token, f"select exists(select from vault.secrets where name='{URL_NAME}') as present")
+    if present[0]["present"]:
+        return
+    sql(token, f"""select vault.create_secret('https://{PRODUCTION_PROJECT}.supabase.co/functions/v1/{FUNCTION}',
+             '{URL_NAME}', 'Endereço do despachante de notificações WorkEasy')
+             where not exists(select from vault.secrets where name='{URL_NAME}')""", read_response=False)
+    print("Endereço do despachante gravado no Vault: os avisos da fila começam a sair em até 1 minuto.")
+
+
 def provision(token):
     if status() not in READY_WITHOUT_CREDENTIAL:
         raise SystemExit(f"{FUNCTION} ainda não está pronta para conferir a autenticação.")
-
-    url = sql(token, "select exists(select from vault.secrets where name='notify_dispatch_url') as present")
-    if not url[0]["present"]:
-        raise SystemExit("Falta notify_dispatch_url no Vault. Cadastre a URL antes da credencial.")
 
     entries = management_request(token, "GET", "secrets")
     edge_exists = any(entry["name"] == SECRET for entry in entries)
@@ -71,6 +79,7 @@ def provision(token):
         time.sleep(delay)
         if status(credential) == 204:
             print("Credencial do despachante confirmada no Vault e em notify-dispatch.")
+            register_url(token)
             return
     raise SystemExit("Os cofres ainda não foram confirmados por notify-dispatch. Confira a propagação e o estado antes de repetir.")
 

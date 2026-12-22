@@ -2,7 +2,7 @@ name: Publicar Supabase (migrations e Edge Functions)
 
 # Applies pending migrations, then the production catalog (supabase/catalog.sql),
 # and publishes the Edge Functions of apps/web to the production Supabase project.
-# Runs only on demand: there is no push or pull_request trigger. The default input
+# Runs only on demand, alone or called by publicar.yml: no push or pull_request trigger. The default input
 # is a dry run: with dry_run on NOTHING is published (no migration, no catalog, no
 # function), with or without `ref`, and the job summary lists what would be. The
 # protected workflow can explicitly provision SITE_URL or the mobility scheduler
@@ -57,6 +57,24 @@ on:
         required: false
         type: string
         default: ''
+  # Called by publicar.yml, which only publishes (or rehearses) the commit of main it runs from.
+  workflow_call:
+    inputs:
+      dry_run:
+        required: true
+        type: boolean
+      deploy_functions:
+        required: true
+        type: boolean
+      configure_dispatch_cron:
+        type: boolean
+        default: false
+      configure_email:
+        type: boolean
+        default: false
+      configure_web_push:
+        type: boolean
+        default: false
 
 permissions:
   contents: read

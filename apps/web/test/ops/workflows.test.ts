@@ -22,10 +22,11 @@ interface Step {
   with?: Record<string, unknown>;
 }
 interface Workflow {
-  jobs: Record<string, { steps: Step[] }>;
+  // A job that calls another workflow has no steps
+  jobs: Record<string, { steps?: Step[] }>;
 }
 const workflow = (name: string): Workflow => parse(text(name)) as Workflow;
-const allSteps = (name: string): Step[] => Object.values(workflow(name).jobs).flatMap(job => job.steps);
+const allSteps = (name: string): Step[] => Object.values(workflow(name).jobs).flatMap(job => job.steps ?? []);
 
 describe('YAML com parser que acusa chave duplicada', () => {
   it('o parser acusa a chave repetida (prova do detector)', () => {
@@ -125,7 +126,7 @@ describe('Supabase CLI', () => {
 });
 
 describe('web-ci.yml, job web: o que roda depois do build', () => {
-  const runs = workflow('web-ci.yml').jobs.web.steps.map(s => s.run?.trim() ?? '');
+  const runs = workflow('web-ci.yml').jobs.web.steps!.map(s => s.run?.trim() ?? '');
   const at = (command: string) => runs.indexOf(command);
 
   it('confere que o site não é build de loja e que os links dos apps estão coerentes', () => {

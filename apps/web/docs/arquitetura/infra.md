@@ -14,6 +14,7 @@ usuários reais e os workflows de publicação ainda não foram executados.
 | Cabeçalhos HTTP | `apps/web/public/_headers` | CSP, HSTS, permissões, políticas de origem e cache do site no Cloudflare Pages | Testado em Chromium com um servidor local que aplica o arquivo; não testado no Cloudflare |
 | Verificador de cabeçalhos | `apps/web/scripts/check-headers.mjs` | Confere as regras do `_headers` e, com `--dist`, o HTML gerado | Usado pelo workflow de publicação do site |
 | Publicação do site | `.github/workflows/deploy-web.yml` | Build e publicação no Cloudflare Pages, só a partir de `main` | Não executado |
+| Um botão para tudo | `.github/workflows/publicar.yml` | Conferências, banco e funções, site; ensaio por padrão (FD-11, DD194) | Não executado |
 | Publicação do banco e das funções | `.github/workflows/deploy-supabase.yml` | Migrations (com simulação por padrão) e Edge Functions | Não executado |
 | Atualizações de dependências | `.github/dependabot.yml` | npm em `apps/web` (semanal) e GitHub Actions (mensal) | Ativo ao entrar na `main` |
 | Donos do código | `.github/CODEOWNERS` | Revisão dos donos em `apps/web`, `apps/web/supabase` e `.github` | Vale só com a proteção da branch configurada |
@@ -25,7 +26,7 @@ Workflows de integração (rodam em push e pull request, DD90): `.github/workflo
 (builds de site, Android, Windows, macOS, iOS e Linux; sob demanda, tags `v*` e pull requests que
 mudam o empacotamento nativo) e `.github/workflows/ci-security.yml` (`pytest` de `services/api`).
 
-Os dois workflows de publicação (`deploy-web.yml` e `deploy-supabase.yml`) não têm gatilho
+Os workflows de publicação (`publicar.yml`, `deploy-web.yml` e `deploy-supabase.yml`) não têm gatilho
 `push` nem `pull_request`. Um branch ou um PR nunca publica nada.
 
 ## Cabeçalhos HTTP
@@ -172,8 +173,9 @@ função. Grave-as pelo SQL, por quem tem acesso ao banco de produção, com a
 função `vault.create_secret`. Nunca em arquivo versionado. Veja a seção
 "Notificações" de `docs/ARQUITETURA.md`.
 
-Com `notify_dispatch_url` já no Vault, a publicação protegida do Supabase pode
-provisionar o par `cron_secret`/`CRON_SECRET` sem que ninguém veja o valor. Em
+A publicação protegida do Supabase pode provisionar o par
+`cron_secret`/`CRON_SECRET` sem que ninguém veja o valor e, por último, gravar
+`notify_dispatch_url`, se faltar (FD-11). Em
 `main`, deixe `ref` vazio e selecione `configure_dispatch_cron`. O ensaio lista
 a ação. A publicação gera o segredo no Vault, copia o valor para as Edge
 Functions, reaproveita o valor em caso de repetição e confirma o HTTP 204 em

@@ -1,4 +1,6 @@
 name: Jornadas no celular (capturas)
+# publicar.yml finds the pictures of a version by the last word of this title
+run-name: Jornadas de ${{ inputs.ref }}
 
 # Drives the 5 journeys of the plan (FD-02, apps/web/scripts/journeys/run.mjs) in a headless Chromium at
 # 390 x 844 and 360 x 640 and publishes the pictures as an artifact of the run. Runs only on demand: there is

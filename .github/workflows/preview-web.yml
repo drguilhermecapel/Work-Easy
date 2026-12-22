@@ -1,4 +1,6 @@
 name: Prévia do site (Cloudflare Pages, branch previa)
+# publicar.yml finds the preview of a version by the last word of this title
+run-name: Prévia de ${{ inputs.ref }}
 
 # Builds apps/web from any ref against the REHEARSAL Supabase project and publishes it to the "previa"
 # branch of a Cloudflare Pages project (plan FD-02): the owner opens the link on the phone before anything
