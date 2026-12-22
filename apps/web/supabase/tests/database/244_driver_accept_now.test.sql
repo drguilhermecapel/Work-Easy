@@ -129,7 +129,6 @@ select is((select action || ' ' || reason from private.ride_driver_stops where l
 rollback to accept;
 
 -- ── A ride with a time set is only accepted ──
-savepoint later;
 -- Everything of the offer stays; only the ride now has a time, which the dispatch reads by areas
 insert into private.ride_approach_routes (environment, origin_area, destination_area, minutes, meters, reference, valid_until)
   values ('simulation', 'Saúde', 'Saúde', 5, 1000, 'ficticio-244', now() + interval '1 day') on conflict do nothing;
@@ -140,7 +139,6 @@ select is(public.driver_accept_now(:'leg', md5('later')::uuid, :'until') ->> 'st
 select is(public.driver_accept_now(:'leg', md5('later')::uuid, :'until') ->> 'status', 'accepted', 'nor on the repetition');
 select tests.clear_authentication();
 select is(pg_temp.events('um'), 'accept_offer', 'only the acceptance is on record');
-rollback to later;
 
 select * from finish();
 rollback;
