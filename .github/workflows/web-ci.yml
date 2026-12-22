@@ -231,6 +231,9 @@ jobs:
         run: sudo setcap 'cap_net_bind_service=+ep' "$(readlink -f "$(command -v node)")"
       - name: Ponta a ponta
         run: npm run test:e2e-functions
+      - name: Quem ocupa a porta 443 (só quando falha)
+        if: failure()
+        run: sudo ss -tanp 'sport = :443'
       - name: Diagnóstico da stack (só se algo falhou)
         if: failure()
         run: |

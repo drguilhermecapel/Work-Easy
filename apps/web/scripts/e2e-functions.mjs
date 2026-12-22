@@ -1123,6 +1123,25 @@ async function flows(stack, fx, fake, conciergeBuyer) {
   check('nenhuma rota falsa ausente foi chamada', fake.state.unknown.length === 0, fake.state.unknown.join('; '));
 }
 
+/** Opens port 443; when another program holds it, waits up to 30 s for it to be free and then says so. */
+async function listenOnHttps(server) {
+  const deadline = Date.now() + 30_000;
+  for (;;) {
+    const error = await new Promise(resolve => {
+      const failed = reason => resolve(reason);
+      server.once('error', failed);
+      server.listen(443, '0.0.0.0', () => {
+        server.off('error', failed);
+        resolve(null);
+      });
+    });
+    if (!error) return;
+    if (error.code !== 'EADDRINUSE' || Date.now() > deadline) throw new Error(`servidor falso na porta 443: ${error.message}`);
+    log('porta 443 ocupada por outro programa; nova tentativa em 2 s');
+    await new Promise(resolve => setTimeout(resolve, 2000));
+  }
+}
+
 // ---- main -------------------------------------------------------------------------------------------
 
 async function main() {
@@ -1132,10 +1151,7 @@ async function main() {
   const certificates = makeCertificates(dir);
   const fake = fakeApis();
   fake.server.setSecureContext({ key: certificates.key, cert: certificates.cert });
-  await new Promise((resolve, reject) => {
-    fake.server.once('error', error => reject(new Error(`servidor falso na porta 443: ${error.message}`)));
-    fake.server.listen(443, '0.0.0.0', resolve);
-  });
+  await listenOnHttps(fake.server);
 
   const envFile = join(dir, 'functions.env');
   writeFileSync(envFile, [

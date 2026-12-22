@@ -10,6 +10,7 @@ const Pedidos = lazy(() => import('./Pedidos'));
 const Orcamentos = lazy(() => import('./Orcamentos'));
 const Clientes = lazy(() => import('./Clientes'));
 const Cobrancas = lazy(() => import('./Cobrancas'));
+const Mais = lazy(() => import('./Mais'));
 const Recebimentos = lazy(() => import('./Recebimentos'));
 
 function RedirectRecebimentos() {
@@ -29,6 +30,9 @@ export const proRoutes = (
     <Route path="/pro/clientes" element={<Clientes />} />
     <Route path="/pro/cobrancas" element={<Cobrancas />} />
     <Route path="/pro/recebimentos" element={<Recebimentos />} />
+    <Route path="/pro/mais" element={<Mais />} />
+    {/* The earnings screen comes with plan QT-11; until then its address opens the receiving account */}
+    <Route path="/pro/ganhos" element={<RedirectRecebimentos />} />
     <Route path="/pro/assinatura" element={<RedirectRecebimentos />} />
   </>
 );

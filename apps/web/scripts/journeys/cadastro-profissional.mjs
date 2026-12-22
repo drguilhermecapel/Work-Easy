@@ -89,6 +89,10 @@ const newScreens = async j => {
   await j.goto('/pro');
   await page.getByRole('heading', { name: 'O seu cadastro está em análise' }).waitFor();
   await j.step('inicio');
+  // Plan QT-08: what is not of every day is one tap away
+  await page.getByRole('link', { name: 'Mais', exact: true }).click();
+  await page.getByRole('heading', { name: 'Seu trabalho' }).waitFor();
+  await j.step('mais');
 };
 
 export const journey = {

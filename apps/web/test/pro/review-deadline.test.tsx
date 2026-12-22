@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { documentos } from '../../copy/trabalho/documentos';
 import { previsao as t } from '../../copy/trabalho/previsao';
@@ -132,8 +132,9 @@ describe('expected answer date (plan QT-05)', () => {
     };
     const pending = renderPro('/pro/cadastro');
     expect(await screen.findByText(documentos.enviadoTexto)).toBeInTheDocument();
+    await waitFor(() => expect(reads).toContain('review_due_at'));
+    await act(async () => {}); // the refused answer reaches the screen
     expect(screen.queryByText(/Previsão de resposta/)).not.toBeInTheDocument();
-    expect(reads).toContain('review_due_at');
     pending.unmount();
     reads.length = 0;
     provider = { ...provider, status: 'approved' };

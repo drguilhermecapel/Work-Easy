@@ -9,6 +9,8 @@ export const menu = {
   conta: 'Conta',
   quero: 'Quero trabalhar',
   painel: 'Painel',
+  trabalho: 'Trabalho',
+  ganhos: 'Ganhos',
   pedidosRecebidos: 'Pedidos',
   agenda: 'Agenda',
 } as const;
