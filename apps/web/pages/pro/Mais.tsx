@@ -71,7 +71,7 @@ const Content: React.FC = () => {
         id="mais-outras"
         title={t.outras}
         rows={[
-          { label: t.dirigir, to: '/corridas/motorista' },
+          { label: t.dirigir, to: '/motorista' },
           { label: t.preciso, to: '/', onClick: () => setRoleMode('cliente') },
           { label: t.conta, to: '/conta' },
           phone ? { label: t.ajuda, to: conciergeLink(phone, t.ajudaMensagem), external: true } : { label: t.ajuda, to: '/sac' },

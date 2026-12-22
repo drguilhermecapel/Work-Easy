@@ -59,6 +59,17 @@ describe('routes', () => {
     expect(screen.queryByRole('link', { name: 'Pedir um serviço' })).not.toBeInTheDocument();
   });
 
+  it('opens the current driver panel from the address of the driver screen', async () => {
+    const shown = async (path: string) => {
+      const { container, unmount } = renderAt(path);
+      await screen.findByRole('heading', { level: 1 }, { timeout: 5000 });
+      const title = container.querySelector('h1')?.textContent;
+      unmount();
+      return title;
+    };
+    expect(await shown('/motorista')).toBe(await shown('/corridas/motorista'));
+  });
+
   it('keeps the demo health search behind the health category of the home page', async () => {
     renderAt('/');
     (await screen.findByRole('link', { name: 'Saúde' })).click();

@@ -156,7 +156,7 @@ describe('AppShell header', () => {
   };
 
   it('shows the Mobilidade mark on every rides screen and on the trip of a booking', () => {
-    for (const path of ['/corridas', '/corridas/motorista', '/corridas/grupos', '/corridas/empresa', '/corridas/frota', '/corridas/modalidades', '/corridas/convite', '/atendimentos/abc/mobilidade']) {
+    for (const path of ['/corridas', '/motorista', '/corridas/motorista', '/corridas/grupos', '/corridas/empresa', '/corridas/frota', '/corridas/modalidades', '/corridas/convite', '/atendimentos/abc/mobilidade']) {
       const { unmount } = at(path);
       expect(mark(), path).not.toBeNull();
       unmount();

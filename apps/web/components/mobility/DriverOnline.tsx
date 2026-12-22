@@ -1,12 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Capacitor } from '@capacitor/core';
+import { useState, type ReactNode } from 'react';
 import { online as copy } from '../../copy/corrida/online';
 import { currentMarket } from '../../lib/market';
-import { useAsync } from '../../lib/useAsync';
-import { resumePresence, startPresence, stopPresence } from '../../platform/driverPresence';
-import { usePresence } from '../../platform/presenceStore';
-import { readDriverPresence } from '../../services/driverPresence';
+import { startPresence, stopPresence } from '../../platform/driverPresence';
 import Button from '../ui/Button';
+import { useDriverPresence } from './useDriverPresence';
 
 const clock = (at: string) => {
   const { locale, timeZone } = currentMarket();
@@ -18,20 +15,9 @@ const clock = (at: string) => {
  * wherever the location of the device is off.
  */
 export default function DriverOnline({ userId, onChange, children }: { userId: string; onChange: () => void; children: ReactNode }) {
-  const presence = usePresence();
-  const { data, loading, reload } = useAsync(readDriverPresence, userId);
+  const { presence, native, data, loading, reload } = useDriverPresence(userId, onChange);
+  const { status } = presence;
   const [asking, setAsking] = useState(false);
-  const native = Capacitor.isNativePlatform();
-  const { status, offer } = presence;
-
-  useEffect(() => { if (native && data?.available && data.consented) resumePresence(userId); }, [native, data, userId]);
-  const seen = useRef({ status, offer });
-  useEffect(() => {
-    if (seen.current.status === status && seen.current.offer === offer) return;
-    seen.current = { status, offer };
-    onChange();
-    if (status === 'offline') reload();
-  }, [status, offer, onChange, reload]);
 
   if (loading && !data) return native ? null : children;
   if (!data?.available && status === 'offline') return children;

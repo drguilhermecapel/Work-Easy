@@ -5,6 +5,7 @@ import RideMapOnDemand from '../../components/mobility/RideMapOnDemand';
 import { secondaryButton } from '../../components/admin/styles';
 
 import { useAsync } from '../../lib/useAsync';
+import { navLinks } from '../../platform/driverNav';
 import {
   devicePoint,
   reachWaypoint,
@@ -46,12 +47,7 @@ export default function DriverNavigation(
   const target = ctx.target;
   if (!target) return <p>O ponto exato deste trecho está indisponível. Consulte o plantão.</p>;
   const waypoint = ctx.phase === 'boarded' ? ctx.index < ctx.stops.length ? 'Próxima parada' : 'Destino' : 'Embarque';
-  const url = new URL('https://www.google.com/maps/dir/');
-  url.search = new URLSearchParams({
-    api: '1',
-    destination: target.lat + ',' + target.lng,
-    travelmode: 'driving',
-  }).toString();
+  const links = navLinks(target);
   const run = async (fn: () => Promise<void>) => {
     if (disabled || busy || loadError || loading) return;
     setBusy(true);
@@ -118,12 +114,12 @@ export default function DriverNavigation(
             <details>
               <summary>Usar navegador externo</summary>
               <p>Ao escolher um aplicativo você envia as coordenadas deste ponto ao navegador escolhido.</p>
-              <a className='underline mr-4' href={url.href} target='_blank' rel='noopener noreferrer'>
+              <a className='underline mr-4' href={links.google} target='_blank' rel='noopener noreferrer'>
                 Google Maps
               </a>
               <a
                 className='underline'
-                href={'https://maps.apple.com/?daddr=' + target.lat + ',' + target.lng + '&dirflg=d'}
+                href={links.apple}
                 target='_blank'
                 rel='noopener noreferrer'
               >

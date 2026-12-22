@@ -2170,6 +2170,9 @@ isOneToOne: true
 "custom_access_token_hook":
 { Args: { "event": Json }; Returns: Json
                            },
+"driver_accept_now":
+{ Args: { "p_expires": string,"p_key": string,"p_leg": string }; Returns: Json
+                           },
 "driver_airport_queue":
 { Args: { "p_accuracy": number,"p_join": boolean,"p_lat": number,"p_lng": number,"p_terminal": string }; Returns: undefined
                            },
@@ -2217,6 +2220,9 @@ isOneToOne: true
                            },
 "driver_shuttle_manifest":
 { Args: { "p_departure": string }; Returns: Json
+                           },
+"driver_stop_leg":
+{ Args: { "p_key": string,"p_leg": string,"p_reason": string,"p_to": string }; Returns: Json
                            },
 "export_ride_municipal":
 { Args: { "p_after": string,"p_from": string,"p_limit": number,"p_until": string }; Returns: Json

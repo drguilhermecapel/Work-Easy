@@ -1,14 +1,16 @@
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { MessageCircle } from 'lucide-react';
-import { caminho as t } from '../../../copy/corrida/caminho';
+import { caminho } from '../../../copy/corrida/caminho';
 import { useAsync } from '../../../lib/useAsync';
 import { usePolling } from '../../../lib/usePolling';
 import { safety } from '../../../services/rideSafety';
 import Button from '../../ui/Button';
 import { simpleInput, simpleLabel } from '../../ui/classes';
 
-/** Messages with the driver, on the chat of the ride that already exists. The last one from the driver always shows. */
-export default function RideChat({ leg }: { leg: string }) {
+type ChatTexts = Record<'outroDisse' | 'fecharMensagens' | 'mensagem' | 'voceDisse' | 'escreva' | 'mensagemFalhou' | 'enviando' | 'enviar', string>;
+
+/** Messages of the two people of a ride, on the chat that already exists. The last one from the other always shows. */
+export default function RideChat({ leg, texts: t = { ...caminho, outroDisse: caminho.motoristaDisse } }: { leg: string; texts?: ChatTexts }) {
   const id = useId();
   const chat = useAsync(() => safety.communication(leg), leg);
   usePolling(() => { if (!chat.loading) chat.reload(); });
@@ -44,14 +46,14 @@ export default function RideChat({ leg }: { leg: string }) {
   };
 
   return <div className="space-y-3">
-    <div aria-live="polite">{!open && last && <p className="rounded-xl bg-gray-50 p-3 break-words"><strong>{t.motoristaDisse}</strong> {last.text}</p>}</div>
+    <div aria-live="polite">{!open && last && <p className="rounded-xl bg-gray-50 p-3 break-words"><strong>{t.outroDisse}</strong> {last.text}</p>}</div>
     <Button type="button" variant="simpleSecondary" aria-expanded={open} onClick={() => setOpen(!open)}>
       <MessageCircle size={20} aria-hidden="true" /> {open ? t.fecharMensagens : t.mensagem}
     </Button>
     {open && <form onSubmit={event => void send(event)} className="space-y-3">
       {messages.length > 0 && <ul aria-live="polite" className="space-y-2">
         {messages.map(message => <li key={message.id} className="rounded-xl bg-gray-50 p-3 break-words">
-          <strong>{message.mine ? t.voceDisse : t.motoristaDisse}</strong> {message.text}
+          <strong>{message.mine ? t.voceDisse : t.outroDisse}</strong> {message.text}
         </li>)}
       </ul>}
       <label htmlFor={id} className={simpleLabel}>{t.escreva}</label>

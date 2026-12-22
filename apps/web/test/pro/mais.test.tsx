@@ -48,7 +48,7 @@ const WORK = [
   ['Serviços e preços', '/pro/servicos'], ['Orçamentos', '/pro/orcamentos'], ['Clientes', '/pro/clientes'],
   ['Cobranças', '/pro/cobrancas'], ['Meu perfil e documentos', '/pro/cadastro'],
 ];
-const OTHER = [['Dirigir', '/corridas/motorista'], ['Preciso de um serviço', '/'], ['Conta', '/conta'], ['Ajuda', '/sac']];
+const OTHER = [['Dirigir', '/motorista'], ['Preciso de um serviço', '/'], ['Conta', '/conta'], ['Ajuda', '/sac']];
 
 describe('/pro/mais', () => {
   it('lists what left the tabs, without team shifts nor care for who does not use them', async () => {

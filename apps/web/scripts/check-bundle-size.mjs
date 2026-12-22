@@ -210,6 +210,11 @@
 //
 // Plan DM-02 (22/12/2026): the driver online (button, consent, GPS and heartbeat), a chunk of its own that only the
 // driver's screen loads, took it to 319.8 kB. The ceiling goes to 322 kB, with the same return in CP-13.
+//
+// Plan DM-04 (22/12/2026): the driver's own screen (about 8.2 kB) next to the full panel, whose pieces the bundler now cuts
+// into files both screens share and compress worse apart, took it to 336 kB. The ceiling goes to 338 kB, with the same
+// return in CP-13. The first load got smaller: the driver screens and the ride extras sit behind one small door each.
+// Icons and small shared pieces cut out with it (0.6 kB) took `total` to 709.1 kB: its ceiling goes to 710 kB.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -225,10 +230,10 @@ export const BUDGETS_KB = {
   css: 16,
   theme: 3,
   maps: 470,
-  mobility: 322,
+  mobility: 338,
   shifts: 105,
   busca: 10,
-  total: 709,
+  total: 710,
 };
 
 const LABELS = {
@@ -330,7 +335,12 @@ export const summarize = ({ files, initial }) => {
     // Plan CP-06: the wait for a driver, loaded only for a ride already asked for
     'RideSearchingStep',
     // Plan CP-07: the driver on the way, and the pieces both steps share
-    'RideArrivingStep', 'RideNoticeChoice', 'DriverOnline', 'driverPresence', 'presenceStore']);
+    'RideArrivingStep', 'RideNoticeChoice', 'DriverOnline', 'driverPresence', 'presenceStore',
+    // Plan DM-04: the driver's own screen, and the pieces of the full panel it shares and the bundler cut out
+    'DriverArea', 'RideExtras', 'ridePanels', 'driverPanels', 'RideAmendmentPanel', 'RideOrderPayments',
+    'rideLocalMap', 'DriveMode', 'DriverDossier', 'DriverEconomics', 'DriverPresenceKeeper',
+    'DriverShifts', 'DriverWorkspace', 'DriverSignals', 'RideChat', 'driverDossier',
+    'driverNav', 'useDriverConsole', 'useDriverPresence', 'driverJourney']);
   // Include styles shipped only with lazy ride screens in the same 300 kB envelope.
   // Styles linked by index.html remain in the shell and CSS budgets.
   const mobilityAssets = new Set([...files.keys()].filter(file =>

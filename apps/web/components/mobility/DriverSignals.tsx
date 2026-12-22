@@ -96,6 +96,10 @@ export default function DriverSignals({ legId, canLocate = false }: { legId: str
     </div>
   );
 }
+/** Only the position of the ride, for the driver's own screen, where no time of arrival is typed (plan DM-04). */
+export function RideSignal({ legId }: { legId: string }) {
+  return <SignalControl key={legId} legId={legId} />;
+}
 export function DriverAlerts() {
   return <SignalControl />;
 }

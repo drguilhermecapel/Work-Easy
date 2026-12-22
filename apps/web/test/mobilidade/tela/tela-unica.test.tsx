@@ -87,7 +87,7 @@ describe('single ride screen (plan CP-01)', () => {
     expect(screen.getByRole('heading', { level: 1, name: t.titulo })).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent(t.semRedeTexto);
     expect(screen.getByRole('link', { name: t.voltarInicio })).toHaveAttribute('href', '/');
-    expect(screen.getByRole('link', { name: new RegExp(t.queroDirigir) })).toHaveAttribute('href', '/corridas/motorista');
+    expect(screen.getByRole('link', { name: new RegExp(t.queroDirigir) })).toHaveAttribute('href', '/motorista');
     expect(screen.getByText(t.maisOpcoes).closest('details')).not.toHaveAttribute('open');
     noOldLinks();
     expect(screen.queryByText(/cotação|trecho|plantão/i)).not.toBeInTheDocument();
@@ -114,7 +114,7 @@ describe('single ride screen (plan CP-01)', () => {
     state.auth = { mode: 'backend', loading: false, isAuthenticated: false, authUser: null };
     open();
     expect(await screen.findByRole('button', { name: /Entrar para buscar endereços/ })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: new RegExp(t.queroDirigir) })).toHaveAttribute('href', '/entrar?next=%2Fcorridas%2Fmotorista');
+    expect(screen.getByRole('link', { name: new RegExp(t.queroDirigir) })).toHaveAttribute('href', '/entrar?next=%2Fmotorista');
     expect(state.calls).not.toContain('ride_dashboard');
     noOldLinks();
     expectAccessibleScreen();
