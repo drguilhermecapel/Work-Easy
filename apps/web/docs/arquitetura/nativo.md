@@ -64,6 +64,10 @@ Decisões dos adaptadores:
 | `CAMERA` | `pages/Verification.tsx` pede `getUserMedia` para a prévia da tela de verificação, que só existe no modo demonstração (com backend, `/verification` é "funcionalidade futura"). | O `<input capture>` do cadastro abre o app de câmera do aparelho por intent; não depende desta permissão. **Só no build `debug`**: o `release` remove (`src/release`). **A verificar** em aparelho que a foto do cadastro funciona sem ela. |
 | `ACCESS_FINE_LOCATION` e `ACCESS_COARSE_LOCATION` | Check-in de plantão usa `enableHighAccuracy: true`. | No Android 12+, pedir a fina exige também a grosseira. O check-in funciona sem localização (`locationNote`). **Só no build `debug`**: a linha Cuidado não entra em build de loja, então o `release` remove as duas. |
 
+| `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE` e `FOREGROUND_SERVICE_LOCATION` | Motorista online (DM-02): o aviso fixo do sistema que mostra a localização em uso com a tela bloqueada, e o serviço por trás dele. | Já vinham dos plugins; ficam escritas para a lista estar num só lugar. |
+
+**Correção de 22/12/2026.** Desde o D14, `src/release/AndroidManifest.xml` remove só a câmera. A localização e o serviço de localização em segundo plano **vão** no build `release`.
+
 ### 2.3 Não alterado de propósito
 
 - `res/xml/file_paths.xml` ainda expõe `external-path path="."` e `cache-path path="."`
@@ -322,3 +326,13 @@ presença do filtro `autoVerify` e do host no manifesto mesclado do `.aab` e o l
 A partir desta revisão, o app móvel declara localização precisa para o compartilhamento voluntário por trecho de motorista. Android usa serviço de localização com notificação visível; iOS declara o uso em segundo plano e o manifesto de privacidade inclui localização e identificador do aparelho para alertas. A função de Cuidado conserva o escopo anterior. O driver só transmite se o servidor confirmar projeto real, permissão de localização, trecho atribuído e estado ativo. A expiração da autenticação interrompe o envio. Em simulador ficam ausentes GPS e registro de dispositivo real. Push para ofertas usa FCM ou APNs e um payload sem endereço, valor ou nome de passageiro. [Controles e credenciais](../ARQUITETURA.md#rede-direta-de-motoristas)
 
 Para aceitar um build em campo, testar em Android e iOS físicos com permissão concedida e recusada. Cobrir tela bloqueada, retorno ao app, perda de rede, posição desatualizada, sessão encerrada e troca de conta. Confirmar no backend quem pode consultar a ETA e o ponto, expurgo operacional e recibo. Registrar aparelho, SO, revisão do app e horário em O14. Build, emulador e cadastro de revisão da loja têm evidências distintas. O diretório dos motoristas e dos documentos está descrito no [dossiê](dossie-de-motoristas.md).
+
+### Motorista online (DM-02, 22/12/2026)
+
+`platform/driverPresence.ts` mantém **um** observador de posição e **um** batimento para o aplicativo inteiro, sem ligação com a tela aberta. O estado que as telas leem fica em `platform/presenceStore.ts`.
+
+- **Sem distância mínima no observador.** O retorno do GPS, cerca de uma vez por segundo, é o que mantém o ritmo com a tela bloqueada. Um cronômetro de reserva cobre a garagem.
+- **Envio pela camada nativa** (`nativeRpc` em `rideSignals.ts`). O sistema segura as chamadas da página em segundo plano.
+- **Avisos no aparelho** só em pacote gerado com `google-services.json`, sinalizado por `VITE_NATIVE_PUSH=1` (`canRegisterDevice`). Sem o arquivo, pedir o código do aparelho fecha o aplicativo no Android.
+- **Reabrir o aplicativo** retoma o turno só no celular que estava online (marca `workeasy:driver-online`).
+- **A verificar em aparelho:** roteiro na seção 7 de `docs/operacao/32-ambiente-de-ensaio.md`. No iPhone nada foi provado.

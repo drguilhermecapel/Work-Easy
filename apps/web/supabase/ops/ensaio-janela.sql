@@ -61,6 +61,15 @@ insert into private.ride_approach_routes (environment, origin_area, destination_
   ) r(o, d, m)
   on conflict (environment, origin_area, destination_area) do update set minutes = excluded.minutes, reference = excluded.reference, valid_until = excluded.valid_until;
 
+-- 4b. Where each district is, so that a phone standing there is recognised (DM-02). Rough rectangles, for the rehearsal only
+delete from private.ride_route_areas where environment = 'live' and source_ref = 'ENSAIO-RETANGULO';
+insert into private.ride_route_areas (environment, area, boundary, source_ref) values
+  ('live', 'Vila Mariana', '((-46.655,-23.605),(-46.655,-23.570),(-46.620,-23.570),(-46.620,-23.605))', 'ENSAIO-RETANGULO'),
+  ('live', 'Moema', '((-46.690,-23.625),(-46.690,-23.585),(-46.655,-23.585),(-46.655,-23.625))', 'ENSAIO-RETANGULO'),
+  ('live', 'Saúde', '((-46.655,-23.640),(-46.655,-23.605),(-46.605,-23.605),(-46.605,-23.640))', 'ENSAIO-RETANGULO');
+insert into private.ride_market_areas (environment, market, area)
+  select 'live', 'sao-paulo', area from (values ('Vila Mariana'), ('Saúde'), ('Moema')) a(area) on conflict do nothing;
+
 -- 5. Tariff (only when the rehearsal has none) and the receipt and dossier policies
 insert into private.ride_tariffs (environment, valid_from, base_cents, km_cents, minute_cents, minimum_cents, commission_bps)
   select 'live', now() - interval '1 minute', 500, 200, 40, 1200, 1000
@@ -114,7 +123,7 @@ begin
 end
 $$;
 
--- 7. Signals: device location on (needed for the trip in the real mode); push of the driver app stays off until DM-02
+-- 7. Signals: device location on (needed for the trip in the real mode); push of the driver app stays off until the Firebase project of the rehearsal exists
 update private.ride_signal_settings set location_enabled = true;
 
 -- 8. Measurement of journey steps on in the rehearsal (FD-01)

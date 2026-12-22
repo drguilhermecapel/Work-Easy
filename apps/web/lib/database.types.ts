@@ -2179,6 +2179,15 @@ isOneToOne: true
 "driver_decide_shift":
 { Args: { "p_accept": boolean,"p_shift": string }; Returns: string
                            },
+"driver_go_offline":
+{ Args: { "p_withdraw_consent"?: boolean }; Returns: Json
+                           },
+"driver_go_online":
+{ Args: { "p_accuracy": number,"p_consent"?: boolean,"p_lat": number,"p_lng": number,"p_platform": string }; Returns: Json
+                           },
+"driver_heartbeat":
+{ Args: { "p_accuracy"?: number,"p_at"?: string,"p_heading"?: number,"p_lat"?: number,"p_lng"?: number,"p_speed"?: number }; Returns: Json
+                           },
 "driver_mode_tasks":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -2189,6 +2198,9 @@ isOneToOne: true
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "driver_preferences":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"driver_presence":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "driver_reach_waypoint":

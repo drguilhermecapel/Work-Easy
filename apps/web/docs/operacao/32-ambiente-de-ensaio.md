@@ -61,7 +61,8 @@ O resumo de cada execução mostra só contagens, nunca e-mails.
 ## 4. O que a janela liga (roteiro `supabase/ops/ensaio-janela.sql`)
 
 Modo real fechado, depois: rede ligada para cotar e despachar, **sem cobrança**; Vila Mariana,
-Saúde e Moema autorizadas por 30 dias; matriz de minutos entre os três distritos (até o roteador
+Saúde e Moema autorizadas por 30 dias, com um retângulo aproximado de cada uma para reconhecer
+o aparelho (DM-02); matriz de minutos entre os três distritos (até o roteador
 de EN-02); tarifa de teste (R$ 5 + R$ 2 por km + R$ 0,40 por minuto, mínimo R$ 12) se ainda não
 houver; políticas de recibo e de dossiê de teste; piloto com teto; plantão com as 2 contas
 `admin` e canal de suporte pelo e-mail da primeira; localização do aparelho ligada; medição de
@@ -92,3 +93,24 @@ gorjeta, disputas e carga são provados na pilha local, seção 9 do plano).
 - Se o projeto de ensaio no plano gratuito pausa por 7 dias sem uso: o toque diário vem em LO-04.
 - O despacho por agendador precisa da credencial dos agendadores no ensaio; o roteiro do doc 18,
   item do agendador, vale aqui com o projeto de ensaio.
+
+## 7. Prova do motorista no Android (DM-02)
+
+**Antes.** `reconstruir` ou `janela` já feitos, a prévia no ar e um motorista de teste aprovado. Um Android de entrada, com a bateria cheia.
+
+**Avisos com a tela bloqueada (opcional, R$ 0).** Crie um projeto gratuito no Firebase, registre o aplicativo Android `br.com.workeasy` e baixe `google-services.json`. Cole o conteúdo no segredo `PREVIEW_GOOGLE_SERVICES_JSON` do ambiente `preview` do GitHub. O envio também precisa da credencial do Firebase nas funções do ensaio e do sinal de aviso ligado em "O que está ligado".
+
+**Instalar.** GitHub, Actions, "Aplicativo Android de ensaio (APK)", Run workflow. Ao terminar, abra a execução, baixe `workeasy-ensaio-apk` e instale no aparelho. Cada APK novo pede para desinstalar o anterior.
+
+| # | Teste | Como fazer | Passa se |
+|---|---|---|---|
+| 1 | Entrar | Tocar em Ficar online, ler e aceitar | Online em até 2 s na segunda vez, em 4G, sem formulário de turno |
+| 2 | Tela bloqueada | Online, bloquear a tela e andar 10 min | Contato com intervalo mediano de até 15 s |
+| 3 | Parado | Online, tela bloqueada, celular parado 10 min | Continua online, com contato recente |
+| 4 | Outro aplicativo | Abrir o navegador do carro por 10 min | Contato continua |
+| 5 | Sem internet | Modo avião por 1 min e por 5 min | Volta a ficar online sozinho nos dois casos |
+| 6 | Fechar à força | Fechar o aplicativo na lista de recentes | Offline em até 3 min e meio (180 s mais a varredura) |
+| 7 | Bateria | Online por 2 h, tela bloqueada | Anotar o gasto; a meta sai desta medida |
+| 8 | Aviso | Com Firebase: tela bloqueada, passageiro pede | O aviso toca e abre a oferta |
+
+Anote modelo, versão do Android, versão do aplicativo e horários em `docs/operacao/evidencias/AAAA-MM-DD-motorista-android.md`, sem nome nem trajeto. Alguns fabricantes encerram aplicativos para poupar bateria: se os testes 2 ou 3 falharem, repita com a economia de bateria desligada para o Work Easy e anote os dois resultados.

@@ -12,7 +12,7 @@ Este documento diz como o banco guarda a posição dos motoristas, como ligar o 
 | `private.ride_nearby_drivers` | Motoristas mais próximos que podem ser chamados: online, aprovados, com contato recente e fora de corrida |
 | `private.ride_route_progress` | Onde o carro está na rota: desvio, trecho feito e total, em metros |
 
-**Ainda não muda nada no despacho.** Quem grava a posição é o DM-02, e quem usa a proximidade é o DM-03.
+**Ainda não muda nada no despacho.** Quem grava a posição é o DM-02 (seção 5), e quem usa a proximidade é o DM-03.
 
 ## 2. Números de partida
 
@@ -50,3 +50,17 @@ Basta **um** destes sinais:
 O servidor contratado pode ser mais lento, e a medida não inclui gravações ao mesmo tempo. O DM-14 repete a conta com carga.
 
 **O que muda na troca:** só o interior das três funções e a coluna de posição. O teste `test/mobilidade/dispatch-distance-guard.test.ts` recusa conta de distância em qualquer migração posterior.
+
+## 5. Presença do motorista (DM-02)
+
+| Situação | O que acontece |
+|---|---|
+| Livre | Um contato a cada 12 s |
+| A caminho ou em corrida | Um contato a cada 5 s; uma amostra da corrida a cada 15 s |
+| Sem GPS (garagem) | A presença continua; a posição não é atualizada, e depois de 45 s a busca por proximidade não o encontra |
+| Fora da área atendida | A posição é apagada; a presença continua |
+| 45 s sem contato | Fora da busca por proximidade (vale quando a praça estiver em `proximity`, DM-03) |
+| 180 s sem contato e sem corrida | Offline. A tarefa `workeasy-driver-presence` roda a cada 30 s |
+| Fim do turno e sem corrida | Offline, com aviso na tela |
+
+Conferir a cadência de um motorista de teste no ensaio, durante a prova da seção 7 do [ambiente de ensaio](32-ambiente-de-ensaio.md): `select now() - seen_at, now() - observed_at from private.ride_driver_positions`.

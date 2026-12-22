@@ -50,6 +50,11 @@
     <!-- Live preview on the identity-verification screen (getUserMedia). Photos of documents go through the system camera intent. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- Driver online (plan DM-02): the notice of the system that shows the location in use with the screen locked, and the
+         service behind it. The plugins declare them too; written here so that the list of permissions is in one place. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <!-- Check-in and check-out of care shifts record where the caregiver is; the app asks first and works without it.
          Android 12+ requires the coarse permission whenever the fine one is requested. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />

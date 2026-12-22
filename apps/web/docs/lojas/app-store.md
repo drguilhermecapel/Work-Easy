@@ -1,6 +1,6 @@
 # App Store (iOS e macOS): kit de envio, privacidade e diretrizes
 
-**Atualização D14 para a próxima submissão.** O binário da rede de motoristas passa a declarar localização e registro de aparelho para alertas. Antes de publicar, atualizar as respostas de privacidade, captura da divulgação no app, finalidade, retenção e materiais para revisão da loja. As verificações históricas de ausência de localização abaixo são referentes às versões anteriores. [Comportamento por plataforma e ensaios físicos](../arquitetura/nativo.md#rede-de-motoristas-d14-27112026)
+**Atualização D14 para a próxima submissão.** O binário da rede de motoristas passa a declarar localização e registro de aparelho para alertas. Antes de publicar, atualizar as respostas de privacidade, captura da divulgação no app, finalidade, retenção e materiais para revisão da loja. **DM-02 (22/12/2026):** os textos de finalidade do `Info.plist` passaram a falar do motorista online, com a tela bloqueada incluída. Nas notas ao revisor, explicar como entrar com um motorista de teste e tocar em Ficar online. As verificações históricas de ausência de localização abaixo são referentes às versões anteriores. [Comportamento por plataforma e ensaios físicos](../arquitetura/nativo.md#rede-de-motoristas-d14-27112026)
 
 
 > **Rascunho para revisão de advogado. Não é parecer jurídico.**

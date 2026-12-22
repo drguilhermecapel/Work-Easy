@@ -122,6 +122,8 @@
 
 **Acréscimo de 22/12/2026 (FD-10), aviso no aparelho.** Quem liga os avisos tem o endereço criado pelo navegador guardado, e a mensagem cifrada passa por Google, Apple, Mozilla ou Microsoft, no exterior. O texto não leva nome, preço nem endereço. A permissão do navegador, pedida depois de uma ação concluída, basta como base? O parágrafo novo em "Sua sessão e suas escolhas" da política está suficiente? Fica desligado em produção até a resposta.
 
+**Acréscimo de 22/12/2026 (DM-02), localização do motorista online.** Quem dirige lê e aceita um texto próprio antes do primeiro uso do GPS (`copy/corrida/online.ts`), com versão, data e plataforma guardadas. Guardamos só a última posição, apagada ao ficar offline, e as amostras de cada corrida por 24 horas. O motorista pode retirar a autorização na mesma tela. O texto basta? Falta algum prazo? A política de privacidade precisa de um parágrafo só para motoristas? Fica desligado em produção até a resposta.
+
 ### 12. Termo do motorista: 10% e desenho neutro quanto a vínculo
 
 **Pergunta.** O termo do motorista ([13](13-rede-direta-de-motoristas.md#termos-do-motorista-para-revisão)) com comissão de 10% sem teto (D14) está adequado? O desenho do produto evita indício de vínculo de emprego: o motorista fica online e offline quando quer, recusa oferta sem punição, não há taxa de aceite, a navegação é do Waze ou do Google Maps, e a tarifa é única por praça e classe. Falta alguma coisa?

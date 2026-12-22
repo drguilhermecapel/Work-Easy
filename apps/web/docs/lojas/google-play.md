@@ -1,6 +1,6 @@
 # Google Play: kit de envio do WorkEasy (Android)
 
-**Atualização D14 para a próxima submissão.** O binário da rede de motoristas passa a declarar localização e registro de aparelho para alertas. Antes de publicar, atualizar as respostas de privacidade, captura da divulgação no app, finalidade, retenção e materiais para revisão da loja. As verificações históricas de ausência de localização abaixo são referentes às versões anteriores. [Comportamento por plataforma e ensaios físicos](../arquitetura/nativo.md#rede-de-motoristas-d14-27112026)
+**Atualização D14 para a próxima submissão.** O binário da rede de motoristas passa a declarar localização e registro de aparelho para alertas. Antes de publicar, atualizar as respostas de privacidade, captura da divulgação no app, finalidade, retenção e materiais para revisão da loja. **DM-02 (22/12/2026):** o motorista online compartilha a posição também com a tela bloqueada, por serviço com aviso fixo. O app não pede `ACCESS_BACKGROUND_LOCATION`. Declarar o serviço em primeiro plano do tipo localização, com vídeo do uso, e usar a captura da autorização mostrada antes do pedido do sistema (textos em `copy/corrida/online.ts`). As verificações históricas de ausência de localização abaixo são referentes às versões anteriores. [Comportamento por plataforma e ensaios físicos](../arquitetura/nativo.md#rede-de-motoristas-d14-27112026)
 
 
 > Rascunho para revisão de advogado. Não é parecer jurídico.

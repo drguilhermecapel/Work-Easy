@@ -29,6 +29,8 @@ interface ImportMetaEnv {
   readonly VITE_LOGIN_METHODS?: string;
   /** "1" only in the preview build (.github/workflows/preview-web.yml): shows the "Prévia — dados de teste" strip. */
   readonly VITE_PREVIEW?: string;
+  /** '1' only in an Android package built with android/app/google-services.json (Firebase): it may register for alerts. */
+  readonly VITE_NATIVE_PUSH?: string;
   /** "1" in the journeys' mock build (scripts/journeys/run.mjs): keeps the kit showcase /vitrine without the preview strip. */
   readonly VITE_SHOWCASE?: string;
 }

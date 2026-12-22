@@ -207,6 +207,9 @@
 //
 // Plan CP-07 (22/12/2026): the driver on the way (card, boarding code, messages), also a chunk of its own, took it to
 // 316 kB. The ceiling goes to 318 kB, with the same return in CP-13.
+//
+// Plan DM-02 (22/12/2026): the driver online (button, consent, GPS and heartbeat), a chunk of its own that only the
+// driver's screen loads, took it to 319.8 kB. The ceiling goes to 322 kB, with the same return in CP-13.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -222,7 +225,7 @@ export const BUDGETS_KB = {
   css: 16,
   theme: 3,
   maps: 470,
-  mobility: 318,
+  mobility: 322,
   shifts: 105,
   busca: 10,
   total: 709,
@@ -327,7 +330,7 @@ export const summarize = ({ files, initial }) => {
     // Plan CP-06: the wait for a driver, loaded only for a ride already asked for
     'RideSearchingStep',
     // Plan CP-07: the driver on the way, and the pieces both steps share
-    'RideArrivingStep', 'RideNoticeChoice']);
+    'RideArrivingStep', 'RideNoticeChoice', 'DriverOnline', 'driverPresence', 'presenceStore']);
   // Include styles shipped only with lazy ride screens in the same 300 kB envelope.
   // Styles linked by index.html remain in the shell and CSS budgets.
   const mobilityAssets = new Set([...files.keys()].filter(file =>
