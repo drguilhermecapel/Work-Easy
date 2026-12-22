@@ -2003,6 +2003,12 @@ isOneToOne: true
 "admin_save_ride_voucher_program":
 { Args: { "p_account": string,"p_areas": (string)[],"p_budget": number,"p_classes": (string)[],"p_enabled": boolean,"p_evidence_ref": string,"p_excess_payer": string,"p_from": string,"p_funding_ref": string,"p_group": string,"p_id": string,"p_label": string,"p_member_limit": number,"p_requires_approval": boolean,"p_ride_value": number,"p_until": string }; Returns: string
                            },
+"admin_seed_ride_position":
+{ Args: { "p_driver": string,"p_lat": number,"p_lng": number }; Returns: Json
+                           },
+"admin_set_market_dispatch":
+{ Args: { "p_market": string,"p_max_candidates"?: number,"p_mode": string,"p_offer_seconds"?: number,"p_radius_m"?: number }; Returns: Json
+                           },
 "admin_set_minor_driver_clearance":
 { Args: { "p_driver": string,"p_evidence": string,"p_until": string }; Returns: boolean
                            },
