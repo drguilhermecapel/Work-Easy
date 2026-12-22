@@ -15,12 +15,34 @@ export const tela = {
   privacidadeItens: [
     'Ao abrir o mapa, o OpenFreeMap recebe seu IP e a região que aparece na tela.',
     'A busca de endereços fora da lista local é feita pela Geoapify, só com conta.',
+    'Para mostrar o preço, a WorkEasy recebe os dois pontos. Um serviço de rotas calcula o caminho entre eles.',
     'Ao abrir outro aplicativo de corrida, cada opção diz quais dados vão pelo link.',
     'A WorkEasy registra qual opção de corrida você escolheu.',
   ],
   creditos: 'Créditos do mapa',
   creditoOsm: '© Colaboradores do OpenStreetMap',
   creditoGeoapify: 'Powered by Geoapify',
+} as const;
+
+/** Plan CP-04: the price before asking for the ride, for whoever has an account and, behind its switch, for a visitor. */
+export const preco = {
+  calculando: 'Calculando o preço…',
+  fechado: 'preço fechado',
+  chegaEm: 'Chega em',
+  viagem: 'Viagem',
+  minutos: (n: number) => `${n} min`,
+  continuar: (tipo: string) => `Continuar com ${tipo}`,
+  entrar: 'Entrar para pedir',
+  confirmaDepois: 'Ainda não é o pedido. Você confere tudo antes de confirmar.',
+  entreParaVer: 'Entre na sua conta para ver o preço desta corrida.',
+  semCaminho: 'Não achamos um caminho de carro entre os dois pontos. Confira os endereços.',
+  limite: 'Você já viu muitos preços hoje. Tente de novo amanhã.',
+  falhou: 'Não deu para calcular o preço agora.',
+  tentarDeNovo: 'Tentar de novo',
+  semMotoristasAqui: 'Ainda não temos motoristas da WorkEasy para este trajeto.',
+  ninguemLivre: 'Nenhum motorista livre perto do embarque agora.',
+  minhasCorridas: 'Minhas corridas',
+  voltarAoPreco: 'Voltar ao preço',
 } as const;
 
 /** Plan CP-03: "Avise-me quando chegar". The point is rounded to about 1 km. */

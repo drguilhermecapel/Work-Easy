@@ -9,7 +9,10 @@ import { holdRideDraft, type RideDraft, type RideEnd } from '../../lib/rideDraft
 import { externalLinkProps } from '../../platform/external';
 import type { RidePoint } from '../../platform/rideApps';
 import ExternalRideApps from './ExternalRideApps';
+import RideOptionsStep from './screen/RideOptionsStep';
+import RideNotifyMe from './screen/RideNotifyMe';
 import RidePrivacyNote from './screen/RidePrivacyNote';
+import { useRideEstimate } from './screen/useRideEstimate';
 import { WorldPointInput, type WorldPoint } from './WorldPointInput';
 import './journey.css';
 
@@ -42,10 +45,14 @@ interface Props {
   simple?: boolean;
   /** Address switches of decision 18; with `simple`, the single address field (plan CP-02) replaces the old one. */
   addressFlags?: RideAddressFlags;
+  /** Plan CP-04: with two points, ask for route, price and arrival by itself. Only where the server says it is open. */
+  priced?: boolean;
+  /** Goes on from the price to the request, for a person with an account. */
+  onContinue?: (draft: RideDraft) => void;
 }
 
 /** Standalone rides only. No route or trip is created until the user chooses the WorkEasy network. */
-export default function DirectRideRequest({ destination: typed = '', initial, guest = false, offlineDemo = false, direct = false, onPlan, simple = false, addressFlags }: Props) {
+export default function DirectRideRequest({ destination: typed = '', initial, guest = false, offlineDemo = false, direct = false, onPlan, simple = false, addressFlags, priced = false, onContinue }: Props) {
   const navigate = useNavigate();
   const [draft, setDraft] = useState<RideDraft>(() => initial ?? {
     origin: null, destination: null, text: { origin: '', destination: typed },
@@ -62,6 +69,8 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
   const picking = !!picker;
   const signedIn = !guest && !offlineDemo;
   const ready = origin && destination && !same(origin, destination);
+  const estimate = useRideEstimate(priced && ready ? origin : null, priced && ready ? destination : null, !guest);
+  const routeLine = estimate?.data?.network ? estimate.data.route.geometry.coordinates : undefined;
   const points = [origin, destination].filter((p): p is WorldPoint => !!p);
   const login = () => navigate('/entrar?next=' + encodeURIComponent(holdRideDraft(draft)));
   const query = draft[active] || picking ? '' : draft.text[active].trim();
@@ -138,7 +147,7 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
         <Suspense fallback={<p role="status" className="m-auto">Carregando mapa…</p>}>
           <RideCityMap points={picker ? picker.center ? [picker.center] : [] : points.map(p => ({ ...p, marker: p === origin ? 'A' : 'B' }))}
             label={picker ? 'Ajustar ' + endName[picker.end].toLowerCase() : 'Mapa da viagem'}
-            picking={picking} onPick={picking || !draft[active] ? pick : undefined}
+            route={picker ? undefined : routeLine} picking={picking} onPick={picking || !draft[active] ? pick : undefined}
             query={query} onSuggestions={setLocal} />
         </Suspense>
         {!picker && <button type="button" className="journey-icon journey-hide-map" aria-label="Fechar mapa" onClick={() => {
@@ -185,7 +194,8 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
         </div>
         {expanded && !mapOpen && !simple && mapInfo}
         {origin && destination && !ready && <p role="alert" className="text-red-700">O embarque e o destino são o mesmo ponto. Troque um deles.</p>}
-        {guest && <>
+        {estimate && <RideOptionsStep estimate={estimate} guest={guest} onContinue={guest ? login : () => onContinue?.(draft)} notifyMe={<RideNotifyMe guest={guest} />} />}
+        {guest && !estimate && <>
           <button type="button" className="journey-primary" onClick={login}>{ready ? 'Entrar para ver opções' : 'Entrar para buscar endereços'} <ArrowRight size={19} /></button>
           <p className="journey-fine">Você pode usar sugestões locais de São Paulo, GPS ou mapa antes de entrar. Seus pontos ficam nesta aba durante o login.</p>
         </>}

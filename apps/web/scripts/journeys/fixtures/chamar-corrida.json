@@ -1,1 +1,53 @@
-{ "_sobre": "Chamar uma corrida em --mock: a jornada roda sem conta (ver o cabeçalho de chamar-corrida.mjs); nenhuma resposta própria por enquanto.", "routes": [] }
+{
+  "_sobre": "Chamar uma corrida em --mock: a jornada roda sem conta. Na tela nova (--ui nova), o preço aparece antes de entrar (plano CP-04), com valores inventados.",
+  "routes": [
+    {
+      "method": "POST",
+      "path": "/rest/v1/rpc/ride_guest_price_open",
+      "body": true
+    },
+    {
+      "method": "POST",
+      "path": "/functions/v1/ride-estimate",
+      "body": {
+        "ok": true,
+        "data": {
+          "network": true,
+          "market": "sao-paulo",
+          "currency": "BRL",
+          "route": {
+            "meters": 3100,
+            "minutes": 14,
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -46.6333,
+                  -23.5505
+                ],
+                [
+                  -46.6442,
+                  -23.5561
+                ],
+                [
+                  -46.6565,
+                  -23.5614
+                ]
+              ]
+            }
+          },
+          "options": [
+            {
+              "code": "comum",
+              "label": "Comum",
+              "fare_cents": 1790,
+              "available": true,
+              "approach_minutes": 6,
+              "duration_minutes": 14
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

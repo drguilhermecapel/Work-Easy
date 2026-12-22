@@ -47,13 +47,15 @@ const SentRiderInvites = lazy(() => import('../../components/mobility/parties/In
 // Link card of the destinations at the foot of the page: the look of the shared secondary button, aligned to the start.
 const linkCard = 'flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 max-sm:min-h-11';
 
-function PassengerArea({ id, userId, destination = '', resumed }: {
+function PassengerArea({ id, userId, destination = '', resumed, planned }: {
   id: string | null; userId: string; destination?: string; resumed?: RideDraft;
+  /** Points already priced on the single ride screen (plan CP-04): the request opens with them. */
+  planned?: PlannedRide;
 }) {
-  const [transfer, setTransfer] = useState<PlannedRide>();
+  const [transfer, setTransfer] = useState<PlannedRide | undefined>(planned);
   const [useMap, setUseMap] = useState(!!resumed);
   const [tripNumber, setTripNumber] = useState(0);
-  const [planNumber, setPlanNumber] = useState(0);
+  const [planNumber, setPlanNumber] = useState(planned ? 1 : 0);
   const entry = useRef<HTMLDivElement>(null);
   // The destination of the Home's ride entry is used once: it seeds the first planner and leaves the address,
   // so a reload, the back button or the planner reopened after a quote do not bring the old text back.
@@ -82,7 +84,7 @@ function PassengerArea({ id, userId, destination = '', resumed }: {
   }, JSON.stringify([provider, id, userId]));
   const [notice, setNotice] = useState('');
   // A destination typed in the Home's ride entry opens the planner; it only shows where the planner is available.
-  const [planner, setPlanner] = useState<'idle' | 'open' | 'closed'>(seed ? 'open' : 'idle');
+  const [planner, setPlanner] = useState<'idle' | 'open' | 'closed'>(seed || planned ? 'open' : 'idle');
   const caseAccess = !!(result.data?.dashboard.enabled && result.data.dashboard.quote_enabled);
   const cases = useAsync(() => caseAccess ? listRideRouteCases() : Promise.resolve([]), JSON.stringify([id, userId, caseAccess]));
   const [replacement, setReplacement] = useState<string | null>(null);
@@ -301,7 +303,8 @@ function RideEntry({ guest = false, offlineDemo = false, id, userId }: {
   if (journey.isNew && !id) {
     const screen = <Suspense fallback={<div className="mx-auto max-w-xl px-4 py-8"><Loading lines={2} /></div>}>
       <RideScreen guest={guest} offlineDemo={offlineDemo} userId={userId} destination={destination} resumed={draft}
-        legacy={() => <PassengerArea id={null} userId={userId} destination={destination} resumed={draft} />} />
+        legacy={trip => <PassengerArea id={null} userId={userId} destination={trip ? '' : destination} resumed={trip ?? draft}
+          planned={trip?.origin && trip.destination ? { origin: trip.origin, destination: trip.destination, instruction: trip.instruction } : undefined} />} />
     </Suspense>;
     return guest || offlineDemo ? screen : <RequireSession>{screen}<RideDisplayMode /></RequireSession>;
   }

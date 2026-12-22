@@ -2573,6 +2573,12 @@ isOneToOne: true
 "ride_erasure_account_plan":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"ride_estimate_gate":
+{ Args: { "p_destination": Json,"p_key": string,"p_origin": Json,"p_user": string }; Returns: Json
+                           },
+"ride_estimate_options":
+{ Args: { "p_destination": string,"p_meters": number,"p_minutes": number,"p_origin": string,"p_user": string }; Returns: Json
+                           },
 "ride_export_before_modes":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -2638,6 +2644,9 @@ isOneToOne: true
                            },
 "ride_guest_invite":
 { Args: { "p_token": string }; Returns: Json
+                           },
+"ride_guest_price_open":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "ride_incident_file":
 { Args: { "p_id": string }; Returns: Json

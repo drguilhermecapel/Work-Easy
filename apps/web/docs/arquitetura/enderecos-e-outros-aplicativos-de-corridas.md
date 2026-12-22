@@ -59,6 +59,12 @@ A decisão 18 do plano dá chave própria a cada ajuste que manda mais ao fornec
 
 Ligar: `update public.platform_settings set value = '{"autosearch": true, "reverse": true, "guest": false}' where key = 'ride_address';` no ensaio, pelo roteiro do ensaio. Produção só com a resposta escrita do advogado.
 
+## Preço antes do pedido (CP-04)
+
+`ride-estimate` recebe `{ origin, destination }` só com coordenadas. A ordem é fixa: autenticação ou resumo do visitante, `public.ride_estimate_gate` (rede aberta, áreas, limite do dia), roteador, `public.ride_estimate_options`. Sem rede, a resposta é `{ network: false }` e o roteador não é chamado. O preço vem de `private.ride_class_list`, a mesma lista de `ride_class_options`.
+
+Limites por dia em `private.ride_public_usage`: 100 por conta, 20 por visitante e 1.000 para todos os visitantes (linha `*price`). O sinal `guest_price` de `private.ride_signal_settings` libera o visitante; a tela lê `public.ride_guest_price_open()` antes de enviar qualquer ponto. O preço é refeito pelo servidor na cotação: a estimativa não reserva motorista nem valor.
+
 ## Fornecedores com pedido e pagamento (sem uso)
 
 `_shared/ride-providers/` tem o contrato (`quote`, `schedule`, `status`, `cancel`, `finalCost`), o seletor do menor preço (`cheapestQuote`: descarta cotação vencida, acima do teto ou que estoura 8 s; empate fica na ordem dada; taxa do WorkEasy sempre zero) e um fornecedor simulado. Nenhuma função publicada importa esses arquivos. Adaptador real e cobrança dependem do que está em DD148.

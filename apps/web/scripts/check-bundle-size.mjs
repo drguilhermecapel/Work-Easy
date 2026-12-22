@@ -197,6 +197,8 @@
 // Plan FD-12 (22/12/2026): the administrator's screen "O que está ligado", its texts and the ride signals panel, all
 // lazy and never loaded by the public, took `total` to 706.8 kB. The ceiling goes to 709 kB. It comes back down in
 // SC-14 and QT-14, when the old screens go.
+// Plan CP-04 (22/12/2026): the price before the request, next to the old quote form, took the ride group to 306.5 kB on
+// the CI build, over 305. The mobility ceiling goes to 308 kB. It comes back down in CP-13, with the old form.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -212,7 +214,7 @@ export const BUDGETS_KB = {
   css: 16,
   theme: 3,
   maps: 470,
-  mobility: 305,
+  mobility: 308,
   shifts: 105,
   busca: 10,
   total: 709,

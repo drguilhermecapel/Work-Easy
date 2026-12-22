@@ -206,7 +206,7 @@ export default function AddressSearch({ label, value, initialText = '', near, si
   };
 
   return <div role="group" aria-labelledby={base + '-rotulo'} className="space-y-2">
-    <label id={base + '-rotulo'} htmlFor={inputId} className={simpleLabel}>{label}</label>
+    <label id={base + '-rotulo'} htmlFor={value || pending ? undefined : inputId} className={simpleLabel}>{label}</label>
     {value ? <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-3">
       <p className="min-w-0 flex-1 text-base text-gray-800">
         <span className="block font-semibold">{addressLine(value)}</span>
