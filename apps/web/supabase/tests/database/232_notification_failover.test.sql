@@ -2,7 +2,7 @@
 -- new templates, sending right away and the opened mark, all behind notify_failover_enabled (starts off).
 -- Fixture contacts: client_a has a confirmed phone and e-mail, client_b only a confirmed e-mail.
 begin;
-select plan(43);
+select plan(46);
 select has_function('tests', 'setup_fixture', 'test helpers are installed (run 00_helpers first)');
 select tests.setup_fixture();
 
@@ -66,6 +66,11 @@ select is((select count(*)::int from public.notifications where params ->> 'mark
 select is(private.notification_route('atendimento_confirmado', jsonb_build_object('booking_id', md5('x')::uuid)),
           '/atendimentos/' || md5('x')::uuid::text, 'a booking notice opens the booking');
 select is(private.notification_route('pedido_novo', '{}'), '/pro/pedidos', 'a new request notice opens the provider requests');
+select is(private.notification_route('pedido_novo', jsonb_build_object('request_id', upper(md5('x')::uuid::text))),
+          '/pro/pedidos?pedido=' || md5('x')::uuid, 'with the request, it opens that request (QT-09)');
+select is(private.notification_route('pedido_novo', '{"request_id": "x&next=/admin"}'), '/pro/pedidos', 'a request id that is not a uuid is left out');
+select ok(private.journey_step_allowed('resposta', 'pedido_visto') and not private.journey_step_allowed('pedido', 'pedido_visto'),
+          'seeing a request is a step of the answer journey only (QT-09)');
 select is(private.notification_route('proposta_recebida', '{"request_id": "../admin"}'), null, 'an id that is not a uuid gives no route');
 select is(private.notification_route('orcamento_respondido', '{}'), null, 'a template without a screen in the list gives no route');
 select throws_ok(format($$insert into public.notifications (user_id, channel, template, route) values (%L, 'email', 'pedido_novo', '/admin')$$,

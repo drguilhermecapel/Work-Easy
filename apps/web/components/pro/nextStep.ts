@@ -70,7 +70,7 @@ export const nextStep = (input: NextStepInput): NextStep => {
   if (working) {
     // Someone is waiting for this person: it comes before anything about the registration
     const waiting = live.filter(item => item.status === 'requested').length;
-    if (waiting > 0) return { id: 'responder', title: t.responder.titulo(waiting), text: t.responder.texto, button: t.responder.botao, to: '/pro/agenda' };
+    if (waiting > 0) return { id: 'responder', title: t.responder.titulo(waiting), text: t.responder.texto, button: t.responder.botao, to: '/pro/pedidos' };
     if (!input.canReceive && live.some(item => item.status === 'accepted')) {
       return { id: 'receber', title: t.receber.titulo, text: t.receber.texto, button: t.receber.botao, to: '/pro/recebimentos' };
     }

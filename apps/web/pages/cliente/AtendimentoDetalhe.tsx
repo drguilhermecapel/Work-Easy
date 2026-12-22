@@ -9,6 +9,7 @@ import { formatCents } from '../../lib/money';
 import { todayInSaoPaulo } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
 import { useJourney } from '../../lib/useJourney';
+import { usePolling } from '../../lib/usePolling';
 import { getBooking, listBookingEvents } from '../../services/bookings';
 import { listBookingPayments } from '../../services/payments';
 import { getBookingReview } from '../../services/reviews';
@@ -18,6 +19,7 @@ import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import RequireSession from '../../components/RequireSession';
 import BookingActions from '../../components/cliente/BookingActions';
+import { waitsForPayment } from '../../components/pro/paymentGate';
 import BookingStatusBadge from '../../components/cliente/BookingStatusBadge';
 import BookingTimeline from '../../components/cliente/BookingTimeline';
 import PaymentPanel from '../../components/cliente/PaymentPanel';
@@ -68,6 +70,10 @@ const BookingDetail: React.FC<{ id: string; userId: string }> = ({ id, userId })
   useEffect(() => {
     if (notice && newJourney) noticeRef.current?.focus();
   }, [notice, newJourney]);
+  // Plan QT-09: the professional waits for the payment on this screen, and "Começar" appears when it arrives
+  const payFirst = workJourney.ready && workJourney.isNew;
+  const loaded = result.data?.booking;
+  usePolling(result.reload, { enabled: payFirst && loaded?.role === 'provider' && waitsForPayment(loaded), intervalMs: 20_000, slowIntervalMs: 60_000 });
 
   if (result.loading && !result.data) return <PageStatus />;
   if (!result.data) {
@@ -162,7 +168,7 @@ const BookingDetail: React.FC<{ id: string; userId: string }> = ({ id, userId })
           />
         </Suspense>
       ) : (
-        <BookingActions key={booking.status} booking={booking} now={loadedAt} onDone={done} />
+        <BookingActions key={booking.status} booking={booking} now={loadedAt} onDone={done} payFirst={payFirst} />
       )}
       {booking.role && booking.origin === 'platform' && ['accepted', 'paid', 'in_progress'].includes(booking.status) && (
         <Link to={`/atendimentos/${id}/mobilidade`} className="block rounded-xl border border-gray-200 bg-white p-4 font-semibold text-primary">

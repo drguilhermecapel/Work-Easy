@@ -152,12 +152,12 @@ const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 
 /**
  * The closed list of paths a notice may open. The same list is a check on notifications.route
- * (migration 20261221110002) and private.notification_route mirrors routeFor below.
+ * (migration 20261222020001) and private.notification_route mirrors routeFor below.
  */
 export const NOTIFICATION_ROUTES: readonly RegExp[] = [
   new RegExp(`^/pedidos/${UUID}$`),
   new RegExp(`^/atendimentos/${UUID}$`),
-  /^\/pro\/pedidos$/,
+  new RegExp(`^/pro/pedidos(\\?pedido=${UUID})?$`),
   /^\/pro\/cadastro$/,
   /^\/corridas$/,
 ];
@@ -178,7 +178,7 @@ const ROUTE_OF: Partial<Record<TemplateName, (params: unknown) => string | null>
   lembrete_atendimento: params => (idParam(params, 'booking_id') ? `/atendimentos/${idParam(params, 'booking_id')}` : null),
   agendamento_solicitado: params => (idParam(params, 'booking_id') ? `/atendimentos/${idParam(params, 'booking_id')}` : null),
   pagamento_recebido: params => (idParam(params, 'booking_id') ? `/atendimentos/${idParam(params, 'booking_id')}` : null),
-  pedido_novo: () => '/pro/pedidos',
+  pedido_novo: params => (idParam(params, 'request_id') ? `/pro/pedidos?pedido=${idParam(params, 'request_id')}` : '/pro/pedidos'),
   ocupacao_liberada: () => '/pro/pedidos',
   cadastro_aprovado: () => '/pro/cadastro',
   cadastro_pendencia: () => '/pro/cadastro',

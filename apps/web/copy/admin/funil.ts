@@ -18,6 +18,7 @@ export const funil = {
     pedida: 'Pedir a corrida',
     codigo_enviado: 'Receber o código',
     entrou: 'Digitar o código',
+    pedido_visto: 'Ver um pedido',
     proposta_enviada: 'Enviar proposta',
   },
 } as const;

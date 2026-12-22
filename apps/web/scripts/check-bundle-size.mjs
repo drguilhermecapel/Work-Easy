@@ -184,6 +184,8 @@
 // decisions), loaded only by administrators, took `total` to 666.7 kB. The ceiling goes to 668 kB.
 // Plan QT-07 (22/12/2026): the home with one next step, lazy, next to the old panel, took `total` to 671.6 kB. The
 // ceiling goes to 673 kB. It comes back down in QT-14, when the old panel goes.
+// Plan QT-09 (22/12/2026): the live requests with one-tap acceptance, lazy, next to the old list, took `total` to
+// 678.6 kB. The ceiling goes to 680 kB. It comes back down in QT-14, when the old list goes.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -202,7 +204,7 @@ export const BUDGETS_KB = {
   mobility: 305,
   shifts: 105,
   busca: 10,
-  total: 673,
+  total: 680,
 };
 
 const LABELS = {

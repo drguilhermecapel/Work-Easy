@@ -22,7 +22,7 @@ describe('routeFor', () => {
       lembrete_atendimento: `/atendimentos/${BOOKING}`,
       agendamento_solicitado: `/atendimentos/${BOOKING}`,
       pagamento_recebido: `/atendimentos/${BOOKING}`,
-      pedido_novo: '/pro/pedidos',
+      pedido_novo: `/pro/pedidos?pedido=${REQUEST}`,
       ocupacao_liberada: '/pro/pedidos',
       cadastro_aprovado: '/pro/cadastro',
       cadastro_pendencia: '/pro/cadastro',
@@ -49,6 +49,9 @@ describe('routeFor', () => {
     expect(routeFor('atendimento_confirmado', {})).toBeNull();
     expect(routeFor('pagamento_recebido', { quote_id: REQUEST })).toBeNull();
     expect(routeFor('texto_livre', PARAMS)).toBeNull();
+    // A new request without a usable id still opens the list (QT-09)
+    expect(routeFor('pedido_novo', {})).toBe('/pro/pedidos');
+    expect(routeFor('pedido_novo', { request_id: 'x&next=/admin' })).toBe('/pro/pedidos');
     expect(routeFor('proposta_recebida', [REQUEST])).toBeNull();
     // An upper-case id lands on the same lower-case path the database writes
     expect(routeFor('proposta_recebida', { request_id: REQUEST.toUpperCase() })).toBe(`/pedidos/${REQUEST}`);
@@ -56,7 +59,7 @@ describe('routeFor', () => {
 
   it('refuses any path outside the list', () => {
     for (const route of ['/admin', '/pedidos', '/pedidos/abc', `//evil.example/pedidos/${REQUEST}`, 'https://evil.example', '/corridas/convite',
-      `/pedidos/${REQUEST}?x=1`, '/pro/pedidos/', '', null, undefined, 42]) {
+      `/pedidos/${REQUEST}?x=1`, '/pro/pedidos/', '/pro/pedidos?pedido=x', `/pro/pedidos?pedido=${REQUEST}&next=/admin`, '', null, undefined, 42]) {
       expect(isNotificationRoute(route), String(route)).toBe(false);
     }
   });
@@ -75,7 +78,8 @@ describe('routeFor', () => {
         continue;
       }
       // The template appears in the case whose result builds the same path
-      const prefix = route.startsWith('/pedidos/') ? "'/pedidos/'" : route.startsWith('/atendimentos/') ? "'/atendimentos/'" : `'${route}'`;
+      const prefix = route.startsWith('/pedidos/') ? "'/pedidos/'" : route.startsWith('/atendimentos/') ? "'/atendimentos/'"
+        : route.startsWith('/pro/pedidos?') ? "'/pro/pedidos?pedido='" : `'${route}'`;
       const line = body.split('when ').find(part => part.includes(`'${template}'`));
       expect(line, template).toBeDefined();
       expect(line, template).toContain(prefix);

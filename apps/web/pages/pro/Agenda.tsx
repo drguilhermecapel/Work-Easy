@@ -8,6 +8,9 @@ import { AppError } from '../../lib/errors';
 import { formatCents } from '../../lib/money';
 import { todayInSaoPaulo } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
+import { useJourney } from '../../lib/useJourney';
+import { usePolling } from '../../lib/usePolling';
+import { pedidos as textos } from '../../copy/trabalho/pedidos';
 import { listMyPayments, type PaymentRow } from '../../services/charges';
 import { getPolicies, listMyOccupations } from '../../services/providers';
 import {
@@ -37,6 +40,7 @@ import PageStatus from '../../components/PageStatus';
 import { formatDuration } from '../../components/cliente/format';
 import ProPage from '../../components/pro/ProPage';
 import AcceptBooking from '../../components/pro/AcceptBooking';
+import { waitsForPayment } from '../../components/pro/paymentGate';
 import BookingTravelEstimate from '../../components/pro/BookingTravelEstimate';
 import { useProvider } from '../../components/pro/proContext';
 import ReviewRequest from '../../components/pro/ReviewRequest';
@@ -493,6 +497,8 @@ const ENDED: BookingStatus[] = ['canceled', 'completed', 'released'];
 
 const BookingActions: React.FC<{ booking: BookingView; onMove: (to: BookingStatus, reason?: string) => Promise<void> }> = ({ booking, onMove }) => {
   const { status } = booking;
+  const { isNew } = useJourney('trabalho');
+  const waiting = isNew && waitsForPayment(booking);
   const chargeable = booking.origin === 'own' && (status === 'accepted' || status === 'in_progress' || status === 'completed');
   return (
     <div className="flex flex-wrap items-center gap-2 mt-2">
@@ -501,9 +507,10 @@ const BookingActions: React.FC<{ booking: BookingView; onMove: (to: BookingStatu
           Aceitar
         </AcceptBooking>
       )}
-      {(status === 'accepted' || status === 'paid') && (
+      {waiting && <p className="w-full text-base text-gray-700">{textos.esperaPagamento}</p>}
+      {!waiting && (status === 'accepted' || status === 'paid') && (
         <button type="button" className={primaryButton} onClick={() => onMove('in_progress')}>
-          Iniciar
+          {isNew ? textos.comecar : 'Iniciar'}
         </button>
       )}
       {status === 'in_progress' && (
@@ -620,6 +627,9 @@ const Agenda: React.FC = () => {
   const [error, setError] = useState<unknown>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [rescheduled, setRescheduled] = useState(false);
+  const { isNew } = useJourney('trabalho');
+  // The payment arrives while the person looks at the agenda (plan QT-09)
+  usePolling(data.reload, { enabled: isNew && Boolean(data.data?.bookings.some(waitsForPayment)), intervalMs: 20_000, slowIntervalMs: 60_000 });
 
   if (data.loading && !data.data) return <PageStatus />;
 

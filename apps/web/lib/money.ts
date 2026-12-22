@@ -23,4 +23,8 @@ export const formatMoney = (minor: number, currency = currentMarket().currency, 
 };
 
 /** Integer cents (as stored in the database) → "R$ 1.234,50", in the money of the current market. */
+/** The symbol of the market's currency, for a field label ("R$" in the default market). */
+export const currencySymbol = (currency = currentMarket().currency, locale = currentMarket().locale): string =>
+  new Intl.NumberFormat(locale, { style: 'currency', currency }).formatToParts(0).find(part => part.type === 'currency')?.value ?? currency;
+
 export const formatCents = (cents: number): string => formatMoney(cents);

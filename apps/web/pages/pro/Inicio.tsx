@@ -12,6 +12,7 @@ import { inicio as t } from '../../copy/trabalho/inicio';
 import { AppError } from '../../lib/errors';
 import { todayInSaoPaulo } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
+import { usePolling } from '../../lib/usePolling';
 import { latestConsents, listConsents } from '../../services/account';
 import { listAvailability, listMyBookings } from '../../services/proAgenda';
 import { getMyPaymentAccount } from '../../services/proBilling';
@@ -67,6 +68,8 @@ const link = 'inline-flex min-h-11 items-center text-base font-semibold text-pri
 const WithProvider: React.FC<{ provider: ProviderRow; userId: string }> = ({ provider, userId }) => {
   const { data, error, reload } = useAsync(() => load(provider, userId), `${provider.id}:${provider.status}`);
   const approved = provider.status === 'approved';
+  // Plan QT-09: a new request shows up here too, without a touch
+  usePolling(reload, { enabled: approved, intervalMs: 30_000, slowIntervalMs: 60_000 });
   if (!data) return error ? <ErrorAlert error={error} withAction onRetry={reload} /> : <PageStatus />;
   return (
     <>

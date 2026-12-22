@@ -162,11 +162,12 @@ const platformClientNames = async (ids: string[]): Promise<Map<string, string>> 
   return names;
 };
 
-/** The provider's bookings, soonest first, with each client's name from the CRM (or the profile for platform clients). */
-export const listMyBookings = (providerId: string): Promise<BookingView[]> =>
+/** The provider's bookings (all, or in one status), soonest first, with each client's name from the CRM (or the profile for platform clients). */
+export const listMyBookings = (providerId: string, status?: BookingStatus): Promise<BookingView[]> =>
   guard(async () => {
+    const mine = db().from('bookings').select(BOOKING_COLUMNS).eq('provider_id', providerId);
     const rows = unwrap<BookingRow[]>(
-      await db().from('bookings').select(BOOKING_COLUMNS).eq('provider_id', providerId).order('created_at', { ascending: false }).limit(500),
+      await (status ? mine.eq('status', status) : mine).order('created_at', { ascending: false }).limit(500),
     );
     const crmIds = [...new Set(rows.map(row => row.provider_client_id).filter((id): id is string => Boolean(id)))];
     const crm = new Map<string, string>();

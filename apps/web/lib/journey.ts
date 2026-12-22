@@ -11,7 +11,7 @@ export const JOURNEY_STEPS = {
   corrida: ['jornada', 'preco', 'pedida'],
   entrar: ['jornada', 'codigo_enviado', 'entrou'],
   cadastro: ['jornada', 'enviado'],
-  resposta: ['jornada', 'proposta_enviada'],
+  resposta: ['jornada', 'pedido_visto', 'proposta_enviada'],
 } as const;
 
 export type TrackedJourney = keyof typeof JOURNEY_STEPS;

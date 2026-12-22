@@ -47,7 +47,7 @@ const CASES: Array<[string, Partial<NextStepInput>, string, string]> = [
   ['approved, occupation not released, certificate missing', { ...unreleased, plan: planOf(FACE) }, 'documento-antecedentes', '/pro/cadastro'],
   ['approved, occupation waiting for the team', unreleased, 'liberacao', '/pro/cadastro?ver=tudo'],
   ['approved, consent of the certificate withdrawn', { ...unreleased, consentWithdrawn: true }, 'documento-antecedentes', '/pro/cadastro'],
-  ['a client waits for an answer', { bookings: [platform('requested')], availabilityCount: 0 }, 'responder', '/pro/agenda'],
+  ['a client waits for an answer', { bookings: [platform('requested')], availabilityCount: 0 }, 'responder', '/pro/pedidos'],
   ['a booked service nobody can pay', { bookings: [platform('accepted')] }, 'receber', '/pro/recebimentos'],
   ['a booked service, receiving set up', { bookings: [platform('accepted')], canReceive: true }, 'pronto', '/pro/pedidos'],
   ['a booking of the own agenda asks nothing', { bookings: [platform('requested', 'own'), platform('accepted', 'own')] }, 'pronto', '/pro/pedidos'],
