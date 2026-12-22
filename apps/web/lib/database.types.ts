@@ -1660,6 +1660,14 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"my_devices_export": {
+                  Row: {
+                    "devices": Json | null,"id": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
                 },"my_ride_data_export": {
                   Row: {
                     "id": string | null,"mobility": Json | null
@@ -2195,6 +2203,9 @@ isOneToOne: true
 "finish_ai_pilot_call":
 { Args: { "p_cost": number,"p_id": string,"p_input": number,"p_latency": number,"p_outcome": string,"p_output": number }; Returns: undefined
                            },
+"forget_device":
+{ Args: { "p_id": string,"p_token": string }; Returns: undefined
+                           },
 "get_provider_page":
 { Args: { "p_slug": string }; Returns: Json
                            },
@@ -2236,11 +2247,19 @@ isOneToOne: true
               "created_at": string,"label": string,"origin": string,"ref": string
             }[]
                            },
+"my_devices":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "my_waitlists_export":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "my_worker_waitlist":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"notification_devices":
+{ Args: { "p_user": string }; Returns: {
+              "auth": string,"id": string,"p256dh": string,"token": string,"transport": string
+            }[]
                            },
 "notification_opened":
 { Args: { "p_id": string }; Returns: boolean
@@ -2279,6 +2298,9 @@ isOneToOne: true
                            },
 "register_city_interest":
 { Args: { "p_city": string,"p_uf": string }; Returns: Json
+                           },
+"register_device":
+{ Args: { "p_enable"?: boolean,"p_keys"?: Json,"p_token": string,"p_transport": string }; Returns: boolean
                            },
 "renotify_request":
 { Args: { "p_request": string }; Returns: number

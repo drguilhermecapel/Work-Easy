@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { Ban, CheckCircle2, Download, FileCheck2, LogOut, Trash2, UserRound } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
@@ -29,6 +29,8 @@ import UiSizeToggle from '../../components/UiSizeToggle';
 import RoleAndMore from '../../components/conta/RoleAndMore';
 import { useSimpleNav } from '../../lib/useSimpleNav';
 import { cardClassRoomy, inputClass, primaryButton, secondaryButton } from '../../components/ui/classes';
+
+const DeviceNotices = lazy(() => import('../../components/avisos/DeviceNotices'));
 
 const card = cardClassRoomy;
 
@@ -393,6 +395,7 @@ const Conta: React.FC = () => {
   const auth = useAuth();
   const navigate = useNavigate();
   const [deleted, setDeleted] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [signOutError, setSignOutError] = useState<unknown>(null);
   const [consentsVersion, setConsentsVersion] = useState(0);
   const { simple: simpleNav } = useSimpleNav();
@@ -423,16 +426,21 @@ const Conta: React.FC = () => {
   }
 
   if (auth.loading) return <PageStatus />;
-  if (!auth.isAuthenticated || !auth.authUser) return <Navigate to={`/entrar?next=${encodeURIComponent('/conta')}`} replace />;
+  if (!auth.isAuthenticated || !auth.authUser) {
+    // Whoever pressed "Sair" goes to the start, not to the sign-in screen
+    return <Navigate to={leaving ? '/' : `/entrar?next=${encodeURIComponent('/conta')}`} replace />;
+  }
 
   const { authUser, profile } = auth;
 
   const signOut = async () => {
     setSignOutError(null);
+    setLeaving(true);
     try {
       await auth.signOut();
       navigate('/', { replace: true });
     } catch (err) {
+      setLeaving(false);
       setSignOutError(err);
     }
   };
@@ -457,7 +465,7 @@ const Conta: React.FC = () => {
         </div>
         <div className="flex flex-wrap gap-2">
           <Link to="/pedidos" className={secondaryButton}>Meus pedidos</Link>
-          <button type="button" className={secondaryButton} onClick={signOut}>
+          <button type="button" className={secondaryButton} disabled={leaving} onClick={signOut}>
             <LogOut size={16} aria-hidden="true" /> Sair
           </button>
         </div>
@@ -479,6 +487,10 @@ const Conta: React.FC = () => {
         {/* "Letras e botões maiores" also lives in the footer; here it is found by whoever looks in the account */}
         <UiSizeToggle className="mt-4" />
       </section>
+
+      <Suspense fallback={null}>
+        <DeviceNotices userId={authUser.id} />
+      </Suspense>
 
       <section className={card} aria-labelledby="conta-consentimentos">
         <h2 id="conta-consentimentos" className="font-bold text-gray-800 flex items-center gap-2 mb-2">

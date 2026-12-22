@@ -100,6 +100,10 @@ export interface PublicSettings {
   journeyTrackingEnabled: boolean;
   /** Waiting screens are told to reread by the live inbox (FD-07); off = they only reread from time to time. */
   liveUpdatesEnabled: boolean;
+  /** Notices on the person's devices (FD-10); off = no device registers and no card is shown. */
+  devicePushEnabled: boolean;
+  /** Public half of the key pair that signs browser notices; empty = not generated yet, so nothing is offered. */
+  webPushPublicKey: string;
   /** Up to 6 occupation slugs shown as shortcuts on the simple Home (SC-03); empty = the launch cell's. */
   featuredOccupations: string[];
   /** Address changes of the ride screen (CP-02, plan decision 18), each with its own switch; all off = today's rule. */
@@ -127,6 +131,8 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   minClientBuild: 0,
   journeyTrackingEnabled: false,
   liveUpdatesEnabled: false,
+  devicePushEnabled: false,
+  webPushPublicKey: '',
   featuredOccupations: [],
   rideAddress: { autosearch: false, reverse: false, guest: false },
 };
@@ -149,6 +155,8 @@ const SETTING_KEYS: Record<string, keyof PublicSettings> = {
   min_client_build: 'minClientBuild',
   journey_tracking_enabled: 'journeyTrackingEnabled',
   live_updates_enabled: 'liveUpdatesEnabled',
+  device_push_enabled: 'devicePushEnabled',
+  web_push_public_key: 'webPushPublicKey',
   featured_occupations: 'featuredOccupations',
 };
 
@@ -185,6 +193,7 @@ export const parseSettings = (rows: Array<{ key: string; value: unknown }>): Pub
     const fallback = DEFAULT_SETTINGS[field];
     if (typeof fallback === 'boolean' && typeof value === 'boolean') (settings[field] as boolean) = value;
     if (typeof fallback === 'number' && typeof value === 'number' && Number.isFinite(value)) (settings[field] as number) = value;
+    if (typeof fallback === 'string' && typeof value === 'string') (settings[field] as string) = value;
     if (Array.isArray(fallback) && Array.isArray(value)) {
       (settings[field] as string[]) = value.filter((item): item is string => typeof item === 'string' && item.trim() !== '');
     }

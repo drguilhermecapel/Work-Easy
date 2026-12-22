@@ -6,6 +6,7 @@ import { features } from '../config/features';
 import { useAsync } from '../lib/useAsync';
 import { fetchCareAccess, fetchIsAdmin, getMyProvider, getProfile } from '../services/account';
 import { clearAccountDrafts } from '../lib/requestDraft';
+import { withDevice } from '../lib/deviceNotices';
 import { sendOtp, signOut as signOutService, verifyOtp as verifyOtpService, type OtpTarget } from '../services/auth';
 import type { ProfileRow, ProviderRow } from '../services/types';
 
@@ -151,7 +152,11 @@ const BackendAuthProvider: React.FC<{ client: AppSupabaseClient; children: React
     const { data } = client.auth.onAuthStateChange((event, next) => {
       if (!active) return;
       // Also covers a session ended elsewhere (another tab, expiry)
-      if (event === 'SIGNED_OUT') clearAccountDrafts();
+      if (event === 'SIGNED_OUT') {
+        clearAccountDrafts();
+        // Only in the browser, without Supabase
+        void withDevice('dropPush');
+      }
       setSession(next);
       setSessionReady(true);
     });
@@ -163,6 +168,10 @@ const BackendAuthProvider: React.FC<{ client: AppSupabaseClient; children: React
 
   const authUser = session?.user ?? null;
   const userId = authUser?.id;
+  // The notices of this device (FD-10) follow the person who is signed in
+  useEffect(() => {
+    if (userId) void withDevice('refreshPush', userId);
+  }, [userId]);
   const known = useRef<{ userId?: string; provider: ProviderRow | null }>({ provider: null });
   const details = useAsync(async () => {
     const loaded = await loadDetails(userId, known.current.userId === userId ? known.current.provider : null);
@@ -175,6 +184,7 @@ const BackendAuthProvider: React.FC<{ client: AppSupabaseClient; children: React
   const verifyOtp = useCallback((target: OtpTarget, code: string) => verifyOtpService(target, code), []);
   const signOut = useCallback(async () => {
     clearAccountDrafts();
+    await withDevice('disablePush');
     await signOutService();
   }, []);
   const { user, switchRole } = useDemoPersona();

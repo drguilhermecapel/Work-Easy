@@ -85,6 +85,8 @@ O relato de erros só funciona quando configurado. Sua configuração remove dad
 
 Para saber em que passo as pessoas desistem de pedir um serviço, chamar uma corrida, entrar, se cadastrar ou responder a um pedido, o app pode registrar o início e o fim de cada passo. Esse registro guarda só a jornada, o passo, o horário, se havia conta, qual versão da tela e o tipo de aparelho (site, site instalado, Android ou iPhone), com um código aleatório que vale para aquela visita. Não guarda nome, e-mail, conta, endereço, posição nem o que foi digitado. A medição fica desligada até ser ativada e os registros têm prazo de 90 dias.
 
+Se você ligar os avisos neste aparelho, guardamos o endereço que o navegador cria para receber avisos, as chaves que protegem a mensagem e as datas de cadastro e de último uso. O aviso passa pelo serviço do seu navegador (Google, Apple, Mozilla ou Microsoft), que sabe que o aparelho recebeu algo e quando, mas não lê o texto, que segue cifrado. O texto diz só o assunto, sem nome, preço nem endereço. São até 5 aparelhos por conta. O registro é apagado quando você desliga os avisos em Minha conta, sai da conta, exclui a conta ou fica 60 dias sem abrir o site naquele aparelho. O recurso fica desligado até ser ativado e só funciona com a sua permissão no navegador.
+
 ## Cópia dos dados
 
 Em Minha conta, você pode baixar uma cópia em JSON dos dados associados à sua conta. O arquivo informa quais conjuntos não puderam ser incluídos. Documentos enviados aparecem como referências de armazenamento; seus arquivos não são incorporados ao JSON. Para pedir ajuda ou dados ausentes da cópia, utilize o SAC.

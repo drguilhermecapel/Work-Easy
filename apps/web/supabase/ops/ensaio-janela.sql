@@ -114,7 +114,7 @@ begin
 end
 $$;
 
--- 7. Signals: device location on (needed for the trip in the real mode); push stays off until FD-10
+-- 7. Signals: device location on (needed for the trip in the real mode); push of the driver app stays off until DM-02
 update private.ride_signal_settings set location_enabled = true;
 
 -- 8. Measurement of journey steps on in the rehearsal (FD-01)
@@ -122,6 +122,9 @@ update public.platform_settings set value = 'true'::jsonb where key = 'journey_t
 
 -- 9. Live inbox of the waiting screens on in the rehearsal (FD-07)
 update public.platform_settings set value = 'true'::jsonb where key = 'live_updates_enabled';
+
+-- 10. Notices on the device on in the rehearsal (FD-10); the keys are a step of the workflow
+update public.platform_settings set value = 'true'::jsonb where key = 'device_push_enabled';
 
 -- Summary for the run log (counts only, no e-mail)
 select

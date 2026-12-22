@@ -3,6 +3,7 @@ import App from './App';
 import ErrorBoundary from './components/ErrorBoundary';
 import PwaUpdateNotice from './components/PwaUpdateNotice';
 import { initNativeShell } from './platform/native';
+import { listenForInstallPrompt } from './platform/installPrompt';
 import { initObservability, readObservabilityConfig, setFallbackReporter } from './lib/observability';
 import { createErrorReporter, listenForUncaughtErrors } from './lib/errorReports';
 import { supabase } from './lib/supabase';
@@ -17,6 +18,7 @@ void applyTheme(storedTheme());
 applyUiSize(storedUiSize());
 
 void initNativeShell();
+listenForInstallPrompt();
 // Checked here, on the variable itself, so the build can drop the SDK when no DSN is set.
 if (import.meta.env.VITE_SENTRY_DSN) {
   void initObservability();

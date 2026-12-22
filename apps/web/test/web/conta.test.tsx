@@ -4,6 +4,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { CONSENT_VERSIONS } from '../../config/legal';
+import { clearBrowserPush, fakeBrowserPush } from '../platform/pushFakes';
 import { profileRow, type FakeSupabase, type TableCall } from './fakeSupabase';
 
 vi.mock('../../lib/supabase', async () => {
@@ -170,6 +171,21 @@ describe('/conta with a backend (simulated Supabase client)', () => {
     await user.click(await screen.findByRole('button', { name: /Sair/ }));
     expect(await screen.findByText('Início')).toBeInTheDocument();
     expect(sessionStorage.getItem('workeasy:pedido-rascunho')).toBeNull();
+  });
+
+  it('stops the notices of this device before signing out (FD-10)', async () => {
+    fake.session = { access_token: 't', user: { id: USER_ID, email: 'maria@example.com' } };
+    fake.rpcs.register_device = () => ({ data: false, error: null });
+    const push = fakeBrowserPush('granted');
+    await push.subscribe({ applicationServerKey: new Uint8Array(65) });
+    localStorage.setItem('we-avisos', JSON.stringify({ user: USER_ID, at: Date.now() }));
+    const user = userEvent.setup();
+    renderAt('/conta');
+    await user.click(await screen.findByRole('button', { name: /Sair/ }));
+    expect(await screen.findByText('Início')).toBeInTheDocument();
+    expect(fake.rpcCalls.filter(call => call.name === 'register_device').map(call => call.args?.p_enable)).toEqual([false]);
+    expect([push.subscription, localStorage.getItem('we-avisos')]).toEqual([null, null]);
+    clearBrowserPush();
   });
 
   it('refuses to call account-delete without the confirmation word', async () => {

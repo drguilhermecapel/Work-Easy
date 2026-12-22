@@ -37,6 +37,8 @@ export interface FunctionConfig {
   anthropicApiKey?: string;
   cronSecret?: string;
   rideCronSecret?: string;
+  /** Private half of the pair that signs the browser notices, a JWK (scripts/supabase_web_push.py). */
+  webPushVapidPrivate?: string;
 }
 
 const clean = (value: string | undefined) => {
@@ -115,6 +117,7 @@ export function readConfig(get: EnvGetter): FunctionConfig {
     anthropicApiKey: clean(get('ANTHROPIC_API_KEY')),
     cronSecret: clean(get('CRON_SECRET')),
     rideCronSecret: clean(get('RIDE_CRON_SECRET')) ?? clean(get('CRON_SECRET')),
+    webPushVapidPrivate: clean(get('WEB_PUSH_VAPID_PRIVATE')),
   };
 }
 

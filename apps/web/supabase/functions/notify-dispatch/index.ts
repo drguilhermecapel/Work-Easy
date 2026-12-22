@@ -1,6 +1,8 @@
 import { config, logError, must, now, serve, serviceClient } from '../_runtime/supabase.ts';
 import { type LookupDb, notificationContext } from '../_shared/notification-context.ts';
 import type { NotificationRow } from '../_shared/notifications.ts';
+import type { PushDevice } from '../_shared/push.ts';
+import { parseVapidKeys } from '../_shared/web-push.ts';
 import { handler, type NotifyDeps } from './handler.ts';
 
 const lookup: LookupDb = {
@@ -18,6 +20,7 @@ const deps: NotifyDeps = {
   cronSecret: config.cronSecret,
   whatsapp: config.whatsapp,
   email: config.email,
+  push: { vapid: parseVapidKeys(config.webPushVapidPrivate), env: name => Deno.env.get(name) },
   fetch: (input, init) => fetch(input, init),
   store: {
     async claim(limit) {
@@ -25,6 +28,12 @@ const deps: NotifyDeps = {
     },
     async update(id, patch) {
       must(await serviceClient().from('notifications').update(patch).eq('id', id));
+    },
+    async devices(userId) {
+      return (must(await serviceClient().rpc('notification_devices', { p_user: userId })) as PushDevice[] | null) ?? [];
+    },
+    async forgetDevice(device) {
+      must(await serviceClient().rpc('forget_device', { p_id: device.id, p_token: device.token }));
     },
     context: row => notificationContext(row, lookup),
   },

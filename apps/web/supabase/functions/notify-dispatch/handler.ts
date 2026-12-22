@@ -10,6 +10,10 @@
 // A temporary failure is retried later on the same channel. A row without
 // `next_channels` (switch off) is handled exactly as before.
 //
+// Device channel (FD-10): the notice goes to every active device of the person. One that took it is enough. An
+// address the push service no longer knows is deleted at once; without a device, or when every device failed, the
+// next channel takes over in the same run. The text is fixed per template (PUSH_TITLES), without personal data.
+//
 // Time: an Edge Function is cut at its wall-clock limit (150 s on the free
 // plan), so the run keeps a budget (`budgetMs`, default 100 s). Each request is
 // capped by what is left of it, and rows claimed but not reached are returned
@@ -25,6 +29,7 @@ import {
   type NotificationRow, type NotificationUpdate, releaseNotification, resolveParams, RESEND_URL, type SendOutcome, TemplateError,
   type TemplateName, whatsAppUrl,
 } from '../_shared/notifications.ts';
+import { PUSH_BODY, PUSH_TITLES, PUSH_TTL_SECONDS, type PushDevice, type PushSender, sendToDevice } from '../_shared/push.ts';
 import type { NotificationChannel } from '../_shared/types.ts';
 import { bearerToken, secretMatches } from '../_shared/secrets.ts';
 import { int, object, optional } from '../_shared/validate.ts';
@@ -35,6 +40,8 @@ export interface NotifyDeps extends BaseDeps {
   budgetMs?: number;
   whatsapp: FunctionConfig['whatsapp'];
   email: FunctionConfig['email'];
+  /** Credentials of the device notices; absent = the next channel takes over. */
+  push?: Pick<PushSender, 'vapid' | 'env'>;
   fetch: FetchLike;
   store: {
     claim(limit: number): Promise<NotificationRow[]>;
@@ -45,6 +52,10 @@ export interface NotifyDeps extends BaseDeps {
      * Rejects on a database failure, which the run treats as retryable.
      */
     context?(row: NotificationRow): Promise<Record<string, unknown>>;
+    /** Active devices of a person (notification_devices). */
+    devices?(userId: string): Promise<PushDevice[]>;
+    /** Deletes a device whose address the push service no longer knows. */
+    forgetDevice?(device: PushDevice): Promise<void>;
   };
 }
 
@@ -89,6 +100,29 @@ async function paramsFor(row: NotificationRow, template: TemplateName, deps: Not
   return resolveParams(template, row.params, context);
 }
 
+async function deliverToDevices(
+  row: NotificationRow & { user_id: string; template: TemplateName },
+  route: string | null,
+  deps: NotifyDeps,
+): Promise<SendOutcome> {
+  const title = PUSH_TITLES[row.template];
+  if (!title || !deps.push || !deps.store.devices) return { kind: 'skipped', reason: 'push_not_available' };
+  const { vapid, env } = deps.push;
+  const devices = await deps.store.devices(row.user_id);
+  if (devices.length === 0) return { kind: 'skipped', reason: 'no_device' };
+  const message = { title, body: PUSH_BODY, tag: row.id, ttl: PUSH_TTL_SECONDS, route };
+  const results = await Promise.all(devices.map(async device => {
+    const result = await sendToDevice(device, message, { vapid, env, subject: deps.siteUrl, fetch: deps.fetch });
+    // Not deleted now, it is on the next notice: the answer of the others does not wait for this
+    if (result === 'gone') await deps.store.forgetDevice?.(device).catch(deps.logError);
+    return result;
+  }));
+  if (results.includes('sent')) return { kind: 'sent' };
+  if (!results.includes('failed')) return { kind: 'skipped', reason: 'no_device' };
+  // Another channel now is better than this one in a few minutes; with no other, try again later
+  return row.next_channels?.length ? { kind: 'skipped', reason: 'push_failed' } : { kind: 'error', reason: 'push_failed', retryable: true };
+}
+
 export async function deliver(row: NotificationRow, deps: NotifyDeps, timeoutMs = REQUEST_TIMEOUT_MS): Promise<SendOutcome> {
   // Only approved templates reach a recipient, and only from a row that names a user: the
   // triggers queue each message for a confirmed contact of that user. Neither case is retried.
@@ -98,8 +132,7 @@ export async function deliver(row: NotificationRow, deps: NotifyDeps, timeoutMs 
   const route = isNotificationRoute(row.route) ? row.route : null;
   try {
     if (row.channel === 'push') {
-      // Seam for FD-10 (device notices with data.route): until then the next channel takes over
-      return { kind: 'skipped', reason: 'push_not_available' };
+      return await deliverToDevices({ ...row, user_id: row.user_id, template: row.template }, route, deps);
     }
     if (row.channel === 'whatsapp') {
       const { token, phoneNumberId, graphVersion } = deps.whatsapp;

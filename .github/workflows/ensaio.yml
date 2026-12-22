@@ -136,6 +136,13 @@ jobs:
           fi
           rm -f "$RUNNER_TEMP/chaves.env"
 
+      # The rebuilt database loses the public half, so the pair is checked on every run that changes something (FD-10).
+      - name: Chaves do aviso no navegador do ensaio
+        if: ${{ inputs.acao != 'conferir' }}
+        run: |
+          set -o pipefail
+          python3 scripts/supabase_web_push.py --ensaio | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Abrir ou estender a janela de corridas (30 dias)
         if: ${{ inputs.acao == 'janela' || inputs.acao == 'reconstruir' }}
         env:

@@ -281,7 +281,7 @@ describe('notify-dispatch: channel order (FD-09)', () => {
     });
   });
 
-  it('passes the device channel on until FD-10 exists', async () => {
+  it('passes the device channel on where nothing about devices is configured', async () => {
     const { updates } = await run([row({ channel: 'push', next_channels: ['whatsapp', 'email'] })], { whatsapp: WA }, {
       'POST /v26.0/1/messages': { body: { messages: [{ id: 'wamid' }] } },
     });

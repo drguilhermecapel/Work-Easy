@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BadgeCheck, BellPlus, CheckCircle2, Circle, MessageCircle, Star } from 'lucide-react';
 import Avatar from '../Avatar';
@@ -30,6 +30,8 @@ import type { RequestRow } from '../../services/types';
 
 // Plan SC-06: what the client sees while waiting, behind ui_journeys.cliente. The screen rereads itself
 // (lib/useLiveReload.ts); this block only draws the answer of request_live_status and the actions on the request.
+
+const PushOptIn = lazy(() => import('../avisos/PushOptIn'));
 
 interface Props {
   request: RequestRow;
@@ -264,6 +266,12 @@ const RequestLiveStatus: React.FC<Props> = ({ request, live, occupationName, nei
         </p>
       )}
       <ErrorAlert error={error} />
+
+      {open && userId && !noOffer && proposals === 0 && (
+        <Suspense fallback={null}>
+          <PushOptIn userId={userId} moment="pedido" />
+        </Suspense>
+      )}
 
       {noOffer && (
         <div className="space-y-3 rounded-2xl border border-gray-100 bg-white p-5">

@@ -114,7 +114,7 @@ payment_method:       pix | credit_card | boleto | undefined
 quote_status:         draft | sent | accepted | declined | expired
 plan_code:            free | pro
 subscription_status:  pending | trialing | active | past_due | canceled
-notification_channel: whatsapp | email
+notification_channel: whatsapp | email | push
 notification_status:  queued | sending | sent | failed | skipped
 shift_status:         open | offered | assigned | checked_in | completed | canceled | no_show
 consent_purpose:      terms | privacy | marketing | background_check | location | age_declaration
@@ -429,6 +429,16 @@ citadas pelo número completo (109 arquivos em 25/11/2026).
   prestador e o admin). O autor edita `rating` e `comment`; só o admin muda `published`
   (uma avaliação ocultada pela moderação continua oculta).
 
+**Aviso no aparelho** (FD-10, DD193; chave `device_push_enabled`)
+
+- `private.user_devices` (`transport` web, android ou ios, endereço, chaves, datas): até 5 por conta; a API não lê.
+  `register_device` liga e desliga; `notification_devices` e `forget_device` são só do `notify-dispatch`.
+- `private.notify` põe `push` antes dos outros canais para quem tem aparelho ativo, mesmo com `notify_failover_enabled`
+  desligada. `_shared/web-push.ts` cifra e assina (RFC 8291 e 8292) sem biblioteca; `_shared/push.ts` escolhe o serviço.
+- Chaves: segredo `WEB_PUSH_VAPID_PRIVATE` e configuração pública `web_push_public_key`, criados por
+  `scripts/supabase_web_push.py`. Trocar o par faz cada navegador se registrar de novo ao abrir o site.
+- No navegador: `public/push-sw.js`, `platform/notifications.ts` e `components/avisos/`.
+
 **Notificações** (`08_notifications.sql`)
 
 - `notifications` (`id`, `user_id null`, `phone`, `email`, `channel`,
@@ -472,6 +482,7 @@ As migrações criam oito agendamentos:
 | `workeasy-expire-booking-requests` | a cada 15 min | expira pedidos de agendamento sem resposta |
 | `workeasy-expire-pro-plans` | minuto 17 de cada hora | rebaixa o Pro cujo período (mais `pro_grace_days`) acabou |
 | `product-events-retention` | 03:17 | apaga eventos de produto antigos |
+| `user-devices-retention` | 03:33 | apaga aparelhos sem uso há 60 dias (FD-10) |
 | `notification-counts-retention` | 03:23 | apaga contadores do teto diário de notificações |
 | `retention-purge-daily` | 03:00 | `run_retention_purge()` |
 
@@ -686,7 +697,7 @@ nas ações de dinheiro. São 15 funções:
 | `payments-void` | cliente ou prestador do atendimento | depois que o atendimento está `canceled`, remove no Asaas (`DELETE /payments/{id}`) as cobranças `pending` dele, na conta certa (raiz para `platform`, subconta para `own`), e marca `payments.status = 'canceled'` (a escrita só atinge pagamento ainda `pending`: um pagamento que o webhook confirmou ou recebeu entre a leitura e a escrita não é sobrescrito); idempotente; chamada por `services/bookings.ts` e `services/proAgenda.ts` depois de um cancelamento bem-sucedido |
 | `asaas-webhook` | Asaas | valida `asaas-access-token`, grava `payment_events` (idempotente por id do evento), confere a cobrança no Asaas, atualiza `payments` e chama `transition_booking` (`PAYMENT_RECEIVED`/`PAYMENT_CONFIRMED` → `paid`; `PAYMENT_REFUNDED` → `payments.refunded` e atendimento `paid` → `canceled`); pagamento recebido de atendimento já `canceled` não reativa o atendimento e é reembolsado (ver "Webhook") |
 | `subscriptions-manage` | prestador | assina ou cancela o Pro (`POST /subscriptions`, ciclo mensal) e atualiza `subscriptions`/`providers.plan` |
-| `notify-dispatch` | agendador (`CRON_SECRET`) | consome `claim_notifications` e envia por WhatsApp Cloud API (template) ou Resend; sem credencial → `skipped` |
+| `notify-dispatch` | agendador (`CRON_SECRET`) | consome `claim_notifications` e envia ao aparelho (Web Push, APNs ou FCM), por WhatsApp Cloud API (template) ou Resend; sem credencial → `skipped` |
 | `account-export` | usuário | devolve JSON com os dados do próprio usuário |
 | `account-delete` | usuário | recusa (409 `active_bookings`) se há atendimento `paid`, `in_progress` ou `disputed`; cancela com aviso à outra parte os atendimentos `accepted` ainda não pagos (`cancel_unpaid_accepted_bookings_for_user`) e os plantões futuros ligados à conta, com aviso às partes (`cancel_shifts_for_user_deletion`; plantão em check-in que ainda não terminou também é cancelado, regra provisória pendente de parecer jurídico; plantão já encerrado fica como histórico), sem bloquear a exclusão; cancela a assinatura Pro e as cobranças `pending` no Asaas, e abre registro de suporte quando a subconta não tem chave (`open_support_task`); registra `data_requests`, chama `anonymize_user` e apaga o usuário do Auth |
 | `provider-document-upload` | prestador | recebe um documento de verificação (`step`, `file`, multipart), confere o tipo pelos bytes, recusa HEIC (415), remove o metadado no servidor e grava no bucket `provider-documents/<provider_id>/` com a service role, junto com o registro em `provider_documents`; conta excluída é recusada; 60 arquivos por pasta (409 `document_limit`) |

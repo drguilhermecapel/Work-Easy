@@ -48,6 +48,10 @@ on:
         description: 'Dar às Edge Functions a chave e o remetente do Resend usados pelo Auth (só cria RESEND_API_KEY e EMAIL_FROM que faltam; com o ensaio só confere)'
         type: boolean
         default: false
+      configure_web_push:
+        description: 'Criar as chaves do aviso no navegador (WEB_PUSH_VAPID_PRIVATE nas funções e web_push_public_key no banco); um par completo é mantido'
+        type: boolean
+        default: false
       ref:
         description: 'Reverter funções: commit (SHA), tag ou branch a publicar de novo. Vazio = o commit deste workflow. Com ref: só funções (exige "Publicar as Edge Functions"), sem migrations nem catálogo; o commit precisa estar no histórico de main; com o ensaio (dry_run) ligado nada é publicado'
         required: false
@@ -76,8 +80,9 @@ jobs:
           CONFIGURE_RIDE_CRON: ${{ inputs.configure_ride_cron }}
           CONFIGURE_DISPATCH_CRON: ${{ inputs.configure_dispatch_cron }}
           CONFIGURE_EMAIL: ${{ inputs.configure_email }}
+          CONFIGURE_WEB_PUSH: ${{ inputs.configure_web_push }}
         run: |
-          if [[ "$GITHUB_REF" != refs/heads/main || -n "$REQUESTED_REF" || "$DEPLOY_FUNCTIONS" == true || "$CONFIGURE_RIDE_CRON" == true || "$CONFIGURE_DISPATCH_CRON" == true || "$CONFIGURE_EMAIL" == true ]]; then
+          if [[ "$GITHUB_REF" != refs/heads/main || -n "$REQUESTED_REF" || "$DEPLOY_FUNCTIONS" == true || "$CONFIGURE_RIDE_CRON" == true || "$CONFIGURE_DISPATCH_CRON" == true || "$CONFIGURE_EMAIL" == true || "$CONFIGURE_WEB_PUSH" == true ]]; then
             echo "::error::Use main, ref vazio e publicação de funções desligada para atualizar os modelos."
             exit 1
           fi
@@ -111,8 +116,9 @@ jobs:
           CONFIGURE_RIDE_CRON: ${{ inputs.configure_ride_cron }}
           CONFIGURE_DISPATCH_CRON: ${{ inputs.configure_dispatch_cron }}
           CONFIGURE_EMAIL: ${{ inputs.configure_email }}
+          CONFIGURE_WEB_PUSH: ${{ inputs.configure_web_push }}
         run: |
-          if [[ "$GITHUB_REF" != refs/heads/main || -n "$REQUESTED_REF" || "$DEPLOY_FUNCTIONS" == true || "$AUTH_TEMPLATES" == true || "$CONFIGURE_RIDE_CRON" == true || "$CONFIGURE_DISPATCH_CRON" == true || "$CONFIGURE_EMAIL" == true ]]; then
+          if [[ "$GITHUB_REF" != refs/heads/main || -n "$REQUESTED_REF" || "$DEPLOY_FUNCTIONS" == true || "$AUTH_TEMPLATES" == true || "$CONFIGURE_RIDE_CRON" == true || "$CONFIGURE_DISPATCH_CRON" == true || "$CONFIGURE_EMAIL" == true || "$CONFIGURE_WEB_PUSH" == true ]]; then
             echo "::error::Use apenas o modo de origem pública, em main, sem ref."
             exit 1
           fi
@@ -164,6 +170,7 @@ jobs:
           CONFIGURE_RIDE_CRON: ${{ inputs.configure_ride_cron }}
           CONFIGURE_DISPATCH_CRON: ${{ inputs.configure_dispatch_cron }}
           CONFIGURE_EMAIL: ${{ inputs.configure_email }}
+          CONFIGURE_WEB_PUSH: ${{ inputs.configure_web_push }}
           DEPLOY_FUNCTIONS: ${{ inputs.deploy_functions }}
           REQUESTED_REF: ${{ inputs.ref }}
         run: |
@@ -397,6 +404,12 @@ jobs:
           if [ "$DRY_RUN" = "true" ]; then args+=(--check); fi
           python3 scripts/supabase_email_secrets.py "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
 
+      - name: Criar as chaves do aviso no navegador
+        if: ${{ !inputs.dry_run && inputs.configure_web_push }}
+        run: |
+          set -o pipefail
+          python3 scripts/supabase_web_push.py | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Registrar o ensaio
         if: ${{ inputs.dry_run }}
         env:
@@ -404,6 +417,7 @@ jobs:
           REQUESTED_REF: ${{ inputs.ref }}
           CONFIGURE_RIDE_CRON: ${{ inputs.configure_ride_cron }}
           CONFIGURE_DISPATCH_CRON: ${{ inputs.configure_dispatch_cron }}
+          CONFIGURE_WEB_PUSH: ${{ inputs.configure_web_push }}
         run: |
           {
             echo ""
@@ -420,5 +434,8 @@ jobs:
             fi
             if [ "$CONFIGURE_DISPATCH_CRON" = "true" ]; then
               echo "Sem dry_run, esta execução provisionaria e conferiria a credencial do despachante de notificações."
+            fi
+            if [ "$CONFIGURE_WEB_PUSH" = "true" ]; then
+              echo "Sem dry_run, esta execução criaria as chaves do aviso no navegador, se faltarem."
             fi
           } >> "$GITHUB_STEP_SUMMARY"

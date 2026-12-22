@@ -34,6 +34,7 @@ export const SAMPLE_PATHS = [
   '/assets/index-Wjwz0HYm.js',
   '/workbox-9c191d2f.js',
   '/sw.js',
+  '/push-sw.js',
   '/registerSW.js',
   '/manifest.webmanifest',
   '/favicon.png',
@@ -182,7 +183,7 @@ export const checkRules = rules => {
   const immutable = 'public, max-age=31536000, immutable';
   expectExact('/assets/* Cache-Control', cacheFor('/assets/index-Wjwz0HYm.js'), immutable);
   expectExact('/workbox-*.js Cache-Control', cacheFor('/workbox-9c191d2f.js'), immutable);
-  for (const path of ['/', '/index.html', '/categorias/', '/servicos/eletricista/', '/sw.js', '/registerSW.js', '/manifest.webmanifest']) {
+  for (const path of ['/', '/index.html', '/categorias/', '/servicos/eletricista/', '/sw.js', '/push-sw.js', '/registerSW.js', '/manifest.webmanifest']) {
     expectExact(`${path} Cache-Control`, cacheFor(path), 'no-cache');
   }
   return failures;

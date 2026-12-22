@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import React, { Suspense, lazy, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, MessageCircle } from 'lucide-react';
 import { VERIFICATION_LABELS } from '../../catalog/labels';
@@ -24,6 +24,8 @@ import { conciergeLink } from '../cliente/concierge';
 
 // Plan QT-04 (ui_journeys.trabalho): after the four answers, one document per screen, taken with the camera. The last
 // one needed sends the registration by itself, and the same address then shows where it stands and the next step.
+
+const PushOptIn = lazy(() => import('../../components/avisos/PushOptIn'));
 
 const ALL = '/pro/cadastro?ver=tudo';
 
@@ -243,6 +245,11 @@ const CadastroDocumentos: React.FC<{
           <ReviewForecast providerId={provider.id} status={status} version={place} className="text-base font-semibold text-gray-800" />
           {!step && !notes && <p className="text-base text-gray-700">{t.nadaAgora}</p>}
         </section>
+        {status === 'pending_review' && (
+          <Suspense fallback={null}>
+            <PushOptIn userId={provider.id} moment="cadastro" />
+          </Suspense>
+        )}
         {step && (
           <section aria-labelledby="cad-proximo" className={`${cardClassRoomy} space-y-4`}>
             <div>
