@@ -24,6 +24,7 @@ await withRaceDatabase(
     referenceTables: [
       'private.ride_deployment',
       'private.ride_network',
+      'private.ride_markets',
       'private.ride_signal_settings',
       'private.ride_receipt_policy',
       'public.platform_settings',
@@ -60,6 +61,8 @@ await withRaceDatabase(
           (select count(*) from private.ride_area_authorizations where until_at > now() + interval '29 days'),
           (select count(*) from private.ride_approach_routes where environment = 'live' and reference = 'ENSAIO-MATRIZ'),
           (select count(*) from private.ride_tariffs where environment = 'live'),
+          (select count(*) from private.ride_route_areas where environment = 'live' and source_ref = 'ENSAIO-RETANGULO'),
+          (select count(*) from private.ride_market_areas where environment = 'live' and market = 'sao-paulo'),
           (select count(*) from public.admins),
           (select count(*) from private.ride_pilot where approved_ref = 'ENSAIO-JANELA'),
           (select count(*) from private.ride_coverage),
@@ -69,7 +72,7 @@ await withRaceDatabase(
           (select value::text from public.platform_settings where key = 'journey_tracking_enabled'),
           (select export_enabled from private.ride_receipt_policy where environment = 'live'));`,
       );
-    const expected = 'live|1|3|9|1|2|1|1|1|1|t|true|t';
+    const expected = 'live|1|3|9|1|3|3|2|1|1|1|1|t|true|t';
     assert.equal(await state(), expected);
 
     // Running again extends the window and duplicates nothing
