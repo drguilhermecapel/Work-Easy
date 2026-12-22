@@ -30,9 +30,13 @@ export async function rideSearchView(leg: string): Promise<RideSearch> {
 export const stopRideSearch = async (leg: string, key: string) =>
   unwrap<string>(await db().rpc('ride_search_stop', { p_leg: leg, p_key: key }));
 
-/** The leg of an immediate ride of this person, on its own, that still looks for a driver. */
-export function searchingLeg(rides: RideDashboard['rides'] | undefined, userId: string) {
+/** The leg of an immediate ride of this person, on its own and paid by them, in one of these states. */
+const ownLeg = (rides: RideDashboard['rides'] | undefined, userId: string, states: string[]) => {
   const ride = (rides ?? []).find((r: Ride) => r.passenger_id === userId && !r.booking_id && !r.scheduled_at &&
-    r.legs.length === 1 && r.legs[0].status === 'requested' && r.legs[0].payer === 'passenger' && !r.legs[0].funding);
+    r.legs.length === 1 && states.includes(r.legs[0].status) && r.legs[0].payer === 'passenger' && !r.legs[0].funding);
   return ride?.legs[0] ?? null;
-}
+};
+/** Still looks for a driver. */
+export const searchingLeg = (rides: RideDashboard['rides'] | undefined, userId: string) => ownLeg(rides, userId, ['requested']);
+/** Has a driver, and nobody got in yet (plan CP-07). */
+export const arrivingLeg = (rides: RideDashboard['rides'] | undefined, userId: string) => ownLeg(rides, userId, ['accepted', 'arriving']);

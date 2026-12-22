@@ -34,7 +34,10 @@ export type TemplateName =
   | 'cadastro_pendencia'
   | 'cadastro_recusado'
   | 'ocupacao_liberada'
-  | 'pedido_expirado';
+  | 'pedido_expirado'
+  | 'corrida_aceita'
+  | 'corrida_chegou'
+  | 'corrida_concluida';
 
 interface TemplateSpec {
   /** Ordered keys of `notifications.params`; they fill {{1}}, {{2}}, ... */
@@ -48,6 +51,21 @@ interface TemplateSpec {
 // name, language pt_BR and the same number of body variables, in this order.
 export const TEMPLATES: Record<TemplateName, TemplateSpec> = {
   atualizacao_corrida: {params: [],subject: 'Atualização da corrida',body:'Há uma atualização em sua viagem. Abra o WorkEasy para consultar o trecho e as alternativas.'},
+  corrida_aceita: {
+    params: [],
+    subject: 'Um motorista aceitou',
+    body: 'Um motorista aceitou a sua corrida. Abra o WorkEasy para ver quem vem, a placa e o seu código de embarque.',
+  },
+  corrida_chegou: {
+    params: [],
+    subject: 'Seu motorista chegou',
+    body: 'Seu motorista chegou ao ponto de embarque. Abra o WorkEasy para conferir a placa e o seu código.',
+  },
+  corrida_concluida: {
+    params: [],
+    subject: 'Sua corrida terminou',
+    body: 'Sua corrida terminou. Abra o WorkEasy para ver o valor e o recibo.',
+  },
   proposta_recebida: {
     params: ['provider_name', 'occupation_name', 'price_cents'],
     subject: 'Você recebeu uma proposta',
@@ -184,6 +202,9 @@ const ROUTE_OF: Partial<Record<TemplateName, (params: unknown) => string | null>
   cadastro_pendencia: () => '/pro/cadastro',
   cadastro_recusado: () => '/pro/cadastro',
   atualizacao_corrida: () => '/corridas',
+  corrida_aceita: () => '/corridas',
+  corrida_chegou: () => '/corridas',
+  corrida_concluida: () => '/corridas',
 };
 
 /** The path a notice opens, or null when it opens the site itself. Never a path outside NOTIFICATION_ROUTES. */

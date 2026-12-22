@@ -41,7 +41,7 @@ describe('check-bundle-size', () => {
     expect(result.stdout).toContain('inventário: todos os scripts');
     const { results } = JSON.parse(runGate(makeDist(Buffer.from('0')), true).stdout);
     expect(Object.fromEntries(results.map(({ key, budget }: { key: string; budget: number }) => [key, budget / 1024])))
-      .toEqual({ initial: 192, home: 325, route: 15, catalog: 135, policies: 10, css: 16, theme: 3, maps: 470, mobility: 313, shifts: 105, busca: 10, total: 709 });
+      .toEqual({ initial: 192, home: 325, route: 15, catalog: 135, policies: 10, css: 16, theme: 3, maps: 470, mobility: 318, shifts: 105, busca: 10, total: 709 });
   });
 
   it('fails when the first load grows past its budget, and names the line that is over', () => {
@@ -134,9 +134,9 @@ describe('check-bundle-size', () => {
     for (const name of ['Grupos', 'Empresa', 'Frota', 'FleetPanel', 'RideParties', 'AccountInvite']) chunk(name);
     // Twelve chunks at 14 kB: about 164 kB, still inside the group
     expect(runGate(dist).stdout).not.toMatch(/ACIMA jornadas opcionais/);
-    // The complete modality journeys and operating registries belong to it too, and push it over 300 kB
+    // The complete modality journeys and operating registries belong to it too, and push it over the ceiling
     for (const name of ['Modalidades', 'ShuttleSeats', 'HourlyBlock', 'Intercity', 'RideModeTransit', 'RideModeRental',
-      'RideModePoolRegistry', 'RideModeAutonomous', 'TransitPanel', 'RentalPanel', 'AutonomousPanel']) chunk(name);
+      'RideModePoolRegistry', 'RideModeAutonomous', 'TransitPanel', 'RentalPanel', 'AutonomousPanel', 'RideArrivingStep']) chunk(name);
     const over = runGate(dist);
     expect(over.stdout).toMatch(/ACIMA jornadas opcionais/);
     expect(over.stdout).not.toMatch(/ACIMA JavaScript do app/);

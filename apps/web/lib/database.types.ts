@@ -3113,6 +3113,9 @@ isOneToOne: true
 "ride_trip_driver_identity":
 { Args: { "p_leg": string }; Returns: Json
                            },
+"ride_trip_view":
+{ Args: { "p_leg": string }; Returns: Json
+                           },
 "ride_trust_overview":
 { Args: { "p_leg": string }; Returns: Json
                            },

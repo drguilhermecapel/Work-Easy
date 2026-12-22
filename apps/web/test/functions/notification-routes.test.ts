@@ -28,6 +28,9 @@ describe('routeFor', () => {
       cadastro_pendencia: '/pro/cadastro',
       cadastro_recusado: '/pro/cadastro',
       atualizacao_corrida: '/corridas',
+      corrida_aceita: '/corridas',
+      corrida_chegou: '/corridas',
+      corrida_concluida: '/corridas',
       // No screen of the list fits these: the message opens the site itself
       orcamento_respondido: null,
       plantao_oferecido: null,

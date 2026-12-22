@@ -72,33 +72,13 @@ export const embarque = {
   voltar: 'Voltar',
 } as const;
 
-/** Plan CP-06: looking for a driver. */
-export const busca = {
-  regiao: 'Busca de motorista',
-  titulo: 'Procurando motorista',
-  ha: 'Procurando há',
-  avisa: 'Esta tela muda sozinha quando um motorista aceitar.',
-  demora: 'Está demorando mais que o normal. Você pode esperar mais um pouco ou escolher outra saída.',
-  ninguem: 'Nenhum motorista aceitou',
-  encerrada: 'A busca terminou e o pedido foi cancelado. Você não paga nada.',
-  embarque: 'Embarque:',
-  destino: 'Destino:',
-  verMapa: 'Ver o embarque no mapa',
-  mapa: 'Ponto de embarque',
-  abrindoMapa: 'Carregando mapa…',
-  cancelar: 'Cancelar pedido',
-  certeza: 'Cancelar o pedido?',
-  semCusto: 'Enquanto ninguém aceitou, cancelar não custa nada.',
-  simCancelar: 'Sim, cancelar',
-  cancelando: 'Cancelando…',
-  continuar: 'Continuar procurando',
-  cancelado: 'Pedido cancelado. Você não paga nada.',
-  deNovo: 'Tentar de novo',
-  pedindo: 'Pedindo de novo…',
-  outroApp: 'Abrir em outro app',
-  trocar: 'Mudar os endereços',
-  falhou: 'Não deu certo agora. Confira sua internet e toque de novo.',
-  semResposta: 'A resposta não chegou. Toque de novo: isso não cria outra corrida.',
+/** What the page itself says around the steps of a ride already asked for; each step keeps its own texts in its file. */
+export const viagem = {
+  procurando: 'Procurando motorista',
+  buscaCancelada: 'Pedido cancelado. Você não paga nada.',
+  voltar: 'Voltar ao motorista',
+  carregando: 'Abrindo sua corrida…',
+  cancelada: 'A corrida foi cancelada. Você pode pedir outra agora.',
 } as const;
 
 /**

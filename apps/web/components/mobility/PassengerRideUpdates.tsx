@@ -6,6 +6,7 @@ const labels: Record<string, string> = {
   searching: 'Procurando motorista para o embarque',
   accepted: 'Motorista confirmado',
   arriving: 'Motorista a caminho',
+  at_pickup: 'Motorista no ponto de embarque',
   boarded: 'Embarque registrado',
   completed: 'Corrida concluída',
   reminder: 'Lembrete de embarque com motorista confirmado',

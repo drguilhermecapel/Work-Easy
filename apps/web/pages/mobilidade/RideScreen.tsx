@@ -6,7 +6,7 @@ import RideNoNetwork from '../../components/mobility/screen/RideNoNetwork';
 import RideNotifyMe from '../../components/mobility/screen/RideNotifyMe';
 import Button from '../../components/ui/Button';
 import Loading from '../../components/ui/Loading';
-import { busca, preco, tela as t } from '../../copy/corrida/tela';
+import { preco, tela as t, viagem } from '../../copy/corrida/tela';
 import { trackStep } from '../../lib/journey';
 import type { RideDraft } from '../../lib/rideDraft';
 import { useAsync } from '../../lib/useAsync';
@@ -14,12 +14,13 @@ import { DEFAULT_SETTINGS, loadPublicSettings } from '../../config/features';
 import { guestPriceOpen } from '../../services/rideEstimate';
 import { externalRideDirectPublic } from '../../services/rideInterest';
 import { rideNoticePending } from '../../services/rideRequest';
-import { searchingLeg } from '../../services/rideSearch';
+import { arrivingLeg, searchingLeg } from '../../services/rideSearch';
 import { getRideDashboard } from '../../services/rides';
 import { rideScreenState } from './rideScreenState';
 
 // Loads only for a ride already asked for
 const RideSearchingStep = lazy(() => import('../../components/mobility/screen/RideSearchingStep'));
+const RideArrivingStep = lazy(() => import('../../components/mobility/screen/RideArrivingStep'));
 
 interface Props {
   guest: boolean;
@@ -49,7 +50,9 @@ export default function RideScreen({ guest, offlineDemo, userId, destination, re
   // The passenger went on to the current page: with the points just priced, or only to see their rides.
   const [left, setLeft] = useState<{ trip?: RideDraft } | null>(null);
   // Plan CP-06: the search that ended on this screen, while its ways out show, and after the person left them.
-  const [over, setOver] = useState<{ leg: string; left?: 'price' | 'cancelled' } | null>(null);
+  const [over, setOver] = useState<{ leg: string; left?: 'price' | 'cancelled' | 'dropped' } | null>(null);
+  // Plan CP-07: the ride whose full page is open.
+  const [details, setDetails] = useState('');
   const [back, setBack] = useState<RideDraft>();
   // Plan CP-02: address switches of decision 18 (all off by default). Until read, the defaults apply.
   const settings = useAsync(() => loadPublicSettings().catch(() => DEFAULT_SETTINGS), 'ride-address');
@@ -58,7 +61,7 @@ export default function RideScreen({ guest, offlineDemo, userId, destination, re
   const state = rideScreenState({ guest, offlineDemo, userId, dashboard: dashboard.data, endedLeg: over?.leg });
   const searched = useRef(false);
   useEffect(() => {
-    if (searched.current && state === 'em_viagem') trackStep('corrida', 'motorista', 'done', { hasAccount: true, uiVersion: 'nova' });
+    if (searched.current && (state === 'a_caminho' || state === 'em_viagem')) trackStep('corrida', 'motorista', 'done', { hasAccount: true, uiVersion: 'nova' });
     searched.current = state === 'buscando';
   }, [state]);
   if (!state) {
@@ -70,11 +73,26 @@ export default function RideScreen({ guest, offlineDemo, userId, destination, re
   }
   const priced = state === 'com_rede' || (state === 'visitante' && visitorPrice.data === true);
   if (state === 'em_viagem' || state === 'com_pedido') return <>{legacy()}</>;
+  const arriving = state === 'a_caminho' ? arrivingLeg(dashboard.data?.rides, userId) : null;
+  if (arriving) return details === arriving.id ? <>
+    <div className="mx-auto max-w-5xl px-4 pt-4 sm:px-8">
+      <Button type="button" variant="simpleSecondary" onClick={() => { setDetails(''); dashboard.reload(); }}>{viagem.voltar}</Button>
+    </div>
+    {legacy()}
+  </> : <>
+    <h1 className="sr-only">{t.titulo}</h1>
+    <Suspense fallback={<div className="mx-auto max-w-xl px-4 py-8"><Loading label={viagem.carregando} lines={2} /></div>}><RideArrivingStep key={arriving.id} userId={userId} leg={arriving.id}
+      onDetails={() => setDetails(arriving.id)}
+      onChanged={status => {
+        if (status === 'cancelled') { setLeft(null); setOver({ leg: arriving.id, left: 'dropped' }); }
+        dashboard.reload();
+      }} /></Suspense>
+  </>;
   const searching = state === 'buscando' ? searchingLeg(dashboard.data?.rides, userId) : null;
   const search = searching?.id ?? (over && !over.left ? over.leg : null);
   if (search) return <>
     <h1 className="sr-only">{t.titulo}</h1>
-    <Suspense fallback={<div className="mx-auto max-w-xl px-4 py-8"><Loading label={busca.titulo} lines={2} /></div>}><RideSearchingStep key={search} userId={userId} leg={search} noDriver={searching?.dispatch_state === 'no_driver'} ended={!searching}
+    <Suspense fallback={<div className="mx-auto max-w-xl px-4 py-8"><Loading label={viagem.procurando} lines={2} /></div>}><RideSearchingStep key={search} userId={userId} leg={search} noDriver={searching?.dispatch_state === 'no_driver'} ended={!searching}
       external={dashboard.data?.external_direct === true} loading={dashboard.loading} onReload={dashboard.reload}
       onEnded={() => setOver({ leg: search })}
       onLeave={(trip, cancelled) => {
@@ -92,11 +110,11 @@ export default function RideScreen({ guest, offlineDemo, userId, destination, re
   </>;
   return <>
     <h1 className="sr-only">{t.titulo}</h1>
-    {over?.left === 'cancelled' && <p role="status" className="mx-auto w-full max-w-xl px-4 pt-4">{busca.cancelado}</p>}
+    {over?.left && over.left !== 'price' && <p role="status" className="mx-auto w-full max-w-xl px-4 pt-4">{over.left === 'dropped' ? viagem.cancelada : viagem.buscaCancelada}</p>}
     {state === 'sem_rede' ? <RideNoNetwork><RideNotifyMe guest={false} primary /></RideNoNetwork> : <>
       <DirectRideRequest simple guest={state === 'visitante'} offlineDemo={state === 'demo'}
         priced={priced} onContinue={trip => setLeft({ trip })}
-        onRequested={state === 'com_rede' && dashboard.data?.dispatch_enabled ? dashboard.reload : undefined} notice={notice.data ?? true}
+        onRequested={state === 'com_rede' && dashboard.data?.dispatch_enabled ? () => { setOver(ended => ended && { ...ended, left: 'price' }); dashboard.reload(); } : undefined} notice={notice.data ?? true}
         direct={state === 'outros_apps' || (state === 'com_rede' && dashboard.data?.external_direct === true) || (state === 'visitante' && (visitorApps.data?.length ?? 0) > 0)}
         initial={back ?? resumed} destination={destination} addressFlags={(settings.data ?? DEFAULT_SETTINGS).rideAddress} />
       {state === 'com_rede' && <div className="mx-auto w-full max-w-xl px-4 pb-4">

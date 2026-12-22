@@ -154,6 +154,9 @@ Os valores de texto passam por `formatParam`: máximo de 300 caracteres, quebras
 | 4.6-G | `cadastro_recusado` (21/12/2026, **pendente de aprovação do dono**) | UTILITY | profissional | 0 | igual ao código |
 | 4.6-H | `pedido_expirado` (21/12/2026, **pendente de aprovação do dono**) | UTILITY | cliente | 1 | igual ao código |
 | 4.6-I | `ocupacao_liberada` (22/12/2026, **pendente de aprovação do dono**) | UTILITY | profissional | 1 | igual ao código |
+| 4.6-J | `corrida_aceita` (22/12/2026, **pendente de aprovação do dono**) | UTILITY | passageiro | 0 | igual ao código |
+| 4.6-K | `corrida_chegou` (22/12/2026, **pendente de aprovação do dono**) | UTILITY | passageiro | 0 | igual ao código |
+| 4.6-L | `corrida_concluida` (22/12/2026, **pendente de aprovação do dono**) | UTILITY | passageiro | 0 | igual ao código |
 
 Valores comuns a todos: idioma `pt_BR`; formato `POSITIONAL`; sem cabeçalho; sem botões; rodapé `Aviso automático do WorkEasy` (28 caracteres, estático, não promete canal de resposta); validade `message_send_ttl_seconds: 43200`.
 
@@ -372,7 +375,7 @@ Esperado: `status` = `APPROVED`, `category` = `UTILITY`, `correct_category` vazi
 
 **Sem aprovação do Meta, o envio por WhatsApp não acontece.** Sem modelo `APPROVED` com este nome, o envio falha e fica `failed`. O e-mail segue.
 
-### 4.6-E a 4.6-I Os modelos dos planos FD-09 (21/12/2026) e QT-05 (22/12/2026)
+### 4.6-E a 4.6-L Os modelos dos planos FD-09 (21/12/2026), QT-05 e CP-07 (22/12/2026)
 
 > **Pendente de aprovação do dono.** Nada foi enviado à Meta. Os corpos estão em `pending_owner_approval.templates` do JSON, fora de `templates[]`, para que o laço de 4.0 não os registre antes da aprovação. Todos levam o botão de URL de 4.9.
 
@@ -385,6 +388,9 @@ Só são enfileirados com a chave interna `notify_failover_enabled` ligada (migr
 | `cadastro_recusado` | `Seu cadastro de profissional no WorkEasy não foi aprovado nesta análise. Abra o WorkEasy para ver a situação do cadastro.` | `Cadastro não aprovado` | `providers.status` passa de `draft` ou `pending_review` a `suspended` (suspender uma conta já aprovada não conta); no máximo uma por dia por conta | nenhuma |
 | `pedido_expirado` | `Seu pedido de {{1}} chegou ao fim do prazo e foi encerrado. Se ainda precisar, abra o WorkEasy para fazer um novo pedido.` | `Pedido encerrado` | o pedido passa de `open` a `closed` (só `private.expire_stale`, no fim do prazo); uma vez por pedido | `{{1}}` = `occupation_name`, exemplo `Encanador` |
 | `ocupacao_liberada` | `Sua ocupação de {{1}} foi liberada no WorkEasy. Abra o WorkEasy para ver os pedidos da sua região.` | `Ocupação liberada` | cadastro e ocupação ficam aprovados, o que vier por último (migração `20261222000001`); no máximo uma por dia por ocupação | `{{1}}` = `occupation_name`, exemplo `Diarista` |
+| `corrida_aceita` | `Um motorista aceitou a sua corrida. Abra o WorkEasy para ver quem vem, a placa e o seu código de embarque.` | `Um motorista aceitou` | um motorista aceita; só para o passageiro que pediu avisos e com `ride_passenger_contact.external_enabled` ligado (migração `20261222180001`) | nenhuma |
+| `corrida_chegou` | `Seu motorista chegou ao ponto de embarque. Abra o WorkEasy para conferir a placa e o seu código.` | `Seu motorista chegou` | o motorista marca a chegada ao embarque; só para o passageiro que pediu avisos e com `ride_passenger_contact.external_enabled` ligado (migração `20261222180001`) | nenhuma |
+| `corrida_concluida` | `Sua corrida terminou. Abra o WorkEasy para ver o valor e o recibo.` | `Sua corrida terminou` | a corrida termina; só para o passageiro que pediu avisos e com `ride_passenger_contact.external_enabled` ligado (migração `20261222180001`) | nenhuma |
 
 Sem modelo `APPROVED` com o nome, o WhatsApp falha de vez e o aviso passa ao e-mail na mesma rodada (ordem de canais, 4.9).
 

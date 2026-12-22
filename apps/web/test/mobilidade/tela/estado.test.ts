@@ -45,9 +45,15 @@ describe('single ride screen state (plan CP-01)', () => {
     const search = (extra: object = {}, own: object = {}) => ({ passenger_id: 'eu', booking_id: null, scheduled_at: null, ...extra,
       legs: [{ id: 'l1', status: 'requested', payer: 'passenger', ...own }] }) as never;
     expect(run({ rides: [search()] })).toBe('buscando');
-    for (const other of [search({ booking_id: 'b' }), search({ scheduled_at: '2099-01-01T00:00:00Z' }), search({}, { payer: 'family' }), search({}, { funding: { kind: 'voucher' } }), search({}, { status: 'accepted' })])
+    for (const other of [search({ booking_id: 'b' }), search({ scheduled_at: '2099-01-01T00:00:00Z' }), search({}, { payer: 'family' }), search({}, { funding: { kind: 'voucher' } })])
       expect(run({ rides: [other] })).toBe('em_viagem');
     expect(run({ rides: [search({ passenger_id: 'outra' })] })).toBe('sem_rede');
+    // With a driver, the same ride is on the way; anybody else's payment or a booking keeps the current page (plan CP-07)
+    for (const status of ['accepted', 'arriving']) {
+      expect(run({ rides: [search({}, { status })] })).toBe('a_caminho');
+      expect(run({ rides: [search({ booking_id: 'b' }, { status })] })).toBe('em_viagem');
+    }
+    expect(run({ rides: [search({}, { status: 'boarded' })] })).toBe('em_viagem');
     expect(rideScreenState({ guest: false, offlineDemo: false, userId: 'eu', dashboard: { ...base, rides: [search()] }, endedLeg: 'l1' })).toBe('sem_rede');
   });
 

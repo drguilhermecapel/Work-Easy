@@ -124,7 +124,7 @@ describe('single ride screen (plan CP-01)', () => {
     state.dashboard = {
       ...closed,
       rides: [{ id: 'r1', booking_id: null, passenger_id: 'eu', in_my_journeys: true, scheduled_at: null,
-        legs: [{ id: 'l1', seq: 1, status: 'accepted', origin: 'Rua A', destination: 'Rua B', payer: 'passenger', can_cancel: true }] }],
+        legs: [{ id: 'l1', seq: 1, status: 'boarded', origin: 'Rua A', destination: 'Rua B', payer: 'passenger', can_cancel: true }] }],
     };
     open();
     expect(await screen.findByRole('region', { name: 'Viagem atual' })).toBeInTheDocument();

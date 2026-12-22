@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { CarFront, Compass } from 'lucide-react';
-import { busca as t } from '../../../copy/corrida/tela';
+import { busca as t } from '../../../copy/corrida/busca';
 import { trackStep } from '../../../lib/journey';
 import type { RideDraft } from '../../../lib/rideDraft';
 import { useAsync } from '../../../lib/useAsync';
@@ -9,6 +9,7 @@ import { answerLost, requestRide } from '../../../services/rideRequest';
 import { rideSearchView, stopRideSearch } from '../../../services/rideSearch';
 import { consentToRide } from '../../../services/rides';
 import Button from '../../ui/Button';
+import RideNoticeChoice from './RideNoticeChoice';
 import RideNotifyMe from './RideNotifyMe';
 import RidePrivacyNote from './RidePrivacyNote';
 import '../journey.css';
@@ -177,6 +178,7 @@ export default function RideSearchingStep({ userId, leg, noDriver, ended, extern
         <Button type="button" variant="simple" autoFocus disabled={!!busy} onClick={() => void cancel()}>{busy === 'stop' ? t.cancelando : t.simCancelar}</Button>
         <Button type="button" variant="simpleSecondary" disabled={!!busy} onClick={() => setAsking(false)}>{t.continuar}</Button>
       </div> : <Button type="button" variant="simpleSecondary" disabled={!!busy} onClick={() => setAsking(true)}>{t.cancelar}</Button>)}
+      {!late && !asking && <RideNoticeChoice />}
       {late && !asking && <>
         <Button type="button" variant="simple" disabled={!!busy} onClick={() => void retry()}>{busy === 'retry' ? t.pedindo : t.deNovo}</Button>
         {external && trip && !apps && <Button type="button" variant="simpleSecondary" disabled={!!busy} onClick={() => void otherApp()}>{t.outroApp}</Button>}

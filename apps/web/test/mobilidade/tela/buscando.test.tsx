@@ -1,7 +1,9 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { busca as t, preco } from '../../../copy/corrida/tela';
+import { busca as t } from '../../../copy/corrida/busca';
+import { caminho } from '../../../copy/corrida/caminho';
+import { preco, viagem } from '../../../copy/corrida/tela';
 import { expectAccessibleScreen } from '../../a11y/contract';
 
 // Plan CP-06: the wait for a driver never leaves the person without an answer or a way out.
@@ -44,8 +46,9 @@ vi.mock('../../../services/client', async importOriginal => ({
 }));
 vi.mock('../../../components/mobility/RideCityMap', () => ({ default: () => <figure aria-label="Mapa da viagem" /> }));
 const { default: RideScreen } = await import('../../../pages/mobilidade/RideScreen');
-// The page loads this step on demand: load it before the clock is faked
+// The page loads these steps on demand: load them before the clock is faked
 await import('../../../components/mobility/screen/RideSearchingStep');
+await import('../../../components/mobility/screen/RideArrivingStep');
 
 const leg = (status: string, extra: object = {}) => ({ id: 'l1', seq: 1, status, driver_id: null, payer: 'passenger', can_cancel: true, origin: 'A', destination: 'B', fare_cents: 2350, ...extra });
 const board = (legs: object[] = [leg('requested')]) => ({
@@ -96,7 +99,7 @@ describe('looking for a driver (plan CP-06)', () => {
     await open();
     state.answers.ride_dashboard = board([leg('accepted', { driver_id: 'm' })]);
     await pass(5_000);
-    expect(screen.getByText('Acompanhar motorista')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: caminho.confirmado })).toBeInTheDocument();
   });
 
   it('with the channel, it shows on the change and not at the next reading', async () => {
@@ -110,7 +113,7 @@ describe('looking for a driver (plan CP-06)', () => {
     state.answers.ride_dashboard = board([leg('accepted', { driver_id: 'm' })]);
     act(() => state.listener!.onChange());
     await pass(300);
-    expect(screen.getByText('Acompanhar motorista')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: caminho.confirmado })).toBeInTheDocument();
   });
 
   it('reads nothing and ends nothing while the tab is hidden', async () => {
@@ -135,7 +138,7 @@ describe('looking for a driver (plan CP-06)', () => {
     fireEvent.click(yes);
     await pass(0);
     expect(calls('ride_search_stop')).toHaveLength(1);
-    expect(screen.getByText(t.cancelado)).toBeInTheDocument();
+    expect(screen.getByText(viagem.buscaCancelada)).toBeInTheDocument();
     expect(screen.getByText(preco.calculando)).toBeInTheDocument();
   });
 
@@ -145,8 +148,8 @@ describe('looking for a driver (plan CP-06)', () => {
     state.answers.ride_search_stop = 'accepted';
     state.answers.ride_dashboard = board([leg('accepted', { driver_id: 'm' })]);
     await tap(t.simCancelar);
-    expect(screen.getByText('Acompanhar motorista')).toBeInTheDocument();
-    expect(screen.queryByText(t.cancelado)).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: caminho.confirmado })).toBeInTheDocument();
+    expect(screen.queryByText(viagem.buscaCancelada)).not.toBeInTheDocument();
   });
 
   it('after 90 seconds offers the three ways out, still looking', async () => {

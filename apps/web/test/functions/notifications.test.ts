@@ -68,7 +68,7 @@ describe('WhatsApp template payload', () => {
   it('has text for every contract template', () => {
     expect(Object.keys(TEMPLATES).sort()).toEqual([
       'agendamento_solicitado', 'alerta_operacional', 'atendimento_confirmado', 'atualizacao_corrida', 'booking_canceled_by_deletion',
-      'cadastro_aprovado', 'cadastro_pendencia', 'cadastro_recusado', 'lembrete_atendimento', 'ocupacao_liberada',
+      'cadastro_aprovado', 'cadastro_pendencia', 'cadastro_recusado', 'corrida_aceita', 'corrida_chegou', 'corrida_concluida', 'lembrete_atendimento', 'ocupacao_liberada',
       'orcamento_respondido', 'pagamento_recebido', 'pedido_expirado', 'pedido_novo', 'plantao_oferecido', 'proposta_recebida', 'shift_canceled_by_deletion',
     ]);
     for (const [name, spec] of Object.entries(TEMPLATES)) {

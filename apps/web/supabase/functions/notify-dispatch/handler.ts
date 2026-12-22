@@ -29,7 +29,7 @@ import {
   type NotificationRow, type NotificationUpdate, releaseNotification, resolveParams, RESEND_URL, type SendOutcome, TemplateError,
   type TemplateName, whatsAppUrl,
 } from '../_shared/notifications.ts';
-import { PUSH_BODY, PUSH_TITLES, PUSH_TTL_SECONDS, type PushDevice, type PushSender, sendToDevice } from '../_shared/push.ts';
+import { PUSH_BODY, PUSH_TITLES, PUSH_TTL_OF, PUSH_TTL_SECONDS, type PushDevice, type PushSender, sendToDevice } from '../_shared/push.ts';
 import type { NotificationChannel } from '../_shared/types.ts';
 import { bearerToken, secretMatches } from '../_shared/secrets.ts';
 import { int, object, optional } from '../_shared/validate.ts';
@@ -112,7 +112,7 @@ async function deliverToDevices(
   const { vapid, env } = deps.push;
   const devices = await deps.store.devices(row.user_id);
   if (devices.length === 0) return { kind: 'skipped', reason: 'no_device' };
-  const message = { title, body: PUSH_BODY, tag: row.id, ttl: PUSH_TTL_SECONDS, route };
+  const message = { title, body: PUSH_BODY, tag: row.id, ttl: PUSH_TTL_OF[row.template] ?? PUSH_TTL_SECONDS, route };
   const results = await Promise.all(devices.map(async device => {
     const result = await sendToDevice(device, message, { vapid, env, subject: deps.siteUrl, fetch: deps.fetch });
     // Not deleted now, it is on the next notice: the answer of the others does not wait for this

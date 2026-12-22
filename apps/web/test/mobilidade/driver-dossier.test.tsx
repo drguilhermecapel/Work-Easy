@@ -71,6 +71,10 @@ describe('dossiê de motorista e identificação do passageiro', () => {
       photos: { driver_photo: 'foto-condutor', vehicle_photo: 'foto-veiculo' },
     });
     vi.mocked(api.getDossierPhoto).mockResolvedValue({ url: 'https://example.test/foto-assinada' });
+    // The site only shows images of its own address (CSP): the picture is read and shown from memory
+    const read = vi.fn(async () => ({ ok: true, blob: async () => new Blob(['foto']) }));
+    vi.stubGlobal('fetch', read);
+    Object.assign(URL, { createObjectURL: () => 'blob:foto', revokeObjectURL: () => undefined });
     render(
       <MemoryRouter>
         <RideDriverIdentity legId="trecho" />
@@ -79,7 +83,9 @@ describe('dossiê de motorista e identificação do passageiro', () => {
     await screen.findByRole('heading', { name: 'Motorista Teste' });
     expect(api.getDossierPhoto).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole('button', { name: 'Ver foto do veículo' }));
-    expect(await screen.findByRole('img', { name: 'Foto do veículo' })).toHaveAttribute('src', 'https://example.test/foto-assinada');
+    expect(await screen.findByRole('img', { name: 'Foto do veículo' })).toHaveAttribute('src', 'blob:foto');
     expect(api.getDossierPhoto).toHaveBeenCalledWith('foto-veiculo', 'trecho');
+    expect(read).toHaveBeenCalledWith('https://example.test/foto-assinada', expect.objectContaining({ cache: 'no-store' }));
+    vi.unstubAllGlobals();
   });
 });

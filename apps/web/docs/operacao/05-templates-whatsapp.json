@@ -797,6 +797,96 @@
             ]
           }
         ]
+      },
+      {
+        "name": "corrida_aceita",
+        "language": "pt_BR",
+        "category": "UTILITY",
+        "parameter_format": "POSITIONAL",
+        "message_send_ttl_seconds": 600,
+        "components": [
+          {
+            "type": "BODY",
+            "text": "Um motorista aceitou a sua corrida. Abra o WorkEasy para ver quem vem, a placa e o seu código de embarque."
+          },
+          {
+            "type": "FOOTER",
+            "text": "Aviso automático do WorkEasy"
+          },
+          {
+            "type": "BUTTONS",
+            "buttons": [
+              {
+                "type": "URL",
+                "text": "Abrir no WorkEasy",
+                "url": "https://workeasy.ia.br/{{1}}",
+                "example": [
+                  "https://workeasy.ia.br/corridas"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "corrida_chegou",
+        "language": "pt_BR",
+        "category": "UTILITY",
+        "parameter_format": "POSITIONAL",
+        "message_send_ttl_seconds": 600,
+        "components": [
+          {
+            "type": "BODY",
+            "text": "Seu motorista chegou ao ponto de embarque. Abra o WorkEasy para conferir a placa e o seu código."
+          },
+          {
+            "type": "FOOTER",
+            "text": "Aviso automático do WorkEasy"
+          },
+          {
+            "type": "BUTTONS",
+            "buttons": [
+              {
+                "type": "URL",
+                "text": "Abrir no WorkEasy",
+                "url": "https://workeasy.ia.br/{{1}}",
+                "example": [
+                  "https://workeasy.ia.br/corridas"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "corrida_concluida",
+        "language": "pt_BR",
+        "category": "UTILITY",
+        "parameter_format": "POSITIONAL",
+        "message_send_ttl_seconds": 43200,
+        "components": [
+          {
+            "type": "BODY",
+            "text": "Sua corrida terminou. Abra o WorkEasy para ver o valor e o recibo."
+          },
+          {
+            "type": "FOOTER",
+            "text": "Aviso automático do WorkEasy"
+          },
+          {
+            "type": "BUTTONS",
+            "buttons": [
+              {
+                "type": "URL",
+                "text": "Abrir no WorkEasy",
+                "url": "https://workeasy.ia.br/{{1}}",
+                "example": [
+                  "https://workeasy.ia.br/corridas"
+                ]
+              }
+            ]
+          }
+        ]
       }
     ],
     "url_button": {

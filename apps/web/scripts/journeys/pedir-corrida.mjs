@@ -36,10 +36,11 @@ export const journey = {
     const answer = (name, body) => page.route(`**/rest/v1/rpc/${name}`, route => route.fulfill({
       status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, contentType: 'application/json', body: JSON.stringify(body()),
     }));
+    let status = 'requested';
     await answer('ride_dashboard', () => ({
       enabled: true, quote_enabled: true, dispatch_enabled: true, simulation: true, external_direct: true, areas: ['Sé'], driver: null, quotes: [], reviews: [], offers: [],
-      rides: [{ id: 'r1', passenger_id: '00000000-0000-4000-8000-000000000001', booking_id: null, scheduled_at: null, kind: 'instant', status: 'requested',
-        legs: [{ id: '00000000-0000-4000-8000-0000000c0003', seq: 1, status: 'requested', driver_id: null, payer: 'passenger', can_cancel: true, origin: 'Sé', destination: 'Bela Vista', fare_cents: 1990 }] }],
+      rides: [{ id: 'r1', passenger_id: '00000000-0000-4000-8000-000000000001', booking_id: null, scheduled_at: null, kind: 'instant', status,
+        legs: [{ id: '00000000-0000-4000-8000-0000000c0003', seq: 1, status, driver_id: null, payer: 'passenger', can_cancel: true, origin: 'Sé', destination: 'Bela Vista', fare_cents: 1990 }] }],
     }));
     await answer('ride_search_view', () => ({
       status: 'requested', seconds, fare_cents: 1990, option: 'comum',
@@ -59,5 +60,17 @@ export const journey = {
     await page.getByRole('heading', { name: 'Nenhum motorista aceitou' }).waitFor();
     await page.getByRole('button', { name: 'Abrir no Uber' }).waitFor();
     await j.step('ninguem-aceitou');
+    // A driver takes the ride (plan CP-07); the data are fictitious
+    status = 'arriving';
+    await answer('ride_trip_view', () => ({ status, eta: null, arrived_at: '2026-01-01T12:00:00Z', simulation: false,
+      driver: { name: 'Nome Fictício', number: 'TESTE-01', model: 'Sedã de Ensaio', plate: 'XXX0A00', photos: {} } }));
+    await answer('ride_issue_pin', () => ({ pin: '012345', expires_at: '2099-01-01T00:00:00Z' }));
+    await answer('ride_communication', () => ({ role: 'passenger', status, shares: [], messages: [{ id: 'm1', mine: false, text: 'Estou na esquina', at: '2026-01-01T12:00:00Z' }] }));
+    await answer('ride_passenger_updates', () => ({ external_available: true, forward: false, items: [] }));
+    await page.reload();
+    await page.getByText('012 345').waitFor();
+    await j.step('motorista-chegou');
+    await page.getByRole('button', { name: 'Mensagem ao motorista' }).click();
+    await j.step('mensagem');
   },
 };

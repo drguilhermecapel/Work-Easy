@@ -51,10 +51,15 @@ export const PUSH_TITLES: Partial<Record<TemplateName, string>> = {
   cadastro_recusado: 'Novidade no seu cadastro',
   ocupacao_liberada: 'Novidade no seu cadastro',
   atualizacao_corrida: 'Atualização da sua corrida',
+  corrida_aceita: 'Um motorista aceitou',
+  corrida_chegou: 'Seu motorista chegou',
+  corrida_concluida: 'Sua corrida terminou',
 };
 export const PUSH_BODY = 'Toque para ver no WorkEasy.';
 /** A device that stays off longer finds the item on the screen, not a stale notice. */
 export const PUSH_TTL_SECONDS = 12 * 60 * 60;
+/** "The driver is here" is worth nothing an hour later. */
+export const PUSH_TTL_OF: Partial<Record<TemplateName, number>> = { corrida_aceita: 10 * 60, corrida_chegou: 10 * 60 };
 
 const b64 = (bytes: Uint8Array) =>
   btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');

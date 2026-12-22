@@ -75,6 +75,8 @@ A versão do aviso está em `private.ride_notice_version()` e em `copy/corrida/t
 
 Depois do pedido, `RideSearchingStep` acompanha a busca (CP-06). `ride_search_view` devolve o tempo, os pontos e a opção ao reabrir a tela. `ride_search_stop` encerra a busca só enquanto ninguém aceitou; outro app e nova tentativa passam por ela antes.
 
+Com motorista, `RideArrivingStep` assume (CP-07). `ride_trip_view` devolve situação, previsão, chegada ao embarque e a identidade do motorista, sem posição. O código vem de `ride_issue_pin`; `useBoardingCode` guarda o código vigente e pede outro ao vencer.
+
 ## Fornecedores com pedido e pagamento (sem uso)
 
 `_shared/ride-providers/` tem o contrato (`quote`, `schedule`, `status`, `cancel`, `finalCost`), o seletor do menor preço (`cheapestQuote`: descarta cotação vencida, acima do teto ou que estoura 8 s; empate fica na ordem dada; taxa do WorkEasy sempre zero) e um fornecedor simulado. Nenhuma função publicada importa esses arquivos. Adaptador real e cobrança dependem do que está em DD148.
