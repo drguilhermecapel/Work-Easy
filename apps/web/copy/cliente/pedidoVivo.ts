@@ -10,7 +10,7 @@ export const pedidoVivo = {
   avisados: (n: number) => `${n} ${plural(n, 'profissional avisado', 'profissionais avisados')}`,
   esperando: 'Esperando a primeira resposta',
   primeira: 'A primeira resposta chegou',
-  atualiza: 'Esta tela se atualiza sozinha enquanto estiver aberta.',
+  aparece: 'Quando alguém responder, aparece aqui.',
   abertoAte: (data: string) => `Fica aberto para respostas até ${data}.`,
 
   semOfertaTitulo: (servico: string, bairro: string) => `Ainda não temos profissional de ${servico} em ${bairro}`,

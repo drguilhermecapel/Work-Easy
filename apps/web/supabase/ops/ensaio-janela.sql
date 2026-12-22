@@ -120,6 +120,9 @@ update private.ride_signal_settings set location_enabled = true;
 -- 8. Measurement of journey steps on in the rehearsal (FD-01)
 update public.platform_settings set value = 'true'::jsonb where key = 'journey_tracking_enabled';
 
+-- 9. Live inbox of the waiting screens on in the rehearsal (FD-07)
+update public.platform_settings set value = 'true'::jsonb where key = 'live_updates_enabled';
+
 -- Summary for the run log (counts only, no e-mail)
 select
   (select environment from private.ride_deployment) as modo,

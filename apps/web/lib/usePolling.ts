@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 
 // Plan SC-06: reread a screen on its own while it is visible. Every 10 s, every 30 s after the first 5 minutes,
-// and nothing while the tab is hidden; coming back to the tab rereads at once. The live inbox of FD-07 replaces
-// this when it exists: the screen keeps the same callback.
+// and nothing while the tab is hidden; coming back to the tab or to the network rereads at once. A screen whose
+// changes ring the live inbox uses lib/useLiveReload.ts (FD-07), which keeps this as its safety net.
 
 export interface PollingOptions {
   enabled?: boolean;
@@ -53,9 +53,11 @@ export function usePolling(
 
     schedule();
     document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('online', onVisibility);
     return () => {
       if (timer) clearTimeout(timer);
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('online', onVisibility);
     };
   }, [enabled, intervalMs, slowAfterMs, slowIntervalMs]);
 }

@@ -17,6 +17,7 @@ export const pedidos = {
   recusado: 'Pronto. Você recusou este horário.',
   verAgenda: 'Ver na agenda',
 
+  chegamAqui: 'Pedidos novos aparecem aqui.',
   abertos: 'Pedidos para mandar o seu preço',
   novo: 'Novo',
   urgente: 'Urgente',

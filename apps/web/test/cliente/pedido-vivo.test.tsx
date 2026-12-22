@@ -6,7 +6,7 @@ import { isEq, profileRow, type FakeSupabase, type TableCall } from '../web/fake
 import { pedidoVivo as t } from '../../copy/cliente/pedidoVivo';
 
 // The live wait of a request (plan SC-06), behind ui_journeys.cliente.
-const state = vi.hoisted(() => ({ journey: 'opt_in' as 'off' | 'opt_in' | 'on' }));
+const state = vi.hoisted(() => ({ journey: 'opt_in' as 'off' | 'opt_in' | 'on', live: false }));
 
 vi.mock('../../lib/supabase', async () => {
   const { createFakeSupabase } = await import('../web/fakeSupabase');
@@ -17,7 +17,7 @@ vi.mock('../../config/features', async importOriginal => {
   return {
     ...original,
     loadPublicSettings: () =>
-      Promise.resolve({ ...original.DEFAULT_SETTINGS, uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, cliente: state.journey } }),
+      Promise.resolve({ ...original.DEFAULT_SETTINGS, uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, cliente: state.journey }, liveUpdatesEnabled: state.live }),
   };
 });
 
@@ -128,6 +128,7 @@ beforeEach(() => {
   localStorage.setItem('we-ui', 'nova');
   localStorage.setItem('we-ui-journeys', JSON.stringify({ cliente: 'opt_in' }));
   state.journey = 'opt_in';
+  state.live = false;
   proposals = [];
   status = live();
   vi.stubEnv('VITE_CONCIERGE_WHATSAPP', '+55 11 90000-0000');
@@ -159,6 +160,28 @@ describe('live wait of a request (plan SC-06)', () => {
     expect(within(card).getByText(/Antecedentes conferidos em/)).toBeInTheDocument();
     expect(within(card).getByText(t.cartao.nota('4,8', 12))).toBeInTheDocument();
     expect(within(card).getByRole('button', { name: t.escolher })).toBeInTheDocument();
+  });
+
+  it('with the live inbox on, the answer shows up in under 3 seconds (plan FD-07)', async () => {
+    state.live = true;
+    renderDetail();
+    await screen.findByText(t.avisados(3));
+    await waitFor(() => expect(fake.channels).toHaveLength(1));
+    act(() => fake.channels[0].emit('system', { extension: 'postgres_changes', status: 'ok' }));
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    proposals = [PROPOSAL];
+    status = live({ proposals: 1 });
+    act(() => fake.channels[0].emit('postgres_changes', { new: { user_id: USER_ID, topic: 'proposals', revision: 1 } }));
+    await act(() => vi.advanceTimersByTimeAsync(1_000));
+    expect(screen.getByText(t.respostasTitulo(1))).toBeInTheDocument();
+  });
+
+  it('offers a person after two hours without an answer', async () => {
+    renderDetail();
+    await screen.findByText(t.avisados(3));
+    expect(screen.queryByRole('link', { name: t.pessoa })).not.toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(2 * 60 * 60_000));
+    expect(screen.getByRole('link', { name: t.pessoa })).toBeInTheDocument();
   });
 
   it('stops asking while the tab is hidden and asks again when it comes back', async () => {

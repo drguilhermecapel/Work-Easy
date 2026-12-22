@@ -31,7 +31,19 @@ interface FakeSession {
 
 type AuthListener = (event: string, session: FakeSession | null) => void;
 
+/** A realtime channel of the test: `emit` plays what the server would send. */
+export interface FakeChannel {
+  name: string;
+  /** Filters asked for in postgres_changes. */
+  filters: Array<Record<string, unknown>>;
+  open: boolean;
+  emit: (type: 'postgres_changes' | 'system', payload: unknown) => void;
+  status: (value: string) => void;
+}
+
 export interface FakeSupabase {
+  /** Every realtime channel opened since the last reset, closed ones included. */
+  channels: FakeChannel[];
   /** Configure per test */
   session: FakeSession | null;
   tables: Record<string, TableHandler>;
@@ -48,6 +60,8 @@ export interface FakeSupabase {
   reset: () => void;
   signIn: (user: FakeUser) => void;
   // Client surface
+  channel: (name: string) => unknown;
+  removeChannel: (channel: unknown) => Promise<'ok'>;
   from: (table: string) => unknown;
   rpc: (name: string, args?: Record<string, unknown>) => Promise<Result>;
   functions: {
@@ -77,8 +91,10 @@ export const createFakeSupabase = (): FakeSupabase => {
     functionCalls: [],
     functionOptions: [],
     authCalls: [],
+    channels: [],
 
     reset() {
+      fake.channels = [];
       fake.session = null;
       fake.tables = {};
       fake.rpcs = {};
@@ -94,6 +110,35 @@ export const createFakeSupabase = (): FakeSupabase => {
     signIn(user) {
       fake.session = { access_token: 'test-token', user };
       for (const listener of listeners) listener('SIGNED_IN', fake.session);
+    },
+
+    channel(name: string) {
+      const handlers: Array<[type: string, handler: (payload: unknown) => void]> = [];
+      let onStatus: (value: string) => void = () => undefined;
+      const built = {
+        name,
+        filters: [] as FakeChannel['filters'],
+        open: false,
+        emit: (type: string, payload: unknown) => handlers.filter(([of]) => of === type).forEach(([, run]) => run(payload)),
+        status: (value: string) => onStatus(value),
+        on(type: string, filter: Record<string, unknown>, handler: (payload: unknown) => void) {
+          handlers.push([type, handler]);
+          if (type === 'postgres_changes') built.filters.push(filter);
+          return built;
+        },
+        subscribe(callback?: (value: string) => void) {
+          if (callback) onStatus = callback;
+          built.open = true;
+          return built;
+        },
+      };
+      fake.channels.push(built);
+      return built;
+    },
+
+    async removeChannel(channel: unknown) {
+      (channel as FakeChannel).open = false;
+      return 'ok';
     },
 
     from(table: string) {

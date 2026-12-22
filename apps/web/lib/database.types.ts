@@ -1493,6 +1493,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"user_inbox": {
+                  Row: {
+                    "revision": number,"topic": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "revision"?: number,"topic": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "revision"?: number,"topic"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "user_inbox_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"waitlist_entries": {
                   Row: {
                     "created_at": string,"id": string,"neighborhood_id": string,"occupation_key": string | null,"occupation_slug": string | null,"user_id": string

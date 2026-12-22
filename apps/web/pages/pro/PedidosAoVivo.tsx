@@ -15,13 +15,14 @@ import Button from '../../components/ui/Button';
 import LinkButton from '../../components/ui/LinkButton';
 import { cardClassRoomy, linkClass } from '../../components/ui/classes';
 import EmptyState from '../../components/ui/EmptyState';
+import LiveStatus from '../../components/ui/LiveStatus';
 import { features } from '../../config/features';
 import { pedidos as t } from '../../copy/trabalho/pedidos';
 import { simples } from '../../copy/trabalho/simples';
 import { trackStep } from '../../lib/journey';
 import { formatCents } from '../../lib/money';
 import { useAsync } from '../../lib/useAsync';
-import { usePolling } from '../../lib/usePolling';
+import { useLiveReload } from '../../lib/useLiveReload';
 import { newOrderCue } from '../../platform/newOrderCue';
 import { sharePayload } from '../../platform/share';
 import { listMyBookings } from '../../services/proAgenda';
@@ -141,13 +142,13 @@ const Live: React.FC<{ provider: ProviderRow }> = ({ provider }) => {
     seen.current = new Set([...(known ?? []), ...ids]);
     for (const id of news) arrived.current.add(id);
     if (news.length > 0) newOrderCue();
-    return { ...next, waiting: ids.length > 0, fresh: new Set(arrived.current) };
+    return { ...next, loadedAt: Date.now(), waiting: ids.length > 0, fresh: new Set(arrived.current) };
   }, provider.id);
   const [writing, setWriting] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ text: string; accepted: boolean } | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
   // While a price is being written the list stays still, so the form never leaves the screen
-  usePolling(reload, { enabled: writing === null });
+  useLiveReload(['requests', 'proposals', 'bookings'], reload, { userId: provider.id, enabled: writing === null });
 
   const waiting = data?.waiting ?? false;
   useEffect(() => {
@@ -177,6 +178,7 @@ const Live: React.FC<{ provider: ProviderRow }> = ({ provider }) => {
   return (
     <div className="mx-auto max-w-xl space-y-6">
       <ErrorAlert error={error ?? failure} />
+      <LiveStatus updatedAt={data.loadedAt} next={t.chegamAqui} />
       <p role="status" className={fresh.size > 0 ? 'rounded-xl bg-primary/10 p-4 text-base font-semibold text-primary' : 'sr-only'}>
         {fresh.size > 0 ? t.chegou(fresh.size) : ''}
       </p>

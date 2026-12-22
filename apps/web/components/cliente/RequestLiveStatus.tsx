@@ -6,6 +6,7 @@ import ErrorAlert from '../ErrorAlert';
 import Button from '../ui/Button';
 import Chips from '../ui/Chips';
 import ConfirmDialog from '../ui/ConfirmDialog';
+import LiveStatus from '../ui/LiveStatus';
 import { simpleInput, simpleLabel } from '../ui/classes';
 import { features } from '../../config/features';
 import { pedidoVivo as t } from '../../copy/cliente/pedidoVivo';
@@ -21,18 +22,18 @@ import {
   joinWaitlist,
   renotifyRequest,
   updateRequest,
-  type RequestLiveStatus as LiveStatus,
+  type RequestLiveStatus as LiveAnswer,
   type Responder,
   type WantedPeriod,
 } from '../../services/requests';
 import type { RequestRow } from '../../services/types';
 
 // Plan SC-06: what the client sees while waiting, behind ui_journeys.cliente. The screen rereads itself
-// (lib/usePolling.ts); this block only draws the answer of request_live_status and the actions on the request.
+// (lib/useLiveReload.ts); this block only draws the answer of request_live_status and the actions on the request.
 
 interface Props {
   request: RequestRow;
-  live: LiveStatus | null;
+  live: LiveAnswer | null;
   occupationName: string;
   neighborhoodName: string;
   userId: string | null;
@@ -40,6 +41,9 @@ interface Props {
   loadedAt: number;
   onChanged: () => void;
 }
+
+/** After this wait without an answer, the way to a person shows up. */
+const HELP_AFTER_MS = 2 * 60 * 60_000;
 
 const Step: React.FC<{ done: boolean; children: React.ReactNode }> = ({ done, children }) => (
   <li className="flex items-center gap-3 text-base">
@@ -238,9 +242,19 @@ const RequestLiveStatus: React.FC<Props> = ({ request, live, occupationName, nei
           <Step done={proposals > 0}>{proposals > 0 ? t.primeira : t.esperando}</Step>
         </ol>
         {open && (
-          <p className="mt-3 text-sm text-gray-600">
-            {t.abertoAte(formatDate(request.expires_at))} {t.atualiza}
-          </p>
+          <div className="mt-3 space-y-3">
+            <p className="text-sm text-gray-600">{t.abertoAte(formatDate(request.expires_at))}</p>
+            <LiveStatus
+              updatedAt={loadedAt}
+              next={proposals > 0 ? undefined : t.aparece}
+              // The two blocks below already offer a person when there is nobody around or a whole day went by
+              help={
+                proposals === 0 && !noOffer && !quiet && loadedAt - Date.parse(request.created_at) >= HELP_AFTER_MS ? (
+                  <HumanHelp occupationName={occupationName} neighborhoodName={neighborhoodName} />
+                ) : undefined
+              }
+            />
+          </div>
         )}
       </div>
 

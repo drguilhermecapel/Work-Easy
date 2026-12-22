@@ -8,7 +8,7 @@ import { AppError } from '../../lib/errors';
 import { formatCents } from '../../lib/money';
 import { useAsync } from '../../lib/useAsync';
 import { useJourney } from '../../lib/useJourney';
-import { usePolling } from '../../lib/usePolling';
+import { useLiveReload } from '../../lib/useLiveReload';
 import { pedidoVivo } from '../../copy/cliente/pedidoVivo';
 import { combinado } from '../../copy/cliente/combinado';
 import { listNeighborhoods } from '../../services/neighborhoods';
@@ -126,7 +126,10 @@ const RequestDetail: React.FC<{ id: string; live?: boolean }> = ({ id, live = fa
   }, id);
   const neighborhoods = useAsync(() => (live ? listNeighborhoods() : Promise.resolve([])), `pedido-bairros:${live}`);
   const [choosing, setChoosing] = useState<string | null>(null);
-  usePolling(result.reload, { enabled: live && result.data?.request.status === 'open' && choosing === null });
+  useLiveReload(['requests', 'proposals'], result.reload, {
+    userId: auth.authUser?.id,
+    enabled: live && result.data?.request.status === 'open' && choosing === null,
+  });
   const [accepted, setAccepted] = useState<{ bookingId: string | null } | null>(null);
   const [address, setAddress] = useState<'asking' | 'saved' | 'later'>('asking');
 

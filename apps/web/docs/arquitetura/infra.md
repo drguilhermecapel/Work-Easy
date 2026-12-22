@@ -308,6 +308,38 @@ O resumo da execução mostra os quatro campos que o registro.br pede (Key Tag, 
   dependem de configuração no GitHub e no Cloudflare. Nada disso é verificável
   pelo repositório.
 
+## Telas ao vivo (FD-07)
+
+O caminho é: mudança no banco, `private.bump_inbox`, linha de `public.user_inbox`, canal da pessoa, releitura da tela.
+O canal leva só pessoa, assunto, revisão e data. Uma aba abre 1 conexão, fechada 5 s depois da última tela ou ao sair da conta.
+
+| Situação | O que a tela faz |
+|---|---|
+| Chave `live_updates_enabled` desligada | Relê a cada 10 s; depois de 5 minutos, a cada 30 s |
+| Ligada, canal funcionando | Relê em cerca de 0,3 s após o aviso, e 1 vez por minuto por segurança |
+| Ligada, canal fora | Relê a cada 10 s; depois de 5 minutos, a cada 20 s |
+| Aba escondida | Não relê; relê ao voltar |
+
+**Prova.** `node scripts/journeys/duas-sessoes.mjs` abre cliente e profissional ao mesmo tempo e mede do toque à tela, com um
+servidor de tempo real simulado. O atraso do servidor de verdade se mede no ensaio, depois de EN-01. O CI sobe o banco sem
+o tempo real. Antes de ligar em produção, confira na conta o limite de conexões e de mensagens do plano.
+
+**Telas que ainda consultam por tempo e podem passar para `useLiveReload`:**
+
+| Tela | Assunto | Observação |
+|---|---|---|
+| `components/cliente/ClientBookingFlow.tsx` | bookings, payments | |
+| `components/cliente/PixPayNow.tsx` | payments | Hoje a cada 5 s |
+| `pages/cliente/AtendimentoDetalhe.tsx` | bookings, payments | |
+| `pages/pro/Inicio.tsx` | requests, bookings, provider | |
+| `pages/pro/Agenda.tsx` | bookings, payments | |
+| `pages/pro/Ganhos.tsx` | bookings, payments | |
+| `pages/mobilidade/Corridas.tsx` | rides | Tela antiga; sai em CP-13 |
+| `pages/mobilidade/{Modalidades,Empresa,Grupos,Frota}.tsx` | rides | Fora do núcleo da corrida |
+| `components/mobility/{RideSupport,safety/state,modes/AccessOptions,modes/modeState,fleet/Management}` | rides | O gatilho só cobre o trecho; suporte e segurança pedem gatilho próprio |
+| `pages/mobilidade/{DriverConsole,DriverNavigation}.tsx` | | O motorista usa `ride_driver_inbox` |
+| `pages/admin/RideParties.tsx` | | Administrador; sem assunto na caixa |
+
 ## Recomendações para os workflows existentes
 
 Aplicadas em 24/11/2026: `persist-credentials: false` nos checkouts de `web-ci.yml` e

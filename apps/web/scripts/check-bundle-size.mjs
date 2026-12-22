@@ -190,6 +190,8 @@
 // The ceiling goes to 685 kB. It comes back down in QT-14, when the old forms go.
 // Plan QT-11 (22/12/2026): the earnings screen and the receiving account in three steps, lazy, next to the old page,
 // took `total` to 690.8 kB. The ceiling goes to 692 kB. It comes back down in QT-14, when the old page goes.
+// Plan FD-07 (22/12/2026): the live inbox and the line that says how old the screen is, lazy, took `total` to 692.1 kB.
+// The ceiling goes to 694 kB. It comes back down in SC-14 and QT-14, when the old screens go.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -208,7 +210,7 @@ export const BUDGETS_KB = {
   mobility: 305,
   shifts: 105,
   busca: 10,
-  total: 692,
+  total: 694,
 };
 
 const LABELS = {
