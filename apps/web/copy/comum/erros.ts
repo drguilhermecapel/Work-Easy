@@ -122,12 +122,12 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   ride_dependent_in_trip:
     'O dependente está em uma viagem que ainda não terminou. Confira a viagem em Corridas e retire o cadastro depois que ela terminar ou for cancelada.',
   ride_registry_evidence_required:
-    'No ambiente real, um cadastro só é ligado com a referência da evidência conferida, que não seja de ensaio, e uma data de validade futura de no máximo 24 meses.',
+    'No ambiente real, informe a evidência conferida, que não seja de ensaio, e uma validade de até 24 meses.',
   ride_registry_frozen:
     'Este cadastro já está em uso e não muda de área nem de código. Desligue este e crie um novo cadastro com os dados novos.',
   ride_registry_duplicate: 'Já existe um cadastro com estes dados. Atualize a lista e altere o cadastro existente.',
   ride_transit_connection_in_use:
-    'Esta parada faz parte de uma conexão entre linhas. Remova a conexão no cadastro antes de mudar a área, o nome ou a ordem da parada. Depois confira e cadastre novamente a conexão.',
+    'Esta parada faz parte de uma conexão entre linhas. Remova a conexão, mude a parada e cadastre a conexão de novo.',
   ride_departure_not_ready:
     'A partida só é marcada como realizada com um motorista designado e em dia, depois de chegado o horário marcado.',
   ride_taxi_fare_unavailable: 'Não há regra tarifária de táxi admitida para este embarque e destino.',
@@ -160,7 +160,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   ride_av_confirmation_required: 'Para confirmar, marque que entende que o veículo não tem motorista a bordo.',
   ride_av_state_invalid: 'Esta etapa não cabe na situação atual da viagem. Atualize a lista.',
   o17_criteria_frozen:
-    'O denominador desta jornada já foi congelado: nenhum critério entra, muda ou sai. Só a exclusão por inaplicabilidade, com motivo, continua possível.',
+    'O denominador desta jornada já foi congelado. Só a exclusão por inaplicabilidade, com motivo, continua possível.',
   o17_criterion_not_frozen: 'Congele o denominador da jornada antes de registrar a prova externa deste critério.',
   o17_criterion_excluded: 'Este critério foi excluído por inaplicabilidade e não recebe nova exclusão, prova ou disponibilidade.',
   o17_criterion_duplicate: 'Já existe um critério com este ID, subcapacidade e recorte. Altere o critério existente.',
@@ -176,7 +176,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   ride_activation_domain_unknown:
     'Este tipo de registro não faz parte da liberação do turno.',
   ride_activation_evidence_required:
-    'No ambiente real, a proposta precisa da referência de uma evidência arquivada que não seja de ensaio, fictícia ou de teste, e de uma validade futura de no máximo 24 meses.',
+    'No ambiente real, informe uma evidência arquivada, que não seja de ensaio, e uma validade de até 24 meses.',
   ride_activation_switch_order:
     'As chaves ligam em ordem: módulo, cotação, despacho e cobrança. Despacho e cobrança da área só ligam com a cotação.',
   ride_activation_needs_area:
@@ -202,9 +202,9 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   ride_activation_stale:
     'A situação mudou desde a proposta. Rejeite esta proposta e envie uma nova sobre a situação atual.',
   ride_activation_proposer_inactive:
-    'Quem fez a proposta deixou de ser administrador financeiro ativo. A proposta foi retirada; envie uma nova se ainda for preciso.',
+    'A proposta foi retirada: quem a fez não é mais administrador financeiro ativo. Envie uma nova, se preciso.',
   ride_activation_needs_safety:
-    'Falta uma apólice real em vigor nos dois sentidos entre áreas reais com cotação antes de ligar a cotação real.',
+    'Falta uma apólice real em vigor nos dois sentidos antes de ligar a cotação real.',
   ride_activation_overlap: 'Já existe outra apólice nesse sentido do corredor com período sobreposto.',
   ride_activation_staff_invalid: 'Titular e suplente precisam ser dois administradores diferentes, com perfil ativo.',
   ride_activation_needs_pilot: 'A escala precisa de um piloto aprovado, não congelado, que cubra o período.',
