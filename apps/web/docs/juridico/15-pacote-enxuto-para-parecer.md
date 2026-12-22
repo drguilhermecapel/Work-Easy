@@ -124,6 +124,8 @@
 
 **Acréscimo de 22/12/2026 (DM-02), localização do motorista online.** Quem dirige lê e aceita um texto próprio antes do primeiro uso do GPS (`copy/corrida/online.ts`), com versão, data e plataforma guardadas. Guardamos só a última posição, apagada ao ficar offline, e as amostras de cada corrida por 24 horas. O motorista pode retirar a autorização na mesma tela. O texto basta? Falta algum prazo? A política de privacidade precisa de um parágrafo só para motoristas? Fica desligado em produção até a resposta.
 
+**Acréscimo de 22/12/2026 (DM-05), oferta ao motorista.** Com o item (d) ligado, o motorista vê, antes de aceitar, quanto recebe, o tamanho da viagem e o bairro de destino, nunca o endereço exato. Isso permite recusar por destino. Há risco de discriminação por região a tratar no termo ou na tela? O endereço do aparelho para avisos sai do banco quando ele toca em ficar offline; se o aplicativo fechar sozinho, pode ficar guardado por até 30 dias. O prazo é aceitável?
+
 ### 12. Termo do motorista: 10% e desenho neutro quanto a vínculo
 
 **Pergunta.** O termo do motorista ([13](13-rede-direta-de-motoristas.md#termos-do-motorista-para-revisão)) com comissão de 10% sem teto (D14) está adequado? O desenho do produto evita indício de vínculo de emprego: o motorista fica online e offline quando quer, recusa oferta sem punição, não há taxa de aceite, a navegação é do Waze ou do Google Maps, e a tarifa é única por praça e classe. Falta alguma coisa?

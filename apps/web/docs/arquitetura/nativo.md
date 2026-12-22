@@ -64,6 +64,7 @@ Decisões dos adaptadores:
 | `CAMERA` | `pages/Verification.tsx` pede `getUserMedia` para a prévia da tela de verificação, que só existe no modo demonstração (com backend, `/verification` é "funcionalidade futura"). | O `<input capture>` do cadastro abre o app de câmera do aparelho por intent; não depende desta permissão. **Só no build `debug`**: o `release` remove (`src/release`). **A verificar** em aparelho que a foto do cadastro funciona sem ela. |
 | `ACCESS_FINE_LOCATION` e `ACCESS_COARSE_LOCATION` | Check-in de plantão usa `enableHighAccuracy: true`. | No Android 12+, pedir a fina exige também a grosseira. O check-in funciona sem localização (`locationNote`). **Só no build `debug`**: a linha Cuidado não entra em build de loja, então o `release` remove as duas. |
 
+| `VIBRATE` | Oferta de corrida com o aplicativo aberto (DM-05). | Permissão comum, sem pergunta ao usuário. |
 | `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE` e `FOREGROUND_SERVICE_LOCATION` | Motorista online (DM-02): o aviso fixo do sistema que mostra a localização em uso com a tela bloqueada, e o serviço por trás dele. | Já vinham dos plugins; ficam escritas para a lista estar num só lugar. |
 
 **Correção de 22/12/2026.** Desde o D14, `src/release/AndroidManifest.xml` remove só a câmera. A localização e o serviço de localização em segundo plano **vão** no build `release`.
@@ -337,3 +338,13 @@ Para aceitar um build em campo, testar em Android e iOS físicos com permissão 
 - **Avisos no aparelho** só em pacote gerado com `google-services.json`, sinalizado por `VITE_NATIVE_PUSH=1` (`canRegisterDevice`). Sem o arquivo, pedir o código do aparelho fecha o aplicativo no Android.
 - **Reabrir o aplicativo** retoma o turno só no celular que estava online (marca `workeasy:driver-online`).
 - **A verificar em aparelho:** roteiro na seção 7 de `docs/operacao/32-ambiente-de-ensaio.md`. No iPhone nada foi provado.
+
+### Avisos do motorista (DM-05, 22/12/2026)
+
+`platform/driverPush.ts` ouve os avisos desde a abertura do aplicativo e leva à tela certa. O conteúdo sai de `supabase/functions/ride-alerts/providers.ts`: tipo, código da corrida e validade.
+
+- **Android:** dois canais, `ofertas` (som `res/raw/oferta.wav`) e `avisos-corrida` (som do sistema). O som pertence ao canal: para trocá-lo depois de instalado, crie um canal com outro nome.
+- **iPhone:** som `oferta.caf` e nível sensível ao tempo. **Ato do dono:** ligar "Time Sensitive Notifications" no identificador do aplicativo, na conta Apple. Sem isso, a assinatura do pacote falha.
+- **Som novo:** `node scripts/make-offer-sound.mjs` grava os dois arquivos.
+- **Vibração** com o aplicativo aberto por `@capacitor/haptics`; no Android usa a permissão `VIBRATE`.
+- **A verificar em aparelho:** entrega, som com o modo silencioso, modo foco e tempo até a tela.

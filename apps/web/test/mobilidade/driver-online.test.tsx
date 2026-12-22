@@ -12,7 +12,7 @@ vi.mock('../../services/driverPresence', () => ({ readDriverPresence: phone.read
 import DriverOnline from '../../components/mobility/DriverOnline';
 
 const state = (more: Partial<PresenceState> = {}): PresenceState =>
-  ({ status: 'offline', problem: null, notice: null, until: null, alerts: false, offer: null, ...more });
+  ({ status: 'offline', problem: null, notice: null, until: null, alerts: false, offer: null, pushed: 0, ...more });
 const onChange = vi.fn();
 const screenOf = () => <DriverOnline userId="driver-1" onChange={onChange}><button type="button">Botão antigo</button></DriverOnline>;
 async function open(server: Record<string, unknown> | null) {

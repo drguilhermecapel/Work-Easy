@@ -10,14 +10,14 @@ export function useDriverPresence(userId: string, onChange: () => void) {
   const presence = usePresence();
   const { data, loading, reload } = useAsync(readDriverPresence, userId);
   const native = Capacitor.isNativePlatform();
-  const { status, offer } = presence;
+  const { status, offer, pushed } = presence;
   useEffect(() => { if (native && data?.available && data.consented) resumePresence(userId); }, [native, data, userId]);
-  const seen = useRef({ status, offer });
+  const seen = useRef({ status, offer, pushed });
   useEffect(() => {
-    if (seen.current.status === status && seen.current.offer === offer) return;
-    seen.current = { status, offer };
+    if (seen.current.status === status && seen.current.offer === offer && seen.current.pushed === pushed) return;
+    seen.current = { status, offer, pushed };
     onChange();
     if (status === 'offline') reload();
-  }, [status, offer, onChange, reload]);
+  }, [status, offer, pushed, onChange, reload]);
   return { presence, native, data, loading, reload };
 }

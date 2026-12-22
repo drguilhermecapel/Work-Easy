@@ -1688,6 +1688,9 @@ isOneToOne: true
 "accept_shift_offer":
 { Args: { "p_shift": string }; Returns: Database["public"]['Enums']["shift_status"]
                            },
+"ack_ride_driver_notice":
+{ Args: { "p_notice": string }; Returns: undefined
+                           },
 "ack_ride_alert":
 { Args: { "p_attempt": number,"p_device": string,"p_leg": string }; Returns: undefined
                            },
@@ -2155,6 +2158,11 @@ isOneToOne: true
               "attempt": number,"device": string,"leg": string,"token": string,"transport": string
             }[]
                            },
+"claim_ride_offer_alerts":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "attempt": number,"device": string,"expires_at": string,"kind": string,"leg": string,"notice": string,"token": string,"transport": string
+            }[]
+                           },
 "claim_ride_live_account":
 { Args: { "p_leg": string }; Returns: Json
                            },
@@ -2197,6 +2205,9 @@ isOneToOne: true
 "driver_navigation":
 { Args: { "p_leg": string }; Returns: Json
                            },
+"driver_offer_seen":
+{ Args: { "p_leg": string,"p_via": string }; Returns: undefined
+                           },
 "driver_opportunities":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -2223,6 +2234,9 @@ isOneToOne: true
                            },
 "driver_stop_leg":
 { Args: { "p_key": string,"p_leg": string,"p_reason": string,"p_to": string }; Returns: Json
+                           },
+"drop_ride_device":
+{ Args: { "p_device": string,"p_token": string }; Returns: undefined
                            },
 "export_ride_municipal":
 { Args: { "p_after": string,"p_from": string,"p_limit": number,"p_until": string }; Returns: Json

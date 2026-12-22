@@ -123,8 +123,8 @@ begin
 end
 $$;
 
--- 7. Signals: device location on (needed for the trip in the real mode); push of the driver app stays off until the Firebase project of the rehearsal exists
-update private.ride_signal_settings set location_enabled = true;
+-- 7. Signals: device location on (needed for the trip in the real mode), and value and destination in the offer (DM-05); push of the driver app stays off until the Firebase project of the rehearsal exists
+update private.ride_signal_settings set location_enabled = true, offer_details_enabled = true;
 
 -- 8. Measurement of journey steps on in the rehearsal (FD-01)
 update public.platform_settings set value = 'true'::jsonb where key = 'journey_tracking_enabled';

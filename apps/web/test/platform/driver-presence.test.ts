@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mobile = vi.hoisted(() => ({
   native: vi.fn(), platform: vi.fn(), permission: vi.fn(), watcher: vi.fn(), remove: vi.fn(), http: vi.fn(),
-  session: vi.fn(), rpc: vi.fn(), onAuth: vi.fn(), alerts: vi.fn(), register: vi.fn(),
+  session: vi.fn(), rpc: vi.fn(), onAuth: vi.fn(), alerts: vi.fn(), register: vi.fn(), channel: vi.fn(),
 }));
 vi.mock('../../services/client', () => ({
   db: () => ({ rpc: mobile.rpc, auth: { getSession: mobile.session, onAuthStateChange: mobile.onAuth } }),
@@ -15,7 +15,7 @@ vi.mock('@capacitor/core', () => ({
   registerPlugin: () => ({ addWatcher: mobile.watcher, removeWatcher: mobile.remove }),
 }));
 vi.mock('@capacitor/push-notifications', () => ({
-  PushNotifications: { requestPermissions: mobile.permission, addListener: mobile.alerts, register: mobile.register },
+  PushNotifications: { requestPermissions: mobile.permission, addListener: mobile.alerts, register: mobile.register, createChannel: mobile.channel },
 }));
 
 type Presence = typeof import('../../platform/driverPresence');
@@ -170,11 +170,15 @@ describe('motorista online pelo aplicativo', () => {
   });
 
   it('avisa do sinal fraco, da área e do relógio; a oferta nova chega à tela', async () => {
+    window.location.hash = '#/conta';
     await goOnline();
     for (const [position, notice] of [['imprecise', 'gps'], ['outside', 'fora'], ['stale', 'relogio'], ['stored', null]]) {
       heartbeat = () => ({ status: 200, data: { online: true, next_seconds: 5, position, offer: { leg: 'leg-9' }, leg: null } });
       await pass(13);
       expect(presence.presenceState()).toMatchObject({ notice, offer: 'leg-9' });
+      // It comes forward once: who leaves the screen on purpose is not pulled back by the same offer
+      expect(window.location.hash).toBe(position === 'imprecise' ? '#/motorista' : '#/conta');
+      window.location.hash = '#/conta';
     }
   });
 
@@ -187,6 +191,9 @@ describe('motorista online pelo aplicativo', () => {
     mobile.rpc.mockResolvedValue({ data: true, error: null });
     mobile.alerts.mockResolvedValue({ remove: vi.fn().mockResolvedValue(undefined) });
     await goOnline();
+    expect(mobile.channel.mock.calls.map(([channel]) => channel)).toEqual([
+      expect.objectContaining({ id: 'ofertas', sound: 'oferta.wav', importance: 5 }), expect.objectContaining({ id: 'avisos-corrida' }),
+    ]);
     expect(mobile.register).toHaveBeenCalledTimes(1);
   });
 

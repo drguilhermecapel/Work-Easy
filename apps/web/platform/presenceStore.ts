@@ -15,8 +15,10 @@ export interface PresenceState {
   alerts: boolean;
   /** The leg offered now, so that an open screen reads its offers again. */
   offer: string | null;
+  /** Counts the notices that arrived on this phone (plan DM-05): each one is a reason to read the panel again. */
+  pushed: number;
 }
-export const OFFLINE: PresenceState = { status: 'offline', problem: null, notice: null, until: null, alerts: false, offer: null };
+export const OFFLINE: PresenceState = { status: 'offline', problem: null, notice: null, until: null, alerts: false, offer: null, pushed: 0 };
 
 let state = OFFLINE;
 const listeners = new Set<() => void>();

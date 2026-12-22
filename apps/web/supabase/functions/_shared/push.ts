@@ -30,6 +30,14 @@ export interface PushMessage {
   ttl: number;
   /** In-app path of the closed list (isNotificationRoute), opened by one tap. */
   route?: string | null;
+  /** Read by the app when the notice arrives or is tapped. Never a name, a price or an address. */
+  data?: Record<string, string>;
+  /** Android: the channel the app created, which holds the sound and the vibration. */
+  channel?: string;
+  /** File inside the app without its extension: res/raw/<sound>.wav on Android, <sound>.caf on the iPhone. */
+  sound?: string;
+  /** iPhone: may pass the focus mode, because it is worth nothing in a few seconds. */
+  urgent?: boolean;
 }
 
 /** Title of the notice of each template. A template without a title never goes to a device: the next channel takes it. */
@@ -124,10 +132,16 @@ export async function sendNative(
         'apns-topic': 'br.com.workeasy',
         'apns-push-type': 'alert',
         'apns-collapse-id': message.tag,
+        'apns-priority': '10',
         'apns-expiration': String(now + message.ttl),
       },
       body: JSON.stringify({
-        aps: { alert: { title: message.title, body: message.body }, sound: 'default' },
+        ...message.data,
+        aps: {
+          alert: { title: message.title, body: message.body },
+          sound: message.sound ? message.sound + '.caf' : 'default',
+          ...(message.urgent ? { 'interruption-level': 'time-sensitive' } : {}),
+        },
         ...(message.route ? { route: message.route } : {}),
       }),
     });
@@ -160,8 +174,17 @@ export async function sendNative(
       message: {
         token,
         notification: { title: message.title, body: message.body },
-        ...(message.route ? { data: { route: message.route } } : {}),
-        android: { priority: 'high', ttl: message.ttl + 's', collapse_key: message.tag, notification: { tag: message.tag } },
+        ...(message.route || message.data ? { data: { ...message.data, ...(message.route ? { route: message.route } : {}) } } : {}),
+        android: {
+          priority: 'high',
+          ttl: message.ttl + 's',
+          collapse_key: message.tag,
+          notification: {
+            tag: message.tag,
+            ...(message.channel ? { channel_id: message.channel } : {}),
+            ...(message.sound ? { sound: message.sound } : {}),
+          },
+        },
       },
     }),
   });

@@ -46,6 +46,8 @@ export const motorista = {
     para: 'Para',
     aceitar: 'Aceitar',
     recusar: 'Recusar',
+    semDetalhe: 'O valor e o destino aparecem depois que você aceitar.',
+    encerrada: 'Oferta encerrada. Outra pode chegar a qualquer momento.',
   },
   caminho: {
     titulo: 'Busque o passageiro',

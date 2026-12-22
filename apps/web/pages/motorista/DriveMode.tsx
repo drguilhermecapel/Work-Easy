@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useSearchParams } from 'react-router-dom';
 import ErrorAlert from '../../components/ErrorAlert';
 import RequireSession from '../../components/RequireSession';
 import Button from '../../components/ui/Button';
@@ -9,6 +9,7 @@ import { motorista as t } from '../../copy/corrida/motorista';
 import { formatCents } from '../../lib/money';
 import { todayInSaoPaulo } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
+import { useFocusTrap } from '../../lib/useFocusTrap';
 import { useJourney } from '../../lib/useJourney';
 import { usePolling } from '../../lib/usePolling';
 import { readNavigation } from '../../services/driverJourney';
@@ -18,6 +19,7 @@ import DriveOffer from './DriveOffer';
 import DriveTrip from './DriveTrip';
 import { currentLeg, driverLegs, driveView, type DriveState } from './driveState';
 import MoreOptions from './MoreOptions';
+import Notice from './Notice';
 
 const DriverPresenceKeeper = lazy(() => import('../../components/mobility/DriverPresenceKeeper'));
 
@@ -26,16 +28,24 @@ const PANEL_MS = 10_000;
 /** The point of the ride, and whether the car is near it. */
 const POINT_MS = 5_000;
 
+const nothing = () => undefined;
+
 const TITLES: Record<DriveState, string> = {
   cadastro: t.cadastro.titulo, offline: t.offline.titulo, online: t.online.titulo, oferta: t.oferta.titulo,
   a_caminho: t.caminho.titulo, no_local: t.local.titulo, em_viagem: t.viagem.titulo, resumo: t.resumo.titulo,
 };
 
+const column = 'mx-auto w-full max-w-xl px-4 py-6';
+const page = column + ' space-y-4 text-base text-gray-900';
+
 function Drive({ userId }: { userId: string }) {
   const panel = useDriverConsole(userId, { steady: true, refreshMs: PANEL_MS });
   const { data: dashboard, busy, run, reload } = panel;
-  const [now, setNow] = useState(() => Date.now());
+  const [phoneNow, setNow] = useState(() => Date.now());
   const tick = useCallback(() => setNow(Date.now()), []);
+  // The phone may be minutes off: the deadlines are of the server, so its clock decides
+  const clock = dashboard?.clock_ms ?? 0;
+  const now = phoneNow + clock;
   const active = dashboard?.enabled ? currentLeg(dashboard, userId, now) : undefined;
   // Read again with each new panel, so that an action shows at once
   const point = useAsync(() => active ? readNavigation(active.id) : Promise.resolve(null), active ? `${active.id}:${active.status}` : '');
@@ -47,9 +57,26 @@ function Drive({ userId }: { userId: string }) {
   const [followed, setFollowed] = useState('');
   const [stopped, setStopped] = useState('');
   const [arrivedAt, setArrivedAt] = useState('');
-  if (active && active.id !== followed) setFollowed(active.id);
+  // Where a tap on a notice leads (platform/driverPush.ts)
+  const [params, setParams] = useSearchParams();
+  const tapped = params.get('oferta') ?? '';
+  const news = params.get('corrida') ?? '';
+  const [opened, setOpened] = useState('');
+  if (news !== opened) {
+    setOpened(news);
+    if (news) setFollowed(news);
+  } else if (active && active.id !== followed) setFollowed(active.id);
+  // The panel on the screen at the tap: only a later one can say that the offer is over
+  const [tap, setTap] = useState({ offer: tapped, before: dashboard });
+  if (tap.offer !== tapped) setTap({ offer: tapped, before: dashboard });
   const nav = point.data && point.data.phase !== 'scheduled' ? point.data : null;
   const view = dashboard?.enabled ? driveView({ dashboard, userId, now, today: todayInSaoPaulo(), arrived: nav?.arrived || (!!active && arrivedAt === active.id), followed }) : null;
+
+  const offer = view?.offer;
+  const answeredTap = !!(news || (tapped && (offer || active)));
+  useEffect(() => { if (answeredTap) setParams({}, { replace: true }); }, [answeredTap, setParams]);
+  // Before the focus of a new state, which goes to the title. An offer has no way to close: it is answered or it ends
+  const dialog = useFocusTrap<HTMLDivElement>(!!offer, nothing);
 
   const title = useRef<HTMLHeadingElement>(null);
   const state = view?.state;
@@ -67,16 +94,16 @@ function Drive({ userId }: { userId: string }) {
     {panel.offline && <p role="status" className="rounded-xl bg-amber-50 p-3 text-amber-950">{t.semInternet}</p>}
     {!panel.offline && <ErrorAlert error={panel.loadError ?? panel.error} />}
   </>;
-  if (!dashboard) return <>
+  if (!dashboard) return <div className={page}>
     <h1 className="text-2xl font-bold">{t.titulo}</h1>
     {alert}
     {panel.loadError ? <Button variant="simple" onClick={reload}>{t.tentar}</Button> : <Loading label={t.carregando} lines={2} />}
-  </>;
-  if (!view) return <>
+  </div>;
+  if (!view) return <div className={page}>
     <h1 className="text-2xl font-bold">{t.titulo}</h1>
     <p role="status">{t.desligado}</p>
     <Button variant="simple" disabled={panel.refreshDisabled} onClick={reload}>{t.tentar}</Button>
-  </>;
+  </div>;
 
   const track: ConsoleActions['run'] = (intent, action) => run(intent, async key => {
     // Noted before the answer, which may be lost on the road: a cancellation of the driver is never told as the passenger's
@@ -87,22 +114,26 @@ function Drive({ userId }: { userId: string }) {
     return answer;
   });
   const actions: ConsoleActions = { dashboard, userId, busy, run: track, reload };
-  const { leg, offer, later } = view;
+  const { leg, later } = view;
   const last = !active && followed ? driverLegs(dashboard, userId).find(item => item.id === followed)?.status : undefined;
-  const news = last === 'cancelled' && stopped !== followed ? t.passageiroCancelou : last === 'unknown' ? t.emAnalise : '';
+  const told = last === 'cancelled' && stopped !== followed ? t.passageiroCancelou : last === 'unknown' ? t.emAnalise : '';
   const waiting = state === 'online' || state === 'offline';
   const driving = state === 'a_caminho' || state === 'no_local' || state === 'em_viagem' ? state : null;
-  return <>
-    <h1 ref={title} tabIndex={-1} className="scroll-mt-20 text-2xl font-bold">{leg?.status === 'accepted' ? t.caminho.confirmada : TITLES[view.state]}</h1>
+  return <div ref={dialog} {...(offer ? { role: 'dialog', 'aria-modal': true, 'aria-labelledby': 'motorista-titulo' } : {})}
+    className={offer ? 'fixed inset-0 z-50 overflow-y-auto bg-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-base text-gray-900' : ''}>
+  <div className={offer ? `${column} flex min-h-full flex-col gap-4` : page}>
+    <h1 ref={title} id="motorista-titulo" tabIndex={-1} className="scroll-mt-20 text-2xl font-bold">{leg?.status === 'accepted' ? t.caminho.confirmada : TITLES[view.state]}</h1>
     {dashboard.simulation && <p>{t.teste}</p>}
-    {news && <p role="status" className="rounded-xl bg-amber-50 p-3 text-amber-950">{news}</p>}
+    {told && <Notice key={told} className="rounded-xl bg-amber-50 p-3 text-amber-950">{told}</Notice>}
+    {waiting && tapped && tap.offer === tapped && tap.before !== dashboard && <p role="status" className="rounded-xl bg-gray-100 p-3">{t.oferta.encerrada}</p>}
     {alert}
     {!waiting && dashboard.driver?.status === 'approved' && !dashboard.simulation && <Suspense fallback={null}>
       <DriverPresenceKeeper userId={userId} onChange={reload} />
     </Suspense>}
     {state === 'cadastro' && <DriveSignup {...actions} />}
     {waiting && <DriveWaiting {...actions} online={state === 'online'} />}
-    {offer && <DriveOffer key={offer.leg_id + offer.expires_at} offer={offer} busy={busy} run={track} onEnded={() => { tick(); reload(); }} />}
+    {offer && <DriveOffer key={offer.leg_id + offer.expires_at} offer={offer} busy={busy} run={track} clock={clock}
+      via={offer.leg_id === tapped ? 'push' : 'app'} onEnded={() => { tick(); reload(); }} />}
     {driving && leg && (point.data === undefined && !point.error ? <Loading lines={2} />
       : <DriveTrip key={leg.id + leg.status} leg={leg} state={driving} nav={nav} busy={busy} run={track} />)}
     {state === 'resumo' && leg && <>
@@ -110,8 +141,9 @@ function Drive({ userId }: { userId: string }) {
       <p>{leg.origin} → {leg.destination}</p>
       <Button variant="simple" onClick={() => setFollowed('')}>{dashboard.driver?.online ? t.resumo.continuar : t.resumo.concluir}</Button>
     </>}
-    <MoreOptions key={leg?.id ?? 'livre'} leg={driving ? leg : undefined} later={later} actions={actions} />
-  </>;
+    {!offer && <MoreOptions key={leg?.id ?? 'livre'} leg={driving ? leg : undefined} later={later} actions={actions} />}
+  </div>
+  </div>;
 }
 
 /**
@@ -124,8 +156,6 @@ export default function DriveMode() {
   if (!journey.ready) return <div className="mx-auto max-w-xl px-4 py-8"><Loading label={t.carregando} lines={2} /></div>;
   if (mode === 'demo' || !journey.isNew) return <Navigate to="/corridas/motorista" replace />;
   return <RequireSession>
-    <div className="mx-auto w-full max-w-xl space-y-4 px-4 py-6 text-base text-gray-900">
-      {authUser && <Drive key={authUser.id} userId={authUser.id} />}
-    </div>
+    {authUser && <Drive key={authUser.id} userId={authUser.id} />}
   </RequireSession>;
 }

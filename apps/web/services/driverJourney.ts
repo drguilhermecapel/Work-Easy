@@ -22,9 +22,10 @@ export interface DriverPreferences {
 export interface Opportunity {
   id: string;
   origin: string;
-  destination: string;
+  /** Null, as the value, until the signal "offer_details" is on (plan DM-05). */
+  destination: string | null;
   pickup_at: string;
-  driver_cents: number;
+  driver_cents: number | null;
   interested: boolean;
   scheduled: boolean;
 }
@@ -135,6 +136,10 @@ export function watchDriverInbox(driver: string, refresh: () => void) {
     void supabase?.removeChannel(channel);
   };
 }
+
+/** How the offer reached the driver, to measure how long it took. Nothing waits for it. */
+export const offerSeen = (leg: string, via: 'push' | 'app') =>
+  void Promise.resolve(db().rpc('driver_offer_seen', { p_leg: leg, p_via: via })).catch(() => undefined);
 
 export async function decideOffer(leg: string, key: string, expires: string, accept: boolean) {
   return unwrap(

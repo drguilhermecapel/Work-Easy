@@ -121,6 +121,9 @@ export interface RideDashboard {
   external_apps?: boolean;
   /** Any two addresses can be handed to another ride app without the WorkEasy network (20261213130000); off unless the server says true. */
   external_direct?: boolean;
+  /** The time of the server when it answered, and how far ahead of this phone its clock is. */
+  now?: string;
+  clock_ms?: number;
   simulation: boolean;
   areas: string[];
   extra_options?: { code: string; label: string; cents: number }[];
@@ -128,10 +131,16 @@ export interface RideDashboard {
   rides: Ride[];
   quotes: RideQuote[];
   reviews: { driver_id: string; vehicle: string; status: string; valid_until: string | null }[];
-  offers: { leg_id: string; origin: string; destination: string; pickup_at: string | null; driver_cents: number; approach_minutes?: number | null; approach_meters?: number; expires_at?: string; trip_minutes?: number; trip_meters?: number; cost_cents?: number | null; scheduled?: boolean }[];
+  /** Destination, value and size of the trip are null until the signal "offer_details" is on (plan DM-05). */
+  offers: { leg_id: string; origin: string; destination: string | null; pickup_at: string | null; driver_cents: number | null; approach_minutes?: number | null; approach_meters?: number; expires_at?: string; trip_minutes?: number | null; trip_meters?: number | null; cost_cents?: number | null; scheduled?: boolean }[];
 }
 
-export const getRideDashboard = async () => unwrap<RideDashboard>(await db().rpc('ride_dashboard'));
+export const getRideDashboard = async (): Promise<RideDashboard> => {
+  const sent = Date.now();
+  const panel = unwrap<RideDashboard>(await db().rpc('ride_dashboard'));
+  // The server wrote its time about halfway between the question and the answer
+  return panel?.now ? { ...panel, clock_ms: Date.parse(panel.now) - (sent + Date.now()) / 2 } : panel;
+};
 
 export const quoteRide = async (key: string, booking: string | null, scheduledAt: string | null, legs: RideLegInput[]) => {
   trackStep('corrida', 'preco', 'start', { hasAccount: true });

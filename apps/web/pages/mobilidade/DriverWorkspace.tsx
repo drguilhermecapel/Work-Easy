@@ -157,8 +157,8 @@ export default function DriverWorkspace({ dashboard, busy, userId, run }: Consol
             {data.opportunities.map((o) => (
               <li className='space-y-1 py-2' key={o.id}>
                 <p>
-                  {o.scheduled ? 'Reserva' : 'Corrida'} · {o.origin} → {o.destination} ·{' '}
-                  {formatDateTime(o.pickup_at)} · {formatCents(o.driver_cents)}
+                  {o.scheduled ? 'Reserva' : 'Corrida'} · {o.origin}{o.destination && ` → ${o.destination}`} ·{' '}
+                  {formatDateTime(o.pickup_at)}{o.driver_cents != null && ` · ${formatCents(o.driver_cents)}`}
                 </p>
                 <button
                   disabled={busy || o.interested}

@@ -4,6 +4,9 @@
 <dict>
     <key>aps-environment</key>
     <string>$(RIDE_APNS_ENVIRONMENT)</string>
+	<!-- The offer of a ride lasts seconds: it may pass the focus mode of the iPhone, if the driver allows (plan DM-05). -->
+	<key>com.apple.developer.usernotifications.time-sensitive</key>
+	<true/>
 	<!--
 		Universal Links: the app opens the https links of this domain, after the domain proves
 		ownership through /.well-known/apple-app-site-association (docs/lojas/app-store.md, section 3.2).

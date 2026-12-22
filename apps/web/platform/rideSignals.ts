@@ -2,6 +2,7 @@ import { Capacitor, CapacitorHttp, registerPlugin, type PluginListenerHandle } f
 import type { BackgroundGeolocationPlugin } from '@capacitor-community/background-geolocation';
 import { PushNotifications } from '@capacitor/push-notifications';
 import { db } from '../services/client';
+import { createDriverChannels } from './driverPush';
 
 export const gps = registerPlugin<BackgroundGeolocationPlugin>('BackgroundGeolocation');
 
@@ -198,6 +199,8 @@ export async function enableRideAlerts(
       onRegistrationFailure?.();
     });
     if (!keep(registrationError)) return;
+    // Before the address exists: a notice whose channel is missing arrives without its sound
+    if (transport === 'android') await createDriverChannels().catch(() => undefined);
     registrationRequested = true;
     await PushNotifications.register();
   } catch (error) {

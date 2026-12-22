@@ -32,6 +32,9 @@ export const online = {
     texto: 'Sua localização está em uso para receber corridas. Abra o aplicativo para parar.',
   },
 
+  // Names of the two kinds of notice in the settings of the phone
+  canais: { ofertas: 'Corridas novas', avisos: 'Avisos da sua corrida' },
+
   avisos: {
     gps: 'Sinal de GPS fraco. Vá para um lugar aberto para receber corridas.',
     fora: 'Você saiu da área atendida. Volte para receber corridas.',

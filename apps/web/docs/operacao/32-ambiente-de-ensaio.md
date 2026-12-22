@@ -65,7 +65,7 @@ Saúde e Moema autorizadas por 30 dias, com um retângulo aproximado de cada uma
 o aparelho (DM-02); matriz de minutos entre os três distritos (até o roteador
 de EN-02); tarifa de teste (R$ 5 + R$ 2 por km + R$ 0,40 por minuto, mínimo R$ 12) se ainda não
 houver; políticas de recibo e de dossiê de teste; piloto com teto; plantão com as 2 contas
-`admin` e canal de suporte pelo e-mail da primeira; localização do aparelho ligada; medição de
+`admin` e canal de suporte pelo e-mail da primeira; localização do aparelho e valor e destino na oferta ligados; medição de
 passos (FD-01) ligada. O roteiro aborta num banco sem a marca de ensaio e é seguro rodar de novo.
 Ele é testado no CI contra um banco descartável com todas as migrações
 (`scripts/test-ensaio-janela.mjs`).
@@ -111,6 +111,19 @@ gorjeta, disputas e carga são provados na pilha local, seção 9 do plano).
 | 5 | Sem internet | Modo avião por 1 min e por 5 min | Volta a ficar online sozinho nos dois casos |
 | 6 | Fechar à força | Fechar o aplicativo na lista de recentes | Offline em até 3 min e meio (180 s mais a varredura) |
 | 7 | Bateria | Online por 2 h, tela bloqueada | Anotar o gasto; a meta sai desta medida |
-| 8 | Aviso | Com Firebase: tela bloqueada, passageiro pede | O aviso toca e abre a oferta |
+| 8 | Aviso | Com Firebase: tela bloqueada, passageiro pede; 20 vezes | O aviso toca, abre a oferta com a contagem certa, e a medida abaixo fica em até 3 s na metade e 6 s em 9 de 10 |
+| 9 | Aplicativo fechado | Fechar na lista de recentes logo após ficar online e pedir em até 1 min | O toque no aviso abre a oferta |
+| 10 | Oferta com o aplicativo aberto | Em outra tela do aplicativo, passageiro pede | A oferta toma a tela, toca e vibra até a resposta |
+| 11 | Sem permissão | Negar os avisos do Work Easy e repetir o 10 | A oferta aparece em até 12 s |
+| 12 | Cancelar e mudar | Durante a corrida, o passageiro cancela; em outra, muda o destino | O aviso chega nos dois casos e abre a corrida |
+
+**Medida das ofertas** (SQL Editor do ensaio; conta do toque no aviso ou da tela, não da chegada do aviso ao aparelho):
+
+```sql
+select v.via, count(*) as ofertas,
+  percentile_cont(0.5) within group (order by extract(epoch from v.seen_at - v.offered_at)) as metade_s,
+  percentile_cont(0.9) within group (order by extract(epoch from v.seen_at - v.offered_at)) as nove_em_dez_s
+from private.ride_offer_views v group by v.via;
+```
 
 Anote modelo, versão do Android, versão do aplicativo e horários em `docs/operacao/evidencias/AAAA-MM-DD-motorista-android.md`, sem nome nem trajeto. Alguns fabricantes encerram aplicativos para poupar bateria: se os testes 2 ou 3 falharem, repita com a economia de bateria desligada para o Work Easy e anote os dois resultados.

@@ -215,6 +215,12 @@
 // into files both screens share and compress worse apart, took it to 336 kB. The ceiling goes to 338 kB, with the same
 // return in CP-13. The first load got smaller: the driver screens and the ride extras sit behind one small door each.
 // Icons and small shared pieces cut out with it (0.6 kB) took `total` to 709.1 kB: its ceiling goes to 710 kB.
+//
+// Revision of 2026-12-22 (plan DM-05). The offer on the whole screen, its sound and vibration (@capacitor/haptics) and
+// the notices of the driver add 3.5 kB. The notices are heard from the opening of the app, so the bundler cut
+// `driverPush` and `rideSignals` out of the ride screens: they are named in the group, and so is `RidePointInput`
+// (3.8 kB), a field only ride screens use and that was charged to `total`. The group measures 342.6 kB and its ceiling
+// goes to 345 kB, with the same return in CP-13; `total` goes back to 706.2 kB and keeps its 710.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -230,7 +236,7 @@ export const BUDGETS_KB = {
   css: 16,
   theme: 3,
   maps: 470,
-  mobility: 338,
+  mobility: 345,
   shifts: 105,
   busca: 10,
   total: 710,
@@ -340,7 +346,9 @@ export const summarize = ({ files, initial }) => {
     'DriverArea', 'RideExtras', 'ridePanels', 'driverPanels', 'RideAmendmentPanel', 'RideOrderPayments',
     'rideLocalMap', 'DriveMode', 'DriverDossier', 'DriverEconomics', 'DriverPresenceKeeper',
     'DriverShifts', 'DriverWorkspace', 'DriverSignals', 'RideChat', 'driverDossier',
-    'driverNav', 'useDriverConsole', 'useDriverPresence', 'driverJourney']);
+    'driverNav', 'useDriverConsole', 'useDriverPresence', 'driverJourney',
+    // Plan DM-05: the notices of the driver, and the point field of the ride forms
+    'driverPush', 'rideSignals', 'RidePointInput']);
   // Include styles shipped only with lazy ride screens in the same 300 kB envelope.
   // Styles linked by index.html remain in the shell and CSS budgets.
   const mobilityAssets = new Set([...files.keys()].filter(file =>

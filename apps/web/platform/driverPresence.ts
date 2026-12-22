@@ -11,8 +11,9 @@ import { PushNotifications } from '@capacitor/push-notifications';
 import { online as copy } from '../copy/corrida/online';
 import { db } from '../services/client';
 import { goOffline, type Heartbeat, type PositionOutcome, type WentOnline } from '../services/driverPresence';
+import { showDriverScreen } from './driverPush';
 import { canRegisterDevice, enableRideAlerts, gps, nativeRpc } from './rideSignals';
-import { OFFLINE, setPresence as set, type PresenceNotice, type PresenceProblem } from './presenceStore';
+import { OFFLINE, presenceState, setPresence as set, type PresenceNotice, type PresenceProblem } from './presenceStore';
 import { localStore } from './storage';
 
 interface Point { time: number; lat: number; lng: number; accuracy: number; heading: number | null; speed: number | null }
@@ -162,9 +163,12 @@ class Session {
         return;
       }
       this.due = Date.now() + (answer.next_seconds ?? 12) * 1000;
+      const offer = answer.offer?.leg ?? null;
+      // Without the notice of the system (no permission, no Firebase), the offer still takes the screen of the open app
+      if (offer && offer !== presenceState().offer) showDriverScreen();
       set({
         status: 'online',
-        offer: answer.offer?.leg ?? null,
+        offer,
         ...(answer.position !== 'discarded' && { notice: (answer.position && NOTICES[answer.position]) ?? null }),
       });
     } catch {

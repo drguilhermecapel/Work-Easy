@@ -20,10 +20,12 @@ function point(value: Draft): RidePoint {
 }
 const dateTime = (iso: string) => new Date(iso).toLocaleString('pt-BR', { timeZone: APP_TIME_ZONE });
 
-export function RideAmendmentPanel({ legId, legStatus, areas = [], onChanged, onAttention }: {
+export function RideAmendmentPanel({ legId, legStatus, areas = [], onChanged, onAttention, pushed = 0 }: {
   legId: string; legStatus: string; areas?: string[]; onChanged: () => void;
   /** Told whether a revision awaits the viewer's decision, from the state this panel already reads. */
   onAttention?: (waiting: boolean) => void;
+  /** Grows with each notice that arrives on the phone: the panel reads again at once (plan DM-05). */
+  pushed?: number;
 }) {
   const activeLeg = ['requested', 'accepted', 'arriving', 'boarded'].includes(legStatus);
   const [open, setOpen] = useState(false);
@@ -62,6 +64,8 @@ export function RideAmendmentPanel({ legId, legStatus, areas = [], onChanged, on
     JSON.stringify([legId, connectionRevision, shouldRead]),
   );
   const state = revision.data;
+  const readAgain = revision.reload;
+  useEffect(() => { if (pushed) readAgain(); }, [pushed, readAgain]);
   const awaitsMe = !!state?.changes.some(c => c.status === 'pending' && c.may_decide && !c.accepted_by_me);
   useEffect(() => {
     onAttention?.(awaitsMe);

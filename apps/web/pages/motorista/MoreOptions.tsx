@@ -5,9 +5,11 @@ import Button from '../../components/ui/Button';
 import Loading from '../../components/ui/Loading';
 import { simpleScope } from '../../components/ui/simpleScope';
 import { motorista } from '../../copy/corrida/motorista';
+import { usePresence } from '../../platform/presenceStore';
 import { releaseReservation } from '../../services/driverJourney';
 import type { RideLeg } from '../../services/rides';
 import type { ConsoleActions } from '../mobilidade/useDriverConsole';
+import Notice from './Notice';
 import { when } from './format';
 import StopRide from './StopRide';
 
@@ -38,13 +40,14 @@ export default function MoreOptions({ leg, later, actions }: { leg?: RideLeg; la
   const { driver } = dashboard;
   // A change of destination asked by the passenger waits for the driver: the block shows by itself. Until then it stays
   // with the other options, reading in silence.
+  const { pushed } = usePresence();
   const [asked, setAsked] = useState(false);
   const [opened, setOpened] = useState(false);
   return <section aria-label={t.titulo} className="space-y-3">
     {leg && <div className={asked ? 'rounded-xl border border-amber-300 bg-amber-50 p-3' : opened ? 'contents' : 'hidden'}>
-      {asked && <p role="status" className="font-semibold">{t.mudancas}</p>}
+      {asked && <Notice className="font-semibold">{t.mudancas}</Notice>}
       <div className={simpleScope}><Suspense fallback={null}>
-        <RideAmendmentPanel legId={leg.id} legStatus={leg.status} onChanged={reload} onAttention={setAsked} />
+        <RideAmendmentPanel legId={leg.id} legStatus={leg.status} onChanged={reload} onAttention={setAsked} pushed={pushed} />
       </Suspense></div>
     </div>}
     <details onToggle={event => { if (event.target === event.currentTarget) setOpened(event.currentTarget.open); }}>
