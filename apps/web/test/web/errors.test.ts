@@ -16,6 +16,11 @@ describe('lib/errors', () => {
     }
   });
 
+  it('reads every database code raised as the message, and no code of the app itself', () => {
+    for (const code of DATABASE_ERROR_CODES) expect(toAppError({ code: 'P0001', message: `${code}: 3` }).code).toBe(code);
+    expect(toAppError({ code: 'P0001', message: 'already_paid: 3' }).code).toBe('unknown');
+  });
+
   it('translates rules raised by the database (P0001 with the code as message)', () => {
     const error = toAppError({ code: 'P0001', message: 'labor_lock', details: null, hint: null });
     expect(error).toBeInstanceOf(AppError);

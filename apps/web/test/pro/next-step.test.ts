@@ -48,7 +48,7 @@ const CASES: Array<[string, Partial<NextStepInput>, string, string]> = [
   ['approved, occupation waiting for the team', unreleased, 'liberacao', '/pro/cadastro?ver=tudo'],
   ['approved, consent of the certificate withdrawn', { ...unreleased, consentWithdrawn: true }, 'documento-antecedentes', '/pro/cadastro'],
   ['a client waits for an answer', { bookings: [platform('requested')], availabilityCount: 0 }, 'responder', '/pro/pedidos'],
-  ['a booked service nobody can pay', { bookings: [platform('accepted')] }, 'receber', '/pro/recebimentos'],
+  ['a booked service nobody can pay', { bookings: [platform('accepted')] }, 'receber', '/pro/ganhos#recebimento'],
   ['a booked service, receiving set up', { bookings: [platform('accepted')], canReceive: true }, 'pronto', '/pro/pedidos'],
   ['a booking of the own agenda asks nothing', { bookings: [platform('requested', 'own'), platform('accepted', 'own')] }, 'pronto', '/pro/pedidos'],
   ['working, no neighborhood', { neighborhoodCount: 0 }, 'bairros', '/pro/cadastro?ver=tudo'],
@@ -79,7 +79,7 @@ describe('next step', () => {
   });
 
   it('never asks where to receive before the approval nor before a booked service', () => {
-    for (const [, changes, id] of CASES) if (id !== 'receber') expect(step(changes).to).not.toBe('/pro/recebimentos');
+    for (const [, changes, id] of CASES) if (id !== 'receber') expect(step(changes).to).not.toBe('/pro/ganhos#recebimento');
     expect(step({ ...review, bookings: [platform('accepted')] }).id).not.toBe('receber');
   });
 

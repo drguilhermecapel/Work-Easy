@@ -36,7 +36,7 @@ describe('bar of the work area', () => {
     ['/pro', ['Início']],
     ['/pro/pedidos', ['Pedidos']],
     ['/pro/agenda', ['Agenda']],
-    ['/pro/recebimentos', ['Ganhos']],
+    ['/pro/ganhos', ['Ganhos']],
     ['/pro/mais', []],
   ])('has the four tabs on %s and marks only the current one', (path, current) => {
     expect(show(path)).toEqual({ labels: ['Início', 'Pedidos', 'Agenda', 'Ganhos'], current });

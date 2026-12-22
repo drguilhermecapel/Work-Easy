@@ -223,60 +223,63 @@ export const DATABASE_ERROR_CODES = [
 export type DatabaseErrorCode = (typeof DATABASE_ERROR_CODES)[number];
 
 /** Codes produced by the app itself, by Supabase Auth, PostgREST, Edge Functions or the network. */
-export type ClientErrorCode =
-  | 'backend_disabled'
-  | 'not_authenticated'
-  | 'session_expired'
-  | 'permission_denied'
-  | 'not_found'
-  | 'duplicate'
-  | 'invalid_reference'
-  | 'invalid_input'
-  | 'otp_invalid'
-  | 'otp_disabled'
-  | 'invalid_email'
-  | 'invalid_phone'
-  | 'sms_unavailable'
-  | 'email_unavailable'
-  | 'signup_disabled'
-  | 'user_banned'
-  | 'captcha_failed'
-  | 'rate_limited'
-  | 'active_bookings'
-  | 'function_unavailable'
-  | 'provider_unavailable'
-  | 'provider_rate_limited'
-  | 'provider_timeout'
-  | 'not_configured'
-  | 'pro_required'
-  | 'profile_incomplete'
-  | 'cpf_cnpj_required'
-  | 'customer_document_missing'
+const CLIENT_ERROR_CODES = [
+  'backend_disabled',
+  'not_authenticated',
+  'session_expired',
+  'permission_denied',
+  'not_found',
+  'duplicate',
+  'invalid_reference',
+  'invalid_input',
+  'otp_invalid',
+  'otp_disabled',
+  'invalid_email',
+  'invalid_phone',
+  'sms_unavailable',
+  'email_unavailable',
+  'signup_disabled',
+  'user_banned',
+  'captcha_failed',
+  'rate_limited',
+  'active_bookings',
+  'function_unavailable',
+  'provider_unavailable',
+  'provider_rate_limited',
+  'provider_timeout',
+  'not_configured',
+  'pro_required',
+  'profile_incomplete',
+  'cpf_cnpj_required',
+  'customer_document_missing',
   // Edge Functions (conflicts of payments, charges, subscriptions and onboarding)
-  | 'already_paid'
-  | 'booking_not_canceled'
-  | 'booking_not_chargeable'
-  | 'booking_not_payable'
-  | 'quote_not_accepted'
-  | 'platform_booking'
-  | 'own_booking'
-  | 'price_missing'
-  | 'payment_in_progress'
-  | 'provider_payment_account_missing'
-  | 'payment_key_missing'
-  | 'already_onboarded'
-  | 'onboarding_in_progress'
-  | 'already_subscribed'
-  | 'no_subscription'
-  | 'provider_not_approved'
-  | 'onboarding_ambiguous'
-  | 'payment_replace_failed'
-  | 'auth_delete_failed'
-  | 'timeout'
-  | 'offline'
-  | 'network'
-  | 'server_error'
-  | 'unknown';
+  'already_paid',
+  'booking_not_canceled',
+  'booking_not_chargeable',
+  'booking_not_payable',
+  'quote_not_accepted',
+  'platform_booking',
+  'own_booking',
+  'price_missing',
+  'payment_in_progress',
+  'provider_payment_account_missing',
+  'payment_key_missing',
+  'already_onboarded',
+  'onboarding_in_progress',
+  'already_subscribed',
+  'no_subscription',
+  'provider_not_approved',
+  'onboarding_ambiguous',
+  'payment_replace_failed',
+  'auth_delete_failed',
+  'timeout',
+  'offline',
+  'network',
+  'server_error',
+  'unknown',
+] as const;
+
+export type ClientErrorCode = (typeof CLIENT_ERROR_CODES)[number];
 
 export type ErrorCode = DatabaseErrorCode | ClientErrorCode;
 
@@ -408,8 +411,9 @@ const statusCode = (status: number): ErrorCode => {
  */
 const databaseCode = (message: unknown): DatabaseErrorCode | undefined => {
   if (typeof message !== 'string') return undefined;
-  const head = message.trim().match(/^[a-z_]+/)?.[0];
-  return (DATABASE_ERROR_CODES as readonly string[]).includes(head ?? '') ? (head as DatabaseErrorCode) : undefined;
+  const head = message.trim().match(/^[a-z0-9_]+/)?.[0];
+  // Every known code that is not of the client: DATABASE_ERROR_CODES itself stays out of the first load
+  return isErrorCode(head) && !(CLIENT_ERROR_CODES as readonly string[]).includes(head) ? (head as DatabaseErrorCode) : undefined;
 };
 
 /**

@@ -95,7 +95,7 @@ describe('tabs of the work area', () => {
     renderPro('/pro/servicos');
     const nav = await screen.findByRole('navigation', { name: 'Ferramentas do profissional' });
     expect(within(nav).getAllByRole('link').map(link => [link.textContent, link.getAttribute('href')])).toEqual([
-      ['Início', '/pro'], ['Pedidos', '/pro/pedidos'], ['Agenda', '/pro/agenda'], ['Ganhos', '/pro/recebimentos'],
+      ['Início', '/pro'], ['Pedidos', '/pro/pedidos'], ['Agenda', '/pro/agenda'], ['Ganhos', '/pro/ganhos'],
     ]);
     expect(nav.querySelector('[aria-current]')).toBeNull();
     expect(screen.getByRole('link', { name: 'Mais' })).toHaveAttribute('href', '/pro/mais');
@@ -108,10 +108,5 @@ describe('tabs of the work area', () => {
     const nav = await screen.findByRole('navigation', { name: 'Ferramentas do profissional' });
     expect(within(nav).getAllByRole('link')).toHaveLength(10);
     expect(screen.queryByRole('link', { name: 'Mais' })).not.toBeInTheDocument();
-  });
-
-  it('sends the address of the earnings to the receiving account until its screen exists', async () => {
-    renderPro('/pro/ganhos');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Recebimentos e comissões' })).toBeInTheDocument();
   });
 });

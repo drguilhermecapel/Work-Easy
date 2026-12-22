@@ -8,6 +8,7 @@
 // With --ui nova (plan QT-09) the account also has one booking to accept in one tap; after it, a request arrives with
 // the screen open, and the agenda shows what still waits for the payment.
 // Plan QT-10 goes on: the proposal with two answers, the working hours in one tap and the short quote.
+// Plan QT-11 ends it: the earnings, and where to receive asked in three steps because a job waits for the payment.
 
 const BOOKING = {
   id: '00000000-0000-4000-8000-0000000d0001', client_id: null, provider_client_id: null, occupation_slug: 'diarista',
@@ -29,6 +30,10 @@ const newScreens = async j => {
     const wanted = new URL(route.request().url()).searchParams.get('status');
     return !wanted || wanted === `eq.${status}` ? [{ ...BOOKING, status }] : [];
   });
+  await on('/rest/v1/payments', () => [
+    { id: 'pay-1', booking_id: null, quote_id: null, amount_cents: 20000, platform_fee_cents: 2000, status: 'received', received_at: new Date().toISOString(), created_at: '2026-12-01T12:00:00Z' },
+  ]);
+  await on('/rest/v1/provider_payment_accounts', () => null);
   await on('/rest/v1/rpc/provider_verification_plan', () => ({ progressive: true, steps: [] }));
   await on('/rest/v1/rpc/compute_platform_fee', () => 1800);
   await on('/rest/v1/rpc/transition_booking', () => (status = 'accepted'));
@@ -68,6 +73,22 @@ const newScreens = async j => {
   await page.getByLabel('O que é o serviço').fill('Limpeza depois da obra');
   await page.getByLabel('Quanto custa (R$)').fill('250');
   await j.step('orcamento');
+  await j.goto('/pro/ganhos');
+  await page.getByRole('button', { name: 'Começar' }).waitFor();
+  await j.step('ganhos');
+  await page.getByRole('button', { name: 'Começar' }).click();
+  await page.getByLabel('CPF ou CNPJ').fill('529.982.247-25');
+  await page.getByLabel('Data de nascimento').fill('1980-05-10');
+  await j.step('receber-quem');
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByLabel('CEP').fill('00000-000');
+  await page.getByLabel('Rua ou avenida').fill('Rua de Teste');
+  await page.getByLabel('Número').fill('10');
+  await page.getByLabel('Bairro').fill('Bairro de Teste');
+  await j.step('receber-endereco');
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByText(/De R\$\s1\.500,00/).click();
+  await j.step('receber-renda');
 };
 
 export const journey = {

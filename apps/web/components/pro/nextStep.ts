@@ -72,7 +72,7 @@ export const nextStep = (input: NextStepInput): NextStep => {
     const waiting = live.filter(item => item.status === 'requested').length;
     if (waiting > 0) return { id: 'responder', title: t.responder.titulo(waiting), text: t.responder.texto, button: t.responder.botao, to: '/pro/pedidos' };
     if (!input.canReceive && live.some(item => item.status === 'accepted')) {
-      return { id: 'receber', title: t.receber.titulo, text: t.receber.texto, button: t.receber.botao, to: '/pro/recebimentos' };
+      return { id: 'receber', title: t.receber.titulo, text: t.receber.texto, button: t.receber.botao, to: '/pro/ganhos#recebimento' };
     }
   }
 

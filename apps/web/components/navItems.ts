@@ -143,7 +143,7 @@ export const WORK_NAV: BottomNavItem[] = [
   { label: menu.inicio, to: '/pro', icon: 'home' },
   { label: menu.pedidosRecebidos, to: '/pro/pedidos', icon: 'orders' },
   { label: menu.agenda, to: '/pro/agenda', icon: 'agenda' },
-  { label: menu.ganhos, to: '/pro/recebimentos', icon: 'money' },
+  { label: menu.ganhos, to: '/pro/ganhos', icon: 'money' },
 ];
 
 /** The home link is exact; every other link is active for its whole section. */
