@@ -117,6 +117,8 @@ select is(
         'respond_quote(uuid, boolean, integer)',
         -- plan CP-03 (DD171): the other-app list for a visitor; empty unless two switches are on, records nothing
         'ride_external_direct_public()',
+        -- plan CP-04 (DD196): only whether a visitor may see the ride price; takes nothing, returns true or false
+        'ride_guest_price_open()',
         'search_providers(text, uuid, integer, integer)', 'slug_available(text)',
         'track_journey_step(text, text, text, uuid, boolean, text, text)'],
   'anon executes exactly the approved public RPC signatures');
