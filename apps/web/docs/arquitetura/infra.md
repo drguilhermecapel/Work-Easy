@@ -42,7 +42,7 @@ Política de conteúdo (`Content-Security-Policy`, valor em todas as rotas):
 | `script-src` | `'self'` | Sem `unsafe-inline` nem `unsafe-eval`. O HTML gerado não tem script inline executável: o único bloco inline é JSON-LD, que o navegador não executa |
 | `style-src` | `'self' 'sha256-ezHv…' 'sha256-bT1t…'` | O CSS sai em arquivo próprio (Tailwind); o React define estilos por CSSOM, que a CSP não bloqueia. As duas folhas de impressão (`<style>` em `components/pro/QuoteDocument.tsx` e `pages/publico/Orcamento.tsx`) entram por hash do texto exato, sem `unsafe-inline`. Se o texto mudar, o hash muda: o teste `test/platform/web-headers.test.ts` avisa |
 | `img-src` | `'self' data: blob:` | Ícones locais; QR do Pix em `data:`; anexo da sala de teleconsulta (demonstração) em `blob:`. Sem Supabase: os documentos assinados abrem em link (`DocumentCard`), não em imagem. Se uma tela passar a mostrar imagem do Storage, inclua o host aqui e no verificador |
-| `connect-src` | `'self' https://*.supabase.co wss://*.supabase.co https://tiles.openfreemap.org` e os hosts de ingestão do Sentry | O Supabase atende a API e o canal de ofertas do motorista. O OpenFreeMap fornece os recortes e as fontes do mapa ativado pelo passageiro. O Sentry usa `*.ingest.sentry.io`, `*.ingest.de.sentry.io` ou `*.ingest.us.sentry.io` quando há `VITE_SENTRY_DSN`. |
+| `connect-src` | `'self' https://*.supabase.co wss://*.supabase.co https://mapas.workeasy.ia.br https://tiles.openfreemap.org` e os hosts de ingestão do Sentry | O Supabase atende a API e o canal de ofertas do motorista. O endereço `mapas` guarda o nosso mapa da região metropolitana (DM-09). O OpenFreeMap é a reserva dele, e a única fonte enquanto a variável estiver vazia; só recebe pedidos depois que a pessoa ativa o mapa. O Sentry usa `*.ingest.sentry.io`, `*.ingest.de.sentry.io` ou `*.ingest.us.sentry.io` quando há `VITE_SENTRY_DSN`. |
 | `font-src`, `manifest-src`, `worker-src` | `'self'` | Fontes locais, manifest e service worker do PWA |
 | `frame-src`, `frame-ancestors` | `'none'` | Nenhum iframe; o site não pode ser emoldurado |
 | `object-src`, `base-uri`, `form-action` | `'none'`, `'self'`, `'self'` | Sem plugins, sem troca de base, formulários só para a própria origem |
@@ -130,6 +130,7 @@ em Settings, Environments, com:
 | `VITE_SAC_EMAIL`, `VITE_SAC_WHATSAPP` | build do site | Canais de atendimento, lidos por `config/legal.ts` |
 | `VITE_LEGAL_STATUS` | build do site | Situação jurídica exibida, lida por `config/legal.ts` (`vigente` tira o aviso de rascunho) |
 | `VITE_SENTRY_DSN` | build do site | DSN do relato de erros; vazia = nada é enviado. Repassada pelo workflow desde 24/11/2026 |
+| `VITE_RIDE_PMTILES_PATH` | build do site | Endereço do nosso mapa em `https://mapas.workeasy.ia.br`; vazia = OpenFreeMap. Passos em `maps/README.md` |
 | `VITE_LOGIN_METHODS` | build do site | Abas de login: `email`, `phone` ou as duas (padrão) |
 | `CLOUDFLARE_ACCOUNT_ID` | publicação do site | ID da conta no Cloudflare |
 | `CLOUDFLARE_PAGES_PROJECT` | publicação do site | Nome do projeto Pages de tipo Direct Upload |

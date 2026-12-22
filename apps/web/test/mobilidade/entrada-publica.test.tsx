@@ -17,13 +17,9 @@ vi.mock('../../contexts/AuthContext', () => ({
     authUser: session.isAuthenticated ? { id: 'passageiro' } : null,
   }),
 }));
-vi.mock('../../components/mobility/LocalRideMap', () => {
-  const Map = ({ points, route = [] }: { points: { label?: string }[]; route?: number[][] }) =>
-    <figure aria-label="Mapa do exemplo">{points.map((point) => point.label).join(' → ')}
-      {route.length > 1 && <span>Traçado medido</span>}
-    </figure>;
-  return { default: Map, LocalRideMap: Map };
-});
+// The example is a picture of the site itself: a visitor never loads the interactive map here.
+const openMap = vi.hoisted(() => vi.fn());
+vi.mock('../../components/mobility/RideCityMap', () => ({ default: openMap }));
 
 function open(path: string) {
   render(<MemoryRouter initialEntries={[path]}>
@@ -57,9 +53,9 @@ describe('entrada de mobilidade', () => {
     expect(destination).toHaveValue('oggi');
     expect(within(destination).getByRole('option', { name: 'Italianinho VB' })).toBeDisabled();
     expect(within(origin).getByRole('option', { name: 'Oggi Sorvetes' })).toBeDisabled();
-    const map = await screen.findByRole('figure', { name: 'Mapa do exemplo' });
-    expect(map).toHaveTextContent('Italianinho VB → Oggi Sorvetes');
-    expect(map).toHaveTextContent('Traçado medido');
+    const map = screen.getByRole('figure', { name: 'Mapa do exemplo: Italianinho VB até Oggi Sorvetes' });
+    expect(map.querySelector('polyline')).not.toBeNull();
+    expect(within(map).getByRole('link', { name: /OpenStreetMap/ })).toBeVisible();
     fireEvent.click(form().getByRole('button', { name: 'Ver cotação fictícia' }));
     expect(screen.getByText('Cotação fictícia')).toBeVisible();
     expect(screen.getByText(/Cliente pagaria/)).toHaveTextContent(/30,00/);
@@ -71,9 +67,9 @@ describe('entrada de mobilidade', () => {
     fireEvent.change(form().getByRole('combobox', { name: 'Embarque' }), { target: { value: 'alcatrazes' } });
     fireEvent.change(form().getByRole('combobox', { name: 'Destino' }), { target: { value: 'sao-joao' } });
     fireEvent.click(form().getByRole('button', { name: 'Ver cotação fictícia' }));
-    const changedMap = screen.getByRole('figure', { name: 'Mapa do exemplo' });
-    expect(changedMap).toHaveTextContent('Rua dos Alcatrazes, 114 → São João Águas');
-    expect(changedMap).not.toHaveTextContent('Traçado medido');
+    const changedMap = screen.getByRole('figure', { name: 'Mapa do exemplo: Rua dos Alcatrazes, 114 até São João Águas' });
+    expect(changedMap.querySelector('polyline')).toBeNull();
+    expect(openMap).not.toHaveBeenCalled();
     expect(readDashboard).not.toHaveBeenCalled();
     expect(rpc).not.toHaveBeenCalled();
   });

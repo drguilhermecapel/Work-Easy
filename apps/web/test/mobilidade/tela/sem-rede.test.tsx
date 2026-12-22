@@ -31,7 +31,6 @@ vi.mock('../../../services/client', async importOriginal => ({
     },
   }),
 }));
-vi.mock('../../../components/mobility/LocalRideMap', () => ({ default: () => <figure aria-label="Mapa" /> }));
 
 const { default: Corridas } = await import('../../../pages/mobilidade/Corridas');
 const { default: ExternalRideApps } = await import('../../../components/mobility/ExternalRideApps');

@@ -28,7 +28,7 @@ const linkPoint = (point: WorldPoint): RidePoint => ({
 });
 const same = (a: WorldPoint, b: WorldPoint) => Math.abs(a.lat - b.lat) < 0.0001 && Math.abs(a.lng - b.lng) < 0.0001;
 const endName = { origin: 'Embarque', destination: 'Destino' };
-const mapInfo = <p id="journey-map-info" className="journey-fine">Ao abrir ou marcar no mapa, o OpenFreeMap recebe seu IP e a região visualizada.</p>;
+const mapInfo = <p id="journey-map-info" className="journey-fine">Ao abrir ou marcar no mapa, o mapa do WorkEasy ou do OpenFreeMap recebe seu IP e a região visualizada.</p>;
 const other = (end: RideEnd): RideEnd => end === 'origin' ? 'destination' : 'origin';
 
 export interface PlannedRide {

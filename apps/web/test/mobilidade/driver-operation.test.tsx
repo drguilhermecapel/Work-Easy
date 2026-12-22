@@ -9,8 +9,8 @@ import * as driverJourney from '../../services/driverJourney';
 import type { RideDashboard, RideLeg } from '../../services/rides';
 
 // Rendering WebGL is covered by the map acceptance check; exercise the surrounding form here.
-vi.mock('../../components/mobility/LocalRideMap', () => ({
-  LocalRideMap: ({label}: {label?:string}) => <div aria-label={label} />,
+vi.mock('../../components/mobility/RideCityMap', () => ({
+  default: ({label}: {label?:string}) => <div aria-label={label} />,
 }));
 const auth = vi.hoisted(() => ({ authUser: { id: 'driver-a' } as { id: string } | null, isAuthenticated: true, loading: false, mode: 'backend' }));
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => auth }));

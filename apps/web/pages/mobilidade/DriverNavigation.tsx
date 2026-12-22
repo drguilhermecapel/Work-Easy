@@ -1,6 +1,7 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigation2, LocateFixed } from 'lucide-react';
 import ErrorAlert from '../../components/ErrorAlert';
+import RideMapOnDemand from '../../components/mobility/RideMapOnDemand';
 import { secondaryButton } from '../../components/admin/styles';
 
 import { useAsync } from '../../lib/useAsync';
@@ -11,8 +12,6 @@ import {
   recalculateRoad,
   shareDriverEta,
 } from '../../services/driverJourney';
-
-const LocalRideMap = lazy(() => import('../../components/mobility/LocalRideMap'));
 
 export default function DriverNavigation(
   { leg, phase, directions = true, disabled = false }: { leg: string; phase: string; directions?: boolean; disabled?: boolean },
@@ -76,13 +75,11 @@ export default function DriverNavigation(
       {directions && (
         <>
           {ctx.instruction && <p>{ctx.instruction}</p>}
-          <Suspense fallback={<p>Carregando o mapa…</p>}>
-            <LocalRideMap
-              label='Percurso do motorista'
-              points={road?.position ? [road.position, target] : [target]}
-              route={road?.geometry.coordinates ?? ctx.geometry?.coordinates}
-            />
-          </Suspense>
+          <RideMapOnDemand
+            label='Percurso do motorista'
+            points={road?.position ? [road.position, target] : [target]}
+            route={road?.geometry.coordinates ?? ctx.geometry?.coordinates}
+          />
           <button
             className={secondaryButton + ' inline-flex items-center justify-center gap-2'}
             disabled={actionDisabled}

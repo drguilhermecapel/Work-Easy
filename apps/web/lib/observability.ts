@@ -36,7 +36,7 @@ const ABSOLUTE_URL_TAIL = /(https?:\/\/[^\s"'<>?#]+)[?#][^\s"'<>]*/gi;
 const PATH_TAIL = /(^|[\s"'(=])(\/[^\s"'<>?#]*)[?#][^\s"'<>]*/g;
 // Map tile paths encode the viewport even without a query string. A fetch
 // breadcrumb can include the full URL, a pathname or an encoded URL in a message.
-const MAP_PATH = /(tiles\.openfreemap\.org|(?:\/|%(?:25)*2f)planet)(?:\/|%(?:25)*2f)[^\s"'<>]*/gi;
+const MAP_PATH = /(tiles\.openfreemap\.org|\.pmtiles|(?:\/|%(?:25)*2f)planet)(?:\/|%(?:25)*2f)[^\s"'<>]*/gi;
 // The OTP return path can be encoded inside "next". Legacy links carried the destination itself.
 const RIDE_QUERY = /(?:retomar|destino)(?:=|%(?:25)*3d)[^\s"'<>]*/gi;
 const HTTP_CREDENTIAL = /\b(?:Bearer|Basic)[ \t]+[A-Za-z0-9._~+/=-]+/gi;

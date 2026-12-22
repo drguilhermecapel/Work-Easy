@@ -44,7 +44,7 @@ Configuração em `lib/observability.ts`:
   cookies e cabeçalhos da requisição. Também descarta migalhas de navegação com valores de
   formulário e campos aninhados com chaves que contenham dados pessoais ou correspondam a
   campos de credenciais, inclusive tokens e chaves de API.
-- O caminho de cada recorte do OpenFreeMap revela a área visualizada mesmo sem parâmetros de consulta. O filtro `scrubText` mascara esse caminho e os parâmetros de corrida `retomar` e `destino`, inclusive em retornos de login codificados. O registro próprio usa o mesmo filtro. O Sentry também descarta os dois campos de corrida em metadados estruturados.
+- O caminho de cada recorte do OpenFreeMap ou do nosso arquivo de mapa revela a área visualizada mesmo sem parâmetros de consulta. O filtro `scrubText` mascara esse caminho e os parâmetros de corrida `retomar` e `destino`, inclusive em retornos de login codificados. O registro próprio usa o mesmo filtro. O Sentry também descarta os dois campos de corrida em metadados estruturados.
 
 ### 2.2 Eventos de produto (`public.product_events`)
 

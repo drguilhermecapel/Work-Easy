@@ -13,7 +13,7 @@ export const tela = {
   privacidade: 'Endereços e mapa usam serviços de outras empresas.',
   saibaMais: 'Saiba mais',
   privacidadeItens: [
-    'Ao abrir o mapa, o OpenFreeMap recebe seu IP e a região que aparece na tela.',
+    'Ao abrir, o mapa do WorkEasy ou do OpenFreeMap recebe seu IP e a região vista.',
     'A busca de endereços fora da lista local é feita pela Geoapify, só com conta.',
     'Para mostrar o preço, a WorkEasy recebe os dois pontos. Um serviço de rotas calcula o caminho entre eles.',
     'Se você já permitiu a localização, o embarque começa na sua posição.',

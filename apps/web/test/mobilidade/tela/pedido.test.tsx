@@ -47,7 +47,6 @@ vi.mock('../../../lib/rideStreetIndex', () => ({
   searchLocalStreets: async () => [{ label: 'Rua B, 20', context: 'Centro', lat: -23.65, lng: -46.64 }],
 }));
 vi.mock('../../../services/bookings', () => ({ getBooking: async () => null, listMyBookings: async () => [] }));
-vi.mock('../../../components/mobility/LocalRideMap', () => ({ default: () => <figure aria-label="Mapa" />, LocalRideMap: () => <figure /> }));
 vi.mock('../../../components/mobility/RideCityMap', () => ({
   default: ({ route = [] }: { route?: [number, number][] }) => <figure aria-label="Mapa da viagem" data-line={route.length} />,
 }));

@@ -37,9 +37,9 @@ vi.mock('../../services/client', async (importOriginal) => ({
   }),
   invokeFunction: async (name: string, body?: Record<string, unknown>) => answer('fn:' + name, body),
 }));
-vi.mock('../../components/mobility/LocalRideMap', () => {
+vi.mock('../../components/mobility/RideCityMap', () => {
   const Map = ({ label }: { label?: string }) => <figure aria-label={label ?? 'Mapa'} />;
-  return { default: Map, LocalRideMap: Map };
+  return { default: Map };
 });
 
 const { default: Corridas } = await import('../../pages/mobilidade/Corridas');

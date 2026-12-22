@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { MapPin } from 'lucide-react';
 import type { GeoJSONSource, Map as LibreMap, MapMouseEvent, MapMovementEvent } from 'maplibre-gl';
 import { loadMap } from './rideMapLibrary';
-import { cityMapRequest, cityMapStyle } from './rideCityStyle';
+import { cityMapRequest, cityMapStyle, firstMapSource, type MapSource } from './rideCityStyle';
 import { visibleMapSuggestions, type MapSuggestion } from './rideMapSuggestions';
 import './ride-city-map.css';
 
@@ -17,6 +17,9 @@ interface Props {
   query?: string;
   onSuggestions?: (suggestions: MapSuggestion[]) => void;
 }
+interface View { center: [number, number]; zoom: number }
+/** How long our own map may take before the public one starts. */
+const OWN_LIMIT_MS = 8000;
 interface Runtime {
   map: LibreMap;
   lib: typeof import('maplibre-gl');
@@ -30,36 +33,54 @@ function centerPoint(map: LibreMap): Point {
 // Mount only after the passenger agrees to load the map. Explicit user movement, not the initial
 // view, creates a candidate. All marks and any measured geometry are rendered on the device.
 export default function RideCityMap({ label = 'Mapa da viagem', ...props }: Props) {
-  const [failed, setFailed] = useState(false);
+  const [{ source, view }, setMap] = useState<{ source: MapSource | null; view?: View }>(() => ({ source: firstMapSource(props.points) }));
+  // Our own map gives way to the public one a single time. A device that cannot draw gives way to nothing.
+  const fail = (device: boolean, last?: View) => setMap({ source: source === 'own' && !device ? 'public' : null, view: last });
   return <section aria-label={label} className="ride-city-map">
-    {failed ? <div role="status" className="px-4 text-center text-sm">
+    {!source ? <div role="status" className="px-4 text-center text-sm">
       <p>Mapa indisponível. Use o GPS ou digite o endereço.</p>
       <button type="button" className="mt-2 min-h-11 rounded-xl border border-field px-4 font-semibold"
-        onClick={() => setFailed(false)}>Tentar de novo</button>
-    </div> : <MapSurface {...props} onFailure={() => setFailed(true)} />}
+        onClick={() => setMap({ source: firstMapSource(props.points), view })}>Tentar de novo</button>
+    </div> : <MapSurface key={source} {...props} source={source} view={view} onFailure={fail} />}
   </section>;
 }
 
-function MapSurface({ points, route = [], picking, onPick, query = '', onSuggestions, onFailure }: Props & { onFailure: () => void }) {
+interface SurfaceProps extends Props {
+  source: MapSource;
+  /** Where the map that failed was left, so that the pin of the next one stays on the same place. */
+  view?: View;
+  onFailure: (device: boolean, last?: View) => void;
+}
+function MapSurface({ points, route = [], picking, onPick, query = '', onSuggestions, source, view, onFailure }: SurfaceProps) {
   const host = useRef<HTMLDivElement>(null);
   const [runtime, setRuntime] = useState<Runtime | null>(null);
-  const [initialView] = useState(() => ({
-    center: points.length ? [points[0].lng, points[0].lat] as const : [-46.6333, -23.5505] as const,
+  const [initialView] = useState<View>(() => view ?? ({
+    center: points.length ? [points[0].lng, points[0].lat] : [-46.6333, -23.5505],
     zoom: points.length ? 16 : 11,
   }));
+  const resumed = useRef(!!view);
   const fail = useEffectEvent(onFailure);
   useEffect(() => {
     const element = host.current;
     if (!element) return;
     let active = true;
     let owned: LibreMap | undefined;
-    const unavailable = () => { if (active) fail(); };
-    const timeout = window.setTimeout(unavailable, 15000);
+    let timeout = 0;
+    const stop = (device: boolean) => {
+      if (!active) return;
+      active = false;
+      window.clearTimeout(timeout);
+      const center = owned?.getCenter();
+      fail(device, owned && center ? { center: [center.lng, center.lat], zoom: owned.getZoom() } : initialView);
+    };
+    const unavailable = () => stop(false);
+    const incapable = () => stop(true);
+    timeout = window.setTimeout(unavailable, source === 'own' ? OWN_LIMIT_MS : 15000);
     void loadMap().then(lib => {
       if (!active) return;
       const map = new lib.Map({
-        container: element, style: cityMapStyle(), transformRequest: cityMapRequest,
-        center: [...initialView.center], zoom: initialView.zoom, maxZoom: 20,
+        container: element, style: cityMapStyle(source), transformRequest: cityMapRequest,
+        center: initialView.center, zoom: initialView.zoom, maxZoom: 20,
         attributionControl: false, dragRotate: false, touchPitch: false, renderWorldCopies: false,
         locale: {
           'Map.Title': 'Mapa interativo. Use as setas para mover e as teclas mais e menos para alterar o zoom.',
@@ -69,37 +90,42 @@ function MapSurface({ points, route = [], picking, onPick, query = '', onSuggest
           'CooperativeGesturesHandler.MobileHelpText': 'Use dois dedos para mover o mapa',
         },
       });
-      if (!map.painter) return unavailable();
+      if (!map.painter) return incapable();
       owned = map;
       map.keyboard.disableRotation();
       map.touchZoomRotate.disableRotation();
       map.addControl(new lib.NavigationControl({ showCompass: false }), 'top-right');
       map.on('error', unavailable);
-      map.on('webglcontextlost', unavailable);
+      // Past the edge of our archive there is nothing to draw: the public map goes on from the same place
+      if (source === 'own') map.on('moveend', () => { if (firstMapSource([map.getCenter()]) === 'public') unavailable(); });
+      map.on('webglcontextlost', incapable);
       map.once('load', () => {
         window.clearTimeout(timeout);
         if (active) setRuntime({ map, lib });
       });
-    }).catch(unavailable);
+    }).catch(incapable);
     return () => {
       active = false;
       window.clearTimeout(timeout);
       owned?.remove();
     };
-  }, [initialView]);
+  }, [initialView, source]);
 
   const coordinates = JSON.stringify({ points, route });
   useEffect(() => {
     if (!runtime) return;
     const { map, lib } = runtime;
     const data = JSON.parse(coordinates) as { points: Point[]; route: [number, number][] };
-    const source = map.getSource<GeoJSONSource>('itinerary');
-    source?.setData(!picking && data.route.length > 1
+    if (source === 'own' && firstMapSource(data.points) === 'public') return fail(false);
+    const itinerary = map.getSource<GeoJSONSource>('itinerary');
+    itinerary?.setData(!picking && data.route.length > 1
       ? { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: data.route } }
       : { type: 'FeatureCollection', features: [] });
+    if (!picking) resumed.current = false;
     if (picking) {
       const target = data.points[0];
       const center = map.getCenter();
+      if (resumed.current) return void (resumed.current = false);
       if (target && (Math.abs(target.lat - center.lat) > 0.000001 || Math.abs(target.lng - center.lng) > 0.000001)) {
         map.jumpTo({ center: [target.lng, target.lat], zoom: Math.max(16, map.getZoom()) });
       }
@@ -125,7 +151,7 @@ function MapSurface({ points, route = [], picking, onPick, query = '', onSuggest
     fit();
     map.on('resize', fit);
     return () => { map.off('resize', fit); markers.forEach(marker => marker.remove()); };
-  }, [runtime, coordinates, picking]);
+  }, [runtime, coordinates, picking, source]);
 
   const pick = useEffectEvent((point: Point) => onPick?.(point));
   const canPick = !!onPick;
@@ -176,7 +202,7 @@ function MapSurface({ points, route = [], picking, onPick, query = '', onSuggest
     {!runtime && <p role="status" className="relative text-sm font-semibold">Carregando mapa…</p>}
     {runtime && picking && <MapPin aria-hidden="true" size={44} strokeWidth={1.75} className="ride-city-pin" />}
     <div className="ride-city-credit">
-      <a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> · ©{' '}
+      {source === 'public' && <><a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> · </>}©{' '}
       <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener noreferrer">OpenMapTiles</a> · ©{' '}
       <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>
     </div>

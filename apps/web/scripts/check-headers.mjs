@@ -19,6 +19,8 @@ const ONE_YEAR = 31536000;
 // (EU, US and the older US host). Realtime only carries the driver's own inbox revision.
 const SUPABASE_HTTPS = 'https://*.supabase.co';
 const SENTRY_INGEST = ['https://*.ingest.sentry.io', 'https://*.ingest.de.sentry.io', 'https://*.ingest.us.sentry.io'];
+// Our map of the metropolitan region (plan DM-09); OpenFreeMap is its reserve.
+const OWN_MAP = 'https://mapas.workeasy.ia.br';
 // Hashes of the two print stylesheets (<style> elements rendered by QuoteDocument and Orcamento).
 const SHA256_SOURCE = /^'sha256-[A-Za-z0-9+/]+=*'$/;
 
@@ -143,8 +145,8 @@ export const checkRules = rules => {
       if (!sameValues(d.get('base-uri'), ["'self'"])) failures.push(`${path}: base-uri deve ser 'self'`);
       if (!sameValues(d.get('form-action'), ["'self'"])) failures.push(`${path}: form-action deve ser 'self'`);
       if (!sameValues(d.get('frame-ancestors'), ["'none'"])) failures.push(`${path}: frame-ancestors deve ser 'none'`);
-      if (!sameValues(d.get('connect-src'), ["'self'", SUPABASE_HTTPS, 'wss://*.supabase.co', ...SENTRY_INGEST, 'https://tiles.openfreemap.org'])) {
-        failures.push(`${path}: connect-src deve ser exatamente 'self', ${SUPABASE_HTTPS}, o WebSocket TLS do Supabase, os hosts de ingestão do Sentry e https://tiles.openfreemap.org`);
+      if (!sameValues(d.get('connect-src'), ["'self'", SUPABASE_HTTPS, 'wss://*.supabase.co', ...SENTRY_INGEST, OWN_MAP, 'https://tiles.openfreemap.org'])) {
+        failures.push(`${path}: connect-src deve ser exatamente 'self', ${SUPABASE_HTTPS}, o WebSocket TLS do Supabase, os hosts de ingestão do Sentry, ${OWN_MAP} e https://tiles.openfreemap.org`);
       }
       if (!sameValues(d.get('img-src'), ["'self'", 'data:', 'blob:'])) {
         failures.push(`${path}: img-src deve ser exatamente 'self', data: e blob:`);

@@ -71,6 +71,7 @@ jobs:
       VITE_LEGAL_STATUS: ${{ vars.VITE_LEGAL_STATUS }}
       VITE_LOGIN_METHODS: ${{ vars.VITE_LOGIN_METHODS || 'email' }}
       VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
+      VITE_RIDE_PMTILES_PATH: ${{ vars.VITE_RIDE_PMTILES_PATH }}
     outputs:
       VITE_SUPABASE_URL: ${{ steps.config.outputs.VITE_SUPABASE_URL }}
       VITE_SUPABASE_PUBLISHABLE_KEY: ${{ steps.config.outputs.VITE_SUPABASE_PUBLISHABLE_KEY }}
@@ -84,6 +85,7 @@ jobs:
       VITE_LEGAL_STATUS: ${{ steps.config.outputs.VITE_LEGAL_STATUS }}
       VITE_LOGIN_METHODS: ${{ steps.config.outputs.VITE_LOGIN_METHODS }}
       VITE_SENTRY_DSN: ${{ steps.config.outputs.VITE_SENTRY_DSN }}
+      VITE_RIDE_PMTILES_PATH: ${{ steps.config.outputs.VITE_RIDE_PMTILES_PATH }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -107,7 +109,7 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           import { appendFileSync } from 'node:fs';
-          const names = ['VITE_SUPABASE_URL', 'VITE_SUPABASE_PUBLISHABLE_KEY', 'VITE_SITE_URL', 'VITE_CONCIERGE_WHATSAPP', 'VITE_SAC_WHATSAPP', 'VITE_SAC_EMAIL', 'VITE_COMPANY_NAME', 'VITE_COMPANY_CNPJ', 'VITE_COMPANY_ADDRESS', 'VITE_LEGAL_STATUS', 'VITE_LOGIN_METHODS', 'VITE_SENTRY_DSN'];
+          const names = ['VITE_SUPABASE_URL', 'VITE_SUPABASE_PUBLISHABLE_KEY', 'VITE_SITE_URL', 'VITE_CONCIERGE_WHATSAPP', 'VITE_SAC_WHATSAPP', 'VITE_SAC_EMAIL', 'VITE_COMPANY_NAME', 'VITE_COMPANY_CNPJ', 'VITE_COMPANY_ADDRESS', 'VITE_LEGAL_STATUS', 'VITE_LOGIN_METHODS', 'VITE_SENTRY_DSN', 'VITE_RIDE_PMTILES_PATH'];
           for (const name of names) {
             const value = process.env[name] ?? '';
             if (/[\r\n]/.test(value)) throw new Error(`Valor multilinha recusado: ${name}`);
@@ -135,6 +137,7 @@ jobs:
       VITE_LEGAL_STATUS: ${{ needs.production-config.outputs.VITE_LEGAL_STATUS }}
       VITE_LOGIN_METHODS: ${{ needs.production-config.outputs.VITE_LOGIN_METHODS }}
       VITE_SENTRY_DSN: ${{ needs.production-config.outputs.VITE_SENTRY_DSN }}
+      VITE_RIDE_PMTILES_PATH: ${{ needs.production-config.outputs.VITE_RIDE_PMTILES_PATH }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -308,6 +311,7 @@ jobs:
       VITE_LEGAL_STATUS: ${{ needs.production-config.outputs.VITE_LEGAL_STATUS }}
       VITE_LOGIN_METHODS: ${{ needs.production-config.outputs.VITE_LOGIN_METHODS }}
       VITE_SENTRY_DSN: ${{ needs.production-config.outputs.VITE_SENTRY_DSN }}
+      VITE_RIDE_PMTILES_PATH: ${{ needs.production-config.outputs.VITE_RIDE_PMTILES_PATH }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -369,6 +373,7 @@ jobs:
       VITE_LEGAL_STATUS: ${{ needs.production-config.outputs.VITE_LEGAL_STATUS }}
       VITE_LOGIN_METHODS: ${{ needs.production-config.outputs.VITE_LOGIN_METHODS }}
       VITE_SENTRY_DSN: ${{ needs.production-config.outputs.VITE_SENTRY_DSN }}
+      VITE_RIDE_PMTILES_PATH: ${{ needs.production-config.outputs.VITE_RIDE_PMTILES_PATH }}
     steps:
       - uses: actions/checkout@v7
         with:

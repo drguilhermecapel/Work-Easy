@@ -15,15 +15,9 @@
   isolation: isolate;
   background: #eceee7;
 }
-.ride-entry-map .ride-map-surface,
-.ride-entry-map-loading {
+.ride-entry-map .ride-map-surface {
   width: 100%;
   height: clamp(13rem, 42svh, 28rem);
-}
-.ride-entry-map-loading {
-  display: grid;
-  place-items: center;
-  color: var(--ride-muted);
 }
 .ride-entry-location {
   position: absolute;
@@ -259,8 +253,7 @@
   .ride-entry-content { max-width: 28rem; gap: 1.55rem; }
   .ride-entry-kicker { margin-bottom: .85rem; }
   .ride-entry-map { grid-area: 1 / 2; position: sticky; top: 3.5rem; }
-  .ride-entry-map .ride-map-surface,
-  .ride-entry-map-loading { height: calc(100svh - 3.5rem); min-height: 26rem; }
+  .ride-entry-map .ride-map-surface { height: calc(100svh - 3.5rem); min-height: 26rem; }
   .ride-entry-location { top: 1.5rem; left: 1.5rem; }
   .ride-entry-actions { justify-content: flex-start; column-gap: 1.2rem; }
 }

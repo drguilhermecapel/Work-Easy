@@ -1,10 +1,9 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { LocateFixed, MapPin, Search } from 'lucide-react';
 import { locate, LOCATION_MESSAGES } from '../../platform/geolocation';
 import { externalLinkProps } from '../../platform/external';
 import { RIDE_DESTINATION_MAX } from '../../lib/rideEntry';
 import { ERROR_MESSAGES, toAppError } from '../../lib/errors';
-import { LocalRideMap } from './LocalRideMap';
 import { toRidePoint, type Draft, type RidePoint } from '../../services/rideRoutes';
 import {
   listMyRidePlaces,
@@ -15,6 +14,8 @@ import {
   type SavedPlace,
 } from '../../services/rideLocalMap';
 import { inputClass, secondaryButton } from '../ui/classes';
+import { mapa } from '../../copy/corrida/mapa';
+const RideCityMap = lazy(() => import('./RideCityMap'));
 const field = inputClass;
 const button = secondaryButton;
 const MISSING = 'Escolha uma sugestão ou marque o ponto no mapa.';
@@ -297,9 +298,10 @@ export function RidePointInput({
           <MapPin size={16} aria-hidden="true" /> {showMap ? 'Fechar mapa' : 'Ajustar pino no mapa'}
         </button>
       </div>
+      {!showMap && <p className="text-sm">{mapa.aviso}</p>}
       {showMap && (
-        <LocalRideMap
-          label={'Ajustar ' + name}
+        <Suspense fallback={<p role="status">{mapa.carregando}</p>}><div className="relative h-64 overflow-hidden rounded-xl border border-slate-300"><RideCityMap
+          label={'Ajustar ' + name} picking
           points={
             value.lat && value.lng
               ? [{ lat: Number(value.lat), lng: Number(value.lng), label: value.label }]
@@ -310,7 +312,7 @@ export function RidePointInput({
             setCatalogLabel(null);
             setSuggest(false);
           }}
-        />
+        /></div></Suspense>
       )}
       <button
         type="button"

@@ -76,7 +76,7 @@ describe('public/_headers: política de conteúdo do site', () => {
 
   it('libera só os hosts que o app contacta', () => {
     const d = policy();
-    expect(d.get('connect-src')).toEqual(["'self'", 'https://*.supabase.co', 'wss://*.supabase.co', ...SENTRY, 'https://tiles.openfreemap.org']);
+    expect(d.get('connect-src')).toEqual(["'self'", 'https://*.supabase.co', 'wss://*.supabase.co', ...SENTRY, 'https://mapas.workeasy.ia.br', 'https://tiles.openfreemap.org']);
     expect(d.get('img-src')).toEqual(["'self'", 'data:', 'blob:']);
     expect(d.get('font-src')).toEqual(["'self'"]);
     expect(d.get('manifest-src')).toEqual(["'self'"]);

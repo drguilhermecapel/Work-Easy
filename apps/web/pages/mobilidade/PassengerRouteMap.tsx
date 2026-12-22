@@ -1,10 +1,8 @@
-import { lazy, Suspense } from 'react';
 import { db, unwrapMaybe } from '../../services/client';
 import type { RouteDetail } from '../../services/rideLocalMap';
 import type { RideLeg } from '../../services/rides';
 import { useAsync } from '../../lib/useAsync';
-
-const LocalRideMap = lazy(() => import('../../components/mobility/LocalRideMap'));
+import RideMapOnDemand from '../../components/mobility/RideMapOnDemand';
 
 export default function PassengerRouteMap({ leg, revision }: { leg: RideLeg; revision: number }) {
   const detail = useAsync(async () => unwrapMaybe<RouteDetail>(
@@ -15,11 +13,9 @@ export default function PassengerRouteMap({ leg, revision }: { leg: RideLeg; rev
   const first = geometry.coordinates[0];
   const last = geometry.coordinates[geometry.coordinates.length - 1];
   return <div className="bg-white p-2 text-slate-800 sm:p-3">
-    <Suspense fallback={<p role="status" className="p-2">Carregando mapa…</p>}>
-      <LocalRideMap label="Percurso da viagem atual" points={[
-        { lng: first[0], lat: first[1], label: leg.origin },
-        { lng: last[0], lat: last[1], label: leg.destination },
-      ]} route={geometry.coordinates} />
-    </Suspense>
+    <RideMapOnDemand label="Percurso da viagem atual" points={[
+      { lng: first[0], lat: first[1], label: leg.origin },
+      { lng: last[0], lat: last[1], label: leg.destination },
+    ]} route={geometry.coordinates} />
   </div>;
 }

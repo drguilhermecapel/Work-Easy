@@ -32,7 +32,6 @@ vi.mock('../../../services/client', async importOriginal => ({
     }),
 }));
 vi.mock('../../../services/bookings', () => ({ getBooking: async () => null, listMyBookings: async () => [] }));
-vi.mock('../../../components/mobility/LocalRideMap', () => ({ default: () => <figure aria-label="Mapa" />, LocalRideMap: () => <figure /> }));
 vi.mock('../../../components/mobility/RideCityMap', () => ({
   default: ({ route = [] }: { route?: [number, number][] }) => <figure aria-label="Mapa da viagem" data-line={route.length} />,
 }));

@@ -17,7 +17,7 @@ vi.mock('../../services/rideLocalMap', () => ({
   forgetRidePlace: vi.fn(),
   storeRidePlace: vi.fn(),
 }));
-vi.mock('../../components/mobility/LocalRideMap', () => ({ LocalRideMap: () => null }));
+vi.mock('../../components/mobility/RideCityMap', () => ({ default: () => null }));
 
 function PointForm() {
   const [draft, setDraft] = useState<Draft>({ label: '', lat: '', lng: '' });

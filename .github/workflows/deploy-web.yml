@@ -65,6 +65,8 @@ jobs:
       # Error reporting: without the DSN the production build reports nothing (lib/observability.ts).
       # The DSN is public by design; the release is the commit being published.
       VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
+      # Our map of the metropolitan region (maps/README.md); empty = OpenFreeMap
+      VITE_RIDE_PMTILES_PATH: ${{ vars.VITE_RIDE_PMTILES_PATH }}
       VITE_APP_VERSION: ${{ github.sha }}
     defaults:
       run:

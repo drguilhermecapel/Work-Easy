@@ -10,7 +10,7 @@ A pessoa confirma os pontos. Editar um endereço invalida as coordenadas anterio
 
 Na entrada direta, a partir de três caracteres, `lib/rideStreetIndex.ts` pode baixar da própria origem o índice de ruas e pontos de referência de São Paulo capital, derivado do [OpenStreetMap](https://www.openstreetmap.org/copyright). O arquivo estático é gerado por `maps/streets.py`. O texto e a posição ficam no aparelho durante essa consulta. As sugestões funcionam sem login, GPS, WebGL ou mapa e representam pontos aproximados, sem garantia de número do imóvel.
 
-O mapa externo da entrada direta só carrega após ativação pelo passageiro. O MapLibre consulta `https://tiles.openfreemap.org`, origem permitida em `connect-src` no site e no desktop. O serviço recebe o IP do aparelho e os recortes pedidos em cada nível de zoom. As sugestões locais usam dados já carregados do mapa. A busca textual e o GPS funcionam sem WebGL. O mapa local da demonstração continua usando o recorte da Saúde.
+O mapa externo da entrada direta só carrega após ativação pelo passageiro. O MapLibre consulta o nosso arquivo em `https://mapas.workeasy.ia.br`, quando configurado, e `https://tiles.openfreemap.org` como reserva (DM-09); as duas origens estão em `connect-src` no site e no desktop. O serviço recebe o IP do aparelho e os recortes pedidos em cada nível de zoom. As sugestões locais usam dados já carregados do mapa. A busca textual e o GPS funcionam sem WebGL. O mapa local da demonstração continua usando o recorte da Saúde.
 
 ## Busca e cobertura
 

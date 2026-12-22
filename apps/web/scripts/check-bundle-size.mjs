@@ -326,7 +326,7 @@ export const summarize = ({ files, initial }) => {
     'StaffingPanel', 'ProposalsPanel', 'useEvidence', 'OrgBillingPanel', 'FleetReceivingPanel',
     // Other ride apps beside the WorkEasy network (20261212090000): the passenger list (the link builder is
     // inside it), the service chunk it shares with the panel of the activation console, and that panel
-    'ExternalRideApps', 'rideExternal', 'ExternalAppsPanel', 'DirectRideRequest', 'RideCityMap',
+    'ExternalRideApps', 'rideExternal', 'ExternalAppsPanel', 'DirectRideRequest', 'RideCityMap', 'RideMapOnDemand',
     // Plan CP-06: the wait for a driver, loaded only for a ride already asked for
     'RideSearchingStep',
     // Plan CP-07: the driver on the way, and the pieces both steps share

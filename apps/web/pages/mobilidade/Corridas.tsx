@@ -25,6 +25,7 @@ import { getBooking, listMyBookings } from '../../services/bookings';
 import { parties } from '../../services/rideParties';
 import { getRideDashboard } from '../../services/rides';
 import JourneyLeg from './JourneyLeg';
+import RideMapOnDemand from '../../components/mobility/RideMapOnDemand';
 import PassengerRouteMap from './PassengerRouteMap';
 import QuoteCard from './QuoteCard';
 import { activeStages, secondary, statusNames } from './rideLabels';
@@ -38,7 +39,6 @@ const loadingForm = <p role="status">Carregando o pedido…</p>;
 const Ensaio = lazy(() => import('./Ensaio'));
 // The passenger chooses points once and decides where to continue.
 const DirectRideRequest = lazy(() => import('../../components/mobility/DirectRideRequest'));
-const LocalRideMap = lazy(() => import('../../components/mobility/LocalRideMap'));
 // Plan CP-01: the single ride screen, only where `ui_journeys.corrida` shows the new screen on this device.
 const RideScreen = lazy(() => import('./RideScreen'));
 
@@ -205,9 +205,7 @@ function PassengerArea({ id, userId, destination = '', resumed, planned }: {
     <div className={shared ? 'mx-auto max-w-5xl space-y-6 px-4 pb-8 sm:px-8' : 'space-y-6'}>
     {!linked && showPlanner && !shared && <div className={currentLeg ? '' : 'grid overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]'}>
       {!currentLeg && <div className="min-w-0 bg-slate-50 p-3 sm:p-4 lg:col-start-2 lg:row-start-1">
-        <Suspense fallback={<p role="status" className="grid h-64 place-items-center">Carregando mapa…</p>}>
-          <LocalRideMap label="Mapa de referência da região" points={[]} />
-        </Suspense>
+        <RideMapOnDemand label="Mapa de referência da região" points={[]} />
       </div>}
       <div className={currentLeg ? '' : 'flex min-w-0 flex-col justify-center gap-4 p-4 sm:p-6 lg:col-start-1 lg:row-start-1 lg:p-8'}>
         {!currentLeg && <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Planejar corrida</h2>}

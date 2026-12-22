@@ -13,8 +13,8 @@ vi.mock('../../services/rideLocalMap', () => ({
   forgetRidePlace: vi.fn(),
   storeRidePlace: vi.fn(),
 }));
-vi.mock('../../components/mobility/LocalRideMap', () => ({
-  LocalRideMap: ({ onPick }: { onPick: (p: { lat: number; lng: number }) => void }) => (
+vi.mock('../../components/mobility/RideCityMap', () => ({
+  default: ({ onPick }: { onPick: (p: { lat: number; lng: number }) => void }) => (
     <button type="button" onClick={() => onPick({ lat: -23.619, lng: -46.636 })}>
       Confirmar ponto central
     </button>
@@ -156,7 +156,7 @@ it('permite marcar o ponto por teclado após recusa do GPS e limpa o pino ao alt
   await failPosition(0);
   expect(screen.getByText(/Libere a localização nas configurações/)).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Ajustar pino no mapa' }));
-  screen.getByRole('button', { name: 'Confirmar ponto central' }).focus();
+  (await screen.findByRole('button', { name: 'Confirmar ponto central' })).focus();
   await user.keyboard('{Enter}');
   await user.click(manual());
   expect(screen.getByLabelText('Latitude')).toHaveValue(-23.619);
@@ -173,7 +173,7 @@ it('preserva o pino e o endereço digitado se o GPS responder depois da confirma
   await user.type(screen.getByLabelText('Endereço ou ponto de encontro'), 'Embarque lateral');
   await user.click(gps());
   await user.click(screen.getByRole('button', { name: 'Ajustar pino no mapa' }));
-  await user.click(screen.getByRole('button', { name: 'Confirmar ponto central' }));
+  await user.click(await screen.findByRole('button', { name: 'Confirmar ponto central' }));
   await reportPosition(0, -23.68, -46.64);
   expect(screen.getByLabelText('Endereço ou ponto de encontro')).toHaveValue('Embarque lateral');
   await user.click(manual());

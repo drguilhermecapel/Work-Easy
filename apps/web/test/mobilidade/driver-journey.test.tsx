@@ -17,7 +17,7 @@ vi.mock('../../services/driverJourney', () => ({
   interestInRide: vi.fn(),
 }));
 vi.mock(
-  '../../components/mobility/LocalRideMap',
+  '../../components/mobility/RideCityMap',
   () => ({ default: ({ points }: { points: { label?: string }[] }) =>
     <span aria-label={points.map((point) => point.label).join(' → ')}>Mapa local de teste</span> }),
 );
@@ -140,6 +140,7 @@ describe('jornada do motorista', () => {
     vi.mocked(svc.recalculateRoad).mockResolvedValue({ minutes: 4, meters: 1300,
       geometry: { coordinates: [[-46.62, -23.61], [-46.6, -23.6]] } });
     const { unmount } = render(<DriverNavigation leg='leg' phase='arriving'/>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver mapa' }));
     await screen.findByLabelText('Porta A');
     expect(svc.devicePoint).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Usar minha posição e recalcular o caminho' }));
@@ -147,6 +148,7 @@ describe('jornada do motorista', () => {
     expect(svc.recalculateRoad).toHaveBeenCalledWith('leg', live, { lat: -23.61, lng: -46.62 });
     unmount();
     render(<DriverNavigation leg='leg2' phase='arriving'/>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver mapa' }));
     expect(await screen.findByLabelText('Porta A')).toBeVisible();
     expect(screen.queryByLabelText(/Sua posição ao recalcular/)).toBeNull();
   });

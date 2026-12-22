@@ -15,5 +15,5 @@ it('usa uma URL diferente da versão em cache que bloqueava o OpenFreeMap no wor
     getExtension: () => null,
   } as unknown as WebGL2RenderingContext);
   await loadMap();
-  expect(setWorkerUrl).toHaveBeenCalledExactlyOnceWith('/assets/maplibre-gl-worker-hash.js?v=ofm-1');
+  expect(setWorkerUrl).toHaveBeenCalledExactlyOnceWith('/assets/maplibre-gl-worker-hash.js?v=mapas-1');
 });
