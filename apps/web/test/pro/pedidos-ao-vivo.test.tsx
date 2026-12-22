@@ -150,7 +150,8 @@ describe('open requests', () => {
     const view = renderPro('/pro/pedidos?pedido=r2');
     const linked = (await screen.findByText('Faxina r2')).closest('li');
     expect(titles()).toEqual(['Faxina r2', 'Faxina r1']);
-    expect(linked).toHaveFocus();
+    // The focus moves in an effect, which may run just after the text shows
+    await waitFor(() => expect(linked).toHaveFocus());
     view.unmount();
     renderPro('/pro/pedidos?pedido=r9');
     expect(await screen.findByText(/já foi encerrado ou saiu da sua lista/)).toBeInTheDocument();
