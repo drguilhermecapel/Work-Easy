@@ -87,6 +87,22 @@
           "ride_id": "00000000-0000-4000-8000-0000000c0002"
         }
       }
+    },
+    {
+      "method": "POST",
+      "path": "/rest/v1/rpc/ride_search_stop",
+      "body": "cancelled"
+    },
+    {
+      "method": "POST",
+      "path": "/rest/v1/rpc/ride_external_direct_options",
+      "body": [
+        {
+          "code": "uber",
+          "has_prefill": true,
+          "estimate": null
+        }
+      ]
     }
   ]
 }

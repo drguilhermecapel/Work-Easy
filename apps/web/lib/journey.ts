@@ -8,7 +8,7 @@ import { supabase } from './supabase';
 
 export const JOURNEY_STEPS = {
   pedido: ['jornada', 'enviado'],
-  corrida: ['jornada', 'preco', 'pedida'],
+  corrida: ['jornada', 'preco', 'pedida', 'motorista', 'sem_motorista', 'busca_cancelada'],
   entrar: ['jornada', 'codigo_enviado', 'entrou'],
   cadastro: ['jornada', 'enviado'],
   resposta: ['jornada', 'pedido_visto', 'proposta_enviada'],

@@ -201,6 +201,9 @@
 // the CI build, over 305. The mobility ceiling goes to 308 kB. It comes back down in CP-13, with the old form.
 // Plan CP-05 (22/12/2026): confirming the pickup and asking for the ride on the same screen took it to 308.4 kB.
 // The ceiling goes to 311 kB, with the same return in CP-13.
+//
+// Plan CP-06 (22/12/2026): the wait for a driver, in a chunk of its own that loads only for a ride already asked for,
+// took it to 311.3 kB. The ceiling goes to 313 kB, with the same return in CP-13.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -216,7 +219,7 @@ export const BUDGETS_KB = {
   css: 16,
   theme: 3,
   maps: 470,
-  mobility: 311,
+  mobility: 313,
   shifts: 105,
   busca: 10,
   total: 709,
@@ -317,7 +320,9 @@ export const summarize = ({ files, initial }) => {
     'StaffingPanel', 'ProposalsPanel', 'useEvidence', 'OrgBillingPanel', 'FleetReceivingPanel',
     // Other ride apps beside the WorkEasy network (20261212090000): the passenger list (the link builder is
     // inside it), the service chunk it shares with the panel of the activation console, and that panel
-    'ExternalRideApps', 'rideExternal', 'ExternalAppsPanel', 'DirectRideRequest', 'RideCityMap']);
+    'ExternalRideApps', 'rideExternal', 'ExternalAppsPanel', 'DirectRideRequest', 'RideCityMap',
+    // Plan CP-06: the wait for a driver, loaded only for a ride already asked for
+    'RideSearchingStep']);
   // Include styles shipped only with lazy ride screens in the same 300 kB envelope.
   // Styles linked by index.html remain in the shell and CSS budgets.
   const mobilityAssets = new Set([...files.keys()].filter(file =>

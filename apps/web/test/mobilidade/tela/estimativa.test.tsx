@@ -98,6 +98,7 @@ describe('price before the request (plan CP-04)', () => {
   it('draws the route on the map once it is open', async () => {
     open();
     await screen.findByText(p.calculando);
+    await waitFor(() => expect(estimates()).toHaveLength(1));
     await settle(estimates()[0], estimate());
     await userEvent.click(screen.getByRole('button', { name: /Abrir mapa/ }));
     expect(await screen.findByLabelText('Mapa da viagem')).toHaveAttribute('data-line', '3');
@@ -106,6 +107,7 @@ describe('price before the request (plan CP-04)', () => {
   it('changing the points cancels the request in flight and ignores its late answer', async () => {
     open();
     await screen.findByText(p.calculando);
+    await waitFor(() => expect(estimates()).toHaveLength(1));
     await userEvent.click(screen.getByRole('button', { name: 'Inverter embarque e destino' }));
     await waitFor(() => expect(estimates()).toHaveLength(2));
     expect(estimates()[0].signal?.aborted).toBe(true);
@@ -120,6 +122,7 @@ describe('price before the request (plan CP-04)', () => {
     state.answers.ride_dashboard = { ...network, dispatch_enabled: false };
     open();
     await screen.findByText(p.calculando);
+    await waitFor(() => expect(estimates()).toHaveLength(1));
     await settle(estimates()[0], estimate());
     await userEvent.click(screen.getByRole('button', { name: p.pedir('Comum') }));
     expect(await screen.findByText('Pedido de Rua A, 10 a Rua B, 20')).toBeInTheDocument();
@@ -162,6 +165,7 @@ describe('price before the request (plan CP-04)', () => {
   it('says plainly when there is no network here, nobody free, no road, or a limit', async () => {
     open();
     await screen.findByText(p.calculando);
+    await waitFor(() => expect(estimates()).toHaveLength(1));
     await settle(estimates()[0], { network: false });
     expect(screen.getByText(p.semMotoristasAqui)).toBeInTheDocument();
     expect(screen.getByText(aviseMe.texto)).toBeInTheDocument();

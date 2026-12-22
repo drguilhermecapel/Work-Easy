@@ -3014,6 +3014,12 @@ isOneToOne: true
 "ride_search_places":
 { Args: { "p_area"?: string,"p_search": string }; Returns: Json
                            },
+"ride_search_stop":
+{ Args: { "p_key": string,"p_leg": string }; Returns: string
+                           },
+"ride_search_view":
+{ Args: { "p_leg": string }; Returns: Json
+                           },
 "ride_send_position":
 { Args: { "p_accuracy": number,"p_at": string,"p_lat": number,"p_leg": string,"p_lng": number }; Returns: boolean
                            },

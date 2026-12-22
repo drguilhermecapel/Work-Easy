@@ -13,6 +13,8 @@ export interface LiveReloadOptions {
   enabled?: boolean;
   /** Longest wait between two reads while the channel is not delivering. */
   fallbackMs?: number;
+  /** Between two reads on this screen's first minutes, while the channel is not delivering. */
+  intervalMs?: number;
 }
 
 const DEBOUNCE_MS = 250;
@@ -22,7 +24,7 @@ const SAFETY_MS = 60_000;
 export function useLiveReload(
   topics: readonly InboxTopic[],
   reload: () => void,
-  { userId, enabled = true, fallbackMs = 20_000 }: LiveReloadOptions,
+  { userId, enabled = true, fallbackMs = 20_000, intervalMs }: LiveReloadOptions,
 ): void {
   const [on, setOn] = useState(false);
   const [live, setLive] = useState(false);
@@ -91,6 +93,7 @@ export function useLiveReload(
 
   usePolling(reload, {
     enabled,
+    ...(intervalMs && !live ? { intervalMs } : {}),
     ...(!on ? {} : live ? { intervalMs: SAFETY_MS, slowIntervalMs: SAFETY_MS } : { slowIntervalMs: fallbackMs }),
   });
 }

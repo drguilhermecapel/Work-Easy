@@ -5,7 +5,7 @@ import { toAppError } from '../../../lib/errors';
 import { trackStep } from '../../../lib/journey';
 import { formatMoney } from '../../../lib/money';
 import { addressLine } from '../../../services/addressSearch';
-import { requestRide } from '../../../services/rideRequest';
+import { answerLost, requestRide } from '../../../services/rideRequest';
 import { consentToRide } from '../../../services/rides';
 import Button from '../../ui/Button';
 import { RideOptionCard } from '../RideOptionCard';
@@ -27,9 +27,6 @@ interface Props {
   /** Goes to the full request, where somebody else can agree or pay. */
   onOther: () => void;
 }
-
-// The answer was lost, so the ride may exist: the next tap repeats the same key and finds it.
-const LOST = ['network', 'timeout', 'server_error', 'function_unavailable', 'unknown'];
 
 type Problem = { text: string; action?: 'price' | 'ride' };
 
@@ -76,7 +73,7 @@ export default function RidePickupStep({ origin, destination, option: code, esti
       else onOther();
     } catch (error) {
       const failure = toAppError(error).code;
-      if (LOST.includes(failure)) setProblem({ text: t.semResposta });
+      if (answerLost(error)) setProblem({ text: t.semResposta });
       else {
         // Refused before any ride was made: a new tap is a new request.
         requestKey.current = '';

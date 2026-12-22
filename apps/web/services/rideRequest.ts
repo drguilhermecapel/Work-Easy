@@ -1,4 +1,5 @@
 import { avisoCorrida } from '../copy/corrida/tela';
+import { toAppError } from '../lib/errors';
 import { db, invokeFunction, unwrapMaybe } from './client';
 
 export interface RideRequestPoint {
@@ -12,6 +13,10 @@ export type RideRequestAnswer =
   | { status: 'price_changed'; quote_id: string; total_cents: number }
   /** Somebody else has to agree or pays: only the full screen handles it. */
   | { status: 'other_screen' };
+
+// The answer was lost, so the ride may exist: the next call repeats the same key and finds it.
+const LOST = ['network', 'timeout', 'server_error', 'function_unavailable', 'unknown'];
+export const answerLost = (error: unknown) => LOST.includes(toAppError(error).code);
 
 // Up to two routers of 8 s each, and the database around them
 const REQUEST_TIMEOUT_MS = 30000;

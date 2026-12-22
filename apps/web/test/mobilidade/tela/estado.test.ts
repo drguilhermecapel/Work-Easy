@@ -41,6 +41,16 @@ describe('single ride screen state (plan CP-01)', () => {
     expect(run({ ...open, quotes: [quote({ booking_id: 'b' })] })).toBe('com_rede');
   });
 
+  it('an immediate ride of the passenger alone, without a driver, is a search (plan CP-06)', () => {
+    const search = (extra: object = {}, own: object = {}) => ({ passenger_id: 'eu', booking_id: null, scheduled_at: null, ...extra,
+      legs: [{ id: 'l1', status: 'requested', payer: 'passenger', ...own }] }) as never;
+    expect(run({ rides: [search()] })).toBe('buscando');
+    for (const other of [search({ booking_id: 'b' }), search({ scheduled_at: '2099-01-01T00:00:00Z' }), search({}, { payer: 'family' }), search({}, { funding: { kind: 'voucher' } }), search({}, { status: 'accepted' })])
+      expect(run({ rides: [other] })).toBe('em_viagem');
+    expect(run({ rides: [search({ passenger_id: 'outra' })] })).toBe('sem_rede');
+    expect(rideScreenState({ guest: false, offlineDemo: false, userId: 'eu', dashboard: { ...base, rides: [search()] }, endedLeg: 'l1' })).toBe('sem_rede');
+  });
+
   it("only the passenger's own ride in an active stage counts as under way", () => {
     expect(run({ rides: [ride('outra', 'boarded')] })).toBe('sem_rede');
     expect(run({ rides: [ride('eu', 'completed')], external_direct: true })).toBe('outros_apps');

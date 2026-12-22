@@ -69,6 +69,8 @@ Limites por dia em `private.ride_public_usage`: 100 por conta, 20 por visitante 
 
 `ride-request` exige sessão e recebe `{ key, origin, destination, option, expected_cents, notice }`. A ordem é fixa: `ride_request_begin`, medição (`_shared/ride-measure.ts`, a mesma de `ride-route-measure`), `ride_choose_class`, `ride_quote` e `ride_request_confirm`. As chamadas usam a sessão do passageiro; só a medição usa a chave de serviço.
 
+Depois do pedido, `RideSearchingStep` acompanha a busca (CP-06). `ride_search_view` devolve o tempo, os pontos e a opção ao reabrir a tela. `ride_search_stop` encerra a busca só enquanto ninguém aceitou; outro app e nova tentativa passam por ela antes.
+
 Respostas: `requested` com a corrida, `price_changed` com o valor novo (nada aceito) ou `other_screen`. Recusa do banco volta como 409 com o próprio código. Erro 5xx ou queda de rede: repetir com a **mesma** `key`, que acha a corrida se ela existir. Recusa definitiva: chave nova.
 
 A versão do aviso está em `private.ride_notice_version()` e em `copy/corrida/tela.ts`; um teste compara as duas.

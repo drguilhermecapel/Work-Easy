@@ -1,6 +1,6 @@
 // Journey "pedir a corrida" (plan CP-05): with an account and the position already allowed, from the destination to
 // the request in three taps on the new screen (--ui nova). First ride of the account, so the notice shows. In --mock
-// the first answer says that the price went up, to picture that step, and the second one that the ride exists.
+// the search that follows is answered by this file (plan CP-06). The first answer says that the price went up, to picture that step, and the second one that the ride exists.
 export const journey = {
   title: 'Pedir a corrida em um toque',
   session: 'cliente',
@@ -31,8 +31,33 @@ export const journey = {
     const again = page.getByRole('button', { name: /^Pedir por/ });
     await again.waitFor();
     await j.step('preco-mudou');
+    // From here on the server says that a ride looks for a driver (plan CP-06)
+    let seconds = 12;
+    const answer = (name, body) => page.route(`**/rest/v1/rpc/${name}`, route => route.fulfill({
+      status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, contentType: 'application/json', body: JSON.stringify(body()),
+    }));
+    await answer('ride_dashboard', () => ({
+      enabled: true, quote_enabled: true, dispatch_enabled: true, simulation: true, external_direct: true, areas: ['Sé'], driver: null, quotes: [], reviews: [], offers: [],
+      rides: [{ id: 'r1', passenger_id: '00000000-0000-4000-8000-000000000001', booking_id: null, scheduled_at: null, kind: 'instant', status: 'requested',
+        legs: [{ id: '00000000-0000-4000-8000-0000000c0003', seq: 1, status: 'requested', driver_id: null, payer: 'passenger', can_cancel: true, origin: 'Sé', destination: 'Bela Vista', fare_cents: 1990 }] }],
+    }));
+    await answer('ride_search_view', () => ({
+      status: 'requested', seconds, fare_cents: 1990, option: 'comum',
+      origin: { label: 'Minha posição', lat: -23.5505, lng: -46.6333 }, destination: { label: 'Avenida Paulista', lat: -23.5614, lng: -46.6565 },
+    }));
     await again.click();
-    await page.getByRole('heading', { name: 'Corrida pedida' }).waitFor();
-    await j.step('corrida-pedida');
+    const cancel = page.getByRole('button', { name: 'Cancelar pedido' });
+    await cancel.waitFor();
+    await j.step('procurando');
+    await cancel.click();
+    await j.step('cancelar-pedido');
+    seconds = 92;
+    await page.reload();
+    await page.getByRole('button', { name: 'Tentar de novo' }).waitFor();
+    await j.step('demorando');
+    await page.getByRole('button', { name: 'Abrir em outro app' }).click();
+    await page.getByRole('heading', { name: 'Nenhum motorista aceitou' }).waitFor();
+    await page.getByRole('button', { name: 'Abrir no Uber' }).waitFor();
+    await j.step('ninguem-aceitou');
   },
 };
