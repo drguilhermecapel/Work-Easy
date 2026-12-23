@@ -2601,9 +2601,7 @@ isOneToOne: true
                            },
 "ride_dossier_queue":
 { Args: Record<PropertyKey, never>; Returns: {
-              "driver_id": string,
-"due_on": string,
-"late": boolean
+              "driver_id": string,"due_on": string,"late": boolean
             }[]
                            },
 "ride_dossier_upload_target":
