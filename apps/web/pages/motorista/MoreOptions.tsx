@@ -21,6 +21,7 @@ const DriverShifts = lazy(() => import('./driverPanels').then(m => ({ default: m
 const DriverWorkspace = lazy(() => import('./driverPanels').then(m => ({ default: m.DriverWorkspace })));
 const DriverDossier = lazy(() => import('./driverPanels').then(m => ({ default: m.DriverDossier })));
 const DriverEconomics = lazy(() => import('./driverPanels').then(m => ({ default: m.DriverEconomics })));
+const RideOrderPayments = lazy(() => import('./driverPanels').then(m => ({ default: m.RideOrderPayments })));
 
 const t = motorista.mais;
 const summary = 'flex min-h-12 cursor-pointer items-center justify-between gap-2 text-base font-semibold text-gray-700';
@@ -69,6 +70,7 @@ export default function MoreOptions({ leg, later, actions }: { leg?: RideLeg; la
         {driver && dashboard.dispatch_waves && <Section title={t.preferencias}><DriverWorkspace {...actions} /></Section>}
         {driver && !dashboard.simulation && <Section title={t.documentos}><DriverDossier onChanged={reload} /></Section>}
         {driver && dashboard.dispatch_waves && <Section title={t.extrato}><DriverEconomics /></Section>}
+        {driver && <Section title={t.recebimentos}><RideOrderPayments mode="driver" /></Section>}
         <Link to="/corridas/motorista" className="flex min-h-12 items-center border-t border-gray-200 font-semibold text-primary underline">{t.completo}</Link>
       </div>
     </details>

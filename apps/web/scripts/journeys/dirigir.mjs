@@ -17,12 +17,24 @@ export const journey = {
   async run(j) {
     const { page } = j;
     if (!j.mock || j.ui !== 'nova') return j.stop('A tela do motorista só é percorrida em --mock com --ui nova.');
+    // Two rides of today, one of them cancelled and still without a value, over what was left from before
+    const entry = (leg_id, kind, income) => ({ operation_id: `${leg_id}${kind}`, leg_id, kind, at_time: new Date().toISOString(), gross: income || null, income,
+      reward: 0, paid: 0, fee: 0, extras: 0, toll_cents: 0, status: 'completed', protocol: null });
     const world = { driver: null, offers: [], rides: [], nav: { phase: 'arriving' } };
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
     const on = (name, build) => page.route(url => url.pathname.endsWith(`/rpc/${name}`), route =>
       route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(build()) }));
     const driver = online => ({ status: 'approved', vehicle: 'sedan', valid_until: '2099-12-31', online, shifts: [] });
     const ride = status => [{ id: '00000000-0000-4000-8000-0000000e0002', kind: 'public', status: 'active', scheduled_at: null, booking_id: null, legs: [leg(status)] }];
+    let statements = 0;
+    // The screen reads this week and then the one before; the summary of the ride reads only this week
+    await on('ride_driver_statement', () => {
+      const income = world.rides.length ? 1800 : 0;
+      const now = world.rides.length === 0 || statements++ % 3 < 2;
+      return { from_day: '2030-01-07', until_day: '2030-01-14', simulation: true, diary: null, trends: { as_of: '2030-01-07T03:00:00Z', cells: [] },
+        metrics: { income: income && 24_300, rewards: 0, paid: 0, opening: 5000, closing: 5000 + (income && 24_300) },
+        entries: income && now ? [entry(LEG, 'earned', income), entry('00000000-0000-4000-8000-0000000e0003', 'cancel_pending', 0)] : [] };
+    });
     await on('ride_dashboard', () => ({
       enabled: true, quote_enabled: true, dispatch_enabled: true, dispatch_waves: false, simulation: true, areas: [], quotes: [], reviews: [],
       driver: world.driver, offers: world.offers, rides: world.rides,
@@ -51,6 +63,11 @@ export const journey = {
     await page.reload();
     await title('Você está offline');
     await j.step('offline');
+    await tap('Ver meus ganhos');
+    await page.getByText('Nenhuma corrida hoje.').waitFor();
+    await j.step('ganhos-sem-corrida');
+    await page.goBack();
+    await title('Você está offline');
     await tap('Ficar online');
     await title('Nova corrida');
     await j.step('oferta');
@@ -77,9 +94,13 @@ export const journey = {
     await j.step('em-viagem');
     await tap('Finalizar corrida');
     await title('Corrida finalizada');
+    await page.getByText('Hoje você já fez').waitFor();
     await j.step('resumo');
     await tap('Continuar online');
     await title('Procurando corridas');
     await j.step('online');
+    await tap('Ver meus ganhos');
+    await page.getByText('Corridas de hoje').waitFor();
+    await j.step('ganhos');
   },
 };

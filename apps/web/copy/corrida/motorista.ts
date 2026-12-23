@@ -136,7 +136,8 @@ export const motorista = {
     turnos: 'Meus horários',
     preferencias: 'Preferências',
     documentos: 'Documentos',
-    extrato: 'Extrato',
+    extrato: 'Extrato completo',
+    recebimentos: 'Recebimentos',
     completo: 'Abrir o painel completo',
   },
 } as const;

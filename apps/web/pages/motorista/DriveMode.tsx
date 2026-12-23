@@ -5,8 +5,8 @@ import RequireSession from '../../components/RequireSession';
 import Button from '../../components/ui/Button';
 import Loading from '../../components/ui/Loading';
 import { useAuth } from '../../contexts/AuthContext';
+import { ganhos } from '../../copy/corrida/ganhos';
 import { motorista as t } from '../../copy/corrida/motorista';
-import { formatCents } from '../../lib/money';
 import { todayInSaoPaulo } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
 import { useFocusTrap } from '../../lib/useFocusTrap';
@@ -20,7 +20,9 @@ import DriveTrip from './DriveTrip';
 import { currentLeg, driverLegs, driveView, type DriveState } from './driveState';
 import MoreOptions from './MoreOptions';
 import Notice from './Notice';
+import TripSummary from './TripSummary';
 
+const Earnings = lazy(() => import('./Earnings'));
 const DriverPresenceKeeper = lazy(() => import('../../components/mobility/DriverPresenceKeeper'));
 
 /** The panel while the driver waits or drives: the inbox rings first, this is the safety net. */
@@ -79,8 +81,15 @@ function Drive({ userId }: { userId: string }) {
   const dialog = useFocusTrap<HTMLDivElement>(!!offer, nothing);
 
   const title = useRef<HTMLHeadingElement>(null);
-  const state = view?.state;
-  const shown = useRef<DriveState>(undefined);
+  const waiting = view?.state === 'online' || view?.state === 'offline';
+  // The earnings have an address, so that the back button of the phone leaves them. An offer or a ride closes them
+  const wantsEarnings = params.get('ver') === 'ganhos';
+  const earnings = wantsEarnings && waiting;
+  const busyNow = wantsEarnings && !!view && !waiting && view.state !== 'resumo';
+  useEffect(() => { if (busyNow) setParams({}, { replace: true }); }, [busyNow, setParams]);
+  const openEarnings = () => { setFollowed(''); setParams({ ver: 'ganhos' }); };
+  const state = earnings ? 'ganhos' : view?.state;
+  const shown = useRef<typeof state>(undefined);
   useEffect(() => {
     // A new state is announced and starts at the top; the first one leaves the focus where it is
     if (shown.current && state && shown.current !== state) {
@@ -117,12 +126,11 @@ function Drive({ userId }: { userId: string }) {
   const { leg, later } = view;
   const last = !active && followed ? driverLegs(dashboard, userId).find(item => item.id === followed)?.status : undefined;
   const told = last === 'cancelled' && stopped !== followed ? t.passageiroCancelou : last === 'unknown' ? t.emAnalise : '';
-  const waiting = state === 'online' || state === 'offline';
-  const driving = state === 'a_caminho' || state === 'no_local' || state === 'em_viagem' ? state : null;
+  const driving = view.state === 'a_caminho' || view.state === 'no_local' || view.state === 'em_viagem' ? view.state : null;
   return <div ref={dialog} {...(offer ? { role: 'dialog', 'aria-modal': true, 'aria-labelledby': 'motorista-titulo' } : {})}
     className={offer ? 'fixed inset-0 z-50 overflow-y-auto bg-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-base text-gray-900' : ''}>
   <div className={offer ? `${column} flex min-h-full flex-col gap-4` : page}>
-    <h1 ref={title} id="motorista-titulo" tabIndex={-1} className="scroll-mt-20 text-2xl font-bold">{leg?.status === 'accepted' ? t.caminho.confirmada : TITLES[view.state]}</h1>
+    <h1 ref={title} id="motorista-titulo" tabIndex={-1} className="scroll-mt-20 text-2xl font-bold">{earnings ? ganhos.titulo : leg?.status === 'accepted' ? t.caminho.confirmada : TITLES[view.state]}</h1>
     {dashboard.simulation && <p>{t.teste}</p>}
     {told && <Notice key={told} className="rounded-xl bg-amber-50 p-3 text-amber-950">{told}</Notice>}
     {waiting && tapped && tap.offer === tapped && tap.before !== dashboard && <p role="status" className="rounded-xl bg-gray-100 p-3">{t.oferta.encerrada}</p>}
@@ -131,16 +139,18 @@ function Drive({ userId }: { userId: string }) {
       <DriverPresenceKeeper userId={userId} onChange={reload} />
     </Suspense>}
     {state === 'cadastro' && <DriveSignup {...actions} />}
-    {waiting && <DriveWaiting {...actions} online={state === 'online'} />}
+    {earnings && <Suspense fallback={<Loading label={ganhos.carregando} lines={3} />}>
+      <Earnings legs={driverLegs(dashboard, userId)} onBack={() => setParams({}, { replace: true })} />
+    </Suspense>}
+    {/* Stays under the earnings too: it keeps the driver online, and offers the way to be */}
+    {waiting && <DriveWaiting {...actions} online={view.state === 'online'} />}
+    {waiting && !earnings && <Button variant="simpleSecondary" onClick={openEarnings}>{ganhos.ver}</Button>}
     {offer && <DriveOffer key={offer.leg_id + offer.expires_at} offer={offer} busy={busy} run={track} clock={clock}
       via={offer.leg_id === tapped ? 'push' : 'app'} onEnded={() => { tick(); reload(); }} />}
     {driving && leg && (point.data === undefined && !point.error ? <Loading lines={2} />
       : <DriveTrip key={leg.id + leg.status} leg={leg} state={driving} nav={nav} busy={busy} run={track} />)}
-    {state === 'resumo' && leg && <>
-      {leg.driver_cents != null && <p>{t.resumo.voceRecebe} <strong className="block text-3xl">{formatCents(leg.driver_cents)}</strong></p>}
-      <p>{leg.origin} → {leg.destination}</p>
-      <Button variant="simple" onClick={() => setFollowed('')}>{dashboard.driver?.online ? t.resumo.continuar : t.resumo.concluir}</Button>
-    </>}
+    {state === 'resumo' && leg && <TripSummary leg={leg} online={!!dashboard.driver?.online}
+      onClose={() => setFollowed('')} onEarnings={openEarnings} />}
     {!offer && <MoreOptions key={leg?.id ?? 'livre'} leg={driving ? leg : undefined} later={later} actions={actions} />}
   </div>
   </div>;
