@@ -2203,6 +2203,9 @@ isOneToOne: true
 "check_in":
 { Args: { "p_kind": string,"p_lat"?: number,"p_lng"?: number,"p_shift": string }; Returns: string
                            },
+"claim_charge":
+{ Args: { "p_reference": string }; Returns: string
+                           },
 "claim_notifications":
 { Args: { "p_limit"?: number }; Returns: {
               "attempts": number,
@@ -2427,6 +2430,9 @@ isOneToOne: true
                            },
 "register_device":
 { Args: { "p_enable"?: boolean,"p_keys"?: Json,"p_token": string,"p_transport": string }; Returns: boolean
+                           },
+"release_charge":
+{ Args: { "p_reference": string,"p_token": string }; Returns: undefined
                            },
 "renotify_request":
 { Args: { "p_request": string }; Returns: number

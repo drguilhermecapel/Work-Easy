@@ -332,7 +332,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   platform_booking: 'Atendimentos vindos da plataforma são pagos pelo cliente no app.',
   own_booking: 'Este atendimento é cobrado pelo próprio profissional.',
   price_missing: 'O valor ainda não está definido. Confira o preço antes de continuar.',
-  payment_in_progress: 'Já existe um pagamento em andamento para este item.',
+  payment_in_progress: 'Este pagamento está em andamento. Espere 3 minutos e tente de novo.',
   provider_payment_account_missing: 'O recebimento ainda não foi ativado para este profissional.',
   payment_key_missing:
     'A conta de recebimento foi criada, mas a chave de cobrança não foi guardada. Fale com o suporte para concluir a ativação.',

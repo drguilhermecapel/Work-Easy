@@ -13,7 +13,7 @@ import {
   handler as paymentsCreate, type NewPayment, type PaymentRecord, type PaymentsCreateDeps,
 } from '../../supabase/functions/payments-create/handler.ts';
 import { handler as paymentsVoid, type VoidDeps } from '../../supabase/functions/payments-void/handler.ts';
-import { baseDeps, BOOKING_ID, post, PROVIDER, read, USER, VALID_CPF } from './helpers.ts';
+import { baseDeps, BOOKING_ID, memoryClaims, post, PROVIDER, read, USER, VALID_CPF } from './helpers.ts';
 
 const TOKEN = 'webhook-token-0123456789abcdef0123456789';
 const PAID = new Set(['RECEIVED', 'CONFIRMED']);
@@ -26,6 +26,7 @@ interface Charge {
   value: number;
   dueDate: string;
   refunds: number;
+  externalReference: string;
 }
 
 function world(opts: { bookingStatus?: BookingStatus } = {}) {
@@ -41,8 +42,12 @@ function world(opts: { bookingStatus?: BookingStatus } = {}) {
     if (method === 'POST' && path === '/payments') {
       const body = JSON.parse(init.body as string);
       const id = `pay_${++seq}`;
-      charges.set(id, { id, status: 'PENDING', deleted: false, billingType: body.billingType, value: body.value, dueDate: body.dueDate, refunds: 0 });
+      charges.set(id, { id, status: 'PENDING', deleted: false, billingType: body.billingType, value: body.value, dueDate: body.dueDate, refunds: 0, externalReference: body.externalReference });
       return json(200, { id, status: 'PENDING', value: body.value, dueDate: body.dueDate, billingType: body.billingType, invoiceUrl: `https://i/${id}` });
+    }
+    if (method === 'GET' && path === '/payments') {
+      const reference = new URL(input).searchParams.get('externalReference');
+      return json(200, { data: [...charges.values()].filter(c => c.externalReference === reference), hasMore: false });
     }
     const m = /^\/payments\/([^/]+)(\/[a-zA-Z]+)?$/.exec(path);
     if (!m) return json(404, { errors: [{ code: 'nf', description: path }] });
@@ -80,6 +85,7 @@ function world(opts: { bookingStatus?: BookingStatus } = {}) {
   const createDeps: PaymentsCreateDeps = {
     ...baseDeps,
     logError: e => void logged.push(e),
+    claims: memoryClaims(),
     payments: asaasProvider(asaas),
     session: async () => ({
       user: USER,
@@ -201,8 +207,11 @@ describe('money flow end to end (stateful doubles)', () => {
   it('two simultaneous clicks on "pay" leave one pending payment and one live charge in Asaas', async () => {
     const w = world();
     const [a, b] = await Promise.all([w.create('pix'), w.create('pix')]);
-    expect([a.status, b.status].sort()).toEqual([200, 201]);
-    expect(a.body.data.payment_id).toBe(b.body.data.payment_id);
+    // Changed with the claim: the second click is told to wait, and no second charge is created even for a moment
+    expect([a.status, b.status].sort()).toEqual([201, 409]);
+    expect([a, b].find(({ status }) => status === 409)!.body.error.code).toBe('payment_in_progress');
+    expect(w.charges.size).toBe(1);
+    expect((await w.create('pix')).body.data).toMatchObject({ reused: true, asaas_payment_id: 'pay_1' });
     expect(w.payments.filter(p => p.status === 'pending')).toHaveLength(1);
     expect(w.liveCharges()).toHaveLength(1);
   });

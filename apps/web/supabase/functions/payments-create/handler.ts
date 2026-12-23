@@ -8,7 +8,7 @@ import {
   type AuditEntry, type AuthUser, type BaseDeps, auditSafely, corsOf, isUniqueViolation, validated,
 } from '../_shared/handler-kit.ts';
 import { errors, HttpError, readJson, route } from '../_shared/http.ts';
-import { orThrow, type PaymentProvider } from '../_shared/payment-provider/contract.ts';
+import { type ChargeInput, type CreatedCharge, orThrow, type PaymentProvider } from '../_shared/payment-provider/contract.ts';
 import { providerShareCents } from '../_shared/split.ts';
 import { PAYMENT_METHODS, type PaymentMethod, type PaymentStatus } from '../_shared/types.ts';
 import { cpfCnpj, object, oneOf, optional, uuid } from '../_shared/validate.ts';
@@ -59,9 +59,17 @@ export interface NewPayment {
   raw: unknown;
 }
 
+/** One attempt at a time to create the charge of a reference, held by the database. */
+export interface ChargeClaims {
+  /** The token of this attempt, or null while another one holds the reference. */
+  claim(reference: string): Promise<string | null>;
+  release(reference: string, token: string): Promise<void>;
+}
+
 export interface PaymentsCreateDeps extends BaseDeps {
   /** The provider of the market with the platform's account, or null when it is not configured. */
   payments: PaymentProvider | null;
+  claims: ChargeClaims;
   session(req: Request): Promise<{ user: AuthUser; getBooking(id: string): Promise<BookingForPayment | null> } | null>;
   admin: {
     /** True when the booking already has a payment received/confirmed/held/released. */
@@ -191,6 +199,82 @@ async function cancelAtProvider(provider: PaymentProvider, chargeRef: string): P
   throw outcome.cause;
 }
 
+/** The provider did not say whether the charge was created. */
+class UncertainCharge extends Error {
+  constructor(override readonly cause: unknown) {
+    super('charge creation without an answer');
+  }
+}
+
+function chargeInProgress() {
+  return errors.conflict('payment_in_progress', 'Esta cobrança está sendo preparada. Espere 3 minutos e tente de novo.');
+}
+
+/**
+ * Runs `act` as the only attempt to charge this reference. The claim is given back once the outcome is known.
+ * When it is not, the claim stays: it expires in 3 minutes, later than any call of this attempt can still be
+ * running, and only then does another attempt look for the charge at the provider (clearLeftovers).
+ */
+export async function withChargeClaim<T>(
+  deps: { claims: ChargeClaims; logError(error: unknown): void },
+  reference: string,
+  act: (attempt: string) => Promise<T>,
+): Promise<T> {
+  const attempt = await deps.claims.claim(reference);
+  if (!attempt) throw chargeInProgress();
+  let known = true;
+  try {
+    return await act(attempt);
+  } catch (error) {
+    if (!(error instanceof UncertainCharge)) throw error;
+    known = false;
+    deps.logError(error.cause);
+    throw chargeInProgress();
+  } finally {
+    // A claim that could not be given back expires by itself
+    if (known) await deps.claims.release(reference, attempt).catch(deps.logError);
+  }
+}
+
+/** Creates the charge inside withChargeClaim: an answer that never came keeps the claim. */
+export async function createClaimedCharge(provider: PaymentProvider, input: ChargeInput): Promise<CreatedCharge> {
+  const outcome = await provider.createCharge(input);
+  if (outcome.status === 'unknown') throw new UncertainCharge(outcome.cause);
+  return orThrow(outcome).charge;
+}
+
+/**
+ * Removes the charges of this reference that the provider still holds open and WorkEasy does not count on: an
+ * earlier creation whose answer was lost, or one that could not be discarded. Nobody saw their links. When one
+ * of them is paid, or cannot be removed, nothing new is created. Runs inside withChargeClaim, so a charge found
+ * here is never one that another request has just made.
+ */
+export async function clearLeftovers(input: {
+  provider: PaymentProvider;
+  reference: string;
+  open: PaymentRecord | null;
+  logError(error: unknown): void;
+}): Promise<void> {
+  const { charges } = orThrow(await input.provider.findCharges(input.reference));
+  const others = charges.filter(({ ref }) => ref !== input.open?.asaas_payment_id);
+  const refusePaid = (ref: string) => {
+    input.logError(new Error(`charge ${ref} is paid in ${input.provider.code} and does not count as paid here`));
+    return errors.conflict(ALREADY_PAID, ALREADY_PAID_MESSAGE);
+  };
+  const paid = others.find(({ state }) => state === 'paid');
+  if (paid) throw refusePaid(paid.ref);
+  for (const { ref } of others.filter(({ state }) => state === 'pending')) {
+    let outcome: 'canceled' | 'settled';
+    try {
+      outcome = await cancelAtProvider(input.provider, ref);
+    } catch (error) {
+      input.logError(error);
+      throw chargeInProgress();
+    }
+    if (outcome === 'settled') throw refusePaid(ref);
+  }
+}
+
 /**
  * Replaces the open charge with the new one, which already exists at the provider. The open charge is
  * canceled there first and then marked canceled in the table: its row is never deleted. When the provider
@@ -292,101 +376,112 @@ export function handler(req: Request, deps: PaymentsCreateDeps): Promise<Respons
     if (await deps.admin.hasPaidPayment(booking.id)) throw errors.conflict(ALREADY_PAID, ALREADY_PAID_MESSAGE);
 
     const today = saoPauloDate(deps.now());
-    const open = await deps.admin.findOpenPayment(booking.id);
-    if (open?.service_split_review_required) throw splitUnderReview();
-    if (open && canReuseCharge(open, { method: input.method, today })) return { data: paymentView(open, true) };
-    if (open) await refuseIfSettled(payments, open);
-
-    const wallet = await deps.admin.getProviderWallet(booking.provider_id);
-    if (!wallet) {
-      throw errors.conflict('provider_payment_account_missing', 'O prestador ainda não ativou o recebimento pelo Asaas.');
-    }
-
-    const fee = booking.platform_fee_cents ?? 0;
-    const recurringOffer = Boolean(booking.service_fee_policy_version && booking.service_fee_offered && !booking.service_fee_covered_by_pro);
-    const contractedFee = Math.floor(amount / 10);
-    if (recurringOffer && fee !== 0 && fee !== contractedFee) throw splitUnderReview();
-    // A waiver issued while charging was suspended preserves the original no-commission checkout.
-    const fixedProviderPayout = recurringOffer && fee === contractedFee;
-    const providerCents = providerShareCents({ amountCents: amount, platformFeeCents: fee, providerWalletId: wallet });
-
-    if (fixedProviderPayout) await confirmAvailableNet(payments, amount, providerCents, input.method);
-    const payerRef = await ensurePlatformCustomer({ admin: deps.admin, payments }, user, input.cpf_cnpj);
-    const dueDate = addDays(today, 1);
-    const reference = `booking:${booking.id}`;
-    const { charge } = orThrow(await payments.createCharge({
-      payerRef,
-      method: input.method,
-      amountCents: amount,
-      dueDate,
-      // Generic on purpose: the processor and the payer's statement see this text, not the service category
-      description: 'WorkEasy: atendimento',
-      reference,
-      share: { recipientRef: wallet, amountCents: providerCents, basis: fixedProviderPayout ? 'fixed' : 'proportional' },
-      // One intention: this booking, this method, this due date, in place of this open charge
-      idempotencyKey: [reference, input.method, dueDate, open?.id ?? 'first'].join(':'),
-    }));
-
-    let pix: { payload: string; imageBase64: string } | null = null;
-    // A different final tariff (or absent net) goes to reconciliation without a payable link.
-    const needsReview = fixedProviderPayout && !coversFixedPayout(amount, providerCents, charge.grossCents, charge.netCents);
-    if (!needsReview && input.method === 'pix') {
-      const code = await payments.pixCode(charge.ref);
-      if (code.status === 'ready') pix = code;
-      // The charge exists; the QR code can still be read on the invoice page
-      else deps.logError(code.error);
-    }
-
-    const row: NewPayment = {
-      booking_id: booking.id,
-      quote_id: null,
-      provider_id: booking.provider_id,
-      payer_id: user.id,
-      asaas_payment_id: charge.ref,
-      method: input.method,
-      amount_cents: amount,
-      platform_fee_cents: fee,
-      status: 'pending',
-      // escrow_enabled stays false until the legal review (contract)
-      escrow: false,
-      invoice_url: needsReview ? null : charge.invoiceUrl,
-      service_split_review_required: needsReview,
-      pix_qr_code: pix?.imageBase64 ?? null,
-      pix_payload: pix?.payload ?? null,
-      due_date: dueDate,
-      raw: charge.raw,
+    const reusable = async () => {
+      const open = await deps.admin.findOpenPayment(booking.id);
+      if (open?.service_split_review_required) throw splitUnderReview();
+      return { open, reuse: open !== null && canReuseCharge(open, { method: input.method, today }) };
     };
-    // The new charge exists at the provider: the open one is replaced only now, never before
-    if (open) {
-      await replaceOpenCharge({
+    const before = await reusable();
+    if (before.open && before.reuse) return { data: paymentView(before.open, true) };
+
+    const reference = `booking:${booking.id}`;
+    return await withChargeClaim(deps, reference, async attempt => {
+      // Read again: another attempt may have finished since
+      const { open, reuse } = await reusable();
+      if (open && reuse) return { data: paymentView(open, true) };
+      if (open) await refuseIfSettled(payments, open);
+
+      const wallet = await deps.admin.getProviderWallet(booking.provider_id);
+      if (!wallet) {
+        throw errors.conflict('provider_payment_account_missing', 'O prestador ainda não ativou o recebimento pelo Asaas.');
+      }
+
+      const fee = booking.platform_fee_cents ?? 0;
+      const recurringOffer = Boolean(booking.service_fee_policy_version && booking.service_fee_offered && !booking.service_fee_covered_by_pro);
+      const contractedFee = Math.floor(amount / 10);
+      if (recurringOffer && fee !== 0 && fee !== contractedFee) throw splitUnderReview();
+      // A waiver issued while charging was suspended preserves the original no-commission checkout.
+      const fixedProviderPayout = recurringOffer && fee === contractedFee;
+      const providerCents = providerShareCents({ amountCents: amount, platformFeeCents: fee, providerWalletId: wallet });
+
+      if (fixedProviderPayout) await confirmAvailableNet(payments, amount, providerCents, input.method);
+      const payerRef = await ensurePlatformCustomer({ admin: deps.admin, payments }, user, input.cpf_cnpj);
+      const dueDate = addDays(today, 1);
+      await clearLeftovers({ provider: payments, reference, open, logError: deps.logError });
+      const charge = await createClaimedCharge(payments, {
+        payerRef,
+        method: input.method,
+        amountCents: amount,
+        dueDate,
+        // Generic on purpose: the processor and the payer's statement see this text, not the service category
+        description: 'WorkEasy: atendimento',
+        reference,
+        share: { recipientRef: wallet, amountCents: providerCents, basis: fixedProviderPayout ? 'fixed' : 'proportional' },
+        // One attempt: what an earlier one left behind was removed just above, so its key must not bring it back
+        idempotencyKey: `${reference}:${attempt}`,
+      });
+
+      let pix: { payload: string; imageBase64: string } | null = null;
+      // A different final tariff (or absent net) goes to reconciliation without a payable link.
+      const needsReview = fixedProviderPayout && !coversFixedPayout(amount, providerCents, charge.grossCents, charge.netCents);
+      if (!needsReview && input.method === 'pix') {
+        const code = await payments.pixCode(charge.ref);
+        if (code.status === 'ready') pix = code;
+        // The charge exists; the QR code can still be read on the invoice page
+        else deps.logError(code.error);
+      }
+
+      const row: NewPayment = {
+        booking_id: booking.id,
+        quote_id: null,
+        provider_id: booking.provider_id,
+        payer_id: user.id,
+        asaas_payment_id: charge.ref,
+        method: input.method,
+        amount_cents: amount,
+        platform_fee_cents: fee,
+        status: 'pending',
+        // escrow_enabled stays false until the legal review (contract)
+        escrow: false,
+        invoice_url: needsReview ? null : charge.invoiceUrl,
+        service_split_review_required: needsReview,
+        pix_qr_code: pix?.imageBase64 ?? null,
+        pix_payload: pix?.payload ?? null,
+        due_date: dueDate,
+        raw: charge.raw,
+      };
+      // The new charge exists at the provider: the open one is replaced only now, never before
+      if (open) {
+        await replaceOpenCharge({
+          provider: payments,
+          open,
+          replacementRef: charge.ref,
+          markCanceled: deps.admin.markPaymentCanceled,
+          logError: deps.logError,
+        });
+      }
+      const outcome = await saveCharge({
         provider: payments,
-        open,
-        replacementRef: charge.ref,
-        markCanceled: deps.admin.markPaymentCanceled,
+        row,
+        insert: deps.admin.insertPayment,
+        findOpen: () => deps.admin.findOpenPayment(booking.id),
         logError: deps.logError,
       });
-    }
-    const outcome = await saveCharge({
-      provider: payments,
-      row,
-      insert: deps.admin.insertPayment,
-      findOpen: () => deps.admin.findOpenPayment(booking.id),
-      logError: deps.logError,
-    });
-    if ('existing' in outcome) return { data: paymentView(outcome.existing, true) };
-    const saved = outcome.saved;
-    // The charge exists at the provider: a failed audit is logged, never returned
-    await auditSafely(deps, {
-      actor_id: user.id,
-      action: 'payment.create',
-      entity: 'payments',
-      entity_id: saved.id,
-      data: { booking_id: booking.id, amount_cents: amount, platform_fee_cents: fee, method: input.method, asaas_payment_id: charge.ref },
-    });
+      if ('existing' in outcome) return { data: paymentView(outcome.existing, true) };
+      const saved = outcome.saved;
+      // The charge exists at the provider: a failed audit is logged, never returned
+      await auditSafely(deps, {
+        actor_id: user.id,
+        action: 'payment.create',
+        entity: 'payments',
+        entity_id: saved.id,
+        data: { booking_id: booking.id, amount_cents: amount, platform_fee_cents: fee, method: input.method, asaas_payment_id: charge.ref },
+      });
 
-    return {
-      status: 201,
-      data: paymentView({ ...row, id: saved.id }, false),
-    };
+      return {
+        status: 201,
+        data: paymentView({ ...row, id: saved.id }, false),
+      };
+    });
   });
 }

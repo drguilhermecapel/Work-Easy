@@ -22,7 +22,7 @@ const CAPABILITIES: PaymentCapabilities = {
   // Subaccounts are created by asaas-onboard, which also keeps their key; it moves here when it is touched
   recipients: false,
   payouts: false,
-  // The client sends no key: one open charge per booking is held by the database
+  // The client sends no key: the caller claims the reference in the database and looks with findCharges
   nativeIdempotency: false,
 };
 
@@ -62,6 +62,23 @@ function stateOf(remote: { status: string; deleted?: boolean } | null): ChargeSt
   if (ASAAS_PAID.has(remote.status)) return 'paid';
   if (ASAAS_UNPAID.has(remote.status)) return 'pending';
   return remote.status === 'REFUNDED' ? 'refunded' : 'other';
+}
+
+/** More charges than this for one booking is not something to go through one by one. */
+const MAX_CHARGE_PAGES = 5;
+
+async function chargesOf(client: AsaasClient, reference: string) {
+  const charges: Array<{ ref: string; state: ChargeState }> = [];
+  for (let page = 0; page < MAX_CHARGE_PAGES; page++) {
+    const { data, hasMore } = await client.listPayments({ externalReference: reference, offset: page * 100 });
+    for (const payment of data) {
+      // The caller cancels what it finds here: a charge of anything else must never get through
+      if (payment.externalReference !== reference) throw new Error('asaas listed a charge of another reference');
+      charges.push({ ref: payment.id, state: stateOf(payment) });
+    }
+    if (!hasMore) return charges;
+  }
+  throw new Error('asaas listed too many charges for one reference');
 }
 
 /** Where each method's net amount comes in the answer of the simulator. */
@@ -126,6 +143,7 @@ export function asaasProvider(client: AsaasClient): PaymentProvider {
         };
       }),
     chargeState: ref => answer(async () => ({ status: 'known' as const, state: stateOf(await client.getPayment(ref)) })),
+    findCharges: reference => answer(async () => ({ status: 'found' as const, charges: await chargesOf(client, reference) })),
     pixCode: ref =>
       answer(async () => {
         const code = await client.getPixQrCode(ref);

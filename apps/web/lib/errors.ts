@@ -647,7 +647,7 @@ export const ERROR_ACTIONS: Record<PersonErrorCode, ErrorAction> = {
   platform_booking: 'back',
   own_booking: 'back',
   price_missing: 'back',
-  payment_in_progress: 'back',
+  payment_in_progress: 'wait',
   provider_payment_account_missing: 'back',
   payment_key_missing: 'human',
   already_onboarded: 'back',

@@ -788,6 +788,14 @@ banco. Mudou aqui, muda `supabase/functions` no mesmo commit.
   passou, remove a antiga no Asaas (`DELETE /payments/{id}`), marca `canceled` e cria outra. Se o Asaas recusa remover (já paga), devolve a
   existente. Se o `insert` falha, a cobrança criada no Asaas é removida, para não
   restar cobrança sem linha em `payments`.
+- Uma tentativa por vez, e procurar antes de criar (DD222). O Asaas não recebe chave de idempotência.
+  Antes de criar, a função reserva a referência no banco (`claim_charge`); outra tentativa ao mesmo tempo
+  recebe 409 `payment_in_progress`. Com a reserva, procura no Asaas as cobranças com a mesma referência
+  (`GET /payments?externalReference`): remove as abertas que não contam aqui, recusa com `already_paid` se
+  alguma está paga, e não cria nada se a procura ou a remoção falha. Se a criação fica sem resposta, a
+  reserva não é devolvida: vence em 3 minutos, mais que a soma dos tempos máximos das chamadas de uma
+  tentativa (15 s cada), e só então a próxima procura, remove e cria. Item da lista com outra referência
+  invalida a resposta inteira, para nunca remover cobrança alheia.
 - Pagador de `charges-create` (DD98, DD101, DD102): o corpo leva `provider_client_id`; nome,
   e-mail, telefone e CPF/CNPJ vêm do cadastro do cliente em `provider_clients`. Sem documento no
   cadastro, 409 `customer_document_missing`. O formulário de `/pro/cobrancas` usa o cliente já
@@ -1112,8 +1120,8 @@ Valores em centavos inteiros acompanhados de moeda (BRL no piloto). Persistir in
 
 - **Valores em centavos inteiros.** Só o adaptador converte para o formato do provedor. Valor que não fecha em centavos volta nulo.
 - **Três respostas:** feito, `refused` (nada aconteceu) e `unknown` (pode ter acontecido). Tempo esgotado, erro 5xx, conexão cortada e resposta ilegível são `unknown`.
-- **Chave de idempotência obrigatória** ao criar ou mover. O adaptador do Asaas declara `nativeIdempotency: false`, porque o cliente não envia chave: quem protege é a cobrança aberta única por atendimento, no banco.
-- **Limite conhecido, igual ao de antes:** se a criação no Asaas fica sem resposta, a pessoa vê erro e pode tentar de novo, e a primeira cobrança pode existir no Asaas sem linha em `payments`. Procurar pela referência antes de repetir é um pacote à parte.
+- **Chave de idempotência obrigatória** ao criar ou mover. O adaptador do Asaas declara `nativeIdempotency: false`, porque o cliente não envia chave: quem protege é a reserva `claim_charge` e a cobrança aberta única por atendimento, no banco. A chave identifica a tentativa, e não a intenção, porque a sobra de uma tentativa anterior é removida antes.
+- **Criação sem resposta:** `findCharges` procura pela referência. `withChargeClaim`, `createClaimedCharge` e `clearLeftovers`, em `payments-create/handler.ts`, valem também para `charges-create` (DD222). **O que sobra:** se o Asaas registrar a cobrança mais de 3 minutos depois do pedido, ou se ninguém tentar de novo, ela fica aberta lá sem linha aqui. Ninguém recebe o link dela, e um pagamento gera o alerta `payment_event.unknown_payment`.
 - **Fora das capacidades,** a operação responde `unsupported` e nada sai do servidor. No Asaas, são recebedor (continua em `asaas-onboard`), repasse (QT-12) e custódia.
 - **Banco:** `payments.provider` (padrão `asaas`) e `payments.provider_ref`, gerada a partir de `asaas_payment_id`. O registro próprio continua a fonte da verdade.
 - **Aviso normalizado** (`PaymentProviderEvent`): provedor, id do evento, referência da cobrança, estado e instante. Regras para quem o usar: conferir o remetente antes de ler o corpo; id único por provedor; tratar o aviso como pista e reler a cobrança antes de reconhecer dinheiro. `asaas-webhook` ainda não o usa.

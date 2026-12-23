@@ -158,6 +158,11 @@ function fakeApis() {
       state.payments.set(payment.id, payment);
       return [200, payment];
     }
+    if (method === 'GET' && path === '/v3/payments') {
+      const data = [...state.payments.values()].filter(payment =>
+        payment.owner === key && !payment.deleted && payment.externalReference === query.get('externalReference'));
+      return [200, { data, totalCount: data.length, hasMore: false, offset: 0, limit: 100 }];
+    }
     if ((m = /^\/v3\/payments\/([^/]+)\/pixQrCode$/.exec(path)) && method === 'GET') {
       return [200, { encodedImage: 'iVBORw0KGgo=', payload: `00020126e2e${m[1]}`, expirationDate: `${spDate(2)} 23:59:59` }];
     }
@@ -722,7 +727,11 @@ async function verifyMarketplaceCheckout(stack, fx, fake, buyer, provider, walle
     booking.price_cents === amountCents && booking.request_id === request.id && booking.proposal_id === proposal.id);
 
   const createPix = body => callFunction(stack, 'payments-create', { jwt: buyer.jwt, body: { booking_id: bookingId, method: 'pix', ...body } });
+  // An earlier attempt whose answer never came: the charge exists at the provider and in no row
+  const lost = { id: `pay_e2e_${RUN}_lost`, status: 'PENDING', externalReference: `booking:${bookingId}`, deleted: false, owner: ROOT_KEY };
+  fake.state.payments.set(lost.id, lost);
   const charge = await createPix({ cpf_cnpj: randomCpf() });
+  check('A cobrança que ficou sem resposta é removida antes de criar outra', lost.deleted === true);
   check('Cliente recebe Pix do atendimento no valor da proposta', charge.status === 201 && charge.body.data?.status === 'pending' &&
     charge.body.data?.amount_cents === amountCents && Boolean(charge.body.data?.pix?.payload), brief(charge));
   const payment = ok(await service.from('payments').select('*').eq('booking_id', bookingId).single(), 'ler vínculo do Pix');

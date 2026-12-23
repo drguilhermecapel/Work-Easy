@@ -1,5 +1,5 @@
 import {
-  audit, authenticate, config, findOpenPayment, getCustomerId, getProfile, hasPaidPayment, insertPayment, logError, markPaymentCanceled,
+  audit, authenticate, chargeClaims, config, findOpenPayment, getCustomerId, getProfile, hasPaidPayment, insertPayment, logError, markPaymentCanceled,
   must, now, paymentProvider, saveCustomerId, serve, serviceClient,
 } from '../_runtime/supabase.ts';
 import { type BookingForPayment, handler, type PaymentsCreateDeps } from './handler.ts';
@@ -10,6 +10,7 @@ const deps: PaymentsCreateDeps = {
   now,
   logError,
   payments: paymentProvider(),
+  claims: chargeClaims,
   async session(req) {
     const caller = await authenticate(req);
     if (!caller) return null;

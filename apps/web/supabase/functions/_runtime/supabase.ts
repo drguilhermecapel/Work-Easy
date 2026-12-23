@@ -141,6 +141,16 @@ export async function markPaymentCanceled(id: string): Promise<void> {
   await cancelPendingPayment(serviceClient(), id, now());
 }
 
+/** One attempt at a time to create the charge of a booking or quote (20261223130001_charge_claims.sql). */
+export const chargeClaims = {
+  async claim(reference: string): Promise<string | null> {
+    return must(await serviceClient().rpc('claim_charge', { p_reference: reference })) as string | null;
+  },
+  async release(reference: string, token: string): Promise<void> {
+    must(await serviceClient().rpc('release_charge', { p_reference: reference, p_token: token }));
+  },
+};
+
 export const PAYMENT_COLUMNS = 'id, asaas_payment_id, method, status, amount_cents, invoice_url, pix_qr_code, pix_payload, due_date, service_split_review_required';
 
 /** A pending charge already created for the same booking or quote (makes retries idempotent). */

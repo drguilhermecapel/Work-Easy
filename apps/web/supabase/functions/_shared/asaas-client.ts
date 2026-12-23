@@ -13,6 +13,7 @@
 //   (read 2026-11-24, docs only, nothing called) GET /v3/accounts?cpfCnpj (listAccounts, no apiKey in items),
 //   POST /v3/accounts/{id}/accessTokens (createAccessToken, apiKey returned once, needs panel + IP whitelist),
 //   GET/POST /v3/webhooks and PUT /v3/webhooks/{id} (the authToken never comes back; max 10 per account)
+//   (not read again, same call as ride-psp.ts; to prove in the Sandbox) GET /v3/payments?externalReference (listPayments)
 // Authentication: `access_token` header. Sandbox: https://api-sandbox.asaas.com/v3
 
 import type { AsaasSplitItem } from './split.ts';
@@ -240,6 +241,19 @@ export class AsaasClient {
   /** Current state of a charge in this account; null when Asaas does not know it here (404). */
   getPayment(paymentId: string): Promise<AsaasPayment | null> {
     return orNullOn404(this.request('GET', `/payments/${encodeURIComponent(paymentId)}`));
+  }
+
+  /** One page of the charges of this account with this externalReference (max 100 per page). */
+  async listPayments(filter: { externalReference: string; offset?: number }): Promise<AsaasList<AsaasPayment>> {
+    const query = new URLSearchParams({
+      externalReference: filter.externalReference, offset: String(filter.offset ?? 0), limit: '100',
+    });
+    const page = await this.request<Partial<AsaasList<AsaasPayment>>>('GET', `/payments?${query}`);
+    // "None" is only believed when Asaas says it: the caller creates a charge on that word
+    if (!Array.isArray(page.data) || typeof page.hasMore !== 'boolean') {
+      throw new AsaasError(200, [{ code: 'invalid_response', description: 'Lista de cobranças do Asaas ilegível' }]);
+    }
+    return page as AsaasList<AsaasPayment>;
   }
 
   /** Removes an unpaid charge (Asaas refuses it once the charge is paid). */

@@ -22,7 +22,8 @@ export interface PaymentCapabilities {
   payouts: boolean;
   /**
    * Whether the provider itself refuses a second operation under the same key. When it does not, the
-   * caller protects itself (one open charge per booking, in the database) and reads before it repeats.
+   * caller protects itself (one attempt at a time and one open charge per booking, in the database) and
+   * looks for what is already there before it repeats.
    */
   nativeIdempotency: boolean;
 }
@@ -85,6 +86,9 @@ export type ChargeOutcome = { status: 'created'; charge: CreatedCharge } | Failu
 export type ChargeState = 'pending' | 'paid' | 'refunded' | 'gone' | 'other';
 export type ChargeStateOutcome = { status: 'known'; state: ChargeState } | Failure;
 
+/** Every charge this account holds under a reference, whoever recorded it. */
+export type FindChargesOutcome = { status: 'found'; charges: Array<{ ref: string; state: ChargeState }> } | Failure;
+
 export type NetOutcome = { status: 'estimated'; grossCents: number | null; netCents: number | null } | Failure;
 export type PixCodeOutcome = { status: 'ready'; payload: string; imageBase64: string } | Failure;
 export type CancelChargeOutcome = { status: 'canceled' } | Failure;
@@ -116,6 +120,8 @@ export interface PaymentProvider {
   estimateNet(input: { amountCents: number; method: Exclude<PaymentMethod, 'undefined'> }): Promise<NetOutcome>;
   createCharge(input: ChargeInput): Promise<ChargeOutcome>;
   chargeState(ref: string): Promise<ChargeStateOutcome>;
+  /** The charges created with this reference: what tells whether an unanswered creation happened. */
+  findCharges(reference: string): Promise<FindChargesOutcome>;
   pixCode(ref: string): Promise<PixCodeOutcome>;
   /** Removes a charge nobody paid. */
   cancelCharge(ref: string): Promise<CancelChargeOutcome>;

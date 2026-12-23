@@ -113,7 +113,7 @@ checks AS (
     '0',(count(*) FILTER(WHERE anon_ok OR user_ok))::text
   FROM routines WHERE nspname='public' AND proname IN (
     'claim_notifications','anonymize_user','store_provider_payment_secret',
-    'get_provider_payment_secret','take_assist_quota')
+    'get_provider_payment_secret','take_assist_quota','claim_charge','release_charge')
   UNION ALL
   SELECT 'four_public_internal_tables_match_declared_isolation',
     count(*)=4 AND bool_and(relrowsecurity AND NOT has_policy AND NOT client_privilege),

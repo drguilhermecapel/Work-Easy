@@ -9,7 +9,7 @@ import { simulatedPaymentProvider } from '../../supabase/functions/_shared/payme
 import {
   handler as paymentsCreate, type NewPayment, type PaymentRecord, type PaymentsCreateDeps,
 } from '../../supabase/functions/payments-create/handler.ts';
-import { asaasWith, baseDeps, BOOKING_ID, post, PROVIDER, read, USER, VALID_CPF } from './helpers.ts';
+import { asaasWith, baseDeps, BOOKING_ID, memoryClaims, post, PROVIDER, read, USER, VALID_CPF } from './helpers.ts';
 
 // Plan FD-13: the contract of payment providers, its simulated provider and the Asaas adapter.
 
@@ -113,6 +113,30 @@ describe('adaptador do Asaas', () => {
     expect(await answering(404).chargeState('pay_1')).toEqual({ status: 'known', state: 'gone' });
   });
 
+  it('lists the charges of a reference, page by page', async () => {
+    const { client, calls } = asaasWith({
+      'GET /v3/payments': ({ url }) => {
+        const first = new URL(url).searchParams.get('offset') === '0';
+        return { body: { hasMore: first, data: [{ id: first ? 'pay_1' : 'pay_2', status: first ? 'PENDING' : 'RECEIVED', externalReference: 'booking:1' }] } };
+      },
+    });
+    expect(await asaasProvider(client).findCharges('booking:1')).toEqual({
+      status: 'found', charges: [{ ref: 'pay_1', state: 'pending' }, { ref: 'pay_2', state: 'paid' }],
+    });
+    expect(calls.map(({ url }) => new URL(url).searchParams.get('externalReference'))).toEqual(['booking:1', 'booking:1']);
+  });
+
+  it('a list with the charge of someone else, or that cannot be read, is unknown and never "none"', async () => {
+    const listing = (body: unknown) => asaasProvider(asaasWith({ 'GET /v3/payments': { body } }).client).findCharges('booking:1');
+    for (const body of [
+      { hasMore: false, data: [{ id: 'pay_9', status: 'PENDING', externalReference: 'booking:2' }] },
+      { hasMore: false, data: [{ id: 'pay_9', status: 'PENDING' }] },
+      {}, { data: [] }, { hasMore: false },
+    ]) {
+      expect(await listing(body), JSON.stringify(body)).toMatchObject({ status: 'unknown' });
+    }
+  });
+
   it('gives amounts in whole cents, or none when the answer is not exact', async () => {
     const created = async (value: unknown, netValue?: unknown) =>
       orThrow(await answering(200, { id: 'pay_1', status: 'PENDING', value, netValue }).createCharge(CHARGE)).charge;
@@ -146,8 +170,10 @@ describe('payments-create com o provedor simulado, sem rede', () => {
     const rows: Array<NewPayment & { id: string }> = [];
     let customer: string | null = null;
     const open = () => (rows.find(row => row.status === 'pending') ?? null) as PaymentRecord | null;
+    const claims = memoryClaims();
     const deps: PaymentsCreateDeps = {
       ...baseDeps,
+      claims,
       logError: () => undefined,
       payments: provider,
       session: async () => ({
@@ -174,7 +200,7 @@ describe('payments-create com o provedor simulado, sem rede', () => {
     };
     const charge = async (method = 'pix') =>
       read(await paymentsCreate(post('payments-create', { booking_id: BOOKING_ID, method, cpf_cnpj: VALID_CPF }), deps));
-    return { rows, charge };
+    return { rows, charge, claims };
   }
 
   it('charges by Pix, shares the amount and reuses the open charge', async () => {
@@ -189,15 +215,75 @@ describe('payments-create com o provedor simulado, sem rede', () => {
     expect(rows).toHaveLength(1);
   });
 
-  it('after a lost answer, trying again keeps one charge at a provider that honours the key', async () => {
+  const payable = (provider: ReturnType<typeof simulatedPaymentProvider>) =>
+    provider.charges.filter(({ state }) => state === 'pending').map(({ ref }) => ref);
+
+  it('after a lost answer nothing is created until the claim expires, and then one charge is payable', async () => {
     const provider = simulatedPaymentProvider('a');
-    const { rows, charge } = world(provider);
+    const { rows, charge, claims } = world(provider);
     provider.failNext('createCharge', 'lost');
-    expect((await charge()).status).toBeGreaterThanOrEqual(500);
-    expect(rows).toHaveLength(0);
-    expect((await charge()).status).toBe(201);
+    for (let i = 0; i < 2; i++) {
+      const waiting = await charge();
+      expect(waiting.status).toBe(409);
+      expect(waiting.body.error.code).toBe('payment_in_progress');
+    }
     expect(provider.charges).toHaveLength(1);
-    expect(rows[0].asaas_payment_id).toBe(provider.charges[0].ref);
+    expect(rows).toHaveLength(0);
+    claims.expire();
+    expect((await charge()).status).toBe(201);
+    expect(provider.charges.map(({ state }) => state)).toEqual(['gone', 'pending']);
+    expect(rows.map(row => row.asaas_payment_id)).toEqual(payable(provider));
+  });
+
+  it('a creation that never happened is simply made again after the claim expires', async () => {
+    const provider = simulatedPaymentProvider('a');
+    const { rows, charge, claims } = world(provider);
+    provider.failNext('createCharge', 'cut');
+    expect((await charge()).status).toBe(409);
+    claims.expire();
+    expect((await charge()).status).toBe(201);
+    expect(rows.map(row => row.asaas_payment_id)).toEqual(payable(provider));
+  });
+
+  it('a lost charge that turns out paid is never charged again', async () => {
+    const provider = simulatedPaymentProvider('a');
+    const { rows, charge, claims } = world(provider);
+    provider.failNext('createCharge', 'lost');
+    await charge();
+    provider.pay(provider.charges[0].ref);
+    claims.expire();
+    expect((await charge()).body.error.code).toBe('already_paid');
+    expect(provider.charges).toHaveLength(1);
+    expect(rows).toHaveLength(0);
+  });
+
+  it('creates nothing when it cannot look for, or cannot remove, what was left behind', async () => {
+    for (const operation of ['findCharges', 'cancelCharge'] as const) {
+      const provider = simulatedPaymentProvider('a');
+      const { rows, charge, claims } = world(provider);
+      provider.failNext('createCharge', 'lost');
+      await charge();
+      claims.expire();
+      provider.failNext(operation, 'cut');
+      expect((await charge()).status, operation).toBeGreaterThanOrEqual(409);
+      expect(provider.charges, operation).toHaveLength(1);
+      // Nothing was created, so the next attempt does not wait
+      expect((await charge()).status, operation).toBe(201);
+      expect(rows.map(row => row.asaas_payment_id), operation).toEqual(payable(provider));
+    }
+  });
+
+  it('losing the answer while changing the method keeps the open charge as the only one shown', async () => {
+    const provider = simulatedPaymentProvider('a');
+    const { rows, charge, claims } = world(provider);
+    await charge();
+    provider.failNext('createCharge', 'lost');
+    expect((await charge('boleto')).status).toBe(409);
+    expect((await charge()).body.data).toMatchObject({ reused: true, asaas_payment_id: rows[0].asaas_payment_id });
+    claims.expire();
+    expect((await charge('boleto')).status).toBe(201);
+    expect(payable(provider)).toEqual([rows[1].asaas_payment_id]);
+    expect(rows.map(({ status }) => status)).toEqual(['canceled', 'pending']);
   });
 
   it('changing the method makes another charge and removes the open one', async () => {
