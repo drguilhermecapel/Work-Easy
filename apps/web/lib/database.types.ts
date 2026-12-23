@@ -1727,6 +1727,9 @@ isOneToOne: true
 "admin_designate_shuttle_driver":
 { Args: { "p_departure": string,"p_driver": string }; Returns: Json
                            },
+"admin_driver_waitlist_summary":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "admin_funnel_daily":
 { Args: { "p_from": string,"p_to": string }; Returns: {
               "day": string,"event": string,"events": number
@@ -2268,11 +2271,17 @@ isOneToOne: true
 "join_city_waitlist":
 { Args: { "p_city": string,"p_uf": string }; Returns: Json
                            },
+"join_driver_waitlist":
+{ Args: { "p_city": string,"p_has_vehicle": boolean,"p_uf": string }; Returns: undefined
+                           },
 "join_worker_waitlist":
 { Args: { "p_coverage": string,"p_neighborhood": string,"p_occupation": string }; Returns: undefined
                            },
 "leave_city_waitlist":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"leave_driver_waitlist":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "leave_worker_waitlist":
 { Args: Record<PropertyKey, never>; Returns: boolean
@@ -2292,6 +2301,9 @@ isOneToOne: true
             }[]
                            },
 "my_devices":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_driver_waitlist":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "my_waitlists_export":

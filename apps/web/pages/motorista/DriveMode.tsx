@@ -23,6 +23,7 @@ import Notice from './Notice';
 import TripSummary from './TripSummary';
 
 const Earnings = lazy(() => import('./Earnings'));
+const DriverWaitlist = lazy(() => import('../mobilidade/DriverWaitlist'));
 const DriverPresenceKeeper = lazy(() => import('../../components/mobility/DriverPresenceKeeper'));
 
 /** The panel while the driver waits or drives: the inbox rings first, this is the safety net. */
@@ -108,10 +109,14 @@ function Drive({ userId }: { userId: string }) {
     {alert}
     {panel.loadError ? <Button variant="simple" onClick={reload}>{t.tentar}</Button> : <Loading label={t.carregando} lines={2} />}
   </div>;
-  if (!view) return <div className={page}>
-    <h1 className="text-2xl font-bold">{t.titulo}</h1>
+  const closed = <>
     <p role="status">{t.desligado}</p>
     <Button variant="simple" disabled={panel.refreshDisabled} onClick={reload}>{t.tentar}</Button>
+  </>;
+  if (!view) return <div className={page}>
+    <h1 className="text-2xl font-bold">{t.titulo}</h1>
+    {/* Who already drives waits for the rides to come back; anyone else can wait for the opening */}
+    {dashboard.driver ? closed : <Suspense fallback={<Loading lines={2} />}><DriverWaitlist closed={closed} /></Suspense>}
   </div>;
 
   const track: ConsoleActions['run'] = (intent, action) => run(intent, async key => {

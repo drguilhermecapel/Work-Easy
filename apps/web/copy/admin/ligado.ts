@@ -176,6 +176,15 @@ export const chaves: Record<string, TextoChave> = {
     onde: 'aqui',
   },
 
+  driver_waitlist_enabled: {
+    titulo: 'Lista de espera de motoristas',
+    grupo: 'corridas',
+    ligada: 'Com as corridas fechadas, quem quer dirigir deixa cidade e se tem carro.',
+    desligada: 'Quem quer dirigir só lê que as corridas não abriram.',
+    cuidado: 'A tela promete aviso na abertura e guarda as respostas por até 12 meses. Ligue só se for cumprir.',
+    onde: 'aqui',
+  },
+
   surface_staffing: {
     titulo: 'Plantões de equipe no menu',
     grupo: 'menu',

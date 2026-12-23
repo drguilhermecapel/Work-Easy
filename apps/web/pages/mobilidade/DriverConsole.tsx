@@ -1,10 +1,12 @@
-import type { ComponentType } from 'react';
+import { lazy, Suspense, type ComponentType } from 'react';
 import { RefreshCw } from 'lucide-react';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import { secondaryButton } from '../../components/admin/styles';
 import { useAuth } from '../../contexts/AuthContext';
 import { useDriverConsole, type ConsoleActions } from './useDriverConsole';
+
+const DriverWaitlist = lazy(() => import('./DriverWaitlist'));
 
 export type { ConsoleActions } from './useDriverConsole';
 
@@ -17,6 +19,11 @@ interface ConsoleProps {
 function SessionConsole({ title, content: Content, userId, driverView }: ConsoleProps & { userId: string }) {
   const { data, loading, loadError, error, offline, refreshDisabled, busy, run, reload } = useDriverConsole(userId);
 
+  const closed = (
+    <p role="status" className="text-sm text-gray-700">
+      O módulo de corridas está desativado neste ambiente.
+    </p>
+  );
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -39,11 +46,9 @@ function SessionConsole({ title, content: Content, userId, driverView }: Console
       {data &&
         (data.enabled ? (
           <Content dashboard={data} userId={userId} busy={busy} run={run} reload={reload} />
-        ) : (
-          <p role="status" className="text-sm text-gray-700">
-            O módulo de corridas está desativado neste ambiente.
-          </p>
-        ))}
+        ) : driverView && !data.driver ? (
+          <Suspense fallback={<PageStatus />}><DriverWaitlist closed={closed} /></Suspense>
+        ) : closed)}
     </div>
   );
 }

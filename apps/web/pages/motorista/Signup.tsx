@@ -12,6 +12,7 @@ import { useAsync } from '../../lib/useAsync';
 import { useJourney } from '../../lib/useJourney';
 import { getDossierDue, getDriverDossier } from '../../services/driverDossier';
 import { getRideDashboard } from '../../services/rides';
+import DriverWaitlist from '../mobilidade/DriverWaitlist';
 import SignupDetails from './SignupDetails';
 import SignupPhotos from './SignupPhotos';
 import SignupStatus from './SignupStatus';
@@ -53,7 +54,7 @@ function Steps({ userId }: { userId: string }) {
   return <div ref={box} className="scroll-mt-32 space-y-4">
     {data.dashboard.enabled && data.dashboard.simulation && <p>{t.teste}</p>}
     <ErrorAlert error={error} />
-    {state === 'fechado' ? <p role="status">{t.fechado}</p>
+    {state === 'fechado' ? data.dashboard.enabled || data.dashboard.driver ? <p role="status">{t.fechado}</p> : <DriverWaitlist closed={<p role="status">{t.fechado}</p>} />
       : details || state === 'carro' || state === 'dados'
         ? <SignupDetails key={data.dossier?.id} reading={data} onSaved={refresh} onExit={() => details ? setDetails(false) : void navigate('/motorista')} />
         : state === 'fotos' ? <SignupPhotos dossier={data.dossier!} onChanged={refresh} onDetails={openDetails} />

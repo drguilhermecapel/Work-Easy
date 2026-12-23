@@ -68,7 +68,7 @@ select lives_ok($$select public.join_worker_waitlist('t-reparo', (select id from
 select lives_ok($$select public.join_worker_waitlist('t-domestica', (select id from bairros where slug = 't-bairro-3'), 'cidade')$$, 'changes the answers');
 select is(public.my_worker_waitlist() ->> 'occupation_slug', 't-domestica', 'the last answers stay');
 select is(public.my_waitlists_export() #- '{work,created_at}' #- '{work,neighborhood_id}',
-          '{"work": {"occupation_slug": "t-domestica", "coverage": "cidade"}, "cities": []}'::jsonb,
+          '{"work": {"occupation_slug": "t-domestica", "coverage": "cidade"}, "driving": null, "cities": []}'::jsonb,
           'the data export carries the place in the list');
 select throws_ok($$select public.join_worker_waitlist('t-reparo', (select id from bairros where slug = 't-bairro-2'), null)$$,
                  'P0001', 'invalid_input', 'the reach is needed');

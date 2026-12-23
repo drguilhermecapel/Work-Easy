@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, CalendarClock, Flag, ListChecks, UserCheck } from 'lucide-react';
-import { DailyFunnel, WaitlistCard } from '../../components/admin/DailyFunnel';
+import { DailyFunnel, DriverWaitlistCard, WaitlistCard } from '../../components/admin/DailyFunnel';
 import FunnelSection from '../../components/admin/FunnelSection';
 import GateBoard from '../../components/admin/GateBoard';
 import { METRIC_ENTITY_LABELS, METRIC_STATUS_LABELS } from '../../components/admin/labels';
@@ -127,6 +127,7 @@ const Painel: React.FC = () => {
         </>
       )}
       <WaitlistCard />
+      <DriverWaitlistCard />
     </div>
   );
 };

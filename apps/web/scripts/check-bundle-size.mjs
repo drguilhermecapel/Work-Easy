@@ -254,6 +254,9 @@
 //
 // Plan DM-14 (23/12/2026): the page of the use and the limits of the rides, also only for an administrator, is 2 kB: the
 // ceiling of the total goes from 717 to 719 kB, with the same return in QT-14.
+//
+// Plan QT-13 (23/12/2026): the waiting list of who wants to drive is one lazy piece of 2 kB. The ceiling of the total goes from
+// 719 to 722 kB, and of the rides group from 373 to 374 kB, with the same return in QT-14 and CP-13.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -269,10 +272,10 @@ export const BUDGETS_KB = {
   css: 16,
   theme: 3,
   maps: 470,
-  mobility: 373,
+  mobility: 374,
   shifts: 105,
   busca: 10,
-  total: 719,
+  total: 722,
 };
 
 const LABELS = {
