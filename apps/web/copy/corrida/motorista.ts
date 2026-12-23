@@ -13,14 +13,14 @@ export const motorista = {
 
   cadastro: {
     titulo: 'Seu cadastro de motorista',
-    comecar: 'Escolha o tipo do seu carro para começar.',
-    recusado: 'Seu cadastro não foi aprovado. Você pode enviar de novo.',
-    veiculo: 'Tipo do carro',
-    enviar: 'Enviar para análise',
-    analise: 'Seu cadastro está em análise. Confira se enviou todos os documentos.',
+    comecar: 'Responda algumas perguntas e envie as fotos dos documentos.',
+    fazer: 'Fazer meu cadastro',
+    recusado: 'Seu cadastro não foi aprovado. Veja o que falta corrigir.',
+    corrigir: 'Ver o que corrigir',
+    analise: 'Seu cadastro ainda não foi aprovado.',
+    ver: 'Ver meu cadastro',
     vencido: 'Seu cadastro venceu. Atualize os documentos para voltar a dirigir.',
-    documentos: 'Ver meus documentos',
-    atualizar: 'Atualizar',
+    atualizar: 'Atualizar documentos',
   },
   offline: {
     titulo: 'Você está offline',

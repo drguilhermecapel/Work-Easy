@@ -68,6 +68,7 @@ describe('routes', () => {
       return title;
     };
     expect(await shown('/motorista')).toBe(await shown('/corridas/motorista'));
+    expect(await shown('/motorista/cadastro')).toBe(await shown('/corridas/motorista'));
   });
 
   it('keeps the demo health search behind the health category of the home page', async () => {

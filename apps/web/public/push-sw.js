@@ -10,6 +10,7 @@ const ROUTES = [
   new RegExp(`^/pro/pedidos(\\?pedido=${UUID})?$`),
   /^\/pro\/cadastro$/,
   /^\/corridas$/,
+  /^\/motorista$/,
 ];
 const safeRoute = route => (typeof route === 'string' && ROUTES.some(pattern => pattern.test(route)) ? route : '/');
 

@@ -1,16 +1,10 @@
 import React from 'react';
 import { previsao as t } from '../../copy/trabalho/previsao';
-import { currentMarket } from '../../lib/market';
+import { dayInWords } from '../../lib/dayInWords';
 import { todayInSaoPaulo } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
 import { getReviewDueDate } from '../../services/providers';
 import type { ProviderStatus } from '../../services/types';
-
-/** "quinta, 24/12" for a plain date, never shifted by a time zone. */
-const dayInWords = (date: string): string => {
-  const show = (options: Intl.DateTimeFormatOptions) => new Date(date).toLocaleDateString(currentMarket().locale, { timeZone: 'UTC', ...options });
-  return `${show({ weekday: 'long' }).replace('-feira', '')}, ${show({ day: '2-digit', month: '2-digit' })}`;
-};
 
 /**
  * By when the registration should be answered (plan QT-05). It only adds a line: outside the review, while something

@@ -21,8 +21,9 @@ export const clienteRoutes = (
     <Route path="/corridas/convite" element={<Convite />} />
     <Route path="/corridas" element={<Corridas />} />
     <Route path="/corridas/ensaio" element={<Ensaio />} />
-    <Route path="/corridas/motorista" element={<DriverArea panel />} />
+    <Route path="/corridas/motorista" element={<DriverArea screen="painel" />} />
     <Route path="/motorista" element={<DriverArea />} />
+    <Route path="/motorista/cadastro" element={<DriverArea screen="cadastro" />} />
     <Route path="/corridas/grupos" element={<RideExtras screen="grupos" />} />
     <Route path="/corridas/empresa" element={<RideExtras screen="empresa" />} />
     <Route path="/corridas/frota" element={<RideExtras screen="frota" />} />

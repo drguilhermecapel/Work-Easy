@@ -30,8 +30,10 @@ const DocumentCapture: React.FC<{
   allowed?: () => boolean;
   /** Who sees the file and for how long. */
   privacy?: string;
+  /** Other limits than those of a provider's document, with the words that tell them. */
+  limits?: { types: readonly string[]; maxBytes: number; wrongType: string; tooLarge: string };
   onAccept: (file: File) => Promise<void>;
-}> = ({ id, facing = 'environment', photoOnly = false, fileFirst = false, allowed, privacy = t.privacidade, onAccept }) => {
+}> = ({ id, facing = 'environment', photoOnly = false, fileFirst = false, allowed, privacy = t.privacidade, limits, onAccept }) => {
   const [chosen, setChosen] = useState<{ file: File; url: string; fromCamera: boolean } | null>(null);
   const [unreadable, setUnreadable] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -45,20 +47,20 @@ const DocumentCapture: React.FC<{
     return () => URL.revokeObjectURL(url);
   }, [url]);
 
-  const types = photoOnly ? PHOTOS : Object.keys(DOCUMENT_TYPES);
+  const types = limits?.types ?? (photoOnly ? PHOTOS : Object.keys(DOCUMENT_TYPES));
   const camera = opensCamera();
 
   const choose = async (fromCamera: boolean) => {
     if (allowed && !allowed()) return;
-    const file = fromCamera ? await captureFile({ accept: PHOTOS.join(','), facing }) : await pickFile({ accept: types.join(',') });
+    const file = fromCamera ? await captureFile({ accept: (limits?.types ?? PHOTOS).join(','), facing }) : await pickFile({ accept: types.join(',') });
     if (!file) return;
     setError(null);
     if (!types.includes(file.type) || file.size === 0) {
-      setProblem(photoOnly ? t.tipoErradoFoto : t.tipoErrado);
+      setProblem(limits?.wrongType ?? (photoOnly ? t.tipoErradoFoto : t.tipoErrado));
       return;
     }
-    if (file.size > DOCUMENT_MAX_BYTES) {
-      setProblem(t.grande);
+    if (file.size > (limits?.maxBytes ?? DOCUMENT_MAX_BYTES)) {
+      setProblem(limits?.tooLarge ?? t.grande);
       return;
     }
     setProblem(null);

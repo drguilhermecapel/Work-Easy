@@ -67,6 +67,7 @@ sinais do painel acima (S01 a S21, sem S14, aposentado com o plano Pro) e quatro
 | L02 | Pedido aberto sem nenhuma proposta há mais de 2 h |
 | L03 | Disputa aberta há mais de 24 h |
 | L04 | Serviço de mapas com 80% do limite grátis do dia, ou com 1 falha em cada 5 consultas (10 falhas ou mais), hoje ou ontem. O que fazer: `docs/RUNBOOKS.md`, "Serviço de mapas no limite ou falhando" |
+| L05 | Cadastro de motorista com a previsão de resposta vencida (`private.ride_dossiers.due_on`, DM-11). Ficha devolvida ou em rascunho não conta |
 
 Às segundas chega também o **resumo semanal**, mesmo sem ocorrência: pedidos dos últimos 7 dias,
 quantos tiveram proposta em até 2 h, atendimentos pagos, profissionais aprovados e em análise.

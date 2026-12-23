@@ -887,6 +887,66 @@
             ]
           }
         ]
+      },
+      {
+        "name": "motorista_aprovado",
+        "language": "pt_BR",
+        "category": "UTILITY",
+        "parameter_format": "POSITIONAL",
+        "message_send_ttl_seconds": 43200,
+        "components": [
+          {
+            "type": "BODY",
+            "text": "Seu cadastro de motorista no WorkEasy foi aprovado. Abra o WorkEasy para ficar online."
+          },
+          {
+            "type": "FOOTER",
+            "text": "Aviso automático do WorkEasy"
+          },
+          {
+            "type": "BUTTONS",
+            "buttons": [
+              {
+                "type": "URL",
+                "text": "Abrir no WorkEasy",
+                "url": "https://workeasy.ia.br/{{1}}",
+                "example": [
+                  "https://workeasy.ia.br/motorista"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "motorista_pendencia",
+        "language": "pt_BR",
+        "category": "UTILITY",
+        "parameter_format": "POSITIONAL",
+        "message_send_ttl_seconds": 43200,
+        "components": [
+          {
+            "type": "BODY",
+            "text": "Há uma pendência no seu cadastro de motorista no WorkEasy. Abra o WorkEasy para ver o que precisa ser enviado de novo."
+          },
+          {
+            "type": "FOOTER",
+            "text": "Aviso automático do WorkEasy"
+          },
+          {
+            "type": "BUTTONS",
+            "buttons": [
+              {
+                "type": "URL",
+                "text": "Abrir no WorkEasy",
+                "url": "https://workeasy.ia.br/{{1}}",
+                "example": [
+                  "https://workeasy.ia.br/motorista"
+                ]
+              }
+            ]
+          }
+        ]
       }
     ],
     "url_button": {

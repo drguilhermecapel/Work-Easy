@@ -2588,6 +2588,9 @@ isOneToOne: true
 "ride_dossier_attach":
 { Args: { "p_dossier": string,"p_driver": string,"p_kind": string,"p_path": string }; Returns: string
                            },
+"ride_dossier_due":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "ride_dossier_expired_files":
 { Args: Record<PropertyKey, never>; Returns: {
               "path": string
@@ -2595,6 +2598,13 @@ isOneToOne: true
                            },
 "ride_dossier_file_path":
 { Args: { "p_file": string,"p_leg"?: string }; Returns: string
+                           },
+"ride_dossier_queue":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "driver_id": string,
+"due_on": string,
+"late": boolean
+            }[]
                            },
 "ride_dossier_upload_target":
 { Args: Record<PropertyKey, never>; Returns: string
@@ -2983,6 +2993,9 @@ isOneToOne: true
 "ride_rental_receipt":
 { Args: { "p_booking": string }; Returns: Json
                            },
+"ride_reopen_dossier":
+{ Args: { "p_dossier": string }; Returns: boolean
+                           },
 "ride_report_eta":
 { Args: { "p_leg": string,"p_minutes": number }; Returns: undefined
                            },
@@ -3018,6 +3031,9 @@ isOneToOne: true
                            },
 "ride_resolve_with_evidence":
 { Args: { "p_boarded_at": string,"p_ended_at": string,"p_evidence_ref": string,"p_key": string,"p_leg": string }; Returns: Json
+                           },
+"ride_return_dossier":
+{ Args: { "p_dossier": string,"p_kinds": (string)[],"p_reason": string }; Returns: boolean
                            },
 "ride_review_driver":
 { Args: { "p_approve": boolean,"p_driver": string,"p_valid_until": string }; Returns: Json

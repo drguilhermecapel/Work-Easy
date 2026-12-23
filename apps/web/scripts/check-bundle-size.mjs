@@ -243,6 +243,11 @@
 //
 // Plan DM-10 (23/12/2026): the driver's earnings of today and of the week, in a chunk that loads only when opened or at the
 // end of a ride, took the group to 365.1 kB. The ceiling goes to 367 kB, with the same return in CP-13.
+//
+// Plan DM-11 (23/12/2026): the driver's registration in steps (questions, 7 photos and the answer of the team) is one lazy
+// chunk of 5 kB: the ceiling of the group goes from 367 to 373 kB, with the same return in CP-13. It shares the camera step of
+// the professional's registration, which so became a chunk of its own: 1 kB more in the application, whose ceiling goes
+// from 710 to 712 kB until the old registration leaves (QT-14).
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -258,10 +263,10 @@ export const BUDGETS_KB = {
   css: 16,
   theme: 3,
   maps: 470,
-  mobility: 367,
+  mobility: 373,
   shifts: 105,
   busca: 10,
-  total: 710,
+  total: 712,
 };
 
 const LABELS = {
@@ -382,7 +387,9 @@ export const summarize = ({ files, initial }) => {
     // Plan CP-12: another destination, a stop or giving up, with the ride under way
     'RideChangeTrip', 'RideCancelDialog', 'mudar', 'rideAmendments',
     // Plan DM-10: the driver's earnings of today and of the week
-    'Earnings', 'driverEconomics']);
+    'Earnings', 'driverEconomics',
+    // Plan DM-11: the driver's registration in steps
+    'Signup']);
   // Include styles shipped only with lazy ride screens in the same 300 kB envelope.
   // Styles linked by index.html remain in the shell and CSS budgets.
   const mobilityAssets = new Set([...files.keys()].filter(file =>

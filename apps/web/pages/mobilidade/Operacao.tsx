@@ -2,13 +2,17 @@ import { RideOrderPayments } from '../../components/mobility/RideOrderPayments';
 import { RideSafetyAdmin } from '../../components/mobility/safety/RideSafetyAdmin';
 import { releaseReservation } from '../../services/driverJourney';
 import {DriverCapacityReview} from '../../components/mobility/DriverCapacityReview';
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
+import ErrorAlert from '../../components/ErrorAlert';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatDateTime, shortId } from '../../components/admin/format';
 import { dangerButton, inputClass, primaryButton, secondaryButton } from '../../components/admin/styles';
 import { Card, EmptyState, Field } from '../../components/admin/ui';
+import { dayInWords } from '../../lib/dayInWords';
 import { formatCents } from '../../lib/money';
 import { formatDateBR, saoPauloDateTime, todayInSaoPaulo } from '../../lib/timezone';
+import { useAsync } from '../../lib/useAsync';
+import { getDossierQueue } from '../../services/driverDossier';
 import { resolveCompletedRide, resolveRide, reviewDriver, type RideDashboard } from '../../services/rides';
 import { RideSupportQueue } from '../../components/mobility/RideSupport';
 import { RouteCases } from '../../components/mobility/RouteCases';
@@ -166,14 +170,22 @@ function ResolveLeg({ busy, resolve }: { busy: boolean; resolve: (proof: Complet
 function OperationsPanel({ dashboard, userId, busy, run, reload }: ConsoleActions) {
   const [reviewing, setReviewing] = useState<string | null>(null);
   const [ledgerLeg, setLedgerLeg] = useState<string | null>(null);
+  // Read again with each new panel. Only real dossiers have a date
+  const queue = useAsync(() => (dashboard.simulation ? Promise.resolve([]) : getDossierQueue()), userId);
+  const reloadQueue = queue.reload;
+  useEffect(() => reloadQueue(), [dashboard, reloadQueue]);
+  const due = new Map(queue.data?.map((item, index) => [item.driver_id, { ...item, index }]));
+  const place = (id: string) => due.get(id)?.index ?? due.size;
+  const reviews = [...dashboard.reviews].sort((a, b) => place(a.driver_id) - place(b.driver_id));
   return (
     <>
       {dashboard.quote_enabled && <RouteCases bookingId={null} areas={dashboard.areas} admin />}
       <section aria-label="Revisão de motoristas" className="space-y-2">
         <h2 className="text-lg font-semibold">Revisão de motoristas</h2>
+        <ErrorAlert error={queue.error} />
         {dashboard.reviews.length === 0 && <EmptyState>Nenhuma ficha de motorista disponível para revisão.</EmptyState>}
         <ul className="grid sm:grid-cols-2 gap-3">
-          {dashboard.reviews.map((driver) => (
+          {reviews.map((driver) => (
             <li key={driver.driver_id}>
               {dashboard.simulation ? (
                 <ReviewCard
@@ -187,6 +199,12 @@ function OperationsPanel({ dashboard, userId, busy, run, reload }: ConsoleAction
               ) : (
                 <Card className="space-y-2">
                   <h3 className="font-semibold">Motorista {shortId(driver.driver_id)}</h3>
+                  {due.has(driver.driver_id) && (
+                    <p className={due.get(driver.driver_id)!.late ? 'rounded-lg bg-red-50 p-2 text-sm font-semibold text-red-800' : 'text-sm'}>
+                      {due.get(driver.driver_id)!.late ? 'Atrasado. A resposta era até ' : 'Responder até '}
+                      {dayInWords(due.get(driver.driver_id)!.due_on)}
+                    </p>
+                  )}
                   <p className="text-sm">
                     {mobilityLabel(driver.status)} · {mobilityLabel(driver.vehicle)}
                   </p>

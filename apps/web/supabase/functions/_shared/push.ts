@@ -58,6 +58,8 @@ export const PUSH_TITLES: Partial<Record<TemplateName, string>> = {
   cadastro_pendencia: 'Novidade no seu cadastro',
   cadastro_recusado: 'Novidade no seu cadastro',
   ocupacao_liberada: 'Novidade no seu cadastro',
+  motorista_aprovado: 'Novidade no seu cadastro',
+  motorista_pendencia: 'Novidade no seu cadastro',
   atualizacao_corrida: 'Atualização da sua corrida',
   corrida_aceita: 'Um motorista aceitou',
   corrida_chegou: 'Seu motorista chegou',

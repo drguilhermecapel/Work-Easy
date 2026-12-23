@@ -1,34 +1,24 @@
 import { lazy, Suspense, useState } from 'react';
+import { Link } from 'react-router-dom';
 import Button from '../../components/ui/Button';
+import { simpleButton } from '../../components/ui/classes';
 import Loading from '../../components/ui/Loading';
-import Select from '../../components/ui/Select';
 import { simpleScope } from '../../components/ui/simpleScope';
 import { motorista as t } from '../../copy/corrida/motorista';
-import { applyDriver, setDriverOnline } from '../../services/rides';
-import { DRIVER_VEHICLES, type Vehicle } from '../mobilidade/driverLabels';
+import { setDriverOnline } from '../../services/rides';
 import type { ConsoleActions } from '../mobilidade/useDriverConsole';
 
 const DriverOnline = lazy(() => import('../../components/mobility/DriverOnline'));
-const DriverDossier = lazy(() => import('./driverPanels').then(m => ({ default: m.DriverDossier })));
 const DriverShifts = lazy(() => import('./driverPanels').then(m => ({ default: m.DriverShifts })));
 
-const vehicles = Object.entries(DRIVER_VEHICLES).map(([value, label]) => ({ value, label }));
-
-/** State "cadastro": what is missing to drive. The registration in steps comes in DM-11. */
-export function DriveSignup({ dashboard, busy, run, reload }: ConsoleActions) {
-  const [vehicle, setVehicle] = useState<Vehicle>('compact');
-  const [open, setOpen] = useState(false);
+/** State "cadastro": what is missing to drive, and the way to the registration in steps (plan DM-11). */
+export function DriveSignup({ dashboard }: ConsoleActions) {
   const status = dashboard.driver?.status;
-  if (!status || status === 'rejected') return <>
-    <p>{status ? t.cadastro.recusado : t.cadastro.comecar}</p>
-    <Select label={t.cadastro.veiculo} options={vehicles} value={vehicle} onChange={value => setVehicle(value as Vehicle)} />
-    <Button variant="simple" disabled={busy} onClick={() => void run(`apply:${vehicle}`, () => applyDriver(vehicle))}>{t.cadastro.enviar}</Button>
-  </>;
+  const [text, action] = !status ? [t.cadastro.comecar, t.cadastro.fazer] : status === 'rejected' ? [t.cadastro.recusado, t.cadastro.corrigir]
+    : status === 'pending' ? [t.cadastro.analise, t.cadastro.ver] : [t.cadastro.vencido, t.cadastro.atualizar];
   return <>
-    <p>{status === 'pending' ? t.cadastro.analise : t.cadastro.vencido}</p>
-    {dashboard.simulation ? <Button variant="simple" disabled={busy} onClick={reload}>{t.cadastro.atualizar}</Button>
-      : open ? <div className={simpleScope}><Suspense fallback={<Loading />}><DriverDossier onChanged={reload} /></Suspense></div>
-      : <Button variant="simple" onClick={() => setOpen(true)}>{t.cadastro.documentos}</Button>}
+    <p>{text}</p>
+    <Link to="/motorista/cadastro" className={simpleButton}>{action}</Link>
   </>;
 }
 

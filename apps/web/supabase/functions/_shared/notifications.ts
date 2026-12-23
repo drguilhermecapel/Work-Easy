@@ -37,7 +37,9 @@ export type TemplateName =
   | 'pedido_expirado'
   | 'corrida_aceita'
   | 'corrida_chegou'
-  | 'corrida_concluida';
+  | 'corrida_concluida'
+  | 'motorista_aprovado'
+  | 'motorista_pendencia';
 
 interface TemplateSpec {
   /** Ordered keys of `notifications.params`; they fill {{1}}, {{2}}, ... */
@@ -148,6 +150,17 @@ export const TEMPLATES: Record<TemplateName, TemplateSpec> = {
     subject: 'Ocupação liberada',
     body: 'Sua ocupação de {occupation_name} foi liberada no WorkEasy. Abra o WorkEasy para ver os pedidos da sua região.',
   },
+  // DM-11. The result of the driver's registration; the reason is read in the app.
+  motorista_aprovado: {
+    params: [],
+    subject: 'Cadastro de motorista aprovado',
+    body: 'Seu cadastro de motorista no WorkEasy foi aprovado. Abra o WorkEasy para ficar online.',
+  },
+  motorista_pendencia: {
+    params: [],
+    subject: 'Pendência no cadastro de motorista',
+    body: 'Há uma pendência no seu cadastro de motorista no WorkEasy. Abra o WorkEasy para ver o que precisa ser enviado de novo.',
+  },
   // To the client, when the request reached its deadline (private.expire_stale). The description stays out.
   pedido_expirado: {
     params: ['occupation_name'],
@@ -170,7 +183,7 @@ const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 
 /**
  * The closed list of paths a notice may open. The same list is a check on notifications.route
- * (migration 20261222020001) and private.notification_route mirrors routeFor below.
+ * (migration 20261222310001) and private.notification_route mirrors routeFor below.
  */
 export const NOTIFICATION_ROUTES: readonly RegExp[] = [
   new RegExp(`^/pedidos/${UUID}$`),
@@ -178,6 +191,7 @@ export const NOTIFICATION_ROUTES: readonly RegExp[] = [
   new RegExp(`^/pro/pedidos(\\?pedido=${UUID})?$`),
   /^\/pro\/cadastro$/,
   /^\/corridas$/,
+  /^\/motorista$/,
 ];
 
 export const isNotificationRoute = (route: unknown): route is string =>
@@ -205,6 +219,8 @@ const ROUTE_OF: Partial<Record<TemplateName, (params: unknown) => string | null>
   corrida_aceita: () => '/corridas',
   corrida_chegou: () => '/corridas',
   corrida_concluida: () => '/corridas',
+  motorista_aprovado: () => '/motorista',
+  motorista_pendencia: () => '/motorista',
 };
 
 /** The path a notice opens, or null when it opens the site itself. Never a path outside NOTIFICATION_ROUTES. */

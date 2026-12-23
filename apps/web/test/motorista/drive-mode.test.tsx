@@ -58,7 +58,7 @@ const open = (dashboard?: RideDashboard, point?: NavigationContext) => {
   </Routes></MemoryRouter>);
 };
 /** The full-width main buttons of the screen, by the look of the kit. */
-const mains = () => screen.getAllByRole('button').filter(item => simpleButton.split(' ').every(name => item.classList.contains(name))).map(item => item.textContent?.trim());
+const mains = () => [...screen.queryAllByRole('button'), ...screen.queryAllByRole('link')].filter(item => simpleButton.split(' ').every(name => item.classList.contains(name))).map(item => item.textContent?.trim());
 const soon = (seconds = 20) => new Date(Date.now() + seconds * 1000).toISOString();
 const online = { online: true };
 
@@ -72,8 +72,8 @@ beforeEach(() => {
 
 describe('uma ação principal por estado', () => {
   it.each<[string, RideDashboard, NavigationContext | undefined, string, string[]]>([
-    ['cadastro', panel({ driver: null }), undefined, t.cadastro.titulo, [t.cadastro.enviar]],
-    ['cadastro vencido', panel({ simulation: false }, { valid_until: '2000-01-01' }), undefined, t.cadastro.titulo, [t.cadastro.documentos]],
+    ['cadastro', panel({ driver: null }), undefined, t.cadastro.titulo, [t.cadastro.fazer]],
+    ['cadastro vencido', panel({ simulation: false }, { valid_until: '2000-01-01' }), undefined, t.cadastro.titulo, [t.cadastro.atualizar]],
     ['offline', panel(), undefined, t.offline.titulo, [t.offline.ficar]],
     ['offline sem horário', panel({ simulation: false }), undefined, t.offline.titulo, [t.offline.turno]],
     ['oferta', panel({ offers: [offer({ expires_at: soon() })] }, online), undefined, t.oferta.titulo, [t.oferta.aceitar]],

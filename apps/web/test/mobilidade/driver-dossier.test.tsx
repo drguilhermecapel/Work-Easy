@@ -14,6 +14,7 @@ vi.mock('../../services/driverDossier', async (original) => ({
   setVehicleColor: vi.fn(),
   uploadDriverFile: vi.fn(),
   decideDriverDossier: vi.fn(),
+  returnDriverDossier: vi.fn(),
   getDriverIdentity: vi.fn(),
   getDossierPhoto: vi.fn(),
 }));
@@ -54,6 +55,22 @@ describe('dossiê de motorista e identificação do passageiro', () => {
       'teste-1',
     );
     expect(api.setVehicleColor).toHaveBeenCalledExactlyOnceWith('ficha', 'silver');
+  });
+
+  it('devolve só os documentos marcados, com o motivo', async () => {
+    vi.mocked(api.getDriverDossier).mockResolvedValue({ open: true, version: 'v1', dossier: {
+      id: 'ficha', status: 'submitted', name: 'Nome Teste', plate: 'ABC1D23', model: 'Modelo', number: 'TESTE-1', reason: null, files: [],
+    } });
+    render(
+      <MemoryRouter>
+        <DriverDossier driverId="outra-pessoa" onChanged={vi.fn()} />
+      </MemoryRouter>,
+    );
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Seguro do veículo' }));
+    await userEvent.type(screen.getByLabelText('Motivo para devolver a ficha'), 'Foto escura');
+    await userEvent.click(screen.getByRole('button', { name: 'Rejeitar e informar o motivo' }));
+    expect(api.returnDriverDossier).toHaveBeenCalledExactlyOnceWith('ficha', ['insurance'], 'Foto escura');
+    expect(api.decideDriverDossier).not.toHaveBeenCalled();
   });
 
   it('não pede URL de prova para observador sem projeção de identidade', async () => {

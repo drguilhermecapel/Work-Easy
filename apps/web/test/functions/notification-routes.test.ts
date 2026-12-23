@@ -31,6 +31,8 @@ describe('routeFor', () => {
       corrida_aceita: '/corridas',
       corrida_chegou: '/corridas',
       corrida_concluida: '/corridas',
+      motorista_aprovado: '/motorista',
+      motorista_pendencia: '/motorista',
       // No screen of the list fits these: the message opens the site itself
       orcamento_respondido: null,
       plantao_oferecido: null,
@@ -43,7 +45,7 @@ describe('routeFor', () => {
       expect(routeFor(template, PARAMS), template).toBe(route);
       if (route) expect(isNotificationRoute(route), template).toBe(true);
     }
-    expect(NOTIFICATION_ROUTES).toHaveLength(5);
+    expect(NOTIFICATION_ROUTES).toHaveLength(6);
   });
 
   it('refuses an id that is not a uuid, a missing id and an unknown template', () => {

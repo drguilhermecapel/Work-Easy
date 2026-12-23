@@ -13,6 +13,7 @@ import {
   decideDriverDossier,
   fileLabels,
   getDriverDossier,
+  returnDriverDossier,
   setVehicleColor,
   submitDriverDossier,
   uploadDriverFile,
@@ -77,6 +78,7 @@ function DetailsForm({ dossier, version, busy, run }: { dossier?: Dossier | null
 
 function Decision({ dossier, busy, run }: { dossier: Dossier; busy: boolean; run: Run }) {
   const [reason, setReason] = useState('');
+  const [refused, setRefused] = useState<DriverFileKind[]>([]);
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -125,11 +127,25 @@ function Decision({ dossier, busy, run }: { dossier: Dossier; busy: boolean; run
           onChange={(e) => setReason(e.target.value)}
         />
       </Field>
+      <fieldset className="space-y-1 text-sm">
+        <legend className="font-medium">O que o motorista precisa enviar de novo</legend>
+        {kinds.map((kind) => (
+          <label key={kind} className="flex min-h-11 items-center gap-2">
+            <input
+              type="checkbox"
+              checked={refused.includes(kind)}
+              onChange={(e) => setRefused(e.target.checked ? [...refused, kind] : refused.filter((x) => x !== kind))}
+            />
+            {fileLabels[kind]}
+          </label>
+        ))}
+        <p>Sem nada marcado, as fotos continuam aceitas e ele corrige só os dados escritos.</p>
+      </fieldset>
       <button
         type="button"
         className={dangerButton}
         disabled={busy || reason.trim().length < 3}
-        onClick={() => run(() => decideDriverDossier(dossier.id, false, { driver: '', vehicle: '', insurance: '' }, reason))}
+        onClick={() => run(() => returnDriverDossier(dossier.id, refused, reason))}
       >
         {dossier.status === 'approved' ? 'Suspender aprovação' : 'Rejeitar e informar o motivo'}
       </button>

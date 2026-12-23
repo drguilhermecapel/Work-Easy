@@ -10,6 +10,9 @@ const leg = status => ({
   fee_cents: 200, driver_cents: 1800, extras_cents: 0, limit_cents: 2000, status, driver_id: ME, can_cancel: status !== 'boarded',
 });
 
+// 1 x 1 pixel, invented: no document of anyone
+const PICTURE = { name: 'foto.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') };
+
 export const journey = {
   title: 'Dirigir',
   session: 'profissional',
@@ -36,7 +39,7 @@ export const journey = {
         entries: income && now ? [entry(LEG, 'earned', income), entry('00000000-0000-4000-8000-0000000e0003', 'cancel_pending', 0)] : [] };
     });
     await on('ride_dashboard', () => ({
-      enabled: true, quote_enabled: true, dispatch_enabled: true, dispatch_waves: false, simulation: true, areas: [], quotes: [], reviews: [],
+      enabled: true, quote_enabled: true, dispatch_enabled: true, dispatch_waves: false, simulation: !world.signup, areas: [], quotes: [], reviews: [],
       driver: world.driver, offers: world.offers, rides: world.rides,
     }));
     await on('driver_navigation', () => ({
@@ -59,6 +62,71 @@ export const journey = {
     await j.goto('/motorista');
     await title('Seu cadastro de motorista');
     await j.step('cadastro');
+    // Plan DM-11: seven questions, seven photos, the check and the answer. Only outside the rehearsal are documents asked
+    const signup = { dossier: null, due: null };
+    world.signup = signup;
+    await on('ride_dossier', () => ({ open: true, version: 'teste-1', retention_days: 30, dossier: signup.dossier }));
+    await on('ride_dossier_due', () => signup.due);
+    await on('ride_apply_driver', () => { world.driver = { ...driver(false), status: 'pending', valid_until: null }; return {}; });
+    await on('ride_begin_dossier', () => { signup.dossier = { id: LEG, status: 'draft', name: 'Motorista de Teste', plate: 'ABC1D23', model: 'Sedã de teste', color: 'silver', number: 'TESTE-1', reason: null, files: [] }; return LEG; });
+    await on('ride_set_vehicle_color', () => true);
+    await on('ride_submit_dossier', () => { signup.dossier.status = 'submitted'; signup.due = { due_on: '2030-01-10', late: false, refused: [], can_reopen: false }; return true; });
+    await on('ride_reopen_dossier', () => { signup.dossier.status = 'draft'; signup.dossier.files = signup.dossier.files.filter(file => file.kind !== 'insurance'); return true; });
+    await page.route(url => url.pathname.endsWith('/functions/v1/ride-driver-file'), route => {
+      const kind = /name="kind"\r\n\r\n(\w+)/.exec(route.request().postDataBuffer()?.toString('latin1') ?? '')?.[1];
+      if (kind) signup.dossier.files.push({ id: `arquivo-${kind}`, kind });
+      return route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify({ ok: true, data: { id: `arquivo-${kind}` } }) });
+    });
+    const question = name => page.getByRole('heading', { level: 2, name }).waitFor();
+    const answer = async (name, label, text) => {
+      await question(name);
+      if (text) await page.getByLabel(name).fill(text);
+      await j.step(label);
+      await tap('Continuar');
+    };
+    const send = async (name, label) => {
+      await question(name);
+      if (label) await j.step(label);
+      const [chooser] = await Promise.all([page.waitForEvent('filechooser'), tap('Escolher um arquivo')]);
+      await chooser.setFiles(PICTURE);
+      await tap('Usar esta');
+    };
+    await page.reload();
+    await page.getByRole('link', { name: 'Fazer meu cadastro' }).click();
+    await answer('Qual é o tipo do seu carro?', 'cadastro-carro');
+    await answer('Que nome o passageiro deve ver?', 'cadastro-nome', 'Motorista de Teste');
+    await answer('Qual é o seu número de motorista na prefeitura?', 'cadastro-numero', 'TESTE-1');
+    await answer('Qual é o modelo do carro?', 'cadastro-modelo', 'Sedã de teste');
+    await answer('Qual é a placa do carro?', 'cadastro-placa', 'abc-1d23');
+    await question('Qual é a cor do carro?');
+    await page.getByRole('button', { name: /Qual é a cor/ }).click();
+    await tap('Prata');
+    await tap('Continuar');
+    await question('Podemos usar os seus dados?');
+    await page.getByRole('checkbox').check();
+    await j.step('cadastro-uso-dos-dados');
+    await tap('Salvar e continuar');
+    await send('Foto do seu rosto', 'cadastro-foto');
+    for (const name of ['Sua CNH', 'Autorização da prefeitura para você', 'Foto do carro', 'Documento do carro', 'Autorização da prefeitura para o carro']) await send(name);
+    // Left in the middle: coming back lands on the photo that is missing
+    await question('Seguro do carro');
+    await page.reload();
+    await send('Seguro do carro', 'cadastro-foto-retomada');
+    await question('Confira e envie');
+    await j.step('cadastro-conferir');
+    await tap('Enviar para análise');
+    await question('Cadastro em análise');
+    await j.step('cadastro-em-analise');
+    Object.assign(signup.dossier, { status: 'rejected', reason: 'A foto do seguro ficou escura.' });
+    signup.due = { due_on: null, late: false, refused: ['insurance'], can_reopen: true };
+    await tap('Atualizar');
+    await question('Falta corrigir seu cadastro');
+    await j.step('cadastro-devolvido');
+    await tap('Corrigir agora');
+    await send('Seguro do carro');
+    await question('Confira e envie');
+    world.signup = null;
+    await j.goto('/motorista');
     world.driver = driver(false);
     await page.reload();
     await title('Você está offline');
