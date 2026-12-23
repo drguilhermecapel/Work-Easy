@@ -258,6 +258,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   not_allowed: 'Você não tem permissão para fazer isso.',
   invalid_transition: 'Esta mudança de situação não é permitida agora. Atualize a página e tente de novo.',
   slot_unavailable: 'Este horário não está mais livre. Escolha outro horário.',
+  price_changed: 'O preço deste serviço mudou. Confira o novo valor antes de agendar.',
   booking_period_changed: 'O horário deste atendimento mudou. Atualize a agenda antes de confirmar.',
   booking_reschedule_busy: 'O atendimento está sendo processado. Tente confirmar a mudança em instantes.',
   booking_reschedule_linked: 'Este atendimento já tem cobrança ou transporte vinculado. Confira as condições com o suporte.',

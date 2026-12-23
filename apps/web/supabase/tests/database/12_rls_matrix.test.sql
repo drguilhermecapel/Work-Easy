@@ -110,6 +110,8 @@ select is(
     where p.pronamespace = 'public'::regnamespace
       and has_function_privilege('anon', p.oid, 'execute')),
   array['available_slots(uuid, date, integer)', 'get_provider_page(text)', 'get_quote_by_token(uuid)',
+        -- plan SC-11 (DD223): options with price and hour before signing in; refuses while its switch is off
+        'instant_options(text, uuid, date, text)',
         'is_admin()', 'is_provider_approved(uuid)',
         -- plan SC-07 (DD178): a visitor registers interest in a city; anonymous counter with daily caps
         'register_city_interest(text, text)',

@@ -60,6 +60,7 @@ session_expected AS (
     ('public.driver_release_reservation(uuid,uuid,boolean)'),
     ('public.accept_proposal(uuid,tstzrange)'),
     ('public.book_direct(uuid,uuid,tstzrange,text)'),
+    ('public.book_instant(uuid,uuid,tstzrange,integer,text)'),
     ('public.create_own_booking(uuid,text,tstzrange,integer,text)'),
     ('public.mark_quote_completed(uuid,boolean)'),
     ('public.open_requests_for_me()'),

@@ -361,6 +361,12 @@ citadas pelo número completo (109 arquivos em 25/11/2026).
   da disponibilidade, fora de `time_off` e de plantão atribuído ou em check-in do prestador, e a ocupação do serviço está aprovada.
   No máximo 3 `requested` abertos por cliente e prestador (cancelamentos das últimas 24 horas também contam), 10 por cliente e 20 no total por prestador
   (`booking_limit`).
+- `instant_options(p_occupation, p_neighborhood, p_day, p_period)` (qualquer pessoa) e
+  `book_instant(p_provider, p_service, p_period, p_price_cents, p_notes)` (cliente), plano SC-11: até 3 opções com
+  preço fechado e até 2 horários livres, e o atendimento já `accepted`. Só com `instant_booking_enabled` e
+  `services.instant_booking` ligadas; preço único, duração e unidade que valha pelo serviço todo; 2 horas de
+  antecedência; no máximo 3 sem pagar por cliente (`booking_limit`); preço diferente do publicado dá `price_changed`;
+  repetir o mesmo pedido devolve o mesmo atendimento.
 - `create_own_booking(p_provider_client uuid, p_occupation text, p_period tstzrange, p_price_cents int, p_notes text)`
   (prestador): cria `accepted` com `origin 'own'` (sem comissão nunca) para uma entrada
   do CRM com `origin = 'own'`. O atendimento próprio **não tem conta do outro lado**

@@ -20,6 +20,10 @@ export interface GuidedDraft {
   period: WantedPeriod;
   details: string;
   name: string;
+  /** Hour chosen to book at once (plan SC-11), kept through the sign-in. `key` is the answers it belongs to. */
+  instant?: { key: string; serviceId: string; start: string } | null;
+  /** The answers for which the person preferred to receive proposals. */
+  proposalsFor?: string;
 }
 
 export const EMPTY_GUIDED: GuidedDraft = {

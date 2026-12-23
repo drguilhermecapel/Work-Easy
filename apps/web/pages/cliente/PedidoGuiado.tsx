@@ -6,23 +6,28 @@ import { SearchExits, useLexicalEngine } from '../../catalog/useLexicalEngine';
 import ErrorAlert from '../../components/ErrorAlert';
 import TermsGate from '../../components/TermsGate';
 import CityInterest from '../../components/cliente/CityInterest';
+import { InstantList, InstantSummary } from '../../components/cliente/InstantOptions';
 import PilotWaitlist from '../../components/cliente/PilotWaitlist';
+import Button from '../../components/ui/Button';
 import Chips from '../../components/ui/Chips';
 import StepFlow, { type FlowStep } from '../../components/ui/StepFlow';
 import { simpleInput } from '../../components/ui/classes';
 import { loadPublicSettings } from '../../config/features';
 import { useAuth } from '../../contexts/AuthContext';
+import { naHora } from '../../copy/cliente/naHora';
 import { pedido as t } from '../../copy/cliente/pedido';
 import { foldText } from '../../catalog/lexicalSearch';
 import { AppError } from '../../lib/errors';
+import { trackStep } from '../../lib/journey';
 import { clearPendingRequestId, pendingRequestId } from '../../lib/requestDraft';
 import { clearDraft, useDraft } from '../../lib/useDraft';
 import { useAsync } from '../../lib/useAsync';
 import { todayInSaoPaulo } from '../../lib/timezone';
 import { updateProfile } from '../../services/account';
+import { bookDirect, instantOptions, type InstantOption } from '../../services/discovery';
 import { listNeighborhoods } from '../../services/neighborhoods';
 import { createRequest } from '../../services/requests';
-import { EMPTY_GUIDED, buildDescription, wantedDay, whenReady, whenText, type GuidedDraft, type WhenChoice } from './pedidoGuiadoModel';
+import { EMPTY_GUIDED, addDays, buildDescription, wantedDay, whenReady, whenText, type GuidedDraft, type WhenChoice } from './pedidoGuiadoModel';
 
 // The request in 3 decisions of plan SC-05 (ui_journeys.cliente): what, where, when, then one screen to confirm.
 // The answers and the screen the person is on are kept for 24 hours (lib/useDraft.ts), so signing in on the way
@@ -32,6 +37,27 @@ const DRAFT_KEY = 'pedido-guiado';
 const LAST_KEY = 'pedido-ultimo-bairro';
 const SUGGESTIONS = 3;
 const DISTRICTS_SHOWN = 8;
+/** Looking for people to book at once never holds the request for longer than this. */
+const INSTANT_WAIT_MS = 4000;
+
+/** The options for the day asked ("as soon as possible" also looks at tomorrow); none on a failure or a long wait. */
+const findInstant = async (occupation: string, neighborhoodId: string, day: string, period: string, alsoNextDay: boolean): Promise<InstantOption[]> => {
+  const look = async () => {
+    const found = await instantOptions({ occupation, neighborhoodId, day, period });
+    return found.length > 0 || !alsoNextDay ? found : instantOptions({ occupation, neighborhoodId, day: addDays(day, 1), period });
+  };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<InstantOption[]>(resolve => {
+    timer = setTimeout(() => resolve([]), INSTANT_WAIT_MS);
+  });
+  try {
+    return await Promise.race([look(), late]);
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timer);
+  }
+};
 
 interface District {
   value: string;
@@ -89,15 +115,31 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
   const signedIn = auth.isAuthenticated && !!auth.authUser;
   const askName = signedIn && !auth.profile?.full_name;
 
-  const send = async () => {
+  // Plan SC-11: who can be booked at once for these answers. Without anyone, the request goes on as always.
+  const asked = wantedDay(draft, today);
+  const instantKey =
+    settings.data?.instantBookingEnabled && occupation && district && asked ? [occupation.slug, district.value, asked, draft.when, draft.period].join(':') : null;
+  const instant = useAsync(
+    () =>
+      instantKey && occupation && district && asked
+        ? findInstant(occupation.slug, district.value, asked, draft.when === 'asap' ? 'qualquer' : draft.period, draft.when === 'asap')
+        : Promise.resolve([] as InstantOption[]),
+    `na-hora:${instantKey ?? ''}`,
+  );
+  const offered = instantKey !== null && draft.proposalsFor !== instantKey && (!instant.data || instant.data.length > 0);
+  const picked = offered && draft.instant?.key === instantKey ? draft.instant : null;
+  const pickedOption = instant.data?.find(option => option.service_id === picked?.serviceId);
+  const pickedSlot = pickedOption?.slots.find(slot => slot.start.toISOString() === picked?.start);
+  const [booking, setBooking] = useState(false);
+
+  /** What both ways of finishing share: signed in, online, one at a time, the name saved. */
+  const submit = async (run: (clientId: string) => Promise<string>, onError?: () => void) => {
     if (!signedIn) {
       // The draft keeps this screen: coming back from /entrar opens the confirmation
       navigate(`/entrar?next=${encodeURIComponent('/pedido')}`);
       return;
     }
-    if (sending.current || sent.current || !auth.authUser || !occupation || !district) return;
-    const day = wantedDay(draft, today);
-    if (!day) return;
+    if (sending.current || sent.current || !auth.authUser || !district) return;
     if (navigator.onLine === false) {
       setError(new AppError('offline'));
       return;
@@ -110,6 +152,47 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
         await updateProfile(clientId, { full_name: draft.name.trim(), phone: auth.profile?.phone ?? null });
         auth.refreshProfile?.();
       }
+      const path = await run(clientId);
+      sent.current = true;
+      setLastDistrict(district.value);
+      forget();
+      clearDraft(`${DRAFT_KEY}:passo`);
+      navigate(path);
+    } catch (err) {
+      setError(err);
+      onError?.();
+    } finally {
+      sending.current = false;
+    }
+  };
+
+  const book = async () => {
+    if (!pickedOption || !pickedSlot || !occupation || !district) return;
+    setBooking(true);
+    await submit(
+      async () => {
+        const id = await bookDirect({
+          providerId: pickedOption.provider_id,
+          serviceId: pickedOption.service_id,
+          period: pickedSlot,
+          instantPriceCents: pickedOption.price_cents,
+          notes: buildDescription(draft, occupation.name, district.name, today),
+        });
+        trackStep('pedido', 'jornada', 'done', { hasAccount: true, uiVersion: 'nova' });
+        return `/atendimentos/${id}`;
+      },
+      () => {
+        // The hour may be gone or the price may have changed: back to the list, read again
+        update({ instant: null });
+        instant.reload();
+      },
+    );
+    setBooking(false);
+  };
+
+  const send = () =>
+    submit(async clientId => {
+      if (!occupation || !district || !asked) throw new AppError('invalid_input');
       if (attempt.current?.clientId !== clientId) attempt.current = { clientId, id: pendingRequestId(clientId) };
       const requestId = attempt.current.id;
       const request = await createRequest({
@@ -120,22 +203,13 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
         description: buildDescription(draft, occupation.name, district.name, today),
         preferredDates: whenText(draft, today),
         urgent: draft.when === 'asap',
-        wantedDay: day,
+        wantedDay: asked,
         wantedPeriod: draft.when === 'asap' ? null : draft.period,
       });
-      sent.current = true;
       clearPendingRequestId(clientId, requestId);
       attempt.current = null;
-      setLastDistrict(district.value);
-      forget();
-      clearDraft(`${DRAFT_KEY}:passo`);
-      navigate(`/pedidos/${request.id}`);
-    } catch (err) {
-      setError(err);
-    } finally {
-      sending.current = false;
-    }
-  };
+      return `/pedidos/${request.id}`;
+    });
 
   const whatStep: FlowStep = {
     id: 'oque',
@@ -252,7 +326,52 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
     ),
   };
 
-  const confirmStep: FlowStep = {
+  const nameField = askName && (
+    <div>
+      <label htmlFor="pedido-nome" className="mb-1 block text-base font-medium text-gray-800">
+        {t.nome}
+      </label>
+      <input id="pedido-nome" className={simpleInput} autoComplete="name" value={draft.name} onChange={e => update({ name: e.target.value })} />
+    </div>
+  );
+
+  const instantStep: FlowStep = {
+    id: 'confirmar',
+    title: pickedOption && pickedSlot ? naHora.confirmar : naHora.titulo,
+    ownActions: true,
+    content:
+      pickedOption && pickedSlot ? (
+        <div className="space-y-4">
+          <InstantSummary option={pickedOption} slot={pickedSlot} />
+          {nameField}
+          {!signedIn && !auth.loading && <p className="text-base text-gray-700">{t.entrarAviso}</p>}
+          <ErrorAlert error={error} />
+          <Button variant="simple" disabled={booking || auth.loading} onClick={() => void book()}>
+            {booking ? naHora.agendando : signedIn ? naHora.agendar : naHora.entrarAgendar}
+          </Button>
+          <Button variant="simpleSecondary" disabled={booking} onClick={() => update({ instant: null })}>
+            {naHora.outro}
+          </Button>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <ErrorAlert error={error} />
+          <InstantList
+            options={instant.data}
+            onPick={(option, slot) => {
+              setError(null);
+              update({ instant: { key: instantKey ?? '', serviceId: option.service_id, start: slot.start.toISOString() } });
+            }}
+            onProposals={() => {
+              setError(null);
+              update({ proposalsFor: instantKey ?? undefined });
+            }}
+          />
+        </div>
+      ),
+  };
+
+  const confirmStep: FlowStep = offered ? instantStep : {
     id: 'confirmar',
     title: t.confirmar,
     canContinue: !!occupation && !!district && whenReady(draft, today) && !auth.loading,
@@ -282,14 +401,7 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
             {t.maisAjuda}
           </p>
         </div>
-        {askName && (
-          <div>
-            <label htmlFor="pedido-nome" className="mb-1 block text-base font-medium text-gray-800">
-              {t.nome}
-            </label>
-            <input id="pedido-nome" className={simpleInput} autoComplete="name" value={draft.name} onChange={e => update({ name: e.target.value })} />
-          </div>
-        )}
+        {nameField}
         {auth.loading && (
           <p role="status" className="text-base text-gray-600">
             {t.carregandoConta}

@@ -39,6 +39,15 @@ export const chaves: Record<string, TextoChave> = {
     frase: RESPOSTA_DO_ADVOGADO,
     onde: 'aqui',
   },
+  instant_booking_enabled: {
+    titulo: 'Contratar na hora',
+    grupo: 'pessoas',
+    ligada: 'Quem pede vê até 3 opções com preço e horário e sai com o atendimento confirmado.',
+    desligada: 'Todo pedido espera a resposta de quem trabalha.',
+    cuidado: 'Depende da resposta escrita do advogado sobre a confirmação automática (pergunta A08).',
+    frase: RESPOSTA_DO_ADVOGADO,
+    onde: 'aqui',
+  },
   provider_review_sla_days: {
     titulo: 'Prazo para analisar um cadastro',
     grupo: 'pessoas',

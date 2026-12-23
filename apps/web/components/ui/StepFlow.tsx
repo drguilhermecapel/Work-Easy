@@ -13,6 +13,8 @@ export interface FlowStep {
   content: ReactNode;
   /** False keeps "Continuar" off until the answer is given. */
   canContinue?: boolean;
+  /** The content has its own buttons for now: no main action below. */
+  ownActions?: boolean;
 }
 
 /**
@@ -39,6 +41,8 @@ const StepFlow: React.FC<{
   const moved = useRef(false);
   const tracked = useRef(false);
 
+  const step = steps[Math.min(index, steps.length - 1)];
+
   useEffect(() => {
     if (!track || tracked.current) return;
     tracked.current = true;
@@ -49,11 +53,10 @@ const StepFlow: React.FC<{
     if (draftKey) writeDraft(`${draftKey}:passo`, index);
     // The first screen keeps the page's own focus; later ones put the question first
     if (moved.current) titleRef.current?.focus();
-  }, [draftKey, index]);
+  }, [draftKey, index, step.title]);
 
-  const step = steps[Math.min(index, steps.length - 1)];
   const last = index === steps.length - 1;
-  const canContinue = step.canContinue !== false && !busy;
+  const canContinue = step.canContinue !== false && !step.ownActions && !busy;
 
   const go = (next: number) => {
     moved.current = true;
@@ -103,11 +106,13 @@ const StepFlow: React.FC<{
         {step.title}
       </h2>
       <div key={step.id}>{step.content}</div>
-      <ActionBar>
-        <button type="submit" className={simpleButton} disabled={!canContinue}>
-          {busy ? kit.busy : last ? finishLabel : kit.next}
-        </button>
-      </ActionBar>
+      {!step.ownActions && (
+        <ActionBar>
+          <button type="submit" className={simpleButton} disabled={!canContinue}>
+            {busy ? kit.busy : last ? finishLabel : kit.next}
+          </button>
+        </ActionBar>
+      )}
     </form>
   );
 };

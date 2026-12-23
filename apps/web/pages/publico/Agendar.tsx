@@ -6,7 +6,7 @@ import { backendEnabled } from '../../lib/supabase';
 import { formatDateBR, lastBookableDayInSaoPaulo, todayInSaoPaulo } from '../../lib/timezone';
 import type { Period } from '../../lib/tstzrange';
 import { useAsync } from '../../lib/useAsync';
-import { NOTES_MAX, availableSlots, bookDirect, getProviderPage, type PageService, type ProviderPage } from '../../services/discovery';
+import { INSTANT_LEAD_MS, NOTES_MAX, availableSlots, bookDirect, getProviderPage, type PageService, type ProviderPage } from '../../services/discovery';
 import BackendNotice from '../../components/BackendNotice';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
@@ -14,6 +14,8 @@ import TermsGate from '../../components/TermsGate';
 import { formatDuration, formatLongDay, formatPriceRange, formatTime } from '../../components/cliente/format';
 import { cardClass, inputClass, primaryButton } from '../../components/cliente/styles';
 import { panelFlat } from '../../components/ui/classes';
+import { naHora } from '../../copy/cliente/naHora';
+import { formatCents } from '../../lib/money';
 
 /** When a service has no duration, slots are looked up for one hour. */
 const DEFAULT_DURATION = 60;
@@ -33,13 +35,19 @@ const BookingForm: React.FC<{ page: ProviderPage; userId: string | null }> = ({ 
 
   const service: PageService | undefined = services.find(s => s.id === serviceId);
   const duration = service?.duration_minutes ?? DEFAULT_DURATION;
+  /** Confirmed at once, for the closed price shown (plan SC-11). */
+  const instant = service?.instant_booking === true;
   // A day past the one-year horizon has no slots in the database, so it is not asked for
   const lastDay = lastBookableDayInSaoPaulo();
   const beyondLastDay = day > lastDay;
   const ready = service !== undefined && day !== '' && !beyondLastDay;
   const slots = useAsync(
-    () => (ready ? availableSlots(provider.id, day, duration) : Promise.resolve([] as Period[])),
-    ready ? `${provider.id}:${day}:${duration}` : 'idle',
+    async () => {
+      if (!ready) return [] as Period[];
+      const free = await availableSlots(provider.id, day, duration);
+      return instant ? free.filter(slot => slot.start.getTime() >= Date.now() + INSTANT_LEAD_MS) : free;
+    },
+    ready ? `${provider.id}:${day}:${duration}:${instant}` : 'idle',
   );
   // A selected slot that the refreshed list no longer has is dropped
   const selected = chosen && (slots.data ?? []).some(s => slotKey(s) === slotKey(chosen)) ? chosen : null;
@@ -50,7 +58,7 @@ const BookingForm: React.FC<{ page: ProviderPage; userId: string | null }> = ({ 
     setBusy(true);
     setError(null);
     try {
-      setDone(await bookDirect({ providerId: provider.id, serviceId: service.id, period: selected, notes }));
+      setDone(await bookDirect({ providerId: provider.id, serviceId: service.id, period: selected, notes, instantPriceCents: instant ? service.price_min_cents : undefined }));
     } catch (err) {
       setError(err);
       setChosen(null);
@@ -64,9 +72,9 @@ const BookingForm: React.FC<{ page: ProviderPage; userId: string | null }> = ({ 
     return (
       <div role="status" className="bg-green-50 border border-green-100 text-green-800 rounded-2xl p-5 text-sm space-y-2">
         <p className="font-semibold flex items-center gap-2">
-          <CheckCircle2 size={16} aria-hidden="true" /> Pedido de agendamento enviado.
+          <CheckCircle2 size={16} aria-hidden="true" /> {instant ? naHora.pagina.feito : 'Pedido de agendamento enviado.'}
         </p>
-        <p>{provider.display_name} precisa aceitar o horário. Acompanhe a resposta em Meus atendimentos.</p>
+        <p>{instant ? naHora.pagina.feitoAjuda : `${provider.display_name} precisa aceitar o horário. Acompanhe a resposta em Meus atendimentos.`}</p>
         <Link to={`/atendimentos/${done}`} className="underline inline-block">Ver atendimento</Link>
       </div>
     );
@@ -169,8 +177,15 @@ const BookingForm: React.FC<{ page: ProviderPage; userId: string | null }> = ({ 
         {service && selected ? (
           <p className="text-sm text-gray-700">
             <strong>{service.title}</strong> com {provider.display_name}, {formatLongDay(selected.start)}, das {formatTime(selected.start)} às{' '}
-            {formatTime(selected.end)}. O atendimento será registrado pelo valor inicial do serviço ({formatPriceRange(service.price_min_cents, null, service.unit)}).
-            Esse valor não é multiplicado pela duração do horário: o valor final é combinado com o profissional.
+            {formatTime(selected.end)}.{' '}
+            {instant ? (
+              naHora.pagina.resumo(formatCents(service.price_min_cents))
+            ) : (
+              <>
+                O atendimento será registrado pelo valor inicial do serviço ({formatPriceRange(service.price_min_cents, null, service.unit)}).
+                Esse valor não é multiplicado pela duração do horário: o valor final é combinado com o profissional.
+              </>
+            )}
           </p>
         ) : (
           <p className="text-sm text-gray-500">Escolha um horário para continuar.</p>
@@ -190,7 +205,7 @@ const BookingForm: React.FC<{ page: ProviderPage; userId: string | null }> = ({ 
         {userId ? (
           <TermsGate userId={userId}>
             <button type="button" className={primaryButton} disabled={busy || !selected} onClick={() => void submit()}>
-              {busy ? 'Enviando…' : 'Pedir este horário'}
+              {instant ? (busy ? naHora.agendando : naHora.agendar) : busy ? 'Enviando…' : 'Pedir este horário'}
             </button>
           </TermsGate>
         ) : (
@@ -201,7 +216,9 @@ const BookingForm: React.FC<{ page: ProviderPage; userId: string | null }> = ({ 
             </Link>
           </div>
         )}
-        <p className="text-xs text-gray-500">O profissional precisa aceitar o horário antes de o atendimento ficar confirmado.</p>
+        <p className="text-xs text-gray-500">
+          {instant ? naHora.pagina.aviso : 'O profissional precisa aceitar o horário antes de o atendimento ficar confirmado.'}
+        </p>
       </section>
     </div>
   );

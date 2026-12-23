@@ -102,6 +102,8 @@ export interface PublicSettings {
   liveUpdatesEnabled: boolean;
   /** Notices on the person's devices (FD-10); off = no device registers and no card is shown. */
   devicePushEnabled: boolean;
+  /** Booking confirmed at once for a closed price (SC-11); off = no option is looked for and no provider sees the choice. */
+  instantBookingEnabled: boolean;
   /** Public half of the key pair that signs browser notices; empty = not generated yet, so nothing is offered. */
   webPushPublicKey: string;
   /** Up to 6 occupation slugs shown as shortcuts on the simple Home (SC-03); empty = the launch cell's. */
@@ -132,6 +134,7 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   journeyTrackingEnabled: false,
   liveUpdatesEnabled: false,
   devicePushEnabled: false,
+  instantBookingEnabled: false,
   webPushPublicKey: '',
   featuredOccupations: [],
   rideAddress: { autosearch: false, reverse: false, guest: false },
@@ -156,6 +159,7 @@ export const SETTING_KEYS: Record<string, keyof PublicSettings> = {
   journey_tracking_enabled: 'journeyTrackingEnabled',
   live_updates_enabled: 'liveUpdatesEnabled',
   device_push_enabled: 'devicePushEnabled',
+  instant_booking_enabled: 'instantBookingEnabled',
   web_push_public_key: 'webPushPublicKey',
   featured_occupations: 'featuredOccupations',
 };

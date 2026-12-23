@@ -1307,14 +1307,14 @@ isOneToOne: true
                   ]
                 },"services": {
                   Row: {
-                    "active": boolean,"created_at": string,"description": string | null,"duration_minutes": number | null,"id": string,"occupation_slug": string,"price_max_cents": number | null,"price_min_cents": number,"provider_id": string,"title": string,"unit": Database["public"]['Enums']["price_unit"]
+                    "active": boolean,"created_at": string,"description": string | null,"duration_minutes": number | null,"id": string,"instant_booking": boolean,"occupation_slug": string,"price_max_cents": number | null,"price_min_cents": number,"provider_id": string,"title": string,"unit": Database["public"]['Enums']["price_unit"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"created_at"?: string,"description"?: string | null,"duration_minutes"?: number | null,"id"?: string,"occupation_slug": string,"price_max_cents"?: number | null,"price_min_cents": number,"provider_id": string,"title": string,"unit": Database["public"]['Enums']["price_unit"]
+                    "active"?: boolean,"created_at"?: string,"description"?: string | null,"duration_minutes"?: number | null,"id"?: string,"instant_booking"?: boolean,"occupation_slug": string,"price_max_cents"?: number | null,"price_min_cents": number,"provider_id": string,"title": string,"unit": Database["public"]['Enums']["price_unit"]
                   }
                   Update: {
-                    "active"?: boolean,"created_at"?: string,"description"?: string | null,"duration_minutes"?: number | null,"id"?: string,"occupation_slug"?: string,"price_max_cents"?: number | null,"price_min_cents"?: number,"provider_id"?: string,"title"?: string,"unit"?: Database["public"]['Enums']["price_unit"]
+                    "active"?: boolean,"created_at"?: string,"description"?: string | null,"duration_minutes"?: number | null,"id"?: string,"instant_booking"?: boolean,"occupation_slug"?: string,"price_max_cents"?: number | null,"price_min_cents"?: number,"provider_id"?: string,"title"?: string,"unit"?: Database["public"]['Enums']["price_unit"]
                   }
                   Relationships: [
                     {
@@ -2180,6 +2180,9 @@ isOneToOne: true
 "book_direct":
 { Args: { "p_notes"?: string,"p_period": unknown,"p_provider": string,"p_service": string }; Returns: string
                            },
+"book_instant":
+{ Args: { "p_notes"?: string,"p_period": unknown,"p_price_cents": number,"p_provider": string,"p_service": string }; Returns: string
+                           },
 "booking_address":
 { Args: { "p_booking": string }; Returns: Json
                            },
@@ -2334,6 +2337,11 @@ isOneToOne: true
                            },
 "get_quote_by_token":
 { Args: { "p_token": string }; Returns: Json
+                           },
+"instant_options":
+{ Args: { "p_day": string,"p_neighborhood": string,"p_occupation": string,"p_period"?: string }; Returns: {
+              "avatar_path": string,"display_name": string,"duration_minutes": number,"price_cents": number,"provider_id": string,"rating_avg": number,"rating_count": number,"service_id": string,"slots": (unknown)[],"slug": string,"title": string
+            }[]
                            },
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
