@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { caminho } from '../../../copy/corrida/caminho';
 import { tela as t } from '../../../copy/corrida/tela';
 import { expectAccessibleScreen } from '../../a11y/contract';
 
@@ -40,6 +41,7 @@ vi.mock('../../../components/mobility/RideCityMap', () => {
   return { default: Map };
 });
 
+await import('../../../components/mobility/screen/RideTripStep');
 const { default: Corridas } = await import('../../../pages/mobilidade/Corridas');
 
 const closed = {
@@ -120,15 +122,27 @@ describe('single ride screen (plan CP-01)', () => {
     expectAccessibleScreen();
   });
 
-  it('while a ride is under way the current page follows it', async () => {
+  it('while a ride of its own is under way the trip step follows it (plan CP-08)', async () => {
     state.dashboard = {
       ...closed,
       rides: [{ id: 'r1', booking_id: null, passenger_id: 'eu', in_my_journeys: true, scheduled_at: null,
         legs: [{ id: 'l1', seq: 1, status: 'boarded', origin: 'Rua A', destination: 'Rua B', payer: 'passenger', can_cancel: true }] }],
     };
     open();
-    expect(await screen.findByRole('region', { name: 'Viagem atual' })).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: caminho.emViagem })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Viagem atual' })).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: t.semRedeTitulo })).not.toBeInTheDocument();
+  });
+
+  it('a ride with more than one leg stays on the current page', async () => {
+    const leg = { seq: 1, status: 'boarded', origin: 'Rua A', destination: 'Rua B', payer: 'passenger', can_cancel: true };
+    state.dashboard = {
+      ...closed,
+      rides: [{ id: 'r1', booking_id: null, passenger_id: 'eu', in_my_journeys: true, scheduled_at: null,
+        legs: [{ ...leg, id: 'l1' }, { ...leg, id: 'l2', seq: 2, status: 'requested' }] }],
+    };
+    open();
+    expect(await screen.findByRole('region', { name: 'Viagem atual' })).toBeInTheDocument();
   });
 
   it("a professional's transport to a booking stays on the current page", async () => {

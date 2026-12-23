@@ -14,13 +14,14 @@ import { DEFAULT_SETTINGS, loadPublicSettings } from '../../config/features';
 import { guestPriceOpen } from '../../services/rideEstimate';
 import { externalRideDirectPublic } from '../../services/rideInterest';
 import { rideNoticePending } from '../../services/rideRequest';
-import { arrivingLeg, searchingLeg, unansweredLeg } from '../../services/rideSearch';
+import { arrivingLeg, boardedLeg, searchingLeg, unansweredLeg } from '../../services/rideSearch';
 import { getRideDashboard } from '../../services/rides';
 import { rideScreenState } from './rideScreenState';
 
 // Loads only for a ride already asked for
 const RideSearchingStep = lazy(() => import('../../components/mobility/screen/RideSearchingStep'));
 const RideArrivingStep = lazy(() => import('../../components/mobility/screen/RideArrivingStep'));
+const RideTripStep = lazy(() => import('../../components/mobility/screen/RideTripStep'));
 
 interface Props {
   guest: boolean;
@@ -53,6 +54,9 @@ export default function RideScreen({ guest, offlineDemo, userId, destination, re
   const [over, setOver] = useState<{ leg: string; left?: 'price' | 'cancelled' | 'dropped' } | null>(null);
   // Plan CP-07: the ride whose full page is open.
   const [details, setDetails] = useState('');
+  // Plan CP-08: the map opened with a tap stays open until the end; the trip that ended here goes on to its page.
+  const [mapOpen, setMapOpen] = useState(false);
+  const [ended, setEnded] = useState('');
   const [back, setBack] = useState<RideDraft>();
   // Plan CP-02: address switches of decision 18 (all off by default). Until read, the defaults apply.
   const settings = useAsync(() => loadPublicSettings().catch(() => DEFAULT_SETTINGS), 'ride-address');
@@ -77,16 +81,30 @@ export default function RideScreen({ guest, offlineDemo, userId, destination, re
     </div>;
   }
   const priced = state === 'com_rede' || (state === 'visitante' && visitorPrice.data === true);
-  if (state === 'em_viagem' || state === 'com_pedido') return <>{legacy()}</>;
   const arriving = state === 'a_caminho' ? arrivingLeg(dashboard.data?.rides, userId) : null;
-  if (arriving) return details === arriving.id ? <>
+  const riding = state === 'em_viagem' ? boardedLeg(dashboard.data?.rides, userId) : null;
+  if ((state === 'em_viagem' && !riding) || state === 'com_pedido') return <>{legacy()}</>;
+  const active = arriving ?? riding;
+  const map = { open: mapOpen, onOpen: () => setMapOpen(true) };
+  if (active ? details === active.id : ended) return <>
     <div className="mx-auto max-w-5xl px-4 pt-4 sm:px-8">
-      <Button type="button" variant="simpleSecondary" onClick={() => { setDetails(''); dashboard.reload(); }}>{viagem.voltar}</Button>
+      <Button type="button" variant="simpleSecondary" onClick={() => { setDetails(''); setEnded(''); dashboard.reload(); }}>{riding ? viagem.voltarViagem : active ? viagem.voltar : viagem.novaCorrida}</Button>
     </div>
     {legacy()}
-  </> : <>
+  </>;
+  if (riding) return <>
     <h1 className="sr-only">{t.titulo}</h1>
-    <Suspense fallback={<div className="mx-auto max-w-xl px-4 py-8"><Loading label={viagem.carregando} lines={2} /></div>}><RideArrivingStep key={arriving.id} userId={userId} leg={arriving.id}
+    <Suspense fallback={<div className="mx-auto max-w-xl px-4 py-8"><Loading label={viagem.carregando} lines={2} /></div>}><RideTripStep key={riding.id} leg={riding.id} map={map}
+      onDetails={() => setDetails(riding.id)}
+      onChanged={status => {
+        // Paying, rating and the receipt are on the full page until plans CP-10 and CP-11
+        if (status === 'completed') setEnded(riding.id);
+        dashboard.reload();
+      }} /></Suspense>
+  </>;
+  if (arriving) return <>
+    <h1 className="sr-only">{t.titulo}</h1>
+    <Suspense fallback={<div className="mx-auto max-w-xl px-4 py-8"><Loading label={viagem.carregando} lines={2} /></div>}><RideArrivingStep key={arriving.id} leg={arriving.id} map={map}
       onDetails={() => setDetails(arriving.id)}
       onChanged={status => {
         if (status === 'cancelled') { setLeft(null); setOver({ leg: arriving.id, left: 'dropped' }); }

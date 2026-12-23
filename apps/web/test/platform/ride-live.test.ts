@@ -42,8 +42,8 @@ describe('useRideLive', () => {
     expect(channel()).toMatchObject({ name: 'ride:leg-1:aa', private: true, open: true });
     await status('SUBSCRIBED');
     expect(result.current.live).toBe(true);
-    await send('position', { status: 'arriving', at: at(1), lat: -23.6, lng: -46.6, heading: 90, eta: at(300) });
-    expect(result.current.progress).toMatchObject({ eta: at(300), position: { lat: -23.6, lng: -46.6, at: at(1), heading: 90 } });
+    await send('position', { status: 'arriving', at: at(1), lat: -23.6, lng: -46.6, heading: 90, eta: at(300), forecast: at(200) });
+    expect(result.current.progress).toMatchObject({ eta: at(300), forecast: at(200), position: { lat: -23.6, lng: -46.6, at: at(1), heading: 90 } });
     await send('position', { status: 'arriving', at: at(0), lat: -20, lng: -40 });
     expect(result.current.progress?.position?.lat).toBe(-23.6);
   });

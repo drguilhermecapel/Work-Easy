@@ -43,3 +43,5 @@ export const searchingLeg = (rides: RideDashboard['rides'] | undefined, userId: 
 export const unansweredLeg = (rides: RideDashboard['rides'] | undefined, userId: string) => ownLeg(rides, userId, ['cancelled'], 'no_driver');
 /** Has a driver, and nobody got in yet (plan CP-07). */
 export const arrivingLeg = (rides: RideDashboard['rides'] | undefined, userId: string) => ownLeg(rides, userId, ['accepted', 'arriving']);
+/** The passenger is in the car (plan CP-08). */
+export const boardedLeg = (rides: RideDashboard['rides'] | undefined, userId: string) => ownLeg(rides, userId, ['boarded']);

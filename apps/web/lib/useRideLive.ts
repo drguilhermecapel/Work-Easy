@@ -8,7 +8,10 @@ import { usePolling } from './usePolling';
 
 export interface RideProgress {
   status: string;
+  /** What the driver said. */
   eta: string | null;
+  /** When the car gets there, calculated by the server (plan CP-08); only in public.ride_trip_view. */
+  forecast?: string | null;
   position: RidePosition | null;
   simulation: boolean;
   /** The name of the channel, or null when there is none to join (switched off, ride over, not one of the two). */
@@ -50,16 +53,19 @@ export function useRideChannel(topic: string | null | undefined, onEvent: (event
   return !!topic && liveTopic === topic;
 }
 
-interface State {
+interface State<T> {
   leg: string;
-  progress: RideProgress | null;
+  progress: T | null;
   /** When the server last said something, on the clock of this device. */
   heard: number;
 }
 
-/** State, forecast and position of a ride. `progress` is null when nothing could be read for a while. */
-export function useRideLive(leg: string): { ready: boolean; live: boolean; progress: RideProgress | null } {
-  const [state, setState] = useState<State | null>(null);
+/**
+ * A ride read by `ask` and kept up to date by its channel. When nothing could be read for a while, `stale` is true and
+ * the position and the forecast go away; the rest of the last answer stays (the plate, for who is on the street).
+ */
+export function useRideFeed<T extends RideProgress>(leg: string, ask: (leg: string) => Promise<T>): { ready: boolean; live: boolean; stale: boolean; progress: T | null } {
+  const [state, setState] = useState<State<T> | null>(null);
   const known = state?.leg === leg ? state : null;
   const progress = known?.progress ?? null;
   // One read at a time; a change that arrives during it asks for another
@@ -70,7 +76,7 @@ export function useRideLive(leg: string): { ready: boolean; live: boolean; progr
     const mine = { leg, again: false };
     reading.current = mine;
     const asked = Date.now();
-    void (async () => unwrap<RideProgress>(await db().rpc('ride_progress', { p_leg: leg })))().then(
+    void ask(leg).then(
       answer => reading.current === mine && setState(old => {
         // A position that arrived by the channel during the read may be newer than the answer
         const sent = old?.leg === leg && old.heard >= asked ? old.progress?.position : null;
@@ -78,7 +84,8 @@ export function useRideLive(leg: string): { ready: boolean; live: boolean; progr
         return { leg, progress: { ...answer, position }, heard: Date.now() };
       }),
       () => reading.current === mine && setState(old =>
-        old?.leg === leg && Date.now() - old.heard < FRESH_MS ? old : { leg, progress: null, heard: 0 }),
+        old?.leg === leg && Date.now() - old.heard < FRESH_MS ? old
+          : { leg, progress: old?.leg === leg && old.progress ? { ...old.progress, position: null, eta: null, forecast: null } : null, heard: 0 }),
     ).finally(() => {
       if (reading.current !== mine) return;
       reading.current = null;
@@ -99,7 +106,7 @@ export function useRideLive(leg: string): { ready: boolean; live: boolean; progr
       if (event.kind === 'state') return { ...old, progress: { ...old.progress, status: event.status } };
       const before = old.progress.position;
       if (before && Date.parse(before.at) >= Date.parse(event.position.at)) return old;
-      return { leg, heard: Date.now(), progress: { ...old.progress, status: event.status, eta: event.eta, position: event.position } };
+      return { leg, heard: Date.now(), progress: { ...old.progress, status: event.status, eta: event.eta, forecast: event.forecast, position: event.position } };
     });
     if (event.kind === 'state') read();
   });
@@ -109,5 +116,13 @@ export function useRideLive(leg: string): { ready: boolean; live: boolean; progr
   const every = !progress || UNDER_WAY.includes(progress.status) ? (live ? RIDE_SAFETY_MS : RIDE_FALLBACK_MS) : IDLE_MS;
   usePolling(read, { enabled: !progress || !OVER.includes(progress.status), intervalMs: every, slowIntervalMs: every });
 
-  return { ready: !!known, live, progress };
+  return { ready: !!known, live, stale: known?.heard === 0, progress };
+}
+
+const rideProgress = async (leg: string) => unwrap<RideProgress>(await db().rpc('ride_progress', { p_leg: leg }));
+
+/** State, word of the driver and position of a ride. `progress` is null when nothing could be read for a while. */
+export function useRideLive(leg: string) {
+  const { ready, live, stale, progress } = useRideFeed(leg, rideProgress);
+  return { ready, live, progress: stale ? null : progress };
 }

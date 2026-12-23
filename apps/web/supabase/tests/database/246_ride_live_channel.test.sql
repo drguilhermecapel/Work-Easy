@@ -127,7 +127,7 @@ select is(pg_temp.sees('client_a') -> 'position', 'null'::jsonb, 'and after 2 mi
 select pg_temp.point(70);
 select is(pg_temp.sees('client_a') -> 'position', 'null'::jsonb, 'where the driver was before accepting is not shown');
 select is(pg_temp.hook(3), 1::bigint, 'a position is sent');
-select is((select payload - 'at' from sent where event = 'position'), '{"status": "arriving", "lat": -23.61, "lng": -46.63, "heading": null, "eta": null}',
+select is((select payload - 'at' from sent where event = 'position'), '{"status": "arriving", "lat": -23.61, "lng": -46.63, "heading": null, "eta": null, "forecast": null}',
   'with where, when and the state; no name, no plate, no address');
 select is(pg_temp.hook(2), 1::bigint, 'not twice within 4 seconds');
 update private.ride_live_marks set sent_at = now() - interval '4 seconds';

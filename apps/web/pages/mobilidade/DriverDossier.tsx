@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { dangerButton, inputClass, primaryButton, secondaryButton } from '../../components/admin/styles';
 import { Field } from '../../components/admin/ui';
+import Select from '../../components/ui/Select';
+import { corDoCarro, coresDoCarro } from '../../copy/corrida/cores';
 import ErrorAlert from '../../components/ErrorAlert';
 import { useAuth } from '../../contexts/AuthContext';
 import { todayInSaoPaulo } from '../../lib/timezone';
@@ -11,6 +13,7 @@ import {
   decideDriverDossier,
   fileLabels,
   getDriverDossier,
+  setVehicleColor,
   submitDriverDossier,
   uploadDriverFile,
   type DriverDossier as Dossier,
@@ -20,6 +23,7 @@ import { PrivateDriverPhoto } from './RideDriverIdentity';
 
 type Run = (action: () => Promise<unknown>) => void;
 const kinds = Object.keys(fileLabels) as DriverFileKind[];
+const colors = Object.entries(coresDoCarro).map(([value, label]) => ({ value, label }));
 const textFields = [
   ['name', 'Nome a exibir ao passageiro'],
   ['number', 'Número municipal do condutor'],
@@ -29,11 +33,15 @@ const textFields = [
 
 function DetailsForm({ dossier, version, busy, run }: { dossier?: Dossier | null; version: string; busy: boolean; run: Run }) {
   const [accepted, setAccepted] = useState(false);
+  const [color, setColor] = useState(dossier?.color ?? null);
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const f = new FormData(event.currentTarget);
     const field = (key: string) => String(f.get(key) ?? '').trim();
-    run(() => beginDriverDossier({ name: field('name'), number: field('number'), model: field('model'), plate: field('plate') }, version));
+    run(async () => {
+      const id = await beginDriverDossier({ name: field('name'), number: field('number'), model: field('model'), plate: field('plate') }, version);
+      if (color) await setVehicleColor(id, color);
+    });
   };
   return (
     <form className="grid gap-2 sm:grid-cols-2" onSubmit={save}>
@@ -52,6 +60,7 @@ function DetailsForm({ dossier, version, busy, run }: { dossier?: Dossier | null
           />
         </Field>
       ))}
+      <Select label={corDoCarro} options={colors} value={color} onChange={setColor} />
       <label className="sm:col-span-2 text-sm">
         <input type="checkbox" required checked={accepted} onChange={(e) => setAccepted(e.target.checked)} /> Li o aviso de verificação e
         identificação do condutor (versão {version}).{' '}
@@ -157,7 +166,7 @@ export default function DriverDossier({ driverId, onChanged }: { driverId?: stri
       <ErrorAlert error={view.error ?? error} />
       {dossier && (
         <p className="text-sm">
-          {dossier.name} · {dossier.model} · {dossier.plate} · Registro {dossier.number}
+          {dossier.name} · {dossier.model}{dossier.color && ' · ' + coresDoCarro[dossier.color]} · {dossier.plate} · Registro {dossier.number}
         </p>
       )}
       {dossier?.status === 'submitted' && <p className="text-sm">Documentos enviados para revisão.</p>}

@@ -55,10 +55,14 @@ vi.mock('../../../platform/rideLive', () => ({
     },
   }),
 }));
-vi.mock('../../../components/mobility/RideCityMap', () => ({ default: () => <figure aria-label="Mapa da viagem" /> }));
+vi.mock('../../../components/mobility/RideCityMap', () => ({
+  default: ({ label, vehicle, points }: { label: string; vehicle?: { lat: number } | null; points: { label?: string }[] }) =>
+    <figure aria-label={label} data-car={vehicle?.lat} data-to={points[0].label} />,
+}));
 const { default: RideScreen } = await import('../../../pages/mobilidade/RideScreen');
 // The page loads this step on demand: load it before the clock is faked
 await import('../../../components/mobility/screen/RideArrivingStep');
+await import('../../../components/mobility/screen/RideTripStep');
 
 const driver = { name: 'Nome Fictício', number: 'TESTE-01', model: 'Sedã de Ensaio', plate: 'XXX0A00', photos: { driver_photo: 'f1', vehicle_photo: 'f2' } };
 const trip = (extra: object = {}) => ({ status: 'accepted', eta: null, arrived_at: null, simulation: false, driver, ...extra });
@@ -175,11 +179,11 @@ describe('the driver on the way (plan CP-07)', () => {
     expect(calls('ride_issue_pin')).toHaveLength(1);
   });
 
-  it('tells the forecast and the arrival within 5 seconds', async () => {
-    state.answers.ride_trip_view = trip({ status: 'arriving', eta: '2026-12-22T15:07:00Z' });
+  it('tells the minutes and the arrival within 5 seconds', async () => {
+    state.answers.ride_trip_view = trip({ status: 'arriving', forecast: '2026-12-22T15:06:20Z' });
     await open();
     expect(screen.getByRole('heading', { level: 2, name: t.titulo })).toBeInTheDocument();
-    expect(screen.getByText(t.previsao('12:07'))).toBeInTheDocument();
+    expect(screen.getByText(t.chega(7))).toBeInTheDocument();
     state.answers.ride_trip_view = trip({ status: 'arriving', arrived_at: '2026-12-22T15:06:00Z' });
     await pass(5_000);
     expect(screen.getByRole('heading', { name: t.chegou })).toBeInTheDocument();
@@ -211,12 +215,13 @@ describe('the driver on the way (plan CP-07)', () => {
     expect(screen.getByText(viagem.cancelada)).toBeInTheDocument();
   });
 
-  it('getting in goes on to the page of the trip', async () => {
+  it('getting in goes on to the trip', async () => {
     await open();
     state.answers.ride_trip_view = trip({ status: 'boarded' });
     state.answers.ride_dashboard = board(leg, 'boarded');
     await pass(5_000);
-    expect(screen.getByText('Página completa')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: t.emViagem })).toBeInTheDocument();
+    expect(screen.queryByText('Página completa')).not.toBeInTheDocument();
   });
 
   it('without the data of the driver warns, and says when it is a rehearsal', async () => {
@@ -265,5 +270,107 @@ describe('the driver on the way (plan CP-07)', () => {
     expect(screen.getByText('Página completa')).toBeInTheDocument();
     await tap(viagem.voltar);
     expect(screen.getByRole('heading', { name: t.confirmado })).toBeInTheDocument();
+  });
+});
+
+// Plan CP-08: the car on the map from the accept to the destination, and what the card says about both.
+describe('the car on the map (plan CP-08)', () => {
+  const at = (second: number) => new Date(Date.UTC(2026, 11, 22, 15, 0, second)).toISOString();
+  const moving = (lat: number, second: number, extra: object = {}) => trip({ status: 'arriving', topic: 'ride:x:aa', now: at(second), forecast: at(second + 240), position: { lat, lng: -46.63, at: at(second), heading: 90 }, ...extra });
+  const map = (name: string) => screen.getByRole('figure', { name });
+
+  it('one tap opens the map, and the car moves with each message of the channel', async () => {
+    state.answers.ride_trip_view = moving(-23.62, 0);
+    await open();
+    expect(screen.getByText(t.chega(4))).toBeInTheDocument();
+    await tap(t.verCarro);
+    await act(async () => { await vi.dynamicImportSettled(); });
+    expect(map(t.mapaComCarro)).toHaveAttribute('data-car', '-23.62');
+    expect(map(t.mapaComCarro)).toHaveAttribute('data-to', 'Rua A, 10');
+    await act(async () => { state.channel?.onEvent({ kind: 'position', status: 'arriving', eta: null, forecast: at(65), position: { lat: -23.615, lng: -46.63, at: at(4) } }); });
+    expect(map(t.mapaComCarro)).toHaveAttribute('data-car', '-23.615');
+    expect(screen.getByText(t.chega(2))).toBeInTheDocument();
+    expectAccessibleScreen();
+  });
+
+  it('the minutes follow the clock of the server when the one of the device is wrong', async () => {
+    state.answers.ride_trip_view = moving(-23.62, 600);
+    await open();
+    expect(screen.getByText(t.chega(4))).toBeInTheDocument();
+  });
+
+  it('says how old the position is, and a lost network takes it away but keeps the plate', async () => {
+    state.answers.ride_trip_view = moving(-23.62, 0);
+    await open();
+    await tap(t.verCarro);
+    await act(async () => { await vi.dynamicImportSettled(); });
+    expect(screen.queryByText(/O carro estava aqui/)).not.toBeInTheDocument();
+    act(() => { state.channel?.onLive(false); });
+    state.answers.ride_trip_view = new Error('offline');
+    await pass(40_000);
+    expect(screen.getByText(t.posicaoAntiga(40))).toBeInTheDocument();
+    await pass(90_000);
+    expect(map(t.mapa)).not.toHaveAttribute('data-car');
+    expect(screen.getByRole('alert')).toHaveTextContent(t.semLeitura);
+    expect(screen.getByText(driver.plate)).toBeInTheDocument();
+  });
+
+  it('does not read from a hidden tab, and reads at once when it comes back', async () => {
+    await open();
+    hidden = true;
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    await pass(0);
+    const before = calls('ride_trip_view').length;
+    await pass(60_000);
+    expect(calls('ride_trip_view')).toHaveLength(before);
+    hidden = false;
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    await pass(0);
+    expect(calls('ride_trip_view')).toHaveLength(before + 1);
+  });
+
+  it('without a position the card and the text stand on their own', async () => {
+    await open();
+    expect(screen.getByRole('button', { name: t.verMapa })).toBeInTheDocument();
+    expect(screen.getByText(t.avisa)).toBeInTheDocument();
+    expect(screen.getByText(t.novo)).toBeInTheDocument();
+  });
+
+  it('the card tells the colour and the average, and ignores a colour it does not know', async () => {
+    state.answers.ride_trip_view = trip({ driver: { ...driver, color: 'silver', rating: 4.8 } });
+    const view = await open();
+    expect(screen.getByText('Prata')).toBeInTheDocument();
+    expect(screen.getByText(t.nota('4,8'))).toBeInTheDocument();
+    view.unmount();
+    state.answers.ride_trip_view = trip({ driver: { ...driver, color: 'x', rating: 5 } });
+    await open();
+    expect(screen.getByText(driver.model)).toBeInTheDocument();
+    expect(screen.getByText(t.nota('5,0'))).toBeInTheDocument();
+  });
+
+  it('on the trip the map stays open, now to the destination, and the end goes on to the full page', async () => {
+    state.answers.ride_trip_view = moving(-23.62, 0);
+    await open();
+    await tap(t.verCarro);
+    await act(async () => { await vi.dynamicImportSettled(); });
+    state.answers.ride_trip_view = moving(-23.63, 5, { status: 'boarded' });
+    state.answers.ride_dashboard = board(leg, 'boarded');
+    await act(async () => { state.channel?.onEvent({ kind: 'state', status: 'boarded' }); });
+    await pass(0);
+    expect(map(t.mapaComCarro)).toHaveAttribute('data-to', 'Rua B, 20');
+    expect(screen.getByText(t.chegaAoDestino(4))).toBeInTheDocument();
+    expect(screen.queryByText(t.confira)).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: t.codigo })).not.toBeInTheDocument();
+    expectAccessibleScreen();
+    await tap(t.ajudaNaViagem);
+    expect(screen.getByText('Página completa')).toBeInTheDocument();
+    await tap(viagem.voltarViagem);
+
+    state.answers.ride_trip_view = trip({ status: 'completed', driver: null });
+    state.answers.ride_dashboard = board(leg, 'completed');
+    await pass(20_000);
+    expect(screen.getByText('Página completa')).toBeInTheDocument();
+    await tap(viagem.novaCorrida);
+    expect(screen.queryByText('Página completa')).not.toBeInTheDocument();
   });
 });

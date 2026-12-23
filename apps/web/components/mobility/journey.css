@@ -146,3 +146,4 @@
 /* Read from a distance: the plate and the boarding code (plan CP-07) */
 .journey.is-simple .journey-big { display: block; font-size: 2rem; line-height: 1.25; font-weight: 700; letter-spacing: .1em; }
 .journey.is-simple .journey-foot a { display: inline-flex; align-items: center; min-height: 44px; font-size: 1rem; }
+.journey-age { position: absolute; top: .75rem; left: .75rem; max-width: 60%; padding: .3rem .6rem; border-radius: .65rem; background: var(--paper); box-shadow: 0 1px 7px #16244333; }

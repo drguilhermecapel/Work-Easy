@@ -10,7 +10,7 @@ export interface RidePosition {
 
 export type RideLiveEvent =
   | { kind: 'state'; status: string }
-  | { kind: 'position'; status: string; position: RidePosition; eta: string | null };
+  | { kind: 'position'; status: string; position: RidePosition; eta: string | null; forecast: string | null };
 
 export interface RideLiveHandlers {
   onEvent: (event: RideLiveEvent) => void;
@@ -28,7 +28,7 @@ export function parseRideLiveEvent(event: unknown, payload: unknown): RideLiveEv
   const value = payload as Record<string, unknown> | null;
   if (typeof value !== 'object' || value === null || typeof value.status !== 'string') return null;
   if (event === 'state') return { kind: 'state', status: value.status };
-  const { lat, lng, at, heading, eta } = value;
+  const { lat, lng, at, heading, eta, forecast } = value;
   if (event !== 'position' || typeof lat !== 'number' || typeof lng !== 'number' || Math.abs(lat) > 90 || Math.abs(lng) > 180
     || typeof at !== 'string' || Number.isNaN(Date.parse(at))) return null;
   return {
@@ -36,6 +36,7 @@ export function parseRideLiveEvent(event: unknown, payload: unknown): RideLiveEv
     status: value.status,
     position: { lat, lng, at, ...(typeof heading === 'number' ? { heading } : {}) },
     eta: typeof eta === 'string' ? eta : null,
+    forecast: typeof forecast === 'string' ? forecast : null,
   };
 }
 

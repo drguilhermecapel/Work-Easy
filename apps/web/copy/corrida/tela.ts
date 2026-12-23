@@ -77,6 +77,8 @@ export const viagem = {
   procurando: 'Procurando motorista',
   buscaCancelada: 'Pedido cancelado. Você não paga nada.',
   voltar: 'Voltar ao motorista',
+  voltarViagem: 'Voltar à viagem',
+  novaCorrida: 'Pedir outra corrida',
   carregando: 'Abrindo sua corrida…',
   cancelada: 'A corrida foi cancelada. Você pode pedir outra agora.',
 } as const;

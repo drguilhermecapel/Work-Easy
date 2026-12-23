@@ -62,8 +62,11 @@ export const journey = {
     await j.step('ninguem-aceitou');
     // A driver takes the ride (plan CP-07); the data are fictitious
     status = 'arriving';
-    await answer('ride_trip_view', () => ({ status, eta: null, arrived_at: '2026-01-01T12:00:00Z', simulation: false,
-      driver: { name: 'Nome Fictício', number: 'TESTE-01', model: 'Sedã de Ensaio', plate: 'XXX0A00', photos: {} } }));
+    let arrived = '2026-01-01T12:00:00Z';
+    await answer('ride_trip_view', () => ({ status, eta: null, arrived_at: arrived, simulation: false, now: new Date().toISOString(),
+      forecast: arrived ? null : new Date(Date.now() + 235_000).toISOString(),
+      position: arrived ? null : { lat: -23.594, lng: -46.633, at: new Date().toISOString(), heading: 60 },
+      driver: { name: 'Nome Fictício', number: 'TESTE-01', model: 'Sedã de Ensaio', plate: 'XXX0A00', color: 'silver', rating: 4.8, photos: {} } }));
     await answer('ride_issue_pin', () => ({ pin: '012345', expires_at: '2099-01-01T00:00:00Z' }));
     await answer('ride_communication', () => ({ role: 'passenger', status, shares: [], messages: [{ id: 'm1', mine: false, text: 'Estou na esquina', at: '2026-01-01T12:00:00Z' }] }));
     await answer('ride_passenger_updates', () => ({ external_available: true, forward: false, items: [] }));
@@ -72,5 +75,19 @@ export const journey = {
     await j.step('motorista-chegou');
     await page.getByRole('button', { name: 'Mensagem ao motorista' }).click();
     await j.step('mensagem');
+    // The passenger is in the car (plan CP-08)
+    status = 'boarded';
+    arrived = null;
+    await page.reload();
+    await page.getByText('Você chega em cerca de 4 min.').waitFor();
+    await j.step('em-viagem');
+    // A map without streets: the journey reaches no outside address
+    await page.route('https://tiles.openfreemap.org/**', route => (route.request().url().endsWith('/planet')
+      ? route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+        body: JSON.stringify({ tilejson: '3.0.0', tiles: ['https://tiles.openfreemap.org/planet/{z}/{x}/{y}.pbf'], minzoom: 0, maxzoom: 14 }) })
+      : route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' } })));
+    await page.getByRole('button', { name: 'Ver o carro no mapa' }).click();
+    await page.locator('.ride-city-car').waitFor();
+    await j.step('carro-no-mapa');
   },
 };

@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { MapPin } from 'lucide-react';
-import type { GeoJSONSource, Map as LibreMap, MapMouseEvent, MapMovementEvent } from 'maplibre-gl';
+import type { GeoJSONSource, Map as LibreMap, MapMouseEvent, MapMovementEvent, Marker } from 'maplibre-gl';
 import { loadMap } from './rideMapLibrary';
 import { cityMapRequest, cityMapStyle, firstMapSource, type MapSource } from './rideCityStyle';
 import { visibleMapSuggestions, type MapSuggestion } from './rideMapSuggestions';
@@ -12,11 +12,20 @@ interface Props {
   points: Point[];
   label?: string;
   route?: [number, number][];
+  /** The car of the ride (plan CP-08): moves smoothly from one position to the next. */
+  vehicle?: { lat: number; lng: number; heading?: number | null } | null;
   picking?: boolean;
   onPick?: (point: Point) => void;
   query?: string;
   onSuggestions?: (suggestions: MapSuggestion[]) => void;
 }
+/** The next position comes in 4 to 5 seconds; the car takes most of that time to get there. */
+const GLIDE_MS = 3500;
+/** More than about 500 m between two positions is not a movement to draw. */
+const LEAP = 0.005;
+/** After the person moves the map, how long it stays where they left it. */
+const HANDS_OFF_MS = 20_000;
+const stillMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 interface View { center: [number, number]; zoom: number }
 /** How long our own map may take before the public one starts. */
 const OWN_LIMIT_MS = 8000;
@@ -51,7 +60,7 @@ interface SurfaceProps extends Props {
   view?: View;
   onFailure: (device: boolean, last?: View) => void;
 }
-function MapSurface({ points, route = [], picking, onPick, query = '', onSuggestions, source, view, onFailure }: SurfaceProps) {
+function MapSurface({ points, route = [], vehicle, picking, onPick, query = '', onSuggestions, source, view, onFailure }: SurfaceProps) {
   const host = useRef<HTMLDivElement>(null);
   const [runtime, setRuntime] = useState<Runtime | null>(null);
   const [initialView] = useState<View>(() => view ?? ({
@@ -112,6 +121,8 @@ function MapSurface({ points, route = [], picking, onPick, query = '', onSuggest
   }, [initialView, source]);
 
   const coordinates = JSON.stringify({ points, route });
+  const car = useRef<{ marker: Marker; at: [number, number] } | null>(null);
+  const refit = useRef<(() => void) | null>(null);
   useEffect(() => {
     if (!runtime) return;
     const { map, lib } = runtime;
@@ -146,12 +157,64 @@ function MapSurface({ points, route = [], picking, onPick, query = '', onSuggest
       // The expanded form temporarily hides the map. Refit the trip when it becomes visible again.
       const { clientHeight, clientWidth } = map.getContainer();
       if (bounds.isEmpty() || clientHeight < 120 || clientWidth < 120) return;
-      map.fitBounds(bounds, { duration: 0, padding: 54, maxZoom: 16 });
+      const view = new lib.LngLatBounds();
+      view.extend(bounds);
+      if (car.current) view.extend(car.current.at);
+      // The credit and the sheet cover the bottom of the map: the car stays above them
+      map.fitBounds(view, { duration: 0, padding: car.current ? { top: 48, right: 64, bottom: 100, left: 48 } : 54, maxZoom: 16 });
     };
     fit();
     map.on('resize', fit);
-    return () => { map.off('resize', fit); markers.forEach(marker => marker.remove()); };
+    refit.current = fit;
+    return () => { refit.current = null; map.off('resize', fit); markers.forEach(marker => marker.remove()); };
   }, [runtime, coordinates, picking, source]);
+
+  const place = JSON.stringify(vehicle ? [vehicle.lng, vehicle.lat, vehicle.heading ?? null] : null);
+  const touched = useRef(0);
+  useEffect(() => {
+    if (!runtime) return;
+    const { map } = runtime;
+    const move = (event: MapMovementEvent) => { if (event.originalEvent) touched.current = Date.now(); };
+    map.on('movestart', move);
+    return () => { map.off('movestart', move); car.current?.marker.remove(); car.current = null; };
+  }, [runtime]);
+  useEffect(() => {
+    if (!runtime) return;
+    const { map, lib } = runtime;
+    const next = JSON.parse(place) as [number, number, number | null] | null;
+    if (!next) {
+      car.current?.marker.remove();
+      car.current = null;
+      return;
+    }
+    const [lng, lat, heading] = next;
+    const first = !car.current;
+    if (!car.current) {
+      const element = document.createElement('span');
+      element.className = 'ride-city-car';
+      car.current = { marker: new lib.Marker({ element, rotationAlignment: 'map' }).setLngLat([lng, lat]).addTo(map), at: [lng, lat] };
+    }
+    const { marker } = car.current;
+    if (heading !== null) marker.setRotation(heading);
+    car.current.at = [lng, lat];
+    // Keeps the car in sight, unless the person is looking somewhere else
+    if (first || (Date.now() - touched.current > HANDS_OFF_MS && !map.getBounds().contains([lng, lat]))) refit.current?.();
+    const from = marker.getLngLat();
+    if (first || stillMotion() || Math.abs(from.lng - lng) > LEAP || Math.abs(from.lat - lat) > LEAP) {
+      marker.setLngLat([lng, lat]);
+      return;
+    }
+    let frame = 0;
+    let started = 0;
+    const step = (now: number) => {
+      started ||= now;
+      const done = Math.min(1, (now - started) / GLIDE_MS);
+      marker.setLngLat([from.lng + (lng - from.lng) * done, from.lat + (lat - from.lat) * done]);
+      if (done < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [runtime, place]);
 
   const pick = useEffectEvent((point: Point) => onPick?.(point));
   const canPick = !!onPick;

@@ -1,19 +1,19 @@
 import { db, unwrap } from './client';
 import { getDossierPhoto, type DriverIdentity } from './driverDossier';
+import type { RideProgress } from '../lib/useRideLive';
 
-/** The driver on the way, as the passenger sees it (plan CP-07). No position: that is CP-08. */
-export interface RideTrip {
-  status: string;
-  /** What the driver reported; null when there is none or it is old. */
-  eta: string | null;
+/** The driver on the way, as the passenger sees it (plan CP-07), and the car on the map (plan CP-08). */
+export interface RideTrip extends RideProgress {
   arrived_at: string | null;
-  simulation: boolean;
   driver: DriverIdentity | null;
-  /** Channel of the ride (DM-06); null when there is none to join. */
-  topic?: string | null;
+  /** Milliseconds to add to the clock of this device to have the one of the server. */
+  skew: number;
 }
 
-export const rideTripView = async (leg: string) => unwrap<RideTrip>(await db().rpc('ride_trip_view', { p_leg: leg }));
+export async function rideTripView(leg: string): Promise<RideTrip> {
+  const { now, ...trip } = unwrap<Omit<RideTrip, 'skew'> & { now?: string }>(await db().rpc('ride_trip_view', { p_leg: leg }));
+  return { ...trip, skew: now ? Date.parse(now) - Date.now() : 0 };
+}
 
 /**
  * The picture itself. The site only shows images of its own address (CSP), so the signed address is read here,

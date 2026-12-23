@@ -221,6 +221,11 @@
 // `driverPush` and `rideSignals` out of the ride screens: they are named in the group, and so is `RidePointInput`
 // (3.8 kB), a field only ride screens use and that was charged to `total`. The group measures 342.6 kB and its ceiling
 // goes to 345 kB, with the same return in CP-13; `total` goes back to 706.2 kB and keeps its 710.
+//
+// Plan CP-08 (23/12/2026): the car on the map, the trip step and the colour of the car, whose chunks load only with a
+// ride under way, took the group to 345.8 kB. The ceiling goes to 347 kB, with the same return in CP-13.
+// The list of lazy chunks in the first file grew with their names and left 37 bytes under 192 kB, less than one build
+// differs from another. The initial ceiling goes to 193 kB, with the same return in CP-13.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -228,7 +233,7 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
 export const BUDGETS_KB = {
-  initial: 192,
+  initial: 193,
   home: 325,
   route: 15,
   catalog: 135,
@@ -236,7 +241,7 @@ export const BUDGETS_KB = {
   css: 16,
   theme: 3,
   maps: 470,
-  mobility: 345,
+  mobility: 347,
   shifts: 105,
   busca: 10,
   total: 710,
@@ -348,7 +353,9 @@ export const summarize = ({ files, initial }) => {
     'DriverShifts', 'DriverWorkspace', 'DriverSignals', 'RideChat', 'driverDossier',
     'driverNav', 'useDriverConsole', 'useDriverPresence', 'driverJourney',
     // Plan DM-05: the notices of the driver, and the point field of the ride forms
-    'rideLiveSupabase', 'driverPush', 'rideSignals', 'RidePointInput']);
+    'rideLiveSupabase', 'driverPush', 'rideSignals', 'RidePointInput',
+    // Plan CP-08: the ride followed on the map, and the colours of the cars
+    'RideTripStep', 'RideTripMap', 'cores']);
   // Include styles shipped only with lazy ride screens in the same 300 kB envelope.
   // Styles linked by index.html remain in the shell and CSS budgets.
   const mobilityAssets = new Set([...files.keys()].filter(file =>

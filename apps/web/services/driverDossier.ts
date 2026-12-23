@@ -18,6 +18,7 @@ export interface DriverDossier {
   name: string;
   plate: string;
   model: string;
+  color?: string | null;
   number: string;
   reason: string | null;
   files: { id: string; kind: DriverFileKind }[];
@@ -27,6 +28,9 @@ export interface DriverIdentity {
   number: string;
   model: string;
   plate: string;
+  color?: string | null;
+  /** Average of the passengers; null while there are fewer than 5 answers. */
+  rating?: number | null;
   photos: Partial<Record<'driver_photo' | 'vehicle_photo', string>>;
 }
 export const getDriverDossier = async (driverId?: string) =>
@@ -43,6 +47,8 @@ export const beginDriverDossier = async (details: { name: string; plate: string;
       p_version: version,
     }),
   );
+/** Only while the identification is a draft (plan CP-08). */
+export const setVehicleColor = async (id: string, color: string) => unwrap(await db().rpc('ride_set_vehicle_color', { p_dossier: id, p_color: color }));
 export const submitDriverDossier = async (id: string) => unwrap(await db().rpc('ride_submit_dossier', { p_dossier: id }));
 export const decideDriverDossier = async (
   id: string,

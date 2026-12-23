@@ -11,6 +11,7 @@ vi.mock('../../services/driverDossier', async (original) => ({
   ...(await original<typeof api>()),
   getDriverDossier: vi.fn(),
   beginDriverDossier: vi.fn(),
+  setVehicleColor: vi.fn(),
   uploadDriverFile: vi.fn(),
   decideDriverDossier: vi.fn(),
   getDriverIdentity: vi.fn(),
@@ -43,12 +44,16 @@ describe('dossiê de motorista e identificação do passageiro', () => {
     await userEvent.type(screen.getByLabelText('Placa do veículo'), 'ABC1D23');
     const open = screen.getByRole('button', { name: 'Abrir dossiê de verificação' });
     expect(open).toBeDisabled();
+    vi.mocked(api.beginDriverDossier).mockResolvedValue('ficha');
+    await userEvent.click(screen.getByRole('button', { name: /Cor do veículo/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Prata' }));
     await userEvent.click(screen.getByRole('checkbox'));
     await userEvent.click(open);
     expect(api.beginDriverDossier).toHaveBeenCalledWith(
       { name: 'Nome Teste', number: 'TESTE-123', model: 'Modelo Teste', plate: 'ABC1D23' },
       'teste-1',
     );
+    expect(api.setVehicleColor).toHaveBeenCalledExactlyOnceWith('ficha', 'silver');
   });
 
   it('não pede URL de prova para observador sem projeção de identidade', async () => {
