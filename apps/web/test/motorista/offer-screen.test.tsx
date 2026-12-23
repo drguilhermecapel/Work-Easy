@@ -47,7 +47,7 @@ describe('oferta em tela cheia', () => {
     open(offering());
     const dialog = await screen.findByRole('dialog', { name: t.oferta.titulo });
     expect(dialog).toHaveClass('fixed', 'inset-0');
-    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement));
     expect(screen.queryByText(t.mais.titulo)).toBeNull();
     expectAccessibleScreen();
     fireEvent.keyDown(document, { key: 'Escape' });
@@ -57,11 +57,12 @@ describe('oferta em tela cheia', () => {
   it('toca até a resposta; se ela falhar, não volta a tocar', async () => {
     open(offering());
     const decline = await screen.findByRole('button', { name: t.oferta.recusar });
-    expect(world.ring).toHaveBeenCalledTimes(1);
+    // The effects of the screen run just after it shows
+    await waitFor(() => expect(world.ring).toHaveBeenCalledTimes(1));
     expect(world.stop).not.toHaveBeenCalled();
     world.answers.driver_decide_offer = new Error('Failed to fetch');
     fireEvent.click(decline);
-    expect(world.stop).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(world.stop).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(called('driver_decide_offer')).toHaveLength(1));
     expect(world.ring).toHaveBeenCalledTimes(1);
   });
@@ -91,7 +92,7 @@ describe('quem chega pelo aviso', () => {
   it('sem aviso, registra que a tela mostrou', async () => {
     open(offering());
     await screen.findByRole('dialog');
-    expect(called('driver_offer_seen')).toEqual([{ p_leg: 'leg-1', p_via: 'app' }]);
+    await waitFor(() => expect(called('driver_offer_seen')).toEqual([{ p_leg: 'leg-1', p_via: 'app' }]));
   });
 
   it('tarde demais: diz que a oferta acabou, e a próxima apaga o recado', async () => {
@@ -106,7 +107,7 @@ describe('quem chega pelo aviso', () => {
   it('do cancelamento: diz que o passageiro cancelou, com um som', async () => {
     open(panel({ rides: [ride(leg('cancelled'))] }, online), '/motorista?corrida=leg-1');
     expect(await screen.findByText(t.passageiroCancelou)).toBeVisible();
-    expect(world.cue).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(world.cue).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(screen.getByTestId('address')).toHaveTextContent(''));
     expect(screen.getByText(t.passageiroCancelou)).toBeVisible();
   });

@@ -1688,11 +1688,11 @@ isOneToOne: true
 "accept_shift_offer":
 { Args: { "p_shift": string }; Returns: Database["public"]['Enums']["shift_status"]
                            },
-"ack_ride_driver_notice":
-{ Args: { "p_notice": string }; Returns: undefined
-                           },
 "ack_ride_alert":
 { Args: { "p_attempt": number,"p_device": string,"p_leg": string }; Returns: undefined
+                           },
+"ack_ride_driver_notice":
+{ Args: { "p_notice": string }; Returns: undefined
                            },
 "admin_accept_provider_refund":
 { Args: { "p_cumulative": number,"p_extras": number,"p_order": string,"p_reference": string }; Returns: string
@@ -2158,13 +2158,13 @@ isOneToOne: true
               "attempt": number,"device": string,"leg": string,"token": string,"transport": string
             }[]
                            },
+"claim_ride_live_account":
+{ Args: { "p_leg": string }; Returns: Json
+                           },
 "claim_ride_offer_alerts":
 { Args: Record<PropertyKey, never>; Returns: {
               "attempt": number,"device": string,"expires_at": string,"kind": string,"leg": string,"notice": string,"token": string,"transport": string
             }[]
-                           },
-"claim_ride_live_account":
-{ Args: { "p_leg": string }; Returns: Json
                            },
 "claim_ride_sandbox_account":
 { Args: { "p_leg": string }; Returns: Json
