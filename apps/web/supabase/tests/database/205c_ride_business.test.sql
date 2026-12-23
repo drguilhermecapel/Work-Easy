@@ -286,6 +286,9 @@ update private.ride_benefits b set valid_until=now()-interval '1 minute' from pr
 select is(private.ride_voucher_commitment(pg_temp.u('p_main'),null),(pg_temp.n('x')-400)::bigint,'benefício vencido sem uso também libera a reserva');
 
 -- B8.4 · Excedente a cargo de quem viaja aparece na cotação e é exatamente o que sobra no pedido.
+-- O Pix da corrida pessoal, em aberto, seguraria o pedido novo (plano CP-10): aqui ele já foi pago.
+select tests.clear_authentication();
+update private.ride_payment_orders set status='paid' where id=pg_temp.u('o_personal');
 select tests.authenticate_as('client_b');
 insert into t select 'q_part',public.ride_quote_funded(gen_random_uuid(),null,pg_temp.trip(),pg_temp.u('p_part'),pg_temp.u('cc1'))->>'id';
 select is((pg_temp.dash_quote(pg_temp.u('q_part'))#>>'{legs,0,voucher_cents}')::int,pg_temp.n('part'),'a cotação mostra o valor coberto pelo voucher');

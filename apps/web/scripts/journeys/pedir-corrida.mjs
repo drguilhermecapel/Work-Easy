@@ -37,8 +37,9 @@ export const journey = {
       status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, contentType: 'application/json', body: JSON.stringify(body()),
     }));
     let status = 'requested';
+    let unpaid = null;
     await answer('ride_dashboard', () => ({
-      enabled: true, quote_enabled: true, dispatch_enabled: true, simulation: true, external_direct: true, areas: ['Sé'], driver: null, quotes: [], reviews: [], offers: [],
+      enabled: true, quote_enabled: true, dispatch_enabled: true, simulation: true, external_direct: true, areas: ['Sé'], driver: null, quotes: [], reviews: [], offers: [], unpaid_leg: unpaid,
       rides: [{ id: 'r1', passenger_id: '00000000-0000-4000-8000-000000000001', booking_id: null, scheduled_at: null, kind: 'instant', status,
         legs: [{ id: '00000000-0000-4000-8000-0000000c0003', seq: 1, status, driver_id: null, payer: 'passenger', can_cancel: true, origin: 'Sé', destination: 'Bela Vista', fare_cents: 1990 }] }],
     }));
@@ -105,6 +106,23 @@ export const journey = {
     await answer('ride_public_progress', () => ({ status: 'boarded', simulation: false, now: new Date().toISOString(), expires_at: new Date(Date.now() + 3_600_000).toISOString(),
       forecast: new Date(Date.now() + 235_000).toISOString(), position: { lat: -23.59, lng: -46.63, at: new Date().toISOString() },
       driver: { name: 'Nome', model: 'Sedã de Ensaio', plate: 'XXX0A00', color: 'silver' } }));
+    // The trip ends and the Pix is on the screen (plan CP-10); the code is not a real one
+    const link = page.url();
+    let paid = false;
+    await answer('ride_sandbox_payment_view', () => ({ state: paid ? 'paid' : 'pending', amount_cents: 1990, refunded_cents: 0, invoice_url: null }));
+    await page.route('**/functions/v1/ride-sandbox-checkout', route => route.fulfill({
+      status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, contentType: 'application/json',
+      body: JSON.stringify({ ok: true, data: { state: 'pending', pix: { payload: '00020126CODIGO-FICTICIO-DE-ENSAIO', image: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg==' } } }),
+    }));
+    status = 'completed';
+    unpaid = '00000000-0000-4000-8000-0000000c0003';
+    await page.goto(link);
+    await page.getByRole('button', { name: 'Copiar código Pix' }).waitFor();
+    await j.step('pagar-com-pix');
+    paid = true;
+    unpaid = null;
+    await page.getByRole('heading', { name: 'Pagamento confirmado' }).waitFor();
+    await j.step('pagamento-confirmado');
     await page.evaluate(() => localStorage.clear());
     await j.goto('/corridas/convite#acompanhar=' + 'a'.repeat(64));
     await page.getByRole('button', { name: 'Ver a região no mapa' }).click();

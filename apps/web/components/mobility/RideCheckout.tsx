@@ -2,21 +2,16 @@ import { useRef, useState } from 'react';
 import ErrorAlert from '../ErrorAlert';
 import { formatCents } from '../../lib/money';
 import { useAsync } from '../../lib/useAsync';
-import { db, invokeFunction, unwrapMaybe } from '../../services/client';
+import { db, unwrapMaybe } from '../../services/client';
+import { openRideCheckout, rideInvoice, ridePaymentView } from '../../services/ridePayment';
 import { APP_TIME_ZONE } from '../../lib/timezone';
 
-interface Payment {
-  state: string;
-  amount_cents: number;
-  refunded_cents: number;
-  invoice_url: string | null;
-}
 const labels: Record<string, string> = { available: 'Disponível para emitir', unknown: 'Aguardando conciliação', pending: 'Pendente', settling: 'Pagamento confirmado, aguardando liquidação',
   paid: 'Confirmado', partial_refund: 'Estorno parcial confirmado', refunded: 'Estornado',
   cancelled: 'Cancelado', review: 'Em revisão financeira' };
 
 export function RideCheckout({ legId, simulation }: { legId: string; simulation: boolean }) {
-  const view = useAsync(async () => unwrapMaybe<Payment>(await db().rpc(simulation ? 'ride_sandbox_payment_view' : 'ride_live_payment_view', { p_leg: legId })), legId + simulation);
+  const view = useAsync(() => ridePaymentView(legId, simulation), legId + simulation);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const sending = useRef(false);
@@ -28,7 +23,7 @@ export function RideCheckout({ legId, simulation }: { legId: string; simulation:
     setBusy(true);
     setError(null);
     try {
-      await invokeFunction(simulation ? 'ride-sandbox-checkout' : 'ride-live-checkout', { leg_id: legId });
+      await openRideCheckout(legId, simulation);
     } catch (err) {
       setError(err);
     } finally {
@@ -37,8 +32,7 @@ export function RideCheckout({ legId, simulation }: { legId: string; simulation:
       view.reload();
     }
   }
-  const allowedInvoice = simulation ? /^https:\/\/sandbox\.asaas\.com\/i\/[\w-]+$/ : /^https:\/\/www\.asaas\.com\/i\/[\w-]+$/;
-  const invoice = payment.invoice_url && allowedInvoice.test(payment.invoice_url) ? payment.invoice_url : null;
+  const invoice = rideInvoice(payment.invoice_url, simulation);
   return <div className="space-y-2 rounded-xl border border-gray-200 bg-white p-3 text-sm">
     <h4 className="font-semibold">{simulation ? 'Asaas Sandbox · cobrança de teste' : 'Pagamento do trecho por Pix'}</h4>
     <p>{formatCents(payment.amount_cents)} · {labels[payment.state] ?? 'Consulte a operação'}</p>

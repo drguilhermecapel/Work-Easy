@@ -40,6 +40,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   ride_quote_limit: 'Você pediu muitos preços seguidos. Espere alguns minutos e tente de novo.',
   idempotency_conflict: 'Esta tentativa já está ligada a outra operação. Atualize os dados antes de continuar.',
   booking_not_eligible: 'O atendimento não permite solicitar transporte nesta situação.',
+  ride_payment_pending: 'Você tem um Pix em aberto da última corrida. Pague em Corridas para pedir outra.',
   ride_already_requested: 'Este atendimento já tem uma corrida pedida. Confira em Corridas.',
   ride_notice_required: 'Leia e aceite o aviso da corrida para pedir.',
   no_active_tariff: 'Não há tarifa disponível para cotar este trajeto.',

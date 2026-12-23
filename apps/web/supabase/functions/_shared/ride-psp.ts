@@ -4,7 +4,7 @@ import { errors, HttpError, readJson, route, WEBHOOK_BODY_LIMIT } from './http.t
 import { centsToReais } from './money.ts';
 import { isUuid, secretMatches } from './secrets.ts';
 
-export const sandboxContract: RidePaymentContract = { prefix: 'we-ride-sandbox:', invoiceHost: 'sandbox.asaas.com', description: 'WorkEasy · trecho de teste' };
+export const sandboxContract: RidePaymentContract = { prefix: 'we-ride-sandbox:', invoiceHost: 'sandbox.asaas.com', description: 'WorkEasy · trecho de teste', showsPix: true };
 export type RemoteRidePayment = AsaasPayment & {
   customer: string; currency?: string; creditCard?: { creditCardBrand?: string };
   split?: { id?: string; walletId?: string; fixedValue?: number; totalValue?: number; status?: string }[];
@@ -16,6 +16,8 @@ export interface RidePaymentContract {
   method?(intent: Intent): 'CREDIT_CARD' | 'PIX';
   description: string;
   invoiceHost: string;
+  /** The checkout also answers the code and the picture of the Pix, read from the provider each time and never kept. */
+  showsPix?: boolean;
   prepareSplit?(api: AsaasClient, intent: Intent): Promise<CreatePaymentInput['split']>;
   reconcile?(deps: RidePspDeps, intent: Intent, remote: Payment, observed: Observation): Promise<unknown>;
 }
@@ -94,6 +96,22 @@ export async function recordCanonical(contract: RidePaymentContract, deps: RideP
   }
 }
 
+export interface RidePix { payload: string; image: string | null }
+/**
+ * The Pix of a charge still waiting for payment. The charge is already recorded, so a failure here only leaves the
+ * person with the page of the invoice.
+ */
+async function readPix(api: AsaasClient, payment: Payment): Promise<RidePix | null> {
+  if (payment.deleted || !['PENDING', 'OVERDUE'].includes(payment.status)) return null;
+  try {
+    const { payload, encodedImage } = await api.getPixQrCode(payment.id);
+    if (typeof payload !== 'string' || !/^[\x20-\x7e]{20,1000}$/.test(payload)) return null;
+    return { payload, image: typeof encodedImage === 'string' && /^[A-Za-z0-9+/=]{1,200000}$/.test(encodedImage) ? encodedImage : null };
+  } catch {
+    return null;
+  }
+}
+
 export function rideCheckout(req: Request, deps: RidePspDeps, contract: RidePaymentContract): Promise<Response> {
   return route(req, { methods: ['POST'], siteUrl: deps.siteUrl, allowDevOrigins: deps.allowDevOrigins }, async () => {
     const user = await deps.session(req);
@@ -136,7 +154,10 @@ export function rideCheckout(req: Request, deps: RidePspDeps, contract: RidePaym
       if (!canonical || canonical.id !== remote.id) throw uncertain();
       remote = canonical as Payment;
     }
-    return { data: await recordCanonical(contract, deps, intent, remote) };
+    const data = await recordCanonical(contract, deps, intent, remote) as { state?: string } | null;
+    // Only a charge the database accepted as open is shown to be paid
+    if (contract.showsPix && data?.state === 'pending') return { data: { ...data, pix: await readPix(api, remote) } };
+    return { data };
   });
 }
 

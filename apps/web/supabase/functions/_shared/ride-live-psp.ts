@@ -7,6 +7,7 @@ export const liveContract: RidePaymentContract = {
   prefix: 'we-ride-live:',
   invoiceHost: 'www.asaas.com',
   description: 'WorkEasy · transporte',
+  showsPix: true,
   async prepareSplit(api, intent) {
     const payout = intent.driver_cents;
     if (!intent.wallet || !Number.isSafeInteger(payout) || !payout || payout > intent.amount_cents) {

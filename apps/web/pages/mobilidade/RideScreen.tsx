@@ -22,6 +22,7 @@ import { rideScreenState } from './rideScreenState';
 const RideSearchingStep = lazy(() => import('../../components/mobility/screen/RideSearchingStep'));
 const RideArrivingStep = lazy(() => import('../../components/mobility/screen/RideArrivingStep'));
 const RideTripStep = lazy(() => import('../../components/mobility/screen/RideTripStep'));
+const RidePayStep = lazy(() => import('../../components/mobility/screen/RidePayStep'));
 
 interface Props {
   guest: boolean;
@@ -58,11 +59,19 @@ export default function RideScreen({ guest, offlineDemo, userId, destination, re
   const [mapOpen, setMapOpen] = useState(false);
   const [ended, setEnded] = useState('');
   const [back, setBack] = useState<RideDraft>();
+  // Plan CP-10: the ride being paid stays on the screen to say that it was paid; then it is not asked for again.
+  const [paying, setPaying] = useState('');
+  const [paidLeg, setPaidLeg] = useState('');
   // Plan CP-02: address switches of decision 18 (all off by default). Until read, the defaults apply.
   const settings = useAsync(() => loadPublicSettings().catch(() => DEFAULT_SETTINGS), 'ride-address');
   // Plan CP-05: the notice of the first ride. Until read, or if the read fails, it shows.
   const notice = useAsync(() => signedIn ? rideNoticePending(userId).catch(() => true) : Promise.resolve(true), 'aviso' + JSON.stringify([signedIn, userId]));
-  const state = rideScreenState({ guest, offlineDemo, userId, dashboard: dashboard.data, endedLeg: over?.leg });
+  const state = rideScreenState({ guest, offlineDemo, userId, dashboard: dashboard.data, endedLeg: over?.leg, paidLeg });
+  const unpaid = state === 'pagar' ? dashboard.data?.unpaid_leg : null;
+  if (unpaid && unpaid !== paying) {
+    setPaying(unpaid);
+    setEnded('');
+  }
   // Plan DM-03: the server may end the search first. The leg followed here keeps its ways out on the screen.
   const [followed, setFollowed] = useState('');
   const looking = state === 'buscando' ? searchingLeg(dashboard.data?.rides, userId)?.id : undefined;
@@ -83,21 +92,34 @@ export default function RideScreen({ guest, offlineDemo, userId, destination, re
   const priced = state === 'com_rede' || (state === 'visitante' && visitorPrice.data === true);
   const arriving = state === 'a_caminho' ? arrivingLeg(dashboard.data?.rides, userId) : null;
   const riding = state === 'em_viagem' ? boardedLeg(dashboard.data?.rides, userId) : null;
-  if ((state === 'em_viagem' && !riding) || state === 'com_pedido') return <>{legacy()}</>;
+  if (state === 'em_viagem' && !riding) return <>{legacy()}</>;
   const active = arriving ?? riding;
+  const pay = active || state === 'buscando' ? '' : paying;
+  if (state === 'com_pedido' && !pay) return <>{legacy()}</>;
   const map = { open: mapOpen, onOpen: () => setMapOpen(true) };
-  if (active ? details === active.id : ended) return <>
+  if (active || pay ? details === (active?.id ?? pay) : ended) return <>
     <div className="mx-auto max-w-5xl px-4 pt-4 sm:px-8">
-      <Button type="button" variant="simpleSecondary" onClick={() => { setDetails(''); setEnded(''); dashboard.reload(); }}>{riding ? viagem.voltarViagem : active ? viagem.voltar : viagem.novaCorrida}</Button>
+      <Button type="button" variant="simpleSecondary" onClick={() => { setDetails(''); setEnded(''); dashboard.reload(); }}>{riding ? viagem.voltarViagem : active ? viagem.voltar : pay ? viagem.voltarPagamento : viagem.novaCorrida}</Button>
     </div>
     {legacy()}
+  </>;
+  if (pay) return <>
+    <h1 className="sr-only">{t.titulo}</h1>
+    <Suspense fallback={<div className="mx-auto max-w-xl px-4 py-8"><Loading label={viagem.pagamento} lines={2} /></div>}><RidePayStep key={pay} leg={pay} simulation={dashboard.data?.simulation !== false}
+      onPaid={() => { setPaidLeg(pay); dashboard.reload(); }}
+      onDetails={() => {
+        if (paidLeg !== pay) return setDetails(pay);
+        setPaying('');
+        setEnded(pay);
+      }}
+      onAnother={() => { setPaidLeg(pay); setPaying(''); setLeft(null); dashboard.reload(); }} /></Suspense>
   </>;
   if (riding) return <>
     <h1 className="sr-only">{t.titulo}</h1>
     <Suspense fallback={<div className="mx-auto max-w-xl px-4 py-8"><Loading label={viagem.carregando} lines={2} /></div>}><RideTripStep key={riding.id} leg={riding.id} map={map}
       onDetails={() => setDetails(riding.id)}
       onChanged={status => {
-        // Paying, rating and the receipt are on the full page until plans CP-10 and CP-11
+        // With a Pix to pay, the next read shows it; rating and the receipt are on the full page until plan CP-11
         if (status === 'completed') setEnded(riding.id);
         dashboard.reload();
       }} /></Suspense>

@@ -128,6 +128,8 @@ export interface RideDashboard {
   areas: string[];
   extra_options?: { code: string; label: string; cents: number }[];
   driver: DriverProfile | null;
+  /** The finished ride this person still has to pay by Pix; it holds the next request (plan CP-10). */
+  unpaid_leg?: string | null;
   rides: Ride[];
   quotes: RideQuote[];
   reviews: { driver_id: string; vehicle: string; status: string; valid_until: string | null }[];

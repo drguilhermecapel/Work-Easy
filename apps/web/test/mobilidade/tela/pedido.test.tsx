@@ -211,6 +211,14 @@ describe('request in one tap (plan CP-05)', () => {
     expect(screen.getByRole('button', { name: t.verCorrida })).toBeInTheDocument();
   });
 
+  it('says that the Pix of the last ride is still open, and takes the person to it (CP-10)', async () => {
+    await toPickup();
+    await tap(t.confirmar);
+    await refuse(requests()[0], 'ride_payment_pending');
+    expect(screen.getByRole('alert')).toHaveTextContent(t.pixAberto);
+    expect(screen.getByRole('button', { name: t.verPix })).toBeInTheDocument();
+  });
+
   it('when somebody else has to agree, opens the full request with the points', async () => {
     await toPickup();
     await tap(t.confirmar);

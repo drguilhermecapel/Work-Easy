@@ -60,10 +60,12 @@ insert into private.ride_method_releases(environment,origin,destination,method,e
  values('live','A-test','B-test','pix','fixture only',tstzrange(now()-interval '1 hour',now()+interval '1 day'));
 select tests.authenticate_as('client_a');
 select is(public.ride_live_payment_view(pg_temp.live_leg()),null::jsonb,'The platform wallet cannot stand in for the individual driver wallet');
+select is(public.ride_dashboard()->>'unpaid_leg',null,'What cannot be charged is not owed (plan CP-10)');
 select tests.clear_authentication();
 update private.ride_live_psp_wallets set wallet_id=md5('individual')::uuid;
 select tests.authenticate_as('client_a');
 select is(public.ride_live_payment_view(pg_temp.live_leg())->>'state','available','An approved Pix direction makes direct checkout available to the payer');
+select is(public.ride_dashboard()->>'unpaid_leg',pg_temp.live_leg()::text,'The finished ride that can be paid now is owed (plan CP-10)');
 select tests.authenticate_service();
 select throws_ok($$select public.ride_live_prepare_charge(pg_temp.live_leg(),tests.uid('client_b'))$$,'P0001','not_allowed','Cannot lock another payer into the checkout');
 select is(public.ride_live_prepare_charge(pg_temp.live_leg(),tests.uid('client_a'))->>'create','true','An approved payer can begin lookup');

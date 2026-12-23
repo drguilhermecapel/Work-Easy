@@ -28,7 +28,7 @@ interface Props {
   onOther: () => void;
 }
 
-type Problem = { text: string; action?: 'price' | 'ride' };
+type Problem = { text: string; action?: 'price' | 'ride' | 'pay' };
 
 /**
  * State "embarque" of the ride screen (plan CP-05): where the driver comes, the price again and one button that asks
@@ -82,6 +82,7 @@ export default function RidePickupStep({ origin, destination, option: code, esti
           setUnread(true);
           setProblem({ text: t.leiaAviso });
         } else if (failure === 'ride_already_requested') setProblem({ text: t.jaTemCorrida, action: 'ride' });
+        else if (failure === 'ride_payment_pending') setProblem({ text: t.pixAberto, action: 'pay' });
         else if (failure === 'ride_feature_disabled') setProblem({ text: t.fechado });
         else setProblem({ text: failure === 'offer_unavailable' ? preco.ninguemLivre : t.venceu, action: 'price' });
       }
@@ -116,7 +117,7 @@ export default function RidePickupStep({ origin, destination, option: code, esti
     </section>}
     {changed && option && <p role="alert">{t.precoMudou(money(option.fare_cents), money(changed.cents))}</p>}
     {problem && <p role="alert">{problem.text}</p>}
-    {problem?.action === 'ride' ? <Button type="button" variant="simple" onClick={onRequested}>{t.verCorrida}</Button>
+    {problem?.action === 'ride' || problem?.action === 'pay' ? <Button type="button" variant="simple" onClick={onRequested}>{problem.action === 'pay' ? t.verPix : t.verCorrida}</Button>
       : problem?.action === 'price' || !option && (estimate.error || estimate.data)
         ? <Button type="button" variant="simple" onClick={() => { setProblem(null); estimate.retry(); }}>{t.verPreco}</Button>
         : <Button type="button" variant="simple" disabled={busy || !option} onClick={() => void ask()}>

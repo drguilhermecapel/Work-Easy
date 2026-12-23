@@ -231,6 +231,9 @@
 // in chunks of their own, took the group to 350.7 kB. The ceiling goes to 352 kB, with the same return in CP-13. The
 // styles of the ride screens (journey.css), now shared with that page, left the file of `DirectRideRequest` for one of
 // their own: they stay in this group, by their kind, since lib/journey.ts gives its name to a script of the app.
+//
+// Plan CP-10 (23/12/2026): paying the finished ride by Pix, in a chunk of its own, took the group to 353.2 kB. The
+// ceiling goes to 355 kB, with the same return in CP-13.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -246,7 +249,7 @@ export const BUDGETS_KB = {
   css: 16,
   theme: 3,
   maps: 470,
-  mobility: 352,
+  mobility: 355,
   shifts: 105,
   busca: 10,
   total: 710,
@@ -362,7 +365,9 @@ export const summarize = ({ files, initial }) => {
     // Plan CP-08: the ride followed on the map, and the colours of the cars
     'RideTripStep', 'RideTripMap', 'cores',
     // Plan CP-09: the emergency button of both steps, and the trip shown by a link
-    'RideEmergencyButton', 'RidePublicTrip', 'rideShare', 'invitePage']);
+    'RideEmergencyButton', 'RidePublicTrip', 'rideShare', 'invitePage',
+    // Plan CP-10: paying the finished ride
+    'RidePayStep', 'ridePayment']);
   // Include styles shipped only with lazy ride screens in the same 300 kB envelope.
   // Styles linked by index.html remain in the shell and CSS budgets.
   const mobilityAssets = new Set([...files.keys()].filter(file =>
