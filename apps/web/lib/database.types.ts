@@ -3089,7 +3089,7 @@ isOneToOne: true
 { Args: { "p_id": string,"p_tag": string }; Returns: undefined
                            },
 "ride_set_vehicle_color":
-{ Args: { "p_color": string, "p_dossier": string }; Returns: undefined
+{ Args: { "p_color": string,"p_dossier": string }; Returns: undefined
                            },
 "ride_share_invite":
 { Args: { "p_email": string,"p_leg": string,"p_minutes": number }; Returns: Json
