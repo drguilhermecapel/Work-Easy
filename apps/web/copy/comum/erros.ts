@@ -202,6 +202,12 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
     'Quem fez a proposta não pode decidi-la. Outro administrador financeiro ativo precisa aprovar ou rejeitar.',
   ride_activation_stale:
     'A situação mudou desde a proposta. Rejeite esta proposta e envie uma nova sobre a situação atual.',
+  ride_tariff_too_soon:
+    'O preço novo precisa começar pelo menos 10 minutos à frente. Escolha outro horário.',
+  ride_tariff_date_taken:
+    'Já existe um preço marcado para esse horário. Escolha outro horário.',
+  ride_tariff_started:
+    'Este preço já está valendo e não pode ser cancelado. Proponha um preço novo.',
   ride_activation_proposer_inactive:
     'A proposta foi retirada: quem a fez não é mais administrador financeiro ativo. Envie uma nova, se preciso.',
   ride_activation_needs_safety:
@@ -359,7 +365,7 @@ export const OPERATOR_ERROR_CODES = [
   'ride_activation_own_proposal', 'ride_activation_stale', 'ride_activation_proposer_inactive',
   'ride_activation_needs_safety', 'ride_activation_overlap', 'ride_activation_staff_invalid',
   'ride_activation_needs_pilot', 'ride_activation_method_unsupported', 'ride_activation_needs_corridor',
-  'ride_activation_wallet_conflict',
+  'ride_activation_wallet_conflict', 'ride_tariff_too_soon', 'ride_tariff_date_taken', 'ride_tariff_started',
 ] as const satisfies readonly ErrorCode[];
 
 /**

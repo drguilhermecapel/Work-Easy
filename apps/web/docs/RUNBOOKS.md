@@ -1337,6 +1337,16 @@ Veja a seção 7 de `docs/operacao/31-despacho-por-posicao-e-escala.md`: como me
 
 Limites de cada provedor: seção 8 de `docs/operacao/31-despacho-por-posicao-e-escala.md`.
 
+## Cadastro de motorista atrasado (sinal L05, DM-11)
+
+Em `/admin/corridas`, a fila mostra a data prevista de cada ficha, com as atrasadas na frente. Aprove ou devolva marcando o que precisa vir de novo. Se atrasar toda semana, aumente o prazo em "O que está ligado" ou chame a segunda pessoa.
+
+## Mudar o preço das corridas (DM-12)
+
+1. Em `/admin/corridas/tarifas`, um administrador propõe os valores, o início e o motivo.
+2. Outro administrador abre a mesma tela, confere o antes e o depois e aprova, pelo menos 10 minutos antes do início.
+3. Errou e ainda não começou: "Cancelar este preço" vale na hora. Já começou: proponha o valor certo; o menor início possível é daqui a 10 minutos.
+
 ## Atualizar o mapa da região metropolitana (mensal, DM-09)
 
 Passos, conferência e volta atrás em [`maps/README.md`](../maps/README.md), seção "Mapa da região metropolitana". Se o arquivo próprio sair do ar, o aplicativo usa o OpenFreeMap sozinho; não há urgência.

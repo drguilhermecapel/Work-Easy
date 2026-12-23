@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import RequireAdmin from '../../components/RequireAdmin';
 import { analise } from '../../copy/admin/analise';
 import { menuAdmin as t } from '../../copy/admin/hoje';
+import { tarifas } from '../../copy/admin/tarifas';
 import { useAsync } from '../../lib/useAsync';
 import { getReviewCounts, type ReviewCounts } from '../../services/admin';
 
@@ -29,6 +30,7 @@ const GROUPS = [
       { to: '/admin/corridas/modalidades', label: 'Modalidades de corrida', end: false },
       { to: '/admin/corridas/placar', label: 'Placar de corridas', end: false },
       { to: '/admin/corridas/liberacao', label: 'Liberação do turno', end: false },
+      { to: '/admin/corridas/tarifas', label: tarifas.menu, end: false },
     ],
   },
   {

@@ -248,6 +248,9 @@
 // chunk of 5 kB: the ceiling of the group goes from 367 to 373 kB, with the same return in CP-13. It shares the camera step of
 // the professional's registration, which so became a chunk of its own: 1 kB more in the application, whose ceiling goes
 // from 710 to 712 kB until the old registration leaves (QT-14).
+//
+// Plan DM-12 (23/12/2026): the prices of the rides on a screen of the administration are 5 kB that only an administrator
+// downloads, but the total counts every page: its ceiling goes from 712 to 717 kB, with the same return in QT-14.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -266,7 +269,7 @@ export const BUDGETS_KB = {
   mobility: 373,
   shifts: 105,
   busca: 10,
-  total: 712,
+  total: 717,
 };
 
 const LABELS = {

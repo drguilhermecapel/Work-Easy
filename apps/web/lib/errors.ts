@@ -211,6 +211,9 @@ export const DATABASE_ERROR_CODES = [
   'ride_activation_expired',
   'ride_activation_own_proposal',
   'ride_activation_stale',
+  'ride_tariff_too_soon',
+  'ride_tariff_date_taken',
+  'ride_tariff_started',
   'ride_activation_proposer_inactive',
   'ride_activation_needs_safety',
   // Safety, staffing, PSP and methods domains (20261128100702, 20261128100703)
