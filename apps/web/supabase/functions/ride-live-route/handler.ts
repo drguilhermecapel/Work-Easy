@@ -1,5 +1,5 @@
 import type { Coordinate } from '../_shared/ride-osrm.ts';
-import { measureWithRouters, type RideRouter } from '../_shared/ride-router.ts';
+import { type MapUsed, measureWithRouters, type RideRouter } from '../_shared/ride-router.ts';
 import { bearerToken, secretMatches } from '../_shared/secrets.ts';
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -13,6 +13,7 @@ export interface LiveRouteDeps {
   commit(leg: string, request: string, seconds: number, path: Coordinate[]): Promise<void>;
   routers: RideRouter[];
   fetcher: typeof fetch;
+  used?: MapUsed;
 }
 
 /** At most MAX_POINTS, evenly taken, always with both ends. */
@@ -37,7 +38,7 @@ export async function liveRoute(req: Request, deps: LiveRouteDeps): Promise<Resp
   const points = await deps.claim(body.leg, body.request);
   if (!points) return none();
   try {
-    const { seconds, geometry } = await measureWithRouters(deps.routers, points, deps.fetcher);
+    const { seconds, geometry } = await measureWithRouters(deps.routers, points, deps.fetcher, deps.used);
     await deps.commit(body.leg, body.request, seconds, thin(geometry.coordinates));
   } catch (problem) {
     // The code of the refusal only: no point and no ride

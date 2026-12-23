@@ -81,7 +81,7 @@ create function pg_temp.end_ride(p_n text) returns void language sql as
 
 -- ── Closed to the app ──
 select ok(not exists (select from unnest(array['anon', 'authenticated', 'service_role']) r, unnest(array[
-    'private.ride_nearby_plan(uuid, private.ride_market_dispatch, jsonb, text, text, integer, integer, uuid)', 'private.recover_proximity_dispatch()',
+    'private.ride_nearby_plan(uuid, private.ride_market_dispatch, jsonb, text, text, integer, integer, uuid, uuid)', 'private.recover_proximity_dispatch()',
     'private.dispatch_ride_leg_nearby(public.ride_legs, private.ride_dispatch_rounds, private.ride_market_dispatch)',
     'private.ride_activation_apply_proximity(jsonb)', 'private.ride_approach_plan(uuid, public.ride_legs)', 'private.expiring_items(timestamptz)']) f
   where has_function_privilege(r, f, 'execute')), 'no role of the app calls the functions of the dispatch');

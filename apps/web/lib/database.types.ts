@@ -2884,6 +2884,9 @@ isOneToOne: true
 "ride_propose_extension":
 { Args: { "p_key": string,"p_km": number,"p_leg": string,"p_minutes": number }; Returns: Json
                            },
+"ride_provider_used":
+{ Args: { "p_kind": string,"p_ok": boolean,"p_provider": string }; Returns: undefined
+                           },
 "ride_public_gate":
 { Args: { "p_key": string }; Returns: string
                            },
@@ -2928,6 +2931,12 @@ isOneToOne: true
                            },
 "ride_quote_with_access":
 { Args: { "p_assistance": string,"p_booking": string,"p_key": string,"p_legs": Json,"p_scheduled_at": string }; Returns: Json
+                           },
+"ride_rank_commit":
+{ Args: { "p_request": string,"p_route": string,"p_rows": Json }; Returns: number
+                           },
+"ride_rank_input":
+{ Args: { "p_route": string }; Returns: Json
                            },
 "ride_rate":
 { Args: { "p_leg": string,"p_stars": number }; Returns: undefined

@@ -1,6 +1,6 @@
 import { errors, readJson, route, type RouteOptions } from '../_shared/http.ts';
 import type { Coordinate, Geometry, RouteMeasurement } from '../_shared/ride-osrm.ts';
-import { measureWithRouters, type RideRouter } from '../_shared/ride-router.ts';
+import { type MapUsed, measureWithRouters, type RideRouter } from '../_shared/ride-router.ts';
 
 export interface EstimatePoint {
   lat: number;
@@ -44,6 +44,7 @@ interface Deps {
   ): Promise<{ options: EstimateOption[]; currency: string; market: string }>;
   routers: RideRouter[];
   fetcher: typeof fetch;
+  used?: MapUsed;
 }
 
 const point = (value: unknown): EstimatePoint | null => {
@@ -77,7 +78,7 @@ export function rideEstimate(req: Request, deps: Deps): Promise<Response> {
       [origin.lng, origin.lat],
       [destination.lng, destination.lat],
     ];
-    const { meters, minutes, geometry } = await measureWithRouters(deps.routers, line, deps.fetcher);
+    const { meters, minutes, geometry } = await measureWithRouters(deps.routers, line, deps.fetcher, deps.used);
     const priced = await deps.options(asker, { origin: served.origin, destination: served.destination }, { meters, minutes }, origin);
     const estimate: RideEstimate = { network: true, route: { meters, minutes, geometry }, ...priced };
     return { data: estimate };

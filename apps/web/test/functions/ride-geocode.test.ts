@@ -134,6 +134,15 @@ describe('Geoapify on explicit passenger requests', () => {
     expect(deps.report.mock.calls).toEqual([[{ provider: 'geoapify', reason: 'configuration' }]]);
   });
 
+  it('counts the question and its result, never the text', async () => {
+    const used = vi.fn();
+    const deps = { ...dependencies(), geoapifyApiKey: key, used };
+    await rideGeocode(request(input), deps);
+    await rideGeocode(request(input), { ...deps, fetcher: async () => new Response('', { status: 429 }) });
+    await rideGeocode(request(input), { ...deps, geoapifyApiKey: undefined });
+    expect(used.mock.calls).toEqual([['geoapify', 'geocode', true], ['geoapify', 'geocode', false]]);
+  });
+
   it('classifies provider failures without exposing URLs, secrets or text and never tries Photon', async () => {
     const secret = key + ' Avenida Aratãs';
     const failures: [typeof fetch, number, string, { reason: string; status?: number }][] = [

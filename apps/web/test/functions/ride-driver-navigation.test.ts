@@ -3,6 +3,7 @@ import {
   driverNavigation,
   type DriverRouteContext,
 } from '../../supabase/functions/ride-driver-navigation/handler.ts';
+import { openRouteServiceRouter, osrmRouter } from '../../supabase/functions/_shared/ride-router.ts';
 import { errors } from '../../supabase/functions/_shared/http.ts';
 const leg = 'c621ad68-c0b5-4012-8b58-6fd2484c964c';
 const target = { lat: -23.62, lng: -46.63 };
@@ -12,7 +13,7 @@ const request = (args: object) =>
 const make = (ctx = defaultCtx) => ({
   cors: {},
   context: vi.fn(async (): Promise<DriverRouteContext> => ctx),
-  osrmBase: 'http://osrm-internal:5000',
+  routers: [osrmRouter('http://osrm-internal:5000')],
   fetcher: vi.fn<typeof fetch>(async () =>
     Response.json({
       code: 'Ok',
@@ -61,5 +62,20 @@ describe('roteamento de motorista', () => {
       (await driverNavigation(request({ leg, phase: 'arriving', index: 0, lat: -23.62, lng: -46.632 }), deps))
         .status,
     ).toBe(409);
+  });
+  it('com o roteador principal fora, usa a reserva sozinho', async () => {
+    const reserve = make();
+    const answer = await reserve.fetcher('');
+    const used = vi.fn();
+    const deps = {
+      ...reserve,
+      used,
+      routers: [openRouteServiceRouter('k'), ...reserve.routers],
+      fetcher: async (url: RequestInfo | URL) => (String(url).includes('openrouteservice') ? new Response('busy', { status: 429 }) : answer.clone()),
+    };
+    const result = await driverNavigation(request({ leg, phase: 'arriving', index: 0, lat: -23.62, lng: -46.632 }), deps);
+    expect(result.status).toBe(200);
+    expect((await result.json()).data).not.toHaveProperty('router');
+    expect(used.mock.calls).toEqual([['openrouteservice', 'route', false], ['osrm', 'route', true]]);
   });
 });

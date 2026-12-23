@@ -1,3 +1,4 @@
+import { mapUsed } from '../_runtime/map-usage.ts';
 import { authenticate, config, serve, serviceClient } from '../_runtime/supabase.ts';
 import { errors } from '../_shared/http.ts';
 import { publicLimitKey } from '../_shared/public-limit.ts';
@@ -13,6 +14,7 @@ serve((req) =>
     geocoderBase: Deno.env.get('GEOCODER_URL'),
     geoapifyApiKey: Deno.env.get('GEOAPIFY_API_KEY'),
     fetcher: fetch,
+    used: mapUsed,
     report: failure => console.warn(JSON.stringify({ event: 'ride_geocode_failure', ...failure })),
     gate: async (user) => {
       const { error } = await serviceClient().rpc('ride_geocode_gate', { p_user: user });

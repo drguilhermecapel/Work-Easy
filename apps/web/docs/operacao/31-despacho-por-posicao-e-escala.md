@@ -74,7 +74,7 @@ Conferir a cadência de um motorista de teste no ensaio, durante a prova da seç
 | Passo | Regra |
 |---|---|
 | Quando vale | Corrida para agora, primeiro trecho, trajeto medido, praça em `proximity`. Agendada, continuação e praça sem linha seguem por área |
-| Quem recebe | O mais próximo do embarque que pode ir: contato de até 45 s, dentro do turno, sem serviço, plantão ou corrida no horário |
+| Quem recebe | Quem chega antes pela rua (seção 8), ou o mais próximo em linha reta sem essa resposta. Precisa poder ir: contato de até 45 s, dentro do turno, sem serviço, plantão ou corrida no horário |
 | Oferta | Uma por vez, de 20 s. Cada motorista tem no máximo uma aberta, somando todas as buscas |
 | Próximo | Recusou: na hora. Não respondeu: em até 5 s depois do prazo |
 | Ninguém por perto | Procura de novo a cada 5 s |
@@ -111,3 +111,32 @@ from private.ride_eta_samples group by phase, kind;
 **Ver o fator:** `select * from private.ride_eta_calibration`. A coluna `slot` é a hora em que a faixa começa (0, 6, 10, 16 ou 20); no fim de semana, soma 24.
 
 **Só linha reta nas amostras (`kind = 'line'`):** o roteador não respondeu. Confira a chave do roteador, a credencial de `ride-live-route` (mesma publicação de `ride-alerts`, opção `configure_ride_cron`) e o registro da função.
+
+## 8. Ordem pelo tempo de rota e uso dos provedores (DM-07)
+
+| Passo | Regra |
+|---|---|
+| Quando pergunta | Uma vez por pedido, junto com a medição do trajeto; repetir o pedido em menos de 20 s não pergunta de novo |
+| Quem entra | Os 8 mais próximos em linha reta |
+| Quanto vale | 60 s, e só para quem andou menos de 300 m desde a pergunta |
+| Sem resposta em 2 s | Tenta o roteador de reserva; depois, linha reta |
+| Sem caminho por rua | Chamado por último |
+
+**Ofertas com tempo de rota** (meta: mais de 95%), só leitura:
+
+```sql
+select round(100.0 * count(*) filter (where by_road) / nullif(count(*), 0), 1) as por_rua
+from private.ride_driver_offers where by_road is not null and offered_at > now() - interval '7 days';
+```
+
+A pergunta vale 60 s. Numa busca longa, as últimas ofertas saem por linha reta e baixam esse número.
+
+**Uso por provedor e por dia:** `select * from private.ride_provider_usage order by day desc, provider, kind`.
+
+| Provedor | Consulta | Limite grátis por dia, visto em 23/12/2026 |
+|---|---|---|
+| openrouteservice | Rota (`route`) | 2.000, até 40 por minuto |
+| openrouteservice | Ordem dos motoristas (`matrix`) | 500, até 40 por minuto |
+| Geoapify | Endereço (`geocode`) | 3.000 créditos; a conta supõe 1 por busca |
+
+O limite de 500 é o primeiro a chegar: cerca de 500 pedidos de corrida por dia. Depois dele, a ordem vem do OSRM, se existir, ou da linha reta. Os limites estão escritos em `private.ops_daily_counts`; se o plano mudar, troque lá em migração nova.

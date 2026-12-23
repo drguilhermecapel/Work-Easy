@@ -1,4 +1,5 @@
 import { errors, HttpError, readJson, route, type RouteOptions } from '../_shared/http.ts';
+import type { MapUsed } from '../_shared/ride-router.ts';
 import {
   GEOCODER_DEFAULT_URL,
   GEOCODE_TEXT_MAX,
@@ -36,6 +37,18 @@ interface Deps {
   geoapifyApiKey?: string;
   fetcher: typeof fetch;
   report?: ReportGeocodeFailure;
+  used?: MapUsed;
+}
+
+async function counted<T>(used: MapUsed | undefined, provider: string, ask: () => Promise<T>): Promise<T> {
+  let ok = false;
+  try {
+    const answer = await ask();
+    ok = true;
+    return answer;
+  } finally {
+    used?.(provider, 'geocode', ok);
+  }
 }
 
 // A null result means the lookup failed. An array with a null element means the
@@ -96,11 +109,13 @@ export function rideGeocode(req: Request, deps: Deps): Promise<Response> {
     const base = deps.geocoderBase || GEOCODER_DEFAULT_URL;
     let places: PlaceSuggestion[];
     if (provider === 'geoapify') {
-      places = await geoapifyPlaces(deps.geoapifyApiKey, input, deps.fetcher, deps.report);
+      const ask = () => geoapifyPlaces(deps.geoapifyApiKey, input, deps.fetcher, deps.report);
+      // Without the key nothing is asked of the provider
+      places = await (deps.geoapifyApiKey ? counted(deps.used, 'geoapify', ask) : ask());
     } else if ('point' in input) {
-      const found = await reversePlace(base, input.point, deps.fetcher, deps.report);
+      const found = await counted(deps.used, 'photon', () => reversePlace(base, input.point, deps.fetcher, deps.report));
       places = found ? [found] : [];
-    } else places = await searchPlaces(base, input.q, input.near, deps.fetcher, deps.report);
+    } else places = await counted(deps.used, 'photon', () => searchPlaces(base, input.q, input.near, deps.fetcher, deps.report));
     const areas = await readAreas(deps, places.map(({ lat, lng }) => ({ lat, lng })));
     const list: GeocodedPlace[] = places.map((place, index) => ({ ...place, area: areas?.[index] ?? null }));
     return { data: { places: list } };

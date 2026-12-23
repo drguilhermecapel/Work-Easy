@@ -66,6 +66,7 @@ sinais do painel acima (S01 a S21, sem S14, aposentado com o plano Pro) e quatro
 | L01 | Cadastro com a previsão de resposta vencida (`providers.review_due_at`, QT-05). Quem precisa corrigir algo não conta |
 | L02 | Pedido aberto sem nenhuma proposta há mais de 2 h |
 | L03 | Disputa aberta há mais de 24 h |
+| L04 | Serviço de mapas com 80% do limite grátis do dia, ou com 1 falha em cada 5 consultas (10 falhas ou mais), hoje ou ontem. O que fazer: `docs/RUNBOOKS.md`, "Serviço de mapas no limite ou falhando" |
 
 Às segundas chega também o **resumo semanal**, mesmo sem ocorrência: pedidos dos últimos 7 dias,
 quantos tiveram proposta em até 2 h, atendimentos pagos, profissionais aprovados e em análise.

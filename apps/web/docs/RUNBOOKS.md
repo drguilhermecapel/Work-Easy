@@ -1328,6 +1328,15 @@ Divergências encontradas ao reunir as consultas contra o schema de 24/11/2026 (
 
 Veja a seção 7 de `docs/operacao/31-despacho-por-posicao-e-escala.md`: como medir o erro, ler o fator e saber se o roteador respondeu.
 
+## Serviço de mapas no limite ou falhando (sinal L04, DM-07)
+
+1. Veja qual foi: `select * from private.ride_provider_usage where day >= current_date - 1 order by day desc, calls desc;`
+2. **Muitas falhas em `openrouteservice`:** confira a chave `ORS_API_KEY` na conta do provedor. Com `OSRM_URL` configurado, a reserva responde sozinha; sem ele, a busca de motorista segue por linha reta, mas o preço não sai.
+3. **Perto do limite:** a conta zera sozinha a cada dia. Se repetir por 3 dias, é hora de decidir entre plano pago e servidor próprio de rotas (cerca de R$ 120 por mês).
+4. **Falhas em `geoapify`:** confira `GEOAPIFY_API_KEY`. Não há troca automática de empresa na busca de endereço, porque a política de privacidade cita só a Geoapify. A pessoa ainda pode marcar o ponto no mapa.
+
+Limites de cada provedor: seção 8 de `docs/operacao/31-despacho-por-posicao-e-escala.md`.
+
 ## Atualizar o mapa da região metropolitana (mensal, DM-09)
 
 Passos, conferência e volta atrás em [`maps/README.md`](../maps/README.md), seção "Mapa da região metropolitana". Se o arquivo próprio sair do ar, o aplicativo usa o OpenFreeMap sozinho; não há urgência.

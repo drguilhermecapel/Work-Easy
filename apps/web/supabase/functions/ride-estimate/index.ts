@@ -1,3 +1,4 @@
+import { mapUsed } from '../_runtime/map-usage.ts';
 import { authenticate, config, serve, serviceClient } from '../_runtime/supabase.ts';
 import { errors } from '../_shared/http.ts';
 import { publicLimitKey } from '../_shared/public-limit.ts';
@@ -21,6 +22,7 @@ serve((req) =>
       ),
     routers: routersFromEnv((name) => Deno.env.get(name)),
     fetcher: fetch,
+    used: mapUsed,
     gate: async (asker, origin, destination) => {
       const { data, error } = await serviceClient().rpc('ride_estimate_gate', {
         p_user: person(asker),
