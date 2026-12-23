@@ -1,5 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
+import type { RideAddressFlags } from '../../../config/features';
 import { caminho as t } from '../../../copy/corrida/caminho';
+import { rideDraftOf, type RideDraft } from '../../../lib/rideDraft';
 import { useAsync } from '../../../lib/useAsync';
 import { useRideFeed } from '../../../lib/useRideLive';
 import { rideSearchView } from '../../../services/rideSearch';
@@ -15,10 +17,16 @@ import RidePrivacyNote from './RidePrivacyNote';
 import RideTripMap, { type MapChoice } from './RideTripMap';
 import '../journey.css';
 
+const RideChangeTrip = lazy(() => import('./RideChangeTrip'));
+const RideCancelDialog = lazy(() => import('./RideCancelDialog'));
 
 interface Props {
   leg: string;
   map: MapChoice;
+  addressFlags: RideAddressFlags;
+  canCancel: boolean;
+  /** The person gave up the ride: the points go with them, to ask again (plan CP-12). */
+  onCancelled: (trip: RideDraft | undefined) => void;
   /** The ride left this state: somebody got in, or it was cancelled. */
   onChanged: (status: string) => void;
   /** The full page of the ride: help, safety and cancelling. */
@@ -26,7 +34,7 @@ interface Props {
 }
 
 /** State "a caminho" of the ride screen (plan CP-07): who comes, in which car and the code to say. Mount it with the leg as key. */
-export default function RideArrivingStep({ leg, map, onChanged, onDetails }: Props) {
+export default function RideArrivingStep({ leg, map, addressFlags, canCancel, onCancelled, onChanged, onDetails }: Props) {
   const title = useRef<HTMLHeadingElement>(null);
   const points = useAsync(() => rideSearchView(leg), leg);
   // Each change arrives by the channel of the ride; without it, a read every 5 seconds
@@ -53,6 +61,10 @@ export default function RideArrivingStep({ leg, map, onChanged, onDetails }: Pro
       <RideBoardingCode leg={leg} />
       {origin && <p>{t.embarque} <strong>{origin.label}</strong></p>}
       <RideChat leg={leg} />
+      <Suspense fallback={null}>
+        {points.data?.trip && <RideChangeTrip leg={leg} trip={points.data.trip} stops={points.data.stops} flags={addressFlags} onApplied={points.reload} />}
+        {canCancel && <RideCancelDialog leg={leg} onChanged={onChanged} onCancelled={() => onCancelled(rideDraftOf(points.data?.trip))} />}
+      </Suspense>
       <RideNoticeChoice />
       <Button type="button" variant="simpleSecondary" onClick={onDetails}>{t.detalhes}</Button>
     </div><RidePrivacyNote withSearch />

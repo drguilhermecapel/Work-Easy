@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { avisosCorrida } from '../../../copy/corrida/avisos';
 import { caminho as t } from '../../../copy/corrida/caminho';
 import { viagem } from '../../../copy/corrida/tela';
+import { cancelar } from '../../../copy/corrida/mudar';
 import { fim } from '../../../copy/corrida/fim';
 import { expectAccessibleScreen } from '../../a11y/contract';
 
@@ -112,6 +113,22 @@ afterEach(() => {
 });
 
 describe('the driver on the way (plan CP-07)', () => {
+  it('giving up asks once and goes back to the destination with the trip kept (plan CP-12)', async () => {
+    state.answers.ride_transition = { status: 'cancelled' };
+    await open();
+    await act(async () => { await vi.dynamicImportSettled(); });
+    await tap(cancelar.botao);
+    expect(screen.getByRole('dialog')).toHaveTextContent(cancelar.regra);
+    expect(calls('ride_transition')).toHaveLength(0);
+    state.answers.ride_dashboard = { ...board(leg, 'cancelled') };
+    await tap(cancelar.sim);
+    await act(async () => { await vi.dynamicImportSettled(); });
+    await pass(0);
+    expect(calls('ride_transition')).toHaveLength(1);
+    expect(screen.getByText('Rua B, 20')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: cancelar.botao })).not.toBeInTheDocument();
+  });
+
   it('shows picture, name, car, plate and code without a tap', async () => {
     await open();
     expect(screen.getByRole('heading', { name: t.confirmado })).toBeInTheDocument();

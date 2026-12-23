@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
+import type { RideAddressFlags } from '../../../config/features';
 import { caminho as t } from '../../../copy/corrida/caminho';
 import { useAsync } from '../../../lib/useAsync';
 import { useRideFeed } from '../../../lib/useRideLive';
@@ -13,9 +14,12 @@ import RideShareButton from './RideShareButton';
 import RideTripMap, { type MapChoice } from './RideTripMap';
 import '../journey.css';
 
+const RideChangeTrip = lazy(() => import('./RideChangeTrip'));
+
 interface Props {
   leg: string;
   map: MapChoice;
+  addressFlags: RideAddressFlags;
   /** The trip ended, or something else happened to it. */
   onChanged: (status: string) => void;
   /** The full page of the ride: help and safety. */
@@ -23,7 +27,7 @@ interface Props {
 }
 
 /** State "em viagem" of the ride screen (plan CP-08): the car on its way to the destination. Mount it with the leg as key. */
-export default function RideTripStep({ leg, map, onChanged, onDetails }: Props) {
+export default function RideTripStep({ leg, map, addressFlags, onChanged, onDetails }: Props) {
   const title = useRef<HTMLHeadingElement>(null);
   const points = useAsync(() => rideSearchView(leg), leg);
   const { ready, stale, progress: trip } = useRideFeed(leg, rideTripView);
@@ -46,6 +50,9 @@ export default function RideTripStep({ leg, map, onChanged, onDetails }: Props) 
       <p role="status">{trip?.forecast ? <RideForecast at={trip.forecast} skew={trip.skew} text={t.chegaAoDestino} /> : t.boaViagem}</p>
       {ready && stale && <p role="alert">{t.semLeitura}</p>}
       {destination && <p>{t.destino} <strong>{destination.label}</strong></p>}
+      <Suspense fallback={null}>
+        {points.data?.trip && <RideChangeTrip riding leg={leg} trip={points.data.trip} stops={points.data.stops} flags={addressFlags} onApplied={points.reload} />}
+      </Suspense>
       {trip?.driver && <RideDriverCard leg={leg} driver={trip.driver} riding />}
       {trip?.share && <RideShareButton leg={leg} share={trip.share} skew={trip.skew} />}
       <Button type="button" variant="simpleSecondary" onClick={onDetails}>{t.ajudaNaViagem}</Button>

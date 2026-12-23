@@ -123,9 +123,10 @@ export default function RideScreen({ guest, offlineDemo, userId, destination, re
       : <Suspense fallback={<div className="mx-auto max-w-xl px-4 py-8"><Loading label={viagem.resumo} lines={2} /></div>}><RideEndStep key={end} leg={end} paid={paidLeg === end}
         onDetails={() => setDetails(end)} onLeave={() => { setEnded(''); setLeft(null); dashboard.reload(); }} /></Suspense>}
   </>;
+  const addressFlags = (settings.data ?? DEFAULT_SETTINGS).rideAddress;
   if (riding) return <>
     <h1 className="sr-only">{t.titulo}</h1>
-    <Suspense fallback={<div className="mx-auto max-w-xl px-4 py-8"><Loading label={viagem.carregando} lines={2} /></div>}><RideTripStep key={riding.id} leg={riding.id} map={map}
+    <Suspense fallback={<div className="mx-auto max-w-xl px-4 py-8"><Loading label={viagem.carregando} lines={2} /></div>}><RideTripStep key={riding.id} leg={riding.id} map={map} addressFlags={addressFlags}
       onDetails={() => setDetails(riding.id)}
       onChanged={status => {
         if (status === 'completed') setEnded(riding.id);
@@ -134,7 +135,8 @@ export default function RideScreen({ guest, offlineDemo, userId, destination, re
   </>;
   if (arriving) return <>
     <h1 className="sr-only">{t.titulo}</h1>
-    <Suspense fallback={<div className="mx-auto max-w-xl px-4 py-8"><Loading label={viagem.carregando} lines={2} /></div>}><RideArrivingStep key={arriving.id} leg={arriving.id} map={map}
+    <Suspense fallback={<div className="mx-auto max-w-xl px-4 py-8"><Loading label={viagem.carregando} lines={2} /></div>}><RideArrivingStep key={arriving.id} leg={arriving.id} map={map} addressFlags={addressFlags} canCancel={arriving.can_cancel}
+      onCancelled={trip => { setBack(trip); setLeft(null); setOver({ leg: arriving.id, left: 'cancelled' }); dashboard.reload(); }}
       onDetails={() => setDetails(arriving.id)}
       onChanged={status => {
         if (status === 'cancelled') { setLeft(null); setOver({ leg: arriving.id, left: 'dropped' }); }
@@ -176,7 +178,7 @@ export default function RideScreen({ guest, offlineDemo, userId, destination, re
         priced={priced} onContinue={trip => setLeft({ trip })}
         onRequested={state === 'com_rede' && dashboard.data?.dispatch_enabled ? () => { setPaidLeg(''); setOver(ended => ended && { ...ended, left: 'price' }); dashboard.reload(); } : undefined} notice={notice.data ?? true}
         direct={state === 'outros_apps' || (state === 'com_rede' && dashboard.data?.external_direct === true) || (state === 'visitante' && (visitorApps.data?.length ?? 0) > 0)}
-        initial={back ?? resumed} destination={destination} addressFlags={(settings.data ?? DEFAULT_SETTINGS).rideAddress} />
+        initial={back ?? resumed} destination={destination} addressFlags={addressFlags} />
       {state === 'com_rede' && <div className="mx-auto w-full max-w-xl px-4 pb-4">
         <Button type="button" variant="simpleSecondary" onClick={() => setTrips({})}>{preco.minhasCorridas}</Button>
       </div>}

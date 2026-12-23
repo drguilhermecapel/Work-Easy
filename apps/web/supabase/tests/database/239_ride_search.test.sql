@@ -59,7 +59,7 @@ select ok(not has_function_privilege('anon', 'public.ride_search_view(uuid)', 'e
 -- ── Reading ──
 select tests.authenticate_as('client_a');
 select is((select public.ride_search_view(leg) - 'seconds' - 'fare_cents' from step239 where n = 'um'),
-  jsonb_build_object('status', 'requested', 'option', 'comum', 'origin', pg_temp.spot(-23.61, -46.63, 'Embarque de ensaio'), 'destination', pg_temp.spot(-23.65, -46.64, 'Destino de ensaio')),
+  jsonb_build_object('status', 'requested', 'option', 'comum', 'stops', '[]'::jsonb, 'origin', pg_temp.spot(-23.61, -46.63, 'Embarque de ensaio'), 'destination', pg_temp.spot(-23.65, -46.64, 'Destino de ensaio')),
   'the screen gets the points and the option back');
 select ok((select (public.ride_search_view(leg) ->> 'seconds')::int between 0 and 60 and (public.ride_search_view(leg) ->> 'fare_cents')::int > 0 from step239 where n = 'um'),
   'and how long the search has lasted, by the clock of the server');

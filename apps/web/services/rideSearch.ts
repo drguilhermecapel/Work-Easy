@@ -10,16 +10,19 @@ export interface RideSearch {
   fare_cents: number;
   /** Null when the server no longer keeps the points. */
   trip: { origin: RideRequestPoint; destination: RideRequestPoint } | null;
+  /** The stops still ahead, in order (plan CP-12). */
+  stops: RideRequestPoint[];
 }
 
 export async function rideSearchView(leg: string): Promise<RideSearch> {
-  const v = unwrap<{ seconds: number; option: string | null; fare_cents: number; origin: RideRequestPoint | null; destination: RideRequestPoint | null }>(
+  const v = unwrap<{ seconds: number; option: string | null; fare_cents: number; origin: RideRequestPoint | null; destination: RideRequestPoint | null; stops?: RideRequestPoint[] }>(
     await db().rpc('ride_search_view', { p_leg: leg }));
   return {
     startedAt: Date.now() - v.seconds * 1000,
     option: v.option,
     fare_cents: v.fare_cents,
     trip: v.origin && v.destination ? { origin: v.origin, destination: v.destination } : null,
+    stops: v.stops ?? [],
   };
 }
 

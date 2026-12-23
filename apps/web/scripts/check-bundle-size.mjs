@@ -237,6 +237,9 @@
 //
 // Plan CP-11 (23/12/2026): the end of the trip, its tip and the list of trips, in chunks of their own, took the group
 // to 358.3 kB. The ceiling goes to 360 kB, with the same return in CP-13.
+//
+// Plan CP-12 (23/12/2026): changing the trip and giving it up, in chunks that load only with a ride under way, took the
+// group to 362.9 kB. The ceiling goes to 365 kB, with the same return in CP-13.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -252,7 +255,7 @@ export const BUDGETS_KB = {
   css: 16,
   theme: 3,
   maps: 470,
-  mobility: 360,
+  mobility: 365,
   shifts: 105,
   busca: 10,
   total: 710,
@@ -372,7 +375,9 @@ export const summarize = ({ files, initial }) => {
     // Plan CP-10: paying the finished ride
     'RidePayStep', 'ridePayment',
     // Plan CP-11: the end of the trip, its tip and the list of trips
-    'RideEndStep', 'RideHistory', 'RidePixCode', 'fim']);
+    'RideEndStep', 'RideHistory', 'RidePixCode', 'fim',
+    // Plan CP-12: another destination, a stop or giving up, with the ride under way
+    'RideChangeTrip', 'RideCancelDialog', 'mudar', 'rideAmendments']);
   // Include styles shipped only with lazy ride screens in the same 300 kB envelope.
   // Styles linked by index.html remain in the shell and CSS budgets.
   const mobilityAssets = new Set([...files.keys()].filter(file =>

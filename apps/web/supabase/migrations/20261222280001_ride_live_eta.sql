@@ -140,7 +140,9 @@ begin
   select * into pt from private.ride_route_points p where p.route_id = l.route_case_id and p.delete_by > now();
   v_target := case when v_phase = 'trip' then pt.destination else coalesce(pt.actual_pickup, pt.origin) end;
   if v_target is null then return; end if;
-  v_target := jsonb_build_object('lat', v_target -> 'lat', 'lng', v_target -> 'lng');
+  -- On the trip, a new stop is a new route to the same place
+  v_target := jsonb_build_object('lat', v_target -> 'lat', 'lng', v_target -> 'lng')
+    || case when v_phase = 'trip' then jsonb_build_object('route', l.route_case_id) else '{}' end;
 
   select * into r from private.ride_live_routes where leg_id = l.id for update;
   if not found or r.phase <> v_phase then
@@ -163,8 +165,14 @@ begin
     if not found then return; end if;
   elsif r.target <> v_target then
     -- Another destination is another trip: the first forecast no longer says anything about it
-    r.target := v_target; r.path := null; r.base_kind := null; r.requested_at := null; r.failures := 0;
-    update private.ride_live_routes set target = r.target, path = null, seconds = null, done_m = 0, base_kind = null, base_seconds = null,
+    r.path := null; r.seconds := null; r.done_m := 0; r.base_kind := null; r.requested_at := null; r.failures := 0;
+    -- A change agreed on the way comes with its own route (plan CP-12)
+    if r.target ->> 'route' is distinct from v_target ->> 'route' and jsonb_typeof(pt.geometry -> 'coordinates') = 'array' and pt.router_minutes is not null then
+      r.path := pt.geometry -> 'coordinates';
+      r.seconds := pt.router_minutes * 60;
+    end if;
+    r.target := v_target;
+    update private.ride_live_routes set target = r.target, path = r.path, seconds = r.seconds, done_m = 0, base_kind = null, base_seconds = null,
       request = null, request_from = null, requested_at = null, failures = 0 where leg_id = l.id;
   end if;
 

@@ -75,6 +75,11 @@ export const journey = {
     await page.reload();
     await page.getByText('012 345').waitFor();
     await j.step('motorista-chegou');
+    // Giving up, with its rule (plan CP-12)
+    await page.getByRole('button', { name: 'Cancelar corrida' }).click();
+    await page.getByRole('dialog', { name: 'Cancelar a corrida?' }).waitFor();
+    await j.step('cancelar-corrida');
+    await page.getByRole('button', { name: 'Continuar com a corrida' }).click();
     await page.getByRole('button', { name: 'Mensagem ao motorista' }).click();
     await j.step('mensagem');
     // The passenger is in the car (plan CP-08)
@@ -83,6 +88,24 @@ export const journey = {
     await page.reload();
     await page.getByText('Você chega em cerca de 4 min.').waitFor();
     await j.step('em-viagem');
+    // Another destination, with the difference of price before the tap that accepts it (plan CP-12)
+    let changes = [];
+    let agreed = false;
+    await answer('ride_amendment_state', () => ({ status, can_propose: true, can_reschedule: false, anchor: { label: 'Posição', lat: -23.5505, lng: -46.6333 }, origin_area: 'Sé', destination_area: 'Bela Vista', current_cents: 1990,
+      changes: changes.map(change => ({ ...change, accepted_by_me: agreed })) }));
+    await page.reload();
+    await page.getByRole('button', { name: 'Mudar destino' }).waitFor();
+    changes = [{ id: 'c1', status: 'pending', old_cents: 1990, fare_cents: 2640, may_decide: true, destination: 'Rua Vergueiro, 1000', stops: [] }];
+    await page.reload();
+    await page.getByRole('group', { name: 'Confira a mudança' }).waitFor();
+    await j.step('mudar-destino-preco');
+    await answer('ride_decide_amendment', () => { agreed = true; return { status: 'pending' }; });
+    await page.getByRole('button', { name: 'Confirmar', exact: true }).click();
+    await page.getByText('Esperando o motorista concordar').waitFor();
+    await j.step('mudar-destino-espera');
+    changes = [];
+    await page.reload();
+    await page.getByRole('button', { name: 'Adicionar parada' }).waitFor();
     // A map without streets: the journey reaches no outside address
     await page.route('https://tiles.openfreemap.org/**', route => (route.request().url().endsWith('/planet')
       ? route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },

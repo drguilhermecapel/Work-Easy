@@ -194,11 +194,12 @@ describe('the trip for whoever has the link (plan CP-09)', () => {
 
 describe('the emergency button (plan CP-09)', () => {
   const map = { open: false, onOpen: () => undefined };
+  const flags = { autosearch: false, reverse: false, guest: false };
   const steps = { accepted: RideArrivingStep, boarded: RideTripStep };
   it.each(['accepted', 'boarded'] as const)('is there while the ride is %s: one tap shows the call and the panel', async status => {
     state.answers.ride_trip_view = { status, eta: null, arrived_at: null, simulation: false, driver: null, position: null };
     const Step = steps[status];
-    render(<MemoryRouter><Step leg="l9" map={map} onChanged={() => undefined} onDetails={() => undefined} /></MemoryRouter>);
+    render(<MemoryRouter><Step leg="l9" map={map} addressFlags={flags} canCancel onCancelled={() => undefined} onChanged={() => undefined} onDetails={() => undefined} /></MemoryRouter>);
     await settle();
     await tap(emergencia.botao);
     expect(screen.getByRole('link', { name: emergencia.ligar('190') })).toHaveAttribute('href', 'tel:190');
@@ -207,7 +208,7 @@ describe('the emergency button (plan CP-09)', () => {
 
   it('a test ride never offers the call', async () => {
     state.answers.ride_trip_view = { status: 'boarded', eta: null, arrived_at: null, simulation: true, driver: null, position: null };
-    render(<MemoryRouter><RideTripStep leg="l9" map={map} onChanged={() => undefined} onDetails={() => undefined} /></MemoryRouter>);
+    render(<MemoryRouter><RideTripStep leg="l9" map={map} addressFlags={flags} onChanged={() => undefined} onDetails={() => undefined} /></MemoryRouter>);
     await settle();
     await tap(emergencia.botao);
     expect(screen.getByText(emergencia.ensaio)).toBeInTheDocument();

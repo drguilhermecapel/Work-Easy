@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { CarFront, Compass } from 'lucide-react';
 import { busca as t } from '../../../copy/corrida/busca';
 import { trackStep } from '../../../lib/journey';
-import type { RideDraft } from '../../../lib/rideDraft';
+import { rideDraftOf, type RideDraft } from '../../../lib/rideDraft';
 import { useAsync } from '../../../lib/useAsync';
 import { useLiveReload } from '../../../lib/useLiveReload';
 import { answerLost, requestRide } from '../../../services/rideRequest';
@@ -124,10 +124,7 @@ export default function RideSearchingStep({ userId, leg, noDriver, ended, extern
     onEnded();
     return true;
   };
-  const leave = (cancelled: boolean) => onLeave(trip ? {
-    origin: { ...trip.origin, context: '' }, destination: { ...trip.destination, context: '' },
-    text: { origin: '', destination: '' }, active: 'destination', instruction: '',
-  } : undefined, cancelled);
+  const leave = (cancelled: boolean) => onLeave(rideDraftOf(trip), cancelled);
 
   // The end of the search, tried again every 10 s if the network fails; never from a hidden tab.
   const due = ended || !(noDriver || seconds >= LIMIT_S) ? 0 : 1 + Math.floor(seconds / 10);

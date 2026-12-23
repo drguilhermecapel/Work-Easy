@@ -38,3 +38,10 @@ export function releaseRideDraft(handle: string | null) {
   clearTimeout(expiry);
   pending = undefined;
 }
+
+type Place = { label: string; lat: number; lng: number };
+/** The points of a ride already asked for, to ask again. */
+export const rideDraftOf = (trip?: { origin: Place; destination: Place } | null): RideDraft | undefined => trip ? {
+  origin: { ...trip.origin, context: '' }, destination: { ...trip.destination, context: '' },
+  text: { origin: '', destination: '' }, active: 'destination', instruction: '',
+} : undefined;

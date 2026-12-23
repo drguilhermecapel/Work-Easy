@@ -1,6 +1,6 @@
 import { db, unwrap } from './client';
 import { prepareRoute, type RidePoint } from './rideRoutes';
-import { measureAutomaticRoute, setRouteWaypoints } from './rideLocalMap';
+import { getRidePointAreas, measureAutomaticRoute, setRouteWaypoints } from './rideLocalMap';
 
 export interface RideAmendment {
   id: string;
@@ -52,4 +52,24 @@ export async function proposeAmendment(input: {
 
 export async function decideAmendment(change: string, accept: boolean) {
   return unwrap<{ status: RideAmendment['status'] }>(await db().rpc('ride_decide_amendment', { p_change: change, p_accept: accept }));
+}
+
+/** Why there is no price for a change: the place is outside, or the position of the car is not known now. */
+export type NoTripPrice = 'outside' | 'no_position';
+
+/**
+ * Plan CP-12: the price of another trip from here on, with nothing accepted yet. Each call is a new proposal, and
+ * the database keeps only the last one waiting: asking again after a lost answer changes nothing that was agreed.
+ */
+export async function priceTripChange(leg: string, stops: RidePoint[], destination: RidePoint): Promise<RideAmendment | NoTripPrice> {
+  const now = await amendmentState(leg);
+  if (!now.anchor || !now.origin_area) return 'no_position';
+  // Before the boarding the pickup stays where it is, in its own area
+  const areas = await getRidePointAreas(now.status === 'boarded' ? [now.anchor, destination] : [destination]);
+  const [fromArea, toArea] = now.status === 'boarded' ? areas : [now.origin_area, areas[0]];
+  if (!fromArea || !toArea) return 'outside';
+  const { id } = await proposeAmendment({ leg, key: crypto.randomUUID(), fromArea, toArea, anchor: now.anchor, stops, destination, instruction: '' });
+  const change = (await amendmentState(leg)).changes.find(item => item.id === id);
+  if (!change) throw new Error('change_unavailable');
+  return change;
 }

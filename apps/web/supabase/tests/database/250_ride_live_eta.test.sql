@@ -133,6 +133,9 @@ update private.ride_route_points set destination = '{"lat": -23.605, "lng": -46.
 select pg_temp.pass(pg_temp.at(-23.61));
 select is((select count(*)::int from orders), 3, 'another destination asks for another route');
 select ok((pg_temp.live()).base_kind is null and pg_temp.minutes(pg_temp.at(-23.61)) = 2.6, 'its forecast is not judged, and the line is to the new one');
+update private.ride_live_routes set target = target || '{"route": "outra"}', requested_at = null;
+select pg_temp.pass(pg_temp.at(-23.61));
+select ok((select count(*) from orders) = 3 and (pg_temp.live()).path is not null, 'a change agreed on the way comes with its own route: no order');
 select pg_temp.event('completed', interval '0');
 select is((select count(*)::int from private.ride_eta_samples where phase = 'trip'), 0, 'nothing learned from a trip that changed');
 select is((select count(*)::int from private.ride_live_routes), 0, 'the end clears the route');
