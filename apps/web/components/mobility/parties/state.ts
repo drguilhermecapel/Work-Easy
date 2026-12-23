@@ -1,6 +1,7 @@
 import { useHref } from 'react-router-dom';
 import { formatDateTime } from '../../admin/format';
-import { INVITE_MINUTES, invitePageUrl } from '../../../services/rideParties';
+import { invitePageUrl } from '../../../lib/invitePage';
+import { INVITE_MINUTES } from '../../../services/rideParties';
 
 // Labels and small helpers shared by the family, companion and dependent screens.
 

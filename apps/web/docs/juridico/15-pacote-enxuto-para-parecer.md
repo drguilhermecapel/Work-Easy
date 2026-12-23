@@ -108,7 +108,7 @@
 |---|---|---|
 | a | Carro do motorista no mapa do passageiro desde o aceite (hoje, só depois do embarque) | CP-08, DM-06 |
 | b | Preço da corrida antes do login, para visitante, com limite de uso | CP-04 |
-| c | Link de viagem que outra pessoa abre sem conta (posição do carro e previsão, sem nome completo nem telefone) | CP-09 |
+| c | Link de viagem que outra pessoa abre sem conta (região do carro, previsão, primeiro nome, carro e placa; sem sobrenome nem telefone) | CP-09 |
 | d | Valor e destino na oferta ao motorista, antes do aceite | DM-05 |
 | e | Busca de endereço que consulta o fornecedor de endereços enquanto a pessoa digita (hoje, só depois de um toque e com conta) | CP-02 |
 | f | Posição e pino viram nome de rua (consulta reversa) | CP-02 |
@@ -129,6 +129,8 @@
 **Acréscimo de 23/12/2026 (DM-06), carro no mapa desde o aceite.** Com o item (a) ligado, só o passageiro daquela corrida vê a posição do motorista, do aceite ao fim. Não vale para corrida marcada, até 30 minutos antes, nem enquanto o motorista leva outra pessoa. A posição enviada fica até 20 minutos no serviço de tempo real (Supabase) e as amostras, 24 horas no banco. O motorista leu, ao autorizar: "Durante uma corrida, o passageiro pode ver o carro no mapa." A frase basta para o trecho até o embarque?
 
 **Acréscimo de 23/12/2026 (CP-08), cor do carro e nota.** O passageiro vê, só durante a corrida, a cor do veículo e a média das notas do motorista (com 5 ou mais notas; antes, "Novo na WorkEasy"). O motorista precisa ser avisado disso no termo?
+
+**Acréscimo de 23/12/2026 (CP-09), link de viagem sem conta.** Com o item (c) ligado, quem recebe o link vê, por até 60 minutos e só durante a viagem: primeiro nome do motorista, modelo, cor, placa, minutos até o destino e a região do carro (cerca de 1 km). Quem criou pode encerrar a qualquer momento. O link pode ser repassado, e não sabemos quem o abriu. Perguntas: (1) o motorista precisa concordar, ou basta avisar no termo? (2) A placa e o primeiro nome podem aparecer a quem não tem conta? (3) A margem de 1 km é necessária, ou a segurança do passageiro justifica a posição exata? (4) A regra anterior exigia conta de todos (DD115); esta exceção traz algum risco a tratar?
 
 ### 12. Termo do motorista: 10% e desenho neutro quanto a vínculo
 

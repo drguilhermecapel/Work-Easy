@@ -64,6 +64,7 @@ export const journey = {
     status = 'arriving';
     let arrived = '2026-01-01T12:00:00Z';
     await answer('ride_trip_view', () => ({ status, eta: null, arrived_at: arrived, simulation: false, now: new Date().toISOString(),
+      share: status === 'boarded' ? { open: true, until: null } : null,
       forecast: arrived ? null : new Date(Date.now() + 235_000).toISOString(),
       position: arrived ? null : { lat: -23.594, lng: -46.633, at: new Date().toISOString(), heading: 60 },
       driver: { name: 'Nome Fictício', number: 'TESTE-01', model: 'Sedã de Ensaio', plate: 'XXX0A00', color: 'silver', rating: 4.8, photos: {} } }));
@@ -89,5 +90,25 @@ export const journey = {
     await page.getByRole('button', { name: 'Ver o carro no mapa' }).click();
     await page.locator('.ride-city-car').waitFor();
     await j.step('carro-no-mapa');
+    // The emergency button and the link (plan CP-09); the link is opened by somebody without an account
+    await answer('ride_safety_status', () => ({ role: 'passenger', status, simulation: false, dial: '190', cases: [], lost_checks: [], vehicle: null, location: null, policy: null, wellness: null, media_enabled: false, notice_given: false, recording_allowed: false }));
+    await answer('ride_trust_overview', () => ({ role: 'passenger', can_rate: false, my_stars: null, can_block: false, blocked: false, cue: null, assistance: null, sharing: null, restrictions: [] }));
+    await page.getByRole('button', { name: 'Emergência' }).click();
+    await page.getByRole('link', { name: 'Ligar para 190' }).waitFor();
+    await page.getByText('Bem-estar e emergência').waitFor();
+    await j.step('emergencia');
+    await page.getByRole('button', { name: 'Fechar', exact: true }).click();
+    await answer('ride_share_link', () => ({ token: 'a'.repeat(64), expires_at: new Date(Date.now() + 3_600_000).toISOString() }));
+    await page.getByRole('button', { name: 'Compartilhar viagem' }).click();
+    await page.getByRole('button', { name: 'Parar de compartilhar' }).waitFor();
+    await j.step('viagem-compartilhada');
+    await answer('ride_public_progress', () => ({ status: 'boarded', simulation: false, now: new Date().toISOString(), expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+      forecast: new Date(Date.now() + 235_000).toISOString(), position: { lat: -23.59, lng: -46.63, at: new Date().toISOString() },
+      driver: { name: 'Nome', model: 'Sedã de Ensaio', plate: 'XXX0A00', color: 'silver' } }));
+    await page.evaluate(() => localStorage.clear());
+    await j.goto('/corridas/convite#acompanhar=' + 'a'.repeat(64));
+    await page.getByRole('button', { name: 'Ver a região no mapa' }).click();
+    await page.locator('.ride-city-marker').waitFor();
+    await j.step('acompanhar-sem-conta');
   },
 };

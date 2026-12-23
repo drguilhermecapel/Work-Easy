@@ -123,8 +123,8 @@ begin
 end
 $$;
 
--- 7. Signals: device location on (needed for the trip in the real mode), and value and destination in the offer (DM-05); push of the driver app stays off until the Firebase project of the rehearsal exists
-update private.ride_signal_settings set location_enabled = true, offer_details_enabled = true;
+-- 7. Signals: device location on (needed for the trip in the real mode), and value and destination in the offer (DM-05), and the trip shown by a link (CP-09); push of the driver app stays off until the Firebase project of the rehearsal exists
+update private.ride_signal_settings set location_enabled = true, offer_details_enabled = true, public_share_enabled = true;
 
 -- 7b. The car on the map since the accept (DM-06), for the 30 days of the window
 insert into private.ride_market_dispatch (environment, market, share_from_accept, share_ref, share_until)

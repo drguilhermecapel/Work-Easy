@@ -119,6 +119,8 @@ select is(
         'ride_external_direct_public()',
         -- plan CP-04 (DD196): only whether a visitor may see the ride price; takes nothing, returns true or false
         'ride_guest_price_open()',
+        -- plan CP-09 (DD208): the trip behind a link of 256 bits, for 60 minutes at most; null for anything else
+        'ride_public_progress(text)',
         'search_providers(text, uuid, integer, integer)', 'slug_available(text)',
         'track_journey_step(text, text, text, uuid, boolean, text, text)'],
   'anon executes exactly the approved public RPC signatures');

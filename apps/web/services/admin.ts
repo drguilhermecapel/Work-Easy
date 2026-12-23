@@ -1338,7 +1338,7 @@ export interface SwitchboardSetting {
   changed_by: string | null;
 }
 export interface RideSignal {
-  signal: 'location' | 'push' | 'guest_price' | 'offer_details';
+  signal: 'location' | 'push' | 'guest_price' | 'offer_details' | 'public_share';
   enabled: boolean;
   evidence_ref: string | null;
   valid_until: string | null;

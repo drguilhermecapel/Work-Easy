@@ -6,8 +6,10 @@ import { rideSearchView } from '../../../services/rideSearch';
 import { rideTripView } from '../../../services/rideTrip';
 import Button from '../../ui/Button';
 import RideDriverCard from './RideDriverCard';
+import RideEmergencyButton from './RideEmergencyButton';
 import RideForecast from './RideForecast';
 import RidePrivacyNote from './RidePrivacyNote';
+import RideShareButton from './RideShareButton';
 import RideTripMap, { type MapChoice } from './RideTripMap';
 import '../journey.css';
 
@@ -45,7 +47,9 @@ export default function RideTripStep({ leg, map, onChanged, onDetails }: Props) 
       {ready && stale && <p role="alert">{t.semLeitura}</p>}
       {destination && <p>{t.destino} <strong>{destination.label}</strong></p>}
       {trip?.driver && <RideDriverCard leg={leg} driver={trip.driver} riding />}
+      {trip?.share && <RideShareButton leg={leg} share={trip.share} skew={trip.skew} />}
       <Button type="button" variant="simpleSecondary" onClick={onDetails}>{t.ajudaNaViagem}</Button>
-    </div><RidePrivacyNote withSearch /></div>
+    </div><RidePrivacyNote withSearch />
+      <RideEmergencyButton leg={leg} simulation={trip?.simulation !== false} /></div>
   </section>;
 }

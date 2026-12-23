@@ -14,6 +14,8 @@ export interface Market {
   minorUnit: number;
   /** IANA time zone */
   timeZone: string;
+  /** The public number for an emergency, free from any telephone */
+  emergencyPhone: string;
 }
 
 export const DEFAULT_MARKET: Market = {
@@ -23,6 +25,7 @@ export const DEFAULT_MARKET: Market = {
   currency: 'BRL',
   minorUnit: 2,
   timeZone: 'America/Sao_Paulo',
+  emergencyPhone: '190',
 };
 
 export const currentMarket = (): Market => DEFAULT_MARKET;

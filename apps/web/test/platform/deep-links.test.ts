@@ -11,7 +11,7 @@ describe('routeFromAppUrl', () => {
   });
   it('preserves the ride invite and the adhesion invite fragments on the invite route only', () => {
     const token = 'b'.repeat(64);
-    for (const kind of ['viagem', 'adesao']) {
+    for (const kind of ['viagem', 'adesao', 'acompanhar']) {
       expect(routeFromAppUrl(`${SITE}/corridas/convite#${kind}=${token}`, SITE)).toBe(`/corridas/convite#${kind}=${token}`);
       expect(routeFromAppUrl(`${SITE}/corridas#${kind}=${token}`, SITE)).toBe('/corridas');
       expect(routeFromAppUrl(`${SITE}/corridas/grupos#${kind}=${token}`, SITE)).toBe('/corridas/grupos');

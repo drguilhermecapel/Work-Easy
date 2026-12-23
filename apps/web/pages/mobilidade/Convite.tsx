@@ -11,9 +11,11 @@ import { safety } from '../../services/rideSafety';
 // is not sent to servers, and the fragment's name says what the invite is:
 //   #convite=  a trip shared with a trusted contact (the view below)
 //   #viagem=   a ride someone else pays (PAR-501) or a company's guest trip (PAR-505)
+//   #acompanhar= the trip of somebody, for whoever has the link, without an account (plan CP-09)
 //   #adesao=   joining a family, company or fleet account, or becoming a companion (PAR-502/503/508)
 const RiderInvite = lazy(() => import('../../components/mobility/parties/RiderInvite'));
 const GuestInvite = lazy(() => import('../../components/mobility/business/GuestInvite'));
+const RidePublicTrip = lazy(() => import('../../components/mobility/screen/RidePublicTrip'));
 const AccountInvite = lazy(() => import('../../components/mobility/parties/AccountInvite'));
 
 const KINDS = ['convite', 'viagem', 'adesao'] as const;
@@ -102,6 +104,12 @@ const fromSession = (): Invite | null => {
 };
 
 export default function Convite() {
+  const shown = new URLSearchParams(useLocation().hash.slice(1)).get('acompanhar') ?? '';
+  // Before asking who is there: this one needs no account
+  if (TOKEN.test(shown)) return <Suspense fallback={<PageStatus />}><RidePublicTrip key={shown} token={shown} /></Suspense>;
+  return <AccountInvitation />;
+}
+function AccountInvitation() {
   const auth = useAuth();
   const hash = useLocation().hash;
   const [pending] = useState(fromSession);

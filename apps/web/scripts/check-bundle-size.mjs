@@ -226,6 +226,11 @@
 // ride under way, took the group to 345.8 kB. The ceiling goes to 347 kB, with the same return in CP-13.
 // The list of lazy chunks in the first file grew with their names and left 37 bytes under 192 kB, less than one build
 // differs from another. The initial ceiling goes to 193 kB, with the same return in CP-13.
+//
+// Plan CP-09 (23/12/2026): the emergency button, the button that shares the trip and the page of whoever has the link,
+// in chunks of their own, took the group to 350.7 kB. The ceiling goes to 352 kB, with the same return in CP-13. The
+// styles of the ride screens (journey.css), now shared with that page, left the file of `DirectRideRequest` for one of
+// their own: they stay in this group, by their kind, since lib/journey.ts gives its name to a script of the app.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -241,7 +246,7 @@ export const BUDGETS_KB = {
   css: 16,
   theme: 3,
   maps: 470,
-  mobility: 347,
+  mobility: 352,
   shifts: 105,
   busca: 10,
   total: 710,
@@ -355,11 +360,13 @@ export const summarize = ({ files, initial }) => {
     // Plan DM-05: the notices of the driver, and the point field of the ride forms
     'rideLiveSupabase', 'driverPush', 'rideSignals', 'RidePointInput',
     // Plan CP-08: the ride followed on the map, and the colours of the cars
-    'RideTripStep', 'RideTripMap', 'cores']);
+    'RideTripStep', 'RideTripMap', 'cores',
+    // Plan CP-09: the emergency button of both steps, and the trip shown by a link
+    'RideEmergencyButton', 'RidePublicTrip', 'rideShare', 'invitePage']);
   // Include styles shipped only with lazy ride screens in the same 300 kB envelope.
   // Styles linked by index.html remain in the shell and CSS budgets.
   const mobilityAssets = new Set([...files.keys()].filter(file =>
-    !initial.has(file) && mobilityNames.has(chunkName(file))));
+    !initial.has(file) && (mobilityNames.has(chunkName(file)) || (chunkName(file) === 'journey' && file.endsWith('.css')))));
   // 2026-12-19. All three Plantoes entries (teams and household care), team
   // panels and optional QR tools measure ~91 KiB compressed. Page limits still
   // apply to every screen. Only the decoder itself needs more than 15 KiB.

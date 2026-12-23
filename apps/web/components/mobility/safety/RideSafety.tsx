@@ -7,7 +7,8 @@ import { RideTrust } from './Trust';
 import { TaskButton } from './common';
 import { label, useSafetyPoll } from './state';
 
-function Panel({ leg, onChange }: { leg: string; onChange?: () => void }) {
+/** The whole panel, already open: the "Emergência" button shows it in one tap (plan CP-09). */
+export function SafetyPanel({ leg, onChange }: { leg: string; onChange?: () => void }) {
   const result = useSafetyPoll(
     () => Promise.all([safety.status(leg), safety.communication(leg), safety.trust(leg)]),
     leg,
@@ -60,7 +61,7 @@ export function RideSafety({ leg, status, onChange }: { leg: string; status: str
       <TaskButton onClick={() => setOpen(!open)}>
         {open ? 'Fechar central de segurança' : 'Segurança, assistência e emergência'}
       </TaskButton>
-      {open && <Panel leg={leg} onChange={onChange} />}
+      {open && <SafetyPanel leg={leg} onChange={onChange} />}
     </section>
   );
 }

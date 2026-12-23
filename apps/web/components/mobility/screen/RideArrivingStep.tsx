@@ -8,6 +8,7 @@ import Button from '../../ui/Button';
 import RideBoardingCode from './RideBoardingCode';
 import RideChat from './RideChat';
 import RideDriverCard from './RideDriverCard';
+import RideEmergencyButton from './RideEmergencyButton';
 import RideForecast from './RideForecast';
 import RideNoticeChoice from './RideNoticeChoice';
 import RidePrivacyNote from './RidePrivacyNote';
@@ -54,6 +55,7 @@ export default function RideArrivingStep({ leg, map, onChanged, onDetails }: Pro
       <RideChat leg={leg} />
       <RideNoticeChoice />
       <Button type="button" variant="simpleSecondary" onClick={onDetails}>{t.detalhes}</Button>
-    </div><RidePrivacyNote withSearch /></div>
+    </div><RidePrivacyNote withSearch />
+      <RideEmergencyButton leg={leg} simulation={trip?.simulation !== false} /></div>
   </section>;
 }

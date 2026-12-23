@@ -68,7 +68,7 @@ select tests.authenticate_as('client_b');
 select public.ride_accept_offer(pg_temp.leg(), md5('240c')::uuid);
 select throws_ok('select public.ride_trip_view(pg_temp.leg())', 'P0001', 'not_allowed', 'the view is of the passenger alone');
 select tests.authenticate_as('client_a');
-select is(public.ride_trip_view(pg_temp.leg()) - 'topic' - 'now', jsonb_build_object('status', 'accepted', 'eta', null, 'simulation', true, 'arrived_at', null, 'driver', null, 'position', null, 'forecast', null),
+select is(public.ride_trip_view(pg_temp.leg()) - 'topic' - 'now', jsonb_build_object('status', 'accepted', 'eta', null, 'simulation', true, 'arrived_at', null, 'driver', null, 'position', null, 'forecast', null, 'share', null),
   'accepted: no position, and no identity outside the live mode');
 select ok(public.ride_issue_pin(pg_temp.leg()) ->> 'pin' ~ '^[0-9]{6}$', 'the code of six digits is available from the acceptance');
 select throws_ok('select public.ride_issue_pin(pg_temp.leg())', 'P0001', 'ride_pin_wait', 'and a new one still waits 20 seconds');

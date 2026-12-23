@@ -6,6 +6,8 @@ import type { RideProgress } from '../lib/useRideLive';
 export interface RideTrip extends RideProgress {
   arrived_at: string | null;
   driver: DriverIdentity | null;
+  /** On the trip only: whether it may be shown by a link, and until when somebody can be looking (plan CP-09). */
+  share?: { open: boolean; until: string | null } | null;
   /** Milliseconds to add to the clock of this device to have the one of the server. */
   skew: number;
 }

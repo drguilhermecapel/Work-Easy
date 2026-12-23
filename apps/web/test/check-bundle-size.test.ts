@@ -41,7 +41,7 @@ describe('check-bundle-size', () => {
     expect(result.stdout).toContain('inventário: todos os scripts');
     const { results } = JSON.parse(runGate(makeDist(Buffer.from('0')), true).stdout);
     expect(Object.fromEntries(results.map(({ key, budget }: { key: string; budget: number }) => [key, budget / 1024])))
-      .toEqual({ initial: 193, home: 325, route: 15, catalog: 135, policies: 10, css: 16, theme: 3, maps: 470, mobility: 347, shifts: 105, busca: 10, total: 710 });
+      .toEqual({ initial: 193, home: 325, route: 15, catalog: 135, policies: 10, css: 16, theme: 3, maps: 470, mobility: 352, shifts: 105, busca: 10, total: 710 });
   });
 
   it('fails when the first load grows past its budget, and names the line that is over', () => {

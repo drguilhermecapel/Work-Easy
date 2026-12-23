@@ -14,11 +14,12 @@ export interface MapChoice { open: boolean; onOpen: () => void }
 
 interface Props extends MapChoice {
   point?: { lat: number; lng: number; label?: string };
-  marker: 'A' | 'B';
+  marker: 'A' | 'B' | '•';
   label: string;
   /** What the button says before there is a car to show. */
   action: string;
   trip: RideTrip | null;
+  zoom?: number;
 }
 
 function Age({ at, skew }: { at: string; skew: number }) {
@@ -27,11 +28,11 @@ function Age({ at, skew }: { at: string; skew: number }) {
 }
 
 /** The map of a ride under way: where it goes next, and the car when the server shows it. */
-export default function RideTripMap({ open, onOpen, point, marker, label, action, trip }: Props) {
+export default function RideTripMap({ open, onOpen, point, marker, label, action, trip, zoom }: Props) {
   const car = trip?.position;
   if (open && point) return <div className="journey-map">
     <Suspense fallback={<p role="status" className="m-auto">{t.abrindoMapa}</p>}>
-      <RideCityMap points={[{ ...point, marker }]} label={car ? t.mapaComCarro : label} vehicle={car} />
+      <RideCityMap points={[{ ...point, marker }]} label={car ? t.mapaComCarro : label} vehicle={car} zoom={zoom} />
     </Suspense>
     {car && <Age at={car.at} skew={trip.skew} />}
   </div>;

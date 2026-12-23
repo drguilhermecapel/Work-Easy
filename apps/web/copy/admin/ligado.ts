@@ -347,7 +347,7 @@ export const ligado = {
     ativos: (n: number) => (n === 0 ? 'Nada ligado' : n === 1 ? '1 em vigor' : `${n} em vigor`),
     semConta: 'Veja na liberação',
     esperando: (n: number) => (n === 1 ? '1 proposta esperando' : `${n} propostas esperando`),
-    sinais: { location: 'Posição do motorista durante a viagem', push: 'Aviso de corrida no aparelho do motorista', guest_price: 'Preço da corrida antes de entrar na conta', offer_details: 'Valor e destino na oferta ao motorista' },
+    sinais: { location: 'Posição do motorista durante a viagem', push: 'Aviso de corrida no aparelho do motorista', guest_price: 'Preço da corrida antes de entrar na conta', offer_details: 'Valor e destino na oferta ao motorista', public_share: 'Viagem compartilhada por link, sem conta' },
     abrir: 'Abrir a liberação das corridas',
   },
   legais: {

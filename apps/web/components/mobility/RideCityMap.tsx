@@ -8,6 +8,8 @@ import './ride-city-map.css';
 
 interface Point { lat: number; lng: number; label?: string; marker?: string }
 interface Props {
+  /** How close the map comes to the points at most; 13 shows a region of about 1 km. */
+  zoom?: number;
   /** In picker mode, pass the point to center on (e.g. a GPS result) or [] to explore the map. */
   points: Point[];
   label?: string;
@@ -60,12 +62,12 @@ interface SurfaceProps extends Props {
   view?: View;
   onFailure: (device: boolean, last?: View) => void;
 }
-function MapSurface({ points, route = [], vehicle, picking, onPick, query = '', onSuggestions, source, view, onFailure }: SurfaceProps) {
+function MapSurface({ points, zoom = 16, route = [], vehicle, picking, onPick, query = '', onSuggestions, source, view, onFailure }: SurfaceProps) {
   const host = useRef<HTMLDivElement>(null);
   const [runtime, setRuntime] = useState<Runtime | null>(null);
   const [initialView] = useState<View>(() => view ?? ({
     center: points.length ? [points[0].lng, points[0].lat] : [-46.6333, -23.5505],
-    zoom: points.length ? 16 : 11,
+    zoom: points.length ? zoom : 11,
   }));
   const resumed = useRef(!!view);
   const fail = useEffectEvent(onFailure);
@@ -161,13 +163,13 @@ function MapSurface({ points, route = [], vehicle, picking, onPick, query = '', 
       view.extend(bounds);
       if (car.current) view.extend(car.current.at);
       // The credit and the sheet cover the bottom of the map: the car stays above them
-      map.fitBounds(view, { duration: 0, padding: car.current ? { top: 48, right: 64, bottom: 100, left: 48 } : 54, maxZoom: 16 });
+      map.fitBounds(view, { duration: 0, padding: car.current ? { top: 48, right: 64, bottom: 100, left: 48 } : 54, maxZoom: zoom });
     };
     fit();
     map.on('resize', fit);
     refit.current = fit;
     return () => { refit.current = null; map.off('resize', fit); markers.forEach(marker => marker.remove()); };
-  }, [runtime, coordinates, picking, source]);
+  }, [runtime, coordinates, picking, source, zoom]);
 
   const place = JSON.stringify(vehicle ? [vehicle.lng, vehicle.lat, vehicle.heading ?? null] : null);
   const touched = useRef(0);

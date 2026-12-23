@@ -2881,6 +2881,9 @@ isOneToOne: true
 "ride_public_gate":
 { Args: { "p_key": string }; Returns: string
                            },
+"ride_public_progress":
+{ Args: { "p_token": string }; Returns: Json
+                           },
 "ride_purge_dossier_rows":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -3093,6 +3096,12 @@ isOneToOne: true
                            },
 "ride_share_invite":
 { Args: { "p_email": string,"p_leg": string,"p_minutes": number }; Returns: Json
+                           },
+"ride_share_link":
+{ Args: { "p_leg": string }; Returns: Json
+                           },
+"ride_share_link_stop":
+{ Args: { "p_leg": string }; Returns: boolean
                            },
 "ride_share_revoke":
 { Args: { "p_id": string }; Returns: boolean
