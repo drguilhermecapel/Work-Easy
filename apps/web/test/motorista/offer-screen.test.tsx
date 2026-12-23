@@ -98,6 +98,8 @@ describe('quem chega pelo aviso', () => {
   it('tarde demais: diz que a oferta acabou, e a próxima apaga o recado', async () => {
     open(panel({}, online), '/motorista?oferta=leg-1');
     expect(await screen.findByText(t.oferta.encerrada)).toBeVisible();
+    // The screen starts to listen in an effect, just after the text shows
+    await act(async () => {});
     world.answers.ride_dashboard = offering({ leg_id: 'leg-2' });
     act(() => { document.dispatchEvent(new Event('visibilitychange')); });
     await screen.findByRole('dialog');
