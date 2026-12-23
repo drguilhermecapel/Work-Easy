@@ -59,15 +59,16 @@ S20 e S20b usam os IDs registrados pelo próprio despachante a partir da migraç
 Desde 21/12/2026 o banco faz esta conferência sozinho: `private.ops_daily_digest()`, tarefa
 `workeasy-ops-daily`, todo dia às 07h17 de São Paulo. Os administradores recebem **um e-mail só
 quando algum sinal tem ocorrência** (no máximo um por dia), com a contagem de cada um: os mesmos
-sinais do painel acima (S01 a S21, sem S14, aposentado com o plano Pro) e quatro do lançamento:
+sinais do painel acima (S01 a S21, sem S14, aposentado com o plano Pro) e seis do lançamento e das corridas:
 
 | Sinal | O que conta |
 |---|---|
 | L01 | Cadastro com a previsão de resposta vencida (`providers.review_due_at`, QT-05). Quem precisa corrigir algo não conta |
 | L02 | Pedido aberto sem nenhuma proposta há mais de 2 h |
 | L03 | Disputa aberta há mais de 24 h |
-| L04 | Serviço de mapas com 80% do limite grátis do dia, ou com 1 falha em cada 5 consultas (10 falhas ou mais), hoje ou ontem. O que fazer: `docs/RUNBOOKS.md`, "Serviço de mapas no limite ou falhando" |
+| L04 | Serviço de mapas com 70% do limite grátis do dia, ou com 1 falha em cada 5 consultas (10 falhas ou mais), hoje ou ontem. O que fazer: `docs/RUNBOOKS.md`, "Serviço de mapas no limite ou falhando" |
 | L05 | Cadastro de motorista com a previsão de resposta vencida (`private.ride_dossiers.due_on`, DM-11). Ficha devolvida ou em rascunho não conta |
+| L06 | Corridas com 70% de um limite: mensagens do mês, aparelhos, motoristas ou corridas ao mesmo tempo (DM-14). O que fazer: `docs/RUNBOOKS.md`, "Corridas perto do limite" |
 
 Às segundas chega também o **resumo semanal**, mesmo sem ocorrência: pedidos dos últimos 7 dias,
 quantos tiveram proposta em até 2 h, atendimentos pagos, profissionais aprovados e em análise.

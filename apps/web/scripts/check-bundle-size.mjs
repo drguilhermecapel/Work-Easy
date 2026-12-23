@@ -251,6 +251,9 @@
 //
 // Plan DM-12 (23/12/2026): the prices of the rides on a screen of the administration are 5 kB that only an administrator
 // downloads, but the total counts every page: its ceiling goes from 712 to 717 kB, with the same return in QT-14.
+//
+// Plan DM-14 (23/12/2026): the page of the use and the limits of the rides, also only for an administrator, is 2 kB: the
+// ceiling of the total goes from 717 to 719 kB, with the same return in QT-14.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -269,7 +272,7 @@ export const BUDGETS_KB = {
   mobility: 373,
   shifts: 105,
   busca: 10,
-  total: 717,
+  total: 719,
 };
 
 const LABELS = {

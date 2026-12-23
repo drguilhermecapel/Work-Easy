@@ -233,7 +233,7 @@ select is((select status::text from public.requests where id = (select id from i
 select results_eq($$select jobname::text from cron.job where jobname like 'workeasy-%' order by 1$$,
                   array['workeasy-booking-reminders', 'workeasy-dispatch-notifications', 'workeasy-driver-offer-retention', 'workeasy-driver-position-retention', 'workeasy-driver-presence', 'workeasy-expire-booking-requests',
                         'workeasy-expire-pro-plans', 'workeasy-expire-stale',
-                        'workeasy-offer-alerts', 'workeasy-offer-expiry-fast', 'workeasy-offer-expiry-history', 'workeasy-ops-daily', 'workeasy-ops-validity', 'workeasy-ops-watch', 'workeasy-recover-driver-offers', 'workeasy-ride-dossier-retention', 'workeasy-ride-eta-calibration', 'workeasy-ride-live-retention', 'workeasy-ride-location-retention', 'workeasy-ride-receipt-retention', 'workeasy-ride-recent-places', 'workeasy-ride-reservation-check', 'workeasy-ride-safety-retention', 'workeasy-ride-signal-expiry'],
+                        'workeasy-offer-alerts', 'workeasy-offer-expiry-fast', 'workeasy-offer-expiry-history', 'workeasy-ops-daily', 'workeasy-ops-validity', 'workeasy-ops-watch', 'workeasy-recover-driver-offers', 'workeasy-ride-dossier-retention', 'workeasy-ride-eta-calibration', 'workeasy-ride-live-retention', 'workeasy-ride-location-retention', 'workeasy-ride-receipt-retention', 'workeasy-ride-recent-places', 'workeasy-ride-reservation-check', 'workeasy-ride-safety-retention', 'workeasy-ride-signal-expiry', 'workeasy-ride-usage'],
                   'the scheduler jobs exist');
 
 -- ---------------------------------------------------------------- accept_proposal edge cases

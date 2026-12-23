@@ -1447,3 +1447,10 @@ Antes de cada janela, a operação confirma quem terá acesso ao painel como tit
 O participante escolhe **Pedir ajuda com o trecho** para consultar a equipe de plantão, o contato, o horário e os protocolos que abriu. Fora do plantão, a interface informa a próxima janela configurada quando houver. Abrir um pedido registra um protocolo mesmo sem equipe online. O operador acompanha em `/admin/corridas` os pedidos de ajuda, recibos incompletos e viagens que entraram em revisão após exclusão de conta. Assumir o protocolo vincula o responsável escalado. Na troca de turno, o novo titular ou suplente assume os casos do operador que saiu.
 
 Para encerrar, registrar o desfecho estruturado após prestar atendimento, reagendar, verificar o custo, encaminhar a ocorrência ou confirmar duplicidade. Para encaminhamento, assegurar continuidade pelo canal responsável e preservar o protocolo na passagem de turno. O solicitante consulta o resultado no próprio trecho. Encerrar o protocolo não altera a viagem, o atendimento ou o livro financeiro. A conciliação e os ajustes seguem seus procedimentos e autorizações próprios. A equipe pode tratar os casos abertos durante uma pausa de novas corridas. A fila mostra todos os abertos e os 50 fechamentos mais recentes.
+
+## Corridas perto do limite (sinal L06, DM-14)
+
+1. Abra `/admin/corridas/uso`: o item acima de 70% diz o que fazer.
+2. **Mensagens ou aparelhos:** contrate o plano pago do banco. Depois, peça a troca dos limites em `private.ride_scale_signals`, por migração nova.
+3. **Motoristas ou corridas:** peça a mudança da tabela da seção 11 de `docs/operacao/31-despacho-por-posicao-e-escala.md`. Leva dias, por isso o aviso chega antes.
+4. **A tela não mostra ontem:** confira a tarefa `workeasy-ride-usage`. Para refazer um dia: `select private.ride_usage_rollup('AAAA-MM-DD');`. Repetir não soma em dobro.

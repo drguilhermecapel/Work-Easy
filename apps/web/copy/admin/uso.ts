@@ -1,0 +1,36 @@
+// Texts of /admin/corridas/uso (plan DM-14).
+export const uso = {
+  menu: 'Uso e limites',
+  titulo: 'Uso e limites das corridas',
+  intro: 'Quanto as corridas usam por dia e quanto falta para cada limite. O e-mail diário avisa a partir de 70%.',
+  carregando: 'Carregando o uso…',
+  ensaio: 'Estes números são de corridas de teste.',
+  limites: 'Limites',
+  de: (usado: string, teto: string, parte: string) => `${usado} de ${teto} (${parte})`,
+  perto: 'Perto do limite:',
+  // What each number is and what to do when it is near
+  itens: {
+    messages: { nome: 'Mensagens ao vivo neste mês', agir: 'Contrate o plano pago do banco. Ele inclui 5 milhões por mês.' },
+    connections: { nome: 'Aparelhos ligados ao mesmo tempo', agir: 'Contrate o plano pago do banco. Ele inclui 500.' },
+    drivers: { nome: 'Motoristas online ao mesmo tempo', agir: 'Peça a troca da busca de motoristas pelo PostGIS.' },
+    rides: { nome: 'Corridas ao mesmo tempo', agir: 'Peça um serviço só para as posições.' },
+  },
+  semana: 'Os três últimos mostram o maior número dos últimos 7 dias. Os aparelhos são uma estimativa: motoristas online mais corridas em andamento.',
+  dias: 'Dia a dia',
+  semDias: 'Ainda não há dias medidos. O resumo sai toda madrugada.',
+  linha: (dia: string, pedidos: number, concluidas: number) => `${dia}: ${pedidos} ${pedidos === 1 ? 'pedido' : 'pedidos'}, ${concluidas} ${concluidas === 1 ? 'concluída' : 'concluídas'}`,
+  campos: {
+    offers: 'Ofertas a motoristas',
+    offers_seen: 'Ofertas vistas',
+    seen_p50_ms: 'Metade das ofertas vista em até',
+    seen_p90_ms: '9 em cada 10 vistas em até',
+    drivers_peak: 'Máximo de motoristas online',
+    rides_peak: 'Máximo de corridas juntas',
+    heartbeats: 'Contatos dos motoristas',
+    live_messages: 'Mensagens ao vivo enviadas',
+    router_calls: 'Consultas de rota',
+    geocoder_calls: 'Buscas de endereço',
+  },
+  segundos: (valor: string) => `${valor} s`,
+  semMedida: 'sem medida',
+} as const;

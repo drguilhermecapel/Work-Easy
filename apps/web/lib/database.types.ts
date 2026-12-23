@@ -1943,6 +1943,9 @@ isOneToOne: true
 "admin_ride_transit_registry":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"admin_ride_usage":
+{ Args: { "p_days"?: number }; Returns: Json
+                           },
 "admin_save_ride_av_partner":
 { Args: { "p_authorization_ref": string,"p_contract_ref": string,"p_enabled": boolean,"p_id": string,"p_insurance_ref": string,"p_name": string,"p_support_channel": string,"p_technology_partner": string,"p_valid_until": string }; Returns: Json
                            },
