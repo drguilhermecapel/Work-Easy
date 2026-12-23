@@ -65,7 +65,7 @@ Saúde e Moema autorizadas por 30 dias, com um retângulo aproximado de cada uma
 o aparelho (DM-02); matriz de minutos entre os três distritos (até o roteador
 de EN-02); tarifa de teste (R$ 5 + R$ 2 por km + R$ 0,40 por minuto, mínimo R$ 12) se ainda não
 houver; políticas de recibo e de dossiê de teste; piloto com teto; plantão com as 2 contas
-`admin` e canal de suporte pelo e-mail da primeira; localização do aparelho e valor e destino na oferta ligados; medição de
+`admin` e canal de suporte pelo e-mail da primeira; localização do aparelho, valor e destino na oferta e carro no mapa desde o aceite (DM-06) ligados; medição de
 passos (FD-01) ligada. O roteiro aborta num banco sem a marca de ensaio e é seguro rodar de novo.
 Ele é testado no CI contra um banco descartável com todas as migrações
 (`scripts/test-ensaio-janela.mjs`).
@@ -125,5 +125,15 @@ select v.via, count(*) as ofertas,
   percentile_cont(0.9) within group (order by extract(epoch from v.seen_at - v.offered_at)) as nove_em_dez_s
 from private.ride_offer_views v group by v.via;
 ```
+
+**Canal da corrida (DM-06).** Com uma corrida em andamento e o motorista se movendo, pegue o código do trecho e duas
+sessões de teste (o passageiro e uma terceira conta) e rode em `apps/web`, com as variáveis do cabeçalho do arquivo:
+
+```bash
+node scripts/check-ride-live-channel.mjs
+```
+
+Passa se o passageiro entra, a terceira conta é recusada, o canal público está fechado e a metade das posições chega em
+até 2 s. Se `public_access_off` vier `false`, desligue "Allow public access" em Realtime, Settings, no projeto.
 
 Anote modelo, versão do Android, versão do aplicativo e horários em `docs/operacao/evidencias/AAAA-MM-DD-motorista-android.md`, sem nome nem trajeto. Alguns fabricantes encerram aplicativos para poupar bateria: se os testes 2 ou 3 falharem, repita com a economia de bateria desligada para o Work Easy e anote os dois resultados.

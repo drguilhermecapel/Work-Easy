@@ -2731,6 +2731,9 @@ isOneToOne: true
 "ride_leg_points":
 { Args: { "p_leg": string }; Returns: Json
                            },
+"ride_live_can_read":
+{ Args: { "p_topic": string }; Returns: boolean
+                           },
 "ride_live_claim_send":
 { Args: { "p_leg": string }; Returns: boolean
                            },

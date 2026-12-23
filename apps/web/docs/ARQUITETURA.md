@@ -164,6 +164,7 @@ citadas pelo número completo (109 arquivos em 25/11/2026).
   (30: dias de Pro grátis na primeira assinatura; 0 = sem teste, no máximo 90). `admin_set_setting`
   checa a faixa das três (ver Administração) e a tela de configurações tem campo para cada uma.
   Valor ilegível volta ao padrão da regra (teto 0, limite 5, teste 0).
+- Canal privado `ride:<trecho>:<marca>` (DM-06): posição e estado da corrida em andamento, só para as duas pessoas dela;
 - `user_inbox` (`user_id`, `topic`, `revision`, `updated_at`; FD-07): avisa as telas da pessoa que algo mudou. Só ela lê;
   ninguém escreve pela API. Detalhes em `docs/arquitetura/infra.md`, "Telas ao vivo".
 - RLS: leitura pública (anon e authenticated) de catálogo, bairros e das chaves

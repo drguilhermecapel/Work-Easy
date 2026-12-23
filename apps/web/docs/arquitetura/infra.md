@@ -327,6 +327,12 @@ O canal leva só pessoa, assunto, revisão e data. Uma aba abre 1 conexão, fech
 servidor de tempo real simulado. O atraso do servidor de verdade se mede no ensaio, depois de EN-01. O CI sobe o banco sem
 o tempo real. Antes de ligar em produção, confira na conta o limite de conexões e de mensagens do plano.
 
+**Corrida em andamento (DM-06).** Canal privado à parte, com a mesma chave. O banco envia `state` a cada mudança e
+`position` no máximo a cada 4 s; a política `ride_live_read` deixa ler só o passageiro e o motorista da corrida ativa.
+A tela usa `lib/useRideLive.ts`: sem canal, relê `ride_progress` a cada 5 s; com ele, a cada 20 s por segurança. Trocar
+o serviço é escrever outro `RideLiveTransport` (`platform/rideLive.ts`). O CI não tem o tempo real: a prova de quem
+consegue entrar é `scripts/check-ride-live-channel.mjs`, no ensaio.
+
 **Telas que ainda consultam por tempo e podem passar para `useLiveReload`:**
 
 | Tela | Assunto | Observação |

@@ -1,14 +1,7 @@
-import { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
-import { db } from '../../services/client';
 import { APP_TIME_ZONE } from '../../lib/timezone';
+import { useRideLive } from '../../lib/useRideLive';
 
-type Progress = {
-  status: string;
-  eta: string | null;
-  position: { lat: number; lng: number; at: string } | null;
-  simulation: boolean;
-};
 const clock = (value: string) =>
   new Intl.DateTimeFormat('pt-BR', {
     hour: '2-digit',
@@ -71,30 +64,8 @@ function PositionMap({ lat, lng }: { lat: number; lng: number }) {
 }
 
 export function TripProgress({ legId }: { legId: string }) {
-  const [result, setResult] = useState<{ legId: string; value: Progress | null }>();
-  useEffect(() => {
-    let active = true;
-    let timer: ReturnType<typeof setTimeout>;
-    const refresh = async () => {
-      try {
-        const { data, error } = await db().rpc('ride_progress', { p_leg: legId });
-        if (active) setResult({ legId, value: error ? null : (data as unknown as Progress) });
-      } catch {
-        if (active) setResult({ legId, value: null });
-      }
-      if (active)
-        timer = setTimeout(() => {
-          void refresh();
-        }, 15000);
-    };
-    void refresh();
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [legId]);
-  if (!result || result.legId !== legId) return null;
-  const p = result.value;
+  const { ready, progress: p } = useRideLive(legId);
+  if (!ready) return null;
   if (!p) return <p className="text-sm">Acompanhamento indisponível no momento.</p>;
   if (!['accepted', 'arriving', 'boarded'].includes(p.status)) return null;
   return (

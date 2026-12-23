@@ -1393,6 +1393,14 @@ Os registros do ambiente real que a abertura confere (áreas do corredor, modali
 | Diferença de cobrança, disputa ou falha de pagamento | Conciliar serviço e trecho em livros próprios, comparar limite, tarifa aceita, recebedor e extrato. Confirmar reembolso parcial e comissão revertida em centavos. Em timeout consultar a operação original antes de tentar novamente. O financeiro aprova e registra o ajuste. |
 | Localização exposta ou incidente de segurança | Restringir imediatamente acesso, parar novas ofertas afetadas, preservar evidências mínimas e encaminhar ao responsável. Atender a emergência pelo procedimento local; manter canal humano e suporte às viagens já abertas. Registrar alcance, prazo, responsável e verificação da correção antes da retomada. |
 
+**Passageiro não vê o carro ou a tela demora a mudar (DM-06).** 1. Em `/admin`, "O que está ligado", confira as telas ao vivo e o sinal de posição. 2. Em `/admin/corridas/liberacao`, "Carro no mapa desde o aceite" mostra se vale e até quando; desligado, o carro só aparece após o embarque, como previsto. 3. Confira a regra do canal no SQL Editor:
+
+```sql
+select policyname, cmd from pg_policies where schemaname = 'realtime' and tablename = 'messages';
+```
+
+Sem a linha `ride_live_read`, rode `select private.install_ride_live_policy();` e confira o `true`. Enquanto isso as telas relêem a cada 5 s, sem perda. **Suspeita de posição vista por terceiro:** desligue a liberação (vale na hora) e a chave das telas ao vivo; depois rode `node scripts/check-ride-live-channel.mjs` no ensaio e confira se "Allow public access" está desligado no projeto.
+
 Ao fechar o turno, confrontar pedidos, trechos, consentimentos, extras, recibos, repasses e ocorrências. A chegada ao local ou o término da viagem pode disparar uma atualização de previsão; o início, conclusão e pagamento do atendimento dependem de eventos do próprio serviço. [O16](operacao/16-rede-propria-de-motoristas.md) · [Portões de avanço](operacao/08-metricas-e-portoes.md#rede-direta)
 
 Na revisão do dossiê, usar o fluxo autenticado de arquivos, a política de coleta da região e o expurgo por classe. A referência de protocolo no documento basta para associar o parecer; o revisor acessa a prova integral pelo controle designado, com horário e autoria registrados. Antes do primeiro despacho, conferir job de expurgo, links de curta duração, retirada de acesso na conclusão e uma avaliação em aparelho real. [Dossiê de motoristas](arquitetura/dossie-de-motoristas.md) · [Procedimento da homologação Asaas](arquitetura/asaas-sandbox-corridas.md)

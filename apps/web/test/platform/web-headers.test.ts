@@ -88,8 +88,10 @@ describe('public/_headers: política de conteúdo do site', () => {
     expect(policy().get('connect-src')?.filter(v => /^wss?:/.test(v))).toEqual(['wss://*.supabase.co']);
   });
 
-  it('somente o despacho autenticado e a caixa da própria pessoa (FD-07) abrem canal Realtime', () => {
-    expect(appSourceFiles().filter(file => /\.channel\(/.test(read(file))).sort()).toEqual(['lib/liveInbox.ts', 'services/driverJourney.ts']);
+  it('somente o despacho autenticado, a caixa da própria pessoa (FD-07) e a corrida (DM-06) abrem canal Realtime', () => {
+    expect(appSourceFiles().filter(file => /\.channel\(/.test(read(file))).sort()).toEqual(['lib/liveInbox.ts', 'services/driverJourney.ts', 'services/rideLiveSupabase.ts']);
+    // The channel of a ride is always private: the policy of the database decides who joins
+    expect(read('services/rideLiveSupabase.ts')).toContain('.channel(topic, { config: { private: true } })');
     // The inbox listens to one table, filtered by its owner: never to a business table
     expect(read('lib/liveInbox.ts').match(/table: '[^']+'.*/g)).toEqual([
       "table: 'user_inbox', filter: `user_id=eq.${userId}` }, payload => {",

@@ -126,6 +126,8 @@
 
 **Acréscimo de 22/12/2026 (DM-05), oferta ao motorista.** Com o item (d) ligado, o motorista vê, antes de aceitar, quanto recebe, o tamanho da viagem e o bairro de destino, nunca o endereço exato. Isso permite recusar por destino. Há risco de discriminação por região a tratar no termo ou na tela? O endereço do aparelho para avisos sai do banco quando ele toca em ficar offline; se o aplicativo fechar sozinho, pode ficar guardado por até 30 dias. O prazo é aceitável?
 
+**Acréscimo de 23/12/2026 (DM-06), carro no mapa desde o aceite.** Com o item (a) ligado, só o passageiro daquela corrida vê a posição do motorista, do aceite ao fim. Não vale para corrida marcada, até 30 minutos antes, nem enquanto o motorista leva outra pessoa. A posição enviada fica até 20 minutos no serviço de tempo real (Supabase) e as amostras, 24 horas no banco. O motorista leu, ao autorizar: "Durante uma corrida, o passageiro pode ver o carro no mapa." A frase basta para o trecho até o embarque?
+
 ### 12. Termo do motorista: 10% e desenho neutro quanto a vínculo
 
 **Pergunta.** O termo do motorista ([13](13-rede-direta-de-motoristas.md#termos-do-motorista-para-revisão)) com comissão de 10% sem teto (D14) está adequado? O desenho do produto evita indício de vínculo de emprego: o motorista fica online e offline quando quer, recusa oferta sem punição, não há taxa de aceite, a navegação é do Waze ou do Google Maps, e a tarifa é única por praça e classe. Falta alguma coisa?

@@ -151,6 +151,7 @@ describe('administração · liberação do turno · seguro, plantão, PSP e mei
       'Outros aplicativos',
       'Sinais da corrida',
       'Despacho por posição',
+      'Carro no mapa desde o aceite',
     ]);
   });
 
@@ -335,5 +336,27 @@ describe('despacho por posição', () => {
     fireEvent.submit(screen.getByRole('form', { name: 'Desligar despacho por posição' }));
     await waitFor(() => expect(rideActivation.disable).toHaveBeenCalledTimes(1));
     expect(vi.mocked(rideActivation.disable).mock.calls[0].slice(0, 3)).toEqual(['proximity', { market: 'sao-paulo' }, 'Falha no ensaio']);
+  });
+});
+
+// Plan DM-06: the car on the map since the accept, by the same panel and a domain of its own.
+describe('carro no mapa desde o aceite', () => {
+  it('propõe com evidência, no domínio próprio, e diz o que muda', async () => {
+    const live = [{ market: 'sao-paulo', enabled: false, evidence_ref: null, valid_until: null, location: true }];
+    vi.mocked(rideActivation.overview).mockResolvedValue({ ...overview, domains: [{ domain: 'live_position', label: 'Carro no mapa desde o aceite', live }] } as ActivationOverview);
+    vi.mocked(rideActivation.propose).mockResolvedValue({} as never);
+    render(
+      <MemoryRouter>
+        <RideActivation />
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Carro no mapa desde o aceite' }));
+    const market = within(await screen.findByRole('region', { name: 'Praça sao-paulo' }));
+    expect(market.getByText('Desligado: o passageiro vê o carro só depois do embarque.')).toBeInTheDocument();
+    fireEvent.change(market.getByLabelText(/evidência/i), { target: { value: 'PAR-2026-06' } });
+    fireEvent.change(market.getByLabelText(/validade|válida/i), { target: { value: '2030-01-10T12:00' } });
+    fireEvent.submit(market.getByRole('form'));
+    await waitFor(() => expect(rideActivation.propose).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(rideActivation.propose).mock.calls[0][0]).toMatchObject({ domain: 'live_position', target: { market: 'sao-paulo' }, evidenceRef: 'PAR-2026-06' });
   });
 });

@@ -15,6 +15,7 @@ const state = vi.hoisted(() => ({
   requests: [] as Record<string, unknown>[],
   request: (() => Promise.resolve({})) as () => Promise<unknown>,
   live: false,
+  channel: null as null | { topic: string; onEvent: (event: unknown) => void; onLive: (live: boolean) => void },
   listener: null as null | { onChange: () => void; onLive: (live: boolean) => void },
 }));
 vi.mock('../../../lib/supabase', () => ({ supabase: null, backendEnabled: true }));
@@ -44,6 +45,15 @@ vi.mock('../../../services/client', async importOriginal => ({
     state.requests.push(body);
     return state.request();
   },
+}));
+vi.mock('../../../platform/rideLive', () => ({
+  loadRideLiveTransport: async () => ({
+    open: (topic: string, handlers: { onEvent: (event: unknown) => void; onLive: (live: boolean) => void }) => {
+      state.channel = { topic, ...handlers };
+      handlers.onLive(true);
+      return () => { state.channel = null; };
+    },
+  }),
 }));
 vi.mock('../../../components/mobility/RideCityMap', () => ({ default: () => <figure aria-label="Mapa da viagem" /> }));
 const { default: RideScreen } = await import('../../../pages/mobilidade/RideScreen');
@@ -174,6 +184,23 @@ describe('the driver on the way (plan CP-07)', () => {
     await pass(5_000);
     expect(screen.getByRole('heading', { name: t.chegou })).toBeInTheDocument();
     expect(screen.getByText(t.vaAoEmbarque)).toBeInTheDocument();
+  });
+
+  it('with the channel of the ride, shows the arrival without waiting for the next read (DM-06)', async () => {
+    state.answers.ride_trip_view = trip({ status: 'arriving', topic: 'ride:x:aa' });
+    const view = await open();
+    expect(state.channel?.topic).toBe('ride:x:aa');
+    const before = calls('ride_trip_view').length;
+    await pass(15_000);
+    expect(calls('ride_trip_view')).toHaveLength(before);
+    state.answers.ride_trip_view = trip({ status: 'arriving', topic: 'ride:x:aa', arrived_at: '2026-12-22T15:06:00Z' });
+    await act(async () => { state.channel?.onEvent({ kind: 'state', status: 'arriving' }); });
+    expect(screen.getByRole('heading', { name: t.chegou })).toBeInTheDocument();
+    act(() => { state.channel?.onLive(false); });
+    await pass(5_000);
+    expect(calls('ride_trip_view').length).toBeGreaterThan(before + 1);
+    view.unmount();
+    expect(state.channel).toBeNull();
   });
 
   it('says when the ride was cancelled, and lets the person ask again', async () => {

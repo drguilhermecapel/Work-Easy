@@ -37,7 +37,9 @@ export interface FakeChannel {
   /** Filters asked for in postgres_changes. */
   filters: Array<Record<string, unknown>>;
   open: boolean;
-  emit: (type: 'postgres_changes' | 'system', payload: unknown) => void;
+  /** Asked for as private (DM-06). */
+  private: boolean;
+  emit: (type: 'postgres_changes' | 'system' | 'broadcast', payload: unknown) => void;
   status: (value: string) => void;
 }
 
@@ -60,7 +62,7 @@ export interface FakeSupabase {
   reset: () => void;
   signIn: (user: FakeUser) => void;
   // Client surface
-  channel: (name: string) => unknown;
+  channel: (name: string, options?: { config?: { private?: boolean } }) => unknown;
   removeChannel: (channel: unknown) => Promise<'ok'>;
   from: (table: string) => unknown;
   rpc: (name: string, args?: Record<string, unknown>) => Promise<Result>;
@@ -112,13 +114,14 @@ export const createFakeSupabase = (): FakeSupabase => {
       for (const listener of listeners) listener('SIGNED_IN', fake.session);
     },
 
-    channel(name: string) {
+    channel(name: string, options?: { config?: { private?: boolean } }) {
       const handlers: Array<[type: string, handler: (payload: unknown) => void]> = [];
       let onStatus: (value: string) => void = () => undefined;
       const built = {
         name,
         filters: [] as FakeChannel['filters'],
         open: false,
+        private: options?.config?.private === true,
         emit: (type: string, payload: unknown) => handlers.filter(([of]) => of === type).forEach(([, run]) => run(payload)),
         status: (value: string) => onStatus(value),
         on(type: string, filter: Record<string, unknown>, handler: (payload: unknown) => void) {

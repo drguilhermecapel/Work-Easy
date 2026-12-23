@@ -3,7 +3,7 @@ import ErrorAlert from '../../components/ErrorAlert';
 import { secondaryButton } from '../../components/admin/styles';
 import { Card } from '../../components/admin/ui';
 import { usePoll } from '../../components/mobility/modes/modeState';
-import { proximidade } from '../../copy/admin/proximidade';
+import { carroNoMapa, proximidade } from '../../copy/admin/proximidade';
 import { rideActivation } from '../../services/rideActivation';
 
 // /admin/corridas/liberacao: the live activation records with four eyes. Each domain is a chunk
@@ -23,6 +23,7 @@ const PANELS = [
   { id: 'outros-aplicativos', label: 'Outros aplicativos', Panel: lazy(() => import('./rideActivation/ExternalAppsPanel')) },
   { id: 'sinais', label: 'Sinais da corrida', Panel: lazy(() => import('./rideActivation/SignalsPanel')) },
   { id: 'proximidade', label: proximidade.titulo, Panel: lazy(() => import('./rideActivation/ProximityPanel')) },
+  { id: 'carro-no-mapa', label: carroNoMapa.titulo, Panel: lazy(() => import('./rideActivation/ProximityPanel').then(module => ({ default: module.LivePositionPanel }))) },
 ];
 
 export default function RideActivation() {

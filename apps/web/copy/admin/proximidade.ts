@@ -15,3 +15,15 @@ export const proximidade = {
   oque: 'despacho por posição',
   campos: { offer_seconds: 'Tempo da oferta (segundos)', max_candidates: 'Motoristas por busca', radius_m: 'Raio (metros)' },
 } as const;
+
+/** The panel "Carro no mapa desde o aceite" (plan DM-06), same shape as the one above. */
+export const carroNoMapa = {
+  ...proximidade,
+  titulo: 'Carro no mapa desde o aceite',
+  propor: 'Propor mostrar o carro desde o aceite',
+  intro: 'Só ligue com a resposta escrita do advogado. Depois da validade, o carro volta a aparecer só após o embarque.',
+  enviada: 'Proposta enviada: carro no mapa desde o aceite.',
+  desligado: 'Desligado: o passageiro vê o carro só depois do embarque.',
+  regra: 'O passageiro vê o carro do motorista que aceitou, até o fim da viagem. Mais ninguém vê.',
+  oque: 'carro no mapa desde o aceite',
+} as const;

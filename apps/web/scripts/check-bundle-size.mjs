@@ -348,7 +348,7 @@ export const summarize = ({ files, initial }) => {
     'DriverShifts', 'DriverWorkspace', 'DriverSignals', 'RideChat', 'driverDossier',
     'driverNav', 'useDriverConsole', 'useDriverPresence', 'driverJourney',
     // Plan DM-05: the notices of the driver, and the point field of the ride forms
-    'driverPush', 'rideSignals', 'RidePointInput']);
+    'rideLiveSupabase', 'driverPush', 'rideSignals', 'RidePointInput']);
   // Include styles shipped only with lazy ride screens in the same 300 kB envelope.
   // Styles linked by index.html remain in the shell and CSS budgets.
   const mobilityAssets = new Set([...files.keys()].filter(file =>

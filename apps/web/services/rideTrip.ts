@@ -9,6 +9,8 @@ export interface RideTrip {
   arrived_at: string | null;
   simulation: boolean;
   driver: DriverIdentity | null;
+  /** Channel of the ride (DM-06); null when there is none to join. */
+  topic?: string | null;
 }
 
 export const rideTripView = async (leg: string) => unwrap<RideTrip>(await db().rpc('ride_trip_view', { p_leg: leg }));
