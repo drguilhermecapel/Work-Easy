@@ -40,8 +40,8 @@ export const journey = {
     let unpaid = null;
     await answer('ride_dashboard', () => ({
       enabled: true, quote_enabled: true, dispatch_enabled: true, simulation: true, external_direct: true, areas: ['Sé'], driver: null, quotes: [], reviews: [], offers: [], unpaid_leg: unpaid,
-      rides: [{ id: 'r1', passenger_id: '00000000-0000-4000-8000-000000000001', booking_id: null, scheduled_at: null, kind: 'instant', status,
-        legs: [{ id: '00000000-0000-4000-8000-0000000c0003', seq: 1, status, driver_id: null, payer: 'passenger', can_cancel: true, origin: 'Sé', destination: 'Bela Vista', fare_cents: 1990 }] }],
+      rides: [{ id: 'r1', passenger_id: '00000000-0000-4000-8000-000000000001', booking_id: null, scheduled_at: null, in_my_journeys: true, kind: 'instant', status,
+        legs: [{ id: '00000000-0000-4000-8000-0000000c0003', seq: 1, status, pickup_at: '2026-12-20T15:00:00Z', driver_id: null, payer: 'passenger', can_cancel: true, origin: 'Sé', destination: 'Bela Vista', fare_cents: 1990 }] }],
     }));
     await answer('ride_search_view', () => ({
       status: 'requested', seconds, fare_cents: 1990, option: 'comum',
@@ -114,6 +114,23 @@ export const journey = {
       status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, contentType: 'application/json',
       body: JSON.stringify({ ok: true, data: { state: 'pending', pix: { payload: '00020126CODIGO-FICTICIO-DE-ENSAIO', image: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg==' } } }),
     }));
+    let tip = false;
+    const order = (component, total, state) => ({ id: component, leg_id: '00000000-0000-4000-8000-0000000c0003', component, method: 'pix', total, extras: 0, commission: 0, received: 0, refunded: 0,
+      status: state, invoice: null, mine: true, can_invite: false, can_report_cash: false, benefit: 0, benefit_returned: 0, receipts: [], cases: [] });
+    await answer('ride_order_desk', () => ({ environment: 'simulation', methods: ['pix', 'tips'], can_open: false, has_plan: true, wait: null, operator: false, invites: [], benefits: [], wallet: null,
+      orders: [order('fare', 1990, 'paid'), ...(tip ? [order('tip', 1000, 'pending')] : [])] }));
+    await answer('ride_add_order_component', () => 'tip');
+    await page.route('**/functions/v1/ride-order-checkout', route => route.fulfill({
+      status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, contentType: 'application/json',
+      body: JSON.stringify({ ok: true, data: { state: 'pending', pix: { payload: '00020126CODIGO-FICTICIO-DE-ENSAIO', image: null } } }),
+    }));
+    await answer('ride_rate', () => null);
+    await answer('ride_aftercare', () => ({ can_rate: true, stars: null, document: {
+      id: '00000000-0000-4000-8000-0000000c0003', issued_at: new Date().toISOString(), simulation: true, role: 'passenger',
+      money: { fare_cents: 1990, extras_cents: 0, reversed_cents: 0, final_cents: 1990, paid_cents: 1990, due_cents: 0 },
+      journey: { origin: 'Rua Vergueiro, 1000', destination: 'Avenida Paulista, 900', origin_point: null, destination_point: null, driver_name: 'Nome de Ensaio', driver_number: null, vehicle_category: 'sedan',
+        vehicle_model: 'Sedã de Ensaio', vehicle_plate: 'XXX0A00', boarded_at: new Date().toISOString(), ended_at: new Date().toISOString(), meters: 4000, quoted_meters: 4000, quoted_minutes: 15, points: [] },
+    } }));
     status = 'completed';
     unpaid = '00000000-0000-4000-8000-0000000c0003';
     await page.goto(link);
@@ -121,8 +138,23 @@ export const journey = {
     await j.step('pagar-com-pix');
     paid = true;
     unpaid = null;
-    await page.getByRole('heading', { name: 'Pagamento confirmado' }).waitFor();
-    await j.step('pagamento-confirmado');
+    // The end of the trip, with a tip allowed (plan CP-11)
+    await page.getByRole('heading', { name: 'Como foi a viagem?' }).waitFor();
+    await page.getByText('Resumo da viagem', { exact: true }).waitFor();
+    await j.step('fim-da-viagem');
+    await page.getByRole('button', { name: '5 estrelas' }).click();
+    await page.getByText('Obrigado pela sua nota.').waitFor();
+    tip = true;
+    await page.getByRole('button', { name: /^Gorjeta de R\$\s10,00$/ }).click();
+    await page.getByRole('button', { name: 'Copiar código Pix' }).waitFor();
+    await j.step('gorjeta-com-pix');
+    await page.getByRole('button', { name: 'Ver detalhes' }).click();
+    await page.getByRole('article', { name: 'Documento da viagem' }).waitFor();
+    await j.step('recibo-completo');
+    await page.getByRole('button', { name: 'Pedir outra corrida' }).click();
+    await page.getByRole('button', { name: 'Suas viagens' }).click();
+    await page.getByRole('heading', { name: 'Suas viagens' }).waitFor();
+    await j.step('suas-viagens');
     await page.evaluate(() => localStorage.clear());
     await j.goto('/corridas/convite#acompanhar=' + 'a'.repeat(64));
     await page.getByRole('button', { name: 'Ver a região no mapa' }).click();

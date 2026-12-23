@@ -23,6 +23,8 @@ const RideSearchingStep = lazy(() => import('../../components/mobility/screen/Ri
 const RideArrivingStep = lazy(() => import('../../components/mobility/screen/RideArrivingStep'));
 const RideTripStep = lazy(() => import('../../components/mobility/screen/RideTripStep'));
 const RidePayStep = lazy(() => import('../../components/mobility/screen/RidePayStep'));
+const RideEndStep = lazy(() => import('../../components/mobility/screen/RideEndStep'));
+const RideHistory = lazy(() => import('../../components/mobility/screen/RideHistory'));
 
 interface Props {
   guest: boolean;
@@ -55,13 +57,15 @@ export default function RideScreen({ guest, offlineDemo, userId, destination, re
   const [over, setOver] = useState<{ leg: string; left?: 'price' | 'cancelled' | 'dropped' } | null>(null);
   // Plan CP-07: the ride whose full page is open.
   const [details, setDetails] = useState('');
-  // Plan CP-08: the map opened with a tap stays open until the end; the trip that ended here goes on to its page.
+  // Plan CP-08: the map opened with a tap stays open until the end; the trip that ended here goes on to the end step (plan CP-11).
   const [mapOpen, setMapOpen] = useState(false);
   const [ended, setEnded] = useState('');
   const [back, setBack] = useState<RideDraft>();
   // Plan CP-10: the ride being paid stays on the screen to say that it was paid; then it is not asked for again.
   const [paying, setPaying] = useState('');
   const [paidLeg, setPaidLeg] = useState('');
+  // Plan CP-11: the list of finished trips, or the one of them that is open
+  const [trips, setTrips] = useState<{ leg?: string } | null>(null);
   // Plan CP-02: address switches of decision 18 (all off by default). Until read, the defaults apply.
   const settings = useAsync(() => loadPublicSettings().catch(() => DEFAULT_SETTINGS), 'ride-address');
   // Plan CP-05: the notice of the first ride. Until read, or if the read fails, it shows.
@@ -97,29 +101,33 @@ export default function RideScreen({ guest, offlineDemo, userId, destination, re
   const pay = active || state === 'buscando' ? '' : paying;
   if (state === 'com_pedido' && !pay) return <>{legacy()}</>;
   const map = { open: mapOpen, onOpen: () => setMapOpen(true) };
-  if (active || pay ? details === (active?.id ?? pay) : ended) return <>
+  const end = active || pay || state === 'buscando' ? '' : ended;
+  const page = active?.id ?? (pay || end || trips?.leg);
+  if (page && details === page) return <>
     <div className="mx-auto max-w-5xl px-4 pt-4 sm:px-8">
-      <Button type="button" variant="simpleSecondary" onClick={() => { setDetails(''); setEnded(''); dashboard.reload(); }}>{riding ? viagem.voltarViagem : active ? viagem.voltar : pay ? viagem.voltarPagamento : viagem.novaCorrida}</Button>
+      <Button type="button" variant="simpleSecondary" onClick={() => { setDetails(''); dashboard.reload(); }}>{riding ? viagem.voltarViagem : active ? viagem.voltar : pay ? viagem.voltarPagamento : viagem.voltarResumo}</Button>
     </div>
     {legacy()}
   </>;
   if (pay) return <>
     <h1 className="sr-only">{t.titulo}</h1>
     <Suspense fallback={<div className="mx-auto max-w-xl px-4 py-8"><Loading label={viagem.pagamento} lines={2} /></div>}><RidePayStep key={pay} leg={pay} simulation={dashboard.data?.simulation !== false}
-      onPaid={() => { setPaidLeg(pay); dashboard.reload(); }}
-      onDetails={() => {
-        if (paidLeg !== pay) return setDetails(pay);
-        setPaying('');
-        setEnded(pay);
-      }}
+      onPaid={() => { setPaidLeg(pay); setPaying(''); setEnded(pay); dashboard.reload(); }}
+      onDetails={() => setDetails(pay)}
       onAnother={() => { setPaidLeg(pay); setPaying(''); setLeft(null); dashboard.reload(); }} /></Suspense>
+  </>;
+  if (end) return <>
+    <h1 className="sr-only">{t.titulo}</h1>
+    {/* The next read may bring a Pix to pay, which comes first */}
+    {dashboard.loading && paidLeg !== end ? <div className="mx-auto max-w-xl px-4 py-8"><Loading label={viagem.resumo} lines={2} /></div>
+      : <Suspense fallback={<div className="mx-auto max-w-xl px-4 py-8"><Loading label={viagem.resumo} lines={2} /></div>}><RideEndStep key={end} leg={end} paid={paidLeg === end}
+        onDetails={() => setDetails(end)} onLeave={() => { setEnded(''); setLeft(null); dashboard.reload(); }} /></Suspense>}
   </>;
   if (riding) return <>
     <h1 className="sr-only">{t.titulo}</h1>
     <Suspense fallback={<div className="mx-auto max-w-xl px-4 py-8"><Loading label={viagem.carregando} lines={2} /></div>}><RideTripStep key={riding.id} leg={riding.id} map={map}
       onDetails={() => setDetails(riding.id)}
       onChanged={status => {
-        // With a Pix to pay, the next read shows it; rating and the receipt are on the full page until plan CP-11
         if (status === 'completed') setEnded(riding.id);
         dashboard.reload();
       }} /></Suspense>
@@ -147,6 +155,13 @@ export default function RideScreen({ guest, offlineDemo, userId, destination, re
         dashboard.reload();
       }} /></Suspense>
   </>;
+  if (state === 'com_rede' && trips) return <>
+    <h1 className="sr-only">{t.titulo}</h1>
+    <Suspense fallback={<div className="mx-auto max-w-xl px-4 py-8"><Loading label={viagem.resumo} lines={2} /></div>}>
+      {trips.leg ? <RideEndStep key={trips.leg} leg={trips.leg} listed onDetails={() => setDetails(trips.leg ?? '')} onLeave={() => setTrips({})} />
+        : <RideHistory rides={dashboard.data?.rides ?? []} onOpen={leg => setTrips({ leg })} onOthers={() => { setTrips(null); setLeft({}); }} onBack={() => setTrips(null)} />}
+    </Suspense>
+  </>;
   if (state === 'com_rede' && left) return <>
     <div className="mx-auto max-w-5xl px-4 pt-4 sm:px-8">
       <Button type="button" variant="simpleSecondary" onClick={() => { setBack(left.trip); setLeft(null); dashboard.reload(); }}>{preco.voltarAoPreco}</Button>
@@ -159,11 +174,11 @@ export default function RideScreen({ guest, offlineDemo, userId, destination, re
     {state === 'sem_rede' ? <RideNoNetwork><RideNotifyMe guest={false} primary /></RideNoNetwork> : <>
       <DirectRideRequest simple guest={state === 'visitante'} offlineDemo={state === 'demo'}
         priced={priced} onContinue={trip => setLeft({ trip })}
-        onRequested={state === 'com_rede' && dashboard.data?.dispatch_enabled ? () => { setOver(ended => ended && { ...ended, left: 'price' }); dashboard.reload(); } : undefined} notice={notice.data ?? true}
+        onRequested={state === 'com_rede' && dashboard.data?.dispatch_enabled ? () => { setPaidLeg(''); setOver(ended => ended && { ...ended, left: 'price' }); dashboard.reload(); } : undefined} notice={notice.data ?? true}
         direct={state === 'outros_apps' || (state === 'com_rede' && dashboard.data?.external_direct === true) || (state === 'visitante' && (visitorApps.data?.length ?? 0) > 0)}
         initial={back ?? resumed} destination={destination} addressFlags={(settings.data ?? DEFAULT_SETTINGS).rideAddress} />
       {state === 'com_rede' && <div className="mx-auto w-full max-w-xl px-4 pb-4">
-        <Button type="button" variant="simpleSecondary" onClick={() => setLeft({})}>{preco.minhasCorridas}</Button>
+        <Button type="button" variant="simpleSecondary" onClick={() => setTrips({})}>{preco.minhasCorridas}</Button>
       </div>}
       {state !== 'demo' && !priced && <div className="mx-auto w-full max-w-xl px-4 pb-4"><RideNotifyMe guest={state === 'visitante'} /></div>}
     </>}

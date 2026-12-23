@@ -58,7 +58,7 @@ function ReceiptBody({ receipt }: { receipt: RideReceipt }) {
         Distância entre posições observadas: {j.meters === null ? 'não aferida' : km.format(j.meters / 1000) + ' km'}</p>
       <RouteMap points={j.points} />
     </> : receipt.role === 'passenger' && <p>Os detalhes de trajeto deste trecho estão indisponíveis.</p>}
-    {m ? <dl className="grid grid-cols-2 gap-x-2 text-sm">
+    {m ? <dl className="grid grid-cols-2 gap-x-2">
       <dt>Transporte</dt><dd>{formatCents(m.fare_cents - m.extras_cents)}</dd>
       <dt>Adicionais</dt><dd>{formatCents(m.extras_cents)}</dd>
       <dt>Estornos e reversões</dt><dd>{formatCents(m.reversed_cents)}</dd>
@@ -73,6 +73,28 @@ function ReceiptBody({ receipt }: { receipt: RideReceipt }) {
   </article>;
 }
 
+/** The whole document of one leg, ready to print; also behind "Ver detalhes" of the new screen (plan CP-11). */
+export function RideReceiptDetails({ receipt }: { receipt: RideReceipt }) {
+  const body = useRef<HTMLDivElement>(null);
+  const [notice, setNotice] = useState('');
+  function print() {
+    setNotice('');
+    if (!body.current) return;
+    const sheet = window.open('', '_blank');
+    if (!sheet) { setNotice('Permita abrir a janela de impressão deste recibo.'); return; }
+    sheet.opener = null;
+    sheet.document.title = 'WorkEasy — documento da viagem';
+    // Print only this leg, without the dashboard, controls or other passengers.
+    sheet.document.body.replaceChildren(body.current.cloneNode(true));
+    sheet.focus(); sheet.print();
+  }
+  return <>
+    <div ref={body}><ReceiptBody receipt={receipt} /></div>
+    <button type="button" className={action} onClick={print}>Imprimir este documento</button>
+    {notice && <p role="status">{notice}</p>}
+  </>;
+}
+
 export function RideAftercare({ legId, completed }: { legId: string; completed: boolean }) {
   // A newly selected leg must not inherit another passenger's visible document.
   return <LegAftercare key={legId} legId={legId} completed={completed} />;
@@ -85,7 +107,6 @@ function LegAftercare({ legId, completed }: { legId: string; completed: boolean 
   const [notice, setNotice] = useState('');
   const [error, setError] = useState<unknown>(null);
   const lock = useRef(false);
-  const body = useRef<HTMLDivElement>(null);
   const id = useId();
 
   async function run(work: () => Promise<void>) {
@@ -95,24 +116,13 @@ function LegAftercare({ legId, completed }: { legId: string; completed: boolean 
     try { await work(); } catch (err) { setError(err); }
     finally { lock.current = false; setBusy(false); }
   }
-  function print() {
-    if (!body.current) return;
-    const sheet = window.open('', '_blank');
-    if (!sheet) { setNotice('Permita abrir a janela de impressão deste recibo.'); return; }
-    sheet.opener = null;
-    sheet.document.title = 'WorkEasy — documento da viagem';
-    // Print only this leg, without the dashboard, controls or other passengers.
-    sheet.document.body.replaceChildren(body.current.cloneNode(true));
-    sheet.focus(); sheet.print();
-  }
   return <div className="space-y-2 text-sm">
     {completed && <button type="button" className={action} disabled={busy} onClick={() => void run(async () => {
       const next = await getRideAftercare(legId);
       setData(next); setStars(next.stars ?? 0);
     })}>{data ? 'Atualizar documento do trecho' : 'Consultar recibo e avaliação'}</button>}{' '}
     <RideHelp legId={legId} />
-    {data?.document && <><div ref={body}><ReceiptBody receipt={data.document} /></div>
-      <button type="button" className={action} onClick={print}>Imprimir este documento</button></>}
+    {data?.document && <RideReceiptDetails receipt={data.document} />}
     {data && !data.document && <p>Nenhum documento disponível para este perfil.</p>}
     {data?.can_rate && data.stars != null && <p>Sua avaliação definitiva: {data.stars}/5.</p>}
     {data?.can_rate && data.stars == null && <div><RatingInput value={stars} onChange={setStars} name={id + '-stars'} disabled={busy} />

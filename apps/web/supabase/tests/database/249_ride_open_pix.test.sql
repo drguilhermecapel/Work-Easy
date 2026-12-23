@@ -63,8 +63,12 @@ end $$;
 select tests.authenticate_service();
 select public.ride_sandbox_prepare_charge(pg_temp.leg(), tests.uid('client_a'));
 select is(pg_temp.charge('unknown', false), pg_temp.leg()::text, 'prepared and not sent: still to pay');
+select tests.clear_authentication();
+select is(private.ride_held_by_pix(tests.uid('client_a')), false, 'but a charge we could not make does not hold the next ride');
 select is(pg_temp.charge('unknown', true), null, 'sent and without an answer of the provider: not held for it');
 select is(pg_temp.charge('pending', true), pg_temp.leg()::text, 'the Pix waiting for payment is owed');
+select tests.clear_authentication();
+select is(private.ride_held_by_pix(tests.uid('client_a')), true, 'and holds the next ride');
 select is(pg_temp.charge('review', true), null, 'in review by the team: not held');
 select is(pg_temp.charge('cancelled', true), null, 'cancelled: not held');
 select is(pg_temp.charge('refunded', true), null, 'refunded: not held');
@@ -90,6 +94,46 @@ select is(pg_temp.owed(), null, 'paid: nothing owed');
 select is((select public.ride_consent(quote, true) ->> 'status' from asked249), 'requested', 'and the same price is accepted now');
 select tests.clear_authentication();
 select is((select count(*)::int from public.rides where passenger_id = tests.uid('client_a')), 2, 'the new ride exists');
+
+-- ── Paid as an order, the way that also takes a tip (plan CP-11) ──
+set local session_replication_role = replica;
+update public.ride_legs set status = 'boarded', driver_id = tests.uid('provider_c')
+  where ride_id in (select id from public.rides where passenger_id = tests.uid('client_a')) and id <> pg_temp.leg();
+set local session_replication_role = origin;
+update public.ride_legs set status = 'completed'
+  where ride_id in (select id from public.rides where passenger_id = tests.uid('client_a')) and id <> pg_temp.leg();
+create temp table order249 as select l.id as leg, null::uuid as fare, null::uuid as tip from public.ride_legs l
+  join public.rides r on r.id = l.ride_id where r.passenger_id = tests.uid('client_a') and l.id <> pg_temp.leg();
+grant select, update on order249 to authenticated, service_role;
+insert into private.ride_method_releases (environment, origin, destination, method, evidence_ref, validity)
+  select 'simulation', 'Saúde', 'Jabaquara', m, 'fixture', tstzrange(now() - interval '1 day', now() + interval '1 day') from unnest(array['pix', 'tips']) m;
+insert into private.ride_order_test_wallets values (tests.uid('provider_c'), md5('w249')::uuid, md5('p249')::uuid, 'TEST ONLY', now() + interval '1 day');
+select tests.authenticate_as('client_a');
+select ok(public.ride_order_desk(leg) -> 'methods' @> '["pix", "tips"]' and (public.ride_order_desk(leg) ->> 'can_open')::boolean, 'the screen knows that this ride takes a tip') from order249;
+update order249 set fare = public.ride_open_payment_order(leg, 'pix');
+select is(pg_temp.owed(), leg::text, 'the open order is owed') from order249;
+select is(public.ride_sandbox_payment_view(leg), null, 'and only the order charges it') from order249;
+select tests.authenticate_service();
+select public.ride_prepare_order_payment(fare, tests.uid('client_a'), 'simulation') from order249;
+select tests.clear_authentication();
+select is(private.ride_unpaid_leg(tests.uid('client_a')), leg, 'prepared and not sent: still to pay') from order249;
+select is(private.ride_held_by_pix(tests.uid('client_a')), false, 'and not held by it');
+create function pg_temp.fact(p_cents int, p_split int, p_payment text) returns jsonb language sql as $$
+  select jsonb_build_object('status', 'paid', 'payment', p_payment, 'customer', 'cus_ficticio249', 'amount', p_cents, 'splitCents', p_split,
+    'pspFee', 0, 'paidToDriver', 0, 'returnedByDriver', 0, 'refunded', 0, 'invoice', null) $$;
+grant execute on function pg_temp.fact(int, int, text) to service_role;
+select tests.authenticate_service();
+select is(public.ride_observe_order_payment(fare, 'simulation', pg_temp.fact(l.fare_cents, l.fare_cents - l.fee_cents, 'pay_tarifa249')), 'paid', 'the fare is paid')
+  from order249 join public.ride_legs l on l.id = leg;
+select tests.authenticate_as('client_a');
+select is(pg_temp.owed(), null, 'nothing owed after it');
+update order249 set tip = public.ride_add_order_component(leg, 'tip', 1000, 'pix', md5('tip249')::uuid);
+select is(public.ride_add_order_component(leg, 'tip', 1000, 'pix', md5('tip249')::uuid), tip, 'a repeated tap finds the same tip') from order249;
+select is(pg_temp.owed(), null, 'a tip not paid is not a debt');
+select tests.authenticate_service();
+select is((public.ride_prepare_order_payment(tip, tests.uid('client_a'), 'simulation') ->> 'driver_cents')::int, 1000, 'the whole tip is the driver''s') from order249;
+select is(public.ride_observe_order_payment(tip, 'simulation', pg_temp.fact(1000, 1000, 'pay_gorjeta249')), 'paid', 'and it is paid by a Pix of its own') from order249;
+select tests.clear_authentication();
 
 select * from finish();
 rollback;

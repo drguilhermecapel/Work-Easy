@@ -1,7 +1,9 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { fim } from '../../../copy/corrida/fim';
 import { pagar as t } from '../../../copy/corrida/pagar';
+import { pix } from '../../../copy/corrida/pix';
 import { embarque, viagem } from '../../../copy/corrida/tela';
 import { expectAccessibleScreen } from '../../a11y/contract';
 import { rideScreenState } from '../../../pages/mobilidade/rideScreenState';
@@ -34,6 +36,7 @@ vi.mock('../../../services/client', async importOriginal => ({
 vi.mock('../../../components/mobility/RideCityMap', () => ({ default: () => <figure /> }));
 const { default: RideScreen } = await import('../../../pages/mobilidade/RideScreen');
 await import('../../../components/mobility/screen/RidePayStep');
+await import('../../../components/mobility/screen/RideEndStep');
 await import('../../../components/mobility/screen/RideTripStep');
 
 const LEG = 'corrida-paga';
@@ -81,21 +84,21 @@ it('goes from the end of the trip to the Pix without a tap', async () => {
   state.answers.ride_dashboard = board();
   await pass(16_000);
   expect(screen.getByRole('heading', { name: t.titulo })).toBeInTheDocument();
-  expect(screen.getByRole('img', { name: t.qrAlt })).toHaveAttribute('src', 'data:image/png;base64,aW1hZ2Vt');
+  expect(screen.getByRole('img', { name: pix.qrAlt })).toHaveAttribute('src', 'data:image/png;base64,aW1hZ2Vt');
   expect(state.asked).toEqual([{ name: 'ride-live-checkout', body: { leg_id: LEG } }]);
 });
 
 it('copies the code, shows the value and keeps to the accessible contract', async () => {
   const { container } = await open();
   expect(screen.getByText('R$ 23,50', { normalizer: text => text.replace(/\u00a0/g, ' ') })).toBeInTheDocument();
-  expect(screen.getByLabelText(t.codigo)).toHaveValue(PIX.payload);
+  expect(screen.getByLabelText(pix.codigo)).toHaveValue(PIX.payload);
   expect(screen.queryByText(t.teste)).toBeNull();
-  await tap(t.copiar);
+  await tap(pix.copiar);
   expect(copied).toHaveBeenCalledWith(PIX.payload);
-  expect(screen.getByText(t.copiado)).toBeInTheDocument();
+  expect(screen.getByText(pix.copiado)).toBeInTheDocument();
   copied.mockRejectedValue(new Error('recusado'));
-  await tap(t.copiar);
-  expect(screen.getByText(t.naoCopiou)).toBeInTheDocument();
+  await tap(pix.copiar);
+  expect(screen.getByText(pix.naoCopiou)).toBeInTheDocument();
   expectAccessibleScreen(container);
 });
 
@@ -103,30 +106,32 @@ it('moves on by itself when the payment arrives, and then to a new ride', async 
   await open();
   settle();
   await pass(5_000);
-  expect(screen.getByRole('heading', { name: t.confirmado })).toHaveFocus();
-  expect(screen.queryByRole('button', { name: t.copiar })).toBeNull();
+  await pass(0);
+  expect(screen.getByText(fim.confirmado)).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: fim.titulo })).toHaveFocus();
+  expect(screen.queryByRole('button', { name: pix.copiar })).toBeNull();
   // No other reading, and the provider was asked only once
   const before = reads();
   await pass(60_000);
   expect(reads()).toBe(before);
   expect(state.asked).toHaveLength(1);
-  await tap(t.outra);
-  expect(screen.queryByRole('region', { name: t.regiao })).toBeNull();
-  expect(screen.getByRole('button', { name: 'Minhas corridas' })).toBeInTheDocument();
+  await tap(fim.outra);
+  expect(screen.queryByRole('region', { name: fim.regiao })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Suas viagens' })).toBeInTheDocument();
 });
 
-it('opens the receipt after paying, and comes back from the help before it', async () => {
+it('goes on to the end of the trip after paying, and comes back from the help before it', async () => {
   await open();
   await tap(t.ajuda);
   expect(screen.getByText('Página completa')).toBeInTheDocument();
   await tap(viagem.voltarPagamento);
   await pass(0);
-  expect(screen.getByRole('button', { name: t.copiar })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: pix.copiar })).toBeInTheDocument();
   settle();
   await pass(5_000);
-  await tap(t.recibo);
-  expect(screen.getByText('Página completa')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: viagem.novaCorrida })).toBeInTheDocument();
+  await pass(0);
+  expect(screen.queryByText('Página completa')).toBeNull();
+  expect(screen.getByRole('heading', { name: fim.titulo })).toBeInTheDocument();
 });
 
 it('reads only while the screen is in sight, and stops after 15 minutes', async () => {
@@ -154,7 +159,8 @@ it('reads only while the screen is in sight, and stops after 15 minutes', async 
   expect(reads()).toBe(again + 1);
   state.checkout = async () => ({ state: 'paid' });
   await tap(t.jaPaguei);
-  expect(screen.getByRole('heading', { name: t.confirmado })).toBeInTheDocument();
+  await pass(0);
+  expect(screen.getByText(fim.confirmado)).toBeInTheDocument();
 });
 
 it('leaves the page of the invoice when the code does not come', async () => {
@@ -167,7 +173,7 @@ it('leaves the page of the invoice when the code does not come', async () => {
   state.checkout = async () => ({ state: 'pending', pix: PIX });
   await tap(t.denovo);
   expect(screen.queryByRole('link', { name: t.fatura })).toBeNull();
-  expect(screen.getByRole('button', { name: t.copiar })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: pix.copiar })).toBeInTheDocument();
 });
 
 it('tries again after a failure, without saying that nothing was received', async () => {
@@ -176,19 +182,22 @@ it('tries again after a failure, without saying that nothing was received', asyn
   expect(screen.getAllByRole('alert').length).toBeGreaterThan(0);
   await tap(t.jaPaguei);
   expect(screen.queryByText(t.aindaNao)).toBeNull();
+  // A fault of ours does not close the way to another ride
+  expect(screen.queryByText(t.segura)).toBeNull();
+  expect(screen.getByRole('button', { name: t.outra })).toBeInTheDocument();
   state.checkout = async () => ({ state: 'pending', pix: PIX });
   await tap(t.denovo);
-  expect(screen.getByRole('button', { name: t.copiar })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: pix.copiar })).toBeInTheDocument();
 });
 
 it('does not ask to pay again what the team is checking', async () => {
   state.checkout = async () => ({ state: 'review' });
   await open();
   expect(screen.getByRole('heading', { name: t.conferencia })).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: t.copiar })).toBeNull();
+  expect(screen.queryByRole('button', { name: pix.copiar })).toBeNull();
   state.answers.ride_dashboard = board({ unpaid_leg: null });
   await tap(t.outra);
-  expect(screen.getByRole('button', { name: 'Minhas corridas' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Suas viagens' })).toBeInTheDocument();
 });
 
 it('sends a ride paid another way to its full page, and says when it is only a test', async () => {

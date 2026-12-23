@@ -42,7 +42,7 @@ export const preco = {
   tentarDeNovo: 'Tentar de novo',
   semMotoristasAqui: 'Ainda não temos motoristas da WorkEasy para este trajeto.',
   ninguemLivre: 'Nenhum motorista livre perto do embarque agora.',
-  minhasCorridas: 'Minhas corridas',
+  minhasCorridas: 'Suas viagens',
   voltarAoPreco: 'Voltar ao preço',
 } as const;
 
@@ -82,7 +82,8 @@ export const viagem = {
   voltarViagem: 'Voltar à viagem',
   voltarPagamento: 'Voltar ao pagamento',
   pagamento: 'Abrindo o pagamento…',
-  novaCorrida: 'Pedir outra corrida',
+  voltarResumo: 'Voltar ao resumo',
+  resumo: 'Abrindo o resumo da viagem…',
   carregando: 'Abrindo sua corrida…',
   cancelada: 'A corrida foi cancelada. Você pode pedir outra agora.',
 } as const;

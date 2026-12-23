@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { avisosCorrida } from '../../../copy/corrida/avisos';
 import { caminho as t } from '../../../copy/corrida/caminho';
 import { viagem } from '../../../copy/corrida/tela';
+import { fim } from '../../../copy/corrida/fim';
 import { expectAccessibleScreen } from '../../a11y/contract';
 
 // Plan CP-07: who comes, in which car and the code to say, with nothing to tap.
@@ -348,7 +349,7 @@ describe('the car on the map (plan CP-08)', () => {
     expect(screen.getByText(t.nota('5,0'))).toBeInTheDocument();
   });
 
-  it('on the trip the map stays open, now to the destination, and the end goes on to the full page', async () => {
+  it('on the trip the map stays open, now to the destination, and the end shows the summary of the trip', async () => {
     state.answers.ride_trip_view = moving(-23.62, 0);
     await open();
     await tap(t.verCarro);
@@ -369,8 +370,10 @@ describe('the car on the map (plan CP-08)', () => {
     state.answers.ride_trip_view = trip({ status: 'completed', driver: null });
     state.answers.ride_dashboard = board(leg, 'completed');
     await pass(20_000);
-    expect(screen.getByText('Página completa')).toBeInTheDocument();
-    await tap(viagem.novaCorrida);
-    expect(screen.queryByText('Página completa')).not.toBeInTheDocument();
+    await act(async () => { await vi.dynamicImportSettled(); });
+    await pass(0);
+    expect(screen.getByRole('heading', { name: fim.titulo })).toBeInTheDocument();
+    await tap(fim.outra);
+    expect(screen.queryByRole('heading', { name: fim.titulo })).not.toBeInTheDocument();
   });
 });

@@ -1,6 +1,7 @@
 -- Plan CP-10: a ride with an open Pix blocks the next request.
 --
 --   private.ride_unpaid_leg(user)   the finished ride this person still has to pay by Pix, or null
+--   private.ride_held_by_pix(user)  whether it holds their next request
 --   ride_dashboard()                gains `unpaid_leg`, so that the screen opens on the payment
 --   ride_request_begin              refuses before any route is measured
 --   trigger on public.ride_legs     the rule itself, for every way of asking for a ride
@@ -23,7 +24,8 @@ language sql stable security definer set search_path = '' as $$
        -- Paid by orders (split, tip or card, on the full page): only the fare asked for by Pix
        when exists (select from private.ride_order_plans p where p.leg_id = l.id) then
          exists (select from private.ride_payment_orders o where o.leg_id = l.id and o.payer = p_user
-           and o.component = 'fare' and o.method = 'pix' and o.status in ('open', 'pending'))
+           and o.component = 'fare' and o.method = 'pix' and (o.status in ('open', 'pending') or (o.status = 'unknown'
+             and not exists (select from private.ride_order_psp s where s.order_id = o.id and s.sent))))
        when l.environment = 'live' then coalesce(
          (select c.state = 'pending' or (c.state = 'unknown' and not c.send_claimed and private.ride_live_psp_permitted(l))
             from private.ride_live_charges c where c.leg_id = l.id),
@@ -38,6 +40,17 @@ language sql stable security definer set search_path = '' as $$
      end
    order by l.pickup_at desc, l.id
    limit 1
+$$;
+
+-- Prepared and never sent: the provider refused or did not answer. The screen offers the payment again, but our
+-- failure to make the charge does not keep the person without a car.
+create function private.ride_held_by_pix(p_user uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select from (select private.ride_unpaid_leg(p_user) as leg) u where u.leg is not null
+    and not exists (select from private.ride_live_charges c where c.leg_id = u.leg and c.state = 'unknown')
+    and not exists (select from private.ride_sandbox_charges c where c.leg_id = u.leg and c.state = 'unknown')
+    and not exists (select from private.ride_payment_orders o where o.leg_id = u.leg and o.payer = p_user
+      and o.component = 'fare' and o.status = 'unknown'))
 $$;
 
 create or replace function public.ride_dashboard() returns jsonb
@@ -58,7 +71,7 @@ begin
     raise exception 'invalid_point';
   end if;
   if private.ride_other_open(u, p_key) then raise exception 'ride_already_requested'; end if;
-  if private.ride_unpaid_leg(u) is not null then raise exception 'ride_payment_pending'; end if;
+  if private.ride_held_by_pix(u) then raise exception 'ride_payment_pending'; end if;
   if p_notice = private.ride_notice_version() then
     insert into public.consents (user_id, purpose, version, granted) values (u, 'ride_notice', p_notice, true);
   elsif not coalesce((select c.granted from public.consents c
@@ -78,7 +91,7 @@ language plpgsql security definer set search_path = '' as $$
 declare v public.rides;
 begin
   select * into strict v from public.rides where id = new.ride_id;
-  if v.booking_id is null and private.ride_unpaid_leg(v.passenger_id) is not null then
+  if v.booking_id is null and private.ride_held_by_pix(v.passenger_id) then
     raise exception 'ride_payment_pending';
   end if;
   return new;
@@ -86,4 +99,4 @@ end $$;
 create trigger ride_unpaid_guard before insert on public.ride_legs
   for each row when (new.status = 'requested' and new.replaces_id is null) execute function private.guard_unpaid_ride();
 
-revoke all on function private.ride_unpaid_leg(uuid), private.guard_unpaid_ride() from public, anon, authenticated, service_role;
+revoke all on function private.ride_unpaid_leg(uuid), private.ride_held_by_pix(uuid), private.guard_unpaid_ride() from public, anon, authenticated, service_role;

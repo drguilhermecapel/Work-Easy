@@ -16,6 +16,7 @@ export function orderPaymentContract(environment: 'simulation' | 'live'): RidePa
     invoiceHost: environment === 'simulation' ? 'sandbox.asaas.com' : 'www.asaas.com',
     description:
       environment === 'simulation' ? 'WorkEasy · componente em ensaio' : 'WorkEasy · componente de transporte',
+    showsPix: true,
     method,
     async prepareSplit(api, intent) {
       const billing = method(intent);

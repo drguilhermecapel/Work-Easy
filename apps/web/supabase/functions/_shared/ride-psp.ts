@@ -154,9 +154,11 @@ export function rideCheckout(req: Request, deps: RidePspDeps, contract: RidePaym
       if (!canonical || canonical.id !== remote.id) throw uncertain();
       remote = canonical as Payment;
     }
-    const data = await recordCanonical(contract, deps, intent, remote) as { state?: string } | null;
+    const recorded = await recordCanonical(contract, deps, intent, remote);
+    // Orders answer only the word of their state
+    const data = (contract.showsPix && typeof recorded === 'string' ? { state: recorded } : recorded) as { state?: string } | null;
     // Only a charge the database accepted as open is shown to be paid
-    if (contract.showsPix && data?.state === 'pending') return { data: { ...data, pix: await readPix(api, remote) } };
+    if (contract.showsPix && data?.state === 'pending' && remote.billingType === 'PIX') return { data: { ...data, pix: await readPix(api, remote) } };
     return { data };
   });
 }
