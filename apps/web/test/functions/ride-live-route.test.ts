@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Coordinate } from '../../supabase/functions/_shared/ride-osrm.ts';
 import { osrmRouter } from '../../supabase/functions/_shared/ride-router.ts';
 import { liveRoute, type LiveRouteDeps, thin } from '../../supabase/functions/ride-live-route/handler.ts';
@@ -25,7 +25,6 @@ const deps = (more: Partial<LiveRouteDeps> = {}) => ({
   ),
   ...more,
 });
-afterEach(() => { vi.restoreAllMocks(); });
 
 describe('ride-live-route', () => {
   it('answers only to the credential of the rides, before reading anything', async () => {
@@ -39,11 +38,12 @@ describe('ride-live-route', () => {
   });
 
   it('measures between the points of the database, and stores the seconds and the line', async () => {
-    const d = deps();
+    const fetcher = vi.fn(deps().fetcher);
+    const d = deps({ fetcher });
     expect(await (await liveRoute(call({ leg: LEG, request: REQUEST, from: [0, 0] }), d)).json()).toEqual({ routed: true });
     expect(d.claim).toHaveBeenCalledWith(LEG, REQUEST);
     expect(d.commit).toHaveBeenCalledWith(LEG, REQUEST, 313, [from, to]);
-    const url = String(vi.mocked(d.fetcher).mock.calls[0][0]);
+    const url = String(fetcher.mock.calls[0][0]);
     expect(url).toContain('-46.630000,-23.620000;-46.630000,-23.610000');
     expect(url).not.toContain(LEG);
   });
@@ -62,11 +62,12 @@ describe('ride-live-route', () => {
   });
 
   it('a router that is down stores nothing, and the log has no place and no ride', async () => {
-    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const log = vi.spyOn(console, 'error');
     const d = deps({ fetcher: vi.fn<typeof fetch>(async () => new Response('busy', { status: 503 })) });
     expect(await (await liveRoute(call(), d)).json()).toEqual({ routed: false });
     expect(d.commit).not.toHaveBeenCalled();
     expect(JSON.stringify(log.mock.calls)).not.toMatch(/23\.6|46\.6|1111/);
+    log.mockRestore();
   });
 
   it('a long line goes thinner, with both ends', () => {
