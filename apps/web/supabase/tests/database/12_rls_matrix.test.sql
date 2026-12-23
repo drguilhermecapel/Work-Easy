@@ -86,7 +86,7 @@ select is(
   (select coalesce(array_agg(table_name::text order by table_name::text), '{}')
      from information_schema.role_table_grants
     where table_schema = 'public' and grantee = 'anon' and privilege_type = 'SELECT'),
-  array['areas', 'neighborhoods', 'occupation_policies', 'occupations', 'platform_settings'],
+  array['areas', 'markets', 'neighborhoods', 'occupation_policies', 'occupations', 'platform_settings', 'registration_requirements'],
   'anon reads only the public catalog tables');
 
 select is(

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CONSENT_VERSIONS, LEGAL_DOCS, company, legalDocById, legalInForce } from '../config/legal';
+import { CONSENT_VERSIONS, LEGAL_DOCS, company, legalDocById, legalDocsFor, legalInForce } from '../config/legal';
 import { parseMarkdown, safeHref, stripFrontMatter } from '../lib/markdownParser';
 import type { ConsentPurpose } from '../services/types';
 
@@ -68,6 +68,11 @@ describe('legal registry', () => {
       expect(doc.summary).not.toBe('');
       expect(legalDocById(doc.id)).toBe(doc);
     }
+  });
+
+  it('gives each country its own texts, and none to a country without them', () => {
+    expect(legalDocsFor('BR')).toBe(LEGAL_DOCS);
+    expect(legalDocsFor('PT')).toEqual([]);
   });
 
   it('marks every version as a draft until the texts are declared in force', () => {

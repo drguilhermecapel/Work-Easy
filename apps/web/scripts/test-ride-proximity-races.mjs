@@ -25,6 +25,9 @@ await withRaceDatabase({ prefix: 'ride_proximity_test_', fixture: './fixtures/24
   const begun = (leg, age) =>
     query(`update private.ride_dispatch_rounds set started_at = clock_timestamp() - interval '${age} seconds', next_scan = clock_timestamp() where leg_id = '${leg}'`);
 
+  // The job does not wait for a leg somebody holds: it leaves it for the next beat, 5 s later. A slow machine meets that lock
+  const nextBeat = () => query(JOB);
+
   // 1. Acceptance against the end of the offer
   for (const [i, behind] of [[0, 0], [0.1, 0], [0, 0.1]].entries()) {
     await near(1, 2);
@@ -32,6 +35,7 @@ await withRaceDatabase({ prefix: 'ride_proximity_test_', fixture: './fixtures/24
     await offerEnds(leg, 0);
     const late = await race(database, [['provider_a', accept(leg, 'expira' + i), behind[0]], [null, JOB, behind[1]]]);
     assert.match(reason(late), /offer_unavailable/);
+    await nextBeat();
     assert.equal(await state(leg), 'requested - 2', 'o aceite fora do prazo perde e o próximo é chamado');
   }
   for (const [i, behind] of [[0, 0], [0.1, 0], [0, 0.1]].entries()) {
@@ -61,6 +65,7 @@ await withRaceDatabase({ prefix: 'ride_proximity_test_', fixture: './fixtures/24
     await begun(leg, 121);
     const both = await race(database, [['provider_a', accept(leg, 'fim' + i), behind[0]], [null, JOB, behind[1]]]);
     none(both, /deadlock/);
+    await nextBeat();
     assert.equal(await state(leg), served(both)[0] ? 'accepted 1 -' : 'cancelled - -');
   }
 

@@ -3,6 +3,7 @@
 // both are seeded from the same file, data/neighborhoods.json (the 96 districts of São Paulo).
 
 import districts from '../data/neighborhoods.json';
+import { DEFAULT_MARKET } from '../lib/market';
 
 export interface LocalNeighborhood {
   name: string;
@@ -19,8 +20,8 @@ const isNeighborhood = (value: unknown): value is LocalNeighborhood =>
 const fromDataFile = (): LocalNeighborhood[] =>
   (districts as unknown[]).filter(isNeighborhood).map(n => ({ name: n.name, slug: n.slug, zone: typeof n.zone === 'string' ? n.zone : '' }));
 
-const sortByName = (list: LocalNeighborhood[]) => [...list].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+const sortByName = (list: LocalNeighborhood[]) => [...list].sort((a, b) => a.name.localeCompare(b.name, DEFAULT_MARKET.locale));
 
 export const LOCAL_NEIGHBORHOODS: LocalNeighborhood[] = sortByName(fromDataFile());
 
-export const DEFAULT_CITY = 'São Paulo';
+export const DEFAULT_CITY = DEFAULT_MARKET.city;

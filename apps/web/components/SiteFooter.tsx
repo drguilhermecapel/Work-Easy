@@ -1,7 +1,8 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { LEGAL_DOCS, company } from '../config/legal';
+import { company, legalDocsFor } from '../config/legal';
 import { useAuth } from '../contexts/AuthContext';
+import { currentMarket } from '../lib/market';
 import CompanyDetails from './CompanyDetails';
 import ThemeToggle from './ThemeToggle';
 import UiSizeToggle from './UiSizeToggle';
@@ -34,7 +35,7 @@ const SiteFooter: React.FC = () => {
         ) : (
           <>
             <nav aria-label="Rodapé" className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-gray-500 mb-4">
-              {LEGAL_DOCS.map(doc => (
+              {legalDocsFor(currentMarket().country).map(doc => (
                 <Link key={doc.id} to={doc.route} className={LINK}>
                   {doc.label}
                 </Link>

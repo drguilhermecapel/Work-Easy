@@ -1095,6 +1095,10 @@ Valores em centavos inteiros acompanhados de moeda (BRL no piloto). Persistir in
 - **Trecho** passa por cotação, autorização, reserva solicitada, confirmação, embarque, desembarque e conclusão pelo operador. Indisponibilidade, falta e cancelamento confirmado têm resultado e evidência próprios. Uma reserva de resultado desconhecido ou um cancelamento aguardando confirmação mantêm a tentativa em aberto. O desembarque pode anteceder a chegada ao endereço.
 - **Financeiro** acompanha cada obrigação do transporte em separado, da autorização à cobrança, liquidação e conciliação. Falha de cobrança, disputa e estorno parcial ou integral identificam o componente e conservam o custo devido. O serviço mantém seus próprios estados de pagamento. O retorno pode estar pendente mesmo após liquidação da ida.
 
+### Praças e moedas
+
+`public.markets` guarda cidade, idioma, moeda e fuso; pedidos, propostas, atendimentos, cobranças, orçamentos e cadastros apontam para a praça (FD-08, DD221). Só São Paulo existe. Regras, requisitos de cadastro e o que falta para uma segunda praça: `docs/arquitetura/pracas-e-moedas.md`.
+
 ### Contrato de provedor de pagamento
 
 `supabase/functions/_shared/payment-provider/` separa o código que cobra do provedor que guarda o dinheiro (FD-13, DD220). Hoje há um provedor, o Asaas, e um consumidor inteiro, `payments-create`. `charges-create` usa o contrato só nas etapas que divide com ele.

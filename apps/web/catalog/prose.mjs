@@ -9,8 +9,10 @@
 // derives from the occupation policy: no prices, ratings or reviews exist in
 // this file, and test/seo checks the output against the forbidden claims.
 
+import { DEFAULT_MARKET } from './market.mjs';
+
 export const SITE_NAME = 'WorkEasy';
-export const CITY = 'São Paulo';
+export const CITY = DEFAULT_MARKET.city;
 /** Launch categories that also get one page per neighborhood. */
 export const LAUNCH_AREA_SLUGS = ['cuidados', 'limpeza', 'reformas', 'eletricista', 'beleza', 'aulas', 'pets', 'autos'];
 /** Zones of data/neighborhoods.json covered at launch. */
@@ -153,7 +155,7 @@ export const zoneLabel = zone => ZONE_LABELS[zone] ?? zone;
 /** "na Zona Sul", "no Centro". */
 export const inZone = zone => (zone === 'Centro' ? 'no Centro' : `na ${zoneLabel(zone)}`);
 
-const byName = (a, b) => a.name.localeCompare(b.name, 'pt-BR');
+const byName = (a, b) => a.name.localeCompare(b.name, DEFAULT_MARKET.locale);
 
 // ------------------------------------------------------ occupation sentences
 

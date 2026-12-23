@@ -1,34 +1,16 @@
-// The market (praça) a screen serves: country, language, currency and time zone (plan FD-05).
-// Today there is one, São Paulo, and currentMarket() is a constant; FD-08 reads it from the server.
-// Screens take money and dates through lib/money.ts and lib/timezone.ts, which read it from here.
+import { DEFAULT_MARKET, type Market } from '../catalog/market.mjs';
 
-export interface Market {
-  id: string;
-  /** ISO 3166-1 alpha-2 */
-  country: string;
-  /** BCP 47, for Intl */
-  locale: string;
-  /** ISO 4217 */
-  currency: string;
-  /** Digits after the decimal point that the database stores (2 for cents) */
-  minorUnit: number;
-  /** IANA time zone */
-  timeZone: string;
-  /** The public number for an emergency, free from any telephone */
-  emergencyPhone: string;
-}
+// A market is a place where the platform works: its city, language, currency and time zone (plan FD-05, FD-08). There is
+// one, São Paulo. services/market.ts reads its row and hands it to setCurrentMarket(); until then, and without a server, the
+// values of the build answer.
+export { DEFAULT_MARKET, type Market };
 
-export const DEFAULT_MARKET: Market = {
-  id: 'sao-paulo',
-  country: 'BR',
-  locale: 'pt-BR',
-  currency: 'BRL',
-  minorUnit: 2,
-  timeZone: 'America/Sao_Paulo',
-  emergencyPhone: '190',
+let current: Market = DEFAULT_MARKET;
+
+export const currentMarket = (): Market => current;
+export const setCurrentMarket = (market: Market): void => {
+  current = market;
 };
-
-export const currentMarket = (): Market => DEFAULT_MARKET;
 
 /** The time of the day in the market, as 14:05. */
 export const clockTime = (at: string): string => {

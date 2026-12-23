@@ -185,14 +185,14 @@ isOneToOne: false
                   ]
                 },"bookings": {
                   Row: {
-                    "canceled_reason": string | null,"client_id": string | null,"created_at": string,"household_id": string | null,"id": string,"notes": string | null,"occupation_slug": string,"origin": Database["public"]['Enums']["booking_origin"],"period": unknown,"platform_fee_cents": number,"price_cents": number,"proposal_id": string | null,"provider_client_id": string | null,"provider_id": string | null,"request_id": string | null,"service_fee_agreed_at": string | null,"service_fee_covered_by_pro": boolean,"service_fee_offered": boolean,"service_fee_policy_version": string | null,"service_id": string | null,"status": Database["public"]['Enums']["booking_status"],"updated_at": string
+                    "canceled_reason": string | null,"client_id": string | null,"created_at": string,"currency": string,"household_id": string | null,"id": string,"market_id": string,"notes": string | null,"occupation_slug": string,"origin": Database["public"]['Enums']["booking_origin"],"period": unknown,"platform_fee_cents": number,"price_cents": number,"proposal_id": string | null,"provider_client_id": string | null,"provider_id": string | null,"request_id": string | null,"service_fee_agreed_at": string | null,"service_fee_covered_by_pro": boolean,"service_fee_offered": boolean,"service_fee_policy_version": string | null,"service_id": string | null,"status": Database["public"]['Enums']["booking_status"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "canceled_reason"?: string | null,"client_id"?: string | null,"created_at"?: string,"household_id"?: string | null,"id"?: string,"notes"?: string | null,"occupation_slug": string,"origin"?: Database["public"]['Enums']["booking_origin"],"period": unknown,"platform_fee_cents"?: number,"price_cents": number,"proposal_id"?: string | null,"provider_client_id"?: string | null,"provider_id"?: string | null,"request_id"?: string | null,"service_fee_agreed_at"?: string | null,"service_fee_covered_by_pro"?: boolean,"service_fee_offered"?: boolean,"service_fee_policy_version"?: string | null,"service_id"?: string | null,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string
+                    "canceled_reason"?: string | null,"client_id"?: string | null,"created_at"?: string,"currency"?: string,"household_id"?: string | null,"id"?: string,"market_id"?: string,"notes"?: string | null,"occupation_slug": string,"origin"?: Database["public"]['Enums']["booking_origin"],"period": unknown,"platform_fee_cents"?: number,"price_cents": number,"proposal_id"?: string | null,"provider_client_id"?: string | null,"provider_id"?: string | null,"request_id"?: string | null,"service_fee_agreed_at"?: string | null,"service_fee_covered_by_pro"?: boolean,"service_fee_offered"?: boolean,"service_fee_policy_version"?: string | null,"service_id"?: string | null,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string
                   }
                   Update: {
-                    "canceled_reason"?: string | null,"client_id"?: string | null,"created_at"?: string,"household_id"?: string | null,"id"?: string,"notes"?: string | null,"occupation_slug"?: string,"origin"?: Database["public"]['Enums']["booking_origin"],"period"?: unknown,"platform_fee_cents"?: number,"price_cents"?: number,"proposal_id"?: string | null,"provider_client_id"?: string | null,"provider_id"?: string | null,"request_id"?: string | null,"service_fee_agreed_at"?: string | null,"service_fee_covered_by_pro"?: boolean,"service_fee_offered"?: boolean,"service_fee_policy_version"?: string | null,"service_id"?: string | null,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string
+                    "canceled_reason"?: string | null,"client_id"?: string | null,"created_at"?: string,"currency"?: string,"household_id"?: string | null,"id"?: string,"market_id"?: string,"notes"?: string | null,"occupation_slug"?: string,"origin"?: Database["public"]['Enums']["booking_origin"],"period"?: unknown,"platform_fee_cents"?: number,"price_cents"?: number,"proposal_id"?: string | null,"provider_client_id"?: string | null,"provider_id"?: string | null,"request_id"?: string | null,"service_fee_agreed_at"?: string | null,"service_fee_covered_by_pro"?: boolean,"service_fee_offered"?: boolean,"service_fee_policy_version"?: string | null,"service_id"?: string | null,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -206,6 +206,12 @@ isOneToOne: false
       columns: ["household_id"]
 isOneToOne: false
       referencedRelation: "households"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bookings_market_id_fkey"
+      columns: ["market_id"]
+isOneToOne: false
+      referencedRelation: "markets"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "bookings_occupation_slug_fkey"
@@ -499,6 +505,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"markets": {
+                  Row: {
+                    "city": string,"country": string,"created_at": string,"currency": string,"id": string,"locale": string,"minor_unit": number,"status": string,"timezone": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city": string,"country": string,"created_at"?: string,"currency": string,"id": string,"locale": string,"minor_unit": number,"status"?: string,"timezone": string
+                  }
+                  Update: {
+                    "city"?: string,"country"?: string,"created_at"?: string,"currency"?: string,"id"?: string,"locale"?: string,"minor_unit"?: number,"status"?: string,"timezone"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"neighborhoods": {
                   Row: {
                     "city": string,"created_at": string,"id": string,"name": string,"slug": string,"zone": string | null
@@ -601,14 +621,14 @@ isOneToOne: false
                   ]
                 },"payments": {
                   Row: {
-                    "amount_cents": number,"asaas_payment_id": string | null,"booking_id": string | null,"created_at": string,"due_date": string | null,"escrow": boolean,"id": string,"invoice_url": string | null,"method": Database["public"]['Enums']["payment_method"],"payer_id": string | null,"pix_payload": string | null,"pix_qr_code": string | null,"platform_fee_cents": number,"provider": string,"provider_id": string | null,"provider_ref": string | null,"quote_id": string | null,"raw": Json | null,"received_at": string | null,"service_split_review_required": boolean,"status": Database["public"]['Enums']["payment_status"],"updated_at": string
+                    "amount_cents": number,"asaas_payment_id": string | null,"booking_id": string | null,"created_at": string,"currency": string,"due_date": string | null,"escrow": boolean,"id": string,"invoice_url": string | null,"market_id": string,"method": Database["public"]['Enums']["payment_method"],"payer_id": string | null,"pix_payload": string | null,"pix_qr_code": string | null,"platform_fee_cents": number,"provider": string,"provider_id": string | null,"provider_ref": string | null,"quote_id": string | null,"raw": Json | null,"received_at": string | null,"service_split_review_required": boolean,"status": Database["public"]['Enums']["payment_status"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_cents": number,"asaas_payment_id"?: string | null,"booking_id"?: string | null,"created_at"?: string,"due_date"?: string | null,"escrow"?: boolean,"id"?: string,"invoice_url"?: string | null,"method"?: Database["public"]['Enums']["payment_method"],"payer_id"?: string | null,"pix_payload"?: string | null,"pix_qr_code"?: string | null,"platform_fee_cents"?: number,"provider"?: string,"provider_id"?: string | null,"provider_ref"?: never,"quote_id"?: string | null,"raw"?: Json | null,"received_at"?: string | null,"service_split_review_required"?: boolean,"status"?: Database["public"]['Enums']["payment_status"],"updated_at"?: string
+                    "amount_cents": number,"asaas_payment_id"?: string | null,"booking_id"?: string | null,"created_at"?: string,"currency"?: string,"due_date"?: string | null,"escrow"?: boolean,"id"?: string,"invoice_url"?: string | null,"market_id"?: string,"method"?: Database["public"]['Enums']["payment_method"],"payer_id"?: string | null,"pix_payload"?: string | null,"pix_qr_code"?: string | null,"platform_fee_cents"?: number,"provider"?: string,"provider_id"?: string | null,"provider_ref"?: never,"quote_id"?: string | null,"raw"?: Json | null,"received_at"?: string | null,"service_split_review_required"?: boolean,"status"?: Database["public"]['Enums']["payment_status"],"updated_at"?: string
                   }
                   Update: {
-                    "amount_cents"?: number,"asaas_payment_id"?: string | null,"booking_id"?: string | null,"created_at"?: string,"due_date"?: string | null,"escrow"?: boolean,"id"?: string,"invoice_url"?: string | null,"method"?: Database["public"]['Enums']["payment_method"],"payer_id"?: string | null,"pix_payload"?: string | null,"pix_qr_code"?: string | null,"platform_fee_cents"?: number,"provider"?: string,"provider_id"?: string | null,"provider_ref"?: never,"quote_id"?: string | null,"raw"?: Json | null,"received_at"?: string | null,"service_split_review_required"?: boolean,"status"?: Database["public"]['Enums']["payment_status"],"updated_at"?: string
+                    "amount_cents"?: number,"asaas_payment_id"?: string | null,"booking_id"?: string | null,"created_at"?: string,"currency"?: string,"due_date"?: string | null,"escrow"?: boolean,"id"?: string,"invoice_url"?: string | null,"market_id"?: string,"method"?: Database["public"]['Enums']["payment_method"],"payer_id"?: string | null,"pix_payload"?: string | null,"pix_qr_code"?: string | null,"platform_fee_cents"?: number,"provider"?: string,"provider_id"?: string | null,"provider_ref"?: never,"quote_id"?: string | null,"raw"?: Json | null,"received_at"?: string | null,"service_split_review_required"?: boolean,"status"?: Database["public"]['Enums']["payment_status"],"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -622,6 +642,12 @@ isOneToOne: false
       columns: ["booking_id"]
 isOneToOne: false
       referencedRelation: "bookings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_market_id_fkey"
+      columns: ["market_id"]
+isOneToOne: false
+      referencedRelation: "markets"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "payments_payer_id_fkey"
@@ -699,17 +725,23 @@ isOneToOne: false
                   ]
                 },"proposals": {
                   Row: {
-                    "available_from": string | null,"created_at": string,"id": string,"message": string | null,"price_cents": number,"provider_id": string,"request_id": string,"service_fee_offered": boolean,"service_fee_policy_version": string | null,"status": Database["public"]['Enums']["proposal_status"],"valid_until": string | null
+                    "available_from": string | null,"created_at": string,"currency": string,"id": string,"market_id": string,"message": string | null,"price_cents": number,"provider_id": string,"request_id": string,"service_fee_offered": boolean,"service_fee_policy_version": string | null,"status": Database["public"]['Enums']["proposal_status"],"valid_until": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "available_from"?: string | null,"created_at"?: string,"id"?: string,"message"?: string | null,"price_cents": number,"provider_id"?: string,"request_id": string,"service_fee_offered"?: boolean,"service_fee_policy_version"?: string | null,"status"?: Database["public"]['Enums']["proposal_status"],"valid_until"?: string | null
+                    "available_from"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"market_id"?: string,"message"?: string | null,"price_cents": number,"provider_id"?: string,"request_id": string,"service_fee_offered"?: boolean,"service_fee_policy_version"?: string | null,"status"?: Database["public"]['Enums']["proposal_status"],"valid_until"?: string | null
                   }
                   Update: {
-                    "available_from"?: string | null,"created_at"?: string,"id"?: string,"message"?: string | null,"price_cents"?: number,"provider_id"?: string,"request_id"?: string,"service_fee_offered"?: boolean,"service_fee_policy_version"?: string | null,"status"?: Database["public"]['Enums']["proposal_status"],"valid_until"?: string | null
+                    "available_from"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"market_id"?: string,"message"?: string | null,"price_cents"?: number,"provider_id"?: string,"request_id"?: string,"service_fee_offered"?: boolean,"service_fee_policy_version"?: string | null,"status"?: Database["public"]['Enums']["proposal_status"],"valid_until"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "proposals_market_id_fkey"
+      columns: ["market_id"]
+isOneToOne: false
+      referencedRelation: "markets"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "proposals_provider_id_fkey"
       columns: ["provider_id"]
 isOneToOne: false
@@ -921,14 +953,14 @@ isOneToOne: true
                   ]
                 },"providers": {
                   Row: {
-                    "accepts_platform_requests": boolean,"approved_at": string | null,"avatar_path": string | null,"base_neighborhood_id": string | null,"bio": string | null,"created_at": string,"display_name": string,"id": string,"plan": Database["public"]['Enums']["plan_code"],"review_due_at": string | null,"slug": string,"status": Database["public"]['Enums']["provider_status"],"submitted_at": string | null
+                    "accepts_platform_requests": boolean,"approved_at": string | null,"avatar_path": string | null,"base_neighborhood_id": string | null,"bio": string | null,"created_at": string,"display_name": string,"id": string,"market_id": string,"plan": Database["public"]['Enums']["plan_code"],"review_due_at": string | null,"slug": string,"status": Database["public"]['Enums']["provider_status"],"submitted_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepts_platform_requests"?: boolean,"approved_at"?: string | null,"avatar_path"?: string | null,"base_neighborhood_id"?: string | null,"bio"?: string | null,"created_at"?: string,"display_name": string,"id": string,"plan"?: Database["public"]['Enums']["plan_code"],"review_due_at"?: string | null,"slug": string,"status"?: Database["public"]['Enums']["provider_status"],"submitted_at"?: string | null
+                    "accepts_platform_requests"?: boolean,"approved_at"?: string | null,"avatar_path"?: string | null,"base_neighborhood_id"?: string | null,"bio"?: string | null,"created_at"?: string,"display_name": string,"id": string,"market_id"?: string,"plan"?: Database["public"]['Enums']["plan_code"],"review_due_at"?: string | null,"slug": string,"status"?: Database["public"]['Enums']["provider_status"],"submitted_at"?: string | null
                   }
                   Update: {
-                    "accepts_platform_requests"?: boolean,"approved_at"?: string | null,"avatar_path"?: string | null,"base_neighborhood_id"?: string | null,"bio"?: string | null,"created_at"?: string,"display_name"?: string,"id"?: string,"plan"?: Database["public"]['Enums']["plan_code"],"review_due_at"?: string | null,"slug"?: string,"status"?: Database["public"]['Enums']["provider_status"],"submitted_at"?: string | null
+                    "accepts_platform_requests"?: boolean,"approved_at"?: string | null,"avatar_path"?: string | null,"base_neighborhood_id"?: string | null,"bio"?: string | null,"created_at"?: string,"display_name"?: string,"id"?: string,"market_id"?: string,"plan"?: Database["public"]['Enums']["plan_code"],"review_due_at"?: string | null,"slug"?: string,"status"?: Database["public"]['Enums']["provider_status"],"submitted_at"?: string | null
                   }
                   Relationships: [
                     {
@@ -943,21 +975,33 @@ isOneToOne: false
 isOneToOne: true
       referencedRelation: "profiles"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "providers_market_id_fkey"
+      columns: ["market_id"]
+isOneToOne: false
+      referencedRelation: "markets"
+      referencedColumns: ["id"]
     }
                   ]
                 },"quotes": {
                   Row: {
-                    "client_name": string | null,"client_phone": string | null,"completed_at": string | null,"created_at": string,"id": string,"items": NonNullable<Json>,"notes": string | null,"provider_client_id": string | null,"provider_id": string,"public_token": string,"status": Database["public"]['Enums']["quote_status"],"title": string,"total_cents": number,"updated_at": string,"valid_until": string | null
+                    "client_name": string | null,"client_phone": string | null,"completed_at": string | null,"created_at": string,"currency": string,"id": string,"items": NonNullable<Json>,"market_id": string,"notes": string | null,"provider_client_id": string | null,"provider_id": string,"public_token": string,"status": Database["public"]['Enums']["quote_status"],"title": string,"total_cents": number,"updated_at": string,"valid_until": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "client_name"?: string | null,"client_phone"?: string | null,"completed_at"?: string | null,"created_at"?: string,"id"?: string,"items"?: NonNullable<Json>,"notes"?: string | null,"provider_client_id"?: string | null,"provider_id"?: string,"public_token"?: string,"status"?: Database["public"]['Enums']["quote_status"],"title": string,"total_cents"?: number,"updated_at"?: string,"valid_until"?: string | null
+                    "client_name"?: string | null,"client_phone"?: string | null,"completed_at"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"items"?: NonNullable<Json>,"market_id"?: string,"notes"?: string | null,"provider_client_id"?: string | null,"provider_id"?: string,"public_token"?: string,"status"?: Database["public"]['Enums']["quote_status"],"title": string,"total_cents"?: number,"updated_at"?: string,"valid_until"?: string | null
                   }
                   Update: {
-                    "client_name"?: string | null,"client_phone"?: string | null,"completed_at"?: string | null,"created_at"?: string,"id"?: string,"items"?: NonNullable<Json>,"notes"?: string | null,"provider_client_id"?: string | null,"provider_id"?: string,"public_token"?: string,"status"?: Database["public"]['Enums']["quote_status"],"title"?: string,"total_cents"?: number,"updated_at"?: string,"valid_until"?: string | null
+                    "client_name"?: string | null,"client_phone"?: string | null,"completed_at"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"items"?: NonNullable<Json>,"market_id"?: string,"notes"?: string | null,"provider_client_id"?: string | null,"provider_id"?: string,"public_token"?: string,"status"?: Database["public"]['Enums']["quote_status"],"title"?: string,"total_cents"?: number,"updated_at"?: string,"valid_until"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "quotes_market_id_fkey"
+      columns: ["market_id"]
+isOneToOne: false
+      referencedRelation: "markets"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "quotes_provider_client_id_provider_id_fkey"
       columns: ["provider_client_id","provider_id"]
 isOneToOne: false
@@ -983,6 +1027,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"registration_requirements": {
+                  Row: {
+                    "country": string,"id": number,"kind": string,"occupation_slug": string | null,"position": number,"required": boolean,"requirement_key": string,"role": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "country": string,"id"?: never,"kind": string,"occupation_slug"?: string | null,"position": number,"required"?: boolean,"requirement_key": string,"role": string
+                  }
+                  Update: {
+                    "country"?: string,"id"?: never,"kind"?: string,"occupation_slug"?: string | null,"position"?: number,"required"?: boolean,"requirement_key"?: string,"role"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "registration_requirements_occupation_slug_fkey"
+      columns: ["occupation_slug"]
+isOneToOne: false
+      referencedRelation: "occupations"
+      referencedColumns: ["slug"]
+    }
+                  ]
                 },"request_media_preferences": {
                   Row: {
                     "account_id": string,"choice": string,"recorded_at": string
@@ -1005,14 +1069,14 @@ isOneToOne: true
                   ]
                 },"requests": {
                   Row: {
-                    "client_id": string,"created_at": string,"description": string,"expires_at": string,"id": string,"last_renotify_at": string | null,"neighborhood_id": string,"occupation_slug": string,"preferred_dates": string | null,"status": Database["public"]['Enums']["request_status"],"urgent": boolean,"wanted_day": string | null,"wanted_period": string | null
+                    "client_id": string,"created_at": string,"description": string,"expires_at": string,"id": string,"last_renotify_at": string | null,"market_id": string,"neighborhood_id": string,"occupation_slug": string,"preferred_dates": string | null,"status": Database["public"]['Enums']["request_status"],"urgent": boolean,"wanted_day": string | null,"wanted_period": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "client_id"?: string,"created_at"?: string,"description": string,"expires_at"?: string,"id"?: string,"last_renotify_at"?: string | null,"neighborhood_id": string,"occupation_slug": string,"preferred_dates"?: string | null,"status"?: Database["public"]['Enums']["request_status"],"urgent"?: boolean,"wanted_day"?: string | null,"wanted_period"?: string | null
+                    "client_id"?: string,"created_at"?: string,"description": string,"expires_at"?: string,"id"?: string,"last_renotify_at"?: string | null,"market_id"?: string,"neighborhood_id": string,"occupation_slug": string,"preferred_dates"?: string | null,"status"?: Database["public"]['Enums']["request_status"],"urgent"?: boolean,"wanted_day"?: string | null,"wanted_period"?: string | null
                   }
                   Update: {
-                    "client_id"?: string,"created_at"?: string,"description"?: string,"expires_at"?: string,"id"?: string,"last_renotify_at"?: string | null,"neighborhood_id"?: string,"occupation_slug"?: string,"preferred_dates"?: string | null,"status"?: Database["public"]['Enums']["request_status"],"urgent"?: boolean,"wanted_day"?: string | null,"wanted_period"?: string | null
+                    "client_id"?: string,"created_at"?: string,"description"?: string,"expires_at"?: string,"id"?: string,"last_renotify_at"?: string | null,"market_id"?: string,"neighborhood_id"?: string,"occupation_slug"?: string,"preferred_dates"?: string | null,"status"?: Database["public"]['Enums']["request_status"],"urgent"?: boolean,"wanted_day"?: string | null,"wanted_period"?: string | null
                   }
                   Relationships: [
                     {
@@ -1020,6 +1084,12 @@ isOneToOne: true
       columns: ["client_id"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "requests_market_id_fkey"
+      columns: ["market_id"]
+isOneToOne: false
+      referencedRelation: "markets"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "requests_neighborhood_id_fkey"

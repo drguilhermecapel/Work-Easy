@@ -32,6 +32,9 @@ if (import.meta.env.VITE_SENTRY_DSN) {
   listenForUncaughtErrors(error => report(error));
 }
 
+// The market in force, from the server (plan FD-08): the build already carries its values, so the first screen does not wait
+if (supabase) void import('./services/market').then(({ loadMarket }) => loadMarket()).catch(() => {});
+
 const rootElement = document.getElementById('root');
 if (!rootElement) {
   throw new Error("Could not find root element to mount to");

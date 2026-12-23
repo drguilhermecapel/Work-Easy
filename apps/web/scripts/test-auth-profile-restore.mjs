@@ -41,11 +41,11 @@ const count = (database) =>
        from pg_class c join pg_namespace n on n.oid = c.relnamespace
       where n.nspname in ('public', 'private', 'auth') and c.relkind = 'r' order by 1;`,
   );
-await withRaceDatabase({ prefix: 'copy_source_' }, async (source) => {
+await withRaceDatabase({ prefix: 'copy_source_', markets: false }, async (source) => {
   await run(source, seeds);
   await run(source, "select tests.setup_fixture(); update public.platform_settings set value = '7' where key = 'proposal_limit';");
   const copy = await copyOf(source, 'public', 'private', 'auth');
-  await withRaceDatabase({ prefix: 'copy_target_' }, async (target) => {
+  await withRaceDatabase({ prefix: 'copy_target_', markets: false }, async (target) => {
     await run(target, seeds);
     await run(target, 'begin;\n' + prepare + copy + 'commit;');
     assert.equal(await count(target), await count(source));

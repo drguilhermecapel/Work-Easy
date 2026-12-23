@@ -2,6 +2,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { CITY } from '../../catalog/prose.mjs';
+import { DEFAULT_CITY } from '../../config/neighborhoods';
 import { currentMarket, DEFAULT_MARKET } from '../../lib/market';
 import { formatCents, formatMoney } from '../../lib/money';
 import { APP_TIME_ZONE, formatDate, todayIn, todayInSaoPaulo, zonedDateTime } from '../../lib/timezone';
@@ -52,6 +54,13 @@ describe('market (plan FD-05)', () => {
     const instant = new Date('2027-01-01T02:00:00Z');
     expect(saoPauloDate(instant)).toBe('2026-12-31');
     expect(zonedDate(instant, 'Europe/Lisbon')).toBe('2027-01-01');
+  });
+});
+
+describe('the city and the language of the public pages', () => {
+  it('come from the market', () => {
+    expect(CITY).toBe(DEFAULT_MARKET.city);
+    expect(DEFAULT_CITY).toBe(DEFAULT_MARKET.city);
   });
 });
 

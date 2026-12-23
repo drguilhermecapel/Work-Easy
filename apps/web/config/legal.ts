@@ -68,6 +68,13 @@ const sac = legalDoc(
 
 export const LEGAL_DOCS: readonly LegalDoc[] = [termos, privacidade, sac];
 
+/**
+ * The legal texts of a country. The Brazilian ones live in content/legal/; those of another country go in
+ * content/legal/<country>/ (lower case, e.g. content/legal/pt/) and get their own list here, once a local lawyer
+ * has approved them. A country without texts has none: the Brazilian ones are never shown in its place.
+ */
+export const legalDocsFor = (country: string): readonly LegalDoc[] => (country === 'BR' ? LEGAL_DOCS : []);
+
 export const legalDocById = (id: LegalDocId): LegalDoc => LEGAL_DOCS.find(doc => doc.id === id) ?? termos;
 
 // Version of the text each consent refers to. Terms and privacy follow the

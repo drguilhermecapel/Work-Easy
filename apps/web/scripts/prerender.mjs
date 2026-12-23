@@ -29,6 +29,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { groupAreas, groupFamilies } from '../catalog/groups.mjs';
+import { DEFAULT_MARKET } from '../catalog/market.mjs';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -69,6 +70,9 @@ import {
   truncate,
   zoneLabel,
 } from '../catalog/prose.mjs';
+
+/** Language of the public pages, from the market (docs/arquitetura/pracas-e-moedas.md). */
+const LOCALE = DEFAULT_MARKET.locale;
 
 export {
   BILLING_TEXT,
@@ -626,7 +630,7 @@ export const buildPages = ({
     const isLaunch = LAUNCH_AREA_SLUGS.includes(area.slug) && bairros.length > 0;
     const path = `/categorias/${area.slug}`;
     const meta = areaMeta(area, occupations.map(o => o.name));
-    const sorted = [...occupations].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+    const sorted = [...occupations].sort((a, b) => a.name.localeCompare(b.name, LOCALE));
     pages.push({
       kind: 'area',
       owner: `area:${area.slug}`,
@@ -665,7 +669,7 @@ export const buildPages = ({
           areaIntro({ area, count: occupations.length, regulated: regulated.length, launch: isLaunch }),
         )}</header><div><h2 class="font-bold text-gray-800 mb-3">${escapeHtml(SECTION.areaServices)}</h2>` +
           `<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 items-start">${groupFamilies(sorted)
-            .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+            .sort((a, b) => a.name.localeCompare(b.name, LOCALE))
             .map(group =>
               `<details class="bg-white border border-gray-200 rounded-xl"><summary class="cursor-pointer px-4 py-3 font-semibold text-gray-800">${escapeHtml(group.name)}</summary>` +
               `<ul>${group.items.map(o => occupationCard(o, withPolicy.get(o.slug).policy)).join('')}</ul></details>`,
@@ -845,7 +849,7 @@ const webPageLd = ({ name, description, path, siteUrl }) => ({
   '@type': 'WebPage',
   name,
   description,
-  inLanguage: 'pt-BR',
+  inLanguage: LOCALE,
   ...(siteUrl ? { url: absolute(siteUrl, path), isPartOf: { '@type': 'WebSite', name: SITE_NAME, url: `${siteUrl}/` } } : {}),
 });
 
@@ -882,7 +886,7 @@ export const homeJsonLd = (siteUrl, description = '') => {
       '@id': `${siteUrl}/#website`,
       name: SITE_NAME,
       url: `${siteUrl}/`,
-      inLanguage: 'pt-BR',
+      inLanguage: LOCALE,
       ...(description ? { description } : {}),
       publisher: { '@id': `${siteUrl}/#organization` },
     },
@@ -1026,7 +1030,7 @@ export const validateHtml = html => {
   if (title.trim() === '') problems.push('<title> vazio');
   if (!/<meta name="description" content="[^"]+"/.test(html)) problems.push('<meta name="description"> vazio');
   if (!/<link rel="canonical" href="[^"]+"/.test(html)) problems.push('<link rel="canonical"> vazio');
-  if (!/<html[^>]*\blang="pt-BR"/.test(html)) problems.push('<html lang="pt-BR"> ausente');
+  if (!new RegExp(`<html[^>]*\\blang="${LOCALE}"`).test(html)) problems.push(`<html lang="${LOCALE}"> ausente`);
   if (!/<meta name="theme-color" content="[^"]+"/.test(html)) problems.push('<meta name="theme-color"> ausente');
   for (const property of ['og:title', 'og:description', 'og:image']) {
     if (!new RegExp(`<meta property="${property}" content="[^"]+"`).test(html)) problems.push(`<meta property="${property}"> ausente`);
@@ -1061,14 +1065,15 @@ const upsertMeta = (html, attr, key, content) => putTag(html, tagRe('meta', attr
 const ensureMeta = (html, attr, key, content) => (tagRe('meta', attr, key).test(html) ? html : upsertMeta(html, attr, key, content));
 const upsertLink = (html, rel, href) => putTag(html, tagRe('link', 'rel', rel), `<link rel="${rel}" href="${escapeHtml(href)}" />`);
 
-const withLang = html => (/<html[^>]*\blang=/.test(html) ? html : html.replace(/<html\b/, '<html lang="pt-BR"'));
+/** The language of the page is the one of the market, whatever the template says. */
+const withLang = html => html.replace(/<html\b[^>]*>/, tag => `${tag.replace(/\s+lang="[^"]*"/, '').replace('<html', `<html lang="${LOCALE}"`)}`);
 
 /** The Open Graph and Twitter tags shared by every page; `url` is left out when the site URL is unknown. */
 const shareTags = (html, { title, description, url, image }) => {
   let out = html;
   out = upsertMeta(out, 'property', 'og:type', 'website');
   out = upsertMeta(out, 'property', 'og:site_name', SITE_NAME);
-  out = upsertMeta(out, 'property', 'og:locale', 'pt_BR');
+  out = upsertMeta(out, 'property', 'og:locale', LOCALE.replace('-', '_'));
   out = upsertMeta(out, 'property', 'og:title', title);
   out = upsertMeta(out, 'property', 'og:description', description);
   if (url) out = upsertMeta(out, 'property', 'og:url', url);

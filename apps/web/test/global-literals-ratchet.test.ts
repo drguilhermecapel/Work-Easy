@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 const ROOT = process.cwd();
 const SOURCES = ['App.tsx', 'AppShell.tsx', 'constants.tsx', 'policiesByArea.ts', 'types.ts', 'catalog', 'components',
   'config', 'contexts', 'copy', 'data', 'lib', 'pages', 'platform', 'services', 'utils'];
-const ALLOWED = new Set(['lib/money.ts', 'lib/timezone.ts', 'lib/market.ts', 'catalog/prose.mjs']);
+const ALLOWED = new Set(['lib/money.ts', 'lib/timezone.ts', 'catalog/market.mjs']);
 const LITERAL = /'BRL'|"BRL"|R\$|pt-BR|America\/Sao_Paulo/g;
 const BASELINE_FILE = join(ROOT, 'test', 'global-literals-baseline.json');
 
