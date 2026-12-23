@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
+import { asaasProvider } from '../../supabase/functions/_shared/payment-provider/asaas.ts';
 import { handler as accountDelete, type DeleteDeps } from '../../supabase/functions/account-delete/handler.ts';
 import { handler as asaasOnboard, type OnboardDeps } from '../../supabase/functions/asaas-onboard/handler.ts';
 import { type ChargesCreateDeps, handler as chargesCreate } from '../../supabase/functions/charges-create/handler.ts';
@@ -98,7 +99,7 @@ describe('payments-create takes the body the app sends', () => {
     });
     const deps: PaymentsCreateDeps = {
       ...baseDeps,
-      asaas: client,
+      payments: asaasProvider(client),
       session: async () => ({
         user: USER,
         getBooking: async () => ({

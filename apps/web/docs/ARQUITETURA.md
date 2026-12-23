@@ -1095,6 +1095,28 @@ Valores em centavos inteiros acompanhados de moeda (BRL no piloto). Persistir in
 - **Trecho** passa por cotação, autorização, reserva solicitada, confirmação, embarque, desembarque e conclusão pelo operador. Indisponibilidade, falta e cancelamento confirmado têm resultado e evidência próprios. Uma reserva de resultado desconhecido ou um cancelamento aguardando confirmação mantêm a tentativa em aberto. O desembarque pode anteceder a chegada ao endereço.
 - **Financeiro** acompanha cada obrigação do transporte em separado, da autorização à cobrança, liquidação e conciliação. Falha de cobrança, disputa e estorno parcial ou integral identificam o componente e conservam o custo devido. O serviço mantém seus próprios estados de pagamento. O retorno pode estar pendente mesmo após liquidação da ida.
 
+### Contrato de provedor de pagamento
+
+`supabase/functions/_shared/payment-provider/` separa o código que cobra do provedor que guarda o dinheiro (FD-13, DD220). Hoje há um provedor, o Asaas, e um consumidor inteiro, `payments-create`. `charges-create` usa o contrato só nas etapas que divide com ele.
+
+| Arquivo | Papel |
+|---|---|
+| `contract.ts` | Operações, capacidades, resultados e o formato do aviso (webhook) normalizado |
+| `asaas.ts` | Traduz o contrato para `asaas-client.ts`, com os mesmos pedidos de antes |
+| `selector.ts` | Escolhe o provedor pela praça. Praça sem provedor responde `payments_not_configured`; nunca cai em outro |
+| `simulated.ts` | Provedor em memória, só para testes. Nenhuma praça o nomeia |
+
+- **Valores em centavos inteiros.** Só o adaptador converte para o formato do provedor. Valor que não fecha em centavos volta nulo.
+- **Três respostas:** feito, `refused` (nada aconteceu) e `unknown` (pode ter acontecido). Tempo esgotado, erro 5xx, conexão cortada e resposta ilegível são `unknown`.
+- **Chave de idempotência obrigatória** ao criar ou mover. O adaptador do Asaas declara `nativeIdempotency: false`, porque o cliente não envia chave: quem protege é a cobrança aberta única por atendimento, no banco.
+- **Limite conhecido, igual ao de antes:** se a criação no Asaas fica sem resposta, a pessoa vê erro e pode tentar de novo, e a primeira cobrança pode existir no Asaas sem linha em `payments`. Procurar pela referência antes de repetir é um pacote à parte.
+- **Fora das capacidades,** a operação responde `unsupported` e nada sai do servidor. No Asaas, são recebedor (continua em `asaas-onboard`), repasse (QT-12) e custódia.
+- **Banco:** `payments.provider` (padrão `asaas`) e `payments.provider_ref`, gerada a partir de `asaas_payment_id`. O registro próprio continua a fonte da verdade.
+- **Aviso normalizado** (`PaymentProviderEvent`): provedor, id do evento, referência da cobrança, estado e instante. Regras para quem o usar: conferir o remetente antes de ler o corpo; id único por provedor; tratar o aviso como pista e reler a cobrança antes de reconhecer dinheiro. `asaas-webhook` ainda não o usa.
+- **Catraca:** `test/functions/asaas-imports-ratchet.test.ts` recusa função nova que fale direto com o Asaas. As listas só diminuem.
+
+Para um segundo provedor: um adaptador, uma linha em `selector.ts`, e uma migração que amplia os códigos aceitos e troca a expressão de `provider_ref`.
+
 ### Contrato de fornecedor e recuperação
 
 `MobilityProvider` opera exclusivamente no backend. Cada adaptador declara as capacidades da conta e do ambiente, incluindo agendamento, retorno, consulta por referência, recibo e eventos, com as limitações do instrumento comercial. O adaptador assistido leva a ação ao plantonista responsável e guarda o protocolo do canal permitido. O simulador usa credenciais, dados e referências isolados, e marca telas, eventos e extratos como simulação. Uma integração aprovada usa apenas as capacidades habilitadas pelo operador. [Dependências e fontes oficiais](operacao/15-mobilidade-de-prestadores.md)

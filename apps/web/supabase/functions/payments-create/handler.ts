@@ -1,18 +1,16 @@
 // payments-create (cliente): charges an `accepted` platform booking through the
-// platform's Asaas account, with a split to the provider's wallet
+// platform's account at the payment provider of the market (today Asaas), with a split to the provider's wallet
 // (amount − platform fee). Pix returns the QR code; card and boleto use the
-// Asaas invoice page (`invoiceUrl`), so the app never handles card numbers.
+// provider's invoice page (`invoice_url`), so the app never handles card numbers.
 
-import { AsaasError, type AsaasClient } from '../_shared/asaas-client.ts';
 import { addDays, saoPauloDate } from '../_shared/dates.ts';
-import { ASAAS_PAID, redactAsaasPayload } from '../_shared/asaas-events.ts';
 import {
-  type AuditEntry, type AuthUser, type BaseDeps, auditSafely, callAsaas, corsOf, isUniqueViolation, validated,
+  type AuditEntry, type AuthUser, type BaseDeps, auditSafely, corsOf, isUniqueViolation, validated,
 } from '../_shared/handler-kit.ts';
 import { errors, HttpError, readJson, route } from '../_shared/http.ts';
-import { centsToReais } from '../_shared/money.ts';
-import { buildProviderSplit } from '../_shared/split.ts';
-import { BILLING_TYPE, PAYMENT_METHODS, type PaymentMethod, type PaymentStatus } from '../_shared/types.ts';
+import { orThrow, type PaymentProvider } from '../_shared/payment-provider/contract.ts';
+import { providerShareCents } from '../_shared/split.ts';
+import { PAYMENT_METHODS, type PaymentMethod, type PaymentStatus } from '../_shared/types.ts';
 import { cpfCnpj, object, oneOf, optional, uuid } from '../_shared/validate.ts';
 
 export interface BookingForPayment {
@@ -62,8 +60,8 @@ export interface NewPayment {
 }
 
 export interface PaymentsCreateDeps extends BaseDeps {
-  /** Platform (root account) client, or null without ASAAS_API_KEY. */
-  asaas: AsaasClient | null;
+  /** The provider of the market with the platform's account, or null when it is not configured. */
+  payments: PaymentProvider | null;
   session(req: Request): Promise<{ user: AuthUser; getBooking(id: string): Promise<BookingForPayment | null> } | null>;
   admin: {
     /** True when the booking already has a payment received/confirmed/held/released. */
@@ -108,15 +106,15 @@ export function paymentView(p: PaymentRecord, reused: boolean) {
   };
 }
 
-/** Ensures an Asaas customer for a WorkEasy user in the platform account. */
 export interface CustomerStore {
   getCustomerId(userId: string): Promise<string | null>;
   saveCustomerId(userId: string, asaasCustomerId: string): Promise<void>;
   getProfile(userId: string): Promise<{ full_name: string | null; phone: string | null } | null>;
 }
 
+/** Ensures a payer for a WorkEasy user in the platform account of the provider. */
 export async function ensurePlatformCustomer(
-  deps: { admin: CustomerStore; asaas: AsaasClient },
+  deps: { admin: CustomerStore; payments: PaymentProvider },
   user: AuthUser,
   document: string | undefined,
 ): Promise<string> {
@@ -128,19 +126,17 @@ export async function ensurePlatformCustomer(
   const profile = await deps.admin.getProfile(user.id);
   const name = profile?.full_name?.trim();
   if (!name) throw new HttpError(400, 'profile_incomplete', 'Complete seu nome no perfil antes de pagar.');
-  const customer = await callAsaas(() =>
-    deps.asaas.createCustomer({
-      name,
-      cpfCnpj: document,
-      email: user.email ?? undefined,
-      mobilePhone: profile?.phone ?? undefined,
-      externalReference: `user:${user.id}`,
-      // WorkEasy sends its own notifications
-      notificationDisabled: true,
-    }),
-  );
-  await deps.admin.saveCustomerId(user.id, customer.id);
-  return customer.id;
+  const reference = `user:${user.id}`;
+  const payer = orThrow(await deps.payments.createPayer({
+    name,
+    document,
+    email: user.email ?? undefined,
+    phone: profile?.phone ?? undefined,
+    reference,
+    idempotencyKey: reference,
+  }));
+  await deps.admin.saveCustomerId(user.id, payer.ref);
+  return payer.ref;
 }
 
 /** The open charge stays when it is for the same method and not past its due date (due today is still valid). */
@@ -153,96 +149,92 @@ export const REPLACE_FAILED_MESSAGE =
   'Não foi possível trocar a forma de pagamento agora. A cobrança anterior continua em aberto; tente de novo.';
 
 /**
- * Refuses a replacement when Asaas already shows the open charge as paid (RECEIVED, CONFIRMED,
- * RECEIVED_IN_CASH...). Runs before anything new is created in Asaas.
+ * Refuses a replacement when the provider already shows the open charge as paid. Runs before anything
+ * new is created there.
  */
-export async function refuseIfSettled(client: AsaasClient, open: PaymentRecord): Promise<void> {
-  const remote = await callAsaas(() => client.getPayment(open.asaas_payment_id));
-  if (remote && !remote.deleted && ASAAS_PAID.has(remote.status)) throw errors.conflict(ALREADY_PAID, ALREADY_PAID_MESSAGE);
+export async function refuseIfSettled(provider: PaymentProvider, open: PaymentRecord): Promise<void> {
+  const { state } = orThrow(await provider.chargeState(open.asaas_payment_id));
+  if (state === 'paid') throw errors.conflict(ALREADY_PAID, ALREADY_PAID_MESSAGE);
 }
 
 /**
  * Removes a charge that WorkEasy will not keep: one created moments ago, which no row points to.
- * A charge Asaas no longer has is already gone; any other failure is logged, and the caller keeps
- * its own error.
+ * A charge the provider no longer has is already gone; any other failure is logged, and the caller
+ * keeps its own error.
  */
 export async function discardCharge(
-  client: AsaasClient,
-  asaasPaymentId: string,
+  provider: PaymentProvider,
+  chargeRef: string,
   logError: (error: unknown) => void,
 ): Promise<void> {
-  try {
-    await client.deletePayment(asaasPaymentId);
-  } catch (error) {
-    if (error instanceof AsaasError && error.status === 404) return;
-    logError(error);
-    logError(new Error(`charge ${asaasPaymentId} left in Asaas without a payments row`));
-  }
+  const outcome = await provider.cancelCharge(chargeRef);
+  if (outcome.status === 'canceled') return;
+  if (outcome.status === 'refused' && outcome.reason === 'not_found') return;
+  logError(outcome.cause);
+  logError(new Error(`charge ${chargeRef} left in ${provider.code} without a payments row`));
 }
 
 /**
- * 'canceled': Asaas removed the charge, or it is gone there. 'settled': Asaas refuses to remove a
- * charge it has settled. Any other refusal is thrown.
+ * 'canceled': the provider removed the charge, or it is gone there. 'settled': the provider refuses to
+ * remove a charge it has settled. Any other refusal, and an unknown outcome, is thrown.
  */
-async function cancelInAsaas(client: AsaasClient, asaasPaymentId: string): Promise<'canceled' | 'settled'> {
-  try {
-    await client.deletePayment(asaasPaymentId);
-    return 'canceled';
-  } catch (error) {
-    if (!(error instanceof AsaasError) || ![400, 404, 409].includes(error.status)) throw error;
-    if (error.status === 404) return 'canceled';
+async function cancelAtProvider(provider: PaymentProvider, chargeRef: string): Promise<'canceled' | 'settled'> {
+  const outcome = await provider.cancelCharge(chargeRef);
+  if (outcome.status === 'canceled') return 'canceled';
+  if (outcome.status === 'refused' && outcome.reason === 'not_found') return 'canceled';
+  if (outcome.status === 'refused' && outcome.reason === 'state') {
     // Read the charge to tell a paid one from another refusal
-    const remote = await callAsaas(() => client.getPayment(asaasPaymentId));
-    if (!remote || remote.deleted) return 'canceled';
-    if (ASAAS_PAID.has(remote.status)) return 'settled';
-    throw error;
+    const { state } = orThrow(await provider.chargeState(chargeRef));
+    if (state === 'gone') return 'canceled';
+    if (state === 'paid') return 'settled';
   }
+  throw outcome.cause;
 }
 
 /**
- * Replaces the open charge with the new one, which already exists in Asaas. The open charge is
- * canceled in Asaas first and then marked canceled in the table: its row is never deleted. When Asaas
+ * Replaces the open charge with the new one, which already exists at the provider. The open charge is
+ * canceled there first and then marked canceled in the table: its row is never deleted. When the provider
  * shows it as paid, the new charge is removed and the request is refused (already_paid). When the
  * cancel fails for any other reason, the new charge is removed, the open one stays pending, the
  * failure is logged and the request fails with 502. (Two pending rows for one booking are refused by
  * payments_one_pending_per_booking_uidx, so a new charge cannot be kept next to the open one.)
  */
 export async function replaceOpenCharge(input: {
-  client: AsaasClient;
+  provider: PaymentProvider;
   open: PaymentRecord;
-  replacementAsaasId: string;
+  replacementRef: string;
   markCanceled(id: string): Promise<void>;
   logError(error: unknown): void;
 }): Promise<void> {
   let outcome: 'canceled' | 'settled';
   try {
-    outcome = await cancelInAsaas(input.client, input.open.asaas_payment_id);
+    outcome = await cancelAtProvider(input.provider, input.open.asaas_payment_id);
   } catch (error) {
     input.logError(error);
-    await discardCharge(input.client, input.replacementAsaasId, input.logError);
+    await discardCharge(input.provider, input.replacementRef, input.logError);
     throw new HttpError(502, 'payment_replace_failed', REPLACE_FAILED_MESSAGE);
   }
   if (outcome === 'settled') {
-    await discardCharge(input.client, input.replacementAsaasId, input.logError);
+    await discardCharge(input.provider, input.replacementRef, input.logError);
     throw errors.conflict(ALREADY_PAID, ALREADY_PAID_MESSAGE);
   }
   try {
     await input.markCanceled(input.open.id);
   } catch (error) {
-    // The open charge is already canceled in Asaas: the replacement must not stay without a row
-    await discardCharge(input.client, input.replacementAsaasId, input.logError);
+    // The open charge is already canceled at the provider: the replacement must not stay without a row
+    await discardCharge(input.provider, input.replacementRef, input.logError);
     throw error;
   }
 }
 
 /**
- * Stores a charge already created in Asaas. If the database refuses it (a
- * concurrent request got there first, or any failure) the Asaas charge is
+ * Stores a charge already created at the provider. If the database refuses it (a
+ * concurrent request got there first, or any failure) that charge is
  * removed so the payer cannot pay a charge WorkEasy has no record of; on a
  * duplicate the winner's charge is returned.
  */
 export async function saveCharge(input: {
-  client: AsaasClient;
+  provider: PaymentProvider;
   row: NewPayment;
   insert(row: NewPayment): Promise<{ id: string }>;
   findOpen(): Promise<PaymentRecord | null>;
@@ -251,7 +243,7 @@ export async function saveCharge(input: {
   try {
     return { saved: await input.insert(input.row) };
   } catch (error) {
-    await discardCharge(input.client, input.row.asaas_payment_id, input.logError);
+    await discardCharge(input.provider, input.row.asaas_payment_id, input.logError);
     if (isUniqueViolation(error)) {
       const existing = await input.findOpen();
       if (existing) return { existing };
@@ -260,21 +252,17 @@ export async function saveCharge(input: {
   }
 }
 
-/** Only two-decimal PSP amounts can fund the exact centavo promised in the accepted service. */
-function coversFixedPayout(amountCents: number, dueCents: number, gross: number, net?: number): boolean {
-  if (typeof net !== 'number' || net < 0 || gross !== centsToReais(amountCents)) return false;
-  const available = Math.round(net * 100);
-  return Number.isSafeInteger(available) && available / 100 === net && available >= dueCents && available <= amountCents;
+/** Only an amount in whole cents can fund the exact centavo promised in the accepted service. */
+function coversFixedPayout(amountCents: number, dueCents: number, grossCents: number | null, netCents: number | null): boolean {
+  return grossCents === amountCents && netCents !== null && netCents >= dueCents && netCents <= amountCents;
 }
 
-async function confirmAvailableNet(asaas: AsaasClient, amount: number, payout: number, method: PaymentMethod) {
-  const billingType = BILLING_TYPE[method];
-  if (method === 'undefined' || billingType === 'UNDEFINED') {
+async function confirmAvailableNet(provider: PaymentProvider, amountCents: number, payout: number, method: PaymentMethod) {
+  if (method === 'undefined') {
     throw errors.conflict('service_split_method', 'Escolha Pix, boleto ou cartão para calcular o repasse do serviço.');
   }
-  const estimate = await callAsaas(() => asaas.simulatePayment(centsToReais(amount), billingType));
-  const field = { pix: 'pix', boleto: 'bankSlip', credit_card: 'creditCard' } as const;
-  if (!coversFixedPayout(amount, payout, estimate.value, estimate[field[method]]?.netValue)) {
+  const estimate = orThrow(await provider.estimateNet({ amountCents, method }));
+  if (!coversFixedPayout(amountCents, payout, estimate.grossCents, estimate.netCents)) {
     throw errors.conflict('service_split_unavailable', 'Esta forma de pagamento não cobre o repasse contratado. Escolha outra ou fale com o suporte.');
   }
 }
@@ -283,8 +271,8 @@ export function handler(req: Request, deps: PaymentsCreateDeps): Promise<Respons
   return route(req, { methods: ['POST'], ...corsOf(deps), onError: deps.logError }, async () => {
     const session = await deps.session(req);
     if (!session) throw errors.unauthorized();
-    const asaas = deps.asaas;
-    if (!asaas) throw errors.paymentsNotConfigured();
+    const { payments } = deps;
+    if (!payments) throw errors.paymentsNotConfigured();
     const input = validated(Body, await readJson(req));
     const { user } = session;
 
@@ -307,7 +295,7 @@ export function handler(req: Request, deps: PaymentsCreateDeps): Promise<Respons
     const open = await deps.admin.findOpenPayment(booking.id);
     if (open?.service_split_review_required) throw splitUnderReview();
     if (open && canReuseCharge(open, { method: input.method, today })) return { data: paymentView(open, true) };
-    if (open) await refuseIfSettled(asaas, open);
+    if (open) await refuseIfSettled(payments, open);
 
     const wallet = await deps.admin.getProviderWallet(booking.provider_id);
     if (!wallet) {
@@ -320,40 +308,33 @@ export function handler(req: Request, deps: PaymentsCreateDeps): Promise<Respons
     if (recurringOffer && fee !== 0 && fee !== contractedFee) throw splitUnderReview();
     // A waiver issued while charging was suspended preserves the original no-commission checkout.
     const fixedProviderPayout = recurringOffer && fee === contractedFee;
-    const plan = buildProviderSplit({
-      fixedProviderPayout,
-      amountCents: amount,
-      platformFeeCents: fee,
-      providerWalletId: wallet,
-      reference: `booking:${booking.id}`,
-    });
+    const providerCents = providerShareCents({ amountCents: amount, platformFeeCents: fee, providerWalletId: wallet });
 
-    if (fixedProviderPayout) await confirmAvailableNet(asaas, amount, plan.providerCents, input.method);
-    const customerId = await ensurePlatformCustomer({ admin: deps.admin, asaas }, user, input.cpf_cnpj);
+    if (fixedProviderPayout) await confirmAvailableNet(payments, amount, providerCents, input.method);
+    const payerRef = await ensurePlatformCustomer({ admin: deps.admin, payments }, user, input.cpf_cnpj);
     const dueDate = addDays(today, 1);
-    const payment = await callAsaas(() =>
-      asaas.createPayment({
-        customer: customerId,
-        billingType: BILLING_TYPE[input.method],
-        value: centsToReais(amount),
-        dueDate,
-        // Generic on purpose: the processor and the payer's statement see this text, not the service category
-        description: 'WorkEasy: atendimento',
-        externalReference: `booking:${booking.id}`,
-        split: plan.split,
-      }),
-    );
+    const reference = `booking:${booking.id}`;
+    const { charge } = orThrow(await payments.createCharge({
+      payerRef,
+      method: input.method,
+      amountCents: amount,
+      dueDate,
+      // Generic on purpose: the processor and the payer's statement see this text, not the service category
+      description: 'WorkEasy: atendimento',
+      reference,
+      share: { recipientRef: wallet, amountCents: providerCents, basis: fixedProviderPayout ? 'fixed' : 'proportional' },
+      // One intention: this booking, this method, this due date, in place of this open charge
+      idempotencyKey: [reference, input.method, dueDate, open?.id ?? 'first'].join(':'),
+    }));
 
-    let pix: { encodedImage: string; payload: string } | null = null;
+    let pix: { payload: string; imageBase64: string } | null = null;
     // A different final tariff (or absent net) goes to reconciliation without a payable link.
-    const needsReview = fixedProviderPayout && !coversFixedPayout(amount, plan.providerCents, payment.value, payment.netValue);
+    const needsReview = fixedProviderPayout && !coversFixedPayout(amount, providerCents, charge.grossCents, charge.netCents);
     if (!needsReview && input.method === 'pix') {
-      try {
-        pix = await callAsaas(() => asaas.getPixQrCode(payment.id));
-      } catch (error) {
-        // The charge exists; the QR code can still be read on the invoice page
-        deps.logError(error);
-      }
+      const code = await payments.pixCode(charge.ref);
+      if (code.status === 'ready') pix = code;
+      // The charge exists; the QR code can still be read on the invoice page
+      else deps.logError(code.error);
     }
 
     const row: NewPayment = {
@@ -361,32 +342,32 @@ export function handler(req: Request, deps: PaymentsCreateDeps): Promise<Respons
       quote_id: null,
       provider_id: booking.provider_id,
       payer_id: user.id,
-      asaas_payment_id: payment.id,
+      asaas_payment_id: charge.ref,
       method: input.method,
       amount_cents: amount,
       platform_fee_cents: fee,
       status: 'pending',
       // escrow_enabled stays false until the legal review (contract)
       escrow: false,
-      invoice_url: needsReview ? null : payment.invoiceUrl ?? null,
+      invoice_url: needsReview ? null : charge.invoiceUrl,
       service_split_review_required: needsReview,
-      pix_qr_code: pix?.encodedImage ?? null,
+      pix_qr_code: pix?.imageBase64 ?? null,
       pix_payload: pix?.payload ?? null,
       due_date: dueDate,
-      raw: redactAsaasPayload(payment),
+      raw: charge.raw,
     };
-    // The new charge exists in Asaas: the open one is replaced only now, never before
+    // The new charge exists at the provider: the open one is replaced only now, never before
     if (open) {
       await replaceOpenCharge({
-        client: asaas,
+        provider: payments,
         open,
-        replacementAsaasId: payment.id,
+        replacementRef: charge.ref,
         markCanceled: deps.admin.markPaymentCanceled,
         logError: deps.logError,
       });
     }
     const outcome = await saveCharge({
-      client: asaas,
+      provider: payments,
       row,
       insert: deps.admin.insertPayment,
       findOpen: () => deps.admin.findOpenPayment(booking.id),
@@ -394,13 +375,13 @@ export function handler(req: Request, deps: PaymentsCreateDeps): Promise<Respons
     });
     if ('existing' in outcome) return { data: paymentView(outcome.existing, true) };
     const saved = outcome.saved;
-    // The charge exists in Asaas: a failed audit is logged, never returned
+    // The charge exists at the provider: a failed audit is logged, never returned
     await auditSafely(deps, {
       actor_id: user.id,
       action: 'payment.create',
       entity: 'payments',
       entity_id: saved.id,
-      data: { booking_id: booking.id, amount_cents: amount, platform_fee_cents: fee, method: input.method, asaas_payment_id: payment.id },
+      data: { booking_id: booking.id, amount_cents: amount, platform_fee_cents: fee, method: input.method, asaas_payment_id: charge.ref },
     });
 
     return {

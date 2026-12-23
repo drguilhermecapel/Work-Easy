@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
+import { asaasProvider } from '../../supabase/functions/_shared/payment-provider/asaas.ts';
 import { DbError, type AuditEntry } from '../../supabase/functions/_shared/handler-kit.ts';
 import { handler as onboard, type OnboardDeps, type PaymentAccount } from '../../supabase/functions/asaas-onboard/handler.ts';
 import {
@@ -85,7 +86,7 @@ function paymentsDeps(over: {
   const deps: PaymentsCreateDeps = {
     ...baseDeps,
     logError: error => void errors.push(error),
-    asaas: over.noAsaas ? null : client,
+    payments: over.noAsaas ? null : asaasProvider(client),
     session: async () =>
       over.noSession ? null : { user: USER, getBooking: async () => (over.booking === undefined ? BOOKING : over.booking) },
     admin: {

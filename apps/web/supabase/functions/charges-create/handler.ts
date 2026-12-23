@@ -11,6 +11,7 @@ import {
 } from '../_shared/handler-kit.ts';
 import { errors, readJson, route } from '../_shared/http.ts';
 import { centsToReais } from '../_shared/money.ts';
+import { asaasProvider } from '../_shared/payment-provider/asaas.ts';
 import { type ProviderApproval, requireApprovedProvider } from '../_shared/provider-approval.ts';
 import { BILLING_TYPE, PAYMENT_METHODS } from '../_shared/types.ts';
 import { isoDate, object, oneOf, optional, string, uuid } from '../_shared/validate.ts';
@@ -188,6 +189,8 @@ export function handler(req: Request, deps: ChargesCreateDeps): Promise<Response
       throw errors.conflict('provider_payment_account_missing', 'Ative o recebimento pelo Asaas antes de cobrar clientes.');
     }
     const sub = asaas.withApiKey(apiKey);
+    // The steps shared with payments-create speak the contract of payment providers
+    const account = asaasProvider(sub);
 
     const today = saoPauloDate(deps.now());
     const open = await deps.admin.findOpenCharge(target);
@@ -195,7 +198,7 @@ export function handler(req: Request, deps: ChargesCreateDeps): Promise<Response
     if (open && canReuseCharge(open, { method: input.method, today }) && (await billsClient(sub, open, clientId))) {
       return { data: paymentView(open, true) };
     }
-    if (open) await refuseIfSettled(sub, open);
+    if (open) await refuseIfSettled(account, open);
 
     const dueDate = input.due_date ?? addDays(today, 1);
     if (dueDate < today) throw errors.invalidInput(['due_date: o vencimento não pode estar no passado']);
@@ -251,15 +254,15 @@ export function handler(req: Request, deps: ChargesCreateDeps): Promise<Response
     // The new charge exists in the subaccount: the open one is replaced only now, never before
     if (open) {
       await replaceOpenCharge({
-        client: sub,
+        provider: account,
         open,
-        replacementAsaasId: payment.id,
+        replacementRef: payment.id,
         markCanceled: deps.admin.markPaymentCanceled,
         logError: deps.logError,
       });
     }
     const outcome = await saveCharge({
-      client: sub,
+      provider: account,
       row,
       insert: deps.admin.insertPayment,
       findOpen: () => deps.admin.findOpenCharge(target),

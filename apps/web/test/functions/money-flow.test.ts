@@ -3,6 +3,7 @@
 // in-memory database (unique pending charge per booking, booking transition matrix) and one
 // Asaas double that remembers each charge (paid, deleted, refunded).
 import { describe, expect, it } from 'vitest';
+import { asaasProvider } from '../../supabase/functions/_shared/payment-provider/asaas.ts';
 import { AsaasClient } from '../../supabase/functions/_shared/asaas-client.ts';
 import { bookingTransition } from '../../supabase/functions/_shared/asaas-events.ts';
 import { DbError, type AuditEntry } from '../../supabase/functions/_shared/handler-kit.ts';
@@ -79,7 +80,7 @@ function world(opts: { bookingStatus?: BookingStatus } = {}) {
   const createDeps: PaymentsCreateDeps = {
     ...baseDeps,
     logError: e => void logged.push(e),
-    asaas,
+    payments: asaasProvider(asaas),
     session: async () => ({
       user: USER,
       getBooking: async () => ({

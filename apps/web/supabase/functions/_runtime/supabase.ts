@@ -7,6 +7,9 @@ import { AsaasClient } from '../_shared/asaas-client.ts';
 import { asaasBaseUrl, type FunctionConfig, readConfig } from '../_shared/config.ts';
 import { type AuditEntry, type AuthUser, DbError } from '../_shared/handler-kit.ts';
 import { cancelPendingPayment } from '../_shared/payment-cancel.ts';
+import { asaasProvider } from '../_shared/payment-provider/asaas.ts';
+import type { PaymentProvider } from '../_shared/payment-provider/contract.ts';
+import { DEFAULT_PAYMENT_MARKET, selectPaymentProvider } from '../_shared/payment-provider/selector.ts';
 import type { OccupationApproval, ProviderApproval } from '../_shared/provider-approval.ts';
 import { bearerToken } from '../_shared/secrets.ts';
 import { PAID_PAYMENT_STATUSES, type PlanCode } from '../_shared/types.ts';
@@ -70,6 +73,12 @@ export function asaasClient(): AsaasClient | null {
   }
   if (!config.asaas.apiKey) return null;
   return new AsaasClient({ apiKey: config.asaas.apiKey, baseUrl, fetch: (input, init) => fetch(input, init) });
+}
+
+/** The payment provider of the market with the platform's account, or null when it is not configured. */
+export function paymentProvider(): PaymentProvider | null {
+  const client = asaasClient();
+  return selectPaymentProvider(DEFAULT_PAYMENT_MARKET, [client && asaasProvider(client)]);
 }
 
 interface PgResult<T> {

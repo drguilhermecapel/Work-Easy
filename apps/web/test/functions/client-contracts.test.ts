@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ImageCodec } from '../../lib/imageMetadata';
 import { VERIFICATION_LABELS, PRICE_UNIT_LABELS } from '../../catalog/labels';
 import { OCCUPATIONS } from '../../catalog/index';
+import { asaasProvider } from '../../supabase/functions/_shared/payment-provider/asaas.ts';
 import { handler as accountDelete, CONFIRMATION, type DeleteDeps } from '../../supabase/functions/account-delete/handler.ts';
 import { handler as accountExport, type ExportDeps } from '../../supabase/functions/account-export/handler.ts';
 import { handler as asaasOnboard, type OnboardDeps } from '../../supabase/functions/asaas-onboard/handler.ts';
@@ -130,7 +131,7 @@ function paymentsDeps(over: { customerId?: string | null; booking?: Partial<Book
   });
   const deps: PaymentsCreateDeps = {
     ...baseDeps,
-    asaas: client,
+    payments: asaasProvider(client),
     session: async () => ({ user: USER, getBooking: async () => ({ ...BOOKING, ...over.booking }) }),
     admin: {
       hasPaidPayment: async () => false,
