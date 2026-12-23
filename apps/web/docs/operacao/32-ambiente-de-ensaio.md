@@ -14,7 +14,7 @@ workflow `.github/workflows/ensaio.yml` faz sozinho. Decisão: DD155.
 | 4 | Conta gratuita de envio de e-mail para o ensaio (Resend) | resend.com | Verifique um subdomínio só do ensaio (por exemplo `ensaio.` do domínio do Work Easy), com os registros no Cloudflare. Sem domínio verificado, o código só chega ao seu próprio e-mail |
 | 5 | Gravar variáveis e segredos no ambiente `ensaio` | GitHub, ambiente `ensaio` | Tabela da seção 2 |
 | 6 | Contas gratuitas do roteador (openrouteservice) e da busca de endereços (Geoapify) | openrouteservice.org, geoapify.com | Sem elas a medição do trajeto fica assistida (plano EN-02) |
-| 7 | (Opcional) Conta Asaas Sandbox | sandbox.asaas.com | Só para pagar serviços no ensaio; a corrida não cobra no ensaio |
+| 7 | (Opcional) Conta Asaas Sandbox | sandbox.asaas.com | Só para pagar serviços no ensaio; a corrida não cobra no ensaio. Passo a passo em `33-asaas-sandbox.md` |
 
 ## 2. Variáveis e segredos do ambiente `ensaio`
 
