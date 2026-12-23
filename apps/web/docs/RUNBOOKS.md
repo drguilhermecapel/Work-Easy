@@ -1347,6 +1347,12 @@ Em `/admin/corridas`, a fila mostra a data prevista de cada ficha, com as atrasa
 2. Outro administrador abre a mesma tela, confere o antes e o depois e aprova, pelo menos 10 minutos antes do início.
 3. Errou e ainda não começou: "Cancelar este preço" vale na hora. Já começou: proponha o valor certo; o menor início possível é daqui a 10 minutos.
 
+## Tempo de espera no embarque e cancelamento contestado (DM-13)
+
+1. Em `/admin/corridas/tarifas`, seção "Espera no embarque", um administrador propõe os minutos e o motivo; outro aprova na mesma tela. Vale para corridas aceitas depois disso.
+2. Para parar, use o desligamento da mesma seção. Vale na hora: as corridas novas canceladas voltam à apuração manual.
+3. Se alguém contestar um cancelamento pela ajuda, o painel financeiro da corrida mostra quem encerrou, os horários, a distância até o embarque e a taxa da regra. Confira e registre o custo comprovado, que pode ser zero.
+
 ## Atualizar o mapa da região metropolitana (mensal, DM-09)
 
 Passos, conferência e volta atrás em [`maps/README.md`](../maps/README.md), seção "Mapa da região metropolitana". Se o arquivo próprio sair do ar, o aplicativo usa o OpenFreeMap sozinho; não há urgência.

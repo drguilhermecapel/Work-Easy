@@ -208,6 +208,12 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
     'Já existe um preço marcado para esse horário. Escolha outro horário.',
   ride_tariff_started:
     'Este preço já está valendo e não pode ser cancelado. Proponha um preço novo.',
+  ride_no_show_unavailable:
+    'Não dá para encerrar por ausência nesta corrida. Use "Cancelar esta corrida" ou fale com a ajuda.',
+  ride_no_show_too_soon:
+    'O tempo de espera ainda não acabou. Espere mais um pouco e tente de novo.',
+  ride_no_show_far:
+    'Não confirmamos que você está no ponto de embarque. Ligue a localização, chegue mais perto e tente de novo.',
   ride_activation_proposer_inactive:
     'A proposta foi retirada: quem a fez não é mais administrador financeiro ativo. Envie uma nova, se preciso.',
   ride_activation_needs_safety:

@@ -47,6 +47,9 @@ export const journey = {
       instruction: null, geometry: null, external_allowed: true, pickup_deviation_seconds: null, arrived: false, near: null, ...world.nav,
     }));
     await on('ride_offer_assistance', () => null);
+    // Plan DM-13: the wait at the pickup, in a market with a rule and no amount
+    let wait = 275_000;
+    await on('ride_cancel_preview', () => ({ now: new Date().toISOString(), fee_cents: 0, later_cents: 0, free_until: null, no_show_at: new Date(Date.now() + wait).toISOString(), no_show_cents: 0 }));
     await on('ride_communication', () => ({ messages: [] }));
     await on('ride_set_online', () => { world.offers = [{
       leg_id: LEG, origin: 'Rua das Flores, 10', destination: 'Praça Central', pickup_at: null, driver_cents: 1800, approach_minutes: 4,
@@ -155,7 +158,14 @@ export const journey = {
     await tap('Cheguei');
     await title('Espere o passageiro');
     await tap('Iniciar corrida');
+    await page.getByText(/^Espere mais 4:/).waitFor();
     await j.step('no-local');
+    wait = -1000;
+    await page.reload();
+    await tap('O passageiro não apareceu');
+    await page.getByRole('dialog').waitFor();
+    await j.step('passageiro-nao-apareceu');
+    await tap('Esperar mais');
     await page.getByLabel('Código do passageiro').fill('123456');
     await tap('Iniciar corrida');
     await title('Em viagem');

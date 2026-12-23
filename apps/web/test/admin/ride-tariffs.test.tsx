@@ -187,4 +187,23 @@ describe('ride prices', () => {
     expect(await screen.findByText(t.semDado)).toBeVisible();
     expect(screen.queryByRole('form')).toBeNull();
   });
+
+  it('changes how long a driver waits, by a proposal, and one person turns it off', async () => {
+    const data = world([past]);
+    data.domains.push({ domain: 'cancellation_rule', label: 'Espera e não comparecimento', live: [
+      { market: 'sao-paulo', enabled: true, no_show_minutes: 5 }, { market: 'outra', enabled: false, no_show_minutes: null }] as never });
+    await open(data);
+    const market = within(await screen.findByRole('region', { name: t.espera.praca('sao-paulo') }));
+    expect(market.getByText(t.espera.hoje(5))).toBeVisible();
+    expect(within(screen.getByRole('region', { name: t.espera.praca('outra') })).getByText(t.espera.desligada)).toBeVisible();
+    fireEvent.click(market.getByRole('button', { name: t.enviar }));
+    expect(market.getByText(t.espera.escolha)).toBeVisible();
+    fireEvent.click(market.getByRole('radio', { name: t.espera.minutos(8) }));
+    fill(market, t.motivo, 'Prédios com portaria demorada');
+    fireEvent.click(market.getByRole('button', { name: t.enviar }));
+    expect(await screen.findByText(t.enviada)).toBeVisible();
+    expect(rideActivation.propose).toHaveBeenCalledWith(expect.objectContaining({
+      domain: 'cancellation_rule', target: { market: 'sao-paulo' }, payload: { no_show_minutes: 8 }, evidenceRef: 'Prédios com portaria demorada' }), expect.any(String));
+    expectAccessibleScreen();
+  });
 });

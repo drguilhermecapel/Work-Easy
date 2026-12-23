@@ -1,9 +1,11 @@
 import { lazy, Suspense, useEffect, useRef } from 'react';
 import type { RideAddressFlags } from '../../../config/features';
 import { caminho as t } from '../../../copy/corrida/caminho';
+import { clockTime } from '../../../lib/market';
 import { rideDraftOf, type RideDraft } from '../../../lib/rideDraft';
 import { useAsync } from '../../../lib/useAsync';
 import { useRideFeed } from '../../../lib/useRideLive';
+import { cancelPreview } from '../../../services/rideCancel';
 import { rideSearchView } from '../../../services/rideSearch';
 import { rideTripView } from '../../../services/rideTrip';
 import Button from '../../ui/Button';
@@ -42,6 +44,7 @@ export default function RideArrivingStep({ leg, map, addressFlags, canCancel, on
   const origin = points.data?.trip?.origin;
   const status = trip?.status;
   const here = !!trip?.arrived_at;
+  const wait = useAsync(async () => (here ? cancelPreview(leg) : null), `${leg}:${here}`).data?.no_show_at;
 
   useEffect(() => {
     title.current?.focus({ preventScroll: true });
@@ -56,6 +59,7 @@ export default function RideArrivingStep({ leg, map, addressFlags, canCancel, on
     <div className="journey-sheet"><div className="space-y-3">
       <h2 tabIndex={-1} ref={title} className="journey-heading scroll-mt-20">{here ? t.chegou : status === 'arriving' ? t.titulo : t.confirmado}</h2>
       <p role="status">{here ? t.vaAoEmbarque : trip?.forecast ? <RideForecast at={trip.forecast} skew={trip.skew} text={t.chega} /> : t.avisa}</p>
+      {here && wait && <p>{t.esperaAte(clockTime(wait))}</p>}
       {ready && stale && <p role="alert">{t.semLeitura}</p>}
       {trip?.driver ? <RideDriverCard leg={leg} driver={trip.driver} /> : trip && <p>{trip.simulation ? t.ensaio : t.semDados}</p>}
       <RideBoardingCode leg={leg} />

@@ -7,6 +7,7 @@ export const caminho = {
   titulo: 'Motorista a caminho',
   chegou: 'Seu motorista chegou',
   vaAoEmbarque: 'Vá até o ponto de embarque e procure o carro pela placa.',
+  esperaAte: (hora: string) => `Ele espera até ${hora}. Depois disso, pode encerrar a corrida.`,
   avisa: 'Esta tela muda sozinha quando ele chegar.',
   chega: (minutos: number) => `Chega em cerca de ${minutos} min.`,
   semLeitura: 'Não conseguimos atualizar agora. Vamos tentar de novo em instantes.',

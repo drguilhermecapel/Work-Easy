@@ -11,6 +11,7 @@ import { transitionRide, type RideLeg } from '../../services/rides';
 import type { ConsoleActions } from '../mobilidade/useDriverConsole';
 import BoardingCode from './BoardingCode';
 import NavButton from './NavButton';
+import PickupWait from './PickupWait';
 
 interface Props extends Pick<ConsoleActions, 'busy' | 'run'> {
   leg: RideLeg;
@@ -38,7 +39,7 @@ export default function DriveTrip({ leg, state, nav, busy, run }: Props) {
   const tapArrive = () => nav?.near === false ? setConfirming(true) : arrive();
 
   let actions: ReactNode;
-  if (state === 'no_local') actions = <BoardingCode leg={leg.id} busy={busy} run={run} />;
+  if (state === 'no_local') actions = <><BoardingCode leg={leg.id} busy={busy} run={run} /><div className={`space-y-3 ${simpleScope}`}><PickupWait leg={leg.id} busy={busy} run={run} /></div></>;
   else if (leg.status === 'accepted') actions = <Button variant="simple" disabled={busy}
     onClick={() => void run(`${leg.id}:arriving`, key => transitionRide(leg.id, 'arriving', key))}>{t.caminho.estouIndo}</Button>;
   else {

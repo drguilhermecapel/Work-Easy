@@ -2,18 +2,13 @@ import ErrorAlert from '../../components/ErrorAlert';
 import Button from '../../components/ui/Button';
 import Loading from '../../components/ui/Loading';
 import { ganhos as t } from '../../copy/corrida/ganhos';
-import { currentMarket } from '../../lib/market';
+import { clockTime, currentMarket } from '../../lib/market';
 import { formatCents } from '../../lib/money';
 import { todayInSaoPaulo } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
 import { driverStatement } from '../../services/driverEconomics';
 import type { RideLeg } from '../../services/rides';
 import { summarize, type EarningsRide } from './weekSummary';
-
-const hour = (at: string) => {
-  const { locale, timeZone } = currentMarket();
-  return new Date(at).toLocaleTimeString(locale, { timeZone, hour: '2-digit', minute: '2-digit' });
-};
 
 const weekBefore = (day: string) => new Date(Date.parse(day) - 7 * 86_400_000).toISOString().slice(0, 10);
 const { timeZone: ZONE } = currentMarket();
@@ -25,7 +20,7 @@ const Total = ({ label, cents, hint, strong = false }: { label: string; cents: n
 
 function Ride({ ride, leg }: { ride: EarningsRide; leg?: RideLeg }) {
   return <li className="flex items-start justify-between gap-3 border-t border-gray-200 py-3">
-    <p className="min-w-0 break-words"><span className="block font-semibold">{hour(ride.at)} · {t[ride.kind]}</span>{leg && `${leg.origin} → ${leg.destination}`}</p>
+    <p className="min-w-0 break-words"><span className="block font-semibold">{clockTime(ride.at)} · {t[ride.kind]}</span>{leg && `${leg.origin} → ${leg.destination}`}</p>
     <p className="shrink-0 text-right"><strong className="block">{ride.cents === null ? t.valorDepois : formatCents(ride.cents)}</strong>{t.situacao[ride.state]}</p>
   </li>;
 }

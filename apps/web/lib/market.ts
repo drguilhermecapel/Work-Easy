@@ -29,3 +29,9 @@ export const DEFAULT_MARKET: Market = {
 };
 
 export const currentMarket = (): Market => DEFAULT_MARKET;
+
+/** The time of the day in the market, as 14:05. */
+export const clockTime = (at: string): string => {
+  const { locale, timeZone } = currentMarket();
+  return new Date(at).toLocaleTimeString(locale, { timeZone, hour: '2-digit', minute: '2-digit' });
+};

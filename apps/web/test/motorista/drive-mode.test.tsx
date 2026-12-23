@@ -173,6 +173,60 @@ describe('navegar', () => {
   });
 });
 
+describe('o passageiro não apareceu (plano DM-13)', () => {
+  const wait = (seconds: number, extra: object = {}) => ({ now: new Date().toISOString(), fee_cents: 0, later_cents: 0, free_until: null, no_show_at: soon(seconds), no_show_cents: 0, ...extra });
+  const here = () => open(panel({ rides: [ride(leg('arriving'))] }, online), nav({ arrived: true }));
+
+  it('conta o tempo e só depois oferece encerrar', async () => {
+    world.answers.ride_cancel_preview = wait(125);
+    here();
+    expect(await screen.findByText(/^Espere mais 2:0[3-5]\./)).toBeVisible();
+    expect(screen.queryByRole('button', { name: t.espera.acao })).toBeNull();
+    expectAccessibleScreen();
+  });
+
+  it('depois do tempo, pergunta com o custo e encerra uma vez', async () => {
+    world.answers.ride_cancel_preview = wait(-1);
+    world.answers.ride_no_show = { status: 'cancelled' };
+    here();
+    fireEvent.click(await button(t.espera.acao));
+    const dialog = screen.getByRole('dialog', { name: t.espera.titulo });
+    expect(dialog).toHaveTextContent(t.espera.semTaxa);
+    expect(called('ride_no_show')).toHaveLength(0);
+    world.answers.ride_dashboard = panel({ rides: [ride(leg('cancelled'))] }, online);
+    fireEvent.click(within(dialog).getByRole('button', { name: t.espera.sim }));
+    expect(await screen.findByRole('heading', { level: 1, name: t.online.titulo })).toBeVisible();
+    expect(called('ride_no_show')).toEqual([{ p_leg: 'leg-1', p_key: expect.any(String) }]);
+    // It was the driver who ended it
+    expect(screen.queryByText(t.passageiroCancelou)).toBeNull();
+  });
+
+  it('com taxa na regra, diz quanto o passageiro paga', async () => {
+    world.answers.ride_cancel_preview = wait(-1, { no_show_cents: 800 });
+    here();
+    fireEvent.click(await button(t.espera.acao));
+    expect((screen.getByRole('dialog').textContent ?? '').replace(/\u00a0/g, ' ')).toContain(t.espera.comTaxa('R$ 8,00'));
+  });
+
+  it('sem regra na praça, a tela fica como era', async () => {
+    world.answers.ride_cancel_preview = null;
+    here();
+    await waitFor(() => expect(called('ride_cancel_preview')).toHaveLength(1));
+    expect(screen.queryByText(/^Espere mais/)).toBeNull();
+    expect(screen.queryByRole('button', { name: t.espera.acao })).toBeNull();
+  });
+
+  it('longe do ponto, o servidor recusa e a tela diz o que fazer', async () => {
+    world.answers.ride_cancel_preview = wait(-1);
+    world.answers.ride_no_show = new Error('ride_no_show_far');
+    here();
+    fireEvent.click(await button(t.espera.acao));
+    fireEvent.click(await button(t.espera.sim));
+    expect(await screen.findByRole('alert')).toHaveTextContent('chegue mais perto');
+    expect(await screen.findByLabelText(t.local.codigo)).toBeVisible();
+  });
+});
+
 describe('proteções', () => {
   it('longe do ponto, pergunta antes de dizer que chegou', async () => {
     open(panel({ rides: [ride(leg('arriving'))] }, online), nav({ near: false }));

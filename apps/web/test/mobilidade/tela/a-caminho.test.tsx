@@ -208,6 +208,13 @@ describe('the driver on the way (plan CP-07)', () => {
     expect(screen.getByText(t.vaAoEmbarque)).toBeInTheDocument();
   });
 
+  it('at the pickup, says until when the driver waits, where the market has a rule (DM-13)', async () => {
+    state.answers.ride_cancel_preview = { now: new Date().toISOString(), fee_cents: 0, later_cents: 0, free_until: null, no_show_at: '2026-12-22T15:11:00Z', no_show_cents: 0 };
+    state.answers.ride_trip_view = trip({ status: 'arriving', arrived_at: '2026-12-22T15:06:00Z' });
+    await open();
+    expect(screen.getByText(t.esperaAte('12:11'))).toBeInTheDocument();
+  });
+
   it('with the channel of the ride, shows the arrival without waiting for the next read (DM-06)', async () => {
     state.answers.ride_trip_view = trip({ status: 'arriving', topic: 'ride:x:aa' });
     const view = await open();

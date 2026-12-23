@@ -1,14 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { online as copy } from '../../copy/corrida/online';
-import { currentMarket } from '../../lib/market';
+import { clockTime } from '../../lib/market';
 import { startPresence, stopPresence } from '../../platform/driverPresence';
 import Button from '../ui/Button';
 import { useDriverPresence } from './useDriverPresence';
-
-const clock = (at: string) => {
-  const { locale, timeZone } = currentMarket();
-  return new Date(at).toLocaleTimeString(locale, { timeZone, hour: '2-digit', minute: '2-digit' });
-};
 
 /**
  * Plan DM-02: one button to be online. `children` is the older control by declared shift, which stays on the website and
@@ -51,7 +46,7 @@ export default function DriverOnline({ userId, onChange, children }: { userId: s
         {status === 'offline' && presence.problem && <p>{copy.problemas[presence.problem]}</p>}
       </div>
       {on && <>
-        {presence.until && <p>{copy.ate(clock(presence.until))}</p>}
+        {presence.until && <p>{copy.ate(clockTime(presence.until))}</p>}
         <p>{copy.bloqueada}</p>
         <p>{presence.alerts ? copy.comAviso : copy.semAviso}</p>
       </>}

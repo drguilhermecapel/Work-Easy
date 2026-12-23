@@ -2474,6 +2474,9 @@ isOneToOne: true
 "ride_can_transmit":
 { Args: { "p_leg": string }; Returns: boolean
                            },
+"ride_cancel_preview":
+{ Args: { "p_leg": string }; Returns: Json
+                           },
 "ride_cancel_shuttle_seat":
 { Args: { "p_key": string,"p_seat": string }; Returns: Json
                            },
@@ -2801,6 +2804,9 @@ isOneToOne: true
                            },
 "ride_navigation_data":
 { Args: { "p_leg": string }; Returns: Json
+                           },
+"ride_no_show":
+{ Args: { "p_key": string,"p_leg": string }; Returns: Json
                            },
 "ride_notify_me":
 { Args: { "p_point": Json }; Returns: Json

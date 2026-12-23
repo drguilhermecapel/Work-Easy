@@ -64,6 +64,7 @@ export const journey = {
     // A driver takes the ride (plan CP-07); the data are fictitious
     status = 'arriving';
     let arrived = '2026-01-01T12:00:00Z';
+    await answer('ride_cancel_preview', () => ({ now: new Date().toISOString(), fee_cents: 0, later_cents: 0, free_until: null, no_show_at: arrived && '2026-01-01T12:05:00Z', no_show_cents: 0 }));
     await answer('ride_trip_view', () => ({ status, eta: null, arrived_at: arrived, simulation: false, now: new Date().toISOString(),
       share: status === 'boarded' ? { open: true, until: null } : null,
       forecast: arrived ? null : new Date(Date.now() + 235_000).toISOString(),
@@ -74,6 +75,7 @@ export const journey = {
     await answer('ride_passenger_updates', () => ({ external_available: true, forward: false, items: [] }));
     await page.reload();
     await page.getByText('012 345').waitFor();
+    await page.getByText('Ele espera até 09:05.').waitFor();
     await j.step('motorista-chegou');
     // Giving up, with its rule (plan CP-12)
     await page.getByRole('button', { name: 'Cancelar corrida' }).click();

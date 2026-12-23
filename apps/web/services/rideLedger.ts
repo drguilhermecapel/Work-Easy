@@ -24,6 +24,11 @@ export type RideCostReview = {
   paid_cents: number;
   payable_cents: number | null;
   evidence: string | null;
+  /** What the rule of the market decided, and from what, when somebody contests it (plan DM-13). */
+  cancellation?: {
+    by: 'passenger' | 'driver' | 'no_show'; fee_cents: number; at: string;
+    accepted_at: string | null; arrived_at: string | null; no_show_at: string | null; pickup_meters: number | null;
+  } | null;
 };
 
 export type RideSettlement = { recognized: false; review?: RideCostReview | null } | {

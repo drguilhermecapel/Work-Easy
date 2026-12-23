@@ -23,7 +23,10 @@ export interface RideTariff extends RidePrices {
 }
 export interface ClassSurcharge { area: string; code: string; label: string; surcharge_cents: number }
 
-export const PRICE_DOMAINS = ['tariff', 'class_surcharge'];
+/** How long a driver waits at the pickup, in one market (plan DM-13). */
+export interface WaitRule { market: string; enabled: boolean; no_show_minutes: number | null }
+
+export const PRICE_DOMAINS = ['tariff', 'class_surcharge', 'cancellation_rule'];
 export const isPriceDomain = (domain: string) => PRICE_DOMAINS.includes(domain);
 
 /** 5 km and 15 minutes, by the sum of the quote (private.ride_tariff_view). */

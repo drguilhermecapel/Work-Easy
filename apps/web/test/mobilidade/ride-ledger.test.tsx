@@ -41,7 +41,8 @@ describe('conciliação financeira da corrida', () => {
     const review = { environment: 'simulation' as const, cost_cents: null, evidence: null, can_review: true, paid_cents: 0, payable_cents: null };
     vi.mocked(getRideSettlement)
       .mockResolvedValueOnce({ recognized: false, review: { ...review, status: 'unknown' } })
-      .mockResolvedValueOnce({ recognized: false, review: { ...review, status: 'cancelled' } })
+      .mockResolvedValueOnce({ recognized: false, review: { ...review, status: 'cancelled', cancellation: {
+        by: 'no_show', fee_cents: 0, at: '2026-12-23T17:12:00Z', accepted_at: '2026-12-23T17:00:00Z', arrived_at: '2026-12-23T17:05:00Z', no_show_at: '2026-12-23T17:10:00Z', pickup_meters: 40 } } })
       .mockResolvedValueOnce({ recognized: false, review: { ...review, status: 'cancelled', cost_cents: 600, evidence: 'RC-9' } });
     vi.mocked(confirmSimulatedRideCost).mockResolvedValue({ recognized: false });
     const user = userEvent.setup();
@@ -50,6 +51,9 @@ describe('conciliação financeira da corrida', () => {
     expect(screen.queryByRole('button', { name: /Registrar custo/ })).not.toBeInTheDocument();
     view.rerender(<RideLedgerPanel legId="trecho-confirmado" />);
     await user.type(await screen.findByLabelText(/Custo comprovado em reais/), '6,00');
+    // Plan DM-13: what the rule was based on, beside the amount to decide
+    expect(screen.getByText(/a 40 metros do embarque/)).toBeInTheDocument();
+    expect(screen.getByText(/Aceite:.*14:00.*Chegada:.*14:05/)).toBeInTheDocument();
     await user.type(screen.getByLabelText(/Referência interna/), 'RC-9');
     await user.click(screen.getByRole('button', { name: /Registrar custo/ }));
     await waitFor(() => expect(confirmSimulatedRideCost).toHaveBeenCalledWith('trecho-confirmado', expect.any(String), 600, 'RC-9'));

@@ -180,6 +180,50 @@ describe('giving up the ride (plan CP-12)', () => {
     expect(onCancelled).toHaveBeenCalledTimes(1);
   });
 
+  // Plan DM-13: the amount of the rule, by the clock of the market
+  const cost = (extra: object = {}) => ({ now: new Date().toISOString(), fee_cents: 0, later_cents: 0, free_until: null, no_show_at: null, no_show_cents: 0, ...extra });
+  const said = () => (screen.getByRole('dialog').textContent ?? '').replace(/\u00a0/g, ' ');
+
+  it('with a rule that charges nothing, says the same sentence and asks once', async () => {
+    state.answers.ride_cancel_preview = () => cost();
+    await show();
+    expect(said()).toContain(cancelar.regra);
+    await tap(cancelar.sim);
+    expect(calls('ride_cancel_preview')).toHaveLength(1);
+    expect(onCancelled).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the amount before the last tap', async () => {
+    state.answers.ride_cancel_preview = () => cost({ fee_cents: 500, later_cents: 500, free_until: '2026-12-23T17:05:00Z' });
+    await show();
+    expect(said()).toContain(cancelar.custa('R$ 5,00'));
+    expect(calls('ride_transition')).toHaveLength(0);
+    await tap(cancelar.sim);
+    expect(onCancelled).toHaveBeenCalledTimes(1);
+  });
+
+  it('when the free time ends with the question open, shows the new amount instead of cancelling', async () => {
+    let fee = 0;
+    state.answers.ride_cancel_preview = () => cost({ fee_cents: fee, later_cents: 500, free_until: '2026-12-23T17:05:00Z' });
+    await show();
+    expect(said()).toContain(cancelar.gratisAte('14:05', 'R$ 5,00'));
+    fee = 500;
+    await tap(cancelar.sim);
+    expect(calls('ride_transition')).toHaveLength(0);
+    expect(said()).toContain(cancelar.custa('R$ 5,00'));
+    await tap(cancelar.sim);
+    expect(calls('ride_transition')).toHaveLength(1);
+  });
+
+  it('does not promise that it is free when it could not check, and still lets the person leave', async () => {
+    state.answers.ride_cancel_preview = () => { throw new Error('Failed to fetch'); };
+    await show();
+    expect(said()).toContain(cancelar.semConferir);
+    expect(said()).not.toContain(cancelar.regra);
+    await tap(cancelar.sim);
+    expect(onCancelled).toHaveBeenCalledTimes(1);
+  });
+
   it('after a lost answer, tries again with the same key', async () => {
     await show();
     const answer = state.answers.ride_transition;

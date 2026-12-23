@@ -14,9 +14,10 @@ import { formatCents } from '../../lib/money';
 import { saoPauloDateTime, todayInSaoPaulo } from '../../lib/timezone';
 import { addDays, centsToInput, parseReaisToCents } from '../../services/proFormat';
 import { liveOf, rideActivation } from '../../services/rideActivation';
-import { exampleFare, isBigChange, isPriceDomain, pricesOf, tariffBefore, type ClassSurcharge, type RidePrices, type RideTariff } from '../../services/rideTariffs';
+import { exampleFare, isBigChange, isPriceDomain, pricesOf, tariffBefore, type ClassSurcharge, type RidePrices, type RideTariff, type WaitRule } from '../../services/rideTariffs';
 import { Pending } from './rideActivation/ProposalsPanel';
 import { Money } from './rideRegistryUi';
+import RideWaitRules from './RideWaitRules';
 
 // /admin/corridas/tarifas (plan DM-12): what a ride costs, with a start ahead, a reason and two administrators. The
 // proposals are those of the release console; this page only speaks of prices.
@@ -180,6 +181,7 @@ export default function RideTariffs() {
   const { data, error, loading, reload } = usePoll(rideActivation.overview, 'ride-activation', 20_000);
   const list = data && liveOf<RideTariff[]>(data, 'tariff');
   const classes = (data && liveOf<ClassSurcharge[]>(data, 'class_surcharge')) || [];
+  const waits = (data && liveOf<WaitRule[]>(data, 'cancellation_rule')) || [];
   const now = list?.find(v => v.started);
   const ahead = list?.filter(v => !v.started) ?? [];
   const pending = data?.pending.filter(p => isPriceDomain(p.domain)) ?? [];
@@ -215,6 +217,7 @@ export default function RideTariffs() {
           <p className="text-base text-gray-700">{classes.length ? t.classesIntro : t.semClasses}</p>
           {classes.map(c => <Surcharge key={c.area + c.code} item={c} reload={reload} />)}
         </Card>
+        {waits.length > 0 && <Card className="space-y-4"><RideWaitRules rules={waits} reload={reload} /></Card>}
         {list.length > 0 && <History list={list} />}
       </>}
     </main>
