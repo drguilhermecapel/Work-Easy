@@ -8,7 +8,7 @@ export type MeasureInput = { verified: true } | { version: number; coordinates: 
 
 export interface MeasureDeps {
   getInput(id: string, user: string): Promise<MeasureInput>;
-  commit(id: string, user: string, version: number, result: RouteMeasurement): Promise<void>;
+  commit(id: string, user: string, version: number, result: Omit<RouteMeasurement, 'seconds'>): Promise<void>;
   /** In order of preference (EN-02). */
   routers: RideRouter[];
   fetcher: typeof fetch;
@@ -18,6 +18,6 @@ export interface MeasureDeps {
 export async function measurePreparedRoute(id: string, user: string, deps: MeasureDeps): Promise<void> {
   const input = await deps.getInput(id, user);
   if ('verified' in input) return;
-  const { router: _router, ...measurement } = await measureWithRouters(deps.routers, input.coordinates, deps.fetcher);
+  const { router: _router, seconds: _seconds, ...measurement } = await measureWithRouters(deps.routers, input.coordinates, deps.fetcher);
   await deps.commit(id, user, input.version, measurement);
 }

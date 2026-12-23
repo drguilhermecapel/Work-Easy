@@ -5,6 +5,8 @@ export type Geometry = { type: 'LineString'; coordinates: Coordinate[] };
 export interface RouteMeasurement {
   meters: number;
   minutes: number;
+  /** Not rounded, for the forecast of the ride (plan DM-08). */
+  seconds: number;
   geometry: Geometry;
 }
 
@@ -65,6 +67,7 @@ export async function measureRideRoad(
   return {
     meters: Math.max(1, Math.round(best.distance)),
     minutes: Math.ceil(best.duration / 60),
+    seconds: Math.max(1, Math.round(best.duration)),
     geometry: best.geometry,
   };
 }

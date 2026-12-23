@@ -191,7 +191,8 @@ Edge Functions. Em `main`, deixe `ref` vazio e selecione `deploy_functions` e
 Vault, reaproveita o valor em caso de repetição e confirma o HTTP 204 em
 `HEAD` autenticado de cada função. Essa verificação não processa ofertas nem
 documentos. Para homologação, use um segredo distinto por projeto e cadastre
-as URLs `ride_alerts_url` e `ride_dossier_purge_url` no Vault do projeto certo.
+as URLs `ride_alerts_url` e `ride_dossier_purge_url` no Vault do projeto certo. A previsão de
+chegada (`ride-live-route`) usa a mesma credencial e deduz a URL da de `ride-alerts`.
 
 ## Passos manuais
 

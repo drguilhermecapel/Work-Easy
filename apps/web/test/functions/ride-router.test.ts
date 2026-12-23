@@ -25,7 +25,7 @@ describe('openrouteservice', () => {
   it('posts the points with the key in the header and returns meters, minutes and the line', async () => {
     const fetcher = vi.fn<typeof fetch>(async () => orsAnswer());
     const result = await openRouteServiceRouter('ors-key').measure(coordinates, fetcher);
-    expect(result).toEqual({ meters: 1234, minutes: 6, geometry: { type: 'LineString', coordinates } });
+    expect(result).toEqual({ meters: 1234, minutes: 6, seconds: 301, geometry: { type: 'LineString', coordinates } });
     const [url, init] = fetcher.mock.calls[0];
     expect(String(url)).toBe('https://api.openrouteservice.org/v2/directions/driving-car/geojson');
     expect(init?.method).toBe('POST');

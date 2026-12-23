@@ -2749,6 +2749,12 @@ isOneToOne: true
 "ride_live_prepare_charge":
 { Args: { "p_leg": string,"p_user": string }; Returns: Json
                            },
+"ride_live_route_claim":
+{ Args: { "p_leg": string,"p_request": string }; Returns: Json
+                           },
+"ride_live_route_commit":
+{ Args: { "p_leg": string,"p_path": Json,"p_request": string,"p_seconds": number }; Returns: boolean
+                           },
 "ride_make_share_code":
 { Args: Record<PropertyKey, never>; Returns: string
                            },

@@ -87,3 +87,27 @@ Conferir a cadência de um motorista de teste no ensaio, durante a prova da seç
 **Se uma busca não anda:** `select * from private.ride_dispatch_rounds where leg_id = '...'` mostra o estado e a próxima procura; `private.ride_driver_offers` mostra quem foi chamado. Um erro em uma corrida não para as outras e aparece no log do Postgres como `recover_proximity_dispatch`.
 
 **Provas:** `supabase/tests/database/243_ride_proximity_dispatch.test.sql` e as 10 disputas de `scripts/test-ride-proximity-races.mjs`.
+
+## 7. Previsão de chegada (DM-08)
+
+| Passo | Regra |
+|---|---|
+| Rota até o embarque | Pedida quando o motorista parte; no máximo 1 pedido a cada 30 s; para depois de 3 sem resposta |
+| Rota da viagem | A mesma do preço; outra só se o carro sair dela ou o destino mudar |
+| A cada posição | O que falta da rota, vezes o fator da faixa do dia |
+| Sem rota | Linha reta, fator de rua e velocidade da praça |
+| Fator | Mediana de real sobre previsto em 28 dias, entre 0,7 e 2,0; recalculado todo dia |
+| Preço | Usa o fator da viagem só com 20 viagens ou mais na faixa |
+| Guarda | A rota some no fim da fase; o previsto e o real, sem lugar, ficam 90 dias |
+
+**Medir o erro** (meta: mediana de até 2 min até o embarque), só leitura:
+
+```sql
+select phase, kind, count(*) as corridas,
+  percentile_cont(0.5) within group (order by abs(actual_seconds - shown_seconds)) / 60 as erro_mediano_min
+from private.ride_eta_samples group by phase, kind;
+```
+
+**Ver o fator:** `select * from private.ride_eta_calibration`. A coluna `slot` é a hora em que a faixa começa (0, 6, 10, 16 ou 20); no fim de semana, soma 24.
+
+**Só linha reta nas amostras (`kind = 'line'`):** o roteador não respondeu. Confira a chave do roteador, a credencial de `ride-live-route` (mesma publicação de `ride-alerts`, opção `configure_ride_cron`) e o registro da função.

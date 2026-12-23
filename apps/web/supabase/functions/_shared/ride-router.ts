@@ -76,6 +76,7 @@ export const openRouteServiceRouter = (apiKey: string, base = ORS_BASE): RideRou
     return {
       meters: Math.max(1, Math.round(summary.distance)),
       minutes: Math.ceil(summary.duration / 60),
+      seconds: Math.max(1, Math.round(summary.duration)),
       geometry: { type: 'LineString', coordinates: geometry.coordinates },
     };
   },

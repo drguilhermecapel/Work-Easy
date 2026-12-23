@@ -1324,6 +1324,10 @@ As consultas S01, S03, S06, S07, S10, S14, S16, S17, S18 e S20 (mais S21, as cha
 
 Divergências encontradas ao reunir as consultas contra o schema de 24/11/2026 (109 migrações): todas executam sem erro. Duas diferem do texto antigo deste documento: a S14 agora lê a carência de `platform_settings.pro_grace_days` (antes pedia para trocar um `0` à mão; `PRO_GRACE_DAYS` da função só vale quando a chave não pode ser lida, DD68), e a S21 lê `vault.secrets` (só o nome) em vez de `vault.decrypted_secrets`, para nunca tocar o valor.
 
+## Previsão de chegada errada (DM-08)
+
+Veja a seção 7 de `docs/operacao/31-despacho-por-posicao-e-escala.md`: como medir o erro, ler o fator e saber se o roteador respondeu.
+
 ## Atualizar o mapa da região metropolitana (mensal, DM-09)
 
 Passos, conferência e volta atrás em [`maps/README.md`](../maps/README.md), seção "Mapa da região metropolitana". Se o arquivo próprio sair do ar, o aplicativo usa o OpenFreeMap sozinho; não há urgência.

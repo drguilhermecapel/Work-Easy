@@ -614,6 +614,7 @@ async function verifyMobilitySchedulers(stack, fx) {
   const schedulers = [
     { name: 'ride-alerts', empty: body => body?.claimed === 0 && body?.delivered === 0 },
     { name: 'ride-dossier-purge', empty: body => body?.purged === 0 },
+    { name: 'ride-live-route', empty: body => body?.routed === false },
   ];
   for (const { name, empty } of schedulers) {
     const missing = await callFunction(stack, name, { body: {} });
