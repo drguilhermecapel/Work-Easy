@@ -145,6 +145,31 @@ describe('O que está ligado (plan FD-12)', () => {
     ]);
   });
 
+  it('opens the assistant for part of the accounts, with the spending and the ceiling in money (plan FD-14)', async () => {
+    resetWorld({ tables: {
+      admin_switchboard: [board({ settings: [row('request_assist_enabled', false), row('ai_pilot_percent', 7), row('ai_pilot_daily_usd_micros', 500_000)] })],
+      admin_ai_usage: [{ calls: 12, spent_usd_micros: 132_000, limit_usd_micros: 500_000 }],
+    } });
+    await open();
+    const group = within(screen.getByRole('region', { name: t.grupos.ia }));
+    expect(await group.findByText(/US\$\s0,13 de US\$\s0,50, em 12 usos/)).toBeInTheDocument();
+    expect(group.getByText(t.ia(2))).toBeInTheDocument();
+    await user.click(within(line(chaves.ai_pilot_percent.titulo)).getByRole('button', { name: /7 em cada 100/ }));
+    await user.click(screen.getByRole('button', { name: t.contas(25) }));
+    await user.click(screen.getByRole('button', { name: t.confirmar }));
+    await waitFor(() => expect(callsOf('admin_set_setting')).toHaveLength(1));
+    await user.click(screen.getByRole('radio', { name: /US\$\s1,00 por dia/ }));
+    await user.click(screen.getByRole('button', { name: t.confirmar }));
+    await waitFor(() => expect(callsOf('admin_set_setting')).toHaveLength(2));
+    expect(callsOf('admin_set_setting').map(c => c.args)).toEqual([
+      { p_key: 'ai_pilot_percent', p_value: 25 }, { p_key: 'ai_pilot_daily_usd_micros', p_value: 1_000_000 },
+    ]);
+    // Turning it on asks for the words about the lawyer
+    await user.click(screen.getByRole('button', { name: t.ligar(chaves.request_assist_enabled.titulo) }));
+    await user.click(screen.getByRole('button', { name: t.confirmarLigar }));
+    expect(callsOf('admin_set_setting')).toHaveLength(2);
+  });
+
   it('explains a refusal of the database', async () => {
     await open();
     fake.rpcs.admin_set_setting = () => ({ data: null, error: { code: '23514', message: 'setting_without_effect', details: null } });

@@ -1,7 +1,7 @@
 // Texts of "O que está ligado" (plan FD-12): what each switch, number, channel and validity does, in plain words.
 // Every setting of the database has an entry here; test/admin/ligado.test.tsx fails when a new one has none.
 
-export type GrupoChave = 'pessoas' | 'avisos' | 'dinheiro' | 'corridas' | 'menu' | 'regras' | 'semEfeito';
+export type GrupoChave = 'pessoas' | 'ia' | 'avisos' | 'dinheiro' | 'corridas' | 'menu' | 'regras' | 'semEfeito';
 
 export interface TextoChave {
   titulo: string;
@@ -98,32 +98,42 @@ export const chaves: Record<string, TextoChave> = {
     efeito: 'Aplicativos mais antigos pedem atualização. Zero aceita todas as versões.',
     onde: 'leitura',
   },
-  request_media_study_enabled: {
-    titulo: 'Pesquisa sobre voz e foto',
-    grupo: 'pessoas',
-    ligada: 'O grupo de teste da IA responde se prefere texto, voz ou foto.',
-    desligada: 'A pergunta não aparece para ninguém.',
-    onde: 'aqui',
-  },
   request_assist_enabled: {
     titulo: 'IA para escrever o pedido',
-    grupo: 'pessoas',
-    ligada: 'O grupo de teste recebe ajuda da IA para escrever o pedido.',
+    grupo: 'ia',
+    ligada: 'As contas escolhidas abaixo recebem ajuda da IA para dizer o que precisam.',
     desligada: 'Ninguém usa a IA no pedido.',
-    onde: 'leitura',
+    cuidado: 'Peça antes ao advogado a revisão do texto de concordância com a IA.',
+    frase: RESPOSTA_DO_ADVOGADO,
+    onde: 'aqui',
   },
   quote_assist_enabled: {
     titulo: 'IA para escrever o orçamento',
-    grupo: 'pessoas',
-    ligada: 'O grupo de teste recebe ajuda da IA para escrever o orçamento.',
+    grupo: 'ia',
+    ligada: 'As contas escolhidas abaixo recebem ajuda da IA para escrever o orçamento.',
     desligada: 'Ninguém usa a IA no orçamento.',
-    onde: 'leitura',
+    cuidado: 'Peça antes ao advogado a revisão do texto de concordância com a IA.',
+    frase: RESPOSTA_DO_ADVOGADO,
+    onde: 'aqui',
+  },
+  ai_pilot_percent: {
+    titulo: 'Quantas contas usam a IA',
+    grupo: 'ia',
+    efeito: 'Parte das contas que pode usar a IA, escolhida por sorteio fixo. O grupo de teste usa sempre.',
+    onde: 'aqui',
   },
   ai_pilot_daily_usd_micros: {
-    titulo: 'Gasto diário máximo com IA',
-    grupo: 'pessoas',
-    efeito: 'Teto de gasto por dia, em milionésimos de dólar. Sem valor, a IA fica parada.',
-    onde: 'leitura',
+    titulo: 'Gasto máximo com IA por dia',
+    grupo: 'ia',
+    efeito: 'Ao chegar neste valor, a IA para até o gasto das últimas 24 horas cair. Com zero, ela fica parada.',
+    onde: 'aqui',
+  },
+  request_media_study_enabled: {
+    titulo: 'Pesquisa sobre voz e foto',
+    grupo: 'ia',
+    ligada: 'O grupo de teste da IA responde se prefere texto, voz ou foto.',
+    desligada: 'A pergunta não aparece para ninguém.',
+    onde: 'aqui',
   },
 
   notify_failover_enabled: {
@@ -315,6 +325,7 @@ export const ligado = {
   estado: { ligada: 'Ligada', desligada: 'Desligada', semEfeito: 'Sem efeito hoje' },
   grupos: {
     pessoas: 'O que as pessoas veem',
+    ia: 'Assistente com IA',
     avisos: 'Avisos e atualização',
     dinheiro: 'Dinheiro',
     corridas: 'Corridas',
@@ -392,5 +403,8 @@ export const ligado = {
     rascunho: 'Rascunho, esperando o advogado',
     versao: (versao: string) => `Versão ${versao}`,
   },
+  contas: (n: number) => (n === 0 ? 'Nenhuma' : n === 100 ? 'Todas' : `${n} em cada 100`),
+  porDia: (valor: string) => `${valor} por dia`,
+  gastoIa: (gasto: string, teto: string, usos: number) => `Últimas 24 horas: ${gasto} de ${teto}, em ${usos === 1 ? '1 uso' : `${usos} usos`}.`,
   ia: (n: number) => (n === 0 ? 'Nenhuma conta no grupo de teste da IA.' : n === 1 ? '1 conta no grupo de teste da IA.' : `${n} contas no grupo de teste da IA.`),
 } as const;

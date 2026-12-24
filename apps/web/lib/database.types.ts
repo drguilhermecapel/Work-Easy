@@ -1849,6 +1849,9 @@ isOneToOne: true
 "admin_advance_ride_rental":
 { Args: { "p_action": string,"p_booking": string,"p_cents"?: number,"p_key": string,"p_licence_checked"?: boolean,"p_note"?: string }; Returns: Json
                            },
+"admin_ai_usage":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "admin_cancel_ride_pool_departure":
 { Args: { "p_id": string,"p_reason": string }; Returns: Json
                            },

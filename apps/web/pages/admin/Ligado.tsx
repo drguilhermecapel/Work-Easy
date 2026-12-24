@@ -10,7 +10,7 @@ import { LEGAL_DOCS, legalInForce } from '../../config/legal';
 import { validade } from '../../copy/admin/hoje';
 import { chaves, ligado as t, type GrupoChave } from '../../copy/admin/ligado';
 import { useAsync } from '../../lib/useAsync';
-import { CHANNELS, getSwitchboard, VALIDITY_WARNING_DAYS, type Switchboard } from '../../services/admin';
+import { CHANNELS, formatUsdMicros, getAiUsage, getSwitchboard, VALIDITY_WARNING_DAYS, type Switchboard } from '../../services/admin';
 
 // "O que está ligado" (plan FD-12): the owner answers alone what is on, what each thing does, who changed it and
 // what ends soon. Everything comes from one administrator-only read (admin_switchboard).
@@ -80,6 +80,14 @@ function Legal() {
   </Section>;
 }
 
+/** Plan FD-14: what the assistants spent, beside the switches that control it. */
+function AiSpending() {
+  const usage = useAsync(getAiUsage, 'admin-ai-usage');
+  if (!usage.data) return usage.error ? <ErrorAlert error={usage.error} /> : null;
+  const { calls, spent_usd_micros: spent, limit_usd_micros: limit } = usage.data;
+  return <p className="text-base font-medium text-gray-800">{t.gastoIa(formatUsdMicros(spent), formatUsdMicros(limit), calls)}</p>;
+}
+
 const ORDER = Object.keys(t.grupos) as GrupoChave[];
 const KEY_ORDER = Object.keys(chaves);
 
@@ -91,7 +99,10 @@ function Settings({ board, reload }: { board: Switchboard; reload: () => void })
     {ORDER.map(group => {
       const list = known.filter(row => chaves[row.key].grupo === group);
       return list.length > 0 && <Section key={group} id={`grupo-${group}`} title={t.grupos[group]}
-        intro={group === 'semEfeito' ? t.semEfeitoIntro : group === 'pessoas' ? t.ia(board.ai_pilot_accounts) : undefined}>{rows(list)}</Section>;
+        intro={group === 'semEfeito' ? t.semEfeitoIntro : group === 'ia' ? t.ia(board.ai_pilot_accounts) : undefined}>
+        {group === 'ia' && <AiSpending key={JSON.stringify(list.map(row => row.value))} />}
+        {rows(list)}
+      </Section>;
     })}
     {unknown.length > 0 && <Section id="outras" title={t.outras} intro={t.outrasIntro}>{rows(unknown)}</Section>}
   </>;

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { chaves, ligado as t, type TextoChave } from '../../copy/admin/ligado';
 import { JOURNEYS } from '../../config/features';
 import type { Json } from '../../lib/database.types';
-import { saveSetting, type SwitchboardSetting } from '../../services/admin';
+import { formatUsdMicros, saveSetting, type SwitchboardSetting } from '../../services/admin';
 import Select from '../ui/Select';
 import { ActionButton, ConfirmForm } from './ConfirmAction';
 import { formatDateTime } from './format';
@@ -12,12 +12,19 @@ import { Badge } from './ui';
 // One line of "O que está ligado" (plan FD-12): what it is, what is true now, who changed it and, when the change
 // belongs here, the change itself. Nothing is stored without a confirmation.
 
+/** Settings with a number changed here, by a short list of answers (plans FD-12 and FD-14). */
+const NUMBERS: Record<string, { values: readonly number[]; label: (value: number) => string }> = {
+  provider_review_sla_days: { values: Array.from({ length: 10 }, (_, i) => i + 1), label: t.dias },
+  ai_pilot_percent: { values: [0, 5, 10, 25, 50, 100], label: t.contas },
+  ai_pilot_daily_usd_micros: { values: [0, 250_000, 500_000, 1_000_000, 2_000_000], label: value => t.porDia(formatUsdMicros(value)) },
+};
+
 const objectOf = (value: Json): Record<string, Json | undefined> =>
   value && typeof value === 'object' && !Array.isArray(value) ? value : {};
 
 const shown = (key: string, value: Json): string => {
   if (key === 'web_push_public_key') return value ? t.gerada : t.naoGerada;
-  if (key === 'provider_review_sla_days' && typeof value === 'number') return t.dias(value);
+  if (NUMBERS[key] && typeof value === 'number') return NUMBERS[key].label(value);
   if (Array.isArray(value)) return value.length ? value.join(', ') : key === 'pilot_neighborhoods' ? t.todosBairros : t.vazio;
   if (value === null || value === '') return t.vazio;
   return typeof value === 'object' ? JSON.stringify(value) : String(value);
@@ -73,8 +80,11 @@ function Control({ row, text, onSaved }: { row: SwitchboardSetting; text: TextoC
         onSave={value => save({ ...now, [journey]: value })} />;
     })}</div>;
   }
-  if (row.key === 'provider_review_sla_days') {
-    const options = Array.from({ length: 10 }, (_, i) => ({ value: String(i + 1), label: t.dias(i + 1) }));
+  if (NUMBERS[row.key]) {
+    const { values, label } = NUMBERS[row.key];
+    // A value stored by hand, out of the list, is still shown as it is
+    const all = typeof row.value === 'number' && !values.includes(row.value) ? [...values, row.value].sort((a, b) => a - b) : values;
+    const options = all.map(value => ({ value: String(value), label: label(value) }));
     return <Choice key={String(row.value)} title={text.titulo} options={options} value={String(row.value)} onSave={value => save(Number(value))} />;
   }
   if (row.key === 'ride_address') {

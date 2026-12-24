@@ -1,6 +1,7 @@
 import { VERIFICATION_LABELS } from '../catalog/labels';
 import type { VerificationStep } from '../catalog/types';
 import { AppError, toAppError } from '../lib/errors';
+import { formatMoney } from '../lib/money';
 import { saoPauloDateTime } from '../lib/timezone';
 import type { Json } from '../lib/database.types';
 import { db, nullable, unwrap, unwrapMaybe } from './client';
@@ -1375,6 +1376,17 @@ export const getSwitchboard = async (): Promise<Switchboard> => {
     ai_pilot_accounts: raw?.ai_pilot_accounts ?? 0,
   };
 };
+
+export interface AiUsage {
+  calls: number;
+  spent_usd_micros: number;
+  limit_usd_micros: number;
+}
+/** The spending of the assistants in the last 24 hours, as the daily ceiling counts it (plan FD-14). */
+export const getAiUsage = async (): Promise<AiUsage> => unwrap<AiUsage>(await db().rpc('admin_ai_usage'));
+
+/** AI is billed in millionths of a dollar. */
+export const formatUsdMicros = (micros: number): string => formatMoney(micros / 10_000, 'USD');
 
 /** Stores one setting; the database checks the type and the range, refuses what has no effect and writes the audit row. */
 export const saveSetting = async (key: string, value: Json): Promise<void> => {
