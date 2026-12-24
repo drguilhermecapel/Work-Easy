@@ -455,7 +455,7 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
             value={draft.details}
             onChange={e => update({ details: e.target.value })}
           />
-          <p id="pedido-mais-ajuda" className="mt-1 text-sm text-gray-600">
+          <p id="pedido-mais-ajuda" className="mt-1 text-base text-gray-600">
             {t.maisAjuda}
           </p>
         </div>

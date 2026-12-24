@@ -29,6 +29,7 @@ import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import RequireSession from '../../components/RequireSession';
 import { PROPOSAL_STATUS_LABELS, REQUEST_STATUS_LABELS, REQUEST_STATUS_STYLES, formatDate, isExpired } from './labels';
+import { simpleScope } from '../../components/ui/simpleScope';
 import { cardClassCompact, cardClassRoomy, inputClass, panelFlat, primaryButton, secondaryButton } from '../../components/ui/classes';
 
 // Plan SC-06: the live wait, loaded only for ui_journeys.cliente
@@ -187,8 +188,8 @@ const RequestDetail: React.FC<{ id: string; live?: boolean }> = ({ id, live = fa
   const canAccept = request.status === 'open';
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-8 space-y-5">
-      <Link to="/pedidos" className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-primary">
+    <div className={`max-w-3xl mx-auto px-4 py-8 space-y-5${live ? ` ${simpleScope}` : ''}`}>
+      <Link to="/pedidos" className="inline-flex min-h-11 items-center gap-1 text-sm text-gray-500 hover:text-primary">
         <ChevronLeft size={16} aria-hidden="true" /> Meus pedidos
       </Link>
 

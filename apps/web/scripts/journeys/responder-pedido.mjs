@@ -21,6 +21,8 @@ const newScreens = async j => {
   if (!j.mock) return j.stop('Com a tela nova, a resposta só é percorrida em --mock.');
   let status = 'requested';
   let arrived = false;
+  // The agenda waits for a payment only when the professional can be paid in the app (DD231)
+  let account = { status: 'active' };
   const answer = body => ({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify(body) });
   const on = (path, build) => page.route(url => url.pathname.endsWith(path), async route => {
     if (route.request().method() === 'OPTIONS') return route.fulfill(answer({}));
@@ -33,7 +35,14 @@ const newScreens = async j => {
   await on('/rest/v1/payments', () => [
     { id: 'pay-1', booking_id: null, quote_id: null, amount_cents: 20000, platform_fee_cents: 2000, status: 'received', received_at: new Date().toISOString(), created_at: '2026-12-01T12:00:00Z' },
   ]);
-  await on('/rest/v1/provider_payment_accounts', () => null);
+  await on('/rest/v1/provider_payment_accounts', () => account);
+  let hours = [];
+  await on('/rest/v1/availability', () => hours);
+  await on('/rest/v1/rpc/set_weekly_hours', route => {
+    const { p_weekdays: days, p_start: start, p_end: end } = route.request().postDataJSON();
+    hours = days.map(weekday => ({ id: `horario-${weekday}`, weekday, start_time: start, end_time: end }));
+    return null;
+  });
   await on('/rest/v1/rpc/provider_verification_plan', () => ({ progressive: true, steps: [] }));
   await on('/rest/v1/rpc/compute_platform_fee', () => 1800);
   await on('/rest/v1/rpc/transition_booking', () => (status = 'accepted'));
@@ -73,6 +82,7 @@ const newScreens = async j => {
   await page.getByLabel('O que é o serviço').fill('Limpeza depois da obra');
   await page.getByLabel('Quanto custa (R$)').fill('250');
   await j.step('orcamento');
+  account = null; // from here on, the same person without a receiving account
   await j.goto('/pro/ganhos');
   await page.getByRole('button', { name: 'Começar' }).waitFor();
   await j.step('ganhos');
