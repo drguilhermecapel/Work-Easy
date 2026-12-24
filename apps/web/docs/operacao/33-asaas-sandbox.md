@@ -42,4 +42,5 @@ informe a carteira dela em `ASAAS_SANDBOX_WALLET_ID`.
 - **Aviso de pagamento (webhook):** precisa do ambiente de ensaio publicado (`32-ambiente-de-ensaio.md`).
 - **A espera de 3 minutos no banco:** é provada no teste de banco `261_charge_claims.test.sql`; aqui ela é encurtada.
 - **Cobrança feita pelo profissional na conta dele:** usa as mesmas funções, mas não é exercida aqui.
+- **Repasse para a chave Pix do profissional (QT-12):** está coberto só por testes com Asaas simulado. Antes de ligar `provider_payout_enabled`, faça um repasse no Sandbox pela tela Ganhos. Confira também se a conta exige confirmação por SMS ou aplicativo para transferências por API: com ela, o pedido fica parado.
 - **Produção:** sucesso no Sandbox não garante a conta real. Continua valendo pagar e conciliar 1 Pix de R$ 1,00.

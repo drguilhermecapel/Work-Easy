@@ -7,6 +7,7 @@ import CommissionTerms from '../../components/pro/CommissionTerms';
 import { accountState, earningTotals, listEarnings, type Earning, type EarningState } from '../../components/pro/earnings';
 import LegacyRenewal from '../../components/pro/LegacyRenewal';
 import MoreOptions from '../../components/pro/MoreOptions';
+import PayoutCard from '../../components/pro/PayoutCard';
 import { useProvider } from '../../components/pro/proContext';
 import ProPage from '../../components/pro/ProPage';
 import ReceivingWizard from '../../components/pro/ReceivingWizard';
@@ -15,8 +16,9 @@ import { cardClassRoomy, simpleSecondaryButton } from '../../components/ui/class
 import EmptyState from '../../components/ui/EmptyState';
 import LinkButton from '../../components/ui/LinkButton';
 import { simpleScope } from '../../components/ui/simpleScope';
-import { features } from '../../config/features';
+import { features, loadPublicSettings } from '../../config/features';
 import { ganhos as t } from '../../copy/trabalho/ganhos';
+import { receber } from '../../copy/trabalho/receber';
 import { formatCents } from '../../lib/money';
 import { formatDateBR } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
@@ -37,11 +39,12 @@ import { conciergeLink } from '../cliente/concierge';
 const SHOWN = 10;
 
 const load = async (providerId: string, approved: boolean) => {
-  const [payments, bookings, options, account] = await Promise.all([
+  const [payments, bookings, options, account, settings] = await Promise.all([
     listMyEarnings(providerId),
     listMyBookings(providerId),
     serviceCommissionOptions(),
     approved ? getMyPaymentAccount(providerId) : Promise.resolve(null),
+    loadPublicSettings(),
   ]);
   const quotes = payments.some(item => item.quote_id) ? await listQuotes(providerId) : [];
   const now = Date.now();
@@ -55,6 +58,7 @@ const load = async (providerId: string, approved: boolean) => {
     totals: earningTotals(lines, monthStartSaoPaulo()),
     options,
     account: accountState(account, now),
+    payout: settings.payoutEnabled,
     // The first job of the app that waits for the payment, late or not
     needsAccount: bookings.some(item => item.origin === 'platform' && item.status === 'accepted' && item.price_cents > 0),
   };
@@ -79,6 +83,7 @@ const EarningItem: React.FC<{ item: Earning; title: string }> = ({ item, title }
         {t.situacao[item.state]}{item.receivedAt ? ` ${t.em(formatDateBR(item.receivedAt))}` : ''}
       </span>
     </p>
+    {item.expectedOn && <p>{receber.previsto(formatDateBR(`${item.expectedOn}T12:00:00Z`))}</p>}
   </li>
 );
 
@@ -124,6 +129,7 @@ const Content: React.FC = () => {
           )}
         </div>
       )}
+      {data.payout && data.account === 'active' && <PayoutCard />}
       <section aria-label={t.titulo} className={`${cardClassRoomy} space-y-3`}>
         <dl className="space-y-3">
           {([[t.aReceber, data.totals.toReceive], [t.recebidoMes, data.totals.receivedThisMonth]] as const).map(([label, cents]) => (

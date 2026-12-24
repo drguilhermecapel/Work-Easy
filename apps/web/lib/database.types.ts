@@ -621,14 +621,14 @@ isOneToOne: false
                   ]
                 },"payments": {
                   Row: {
-                    "amount_cents": number,"asaas_payment_id": string | null,"booking_id": string | null,"created_at": string,"currency": string,"due_date": string | null,"escrow": boolean,"id": string,"invoice_url": string | null,"market_id": string,"method": Database["public"]['Enums']["payment_method"],"payer_id": string | null,"pix_payload": string | null,"pix_qr_code": string | null,"platform_fee_cents": number,"provider": string,"provider_id": string | null,"provider_ref": string | null,"quote_id": string | null,"raw": Json | null,"received_at": string | null,"service_split_review_required": boolean,"status": Database["public"]['Enums']["payment_status"],"updated_at": string
+                    "amount_cents": number,"asaas_payment_id": string | null,"booking_id": string | null,"created_at": string,"currency": string,"due_date": string | null,"escrow": boolean,"expected_credit_on": string | null,"id": string,"invoice_url": string | null,"market_id": string,"method": Database["public"]['Enums']["payment_method"],"payer_id": string | null,"pix_payload": string | null,"pix_qr_code": string | null,"platform_fee_cents": number,"provider": string,"provider_id": string | null,"provider_ref": string | null,"quote_id": string | null,"raw": Json | null,"received_at": string | null,"service_split_review_required": boolean,"status": Database["public"]['Enums']["payment_status"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_cents": number,"asaas_payment_id"?: string | null,"booking_id"?: string | null,"created_at"?: string,"currency"?: string,"due_date"?: string | null,"escrow"?: boolean,"id"?: string,"invoice_url"?: string | null,"market_id"?: string,"method"?: Database["public"]['Enums']["payment_method"],"payer_id"?: string | null,"pix_payload"?: string | null,"pix_qr_code"?: string | null,"platform_fee_cents"?: number,"provider"?: string,"provider_id"?: string | null,"provider_ref"?: never,"quote_id"?: string | null,"raw"?: Json | null,"received_at"?: string | null,"service_split_review_required"?: boolean,"status"?: Database["public"]['Enums']["payment_status"],"updated_at"?: string
+                    "amount_cents": number,"asaas_payment_id"?: string | null,"booking_id"?: string | null,"created_at"?: string,"currency"?: string,"due_date"?: string | null,"escrow"?: boolean,"expected_credit_on"?: string | null,"id"?: string,"invoice_url"?: string | null,"market_id"?: string,"method"?: Database["public"]['Enums']["payment_method"],"payer_id"?: string | null,"pix_payload"?: string | null,"pix_qr_code"?: string | null,"platform_fee_cents"?: number,"provider"?: string,"provider_id"?: string | null,"provider_ref"?: never,"quote_id"?: string | null,"raw"?: Json | null,"received_at"?: string | null,"service_split_review_required"?: boolean,"status"?: Database["public"]['Enums']["payment_status"],"updated_at"?: string
                   }
                   Update: {
-                    "amount_cents"?: number,"asaas_payment_id"?: string | null,"booking_id"?: string | null,"created_at"?: string,"currency"?: string,"due_date"?: string | null,"escrow"?: boolean,"id"?: string,"invoice_url"?: string | null,"market_id"?: string,"method"?: Database["public"]['Enums']["payment_method"],"payer_id"?: string | null,"pix_payload"?: string | null,"pix_qr_code"?: string | null,"platform_fee_cents"?: number,"provider"?: string,"provider_id"?: string | null,"provider_ref"?: never,"quote_id"?: string | null,"raw"?: Json | null,"received_at"?: string | null,"service_split_review_required"?: boolean,"status"?: Database["public"]['Enums']["payment_status"],"updated_at"?: string
+                    "amount_cents"?: number,"asaas_payment_id"?: string | null,"booking_id"?: string | null,"created_at"?: string,"currency"?: string,"due_date"?: string | null,"escrow"?: boolean,"expected_credit_on"?: string | null,"id"?: string,"invoice_url"?: string | null,"market_id"?: string,"method"?: Database["public"]['Enums']["payment_method"],"payer_id"?: string | null,"pix_payload"?: string | null,"pix_qr_code"?: string | null,"platform_fee_cents"?: number,"provider"?: string,"provider_id"?: string | null,"provider_ref"?: never,"quote_id"?: string | null,"raw"?: Json | null,"received_at"?: string | null,"service_split_review_required"?: boolean,"status"?: Database["public"]['Enums']["payment_status"],"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -947,6 +947,38 @@ isOneToOne: true
       foreignKeyName: "provider_payment_accounts_provider_id_fkey"
       columns: ["provider_id"]
 isOneToOne: true
+      referencedRelation: "providers"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"provider_payouts": {
+                  Row: {
+                    "amount_cents": number,"created_at": string,"failure_reason": string | null,"fee_cents": number | null,"finished_at": string | null,"id": string,"key_mask": string,"key_type": string,"provider_id": string,"provider_ref": string | null,"request_id": string,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"created_at"?: string,"failure_reason"?: string | null,"fee_cents"?: number | null,"finished_at"?: string | null,"id"?: string,"key_mask": string,"key_type": string,"provider_id": string,"provider_ref"?: string | null,"request_id": string,"status"?: string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"created_at"?: string,"failure_reason"?: string | null,"fee_cents"?: number | null,"finished_at"?: string | null,"id"?: string,"key_mask"?: string,"key_type"?: string,"provider_id"?: string,"provider_ref"?: string | null,"request_id"?: string,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "provider_payouts_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
+      referencedRelation: "admin_provider_queue"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "provider_payouts_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "provider_payouts_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
       referencedRelation: "providers"
       referencedColumns: ["id"]
     }
@@ -2474,6 +2506,18 @@ isOneToOne: true
                            },
 "open_support_task":
 { Args: { "p_kind": string,"p_payload": Json }; Returns: string
+                           },
+"payout_context":
+{ Args: { "p_provider": string }; Returns: Json
+                           },
+"payout_record":
+{ Args: { "p_fee_cents": number,"p_payout": string,"p_reason": string,"p_ref": string,"p_status": string }; Returns: Json
+                           },
+"payout_save_key":
+{ Args: { "p_key": string,"p_mask": string,"p_provider": string,"p_type": string }; Returns: undefined
+                           },
+"payout_start":
+{ Args: { "p_balance_cents": number,"p_provider": string,"p_request": string }; Returns: Json
                            },
 "provider_verification_plan":
 { Args: { "p_provider"?: string }; Returns: Json

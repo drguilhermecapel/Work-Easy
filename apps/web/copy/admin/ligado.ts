@@ -48,6 +48,15 @@ export const chaves: Record<string, TextoChave> = {
     frase: RESPOSTA_DO_ADVOGADO,
     onde: 'aqui',
   },
+  provider_payout_enabled: {
+    titulo: 'Receber no Pix',
+    grupo: 'pessoas',
+    ligada: 'Quem trabalha manda o saldo para a própria chave Pix, na tela Ganhos.',
+    desligada: 'O saldo fica na conta de recebimento, e a tela não mostra o botão.',
+    cuidado: 'Antes, faça um repasse de teste. O banco dos pagamentos precisa liberar o envio automático.',
+    frase: RESPOSTA_DO_ADVOGADO,
+    onde: 'aqui',
+  },
   call_now_enabled: {
     titulo: 'Chamar agora',
     grupo: 'pessoas',

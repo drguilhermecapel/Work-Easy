@@ -5,7 +5,7 @@ import type { EarningPaymentRow } from '../../services/charges';
 const NOW = Date.parse('2030-02-15T12:00:00Z');
 const MONTH = new Date('2030-02-01T03:00:00Z');
 const pay = (id: string, status: EarningPaymentRow['status'], more: Partial<EarningPaymentRow> = {}): EarningPaymentRow => ({
-  id, booking_id: `b-${id}`, quote_id: null, amount_cents: 10_000, platform_fee_cents: 1000, status, received_at: null, created_at: '2030-02-02T12:00:00Z', ...more,
+  id, booking_id: `b-${id}`, quote_id: null, amount_cents: 10_000, platform_fee_cents: 1000, status, received_at: null, expected_credit_on: null, created_at: '2030-02-02T12:00:00Z', ...more,
 });
 type Booking = Parameters<typeof listEarnings>[1][number];
 const job = (id: string, more: Partial<Booking> = {}): Booking => ({

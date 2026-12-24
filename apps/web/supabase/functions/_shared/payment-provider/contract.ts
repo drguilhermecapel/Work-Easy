@@ -30,9 +30,9 @@ export interface PaymentCapabilities {
 
 /**
  * `state`: what was asked does not fit what the charge is now (already paid, already removed), so read it.
- * `credentials`: the key of the server was refused. `request`: anything else in what was sent.
+ * `credentials`: the key of the server was refused. `destination`: the Pix key the money would go to was refused. `request`: anything else in what was sent.
  */
-export type RefusalReason = 'state' | 'not_found' | 'credentials' | 'request' | 'unsupported';
+export type RefusalReason = 'state' | 'not_found' | 'credentials' | 'request' | 'unsupported' | 'destination';
 
 /** `error` is what the app may see; `cause` is the original, for the log. */
 export type Failure =
@@ -129,6 +129,27 @@ export interface PaymentProvider {
   refundCharge(ref: string, input: Keyed & { description?: string }): Promise<RefundOutcome>;
   createRecipient(input: RecipientInput): Promise<RecipientOutcome>;
   payout(input: PayoutInput): Promise<PayoutOutcome>;
+}
+
+export type PixKeyType = 'cpf' | 'cnpj' | 'email' | 'phone' | 'random';
+
+/** `in_progress` is not a confirmation: ask `transferState` until it is `paid` or `failed`. */
+export interface TransferView {
+  status: 'paid' | 'in_progress' | 'failed';
+  ref: string;
+  amountCents: number | null;
+  feeCents: number | null;
+}
+/** `missing`: every transfer of the account was read, and none has this reference. */
+export type FindTransferOutcome = TransferView | { status: 'missing' } | Failure;
+
+/** The account of one recipient, with the recipient's own key (plan QT-12). It never sees the platform's balance. */
+export interface RecipientWallet {
+  balance(): Promise<{ status: 'known'; cents: number } | Failure>;
+  /** Sends the money to a Pix key. An unknown outcome is looked up with `findTransfer`, never repeated. */
+  transfer(input: { amountCents: number; keyType: PixKeyType; key: string; reference: string }): Promise<TransferView | Failure>;
+  transferState(ref: string, reference: string): Promise<TransferView | Failure>;
+  findTransfer(reference: string): Promise<FindTransferOutcome>;
 }
 
 /**

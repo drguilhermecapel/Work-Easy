@@ -262,6 +262,9 @@
 // The ceiling of the total goes from 722 to 725 kB until the old request leaves (SC-14).
 //
 // Plan SC-12 (24/12/2026): calling now adds 3.2 kB to the lazy screens of the request and of who works. 725 to 729 kB, same exit.
+//
+// Plan QT-12 (24/12/2026): the balance and the Pix key add 1.4 kB to the lazy screen of the earnings, and the three new
+// error texts 0.1 kB to the first load. 729 to 733 kB and 193 to 194 kB, same exit.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -269,7 +272,7 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
 export const BUDGETS_KB = {
-  initial: 193,
+  initial: 194,
   home: 325,
   route: 15,
   catalog: 135,
@@ -280,7 +283,7 @@ export const BUDGETS_KB = {
   mobility: 374,
   shifts: 105,
   busca: 10,
-  total: 729,
+  total: 733,
 };
 
 const LABELS = {

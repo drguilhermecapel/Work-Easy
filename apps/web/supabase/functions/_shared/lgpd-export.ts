@@ -20,7 +20,7 @@ export interface ExportQuery {
 const PAYMENT_COLUMNS = [
   'id', 'booking_id', 'quote_id', 'provider_id', 'payer_id', 'asaas_payment_id', 'method', 'amount_cents',
   'platform_fee_cents', 'status', 'escrow', 'invoice_url', 'pix_qr_code', 'pix_payload', 'due_date',
-  'created_at', 'updated_at',
+  'created_at', 'updated_at', 'expected_credit_on',
 ];
 
 /** Granted to the API role: no `api_key_secret_id` (the Vault reference). */
@@ -47,6 +47,7 @@ export const EXPORT_PLAN: ExportQuery[] = [
   { table: 'provider_payment_accounts', ownerColumns: ['provider_id'], columns: PROVIDER_PAYMENT_ACCOUNT_COLUMNS, omit: ['api_key_secret_id'] },
   { table: 'customer_payment_profiles', ownerColumns: ['user_id'] },
   { table: 'payments', ownerColumns: ['payer_id', 'provider_id'], columns: PAYMENT_COLUMNS, omit: ['raw'] },
+  { table: 'provider_payouts', ownerColumns: ['provider_id'] },
   { table: 'subscriptions', ownerColumns: ['provider_id'] },
   { table: 'quotes', ownerColumns: ['provider_id'] },
   { table: 'reviews', ownerColumns: ['client_id', 'provider_id'] },

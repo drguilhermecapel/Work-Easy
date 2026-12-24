@@ -18,6 +18,8 @@ export interface Earning {
   state: EarningState;
   /** Day the money came in, when it did. */
   receivedAt: string | null;
+  /** Calendar day a paid value is expected in the account, when the provider of payments said it. */
+  expectedOn: string | null;
   at: string;
 }
 
@@ -50,6 +52,7 @@ export const listEarnings = (payments: readonly EarningPaymentRow[], bookings: r
       ...earning(row.amount_cents, row.platform_fee_cents),
       state: state !== 'devolvido' && row.booking_id && disputed.has(row.booking_id) ? 'problema' : state,
       receivedAt: state === 'recebido' ? row.received_at : null,
+      expectedOn: state === 'pago' ? row.expected_credit_on ?? null : null,
       at: row.received_at ?? row.created_at,
     }];
   });
@@ -64,6 +67,7 @@ export const listEarnings = (payments: readonly EarningPaymentRow[], bookings: r
       ...earning(item.price_cents, item.platform_fee_cents),
       state: 'esperando',
       receivedAt: null,
+      expectedOn: null,
       at: item.created_at,
     });
   }

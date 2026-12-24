@@ -106,6 +106,8 @@ export interface PublicSettings {
   instantBookingEnabled: boolean;
   /** An urgent request offered to several providers at once (SC-12); only counts with instantBookingEnabled on. */
   callNowEnabled: boolean;
+  /** Who works takes the balance of the receiving account to an own Pix key (QT-12). */
+  payoutEnabled: boolean;
   /** Public half of the key pair that signs browser notices; empty = not generated yet, so nothing is offered. */
   webPushPublicKey: string;
   /** Up to 6 occupation slugs shown as shortcuts on the simple Home (SC-03); empty = the launch cell's. */
@@ -138,6 +140,7 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   devicePushEnabled: false,
   instantBookingEnabled: false,
   callNowEnabled: false,
+  payoutEnabled: false,
   webPushPublicKey: '',
   featuredOccupations: [],
   rideAddress: { autosearch: false, reverse: false, guest: false },
@@ -164,6 +167,7 @@ export const SETTING_KEYS: Record<string, keyof PublicSettings> = {
   device_push_enabled: 'devicePushEnabled',
   instant_booking_enabled: 'instantBookingEnabled',
   call_now_enabled: 'callNowEnabled',
+  provider_payout_enabled: 'payoutEnabled',
   web_push_public_key: 'webPushPublicKey',
   featured_occupations: 'featuredOccupations',
 };

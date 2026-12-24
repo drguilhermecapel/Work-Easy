@@ -22,7 +22,7 @@ describe('supabase/config.toml: verify_jwt', () => {
   }
 
   it('user-facing functions keep the gateway JWT check', () => {
-    for (const name of ['charges-create', 'subscriptions-manage', 'asaas-onboard', 'account-export', 'payments-create', 'provider-document-upload', 'asaas-webhooks-sync', 'ride-sandbox-checkout', 'ride-live-checkout']) {
+    for (const name of ['charges-create', 'subscriptions-manage', 'asaas-onboard', 'provider-payout', 'account-export', 'payments-create', 'provider-document-upload', 'asaas-webhooks-sync', 'ride-sandbox-checkout', 'ride-live-checkout']) {
       expect(functionBlock(name) ?? '').not.toMatch(/verify_jwt\s*=\s*false/);
     }
   });

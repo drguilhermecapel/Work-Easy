@@ -8,7 +8,8 @@ import { centsToReais } from '../money.ts';
 import { buildProviderSplit } from '../split.ts';
 import { BILLING_TYPE } from '../types.ts';
 import {
-  type ChargeState, type Failure, type PaymentCapabilities, type PaymentProvider, type RefusalReason, unsupported,
+  type ChargeState, type Failure, type PaymentCapabilities, type PaymentProvider, type PixKeyType, type RecipientWallet,
+  type RefusalReason, type TransferView, unsupported,
 } from './contract.ts';
 
 export const ASAAS_CODE = 'asaas';
@@ -161,5 +162,70 @@ export function asaasProvider(client: AsaasClient): PaymentProvider {
       }),
     createRecipient: () => Promise.resolve(unsupported(ASAAS_CODE, 'createRecipient')),
     payout: () => Promise.resolve(unsupported(ASAAS_CODE, 'payout')),
+  };
+}
+
+const PIX_KEY_TYPE: Record<PixKeyType, string> = { cpf: 'CPF', cnpj: 'CNPJ', email: 'EMAIL', phone: 'PHONE', random: 'EVP' };
+
+interface AsaasTransfer {
+  id: string;
+  value?: number;
+  transferFee?: number;
+  status?: string;
+  externalReference?: string | null;
+}
+
+function transferView(transfer: AsaasTransfer, reference: string): TransferView {
+  // The money of another request must never finish this one
+  if (!transfer?.id || transfer.externalReference !== reference) throw new Error('asaas answered a transfer of another reference');
+  return {
+    status: transfer.status === 'DONE' ? 'paid' : transfer.status === 'FAILED' || transfer.status === 'CANCELLED' ? 'failed' : 'in_progress',
+    ref: transfer.id,
+    amountCents: exactCents(transfer.value),
+    feeCents: exactCents(transfer.transferFee),
+  };
+}
+
+/** `client` carries the key of the recipient's subaccount. */
+export function asaasWallet(client: AsaasClient): RecipientWallet {
+  return {
+    balance: () =>
+      answer(async () => {
+        const cents = exactCents((await client.request<{ balance?: number }>('GET', '/finance/balance')).balance);
+        if (cents === null) throw new Error('asaas answered an unreadable balance');
+        return { status: 'known' as const, cents };
+      }),
+    transfer: async ({ amountCents, keyType, key, reference }) => {
+      const outcome = await answer(async () =>
+        transferView(
+          await client.request<AsaasTransfer>('POST', '/transfers', {
+            value: centsToReais(amountCents),
+            operationType: 'PIX',
+            pixAddressKey: key,
+            pixAddressKeyType: PIX_KEY_TYPE[keyType],
+            description: 'WorkEasy',
+            externalReference: reference,
+          }),
+          reference,
+        ));
+      const cause = outcome.status === 'refused' ? outcome.cause : null;
+      return cause instanceof AsaasError && outcome.status === 'refused' && /chave|pixAddressKey/i.test(cause.errors.map(e => `${e.code} ${e.description}`).join(' '))
+        && cause.status === 400
+        ? { ...outcome, reason: 'destination' }
+        : outcome;
+    },
+    transferState: (ref, reference) =>
+      answer(async () => transferView(await client.request<AsaasTransfer>('GET', `/transfers/${encodeURIComponent(ref)}`), reference)),
+    findTransfer: reference =>
+      answer(async () => {
+        for (let page = 0; page < MAX_CHARGE_PAGES; page++) {
+          const list = await client.request<{ data?: AsaasTransfer[]; hasMore?: boolean }>('GET', `/transfers?offset=${page * 100}&limit=100`);
+          if (!Array.isArray(list.data) || typeof list.hasMore !== 'boolean') throw new Error('asaas answered an unreadable list of transfers');
+          const found = list.data.find(item => item.externalReference === reference);
+          if (found) return transferView(found, reference);
+          if (!list.hasMore) return { status: 'missing' as const };
+        }
+        throw new Error('asaas listed too many transfers');
+      }),
   };
 }

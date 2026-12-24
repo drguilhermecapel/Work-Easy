@@ -414,6 +414,8 @@ A coluna “Prazo e eliminação” descreve o que o SQL e as funções fazem ho
 | `bookings` | sim | OP-09 |  |
 | `booking_events` | sim | OP-09, OP-04 | motivo livre |
 | `provider_payment_accounts` | sim | OP-13 | ids do Asaas; chave no Vault |
+| `provider_payouts` | sim | OP-13 | só a máscara da chave Pix |
+| `private.provider_payout_keys` | sim | OP-13 | chave Pix completa; apagada com a conta |
 | `customer_payment_profiles` | sim | OP-14, OP-16 | id do cliente no Asaas |
 | `payments` | sim | OP-14, OP-15 | raw sem dados de cartão |
 | `payment_events` | possível | OP-14 | corpo dos eventos do Asaas |
@@ -637,6 +639,7 @@ ls -d supabase/functions/*/ | grep -v '/_'
 | 2026-12-23-CP09 | 23/12/2026 | OP-31: o passageiro pode mostrar a viagem a quem não tem conta, por link de até 60 minutos. Quem tem o link vê primeiro nome do motorista, modelo, cor, placa, previsão e posição arredondada a cerca de 1 km, só durante a viagem. Tabela `private.ride_share_links`: hash do link, corrida, quem criou, validade e contagem de leituras; apagada no fim da corrida, com a conta ou após 1 hora. Não se guarda quem abriu. Só com o sinal próprio aprovado, desligado em produção. | Escrita por agente de IA a partir do código; pendente de revisão do advogado |
 | 2026-12-23-QT13 | 23/12/2026 | OP-30: com as corridas fechadas, quem quer dirigir deixa cidade, estado e se tem carro. O contato é o da conta. A tela diz o prazo de 12 meses, a pessoa sai quando quer, e a administração lê só contagem por cidade. Desligada por padrão (`driver_waitlist_enabled`). CSV sincronizado. | Revisão de engenharia, sem parecer jurídico. |
 | 2026-12-24-SC12 | 24/12/2026 | OP-07: um pedido urgente pode ser oferecido a até 10 profissionais. A oferta guarda profissional, preço, situação e horas, por 90 dias, e entra na cópia dos dados do profissional. Quem é chamado vê serviço, bairro, descrição e preço, sem nome nem contato do cliente; o cliente vê só quantos foram avisados e, no aceite, o primeiro nome. Desligada por padrão (`call_now_enabled`). | Revisão de engenharia, sem parecer jurídico. |
+| 2026-12-24-QT12 | 24/12/2026 | OP-13: o profissional pode informar uma chave Pix para receber o saldo. A chave completa fica em tabela sem leitura pela API, vai ao Asaas só no envio e é apagada com a conta. Os pedidos de repasse guardam valor, situação e a máscara, que também é apagada; entram na cópia dos dados do titular. A chave completa não entra na cópia automática: o titular a pede pelo atendimento. Desligada por padrão (`provider_payout_enabled`). | Revisão de engenharia, sem parecer jurídico. |
 
 ## 14. Pontos para o advogado
 

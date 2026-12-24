@@ -7,8 +7,8 @@ import { AsaasClient } from '../_shared/asaas-client.ts';
 import { asaasBaseUrl, type FunctionConfig, readConfig } from '../_shared/config.ts';
 import { type AuditEntry, type AuthUser, DbError } from '../_shared/handler-kit.ts';
 import { cancelPendingPayment } from '../_shared/payment-cancel.ts';
-import { asaasProvider } from '../_shared/payment-provider/asaas.ts';
-import type { PaymentProvider } from '../_shared/payment-provider/contract.ts';
+import { asaasProvider, asaasWallet } from '../_shared/payment-provider/asaas.ts';
+import type { PaymentProvider, RecipientWallet } from '../_shared/payment-provider/contract.ts';
 import { DEFAULT_PAYMENT_MARKET, selectPaymentProvider } from '../_shared/payment-provider/selector.ts';
 import type { OccupationApproval, ProviderApproval } from '../_shared/provider-approval.ts';
 import { bearerToken } from '../_shared/secrets.ts';
@@ -214,6 +214,12 @@ export async function subaccountAsaas(providerId: string): Promise<AsaasClient |
   if (!root) return null;
   const key = await readSecret(providerId);
   return key ? root.withApiKey(key) : null;
+}
+
+/** The provider's own receiving account behind the contract of payment providers, or null without a key. */
+export async function recipientWallet(providerId: string): Promise<RecipientWallet | null> {
+  const client = await subaccountAsaas(providerId);
+  return client && asaasWallet(client);
 }
 
 /**

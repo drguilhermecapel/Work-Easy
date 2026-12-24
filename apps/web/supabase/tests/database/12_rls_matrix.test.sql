@@ -134,7 +134,8 @@ select is(
      from pg_proc p
     where p.pronamespace = 'public'::regnamespace
       and p.proname in ('claim_notifications', 'anonymize_user', 'store_provider_payment_secret',
-                        'get_provider_payment_secret', 'take_assist_quota', 'claim_charge', 'release_charge')
+                        'get_provider_payment_secret', 'take_assist_quota', 'claim_charge', 'release_charge',
+    'payout_context', 'payout_save_key', 'payout_start', 'payout_record')
       and has_function_privilege('authenticated', p.oid, 'execute')),
   '{}'::text[], 'service-role RPCs are not executable by users');
 

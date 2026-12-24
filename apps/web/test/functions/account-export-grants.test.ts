@@ -14,7 +14,7 @@ const GRANTED: Record<string, string[]> = {
   payments: [
     'id', 'booking_id', 'quote_id', 'provider_id', 'payer_id', 'asaas_payment_id', 'method', 'amount_cents',
     'platform_fee_cents', 'status', 'escrow', 'invoice_url', 'pix_qr_code', 'pix_payload', 'due_date',
-    'created_at', 'updated_at',
+    'created_at', 'updated_at', 'expected_credit_on',
   ],
   provider_payment_accounts: ['provider_id', 'asaas_account_id', 'asaas_wallet_id', 'status', 'created_at'],
 };

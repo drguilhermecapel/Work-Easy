@@ -393,6 +393,7 @@ citadas pelo número completo (109 arquivos em 25/11/2026).
 
 **Pagamentos e assinaturas** (`06_payments.sql`)
 
+- `provider_payouts` (pedido de repasse: valor, tarifa, máscara da chave, referência no Asaas, `requested`, `sent`, `paid` ou `failed`): só o dono e a administração leem, só o servidor escreve (`payout_context`, `payout_save_key`, `payout_start`, `payout_record`). A chave completa fica em `private.provider_payout_keys`. `payments.expected_credit_on` guarda o dia previsto de crédito que veio no aviso do Asaas.
 - `provider_payment_accounts` (`provider_id pk`, `asaas_account_id`,
   `asaas_wallet_id`, `api_key_secret_id uuid` (Supabase Vault), `status text`).
 - `customer_payment_profiles` (`user_id pk`, `asaas_customer_id`).
@@ -707,6 +708,7 @@ nas ações de dinheiro. São 15 funções:
 | `payments-create` | cliente | cobra um atendimento `accepted`: garante o cliente no Asaas (`POST /customers`), cria a cobrança (`POST /payments`) com `split` para a carteira do prestador (percentual do valor líquido que corresponde a valor − taxa); Pix devolve QR (`GET /payments/{id}/pixQrCode`) |
 | `charges-create` | prestador Pro | cobrança de atendimento próprio ou de orçamento aceito, na subconta do prestador, sem taxa; o pagador é um cliente do CRM (`provider_client_id`, com CPF/CNPJ no cadastro), nunca um `customer` enviado pelo app (400) |
 | `payments-void` | cliente ou prestador do atendimento | depois que o atendimento está `canceled`, remove no Asaas (`DELETE /payments/{id}`) as cobranças `pending` dele, na conta certa (raiz para `platform`, subconta para `own`), e marca `payments.status = 'canceled'` (a escrita só atinge pagamento ainda `pending`: um pagamento que o webhook confirmou ou recebeu entre a leitura e a escrita não é sobrescrito); idempotente; chamada por `services/bookings.ts` e `services/proAgenda.ts` depois de um cancelamento bem-sucedido |
+| `provider-payout` | prestador aprovado, com conta ativa | saldo da subconta, chave Pix e pedido de repasse (QT-12, DD226): `summary`, `save_key` e `request`. Abre o pedido em `provider_payouts` antes de chamar `POST /transfers`, com `externalReference` `payout:<id>`; estado incerto é procurado em `GET /transfers`, nunca repetido. Só com `provider_payout_enabled` |
 | `asaas-webhook` | Asaas | valida `asaas-access-token`, grava `payment_events` (idempotente por id do evento), confere a cobrança no Asaas, atualiza `payments` e chama `transition_booking` (`PAYMENT_RECEIVED`/`PAYMENT_CONFIRMED` → `paid`; `PAYMENT_REFUNDED` → `payments.refunded` e atendimento `paid` → `canceled`); pagamento recebido de atendimento já `canceled` não reativa o atendimento e é reembolsado (ver "Webhook") |
 | `subscriptions-manage` | prestador | assina ou cancela o Pro (`POST /subscriptions`, ciclo mensal) e atualiza `subscriptions`/`providers.plan` |
 | `notify-dispatch` | agendador (`CRON_SECRET`) | consome `claim_notifications` e envia ao aparelho (Web Push, APNs ou FCM), por WhatsApp Cloud API (template) ou Resend; sem credencial → `skipped` |
