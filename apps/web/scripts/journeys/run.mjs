@@ -49,7 +49,7 @@ import { escapeHtml, loadFixtures, measureInPage, mockNetwork, serveDist } from 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const APP = resolve(HERE, '..', '..');
 const FIXTURES = join(HERE, 'fixtures');
-const JOURNEYS = ['pedir-servico', 'chamar-corrida', 'pedir-corrida', 'entrar', 'cadastro-profissional', 'responder-pedido', 'dirigir', 'vitrine'];
+const JOURNEYS = ['pedir-servico', 'chamar-corrida', 'pedir-corrida', 'entrar', 'cadastro-profissional', 'responder-pedido', 'dirigir', 'captacao', 'vitrine'];
 const VIEWPORTS = ['390x844', '360x640'];
 const MOCK_URL = 'https://journeys-mock.supabase.co';
 const MOCK_KEY = 'sb_publishable_journeys_mock';

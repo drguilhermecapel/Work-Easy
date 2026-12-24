@@ -20,6 +20,20 @@ describe('the "Quero trabalhar" door of /para-profissionais (plan QT-01)', () =>
     for (const link of choices) expect(link.getAttribute('href')).not.toMatch(/^\/entrar/);
   });
 
+  // Text at 16 px, buttons at 48 px and the closing links at 44 px (components/ui/simpleScope.ts)
+  it('sizes the page for reading and touching', async () => {
+    renderCaptacao('/para-profissionais');
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Quero trabalhar' });
+    expect(heading.closest('[class*="--text-sm:1rem"]')).not.toBeNull();
+    const seeAlso = screen.getByRole('navigation', { name: 'Veja também' });
+    // The closing links have one of the same name
+    const buttons = screen.getAllByRole('link', { name: 'Criar meu cadastro', hidden: true }).filter(link => !seeAlso.contains(link));
+    expect(buttons).toHaveLength(2);
+    for (const button of buttons) expect(button).toHaveClass('min-h-12!');
+    const links = within(seeAlso).getAllByRole('link');
+    for (const link of links) expect(link).toHaveClass('min-h-11');
+  });
+
   it('says the three facts in plain words', async () => {
     renderCaptacao('/para-profissionais');
     const facts = within(await screen.findByRole('region', { name: porta.fatosTitulo })).getAllByRole('listitem');

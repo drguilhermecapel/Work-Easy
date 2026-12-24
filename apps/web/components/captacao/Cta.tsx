@@ -11,7 +11,7 @@ export const CtaLink: React.FC<{ to: string; variant?: 'primary' | 'secondary'; 
   variant = 'primary',
   children,
 }) => (
-  <Link to={to} className={`${variant === 'primary' ? primaryButton : secondaryButton} no-underline`}>
+  <Link to={to} className={`${variant === 'primary' ? primaryButton : secondaryButton} min-h-12! no-underline`}>
     {children}
   </Link>
 );
@@ -24,7 +24,7 @@ export const ConciergeLink: React.FC<{ message: string }> = ({ message }) => {
   const number = features.conciergeWhatsApp;
   if (!number) return null;
   return (
-    <a href={conciergeLink(number, message)} target="_blank" rel="noopener noreferrer" className={`${secondaryButton} no-underline`}>
+    <a href={conciergeLink(number, message)} target="_blank" rel="noopener noreferrer" className={`${secondaryButton} min-h-12! no-underline`}>
       <MessageCircle size={16} aria-hidden="true" /> Falar com a equipe pelo WhatsApp
       <span className="sr-only"> (abre em outra aba)</span>
     </a>
