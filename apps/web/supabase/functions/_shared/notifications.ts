@@ -22,6 +22,7 @@ export type TemplateName =
   | 'agendamento_solicitado'
   | 'proposta_recebida'
   | 'atendimento_confirmado'
+  | 'atendimento_cancelado'
   | 'lembrete_atendimento'
   | 'pagamento_recebido'
   | 'orcamento_respondido'
@@ -77,6 +78,12 @@ export const TEMPLATES: Record<TemplateName, TemplateSpec> = {
     params: ['occupation_name', 'starts_at', 'other_party_name'],
     subject: 'Atendimento confirmado',
     body: 'O atendimento de {occupation_name} em {starts_at} com {other_party_name} foi confirmado. Os detalhes estão no WorkEasy.',
+  },
+  // To who did not cancel. The reason is free text, so it stays in the app.
+  atendimento_cancelado: {
+    params: ['occupation_name', 'starts_at'],
+    subject: 'Atendimento cancelado',
+    body: 'O atendimento de {occupation_name} em {starts_at} foi cancelado. Abra o WorkEasy para ver os detalhes.',
   },
   lembrete_atendimento: {
     params: ['occupation_name', 'starts_at', 'other_party_name'],
@@ -207,6 +214,7 @@ const ROUTE_OF: Partial<Record<TemplateName, (params: unknown) => string | null>
   proposta_recebida: params => (idParam(params, 'request_id') ? `/pedidos/${idParam(params, 'request_id')}` : null),
   pedido_expirado: params => (idParam(params, 'request_id') ? `/pedidos/${idParam(params, 'request_id')}` : null),
   atendimento_confirmado: params => (idParam(params, 'booking_id') ? `/atendimentos/${idParam(params, 'booking_id')}` : null),
+  atendimento_cancelado: params => (idParam(params, 'booking_id') ? `/atendimentos/${idParam(params, 'booking_id')}` : null),
   lembrete_atendimento: params => (idParam(params, 'booking_id') ? `/atendimentos/${idParam(params, 'booking_id')}` : null),
   agendamento_solicitado: params => (idParam(params, 'booking_id') ? `/atendimentos/${idParam(params, 'booking_id')}` : null),
   pagamento_recebido: params => (idParam(params, 'booking_id') ? `/atendimentos/${idParam(params, 'booking_id')}` : null),

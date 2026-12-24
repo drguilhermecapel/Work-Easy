@@ -67,7 +67,7 @@ describe('WhatsApp template payload', () => {
 
   it('has text for every contract template', () => {
     expect(Object.keys(TEMPLATES).sort()).toEqual([
-      'agendamento_solicitado', 'alerta_operacional', 'atendimento_confirmado', 'atualizacao_corrida', 'booking_canceled_by_deletion',
+      'agendamento_solicitado', 'alerta_operacional', 'atendimento_cancelado', 'atendimento_confirmado', 'atualizacao_corrida', 'booking_canceled_by_deletion',
       'cadastro_aprovado', 'cadastro_pendencia', 'cadastro_recusado', 'corrida_aceita', 'corrida_chegou', 'corrida_concluida', 'lembrete_atendimento',
       'motorista_aprovado', 'motorista_pendencia', 'ocupacao_liberada',
       'orcamento_respondido', 'pagamento_recebido', 'pedido_expirado', 'pedido_novo', 'plantao_oferecido', 'proposta_recebida', 'shift_canceled_by_deletion',
@@ -89,6 +89,13 @@ describe('WhatsApp template payload', () => {
       'Há um pedido novo de Diarista em Moema. Abra o WorkEasy para ver e enviar a sua proposta.',
     );
     expect(TEMPLATES.pedido_novo.params).toEqual(['occupation_name', 'neighborhood_name']);
+  });
+
+  it('tells the other party of a canceled booking, without the reason', () => {
+    expect(renderTemplateText('atendimento_cancelado', { occupation_name: 'Diarista', starts_at: '2026-10-28T17:30:00Z' })).toBe(
+      'O atendimento de Diarista em 28/10/2026 às 14:30 foi cancelado. Abra o WorkEasy para ver os detalhes.',
+    );
+    expect(TEMPLATES.atendimento_cancelado.params).toEqual(['occupation_name', 'starts_at']);
   });
 
   it('tells a provider that an occupation was released', () => {

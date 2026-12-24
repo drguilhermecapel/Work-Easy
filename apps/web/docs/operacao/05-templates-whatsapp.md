@@ -159,6 +159,7 @@ Os valores de texto passam por `formatParam`: máximo de 300 caracteres, quebras
 | 4.6-L | `corrida_concluida` (22/12/2026, **pendente de aprovação do dono**) | UTILITY | passageiro | 0 | igual ao código |
 | 4.6-M | `motorista_aprovado` (23/12/2026, **pendente de aprovação do dono**) | UTILITY | motorista | 0 | igual ao código |
 | 4.6-N | `motorista_pendencia` (23/12/2026, **pendente de aprovação do dono**) | UTILITY | motorista | 0 | igual ao código |
+| 4.6-O | `atendimento_cancelado` (24/12/2026, **pendente de aprovação do dono**) | UTILITY | quem não cancelou | 2 | igual ao código |
 
 Valores comuns a todos: idioma `pt_BR`; formato `POSITIONAL`; sem cabeçalho; sem botões; rodapé `Aviso automático do WorkEasy` (28 caracteres, estático, não promete canal de resposta); validade `message_send_ttl_seconds: 43200`.
 
@@ -377,7 +378,7 @@ Esperado: `status` = `APPROVED`, `category` = `UTILITY`, `correct_category` vazi
 
 **Sem aprovação do Meta, o envio por WhatsApp não acontece.** Sem modelo `APPROVED` com este nome, o envio falha e fica `failed`. O e-mail segue.
 
-### 4.6-E a 4.6-N Os modelos dos planos FD-09 (21/12/2026), QT-05 e CP-07 (22/12/2026) e DM-11 (23/12/2026)
+### 4.6-E a 4.6-O Os modelos dos planos FD-09 (21/12/2026), QT-05 e CP-07 (22/12/2026) DM-11 (23/12/2026) e DD224 (24/12/2026)
 
 > **Pendente de aprovação do dono.** Nada foi enviado à Meta. Os corpos estão em `pending_owner_approval.templates` do JSON, fora de `templates[]`, para que o laço de 4.0 não os registre antes da aprovação. Todos levam o botão de URL de 4.9.
 
@@ -395,6 +396,7 @@ Só são enfileirados com a chave interna `notify_failover_enabled` ligada (migr
 | `corrida_concluida` | `Sua corrida terminou. Abra o WorkEasy para ver o valor e o recibo.` | `Sua corrida terminou` | a corrida termina; só para o passageiro que pediu avisos e com `ride_passenger_contact.external_enabled` ligado (migração `20261222180001`) | nenhuma |
 | `motorista_aprovado` | `Seu cadastro de motorista no WorkEasy foi aprovado. Abra o WorkEasy para ficar online.` | `Cadastro de motorista aprovado` | a equipe aprova a ficha do motorista (migração `20261222310001`) | nenhuma |
 | `motorista_pendencia` | `Há uma pendência no seu cadastro de motorista no WorkEasy. Abra o WorkEasy para ver o que precisa ser enviado de novo.` | `Pendência no cadastro de motorista` | a equipe devolve ou suspende a ficha do motorista; no máximo um por hora por ficha (migração `20261222310001`) | nenhuma |
+| `atendimento_cancelado` | `O atendimento de {{1}} em {{2}} foi cancelado. Abra o WorkEasy para ver os detalhes.` | `Atendimento cancelado` | um atendimento combinado e ainda não terminado é cancelado; vai para quem não cancelou, ou para os dois quando foi a equipe ou uma devolução (migração `20261224100001`). Não depende da chave `notify_failover_enabled` | `{{1}}` = `occupation_name`, `{{2}}` = `starts_at` |
 
 Sem modelo `APPROVED` com o nome, o WhatsApp falha de vez e o aviso passa ao e-mail na mesma rodada (ordem de canais, 4.9).
 

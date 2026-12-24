@@ -947,6 +947,44 @@
             ]
           }
         ]
+      },
+      {
+        "name": "atendimento_cancelado",
+        "language": "pt_BR",
+        "category": "UTILITY",
+        "parameter_format": "POSITIONAL",
+        "message_send_ttl_seconds": 43200,
+        "components": [
+          {
+            "type": "BODY",
+            "text": "O atendimento de {{1}} em {{2}} foi cancelado. Abra o WorkEasy para ver os detalhes.",
+            "example": {
+              "body_text": [
+                [
+                  "Eletricista",
+                  "28/10/2026 às 14:30"
+                ]
+              ]
+            }
+          },
+          {
+            "type": "FOOTER",
+            "text": "Aviso automático do WorkEasy"
+          },
+          {
+            "type": "BUTTONS",
+            "buttons": [
+              {
+                "type": "URL",
+                "text": "Abrir no WorkEasy",
+                "url": "https://workeasy.ia.br/{{1}}",
+                "example": [
+                  "https://workeasy.ia.br/atendimentos/8f3c2a10-1111-4111-8111-111111111111"
+                ]
+              }
+            ]
+          }
+        ]
       }
     ],
     "url_button": {

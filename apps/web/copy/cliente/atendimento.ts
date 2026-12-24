@@ -70,7 +70,7 @@ export const atendimento = {
   cancelarTitulo: 'Cancelar este serviço?',
   cancelarConsequencia: {
     requested: 'O pedido é cancelado e você não paga nada.',
-    accepted: 'O app não avisa o profissional: fale com ele antes. Se há um Pix aberto, não pague mais o código.',
+    accepted: 'O app manda um aviso ao profissional, mas ele pode demorar a ver. Fale com ele também. Se há um Pix aberto, não pague mais o código.',
   } as Partial<Record<BookingStatus, string>>,
   cancelarMotivo: 'Motivo (opcional)',
   cancelarPixAberto: 'Não conseguimos desligar o Pix aberto. Não pague o código antigo.',
