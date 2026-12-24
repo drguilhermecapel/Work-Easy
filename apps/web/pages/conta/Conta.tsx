@@ -156,7 +156,11 @@ const CONSENTS: Array<{ purpose: ConsentPurpose; title: string; description: str
   },
 ];
 
-const PURPOSE_TITLES = Object.fromEntries(CONSENTS.map(c => [c.purpose, c.title])) as Record<ConsentPurpose, string>;
+// The declaration of 18 years is made once, at sign-up, and has no row of its own above; the history still names it
+const PURPOSE_TITLES: Record<string, string> = {
+  ...Object.fromEntries(CONSENTS.map(c => [c.purpose, c.title])),
+  age_declaration: 'Declaração de 18 anos completos',
+};
 
 const ConsentsSection: React.FC<{ userId: string }> = ({ userId }) => {
   const history = useAsync(() => listConsents(userId), userId);
