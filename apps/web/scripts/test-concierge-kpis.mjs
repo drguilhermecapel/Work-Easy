@@ -178,6 +178,11 @@ create temp table provider_signup_sources (provider_id uuid primary key, source 
 insert into provider_signup_sources values ('${id(202)}','portaria'), ('${id(203)}','portaria'), ('${id(209)}','escola'), ('${id(299)}','escola');
 update providers set created_at = '2026-11-01 12:00Z' where id = '${id(204)}';
 create temp view q17 as ${query('Q17')};
+-- Answers to the requests (Q18): one of the bookings of the first request is done, paid and not reviewed.
+alter table bookings add column status text default 'requested';
+update bookings set status = 'completed' where id = '${id(31)}';
+create temp table reviews (booking_id uuid);
+create temp view q18 as ${query('Q18').replaceAll('now()', "'2026-12-06 14:00Z'::timestamptz")};
 create temp view g2 as ${query('Q02')};
 create temp view g2_without_payment_exclusions as ${query('Q02', { pagamentos_teste: '{}' })};
 create temp view q11 as ${query('Q11')};
@@ -253,13 +258,18 @@ begin
      is distinct from array['escola:1:1:0:0', 'nao-registrada:5:5:5:0', 'portaria:2:2:2:2'] then
     raise exception 'Q17 deve contar cadastros, enviados e aprovados por origem, sem contas de teste e só no período.';
   end if;
+  if (select row(pedidos, pct_1_resposta_30min, pct_3_respostas_24h, min_ate_primeira, concluidos, pct_pago_no_app, pct_avaliado)
+        from q18 where semana = '2026-11-30')
+     is distinct from row(5::bigint, 20.0::numeric, 0.0::numeric, 45.0::numeric, 1::bigint, 100.0::numeric, 0.0::numeric) then
+    raise exception 'Q18 deve medir a primeira resposta, as três em 24 h, o pago no app e o avaliado, sem contas de teste.';
+  end if;
   if (select row(pagos_total, pagos_30d, clientes_recompra_base, pagos_com_disputa) from q16)
      is distinct from row(1::bigint, 1::bigint, 0::bigint, 0::bigint) then
     raise exception 'Q16 deve contar o serviço pago fora das contas e dos pagamentos de teste.';
   end if;
 end $$;
 
-select 'Regressões de G1, G2, G3, G4, Q04b, Q11, do placar da célula (Q14 a Q16) e do recrutamento por canal (Q17) verificadas com dados sintéticos.';
+select 'Regressões de G1, G2, G3, G4, Q04b, Q11, do placar da célula (Q14 a Q16) do recrutamento por canal (Q17) e das respostas ao pedido (Q18) verificadas com dados sintéticos.';
 rollback;
 `;
 

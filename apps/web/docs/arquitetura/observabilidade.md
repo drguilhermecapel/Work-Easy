@@ -99,7 +99,8 @@ Mede onde a pessoa desiste dentro de 5 jornadas, sem saber quem ela é. Começa 
 
 | Jornada | Passos (cada um com início e fim) | Onde é chamado |
 |---|---|---|
-| `pedido` | `jornada`, `enviado` | `pages/cliente/Pedido.tsx` |
+| `pedido` | `jornada`, `enviado`; só nas telas novas: `busca`, `sem_resultado`, `oque`, `onde`, `quando`, `confirmar` | `pages/cliente/Pedido.tsx`, `pages/cliente/PedidoGuiado.tsx`, `components/catalog/SearchFallback.tsx` |
+| `contratar` | `novidade`, `horario`, `qr`, `pago`, `confirmado`, `avaliado` (telas novas; alguns só com fim) | `pages/cliente/PedidoDetalhe.tsx`, `components/cliente/{LiveAccept,PixPayNow,FinishAndReview}.tsx` |
 | `corrida` | `jornada`, `preco`, `pedida` | `pages/mobilidade/Corridas.tsx`, `services/rides.ts` |
 | `entrar` | `jornada`, `codigo_enviado`, `entrou` | `pages/conta/Entrar.tsx` |
 | `cadastro` | `jornada`, `enviado` | `pages/pro/Cadastro.tsx` |
@@ -124,13 +125,20 @@ Mede onde a pessoa desiste dentro de 5 jornadas, sem saber quem ela é. Começa 
   true)`); a chave entra na tela "O que está ligado" no pacote FD-12. Antes de ligar em produção,
   o parágrafo novo da política de privacidade (edição 2026-12-21) precisa estar publicado.
 
+### 2.5 Buscas sem resultado (`private.search_misses`, plano SC-14)
+
+Palavras que a busca não entendeu, somadas por dia, para aumentar a lista de termos. Sem conta, hora ou código de
+tentativa. O aparelho e o banco retiram números, cortam em 60 caracteres e recusam e-mail. `admin_search_misses`
+mostra só o termo repetido 3 vezes ou mais. Apagadas em 90 dias. Começa desligada (`search_miss_log_enabled`) e só
+liga depois da revisão de privacidade.
+
 ## 3. O que não é medido e por quê
 
 - **Nada de identificação por publicidade.** Não há identificador de dispositivo, cookie de
   terceiro, pixel nem perfil de publicidade. Os eventos não servem para perfilar pessoas.
 - **Nenhuma gravação de sessão ou de tela.** Gravar a tela expõe o que a pessoa digita e os
   dados de saúde que aparecem na página.
-- **Nenhum texto livre.** Descrições de pedidos, mensagens de propostas, avaliações e notas
+- **Nenhum texto livre, com uma exceção desligada (2.5).** Descrições de pedidos, mensagens de propostas, avaliações e notas
   nunca entram em `props` nem no relato de erros. Quando a mensagem de um erro traz dados
   pessoais, o `beforeSend` os mascara, mas o texto original não sai do navegador.
 - **Nenhum tempo de tela, rolagem ou clique.** Não há necessidade operacional comprovada, e

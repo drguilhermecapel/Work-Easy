@@ -1043,4 +1043,64 @@ select origem,
  group by origem
  order by (origem = 'nao-registrada'), aprovados desc, origem;
 
+-- =============================================================================
+-- Q18. LIQUIDEZ DO PEDIDO (plano SC-14): por semana ISO da criação do pedido.
+--   Pedido válido = não cancelado, sem contas de teste, criado de desde a ate.
+--   Resposta = proposta de prestador fora de contas_teste, contada da criação do pedido.
+--     As duas parcelas só contam pedido que já teve o tempo todo para ser respondido
+--     (30 minutos ou 24 horas), para o pedido de agora não baixar o número.
+--   Primeira resposta = mediana em minutos, só entre os pedidos respondidos.
+--   Concluído = atendimento do pedido em 'completed' ou 'released'. Pago pelo app = concluído com
+--     pagamento recebido (received, confirmed, held, released). Avaliado = concluído com avaliação.
+--   Meta do plano: 70% com proposta em 2 h (Q14) e 80% dos concluídos pagos no app.
+-- =============================================================================
+with teste as (
+  select :'contas_teste'::uuid[] as ids, :'pagamentos_teste'::uuid[] as pagamentos
+),
+periodo as (
+  select ((:'desde')::date::timestamp at time zone 'America/Sao_Paulo') as ini,
+         (((:'ate')::date + 1)::timestamp at time zone 'America/Sao_Paulo') as fim
+),
+pedidos as (
+  select r.id, r.created_at,
+         date_trunc('week', r.created_at at time zone 'America/Sao_Paulo')::date as semana,
+         (select min(p.created_at) from proposals p
+           where p.request_id = r.id and p.created_at >= r.created_at
+             and not coalesce(p.provider_id = any (t.ids), false)) as primeira,
+         (select count(*) from proposals p
+           where p.request_id = r.id and p.created_at between r.created_at and r.created_at + interval '24 hours'
+             and not coalesce(p.provider_id = any (t.ids), false)) as em_24h
+    from requests r cross join teste t cross join periodo pr
+   where r.status::text <> 'canceled'
+     and not coalesce(r.client_id = any (t.ids), false)
+     and r.created_at >= pr.ini and r.created_at < pr.fim
+),
+concluidos as (
+  select p.semana,
+         exists (select from payments pay where pay.booking_id = b.id
+                  and pay.status::text in ('received', 'confirmed', 'held', 'released')
+                  and not (pay.id = any (t.pagamentos))) as pago,
+         exists (select from reviews v where v.booking_id = b.id) as avaliado
+    from bookings b join pedidos p on p.id = b.request_id cross join teste t
+   where b.status::text in ('completed', 'released')
+     and not coalesce(b.provider_id = any (t.ids), false)
+),
+por_semana as (
+  select semana,
+         count(*) as pedidos,
+         round(100.0 * count(*) filter (where primeira <= created_at + interval '30 minutes' and created_at <= now() - interval '30 minutes')
+               / nullif(count(*) filter (where created_at <= now() - interval '30 minutes'), 0), 1) as pct_1_resposta_30min,
+         round(100.0 * count(*) filter (where em_24h >= 3 and created_at <= now() - interval '24 hours')
+               / nullif(count(*) filter (where created_at <= now() - interval '24 hours'), 0), 1) as pct_3_respostas_24h,
+         round((percentile_cont(0.5) within group (order by extract(epoch from primeira - created_at) / 60)
+                filter (where primeira is not null))::numeric, 1) as min_ate_primeira
+    from pedidos group by semana
+)
+select s.*,
+       (select count(*) from concluidos c where c.semana = s.semana) as concluidos,
+       (select round(100.0 * count(*) filter (where c.pago) / nullif(count(*), 0), 1) from concluidos c where c.semana = s.semana) as pct_pago_no_app,
+       (select round(100.0 * count(*) filter (where c.avaliado) / nullif(count(*), 0), 1) from concluidos c where c.semana = s.semana) as pct_avaliado
+  from por_semana s
+ order by s.semana;
+
 rollback;

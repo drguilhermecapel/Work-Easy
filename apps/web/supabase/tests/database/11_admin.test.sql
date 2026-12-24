@@ -21,6 +21,7 @@ from (values
   ('public.admin_close_service_commission(text,text,timestamptz)'),
   ('public.admin_funnel_daily(date,date)'),
   ('public.admin_journey_funnel(date,date)'),
+  ('public.admin_search_misses(date,date)'),
   ('public.admin_get_payment_raw(uuid)'),
   ('public.admin_list_reports(text,integer,integer)'),
   ('public.admin_log_document_view(text)'),

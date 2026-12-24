@@ -6,7 +6,7 @@ import { profileRow, type FakeSupabase, type TableCall } from './fakeSupabase';
 import { pedido as t } from '../../copy/cliente/pedido';
 
 // The request in 3 decisions (plan SC-05), behind ui_journeys.cliente. The old screen stays when the switch is off.
-const state = vi.hoisted(() => ({ journey: 'opt_in' as 'off' | 'opt_in' | 'on', pilot: [] as string[] }));
+const state = vi.hoisted(() => ({ journey: 'opt_in' as 'off' | 'opt_in' | 'on', pilot: [] as string[], measure: false }));
 
 vi.mock('../../lib/supabase', async () => {
   const { createFakeSupabase } = await import('./fakeSupabase');
@@ -21,6 +21,8 @@ vi.mock('../../config/features', async importOriginal => {
         ...original.DEFAULT_SETTINGS,
         uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, cliente: state.journey },
         pilotNeighborhoods: state.pilot,
+        journeyTrackingEnabled: state.measure,
+        searchMissLogEnabled: state.measure,
       }),
   };
 });
@@ -98,6 +100,7 @@ beforeEach(() => {
   localStorage.setItem('we-ui-journeys', JSON.stringify({ cliente: 'opt_in' }));
   state.journey = 'opt_in';
   state.pilot = [];
+  state.measure = false;
   fake.reset();
   fake.tables = tables();
   fake.rpcs = { is_admin: () => ({ data: false, error: null }) };
@@ -183,5 +186,26 @@ describe('guided request (plan SC-05)', () => {
     await user.click(await screen.findByRole('button', { name: 'Continuar' }));
     expect(await screen.findByLabelText(/Bairro onde/)).toBeInTheDocument();
     expect(screen.queryByText(t.onde)).not.toBeInTheDocument();
+  });
+
+  it('measures each question seen and answered, without what was answered (plan SC-14)', async () => {
+    signIn();
+    state.measure = true;
+    const user = userEvent.setup();
+    renderAt('/pedido?servico=diarista');
+    await answerWhereAndWhen(user);
+    const steps = fake.rpcCalls.filter(call => call.name === 'track_journey_step').map(call => `${call.args?.p_step}:${call.args?.p_phase}`);
+    expect(steps).toEqual(expect.arrayContaining(['jornada:start', 'onde:start', 'onde:done', 'quando:start', 'quando:done', 'confirmar:start']));
+    expect(JSON.stringify(fake.rpcCalls.filter(call => call.name === 'track_journey_step'))).not.toMatch(/pinheiros|diarista/i);
+  });
+
+  it('counts the words of a search with no result once the person stops typing (plan SC-14)', async () => {
+    state.measure = true;
+    const user = userEvent.setup();
+    renderAt('/pedido');
+    await user.type(await screen.findByLabelText(t.oQue), 'zzkwq 123');
+    await waitFor(() => expect(fake.rpcCalls.filter(call => call.name === 'log_search_miss')).toHaveLength(1), { timeout: 4000 });
+    expect(fake.rpcCalls.find(call => call.name === 'log_search_miss')?.args).toEqual({ p_term: 'zzkwq' });
+    expect(fake.rpcCalls.filter(call => call.name === 'track_journey_step').map(call => call.args?.p_step)).toEqual(expect.arrayContaining(['busca', 'sem_resultado']));
   });
 });

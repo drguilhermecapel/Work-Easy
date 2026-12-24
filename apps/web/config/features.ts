@@ -98,6 +98,8 @@ export interface PublicSettings {
   minClientBuild: number;
   /** Journey steps are measured without identifying the person (FD-01); off = the app sends nothing. */
   journeyTrackingEnabled: boolean;
+  /** Words of a search with no result are counted without the person (SC-14); off = the app sends nothing. */
+  searchMissLogEnabled: boolean;
   /** Waiting screens are told to reread by the live inbox (FD-07); off = they only reread from time to time. */
   liveUpdatesEnabled: boolean;
   /** Notices on the person's devices (FD-10); off = no device registers and no card is shown. */
@@ -136,6 +138,7 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   surfaces: { staffing: true, rideExtras: true, ensaio: true, prototypes: true },
   minClientBuild: 0,
   journeyTrackingEnabled: false,
+  searchMissLogEnabled: false,
   liveUpdatesEnabled: false,
   devicePushEnabled: false,
   instantBookingEnabled: false,
@@ -163,6 +166,7 @@ export const SETTING_KEYS: Record<string, keyof PublicSettings> = {
   pilot_neighborhoods: 'pilotNeighborhoods',
   min_client_build: 'minClientBuild',
   journey_tracking_enabled: 'journeyTrackingEnabled',
+  search_miss_log_enabled: 'searchMissLogEnabled',
   live_updates_enabled: 'liveUpdatesEnabled',
   device_push_enabled: 'devicePushEnabled',
   instant_booking_enabled: 'instantBookingEnabled',

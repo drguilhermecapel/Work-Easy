@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { findOccupation } from '../../catalog';
 import { searchCatalog } from '../../catalog/search';
@@ -19,7 +19,7 @@ import { naHora } from '../../copy/cliente/naHora';
 import { pedido as t } from '../../copy/cliente/pedido';
 import { foldText } from '../../catalog/lexicalSearch';
 import { AppError } from '../../lib/errors';
-import { trackStep } from '../../lib/journey';
+import { trackStep, type JourneyStep, type StepPhase } from '../../lib/journey';
 import { clearPendingRequestId, clearRequestDraft, pendingRequestId, readRequestDraft } from '../../lib/requestDraft';
 import { clearDraft, useDraft } from '../../lib/useDraft';
 import { useAsync } from '../../lib/useAsync';
@@ -460,6 +460,10 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
     ),
   };
 
+  const onStep = useCallback(
+    (id: string, phase: StepPhase) => trackStep('pedido', id as JourneyStep<'pedido'>, phase, { hasAccount: signedIn, uiVersion: 'nova' }),
+    [signedIn],
+  );
   const steps = fromLink ? [whereStep, whenStep, confirmStep] : [whatStep, whereStep, whenStep, confirmStep];
   const flow = (
     <StepFlow
@@ -467,7 +471,7 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
       onFinish={send}
       finishLabel={now && range ? (signedIn ? chamarAgora.chamar : chamarAgora.entrarChamar) : signedIn ? t.enviar : t.entrarEnviar}
       draftKey={DRAFT_KEY}
-      track={{ journey: 'pedido', hasAccount: signedIn }}
+      track={{ journey: 'pedido', hasAccount: signedIn, onStep }}
     />
   );
 

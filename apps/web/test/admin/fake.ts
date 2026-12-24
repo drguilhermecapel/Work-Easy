@@ -172,6 +172,7 @@ export const adminRpcs = (world: AdminWorld): FakeSupabase['rpcs'] => {
 
   return {
     is_admin: () => ok(world.isAdmin),
+    admin_search_misses: guard(() => ok(world.tables.admin_search_misses?.[0] ?? { terms: [], rare: 0 })),
     admin_journey_funnel: guard(() => ok(world.tables.admin_journey_funnel ?? [])),
     admin_review_counts: guard(() => ok(world.tables.admin_review_counts?.[0] ?? null)),
     admin_today: guard(() => ok(world.tables.admin_today?.[0] ?? null)),

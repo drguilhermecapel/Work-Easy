@@ -1,6 +1,7 @@
-import React, { useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { combinado as t } from '../../copy/cliente/combinado';
 import { useAuth } from '../../contexts/AuthContext';
+import { trackStep } from '../../lib/journey';
 import { toE164BR } from '../../lib/phone';
 import type { Period } from '../../lib/tstzrange';
 import { updateProfile } from '../../services/account';
@@ -29,6 +30,7 @@ const LiveAccept: React.FC<{
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  useEffect(() => trackStep('contratar', 'horario', 'start', { hasAccount: true, uiVersion: 'nova' }), []);
   // A second tap while the first is on its way must not accept twice
   const sending = useRef(false);
 
@@ -53,7 +55,9 @@ const LiveAccept: React.FC<{
         await updateProfile(auth.authUser.id, { phone: typed });
         auth.refreshProfile();
       }
-      onAccepted(await acceptProposal(proposal.id, period));
+      const booking = await acceptProposal(proposal.id, period);
+      trackStep('contratar', 'horario', 'done', { hasAccount: true, uiVersion: 'nova' });
+      onAccepted(booking);
     } catch (err) {
       setError(err);
       sending.current = false;

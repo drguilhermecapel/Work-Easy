@@ -3,7 +3,7 @@ import { ArrowLeft } from 'lucide-react';
 import ActionBar from './ActionBar';
 import { simpleButton } from './classes';
 import { readDraft, writeDraft } from '../../lib/useDraft';
-import { trackStep, type TrackOptions, type TrackedJourney } from '../../lib/journey';
+import { trackStep, type StepPhase, type TrackOptions, type TrackedJourney } from '../../lib/journey';
 import { kit } from '../../copy/comum/kit';
 
 export interface FlowStep {
@@ -21,14 +21,14 @@ export interface FlowStep {
  * One question per screen (plan FD-06): title, one field or choice, "Voltar", "Passo 2 de 4" and the main action at
  * the bottom. The question takes the focus when the screen changes, so a screen reader reads it first. With
  * `draftKey`, the step the person is on survives a reload for 24 hours (the answers are the parent's, see
- * lib/useDraft.ts). With `track`, the journey's start and end are measured by itself (lib/journey.ts).
+ * lib/useDraft.ts). With `track`, the journey's start and end are measured by itself (lib/journey.ts); `onStep` tells each question seen and answered.
  */
 const StepFlow: React.FC<{
   steps: readonly FlowStep[];
   onFinish: () => void | Promise<void>;
   finishLabel?: string;
   draftKey?: string;
-  track?: { journey: TrackedJourney } & TrackOptions;
+  track?: { journey: TrackedJourney; onStep?: (id: string, phase: StepPhase) => void } & TrackOptions;
   /** "Voltar" on the first screen: leave the flow. */
   onExit?: () => void;
 }> = ({ steps, onFinish, finishLabel = kit.finish, draftKey, track, onExit }) => {
@@ -49,6 +49,9 @@ const StepFlow: React.FC<{
     trackStep(track.journey, 'jornada', 'start', { hasAccount: track.hasAccount, uiVersion: track.uiVersion ?? 'nova' });
   }, [track]);
 
+  const onStep = track?.onStep;
+  useEffect(() => onStep?.(step.id, 'start'), [onStep, step.id]);
+
   useEffect(() => {
     if (draftKey) writeDraft(`${draftKey}:passo`, index);
     // The first screen keeps the page's own focus; later ones put the question first
@@ -65,6 +68,7 @@ const StepFlow: React.FC<{
 
   const advance = async () => {
     if (!canContinue) return;
+    onStep?.(step.id, 'done');
     if (!last) {
       go(index + 1);
       return;

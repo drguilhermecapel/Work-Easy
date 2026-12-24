@@ -8,7 +8,7 @@ vi.mock('../../lib/supabase', async () => {
 
 const { supabase } = await import('../../lib/supabase');
 const { refreshPublicSettings } = await import('../../config/features');
-const { attemptId, currentSurface, trackStep } = await import('../../lib/journey');
+const { attemptId, currentSurface, logSearchMiss, trackStep } = await import('../../lib/journey');
 const fake = supabase as unknown as FakeSupabase;
 
 const settle = () => new Promise(resolve => setTimeout(resolve, 0));
@@ -73,5 +73,41 @@ describe('trackStep (FD-01)', () => {
     (globalThis as { Capacitor?: unknown }).Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android' };
     expect(currentSurface()).toBe('android');
     delete (globalThis as { Capacitor?: unknown }).Capacitor;
+  });
+});
+
+describe('logSearchMiss (SC-14)', () => {
+  const withLog = (on: boolean) => {
+    fake.tables.platform_settings = () => ({ data: [{ key: 'search_miss_log_enabled', value: on }], error: null });
+  };
+  beforeEach(() => {
+    fake.reset();
+    refreshPublicSettings();
+  });
+
+  it('sends nothing while the switch is off', async () => {
+    withLog(false);
+    logSearchMiss('domador de unicórnio');
+    await settle();
+    expect(fake.rpcCalls).toEqual([]);
+  });
+
+  it('sends only the words, without digits, up to 60 characters', async () => {
+    withLog(true);
+    logSearchMiss('  domador   11987654321 de unicórnio ');
+    logSearchMiss('x'.repeat(90));
+    await settle();
+    expect(fake.rpcCalls).toEqual([
+      { name: 'log_search_miss', args: { p_term: 'domador de unicórnio' } },
+      { name: 'log_search_miss', args: { p_term: 'x'.repeat(60) } },
+    ]);
+  });
+
+  it('never sends an e-mail or a term that is only a number', async () => {
+    withLog(true);
+    logSearchMiss('pessoa@example.com');
+    logSearchMiss('12345');
+    await settle();
+    expect(fake.rpcCalls).toEqual([]);
   });
 });

@@ -1208,6 +1208,16 @@ export const getJourneyFunnel = async (fromDay: string, toDay: string): Promise<
     dropped: Number(row.dropped ?? 0),
   }));
 
+export interface SearchMisses {
+  terms: { term: string; total: number }[];
+  /** Searches whose words appeared fewer than 3 times: counted, never shown. */
+  rare: number;
+}
+
+/** What people searched without finding, between two dates (admin_search_misses, plan SC-14). */
+export const getSearchMisses = async (fromDay: string, toDay: string): Promise<SearchMisses> =>
+  unwrap<SearchMisses>(await db().rpc('admin_search_misses', { p_from: fromDay, p_to: toDay }));
+
 // ---------------------------------------------------------------------------
 // Launch controls (platform_settings care_line_open and pilot_neighborhoods)
 // ---------------------------------------------------------------------------

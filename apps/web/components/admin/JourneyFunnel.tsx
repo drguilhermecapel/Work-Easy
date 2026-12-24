@@ -2,7 +2,7 @@ import React from 'react';
 import { loadPublicSettings } from '../../config/features';
 import { duration, funil as t } from '../../copy/admin/funil';
 import { useAsync } from '../../lib/useAsync';
-import { getJourneyFunnel } from '../../services/admin';
+import { getJourneyFunnel, getSearchMisses } from '../../services/admin';
 import ErrorAlert from '../ErrorAlert';
 import { Card } from './ui';
 
@@ -12,6 +12,8 @@ const label = (map: Record<string, string>, key: string): string => map[key] ?? 
 export const JourneyFunnel: React.FC<{ fromDay: string; toDay: string }> = ({ fromDay, toDay }) => {
   const settings = useAsync(loadPublicSettings, 'public-settings');
   const funnel = useAsync(() => getJourneyFunnel(fromDay, toDay), `${fromDay}|${toDay}`);
+  const counting = settings.data?.searchMissLogEnabled ?? false;
+  const misses = useAsync(() => (counting ? getSearchMisses(fromDay, toDay) : Promise.resolve(null)), `${counting}|${fromDay}|${toDay}`);
   const rows = funnel.data ?? [];
   const dropped = rows[0]?.dropped ?? 0;
 
@@ -60,6 +62,20 @@ export const JourneyFunnel: React.FC<{ fromDay: string; toDay: string }> = ({ fr
         <p className="text-sm text-amber-800">
           {t.dropped} {dropped}
         </p>
+      )}
+      <ErrorAlert error={misses.error} />
+      {misses.data && (
+        <Card>
+          <h3 className="font-semibold text-gray-800">{t.buscas.title}</h3>
+          {misses.data.terms.length === 0 ? (
+            <p className="text-sm text-gray-600">{t.buscas.empty}</p>
+          ) : (
+            <ul className="text-sm text-gray-700">
+              {misses.data.terms.map(row => <li key={row.term}>{row.term}: {row.total}</li>)}
+            </ul>
+          )}
+          {misses.data.rare > 0 && <p className="text-sm text-gray-600">{t.buscas.rare} {misses.data.rare}</p>}
+        </Card>
       )}
     </section>
   );

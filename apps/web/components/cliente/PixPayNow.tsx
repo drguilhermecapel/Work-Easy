@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ExternalLink } from 'lucide-react';
 import { pagamento as t } from '../../copy/cliente/pagamento';
 import { AppError } from '../../lib/errors';
+import { trackStep } from '../../lib/journey';
 import { formatCents } from '../../lib/money';
 import { isDateOnly } from '../../lib/timezone';
 import { usePolling } from '../../lib/usePolling';
@@ -96,6 +97,7 @@ const PixPayNow: React.FC<{
       if (done.current) return;
       if (rows.some(p => isPaid(p) || p.status === 'held')) {
         done.current = true;
+        trackStep('contratar', 'pago', 'done', { hasAccount: true, uiVersion: 'nova' });
         onPaid();
         return;
       }
@@ -106,6 +108,13 @@ const PixPayNow: React.FC<{
       if (byHand) setChecking(false);
     }
   }, [booking.id, onPaid]);
+
+  const shown = charge !== null;
+  useEffect(() => {
+    if (!shown) return;
+    trackStep('contratar', 'qr', 'done', { hasAccount: true, uiVersion: 'nova' });
+    trackStep('contratar', 'pago', 'start', { hasAccount: true, uiVersion: 'nova' });
+  }, [shown]);
 
   usePolling(() => void check(), { enabled: charge !== null, ...POLL });
 

@@ -115,6 +115,8 @@ select is(
         -- plan SC-11 (DD223): options with price and hour before signing in; refuses while its switch is off
         'instant_options(text, uuid, date, text)',
         'is_admin()', 'is_provider_approved(uuid)',
+        -- plan SC-14 (DD229): words of a search without result, no account; stores nothing while its switch is off
+        'log_search_miss(text)',
         -- plan SC-07 (DD178): a visitor registers interest in a city; anonymous counter with daily caps
         'register_city_interest(text, text)',
         'report_client_error(text, text, text, text, text)',

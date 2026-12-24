@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { atendimento as t } from '../../copy/cliente/atendimento';
+import { trackStep } from '../../lib/journey';
 import { canStillDispute, transitionBooking, type BookingView } from '../../services/bookings';
 import type { PaymentRow } from '../../services/payments';
 import { COMMENT_MAX, createReview, type ReviewRow } from '../../services/reviews';
@@ -54,11 +55,12 @@ const FinishAndReview: React.FC<Props> = ({ booking, payments, review, publicRat
     headingRef.current?.focus();
   }, [mode]);
 
-  const run = async (action: () => Promise<unknown>, message: string) => {
+  const run = async (action: () => Promise<unknown>, message: string, step?: 'confirmado' | 'avaliado') => {
     setBusy(true);
     setError(null);
     try {
       await action();
+      if (step) trackStep('contratar', step, 'done', { hasAccount: true, uiVersion: 'nova' });
       onChanged(message);
     } catch (err) {
       setError(err);
@@ -123,7 +125,7 @@ const FinishAndReview: React.FC<Props> = ({ booking, payments, review, publicRat
         <Button
           variant="simple"
           disabled={busy}
-          onClick={() => void run(() => transitionBooking(booking.id, 'released', undefined, 'completed'), t.confirmado)}
+          onClick={() => void run(() => transitionBooking(booking.id, 'released', undefined, 'completed'), t.confirmado, 'confirmado')}
         >
           {busy ? t.confirmando : t.sim}
         </Button>
@@ -169,7 +171,7 @@ const FinishAndReview: React.FC<Props> = ({ booking, payments, review, publicRat
         onSubmit={event => {
           event.preventDefault();
           if (rating < 1 || busy) return;
-          void run(() => createReview({ bookingId: booking.id, clientId: userId, rating, comment }), t.obrigado);
+          void run(() => createReview({ bookingId: booking.id, clientId: userId, rating, comment }), t.obrigado, 'avaliado');
         }}
       >
         <RatingInput name="nota-servico" value={rating} onChange={setRating} disabled={busy} />

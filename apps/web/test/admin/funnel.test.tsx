@@ -318,4 +318,22 @@ describe('onde as pessoas param (FD-01)', () => {
     const heading = await screen.findByRole('heading', { name: 'Onde as pessoas param' });
     await waitFor(() => expect(within(heading.closest('section') as HTMLElement).getByText('Nenhum passo registrado no período.')).toBeInTheDocument());
   });
+
+  it('shows the words of searches with no result only while they are counted (SC-14)', async () => {
+    const world = (await import('./fake')).current.world;
+    const { refreshPublicSettings } = await import('../../config/features');
+    world.tables.admin_search_misses = [{ terms: [{ term: 'domador de unicórnio', total: 3 }], rare: 2 }];
+    refreshPublicSettings();
+    const { unmount } = renderAdmin('/admin/painel');
+    await screen.findByText(/A medição está desligada/);
+    expect(screen.queryByText('Buscas sem resultado')).not.toBeInTheDocument();
+    unmount();
+
+    world.tables.platform_settings.push({ key: 'search_miss_log_enabled', value: true, internal: false, updated_at: null });
+    refreshPublicSettings();
+    renderAdmin('/admin/painel');
+    expect(await screen.findByText('domador de unicórnio: 3')).toBeInTheDocument();
+    expect(screen.getByText(/palavras raras, que não aparecem aqui: 2/)).toBeInTheDocument();
+    refreshPublicSettings();
+  });
 });

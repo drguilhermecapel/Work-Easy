@@ -10,6 +10,8 @@ import { readRequestDraft } from '../../lib/requestDraft';
 // a transport word offers the ride shortcut and a search with no result always shows its exits.
 
 const journey = vi.hoisted(() => ({ isNew: true }));
+// The app is always inside AuthProvider; here it is a visitor
+vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: false }) }));
 vi.mock('../../lib/useJourney', () => ({ useJourney: () => ({ isNew: journey.isNew, ready: true }) }));
 
 const renderSearch = (query: string) =>

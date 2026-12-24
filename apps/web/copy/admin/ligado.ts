@@ -92,6 +92,15 @@ export const chaves: Record<string, TextoChave> = {
     cuidado: 'Confira antes se o texto de privacidade publicado já fala desta medição.',
     onde: 'aqui',
   },
+  search_miss_log_enabled: {
+    titulo: 'Buscas sem resultado',
+    grupo: 'pessoas',
+    ligada: 'O painel mostra as palavras que a busca não entendeu, sem saber quem buscou.',
+    desligada: 'Nenhuma palavra é guardada.',
+    cuidado: 'Só ligue depois da revisão de privacidade. Confira se o texto publicado já fala desta contagem.',
+    frase: RESPOSTA_DO_ADVOGADO,
+    onde: 'aqui',
+  },
   min_client_build: {
     titulo: 'Versão mínima do aplicativo',
     grupo: 'pessoas',

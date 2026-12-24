@@ -1,10 +1,11 @@
-import React, { Suspense, lazy, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { CalendarClock, CheckCircle2, ChevronLeft } from 'lucide-react';
 import { findOccupation } from '../../catalog';
 import { useAuth } from '../../contexts/AuthContext';
 import { backendEnabled } from '../../lib/supabase';
 import { AppError } from '../../lib/errors';
+import { trackStep } from '../../lib/journey';
 import { formatCents } from '../../lib/money';
 import { useAsync } from '../../lib/useAsync';
 import { useJourney } from '../../lib/useJourney';
@@ -126,6 +127,11 @@ const RequestDetail: React.FC<{ id: string; live?: boolean }> = ({ id, live = fa
     // Reference time for "expired", taken when the data is read (not during render)
     return { request, proposals, status, responders, loadedAt: Date.now() };
   }, id);
+  // Plan SC-14: the wait starts when the open request is seen without an answer, and ends at the first one
+  const answers = live && result.data?.request.status === 'open' ? result.data.proposals.length : null;
+  useEffect(() => {
+    if (answers !== null) trackStep('contratar', 'novidade', answers > 0 ? 'done' : 'start', { hasAccount: true, uiVersion: 'nova' });
+  }, [answers]);
   const neighborhoods = useAsync(() => (live ? listNeighborhoods() : Promise.resolve([])), `pedido-bairros:${live}`);
   const [choosing, setChoosing] = useState<string | null>(null);
   useLiveReload(['requests', 'proposals'], result.reload, {

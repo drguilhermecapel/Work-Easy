@@ -1,7 +1,10 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { CarFront, LayoutGrid, MessageCircle, PenLine } from 'lucide-react';
 import { features } from '../../config/features';
 import { busca } from '../../copy/cliente/busca';
+import { useAuth } from '../../contexts/AuthContext';
+import { logSearchMiss, trackStep } from '../../lib/journey';
 import { rideEntryPath } from '../../lib/rideEntry';
 import { readRequestDraft, saveRequestDraft } from '../../lib/requestDraft';
 import { conciergeLink } from '../../pages/cliente/concierge';
@@ -12,6 +15,9 @@ import { secondaryButton } from '../ui/classes';
 // Plan SC-02: a search never ends on a screen without a way forward. With no result the person can tell the
 // request in their own words (it goes to /pedido as the description), talk to a person on WhatsApp (only when
 // a number is configured) or browse every service. A phrase that asks for a ride gets the shortcut to /corridas.
+
+/** After this pause the words count as a search (plan SC-14). */
+const SETTLED_MS = 1500;
 
 const exitShape = 'w-full justify-start text-left min-h-12';
 const exit = `${secondaryButton} ${exitShape}`;
@@ -99,6 +105,18 @@ interface ExitsProps extends FallbackProps {
 
 /** What the new search adds above its results, in one chunk asked for only while the switch is on. */
 export default function SearchExits({ ride, empty, ...fallback }: ExitsProps) {
+  const { isAuthenticated } = useAuth();
+  const text = fallback.query.trim();
+  // Measured once the person stops typing: half a word is not a search with no result
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      trackStep('pedido', 'busca', 'done', { hasAccount: isAuthenticated, uiVersion: 'nova' });
+      if (!empty || ride) return;
+      trackStep('pedido', 'sem_resultado', 'done', { hasAccount: isAuthenticated, uiVersion: 'nova' });
+      logSearchMiss(text);
+    }, SETTLED_MS);
+    return () => clearTimeout(timer);
+  }, [text, empty, ride, isAuthenticated]);
   return (
     <>
       {ride && <RideShortcut />}

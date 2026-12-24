@@ -2164,6 +2164,9 @@ isOneToOne: true
 "admin_save_ride_voucher_program":
 { Args: { "p_account": string,"p_areas": (string)[],"p_budget": number,"p_classes": (string)[],"p_enabled": boolean,"p_evidence_ref": string,"p_excess_payer": string,"p_from": string,"p_funding_ref": string,"p_group": string,"p_id": string,"p_label": string,"p_member_limit": number,"p_requires_approval": boolean,"p_ride_value": number,"p_until": string }; Returns: string
                            },
+"admin_search_misses":
+{ Args: { "p_from": string,"p_to": string }; Returns: Json
+                           },
 "admin_seed_ride_position":
 { Args: { "p_driver": string,"p_lat": number,"p_lng": number }; Returns: Json
                            },
@@ -2462,6 +2465,9 @@ isOneToOne: true
                            },
 "log_event":
 { Args: { "p_action": string,"p_data"?: Json,"p_entity": string,"p_entity_id"?: string }; Returns: number
+                           },
+"log_search_miss":
+{ Args: { "p_term": string }; Returns: undefined
                            },
 "mark_background_check_purged":
 { Args: { "p_id": string }; Returns: undefined

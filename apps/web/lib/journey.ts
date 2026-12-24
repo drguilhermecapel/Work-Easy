@@ -7,7 +7,9 @@ import { supabase } from './supabase';
 // journey_tracking_enabled switch is off. The list of journeys and steps is closed in the database.
 
 export const JOURNEY_STEPS = {
-  pedido: ['jornada', 'enviado'],
+  pedido: ['jornada', 'enviado', 'busca', 'sem_resultado', 'oque', 'onde', 'quando', 'confirmar'],
+  /** After the request is sent (plan SC-14): the first answer, the hour, the Pix, the end. */
+  contratar: ['novidade', 'horario', 'qr', 'pago', 'confirmado', 'avaliado'],
   corrida: ['jornada', 'preco', 'pedida', 'motorista', 'sem_motorista', 'busca_cancelada'],
   entrar: ['jornada', 'codigo_enviado', 'entrou'],
   cadastro: ['jornada', 'enviado'],
@@ -61,6 +63,16 @@ export const currentSurface = (): Surface => {
   if (native?.isNativePlatform?.()) return native.getPlatform?.() === 'ios' ? 'ios' : 'android';
   if (typeof window !== 'undefined' && window.matchMedia?.('(display-mode: standalone)').matches) return 'pwa';
   return 'web';
+};
+
+/** A search with no result, so the word list can grow (plan SC-14): the words alone, without digits or account. */
+export const logSearchMiss = (term: string): void => {
+  const client = supabase;
+  const words = term.replace(/\d/g, '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  if (!client || words.length < 3 || term.includes('@')) return;
+  void loadPublicSettings()
+    .then(settings => (settings.searchMissLogEnabled ? client.rpc('log_search_miss', { p_term: words }) : undefined))
+    .then(undefined, () => undefined);
 };
 
 /** Records one step. Fire and forget: errors are swallowed, so measuring can never break a journey. */
