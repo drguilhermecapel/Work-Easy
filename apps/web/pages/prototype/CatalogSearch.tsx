@@ -46,6 +46,7 @@ const SearchBox: React.FC<{ initial: string; onSearch: (query: string) => void; 
  * /search with a backend: the services and professions of the catalog that match
  * the words typed (names and synonyms). Each result opens its service page, which
  * shows what the service requires, how to ask for it and the professionals who offer it.
+ * With the simple client journey on, a result opens the request with the service already chosen.
  */
 const CatalogSearch: React.FC = () => {
   const [params, setParams] = useSearchParams();
@@ -97,12 +98,12 @@ const CatalogSearch: React.FC = () => {
 
       {ready && results.length > 0 && (
         <>
-          <p role="status" className="text-sm text-gray-500 mb-4">
+          <p role="status" className={`${lexical.on ? 'text-base' : 'text-sm'} text-gray-500 mb-4`}>
             {results.length === LIMIT
               ? `Mostrando os ${LIMIT} resultados mais próximos.`
               : `${results.length} ${results.length === 1 ? 'resultado encontrado' : 'resultados encontrados'}.`}
           </p>
-          <CatalogResults key={query} matches={results} />
+          <CatalogResults key={query} matches={results} toRequest={lexical.on} />
         </>
       )}
     </div>

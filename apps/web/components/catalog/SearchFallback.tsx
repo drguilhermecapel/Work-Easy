@@ -39,13 +39,13 @@ export function SearchFallback({ query, onDescribe }: FallbackProps) {
   return (
     <div role="status" className="space-y-3">
       <p className="font-semibold text-gray-800">{busca.empty.title(text)}</p>
-      <p className="text-sm text-gray-600">{busca.empty.lead}</p>
+      <p className="text-base text-gray-600">{busca.empty.lead}</p>
       <ul className="space-y-2">
         {onDescribe !== null && <li>
           {onDescribe ? (
             <Button variant="secondary" className={exitShape} onClick={() => onDescribe(text)}>
               <PenLine size={18} aria-hidden="true" className="shrink-0" />
-              <span>{busca.empty.describe}</span>
+              <span className="text-base">{busca.empty.describe}</span>
             </Button>
           ) : (
             <Link
@@ -55,8 +55,8 @@ export function SearchFallback({ query, onDescribe }: FallbackProps) {
             >
               <PenLine size={18} aria-hidden="true" className="shrink-0" />
               <span>
-                <span className="block">{busca.empty.describe}</span>
-                <span className="block text-xs font-normal text-gray-500">{busca.empty.describeHint}</span>
+                <span className="block text-base">{busca.empty.describe}</span>
+                <span className="block text-base font-normal text-gray-500">{busca.empty.describeHint}</span>
               </span>
             </Link>
           )}
@@ -66,8 +66,8 @@ export function SearchFallback({ query, onDescribe }: FallbackProps) {
             <a {...person} className={exit}>
               <MessageCircle size={18} aria-hidden="true" className="shrink-0" />
               <span>
-                <span className="block">{busca.empty.person}</span>
-                <span className="block text-xs font-normal text-gray-500">{busca.empty.personHint}</span>
+                <span className="block text-base">{busca.empty.person}</span>
+                <span className="block text-base font-normal text-gray-500">{busca.empty.personHint}</span>
               </span>
             </a>
           </li>
@@ -75,7 +75,7 @@ export function SearchFallback({ query, onDescribe }: FallbackProps) {
         <li>
           <Link to="/categorias" className={exit}>
             <LayoutGrid size={18} aria-hidden="true" className="shrink-0" />
-            <span>{busca.empty.all}</span>
+            <span className="text-base">{busca.empty.all}</span>
           </Link>
         </li>
       </ul>
