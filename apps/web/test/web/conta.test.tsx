@@ -192,6 +192,23 @@ describe('/conta with a backend (simulated Supabase client)', () => {
     expect(fake.tableCalls.some(c => c.table === 'consents' && c.op === 'update')).toBe(false);
   });
 
+  it('names every consent of the history, and never shows its internal code', async () => {
+    fake.session = { access_token: 't', user: { id: USER_ID, email: 'maria@example.com' } };
+    const purposes = Object.keys(CONSENT_VERSIONS) as Array<keyof typeof CONSENT_VERSIONS>;
+    fake.tables.consents = () => ({
+      data: purposes.map((purpose, i) => ({
+        id: `c-${i}`, user_id: USER_ID, purpose, version: CONSENT_VERSIONS[purpose], granted: true, at: '2030-01-01T12:00:00Z',
+      })),
+      error: null,
+    });
+    renderAt('/conta');
+
+    const summary = await screen.findByText(`Histórico de consentimentos (${purposes.length})`);
+    const history = summary.closest('details')!;
+    expect(history).toHaveTextContent('Declaração de 18 anos completos, aceito');
+    for (const purpose of purposes) expect(history).not.toHaveTextContent(purpose);
+  });
+
   it('says what withdrawing the background-check consent does and does not do', async () => {
     fake.session = { access_token: 't', user: { id: USER_ID, email: 'maria@example.com' } };
     renderAt('/conta');
