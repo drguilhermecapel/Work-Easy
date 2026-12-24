@@ -410,6 +410,10 @@ allow_dynamic_registration = false
 [functions.asaas-webhook]
 verify_jwt = false
 
+# Asaas asks before money leaves an account (DD232).
+[functions.asaas-withdrawal-auth]
+verify_jwt = false
+
 [functions.notify-dispatch]
 verify_jwt = false
 

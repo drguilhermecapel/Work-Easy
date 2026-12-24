@@ -112,6 +112,20 @@ class ProvisionTests(unittest.TestCase):
             if key:
                 self.assertNotIn(key, str(stop.exception))
 
+    def test_the_withdrawal_password_goes_along_and_is_never_shown(self):
+        password = "p4" * 20
+        for connected in (False, True):
+            self.run_provision(names=ALL if connected else (), hooks=[HOOK] if connected else (),
+                               environ={"ASAAS_API_KEY": KEY, "ASAAS_WITHDRAWAL_TOKEN": password})
+            self.assertEqual(self.writes[0]["ASAAS_WITHDRAWAL_TOKEN"], password)
+            self.assertNotIn(password, self.output.getvalue())
+
+    def test_refuses_a_weak_withdrawal_password(self):
+        for value in ("curta", "com espaço " * 4):
+            with self.assertRaisesRegex(SystemExit, "32 a 255"):
+                self.run_provision(environ={"ASAAS_API_KEY": KEY, "ASAAS_WITHDRAWAL_TOKEN": value})
+            self.assertEqual(self.writes, [])
+
     def test_every_event_is_known_by_the_function(self):
         source = (Path(__file__).resolve().parents[2] / "supabase/functions/_shared/asaas-events.ts").read_text()
         for event in asaas.EVENTS:

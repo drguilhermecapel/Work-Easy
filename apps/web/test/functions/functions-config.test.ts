@@ -13,7 +13,7 @@ describe('supabase/config.toml: verify_jwt', () => {
   // These functions receive calls without a user JWT (Asaas webhook, cron). They keep their own
   // authentication in code: asaas-access-token in asaas-webhook, x-cron-secret in the scheduled ones; ride-estimate
   // also answers visitors, under the switch and the daily limit of the database.
-  for (const name of ['asaas-webhook', 'notify-dispatch', 'background-check-purge', 'ride-alerts', 'ride-sandbox-webhook', 'ride-live-webhook', 'ride-estimate']) {
+  for (const name of ['asaas-webhook', 'asaas-withdrawal-auth', 'notify-dispatch', 'background-check-purge', 'ride-alerts', 'ride-sandbox-webhook', 'ride-live-webhook', 'ride-estimate']) {
     it(`${name} disables the gateway JWT check`, () => {
       const block = functionBlock(name);
       expect(block, `[functions.${name}] is missing`).toBeDefined();

@@ -363,7 +363,7 @@ jobs:
         run: |
           list="$RUNNER_TEMP/functions.txt"
           : > "$list"
-          for fn in asaas-webhook notify-dispatch background-check-purge ride-alerts ride-dossier-purge ride-live-webhook ride-order-webhook ride-wallet-webhook ride-invoice-webhook ride-estimate; do
+          for fn in asaas-webhook asaas-withdrawal-auth notify-dispatch background-check-purge ride-alerts ride-dossier-purge ride-live-webhook ride-order-webhook ride-wallet-webhook ride-invoice-webhook ride-estimate; do
             if [ ! -d "supabase/functions/$fn" ]; then
               # An older commit (rollback) may predate a function: nothing to publish.
               echo "::warning::$fn não existe neste commit; nada a publicar."
@@ -374,7 +374,7 @@ jobs:
           for dir in supabase/functions/*/; do
             fn="$(basename "$dir")"
             case "$fn" in
-              _*|asaas-webhook|notify-dispatch|background-check-purge|ride-alerts|ride-dossier-purge|ride-live-webhook|ride-order-webhook|ride-wallet-webhook|ride-invoice-webhook|ride-estimate|ride-sandbox-checkout|ride-sandbox-webhook) continue ;;
+              _*|asaas-webhook|asaas-withdrawal-auth|notify-dispatch|background-check-purge|ride-alerts|ride-dossier-purge|ride-live-webhook|ride-order-webhook|ride-wallet-webhook|ride-invoice-webhook|ride-estimate|ride-sandbox-checkout|ride-sandbox-webhook) continue ;;
             esac
             echo "$fn jwt" >> "$list"
           done
@@ -448,12 +448,13 @@ jobs:
           set -o pipefail
           python3 scripts/supabase_web_push.py | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # Reads the root account and writes 3 function secrets and 1 webhook. It creates no charge.
+      # Reads the root account and writes the function secrets and 1 webhook. It creates no charge.
       # With dry_run the step only says what is missing.
       - name: Conferir ou ligar o Asaas da plataforma
         if: ${{ inputs.configure_asaas }}
         env:
           ASAAS_API_KEY: ${{ secrets.ASAAS_API_KEY }}
+          ASAAS_WITHDRAWAL_TOKEN: ${{ secrets.ASAAS_WITHDRAWAL_TOKEN }}
           ASAAS_ALERT_EMAIL: ${{ vars.ASAAS_ALERT_EMAIL }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |

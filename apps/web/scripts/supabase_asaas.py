@@ -23,6 +23,7 @@ from supabase_management import OPENER, PRODUCTION_PROJECT, management_request
 ASAAS = "https://api.asaas.com/v3"
 WEBHOOK_URL = f"https://{PRODUCTION_PROJECT}.supabase.co/functions/v1/asaas-webhook"
 KEY, BASE, TOKEN = "ASAAS_API_KEY", "ASAAS_BASE_URL", "ASAAS_WEBHOOK_TOKEN"
+WITHDRAWAL = "ASAAS_WITHDRAWAL_TOKEN"
 # Every name comes from the Asaas page of payment events and has an effect in _shared/asaas-events.ts
 EVENTS = [
     "PAYMENT_CONFIRMED", "PAYMENT_RECEIVED", "PAYMENT_OVERDUE", "PAYMENT_DELETED", "PAYMENT_RESTORED",
@@ -64,6 +65,14 @@ def api_key(environ):
     if not key.startswith("$aact_") or re.search(r"\s", key):
         raise SystemExit("ASAAS_API_KEY não parece uma chave do Asaas (começa com $aact_). Nada foi alterado.")
     return key
+
+
+def withdrawal_token(environ, key):
+    """The password the owner also types in the Asaas panel, for the question asked before each withdrawal (DD232)."""
+    value = (environ.get(WITHDRAWAL) or "").strip()
+    if value and (not re.fullmatch(r"\S{32,255}", value) or value == key):
+        raise SystemExit("ASAAS_WITHDRAWAL_TOKEN precisa ter de 32 a 255 caracteres, sem espaço, e ser diferente da chave. Nada foi alterado.")
+    return value
 
 
 def new_token():
@@ -127,6 +136,7 @@ def confirm(webhook_token):
 
 def provision(token, environ, *, check=False):
     key = api_key(environ)
+    withdrawal = withdrawal_token(environ, key)
     account_ready(key)
     names = {entry["name"] for entry in management_request(token, "GET", "secrets")}
     webhook = our_webhook(key)
@@ -138,6 +148,7 @@ def provision(token, environ, *, check=False):
         print(f"Segredos que faltam nas funções: {', '.join(missing) or 'nenhum'}.")
         print("Aviso de pagamento no Asaas: " + ("ativo." if healthy and not missing_events else
               "existe, mas precisa ser refeito." if webhook else "ainda não existe."))
+        print("Senha da autorização de saques: " + ("pronta para gravar." if withdrawal else "não informada (ASAAS_WITHDRAWAL_TOKEN)."))
         if not webhook:
             alert_email(key, environ)
         if not connected and TOKEN in names and receiving_accounts(token) > 0:
@@ -146,6 +157,8 @@ def provision(token, environ, *, check=False):
         return
 
     values = [{"name": KEY, "value": key}, {"name": BASE, "value": ASAAS}]
+    if withdrawal:
+        values.append({"name": WITHDRAWAL, "value": withdrawal})
     if connected:
         management_request(token, "POST", "secrets", values)
         print("Asaas já estava ligado: a chave foi regravada e o aviso de pagamento foi mantido.")

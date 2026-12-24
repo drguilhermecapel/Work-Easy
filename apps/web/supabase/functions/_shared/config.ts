@@ -31,7 +31,7 @@ export interface FunctionConfig {
   /** AI assist calls (request-assist, quote-assist, care-summary) per user in any 60-minute window, one shared count (ASSIST_HOURLY_LIMIT, default 10). */
   assistHourlyLimit: number;
   /** baseUrl is undefined only in production without ASAAS_BASE_URL; asaasBaseUrl() turns that into a ConfigError. */
-  asaas: { apiKey?: string; baseUrl?: string; webhookToken?: string };
+  asaas: { apiKey?: string; baseUrl?: string; webhookToken?: string; withdrawalToken?: string };
   whatsapp: { token?: string; phoneNumberId?: string; graphVersion: string };
   email: { resendApiKey?: string; from?: string };
   anthropicApiKey?: string;
@@ -107,6 +107,7 @@ export function readConfig(get: EnvGetter): FunctionConfig {
       apiKey: clean(get('ASAAS_API_KEY')),
       baseUrl: asaasBaseUrl,
       webhookToken: clean(get('ASAAS_WEBHOOK_TOKEN')),
+      withdrawalToken: clean(get('ASAAS_WITHDRAWAL_TOKEN')),
     },
     whatsapp: {
       token: clean(get('WHATSAPP_TOKEN')),
