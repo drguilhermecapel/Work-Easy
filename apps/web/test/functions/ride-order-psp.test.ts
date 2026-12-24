@@ -128,6 +128,22 @@ describe('ordens hospedadas Asaas com fonte de rede injetada', () => {
       invoice: charge.invoiceUrl,
     });
   });
+  it('Pix de uma ordem devolve o código; cartão segue só com a fatura (CP-11)', async () => {
+    const asked: string[] = [];
+    const f = fixture(
+      api((_, path) => {
+        asked.push(path);
+        if (path.endsWith('/pixQrCode')) return { payload: '00020126ficticio-codigo-pix', encodedImage: 'aW1hZ2Vt' };
+        return { ...charge, status: 'PENDING', billingType: f.intent.method, split: [{ ...piece, status: 'PENDING' }] };
+      }),
+    );
+    f.intent.payment_id = charge.id;
+    const open = async () => (await (await rideCheckout(request({ leg_id: id }), f.deps, contract)).json()).data;
+    expect(await open()).toEqual({ state: 'pending' });
+    expect(asked.some((path) => path.includes('pixQrCode'))).toBe(false);
+    f.intent.method = 'PIX';
+    expect(await open()).toEqual({ state: 'pending', pix: { payload: '00020126ficticio-codigo-pix', image: 'aW1hZ2Vt' } });
+  });
   it('bloqueia tarifa PSP que consumiria o repasse e nunca emite a fatura', async () => {
     const f = fixture(
       api((method, path) => {

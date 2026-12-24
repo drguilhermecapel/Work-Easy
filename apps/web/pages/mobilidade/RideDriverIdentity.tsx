@@ -3,12 +3,15 @@ import ErrorAlert from '../../components/ErrorAlert';
 import { secondaryButton } from '../../components/admin/styles';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAsync } from '../../lib/useAsync';
-import { fileLabels, getDossierPhoto, getDriverIdentity } from '../../services/driverDossier';
+import { useBlobUrl } from '../../lib/useBlobUrl';
+import { dossierPhotoBlob } from '../../services/rideTrip';
+import { fileLabels, getDriverIdentity } from '../../services/driverDossier';
 
 export function PrivateDriverPhoto({ file, label, leg }: { file: string; label: string; leg?: string }) {
   const [open, setOpen] = useState(false);
   const [nonce, setNonce] = useState(0);
-  const picture = useAsync(async () => (open ? (await getDossierPhoto(file, leg)).url : null), JSON.stringify([file, leg, open, nonce]));
+  const picture = useAsync(async () => (open ? dossierPhotoBlob(file, leg) : null), JSON.stringify([file, leg, open, nonce]));
+  const url = useBlobUrl(open ? picture.data : null);
   useEffect(() => {
     if (!picture.data) return;
     const timer = window.setTimeout(() => setOpen(false), 115_000);
@@ -28,8 +31,8 @@ export function PrivateDriverPhoto({ file, label, leg }: { file: string; label: 
         {open ? 'Fechar' : 'Ver'} {label.toLowerCase()}
       </button>
       <ErrorAlert error={picture.error} />
-      {open && picture.data && (
-        <img src={picture.data} alt={label} referrerPolicy="no-referrer" className="max-h-80 max-w-full rounded-lg object-contain" />
+      {open && url && (
+        <img src={url} alt={label} referrerPolicy="no-referrer" className="max-h-80 max-w-full rounded-lg object-contain" />
       )}
     </div>
   );

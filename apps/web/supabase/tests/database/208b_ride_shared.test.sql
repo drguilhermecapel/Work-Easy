@@ -135,7 +135,7 @@ select is(jsonb_build_object('stop',pg_temp.r('b1')#>'{proposal,stop_label}','at
 insert into t208 values('b-board',public.ride_pool_board());
 select ok(not ((pg_temp.r('b-board')->'my_requests')::text ~ 'Vila Mariana') and not ((pg_temp.r('b-board')->'my_requests')::text ~ tests.uid('client_a')::text)
    and not ((pg_temp.r('b-board')->'my_requests')::text ~ coalesce((select full_name from public.profiles where id=tests.uid('client_a')),'@@nada@@'))
-   and not ((pg_temp.r('b-board')->'my_requests')::text ~ '3000'),
+   and not jsonb_path_exists(pg_temp.r('b-board')->'my_requests','$.** ? (@ == 3000 || @ == "3000")'),
  'o quadro do segundo passageiro não traz endereço, identidade, nome nem limite de preço do outro');
 select is((select array_agg(k order by k) from jsonb_object_keys(pg_temp.r('b1')->'proposal') k),
  array['answer_by','arrives_at','corridor','departs_at','detour_minutes','other_seats','stop_at','stop_label','walk_minutes'],
@@ -169,7 +169,8 @@ select tests.authenticate_as('client_b');
 insert into t208 values('b-rec',public.ride_pool_receipt(pg_temp.req('b1')));
 select is(jsonb_build_object('price',pg_temp.r('b-rec')->'price_cents','charged',pg_temp.r('b-rec')->'charged_cents','origin',pg_temp.r('b-rec')->'origin_area'),
  '{"price":1310,"charged":0,"origin":"Saúde"}'::jsonb,'o recibo do segundo passageiro é só dele e nada foi cobrado');
-select ok(not (pg_temp.r('b-rec')::text ~ 'Vila Mariana') and not (pg_temp.r('b-rec')::text ~ '2941'),'o recibo não mostra nada do outro passageiro');
+-- O preço do outro (2941) é procurado como valor: dentro do texto ele também aparece, por acaso, em código e horário aleatórios.
+select ok(not (pg_temp.r('b-rec')::text ~ 'Vila Mariana|29,41') and not jsonb_path_exists(pg_temp.r('b-rec'),'$.** ? (@ == 2941 || @ == "2941")'),'o recibo não mostra nada do outro passageiro');
 select throws_ok(format($$select public.ride_pool_receipt(%L)$$,pg_temp.req('a1')),'P0001','not_allowed','um passageiro não lê o recibo do outro');
 select tests.authenticate_as('client_a');
 select is((public.ride_pool_receipt(pg_temp.req('a1'))->>'price_cents')::int,2941,'o primeiro passageiro lê o próprio recibo, com o preço de dois assentos');

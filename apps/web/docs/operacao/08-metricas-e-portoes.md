@@ -20,6 +20,33 @@ Documento O08 · métricas do concierge de 08/11 e protocolo de mobilidade propo
 
 ---
 
+## Adendo de 21/12/2026: portões de partida e ciclo v2 (plano LO-02)
+
+**Célula de lançamento (plano, decisão 2).** Distritos: **Vila Mariana, Saúde e Moema** (slugs `vila-mariana`, `saude`, `moema`). Ocupações: **diarista e passadeira**, as duas com política conferida em `catalog/policies.json`. Ordem de abertura seguinte, sempre por portão: Campo Belo (`campo-belo`), Cursino (`cursino`), Ipiranga (`ipiranga`) e Jabaquara (`jabaquara`). Fora da célula, cliente e quem quer trabalhar vão para a lista de espera que já existe (`waitlist_entries`); a fila por distrito aparece ao lado de cada distrito em Administração > Configurações > Bairros do piloto e é o sinal de expansão. A referência no código é `config/launchCell.ts`; o filtro só vale quando você grava os 3 distritos ali (um toque em "Marcar só a célula de lançamento").
+
+**Ciclo v2, por portões e não por datas (plano, seção 5, Fase 4).** Substitui G1 a G4 da seção de portões para a célula; o ritmo é o seu (seção 7 do plano), e a partida prevista fica entre as semanas 8 e 12 do plano. As definições de pedido válido, proposta qualificada, serviço pago e o que não conta continuam as de antes.
+
+| Portão | Meta | Fonte de medição |
+|---|---|---|
+| **Partida** | 8 diaristas aprovadas, com pelo menos 5 atendendo cada distrito e com dia livre na semana; passadeira abre com 5 aprovadas. CNPJ aberto. Textos em vigor, ou decisão sua registrada de começar antes do parecer com a comissão desligada. Resposta escrita a A01, A02, A08 e A12, ou decisão sua registrada assumindo o risco. Conta de pagamento de produção aberta e homologação do Asaas pedida, com prazo por escrito. Devolução ensaiada 1 vez. Véspera do pagamento concluída (LO-10) | Aprovados por ocupação e distrito: `kpis.sql`, Q12 (ler só as linhas dos 3 distritos). Dia livre: agenda de cada aprovada. Atos: evidência anotada em `docs/ESTADO.md` |
+| **G1 (revisto)** | Primeiro serviço pago e avaliado em até 6 semanas depois da partida | `kpis.sql`, Q01 e Q02, mais avaliação publicada do mesmo atendimento |
+| **G2** | 20 serviços pagos em até 10 semanas, com disputas abaixo de 10% dos pagos e 80% dos serviços concluídos pagos no app | Q02 (pagos), Q10 (disputas), Q06 (parcela paga no app) |
+| **G3** | 70% dos pedidos válidos com proposta em até 2 h, com no mínimo 30 pedidos válidos, e 8 pedidos válidos por semana | Q03, linha `TOTAL`, só com os 3 distritos e as 2 ocupações |
+| ~~G4~~ | Fora deste ciclo: a linha Cuidado não entra na célula | Q09 continua disponível, sem portão |
+
+## Adendo de 21/12/2026: os 4 níveis de portão (plano LO-06)
+
+Valem para abrir uma categoria, um distrito, uma cidade ou um país. Substituem, para a célula, as regras de expansão da seção 3 ("Fase 2" e "Expansão de distritos e categorias do concierge"). Fora de São Paulo, só serviços (plano, decisão 17). Os números do banco aparecem no admin, em Painel, "Portões de abertura" (função `admin_liquidity_gates`), e nas consultas Q14 a Q16 de `kpis.sql`, com a mesma conta.
+
+| Nível | Abre quando | Do banco | À mão |
+|---|---|---|---|
+| **Categoria** (uma ocupação num distrito) | 5 aprovados na ocupação e no distrito; 3 pedidos válidos em 14 dias; política da ocupação conferida | Q14 | — |
+| **Distrito** (o seguinte da ordem do adendo LO-02) | 2 semanas ISO completas e seguidas com 8 pedidos válidos da célula e 70% deles com proposta em 2 h; 5 aprovados que atendem o distrito novo; suas horas abaixo de 10 por semana | Q15 (semanas), Q14 (aprovados) | Horas (ESTADO) |
+| **Cidade** (outra cidade, só serviços) | 3 distritos com o portão de distrito verde por 8 semanas; 200 serviços pagos no total e 100 nos últimos 30 dias; recompra de 30% em 30 dias; disputas abaixo de 5% dos pagos; comissão ligada e conferida com o extrato; 80% dos pagos sem toque da operação; segunda pessoa operando; na cidade nova, 1 responsável local e 10 aprovados por ocupação | Q15 (distritos verdes), Q16 (pagos, recompra, disputas) | Conciliação, pagos sem toque, segunda pessoa, responsável local |
+| **País** (só serviços; o primeiro é Portugal) | 2 cidades no portão de cidade por 3 meses; 1.000 serviços pagos por mês; comissão cobrindo o custo fixo por 3 meses; segunda moeda testada no ensaio; parecer jurídico local | Q16 (pagos em 30 dias) | Cidades, custo fixo, moeda, parecer |
+
+**Simplificações, escritas para não enganar.** "Proposta em 2 h" conta da criação do pedido; o Q03 continua sendo a medida fina do G3, com o relógio na janela de atendimento. Pago é atendimento com pagamento recebido (`received`, `confirmed`, `held` ou `released`), no dia do primeiro recebimento. Recompra é o cliente cujo segundo serviço pago veio até 30 dias depois do primeiro, entre os clientes com o primeiro pago há pelo menos 30 dias. Disputa é atendimento pago que passou pelo estado `disputed`. A tela lê as tabelas do negócio, e não `product_events`, porque os eventos não guardam o distrito. Itens à mão aparecem na tela com a marca "À mão": confira e anote no ESTADO.
+
 ## 0. Como usar
 
 | Quando | O que rodar | O que olhar |
@@ -29,6 +56,7 @@ Documento O08 · métricas do concierge de 08/11 e protocolo de mobilidade propo
 | CP2, CP3... (O01 §5.3) | `kpis.sql` com `janela_g3=2026-11-09` | G3 acumulado desde o D1 (a janela padrão começa no D22) |
 | 21/12 (D43) | `kpis.sql` com `ate=2026-12-20` | semanas 5 e 6 fechadas: G1 e tabela de semanas |
 | 23/12 (D45) | `kpis.sql` com `ate=2026-12-23` | os portões aplicáveis (seção 2) e a decisão (seção 5) |
+| A cada 2 semanas, a partir da rodada zero (plano de 21/12/2026) | Rodada com 5 leigos pelo protocolo `27-teste-com-leigos.md`; painel "Onde as pessoas param" no `/admin` | quantos de 5 concluíram cada tarefa sem ajuda; portão da fase (4 de 5) e da jornada em `on` (8 de 10 em 2 rodadas) |
 
 Comando (guarde a URL do banco fora do repositório e do histórico do shell):
 
@@ -57,12 +85,11 @@ psql "$PGURL" -X --csv \
 | G3 | **Liquidez por categoria e distrito** (guarda: propostas qualificadas em 2 h) | Pedido válido com proposta qualificada entregue dentro de 2 h do relógio (seção 2) | Propostas qualificadas em 2 h ÷ pedidos válidos, por categoria e distrito | `requests`, `proposals.created_at/available_from`, `neighborhoods.slug` e planilha `pedidos` | ≥ 70% com ≥ 30 pedidos válidos (O01, G3). Abaixo de 30 pedidos o resultado é "sem prova" | semanal; em cada CP | Q03 e conferência na planilha. Demanda fora do escopo em Q03b |
 | G2 | **Serviços pagos pela plataforma** (guarda: caixa) | Serviço com pagamento recebido ou confirmado (seção 2) | contagem e soma de `payments.amount_cents` por trilha, categoria e prestador | `booking_events` (`to_status = 'paid'`), `payments.status/amount_cents/booking_id/quote_id`, `quotes.status` | ≥ 20 no D45 (O01, G2) | semanal | Q02 |
 | P1 | **Parcela paga no app** (indício de vazamento) | Atendimentos de origem `platform` concluídos no período que têm pagamento recebido ou confirmado | pagos no app ÷ concluídos (só origem `platform`) | `bookings.origin/status`, `booking_events` (`completed`), `payments` | Sem meta no plano. Sinal de investigação: queda de 10 pontos em duas semanas seguidas `[proposta]`. Não há tática contra o cliente (O01, 10.4) | semanal | Q06 |
-| P2 | **Conversão do teste do Pro** | Quem começou o teste (`trialing`) e virou pagante (`active`), ou não pagou ao fim (`past_due`) | virou ÷ (virou + não pagou ao fim do teste) | `audit_log` (`entity = 'subscriptions'`): `subscription.create` (`trial_days`), `subscription.status` (`from`/`to`) | Abaixo de 15% dos que chegaram ao fim: revisar o que o Pro entrega, não baixar o preço (DECISOES, seção 7) | semanal a partir do D34 | Q07 |
-| P3 | **Churn mensal do Pro** | Pagante no início do mês que cancela no mês (inadimplentes do mês são contados à parte) | cancelamentos do mês ÷ pagantes no início do mês | `audit_log` (`subscription.cancel`, `subscription.status` para `canceled`/`past_due`) | Acima de 5% no mês: revisar a entrega do Pro `[proposta]`. Subir o preço só depois de 100 pagantes com churn abaixo de 5% (DECISOES, D2) | mensal | Q08 |
-| P4 | **Pagantes sobre aprovados** (conversão para Pro) | Pagantes ativos ÷ prestadores aprovados (estado atual) | `subscriptions.status = 'active'` ÷ `providers.status = 'approved'` | `subscriptions.status/provider_id`, `providers.status` | Abaixo de 3% após 90 dias com 100 ou mais prestadores grátis ativos: limite de propostas de 5 para 3 (DECISOES, D4). Aproximação: o denominador é todo prestador aprovado, e não só os grátis ativos da regra do DECISOES (D4) | mensal | Q07 (última linha) |
+| ~~P2 a P4~~ | **Pro (aposentado em 21/12/2026)** | O Pro deixou de existir: a receita é a comissão de 10% por serviço, sem mensalidade (D14). Q07 e Q08 saíram de `kpis.sql` (plano LO-06) | — | — | — | — | — |
 | C1 | **Custo por prestador aprovado e por serviço pago** (CAC) | (gasto de aquisição + horas do fundador × valor da hora) ÷ prestadores aprovados no período (ou serviços pagos) | fórmula ao lado; os numeradores ficam fora do banco | Denominadores: `audit_log` (`provider.status` de `draft`/`pending_review` para `approved`), Q02. Numeradores: planilhas `dinheiro` e `horas` (O01, 11.2) | Sem meta no repositório. O memorando do D45 fixa o teto `[proposta]` | D45 e mensal | Q11 + planilhas |
 | I1 | **Incidentes** | Ocorrências com gravidade (O01, 11.1) | contagem por gravidade | planilha `incidentes` e `cuidado`; sinais do banco: suspensões e alertas da seção 1 (Q10) | Dano físico ou conduta grave: suspender o prestador e pausar a linha (O01, 13.4) | semanal | Q10 + planilha |
 | V1 | **Violações de regra** | Promessa proibida, documento fora do app, dinheiro fora do Asaas (O01, 11.1). Só a parte de dinheiro aparece no banco | contagem | planilha `incidentes`; Q10 para alertas de dinheiro | 0 | semanal | planilha + Q10 |
+| L5 | **Resposta ao pedido** (plano SC-14) | Pedidos com 1 proposta em 30 min e com 3 em 24 h; mediana até a primeira; concluídos pagos no app e avaliados | respondidos ÷ pedidos com o prazo já vencido | `requests`, `proposals`, `bookings`, `payments`, `reviews` | Leia com Q14: a meta de abertura continua 70% com proposta em 2 h | semanal | Q18 |
 | D1 | **Disputas** (coorte de pagos) | Atendimentos com pagamento confirmado no período que alguma vez foram para `disputed` | disputados ÷ pagos no período | `booking_events.to_status = 'disputed'`, `bookings.status`, `payments.status` | Abaixo de 10% (DECISOES, seção 4, item 4: condição da comissão). Fora da Fase 1 pelo O01, mas medida desde o D1 | semanal | Q10 |
 | H1 | **Horas do fundador** | Soma das horas por semana, por categoria (R, O, D, C, E, P, M, A, B) | soma da planilha `horas` | planilha `horas` (não está no banco) | Teto de 60 h por semana. Duas semanas seguidas acima: corte (O01, 13.4 item 6 e 13.5) | diária e semanal | planilha (Q13 explica) |
 | O1 | **Oferta por ocupação e distrito** (cobertura e freio) | Prestadores aprovados por ocupação e distrito, contra pedidos dos últimos 14 dias | contagem de aprovados e de pedidos por par | `provider_occupations.approved/registry_status`, `provider_neighborhoods`, `providers.status`, `requests` | Menos de 5 aprovados: recrutar reposição (O01, D24). 8 ou mais aprovados e menos de 3 pedidos em 14 dias: freio, não recrutar mais (O01, seção 4) | semanal | Q12 |
@@ -119,7 +146,7 @@ Em G4, o corte é o menor valor entre o horário da leitura e a meia-noite de S�
 |---|---|---|---|---|
 | **1. Concierge de 45 dias** (D1 09/11/2026 a D45 23/12/2026) | Provar o ciclo completo com dinheiro real, uso semanal da agenda e demanda | G1 ≥ 30 nas semanas 5 e 6; G2 ≥ 20 acumulados; G3 ≥ 70% com ≥ 30 pedidos válidos; G4 ≥ 3 famílias (só com P11 verde) | Q04, Q02, Q03, Q09 | D45, pela regra da seção 5 (O01, 13.3) |
 | **2. Ampliação de território e categorias** (só se a Fase 1 disse "continuar") | Crescer a oferta e a demanda sem mexer em dinheiro | Novo distrito: 2 semanas seguidas com G3 ≥ 70% e ≥ 8 pedidos válidos por semana (regra do O01, 3.4, que ele marca como proposta). Nova categoria: ≥ 5 aprovados na ocupação e no distrito e ≥ 3 pedidos em 14 dias `[proposta]` | Q03, Q03b, Q12 | Por distrito ou categoria, com o mesmo semáforo |
-| **3. Dinheiro na plataforma e Cuidado aberto ao público** | Comissão, depois pagamento retido; menu Cuidado divulgado | Comissão: os cinco portões de DECISOES, seção 4 (parecer escrito; conta Asaas de produção aprovada e split real de R$ 1,00 conferido no painel do Asaas; termos e política publicados; ≥ 20 serviços pagos com menos de 10% em disputa; cadastro fiscal coletado). Pagamento retido: parecer, instituição autorizada fazendo a custódia e ≥ 12 meses de operação. Cuidado: pessoa jurídica aberta, seguro de responsabilidade civil cotado, parecer trabalhista e ≥ 3 famílias atendidas em modo concierge (DECISOES, seção 5) `[CONDICIONAL: depende de parecer]` | Q02 (serviços pagos), Q10 (disputas), Q07 e Q08 (Pro), Q09 (famílias) | Só com todos os itens. Nenhum número do banco substitui parecer |
+| **3. Dinheiro na plataforma e Cuidado aberto ao público** | Comissão, depois pagamento retido; menu Cuidado divulgado | Comissão: os cinco portões de DECISOES, seção 4 (parecer escrito; conta Asaas de produção aprovada e split real de R$ 1,00 conferido no painel do Asaas; termos e política publicados; ≥ 20 serviços pagos com menos de 10% em disputa; cadastro fiscal coletado). Pagamento retido: parecer, instituição autorizada fazendo a custódia e ≥ 12 meses de operação. Cuidado: pessoa jurídica aberta, seguro de responsabilidade civil cotado, parecer trabalhista e ≥ 3 famílias atendidas em modo concierge (DECISOES, seção 5) `[CONDICIONAL: depende de parecer]` | Q02 (serviços pagos), Q10 (disputas), Q09 (famílias) | Só com todos os itens. Nenhum número do banco substitui parecer |
 
 
 ### Expansão de distritos e categorias do concierge
@@ -224,7 +251,7 @@ Layout para a revisão de sexta (O01, seção 12). Uma tela, na ordem de leitura
 | **C. Dinheiro** | Serviços pagos por trilha e categoria (Q02). Estrela por mês (Q01). Parcela paga no app (Q06). Disputas da coorte (Q10). Alertas em aberto (Q10). Custo (C1, planilha) | Q01, Q02, Q06, Q10, Q11 | Alerta em aberto: vermelho. Disputa de 10% ou mais: amarelo |
 | **D. Uso** | Prestadores ativos por semana (Q04). Lista de ativação: quem não teve agenda na semana anterior (Q04b) | Q04, Q04b | Q04b só na pasta privada |
 | **E. Cuidado** | Famílias com plantão concluído e relatório (Q09). Plantões por semana: marcados, concluídos, cancelados, faltas, sem cuidador | Q09 | Sem cuidador em semana com plantão marcado: amarelo |
-| **F. Pro** | Testes iniciados e virados (Q07). Churn e inadimplência por mês (Q08). Pagantes sobre aprovados (Q07) | Q07, Q08 | Conforme P2 a P4 (seção 1) |
+| **F. Portões de abertura** | Placar da célula por ocupação e distrito (Q14), semanas por distrito (Q15) e números de cidade e país (Q16); a mesma conta aparece no admin, em Painel, "Portões de abertura" | Q14, Q15, Q16 | Conforme o adendo do plano LO-06 (início deste documento) |
 | **G. Qualidade, incidentes e horas** | Suspensões no período e alertas por tipo (Q10). Incidentes (planilha `incidentes`). Violações (planilha, meta zero). Horas por categoria e total (planilha `horas`) | Q10, planilhas | Qualquer incidente grave: seção 5, gatilho imediato. Horas acima de 60: amarelo |
 | **H. Decisão desta semana** | Uma alavanca. Regra aplicada (continuar, corrigir, pivotar, parar). O que deixo de fazer | manual (O01, 12) | Uma alavanca por semana |
 
@@ -293,7 +320,7 @@ Exemplos de ensaio com dados fictícios. Em todos, as semanas 5 e 6 atingiram 30
 | Orçamentos aceitos podem receber `completed_at` | A estrela Q01 ainda usa o pagamento como aproximação para orçamento | Para mobilidade usar atendimento com evento de conclusão do serviço |
 | A data opcional `proposals.available_from` pode estar vazia | G3 ainda aproxima proposta qualificada | Conferir disponibilidade na amostra semanal (§2.2) |
 | `providers.approved_at` registra a primeira aprovação | Q04/G1 ainda usa o status atual e Q11 considera registros de auditoria | Expor a aproximação para a série histórica |
-| `subscription_status_history` guarda transições | Q07 e Q08 ainda dependem do `audit_log` | Ver o alcance de registros anteriores à migração (§8.2) |
+| `subscription_status_history` guarda transições | Sem efeito: Q07 e Q08 (Pro) foram aposentadas em 21/12/2026 | Nenhuma |
 | Incidente grave e "família com incidente aberto" | Não estão no banco | Planilha `incidentes` e `cuidado` |
 | Contas e pagamentos de teste | As consultas filtram os `user id` em `contas_teste` e os pagamentos conciliados em `pagamentos_teste` | Registrar as contas controladas e o `payments.id` de cada cobrança de ensaio na planilha privada (O01, 11.3) |
 | Feriados | O relógio do G3 não os desconta | Ajustar na planilha |
@@ -400,7 +427,7 @@ Os 50–100 elegíveis dimensionam o trabalho inicial. Para a etapa confirmatór
 | `contas_teste` | `{}` | array de `user id` das contas de teste |
 | `pagamentos_teste` | `{}` | array de `payments.id` dos pagamentos de ensaio conciliados |
 
-Consultas: Q01 estrela; Q02 G2; Q03 G3 e liquidez; Q03b demanda fora do escopo; Q04 G1; Q04b lista de ativação (privada); Q05 funil; Q06 parcela paga no app; Q07 Pro (teste e base); Q08 churn; Q09 Cuidado (G4 e plantões); Q10 disputas e alertas; Q11 custo (denominadores); Q12 cobertura e freio. Q13 é só texto: horas, gastos e a lista de contas de teste estão fora do banco.
+Consultas: Q01 estrela; Q02 G2; Q03 G3 e liquidez; Q03b demanda fora do escopo; Q04 G1; Q04b lista de ativação (privada); Q05 funil; Q06 parcela paga no app; Q07 e Q08 aposentadas (Pro); Q09 Cuidado (G4 e plantões); Q10 disputas e alertas; Q11 custo (denominadores); Q12 cobertura e freio; Q14 placar da célula; Q15 portão de distrito por semana; Q16 portão de cidade e país. Q13 é só texto: horas, gastos e a lista de contas de teste estão fora do banco.
 
 ## Rede direta
 

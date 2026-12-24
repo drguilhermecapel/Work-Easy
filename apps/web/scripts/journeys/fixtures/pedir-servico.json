@@ -1,0 +1,5 @@
+{
+  "_sobre": "Pedir um serviço em --mock: o pedido gravado ganha prazo de 7 dias para receber propostas, como o banco faz.",
+  "defaults": { "requests": { "expires_at": "now+7d", "status": "open" } },
+  "routes": []
+}

@@ -114,8 +114,8 @@ function LegHelp({ legId }: { legId: string }) {
   );
 }
 
-export function RideHelp({ legId }: { legId: string }) {
-  const [open, setOpen] = useState(false);
+export function RideHelp({ legId, shown = false }: { legId: string; shown?: boolean }) {
+  const [open, setOpen] = useState(shown);
   return (
     <div className="space-y-2">
       <button type="button" className={secondaryButton} aria-expanded={open} onClick={() => setOpen(!open)}>

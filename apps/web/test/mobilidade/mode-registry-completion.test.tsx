@@ -177,7 +177,7 @@ describe('cadastros restantes de modalidades · transporte real das RPCs', () =>
     const f = form('Cadastro de linha e paradas');
     change(f, 'Nome da parada 2', 'Outro terminal');
     fireEvent.click(f.getByRole('button', { name: 'Salvar linha e paradas' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Remova a conexão no cadastro antes de mudar a área, o nome ou a ordem da parada.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Remova a conexão, mude a parada e cadastre a conexão de novo.');
     expect(screen.queryByText('Linha e paradas salvas.')).toBeNull();
   });
   it('registra interrupção com intervalo local convertido e aviso', async () => {

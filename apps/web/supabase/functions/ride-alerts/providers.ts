@@ -1,128 +1,70 @@
+import { type PushMessage, type PushResult, sendNative } from "../_shared/push.ts";
+
 type Env = (name: string) => string | undefined;
-const alertText = "Abra o WorkEasy para consultar as ofertas disponíveis.";
-const b64 = (bytes: Uint8Array) =>
-  btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_")
-    .replace(/=+$/, "");
-const encode = (value: unknown) =>
-  b64(new TextEncoder().encode(JSON.stringify(value)));
-const requireSetting = (env: Env, name: string) => {
-  const value = env(name);
-  if (!value) throw new Error("ride_push_configuration_missing");
-  return value;
+
+/** A row of claim_ride_offer_alerts: a new offer, or news of a ride the driver already has. */
+export interface Alert {
+  kind: "offer" | "cancelled" | "change";
+  notice: string | null;
+  leg: string;
+  device: string;
+  transport: "ios" | "android";
+  token: string;
+  attempt: number;
+  expires_at: string;
+}
+
+// Shown on a locked screen: no value, place or name. The channels are created by the app (platform/driverPush.ts).
+const TEXTS: Record<
+  Alert["kind"],
+  Pick<PushMessage, "title" | "body" | "channel" | "sound">
+> = {
+  offer: {
+    title: "Nova corrida para você",
+    body: "Toque para ver e responder.",
+    channel: "ofertas",
+    sound: "oferta",
+  },
+  cancelled: {
+    title: "Corrida cancelada",
+    body: "Pare com segurança e toque para ver.",
+    channel: "avisos-corrida",
+  },
+  change: {
+    title: "O passageiro pediu uma mudança",
+    body: "Pare com segurança e toque para responder.",
+    channel: "avisos-corrida",
+  },
 };
 
-async function jwt(
-  header: Record<string, string>,
-  claims: object,
-  pem: string,
-) {
-  const der = Uint8Array.from(
-    atob(pem.replace(/-----[^-]+-----|\s|\\n/g, "")),
-    (c) => c.charCodeAt(0),
-  );
-  const rsa = header.alg === "RS256";
-  const key = await crypto.subtle.importKey(
-    "pkcs8",
-    der,
-    rsa
-      ? { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }
-      : { name: "ECDSA", namedCurve: "P-256" },
-    false,
-    ["sign"],
-  );
-  const message = encode(header) + "." + encode(claims);
-  const signature = await crypto.subtle.sign(
-    rsa ? "RSASSA-PKCS1-v1_5" : { name: "ECDSA", hash: "SHA-256" },
-    key,
-    new TextEncoder().encode(message),
-  );
-  return message + "." + b64(new Uint8Array(signature));
+/** What goes to the phone. The app reads the rest from the server, signed in. */
+export function alertMessage(alert: Alert, now = Date.now()): PushMessage {
+  return {
+    ...TEXTS[alert.kind],
+    // News of a ride takes the place of its offer in the list of notices
+    tag: alert.leg,
+    ttl: Math.max(1, Math.ceil((Date.parse(alert.expires_at) - now) / 1000)),
+    urgent: true,
+    data: { kind: alert.kind, leg: alert.leg, expires_at: alert.expires_at },
+  };
 }
 
 export async function sendAlert(
-  platform: "ios" | "android",
-  token: string,
-  leg: string,
+  alert: Alert,
   env: Env,
   send: typeof fetch = fetch,
-) {
-  const now = Math.floor(Date.now() / 1000);
-  const timeout = () => AbortSignal.timeout(8000);
-  if (platform === "ios") {
-    const auth = await jwt(
-      { alg: "ES256", kid: requireSetting(env, "RIDE_APNS_KEY_ID") },
-      { iss: requireSetting(env, "RIDE_APNS_TEAM"), iat: now },
-      requireSetting(env, "RIDE_APNS_PRIVATE_KEY"),
-    );
-    const host = env("RIDE_APNS_SANDBOX") === "true"
-      ? "api.sandbox.push.apple.com"
-      : "api.push.apple.com";
-    const response = await send(
-      "https://" + host + "/3/device/" + encodeURIComponent(token),
-      {
-        method: "POST",
-        signal: timeout(),
-        headers: {
-          authorization: "bearer " + auth,
-          "apns-topic": "br.com.workeasy",
-          "apns-push-type": "alert",
-          "apns-collapse-id": leg,
-          "apns-expiration": String(now + 60),
-        },
-        body: JSON.stringify({
-          aps: {
-            alert: { title: "WorkEasy", body: alertText },
-            sound: "default",
-          },
-        }),
-      },
-    );
-    if (!response.ok) throw new Error("apns_delivery_failed");
-    return;
-  }
-  const account = requireSetting(env, "RIDE_FCM_CLIENT_EMAIL");
-  const authUrl = "https://oauth2.googleapis.com/token";
-  const assertion = await jwt({ alg: "RS256", typ: "JWT" }, {
-    iss: account,
-    scope: "https://www.googleapis.com/auth/firebase.messaging",
-    aud: authUrl,
-    iat: now,
-    exp: now + 900,
-  }, requireSetting(env, "RIDE_FCM_PRIVATE_KEY"));
-  const auth = await send(authUrl, {
-    method: "POST",
-    signal: timeout(),
-    body: new URLSearchParams({
-      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
-      assertion,
-    }),
-  });
-  if (!auth.ok) throw new Error("fcm_auth_failed");
-  const access = (await auth.json()).access_token;
-  if (typeof access !== "string" || !access) throw new Error("fcm_auth_failed");
-  const project = encodeURIComponent(requireSetting(env, "RIDE_FCM_PROJECT"));
-  const response = await send(
-    "https://fcm.googleapis.com/v1/projects/" + project + "/messages:send",
-    {
-      method: "POST",
-      headers: {
-        Authorization: "Bearer " + access,
-        "Content-Type": "application/json",
-      },
-      signal: timeout(),
-      body: JSON.stringify({
-        message: {
-          token,
-          notification: { title: "WorkEasy", body: alertText },
-          android: {
-            priority: "high",
-            ttl: "60s",
-            collapse_key: leg,
-            notification: { tag: leg },
-          },
-        },
-      }),
-    },
+): Promise<Exclude<PushResult, "failed">> {
+  const result = await sendNative(
+    alert.transport,
+    alert.token,
+    alertMessage(alert),
+    env,
+    send,
   );
-  if (!response.ok) throw new Error("fcm_delivery_failed");
+  if (result === "failed") {
+    throw new Error(
+      alert.transport === "ios" ? "apns_delivery_failed" : "fcm_delivery_failed",
+    );
+  }
+  return result;
 }

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ERROR_MESSAGES } from '../../lib/errors';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -158,7 +159,7 @@ describe('payment of a booking (payments-create)', () => {
     const user = userEvent.setup();
     renderDetail();
     await user.click(await screen.findByRole('button', { name: 'Gerar cobrança' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Este recurso depende de configuração no servidor e ainda não está disponível.');
+    expect(await screen.findByRole('alert')).toHaveTextContent(ERROR_MESSAGES.not_configured);
   });
 
   it('explains when the professional has no receiving account yet', async () => {

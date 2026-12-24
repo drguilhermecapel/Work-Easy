@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { getPassengerUpdates, type PassengerUpdates } from '../../services/rideLocalMap';
+import { APP_TIME_ZONE } from '../../lib/timezone';
 const labels: Record<string, string> = {
   requested: 'Solicitação recebida',
   searching: 'Procurando motorista para o embarque',
   accepted: 'Motorista confirmado',
   arriving: 'Motorista a caminho',
+  at_pickup: 'Motorista no ponto de embarque',
   boarded: 'Embarque registrado',
   completed: 'Corrida concluída',
   reminder: 'Lembrete de embarque com motorista confirmado',
@@ -62,12 +64,12 @@ export function PassengerRideUpdates({ revision }: { revision: number }) {
             {new Intl.DateTimeFormat('pt-BR', {
               dateStyle: 'short',
               timeStyle: 'short',
-              timeZone: 'America/Sao_Paulo',
+              timeZone: APP_TIME_ZONE,
             }).format(new Date(n.created_at))}
             {['requested', 'searching'].includes(n.event) && (
               <p>
                 Previsão para encerrar a procura se faltar motorista:{' '}
-                {new Date(n.search_deadline).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}. Você
+                {new Date(n.search_deadline).toLocaleString('pt-BR', { timeZone: APP_TIME_ZONE })}. Você
                 pode combinar outra forma de deslocamento com o atendimento.
               </p>
             )}

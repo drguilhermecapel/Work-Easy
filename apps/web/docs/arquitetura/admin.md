@@ -9,6 +9,12 @@ administrador e explica a recusa do banco. Nada aqui é validação clínica nem
 regulatória: a conferência do registro no conselho é feita por uma pessoa, e o sistema só guarda
 o que ela informou.
 
+## 0. Hoje e menu em grupos (plano LO-05)
+
+`/admin` abre `pages/admin/Hoje.tsx`: uma leitura, `public.admin_today()` (só administradores, nada gravado), com 8 contadores (cadastros para analisar, ocupações para liberar, pedidos sem proposta há mais de 2 h, pagamentos para revisar, disputas, denúncias, lista de espera com o bairro mais pedido, liberações de corrida esperando a segunda pessoa). Contador zerado não aparece; dia sem pendência diz "Nada pendente agora". Cada linha leva à lista que resolve em 1 toque (`components/admin/TodayList.tsx`). A tela também lista até 20 pedidos abertos parados, só com ocupação, bairro, idade e urgência (sem cliente nem descrição). Sem gráfico. O Painel antigo segue em `/admin/painel`.
+
+O menu `pages/admin/AdminLayout.tsx` tem "Hoje" e 3 grupos: Serviços (Prestadores, Disputas, Denúncias, Pagamentos, Painel), Corridas (6 páginas, recolhido fora das próprias páginas) e Sistema (Configurações, Auditoria, LGPD). Alvos de 44 px.
+
 ## 1. Configurações da plataforma
 
 Tabela `platform_settings`, escrita pela API de usuário apenas por `admin_set_setting(p_key, p_value)`; o service role também grava. A migração `20261109400001_platform_settings_writes_admin_only.sql` tira de `authenticated` os privilégios de insert, update e delete. A função
@@ -75,13 +81,20 @@ Tradução dos erros do banco (`explainAdminError`):
 - `registry_required`: pede que o prestador informe o número e tente de novo;
 - `invalid_setting`: frase da própria configuração (`NUMBER_LIMITS`).
 
-A fila de prestadores (`admin_provider_queue`) traz `occupations_to_approve`: quantas ocupações do
+A fila de prestadores (`admin_provider_queue_v2`) traz `occupations_to_approve`: quantas ocupações do
 prestador ainda não estão aprovadas. Aparece como "ocupação a aprovar" na lista e no card "Ocupações
 a aprovar" do Painel. A fila reúne os prestadores em análise e os aprovados com alguma ocupação pendente.
 
+A coluna `situation` diz de quem é a vez: `late` (a data mostrada à pessoa passou), `today`, `review` (há o
+que a equipe fazer) e `waiting` (só a pessoa pode agir). `admin_review_counts()` alimenta o contador do menu,
+e `admin_today()` usa a mesma regra: o que aguarda a pessoa não conta como pendência da equipe.
+
+Em `/admin/prestadores/:id`, `ReviewDesk` reúne o que há para decidir. A CSP só aceita imagem do próprio site,
+então a foto é baixada pelo endereço assinado (depois de `admin_log_document_view`) e mostrada da memória.
+
 ## 3. Métricas e funil do Painel
 
-A view `admin_metrics` é a única fonte dos números do funil e das contagens por situação do Painel. As pendências (prestadores na fila, ocupações a aprovar e disputas abertas) vêm de `admin_provider_queue` e `admin_open_disputes`. Ela é `security_invoker`, filtra por
+A view `admin_metrics` é a única fonte dos números do funil e das contagens por situação do Painel. As pendências (prestadores na fila, ocupações a aprovar e disputas abertas) vêm de `admin_provider_queue_v2` e `admin_open_disputes`. Ela é `security_invoker`, filtra por
 `is_admin()` e não tem grant para `anon`. Um usuário comum recebe zero linhas, inclusive o
 prestador e o cliente dos próprios registros. Os testes `31_admin_metrics.test.sql` cobrem isso.
 

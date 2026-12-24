@@ -11,7 +11,7 @@ describe('routeFromAppUrl', () => {
   });
   it('preserves the ride invite and the adhesion invite fragments on the invite route only', () => {
     const token = 'b'.repeat(64);
-    for (const kind of ['viagem', 'adesao']) {
+    for (const kind of ['viagem', 'adesao', 'acompanhar']) {
       expect(routeFromAppUrl(`${SITE}/corridas/convite#${kind}=${token}`, SITE)).toBe(`/corridas/convite#${kind}=${token}`);
       expect(routeFromAppUrl(`${SITE}/corridas#${kind}=${token}`, SITE)).toBe('/corridas');
       expect(routeFromAppUrl(`${SITE}/corridas/grupos#${kind}=${token}`, SITE)).toBe('/corridas/grupos');
@@ -31,6 +31,13 @@ describe('routeFromAppUrl', () => {
     expect(routeFromAppUrl('https://workeasy.example/pedidos/8f3c', SITE)).toBe('/pedidos/8f3c');
     expect(routeFromAppUrl('https://workeasy.example/entrar?next=%2Fconta', SITE)).toBe('/entrar?next=%2Fconta');
     expect(routeFromAppUrl('https://workeasy.example', SITE)).toBe('/');
+  });
+
+  it('opens the item of every notice link in the app (FD-09 closed list)', () => {
+    const id = '33333333-3333-4333-8333-333333333333';
+    for (const route of [`/pedidos/${id}`, `/atendimentos/${id}`, '/pro/pedidos', '/pro/cadastro', '/corridas']) {
+      expect(routeFromAppUrl(`${SITE}${route}`, SITE)).toBe(route);
+    }
   });
 
   it('reads the route after "#" of a link copied from the app', () => {

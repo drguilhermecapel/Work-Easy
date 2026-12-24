@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ExternalLink, FileText } from 'lucide-react';
-import { VERIFICATION_LABELS } from '../../catalog/labels';
+import { DOCUMENT_PART_LABELS, VERIFICATION_LABELS } from '../../catalog/labels';
 import { createDocumentUrl, reviewDocument, SIGNED_URL_SECONDS, type AdminDocument } from '../../services/admin';
 import ErrorAlert from '../ErrorAlert';
 import { ActionButton } from './ConfirmAction';
@@ -10,12 +10,12 @@ import { linkClass, secondaryButton } from './styles';
 import { Badge, Card } from './ui';
 import { formatDateBR } from '../../lib/timezone';
 
-/** One document of a provider: opens the private file by a short-lived signed address and records the review. */
+/** One document already decided: opens the private file by a short-lived signed address and can undo the acceptance. */
 const DocumentCard: React.FC<{ document: AdminDocument; onChanged: () => void }> = ({ document: doc, onChanged }) => {
   const [url, setUrl] = useState<string | null>(null);
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const label = VERIFICATION_LABELS[doc.step] ?? doc.step;
+  const label = (doc.part && DOCUMENT_PART_LABELS[doc.part]) || (VERIFICATION_LABELS[doc.step] ?? doc.step);
 
   const open = async () => {
     setOpening(true);
@@ -58,31 +58,6 @@ const DocumentCard: React.FC<{ document: AdminDocument; onChanged: () => void }>
       {url && <p className="text-xs text-gray-500 mt-1">O endereço vale por {SIGNED_URL_SECONDS / 60} minutos. Abra de novo se vencer.</p>}
       <ErrorAlert error={error} className="mt-2" />
 
-      {doc.status === 'submitted' && (
-        <div className="flex flex-wrap gap-2 mt-3">
-          <ActionButton
-            label="Aceitar documento"
-            tone="primary"
-            title={`Aceitar: ${label}`}
-            description={<p>Aceite só depois de abrir o arquivo e conferir. O sistema recusa o aceite se o arquivo não estiver no armazenamento.</p>}
-            reason="optional"
-            reasonLabel="Observação (opcional)"
-            confirmLabel="Confirmar aceite"
-            onConfirm={reason => reviewDocument(doc.id, true, reason)}
-            onDone={onChanged}
-          />
-          <ActionButton
-            label="Rejeitar documento"
-            tone="danger"
-            title={`Rejeitar: ${label}`}
-            description={<p>O prestador vê o motivo e precisa enviar outro arquivo.</p>}
-            reason="required"
-            confirmLabel="Confirmar rejeição"
-            onConfirm={reason => reviewDocument(doc.id, false, reason)}
-            onDone={onChanged}
-          />
-        </div>
-      )}
       {doc.status === 'accepted' && (
         <div className="flex flex-wrap gap-2 mt-3">
           <ActionButton

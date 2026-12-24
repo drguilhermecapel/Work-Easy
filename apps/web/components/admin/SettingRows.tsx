@@ -58,6 +58,8 @@ export const BooleanSetting: React.FC<{ def: BooleanDef; rows: SettingRow[]; onS
             }
             reason="none"
             phrase={phrase}
+            disabled={Boolean(def.locked)}
+            hint={def.locked}
             confirmLabel="Ligar"
             onConfirm={() => setSetting(def.key, true)}
             onDone={onSaved}

@@ -8,6 +8,38 @@ A [planilha 09](09-modelo-financeiro.xlsx) preserva o modelo de 36 meses de 08/1
 
 A estratégia atual é a **rede direta D14**, com corridas públicas e transporte opcional vinculado a serviços. Comece pela seção 11 e pelas quatro abas com prefixo `D14`. As seções 1–10 preservam a base e os cenários do arranjo com operador externo, que passou a alternativa.
 
+## Revisão de 21/12/2026: serviços com 10% e sem mensalidade (plano LO-06)
+
+**Esta seção substitui a receita das seções 1 a 4 e da planilha.** O Pro deixou de existir. A receita de serviços é só a comissão de 10% sobre cada serviço concluído e pago no app, inclusive o recorrente (D14; plano, decisão 16), e segue desligada até os portões da seção 4 de `docs/DECISOES.md`. Antes de ligá-la, o dono decide a taxa da recorrência (10%, menos ou nada). A planilha 09 continua com a mensalidade Pro e fica como registro: não use as abas `Receita` e `Sensibilidade` para decidir. Corridas ficam fora desta conta (seção 11).
+
+Todo número abaixo é **[hipótese]**: nada foi medido, porque ainda não houve serviço pago (produção em 20/12/2026: 0 pagamentos).
+
+### Conta por serviço pago
+
+| Item | Conservador | Base | Otimista | Fonte |
+|---|---|---|---|---|
+| Preço do serviço | R$ 150 | R$ 200 | R$ 250 | **[hipótese]** diária de diarista em São Paulo; o preço é da profissional |
+| Comissão de 10% | R$ 15,00 | R$ 20,00 | R$ 25,00 | D14 |
+| Tarifa do Pix recebido | R$ 1,99 | R$ 1,99 | R$ 1,99 | tabela pública do Asaas, **[hipótese]** de que a plataforma a absorve; confirmar na conta |
+| Imposto sobre a comissão (6%) | R$ 0,90 | R$ 1,20 | R$ 1,50 | **[hipótese]** Simples Nacional na faixa inicial; o contador confirma |
+| Reserva para devolução e disputa (5% da comissão) | R$ 0,75 | R$ 1,00 | R$ 1,25 | **[hipótese]** ligada ao portão de disputas abaixo de 5% |
+| **Líquido por serviço** | **R$ 11,36** | **R$ 15,81** | **R$ 20,26** | cálculo |
+
+### Custo fixo e ponto de equilíbrio
+
+| Item | Conservador | Base | Otimista | Fonte |
+|---|---|---|---|---|
+| Custo fixo mensal | R$ 1.200 | R$ 800 | R$ 430 | plano, seção 8: até R$ 300 de sistema e R$ 130 a 900 de contador, impostos fixos e certificado **[hipótese]** |
+| Serviços pagos por mês para cobrir o fixo | 106 | 51 | 22 | fixo ÷ líquido |
+| Líquido com 100 pagos por mês (portão de cidade) | R$ 1.136 | R$ 1.581 | R$ 2.026 | 100 × líquido |
+| Líquido com 1.000 pagos por mês (portão de país) | R$ 11.360 | R$ 15.810 | R$ 20.260 | 1.000 × líquido |
+
+**Leitura.** Na base, o fixo se paga com cerca de 50 serviços pagos por mês; o portão de cidade (100 em 30 dias) cobre o fixo com folga só nos cenários base e otimista. Ficam fora: empresa, marca, parecer, seguro, segunda pessoa e piloto de corridas (decididos à parte, plano, seção 8), e as suas horas. O portão de país exige comissão cobrindo o custo fixo por 3 meses, medido com os números reais, não com esta tabela.
+
+**O que troca hipótese por medida.** Preço médio e tarifa vêm dos primeiros pagamentos reais (Q02 e extrato do Asaas); disputas, do Q10 e do Q16; imposto, do contador; custo fixo, do ESTADO (gasto do mês). Revise esta seção quando houver 20 serviços pagos.
+
+---
+
 ## 1. Como usar
 
 1. Abra o arquivo e comece pela aba `README`.

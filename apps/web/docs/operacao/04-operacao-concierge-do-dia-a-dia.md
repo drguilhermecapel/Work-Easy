@@ -17,7 +17,7 @@
 1. **O produto não casa pedido com profissional sozinho.** Você escolhe quem chamar, confere a proposta, leva ao cliente e acompanha até o pagamento (O01, §0 e §10).
 2. **Dois caminhos.** Pedido feito no app segue a **Trilha A** (proposta aceita e cobrança no app). Pedido que chegou pelo WhatsApp segue a **Trilha B** (orçamento com link e cobrança na conta Asaas do próprio profissional). Detalhe na seção 3. Há ainda o agendamento direto (`/agendar/:slug`), sem pedido nem proposta (L17).
 3. **Você não cria pedido, proposta, aceite, cobrança nem pagamento em nome de ninguém.** Cada ação é feita pelo cliente ou pelo profissional, na própria conta. Você orienta, confere o status e registra.
-4. **O painel `/admin` mostra contagens, a fila de prestadores, as disputas e os pagamentos que pedem atenção.** Não mostra a lista de pedidos nem a de atendimentos (lacuna L1, seção 1.2).
+4. **A entrada `/admin` é a tela "Hoje" (plano LO-05): até 8 contadores do que pede ação, cada um abre a lista certa, e a lista de pedidos abertos há mais de 2 horas sem proposta.** Comece o dia por ela. Os números completos (contagens e funil) ficam em `/admin/painel`. A lista de atendimentos continua fora do admin (lacuna L1, seção 1.2).
 5. **Nunca marque nada como pago, cancelado ou devolvido fora do que o app e o Asaas mostram.** Comprovante enviado no WhatsApp não muda status.
 6. **Aprovação de prestador:** documentos, depois registro, depois ocupação, depois o prestador. Só de quem está em "Em análise" (seção 5).
 7. **Rotina:** 20 minutos por dia (seção 7) e 60 minutos por semana (seção 8). Tudo vai para o log (seção 9).
@@ -99,7 +99,7 @@ Conferidos no código em 08/11/2026. Se o código mudar, esta tabela muda junto.
 | Plano Pro | Sem pagamento e sem período pago, o plano volta a `free` sozinho, de hora em hora (`private.expire_pro_plans`, carência `pro_grace_days` = 0). Teste de 30 dias (`pro_trial_days`) vale uma vez por conta | `migrations/20261109000007_pro_plan_expiry.sql`; DECISOES, D3 |
 | Envio automático | Sem credenciais do WhatsApp e do Resend, as linhas viram `skipped`. Hoje nada foi enviado em produção | ARQUITETURA, variáveis; O05, §1 e §11.1 |
 | Avaliação | Só para atendimento de origem `platform`, `completed` ou `released`, com pagamento `received`, `confirmed` ou `released` pelo app | ARQUITETURA, "Orçamentos e avaliações" |
-| Fila de prestadores | `admin_provider_queue`: cadastros em `pending_review` e aprovados com ocupação ainda a aprovar; ordem de chegada | `pages/admin/Prestadores.tsx`; `services/admin.ts` |
+| Fila de prestadores | `admin_provider_queue_v2`: cadastros em `pending_review` e aprovados com ocupação ainda a aprovar; ordem da data prevista | `pages/admin/Prestadores.tsx`; `services/admin.ts` |
 | Documento | Aceito só se o arquivo estiver no bucket (`file missing` caso contrário). Rejeição exige motivo, que o prestador vê | `admin_review_document` (`migrations/20261019000011_admin.sql`) |
 | Aprovação do prestador | Na primeira aprovação, o banco aprova sozinho as ocupações com todos os passos aceitos e registro não rejeitado, e grava quais | `admin_set_provider_status` (mesmo arquivo) |
 | Registro profissional | "Confirmar registro" exige escrever como você conferiu; "Rejeitar registro" tira a ocupação da busca e retira a aprovação | `components/admin/OccupationCard.tsx`; O02, §8.3 |
@@ -263,21 +263,21 @@ Copie esta lista para a planilha `pedidos` de cada pedido. Marque a data e a hor
 
 ## 5. Fila de aprovação de prestadores (`/admin`)
 
-A ordem é a da fila: a mais antiga primeiro (`Prestadores.tsx`). Meta de primeira decisão: 3 dias úteis a partir do envio `[proposta]`.
+A ordem é a da fila: atrasado, vence hoje, para analisar pela data mais próxima e, no fim, o que aguarda a pessoa (`Prestadores.tsx`). O menu mostra quantos esperam a equipe. Meta de primeira decisão: 3 dias úteis a partir do envio `[proposta]`.
 
 ### 5.1 Passo a passo
 
 1. **Entrar na fila.** `/admin`, bloco "Pendências", card "Prestadores na fila". Abra `/admin/prestadores`. O filtro padrão é "Fila de análise" (cadastros "Em análise" e aprovados com ocupação ainda a aprovar).
 2. **Abrir o cadastro.** `/admin/prestadores/:id`. Confira nome, situação, ocupações, registro e documentos. A tela mostra o telefone da conta: use-o só para falar com a pessoa pelo WhatsApp, e não o copie para a planilha.
-3. **Documentos (um por um).** Em cada um, "Ver arquivo". O endereço vale 5 minutos (`SIGNED_URL_SECONDS` = 300), e cada "Ver arquivo" grava `document.viewed` no audit_log antes de o link ser criado. Confira com o critério do O02, §8.3. Depois:
-   - "Aceitar documento" (observação opcional). O banco recusa se o arquivo não estiver no armazenamento (`file missing`).
-   - "Rejeitar documento" (motivo obrigatório; o prestador vê). Use MS-12.
+3. **Documentos.** Em "Conferir documentos", a foto do documento e a selfie abrem sozinhas, lado a lado; os outros arquivos, em "Ver arquivo". O endereço vale 5 minutos (`SIGNED_URL_SECONDS` = 300), e cada abertura grava `document.viewed` no audit_log antes de o link ser criado. Confira com o critério do O02, §8.3. Depois:
+   - "Aceitar" (1 toque, só depois de o arquivo aparecer). O banco recusa se o arquivo não estiver no armazenamento (`file missing`).
+   - "Devolver": escolha um motivo pronto ou escreva outro; a pessoa lê o texto. Use MS-12.
    - Nunca baixe, copie ou tire print de documento (O01, §11.3, item 4).
 4. **Registro profissional (quando a ocupação exige).** Abra a consulta pública do conselho pelo link que a tela oferece. O link é uma busca com o nome do registro e do conselho, sem o número (`services/admin.ts`, `registryLookupUrl`). Digite o número você mesmo na consulta do conselho. O que o site do conselho faz com a consulta não foi conferido aqui. Depois:
    - "Confirmar registro": o app exige que você escreva como conferiu (data da consulta, por exemplo).
    - "Rejeitar registro": divergência de nome, número ou situação. A ocupação sai da busca, deixa de receber pedidos e perde a aprovação. Para voltar, o registro precisa sair de `rejected` e a ocupação ser aprovada de novo.
-5. **Aprovar a ocupação.** "Aprovar ocupação" aparece enquanto a ocupação não está aprovada. Fica desabilitado, com a dica do que falta, até que todos os passos da política tenham documento **aceito** (não só enviado), o registro não esteja rejeitado e, se a política pede registro, o número esteja informado. Sem política no catálogo, o banco recusa (`policy missing`). Com a ocupação aprovada, o botão vira "Retirar aprovação", que desfaz com motivo.
-6. **Aprovar o prestador.** "Aprovar prestador" (motivo obrigatório). Use só quando a situação for "Em análise" (L5). Na primeira aprovação, o banco aprova sozinho as ocupações que já cumprem a regra, e grava quais no histórico. As demais você aprova uma a uma (L6: aprove só depois de ao menos uma).
+5. **Liberar a ocupação.** Com o cadastro já aprovado e o último documento aceito, aparece "Liberar Diarista" (1 toque, com motivo pronto e editável). Se o registro profissional só foi informado, use o cartão da ocupação: "Aprovar ocupação" aparece enquanto a ocupação não está aprovada. Fica desabilitado, com a dica do que falta, até que todos os passos da política tenham documento **aceito** (não só enviado), o registro não esteja rejeitado e, se a política pede registro, o número esteja informado. Sem política no catálogo, o banco recusa (`policy missing`). Com a ocupação aprovada, o botão vira "Retirar aprovação", que desfaz com motivo.
+6. **Aprovar o cadastro.** "Aprovar cadastro" aparece com os documentos de entrada aceitos, ou quando alguma ocupação já está completa. O motivo vem escrito e pode ser mudado. Use só quando a situação for "Em análise" (L5). Na primeira aprovação, o banco aprova sozinho as ocupações que já cumprem a regra, e grava quais no histórico. As demais você aprova uma a uma (L6: aprove só depois de ao menos uma).
 7. **Avisar.** MS-13 (aprovado) ou MS-12 (documento rejeitado). Registre no log.
 8. **Suspender ou reativar** (motivo obrigatório). Suspenso, o prestador não aparece na busca nem recebe pedido. Ao suspender, as propostas `sent` são retiradas, os pedidos diretos `requested` são cancelados e os orçamentos `sent` voltam a rascunho. Atendimentos já aceitos não mudam e ficam para sua decisão (migration `20261109000005`). Reativar não aprova ocupação nova. Só com decisão registrada: `[DECISÃO DO DONO]` sobre os motivos (seção 10).
 

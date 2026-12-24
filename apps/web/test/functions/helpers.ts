@@ -1,4 +1,5 @@
 import { AsaasClient } from '../../supabase/functions/_shared/asaas-client.ts';
+import type { ChargeClaims } from '../../supabase/functions/payments-create/handler.ts';
 import type { AuthUser } from '../../supabase/functions/_shared/handler-kit.ts';
 
 export const VALID_CPF = '52998224725';
@@ -54,7 +55,8 @@ export function fakeFetch(routes: Record<string, Route | { status?: number; body
 }
 
 export function asaasWith(routes: Parameters<typeof fakeFetch>[0]) {
-  const { fetch, calls } = fakeFetch(routes);
+  // An account with no charge of the reference, unless the test says otherwise
+  const { fetch, calls } = fakeFetch({ 'GET /v3/payments': { body: { data: [], hasMore: false } }, ...routes });
   const client = new AsaasClient({ apiKey: 'root-key', baseUrl: 'https://api-sandbox.asaas.com/v3', fetch });
   return { client, calls };
 }
@@ -79,4 +81,22 @@ export const baseDeps = {
   siteUrl: 'https://workeasy.com.br',
   now: () => FIXED_NOW,
   logError: () => {},
+  /** Every attempt is alone; memoryClaims is for the tests about more than one. */
+  claims: { claim: async () => 'attempt', release: async () => {} } as ChargeClaims,
 };
+
+/** The claims as the database keeps them: one holder per reference, and expire() is the 3 minutes going by. */
+export function memoryClaims(): ChargeClaims & { held: Map<string, string>; expire(): void } {
+  const held = new Map<string, string>();
+  let counter = 0;
+  return {
+    held,
+    expire: () => held.clear(),
+    claim: async reference => {
+      if (held.has(reference)) return null;
+      held.set(reference, `attempt-${++counter}`);
+      return held.get(reference)!;
+    },
+    release: async (reference, token) => void (held.get(reference) === token && held.delete(reference)),
+  };
+}

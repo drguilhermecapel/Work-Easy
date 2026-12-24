@@ -5,18 +5,17 @@
 
 import { AsaasError, type AsaasClient } from '../_shared/asaas-client.ts';
 import { addDays, saoPauloDate } from '../_shared/dates.ts';
-import { redactAsaasPayload } from '../_shared/asaas-events.ts';
 import {
   type AuditEntry, type AuthUser, type BaseDeps, auditSafely, callAsaas, corsOf, validated,
 } from '../_shared/handler-kit.ts';
 import { errors, readJson, route } from '../_shared/http.ts';
-import { centsToReais } from '../_shared/money.ts';
+import { asaasProvider } from '../_shared/payment-provider/asaas.ts';
 import { type ProviderApproval, requireApprovedProvider } from '../_shared/provider-approval.ts';
-import { BILLING_TYPE, PAYMENT_METHODS } from '../_shared/types.ts';
+import { PAYMENT_METHODS } from '../_shared/types.ts';
 import { isoDate, object, oneOf, optional, string, uuid } from '../_shared/validate.ts';
 import {
-  ALREADY_PAID, ALREADY_PAID_MESSAGE, canReuseCharge, type NewPayment, type PaymentRecord, paymentView, refuseIfSettled,
-  replaceOpenCharge, saveCharge,
+  ALREADY_PAID, ALREADY_PAID_MESSAGE, canReuseCharge, type ChargeClaims, clearLeftovers, createClaimedCharge, type NewPayment,
+  type PaymentRecord, paymentView, refuseIfSettled, replaceOpenCharge, saveCharge, withChargeClaim,
 } from '../payments-create/handler.ts';
 
 export interface OwnBooking {
@@ -61,6 +60,7 @@ export interface ProviderClient {
 export interface ChargesCreateDeps extends BaseDeps {
   /** Client built from ASAAS_BASE_URL; null when Asaas is not configured. */
   asaas: AsaasClient | null;
+  claims: ChargeClaims;
   session(req: Request): Promise<{
     user: AuthUser;
     getProvider(): Promise<(ProviderApproval & { id: string }) | null>;
@@ -188,93 +188,97 @@ export function handler(req: Request, deps: ChargesCreateDeps): Promise<Response
       throw errors.conflict('provider_payment_account_missing', 'Ative o recebimento pelo Asaas antes de cobrar clientes.');
     }
     const sub = asaas.withApiKey(apiKey);
+    // The steps shared with payments-create speak the contract of payment providers
+    const account = asaasProvider(sub);
 
     const today = saoPauloDate(deps.now());
-    const open = await deps.admin.findOpenCharge(target);
-    // Reused only for the same method and the same payer; otherwise replaced like a change of method
-    if (open && canReuseCharge(open, { method: input.method, today }) && (await billsClient(sub, open, clientId))) {
-      return { data: paymentView(open, true) };
-    }
-    if (open) await refuseIfSettled(sub, open);
-
-    const dueDate = input.due_date ?? addDays(today, 1);
-    if (dueDate < today) throw errors.invalidInput(['due_date: o vencimento não pode estar no passado']);
-
-    const customer = await callAsaas(() =>
-      sub.createCustomer({
-        name: client.name,
-        cpfCnpj: client.cpf_cnpj!,
-        email: client.email ?? undefined,
-        mobilePhone: client.phone ?? undefined,
-        externalReference: `provider_client:${clientId}`,
-        notificationDisabled: true,
-      }),
-    );
     const reference = input.booking_id ? `booking:${input.booking_id}` : `quote:${input.quote_id}`;
-    const payment = await callAsaas(() =>
-      sub.createPayment({
-        customer: customer.id,
-        billingType: BILLING_TYPE[input.method],
-        value: centsToReais(amount),
+    return await withChargeClaim({ claims: deps.claims, logError: deps.logError }, reference, async attempt => {
+      const open = await deps.admin.findOpenCharge(target);
+      // Reused only for the same method and the same payer; otherwise replaced like a change of method
+      if (open && canReuseCharge(open, { method: input.method, today }) && (await billsClient(sub, open, clientId))) {
+        return { data: paymentView(open, true) };
+      }
+      if (open) await refuseIfSettled(account, open);
+
+      const dueDate = input.due_date ?? addDays(today, 1);
+      if (dueDate < today) throw errors.invalidInput(['due_date: o vencimento não pode estar no passado']);
+
+      const customer = await callAsaas(() =>
+        sub.createCustomer({
+          name: client.name,
+          cpfCnpj: client.cpf_cnpj!,
+          email: client.email ?? undefined,
+          mobilePhone: client.phone ?? undefined,
+          externalReference: `provider_client:${clientId}`,
+          notificationDisabled: true,
+        }),
+      );
+      await clearLeftovers({ provider: account, reference, open, logError: deps.logError });
+      const charge = await createClaimedCharge(account, {
+        payerRef: customer.id,
+        method: input.method,
+        amountCents: amount,
         dueDate,
         description,
-        externalReference: reference,
-      }),
-    );
+        reference,
+        idempotencyKey: `${reference}:${attempt}`,
+      });
 
-    let pix: { encodedImage: string; payload: string } | null = null;
-    if (input.method === 'pix') {
-      try {
-        pix = await callAsaas(() => sub.getPixQrCode(payment.id));
-      } catch (error) {
-        deps.logError(error);
+      let pix: { encodedImage: string; payload: string } | null = null;
+      if (input.method === 'pix') {
+        try {
+          pix = await callAsaas(() => sub.getPixQrCode(charge.ref));
+        } catch (error) {
+          deps.logError(error);
+        }
       }
-    }
 
-    const row: NewPayment = {
-      booking_id: input.booking_id ?? null,
-      quote_id: input.quote_id ?? null,
-      provider_id: provider.id,
-      payer_id: client.client_id,
-      asaas_payment_id: payment.id,
-      method: input.method,
-      amount_cents: amount,
-      platform_fee_cents: 0,
-      status: 'pending',
-      escrow: false,
-      invoice_url: payment.invoiceUrl ?? null,
-      pix_qr_code: pix?.encodedImage ?? null,
-      pix_payload: pix?.payload ?? null,
-      due_date: dueDate,
-      raw: redactAsaasPayload(payment),
-    };
-    // The new charge exists in the subaccount: the open one is replaced only now, never before
-    if (open) {
-      await replaceOpenCharge({
-        client: sub,
-        open,
-        replacementAsaasId: payment.id,
-        markCanceled: deps.admin.markPaymentCanceled,
+      const row: NewPayment = {
+        booking_id: input.booking_id ?? null,
+        quote_id: input.quote_id ?? null,
+        provider_id: provider.id,
+        payer_id: client.client_id,
+        asaas_payment_id: charge.ref,
+        method: input.method,
+        amount_cents: amount,
+        platform_fee_cents: 0,
+        status: 'pending',
+        escrow: false,
+        invoice_url: charge.invoiceUrl,
+        pix_qr_code: pix?.encodedImage ?? null,
+        pix_payload: pix?.payload ?? null,
+        due_date: dueDate,
+        raw: charge.raw,
+      };
+      // The new charge exists in the subaccount: the open one is replaced only now, never before
+      if (open) {
+        await replaceOpenCharge({
+          provider: account,
+          open,
+          replacementRef: charge.ref,
+          markCanceled: deps.admin.markPaymentCanceled,
+          logError: deps.logError,
+        });
+      }
+      const outcome = await saveCharge({
+        provider: account,
+        row,
+        insert: deps.admin.insertPayment,
+        findOpen: () => deps.admin.findOpenCharge(target),
         logError: deps.logError,
       });
-    }
-    const outcome = await saveCharge({
-      client: sub,
-      row,
-      insert: deps.admin.insertPayment,
-      findOpen: () => deps.admin.findOpenCharge(target),
-      logError: deps.logError,
+      if ('existing' in outcome) return { data: paymentView(outcome.existing, true) };
+      const saved = outcome.saved;
+      // The charge exists in Asaas: a failed audit is logged, never returned
+      await auditSafely(deps, {
+        actor_id: provider.id,
+        action: 'charge.create',
+        entity: 'payments',
+        entity_id: saved.id,
+        data: { reference, amount_cents: amount, method: input.method, asaas_payment_id: charge.ref },
+      });
+      return { status: 201, data: paymentView({ ...row, id: saved.id }, false) };
     });
-    if ('existing' in outcome) return { data: paymentView(outcome.existing, true) };
-    const saved = outcome.saved;
-    // The charge exists in Asaas: a failed audit is logged, never returned
-    await auditSafely(deps, {
-      actor_id: provider.id,
-      action: 'charge.create',
-      entity: 'payments',
-      entity_id: saved.id,
-      data: { reference, amount_cents: amount, method: input.method, asaas_payment_id: payment.id },
-    });
-    return { status: 201, data: paymentView({ ...row, id: saved.id }, false) };
   });
 }

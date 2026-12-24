@@ -14,7 +14,7 @@ export interface RideOptionRadio {
   onChange: () => void;
   required?: boolean;
 }
-/** The card as a static row with one action: a link when `href` is given, a button otherwise. */
+/** Without radio or action, the card only informs. As a static row with one action: a link when `href` is given, a button otherwise. */
 export interface RideOptionAction {
   label: string;
   onClick?: () => void;
@@ -37,7 +37,7 @@ interface Display {
   /** Why the option cannot be chosen; shown only while it is disabled. */
   disabledReason?: string;
 }
-type Props = Display & ({ radio: RideOptionRadio; action?: undefined } | { action: RideOptionAction; radio?: undefined });
+type Props = Display & ({ radio: RideOptionRadio; action?: undefined } | { action: RideOptionAction; radio?: undefined } | { action?: undefined; radio?: undefined });
 
 // The border of the chosen card follows the radio inside it.
 const choice = 'has-checked:border-primary';
@@ -103,7 +103,7 @@ export function RideOptionCard(props: Props) {
   return (
     <div className={`${shell} flex-wrap${dim}`}>
       {body}
-      {action.href && !disabled ? (
+      {!action ? null : action.href && !disabled ? (
         <a className={secondaryButton} href={action.href} onClick={action.onClick}>
           {action.label}
         </a>

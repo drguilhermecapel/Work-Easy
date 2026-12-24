@@ -5,11 +5,13 @@ import { findOccupation } from '../../catalog';
 import { PRICE_UNIT_LABELS } from '../../catalog/labels';
 import type { PriceUnit } from '../../catalog/types';
 import { AppError } from '../../lib/errors';
+import { loadPublicSettings } from '../../config/features';
+import { naHora } from '../../copy/cliente/naHora';
 import { formatCents } from '../../lib/money';
 import { useAsync } from '../../lib/useAsync';
 import { getPolicies, listMyOccupations } from '../../services/providers';
 import { centsToInput, parseReaisToCents } from '../../services/proFormat';
-import { deleteService, listMyServices, saveService, setServiceActive, type ServiceRow } from '../../services/proServices';
+import { closedPrice, deleteService, listMyServices, saveService, setServiceActive, type ServiceRow } from '../../services/proServices';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import ProPage from '../../components/pro/ProPage';
@@ -27,6 +29,7 @@ interface Draft {
   unit: PriceUnit | '';
   duration: string;
   active: boolean;
+  instant: boolean;
 }
 
 const emptyDraft = (occupation: string): Draft => ({
@@ -38,6 +41,7 @@ const emptyDraft = (occupation: string): Draft => ({
   unit: '',
   duration: '',
   active: true,
+  instant: false,
 });
 
 const draftOf = (service: ServiceRow): Draft => ({
@@ -50,6 +54,7 @@ const draftOf = (service: ServiceRow): Draft => ({
   unit: service.unit,
   duration: service.duration_minutes === null ? '' : String(service.duration_minutes),
   active: service.active,
+  instant: service.instant_booking,
 });
 
 const priceText = (service: Pick<ServiceRow, 'price_min_cents' | 'price_max_cents' | 'unit'>): string => {
@@ -76,6 +81,7 @@ const toInput = (providerId: string, draft: Draft) => {
     unit: draft.unit,
     durationMinutes: duration,
     active: draft.active,
+    instantBooking: draft.instant,
   };
 };
 
@@ -93,6 +99,13 @@ const ServiceForm: React.FC<{ providerId: string; initial: Draft; occupations: s
   const allowed = policies.data?.[draft.occupation]?.priceUnits;
   // Without a known policy every unit is offered and the database has the last word (unit_not_allowed)
   const units = (allowed && allowed.length > 0 ? allowed : (Object.keys(PRICE_UNIT_LABELS) as PriceUnit[]));
+  const settings = useAsync(loadPublicSettings, 'public-settings');
+  const priceClosed = closedPrice({
+    priceMinCents: parseReaisToCents(draft.priceMin) ?? 0,
+    priceMaxCents: draft.priceMax.trim() ? parseReaisToCents(draft.priceMax) : null,
+    durationMinutes: draft.duration.trim() ? Number(draft.duration) : null,
+    unit: draft.unit,
+  });
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft(current => ({ ...current, [key]: value }));
 
   const submit = async (event: React.FormEvent) => {
@@ -155,6 +168,23 @@ const ServiceForm: React.FC<{ providerId: string; initial: Draft; occupations: s
       <label className="flex items-center gap-2 text-sm text-gray-800">
         <input type="checkbox" checked={draft.active} onChange={e => set('active', e.target.checked)} /> Serviço ativo (aparece na sua página)
       </label>
+      {settings.data?.instantBookingEnabled && (
+        <div>
+          <label className="flex min-h-11 items-center gap-2 text-sm text-gray-800">
+            <input
+              type="checkbox"
+              checked={draft.instant && priceClosed}
+              disabled={!priceClosed}
+              aria-describedby="srv-na-hora-ajuda"
+              onChange={e => set('instant', e.target.checked)}
+            />{' '}
+            {naHora.profissional.rotulo}
+          </label>
+          <p id="srv-na-hora-ajuda" className="text-sm text-gray-600">
+            {priceClosed ? naHora.profissional.ajuda : naHora.profissional.falta}
+          </p>
+        </div>
+      )}
       <ErrorAlert error={error} />
       <div className="flex flex-wrap gap-3">
         <button type="submit" className={primaryButton} disabled={busy}>

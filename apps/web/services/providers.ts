@@ -4,8 +4,10 @@ import { AppError, toAppErrorAsync } from '../lib/errors';
 import { stripImageMetadata } from '../lib/imageMetadata';
 import type { Tables } from '../lib/database.types';
 import { db, nullable, unwrap, unwrapMaybe } from './client';
+import { clearSignupSource, storedSignupSource } from '../lib/signupSource';
 import { guard } from './proErrors';
 import type { ProviderRow } from './types';
+import type { DocumentPart } from './verificationPlan';
 
 // Writes and reads of the provider's own record: onboarding, service area,
 // documents and the review request. The database decides who may do what.
@@ -23,7 +25,10 @@ export interface ProviderOccupationRow {
 type ProviderDocumentDbRow = Pick<
   Tables<'provider_documents'>,
   'id' | 'step' | 'storage_path' | 'status' | 'rejection_reason' | 'expires_at' | 'created_at'
->;
+> & {
+  /** documento_selfie sent as two files: which half this one is; null = the file covers both. */
+  part?: string | null;
+};
 
 /** A document with a file. A purged one (status 'purged', no file) is not listed: its step counts as missing. */
 export type ProviderDocumentRow = Omit<ProviderDocumentDbRow, 'status' | 'storage_path'> & {
@@ -36,7 +41,7 @@ const hasFile = (row: ProviderDocumentDbRow): row is ProviderDocumentRow => row.
 const PROVIDER_COLUMNS =
   'id, display_name, slug, bio, avatar_path, status, plan, base_neighborhood_id, accepts_platform_requests, created_at';
 const OCCUPATION_COLUMNS = 'occupation_slug, is_primary, registry_number, registry_uf, registry_status, approved';
-const DOCUMENT_COLUMNS = 'id, step, storage_path, status, rejection_reason, expires_at, created_at';
+const DOCUMENT_COLUMNS = 'id, step, storage_path, status, rejection_reason, expires_at, created_at, part';
 
 // ---- Occupation policy --------------------------------------------------------
 
@@ -160,8 +165,86 @@ export const becomeProvider = (input: BecomeProviderInput): Promise<string | nul
         p_registry_uf: nullable(uf || null),
       }),
     );
-    return typeof data === 'string' ? data : null;
+    const id = typeof data === 'string' ? data : null;
+    if (id) await recordSignupSource();
+    return id;
   });
+
+/** How far from the home district the person works (plan QT-02). */
+export type Coverage = 'bairro' | 'zona' | 'cidade';
+
+export interface StartProviderInput {
+  displayName: string;
+  occupation: string;
+  neighborhoodId: string;
+  coverage: Coverage;
+  registryNumber?: string;
+  registryUf?: string;
+}
+
+/**
+ * Creates the registration of the one-screen form (plan QT-02): the database makes the page address and records the
+ * districts. Calling it again answers the registration that already exists.
+ */
+export const startProvider = (input: StartProviderInput): Promise<void> =>
+  guard(async () => {
+    unwrapMaybe<unknown>(
+      await db().rpc('start_provider', {
+        p_display_name: input.displayName.trim(),
+        p_occupation: input.occupation,
+        p_neighborhood: input.neighborhoodId,
+        p_coverage: input.coverage,
+        p_registry_number: nullable(input.registryNumber?.trim() || null),
+        p_registry_uf: nullable(input.registryUf?.trim() || null),
+      }),
+    );
+    await recordSignupSource();
+  });
+
+/** The caller's place in the waiting list of who wants to work outside the launch cell. */
+export interface WorkerWaitlistEntry {
+  occupationSlug: string;
+  neighborhoodId: string;
+  coverage: Coverage;
+}
+
+export const joinWorkerWaitlist = (entry: WorkerWaitlistEntry): Promise<void> =>
+  guard(async () => {
+    unwrapMaybe<unknown>(
+      await db().rpc('join_worker_waitlist', {
+        p_occupation: entry.occupationSlug,
+        p_neighborhood: entry.neighborhoodId,
+        p_coverage: entry.coverage,
+      }),
+    );
+  });
+
+export const myWorkerWaitlist = async (): Promise<WorkerWaitlistEntry | null> => {
+  const row = unwrapMaybe<{ occupation_slug: string; neighborhood_id: string; coverage: Coverage }>(await db().rpc('my_worker_waitlist'));
+  return row ? { occupationSlug: row.occupation_slug, neighborhoodId: row.neighborhood_id, coverage: row.coverage } : null;
+};
+
+export const leaveWorkerWaitlist = (): Promise<void> =>
+  guard(async () => {
+    unwrapMaybe<unknown>(await db().rpc('leave_worker_waitlist'));
+  });
+
+/**
+ * Records the recruiting channel kept on this device (?origem= of the QR card, plan LO-07), once. Best effort:
+ * a failure never blocks the registration, and without a channel nothing is sent.
+ */
+export const recordSignupSource = async (): Promise<boolean> => {
+  const source = storedSignupSource();
+  if (!source) return false;
+  try {
+    const { data, error } = await db().rpc('record_signup_source', { p_source: source });
+    if (error) return false;
+    clearSignupSource();
+    return data === true;
+  } catch {
+    return false;
+  }
+};
 
 /**
  * Whether the page address is free (slug_available: every provider counts, approved or not,
@@ -198,6 +281,15 @@ export const updateMyProvider = (providerId: string, changes: ProviderChanges): 
     if (changes.accepts_platform_requests !== undefined) row.accepts_platform_requests = changes.accepts_platform_requests;
     return unwrap<ProviderRow>(await db().from('providers').update(row).eq('id', providerId).select(PROVIDER_COLUMNS).single());
   });
+
+/**
+ * Expected answer date (YYYY-MM-DD, São Paulo) of a registration in review (QT-05); null while something waits for the
+ * person. Read apart from the account, so a database without the column costs only this line of the screen.
+ */
+export const getReviewDueDate = (providerId: string): Promise<string | null> =>
+  guard(async () =>
+    unwrapMaybe<{ review_due_at: string | null }>(await db().from('providers').select('review_due_at').eq('id', providerId).maybeSingle())?.review_due_at ?? null,
+  );
 
 export const listMyOccupations = (providerId: string): Promise<ProviderOccupationRow[]> =>
   guard(async () =>
@@ -290,7 +382,7 @@ const uploadRefusal = async (error: unknown): Promise<AppError> => {
  * first (stripImageMetadata); the function removes what is left, because a file can reach it without
  * the browser. A PDF is sent as it is. A refusal from the function is shown with its own sentence.
  */
-export const uploadProviderDocument = (input: { step: VerificationStep; file: File }): Promise<ProviderDocumentRow> =>
+export const uploadProviderDocument = (input: { step: VerificationStep; file: File; part?: DocumentPart }): Promise<ProviderDocumentRow> =>
   guard(async () => {
     const { step, file } = input;
     if (!DOCUMENT_TYPES[file.type]) {
@@ -304,6 +396,7 @@ export const uploadProviderDocument = (input: { step: VerificationStep; file: Fi
 
     const form = new FormData();
     form.append('step', step);
+    if (input.part) form.append('part', input.part);
     form.append('file', prepared, prepared.name);
     const { data, error } = await db().functions.invoke<DocumentUploadAnswer>(DOCUMENT_UPLOAD_FUNCTION, { body: form });
     if (error) throw await uploadRefusal(error);

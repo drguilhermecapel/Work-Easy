@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
 import { findOccupation } from '../../catalog';
 import { formatDateBR, todayInSaoPaulo } from '../../lib/timezone';
+import { espera } from '../../copy/corrida/espera';
 import { useAsync } from '../../lib/useAsync';
 import { FUNNEL_EVENTS, getDailyFunnel, getWaitlistSummary, type FunnelEvent } from '../../services/admin';
+import { driverWaitlistSummary } from '../../services/driverWaitlist';
 import ErrorAlert from '../ErrorAlert';
 import { Card } from './ui';
+import { JourneyFunnel } from './JourneyFunnel';
 
 // Events of the product by day (admin_funnel_daily) and demand outside the pilot (waiting list).
 // A day with nothing has no row, and an empty table says so: zeros are never drawn as a result.
@@ -93,6 +96,7 @@ export const DailyFunnel: React.FC = () => {
         )}
         <p className="text-xs text-gray-500 mt-3">Dias no fuso de Brasília. Só aparecem os dias e as colunas com algum evento.</p>
       </Card>
+      <JourneyFunnel fromDay={daysBefore(today, days - 1)} toDay={today} />
     </section>
   );
 };
@@ -126,6 +130,45 @@ export const WaitlistCard: React.FC = () => {
                     {row.occupation_slug ? (findOccupation(row.occupation_slug)?.name ?? row.occupation_slug) : 'Não informado'}
                   </td>
                   <td className="text-right tabular-nums py-1.5 font-semibold">{row.entries}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Card>
+    </section>
+  );
+};
+
+/** Who wants to drive, by city (plan QT-13). */
+export const DriverWaitlistCard: React.FC = () => {
+  const { data, error, loading } = useAsync(driverWaitlistSummary, 'driver-waitlist-summary');
+  const t = espera.admin;
+  return (
+    <section aria-labelledby="painel-dirigir" className="space-y-3">
+      <h2 id="painel-dirigir" className="text-lg font-bold text-gray-800">{t.titulo}</h2>
+      <ErrorAlert error={error} />
+      <Card>
+        {loading && !data ? (
+          <p role="status" className="text-sm text-gray-500">{espera.carregando}</p>
+        ) : !data?.length ? (
+          <p className="text-sm text-gray-500">{t.vazio}</p>
+        ) : (
+          <table className="w-full text-sm">
+            <caption className="sr-only">{t.legenda}</caption>
+            <thead>
+              <tr className="text-xs text-gray-500">
+                <th scope="col" className="text-left font-medium py-1">{t.cidade}</th>
+                <th scope="col" className="text-right font-medium py-1">{t.pessoas}</th>
+                <th scope="col" className="text-right font-medium py-1">{t.comCarro}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {data.map(row => (
+                <tr key={`${row.uf}|${row.city_name}`}>
+                  <th scope="row" className="text-left font-normal text-gray-700 py-1.5">{row.city_name} ({row.uf})</th>
+                  <td className="text-right tabular-nums py-1.5 font-semibold">{row.waiting}</td>
+                  <td className="text-right tabular-nums py-1.5">{row.with_vehicle}</td>
                 </tr>
               ))}
             </tbody>

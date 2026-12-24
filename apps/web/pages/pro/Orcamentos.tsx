@@ -1,11 +1,14 @@
 import React, { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ExternalLink, MessageCircle, Plus, Printer, Trash2 } from 'lucide-react';
+import { simples } from '../../copy/trabalho/simples';
 import { AppError } from '../../lib/errors';
-import { formatCents } from '../../lib/money';
+import { currencySymbol, formatCents } from '../../lib/money';
 import { formatPhoneBR } from '../../lib/phone';
 import { formatDateBR, todayInSaoPaulo } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
+import { useJourney } from '../../lib/useJourney';
+import { openExternalLink } from '../../platform/external';
 import { quoteSuggestionNotes, suggestionDrafts, trackSuggestion, withIntro, type QuoteSuggestion } from '../../services/aiAssist';
 import { listClients, type ClientRow } from '../../services/proClients';
 import { centsToInput, parseReaisToCents } from '../../services/proFormat';
@@ -28,12 +31,19 @@ import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import ProPage from '../../components/pro/ProPage';
 import { useProvider } from '../../components/pro/proContext';
+import MoreOptions from '../../components/pro/MoreOptions';
 import QuoteAssist from '../../components/pro/QuoteAssist';
 import { NfseLink, NfseNote } from '../../components/pro/Nfse';
 import QuoteDocument from '../../components/pro/QuoteDocument';
 import { QUOTE_STATUS_LABELS, QUOTE_STATUS_STYLES } from '../../components/pro/labels';
 import { Badge, Card, ConfirmButton, CopyButton, EmptyState, Field, SectionTitle } from '../../components/pro/ui';
 import { inputClass, linkClass, primaryButton, secondaryButton } from '../../components/pro/styles';
+import Button from '../../components/ui/Button';
+import LinkButton from '../../components/ui/LinkButton';
+import { cardClassRoomy, simpleButton, simpleInput } from '../../components/ui/classes';
+import { simpleScope } from '../../components/ui/simpleScope';
+
+const t = simples.orcamento;
 
 interface ItemDraft {
   key: number;
@@ -145,7 +155,9 @@ const Editor: React.FC<{
   today: string;
   onChanged: () => void;
   onClose: () => void;
-}> = ({ providerId, providerName, clients, initial, defaultClient, today, onChanged, onClose }) => {
+  /** The short mode of plan QT-10 (ui_journeys.trabalho): name, what and how much. */
+  simple: boolean;
+}> = ({ providerId, providerName, clients, initial, defaultClient, today, onChanged, onClose, simple }) => {
   const preset = !initial ? clients.find(client => client.id === defaultClient) : undefined;
   const [saved, setSaved] = useState<QuoteRow | null>(initial);
   const [title, setTitle] = useState(initial?.title ?? '');
@@ -153,6 +165,8 @@ const Editor: React.FC<{
   const [clientName, setClientName] = useState(initial?.client_name ?? preset?.name ?? '');
   const [clientPhone, setClientPhone] = useState(formatPhoneBR(initial?.client_phone ?? preset?.phone));
   const [items, setItems] = useState<ItemDraft[]>(() => itemsOf(initial));
+  // One item that is the service itself: the short mode asks only its price
+  const [short, setShort] = useState(simple && (!initial || (initial.items.length === 1 && initial.items[0].quantity === 1 && initial.items[0].description === initial.title)));
   const [validUntil, setValidUntil] = useState(initial?.valid_until ?? '');
   const [notes, setNotes] = useState(initial?.notes ?? '');
   const [busy, setBusy] = useState(false);
@@ -186,11 +200,26 @@ const Editor: React.FC<{
   const applySuggestion = (suggestion: QuoteSuggestion) => {
     const drafts = suggestionDrafts(suggestion).map(draft => ({ key: nextKey++, ...draft }));
     setItems(current => [...current.filter(item => item.description.trim() || item.price.trim()), ...drafts]);
+    setShort(false);
     setNotes(current => withIntro(current, quoteSuggestionNotes(suggestion)));
     appliedSuggestion.current = suggestion.suggestion_id;
   };
 
-  const persist = async (send: boolean) => {
+  const split = () => {
+    setItems(current => [...current.map((item, index) => (index === 0 ? { ...item, description: title } : item)), newItem()]);
+    setShort(false);
+  };
+
+  /** What goes to the server; in the short mode the messages speak of its own two fields. */
+  const itemsToSave = (): QuoteItem[] => {
+    if (!short) return parseItems(items);
+    if (title.trim().length < 2) throw new AppError('invalid_input', { message: t.faltaOQue });
+    const price = parseReaisToCents(items[0]?.price ?? '');
+    if (price === null) throw new AppError('invalid_input', { message: t.faltaQuanto });
+    return [{ description: title.trim(), quantity: 1, unit_price_cents: price }];
+  };
+
+  const persist = async (send: boolean): Promise<QuoteRow | null> => {
     setBusy(true);
     setError(null);
     setMessage('');
@@ -202,7 +231,7 @@ const Editor: React.FC<{
         clientName,
         clientPhone,
         title,
-        items: parseItems(items),
+        items: itemsToSave(),
         validUntil,
         notes,
       });
@@ -213,10 +242,12 @@ const Editor: React.FC<{
         quote = await setQuoteStatus(quote.id, 'sent');
         setSaved(quote);
       }
-      setMessage(send ? 'Orçamento enviado. Compartilhe o link com o cliente.' : 'Orçamento salvo.');
+      setMessage(simple ? (send ? t.pronto : quote.status === 'sent' ? 'Orçamento salvo.' : t.salvo) : send ? 'Orçamento enviado. Compartilhe o link com o cliente.' : 'Orçamento salvo.');
       onChanged();
+      return quote;
     } catch (err) {
       setError(err);
+      return null;
     } finally {
       setBusy(false);
     }
@@ -248,6 +279,169 @@ const Editor: React.FC<{
     }
   };
 
+  // The fields, laid out in two ways below: everything at once, or the short mode of plan QT-10
+  const clientSelect = (
+    <Field id="orc-cliente" label="Cliente cadastrado">
+      <select id="orc-cliente" className={inputClass} value={clientId} onChange={e => pickClient(e.target.value)}>
+        <option value="">Outro (digitar)</option>
+        {clients.map(client => (
+          <option key={client.id} value={client.id}>
+            {client.name}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
+  const phoneField = (
+    <Field id="orc-telefone" label="Celular do cliente (opcional)">
+      <input id="orc-telefone" className={inputClass} type="tel" value={clientPhone} onChange={e => setClientPhone(e.target.value)} />
+    </Field>
+  );
+  const itemFields = (
+    <fieldset className="space-y-3">
+      <legend className="text-sm font-medium text-gray-700 mb-1">Itens</legend>
+      {items.map((item, index) => (
+        <div key={item.key} className="grid grid-cols-6 gap-2 items-end border border-gray-100 rounded-xl p-3">
+          <Field id={`orc-item-${item.key}-desc`} label={`Item ${index + 1}: descrição`} className="col-span-6">
+            <input id={`orc-item-${item.key}-desc`} className={inputClass} maxLength={ITEM_DESCRIPTION_MAX} value={item.description} onChange={e => setItem(item.key, { description: e.target.value })} />
+          </Field>
+          <Field id={`orc-item-${item.key}-qtd`} label={`Item ${index + 1}: quantidade`} className="col-span-2">
+            <input id={`orc-item-${item.key}-qtd`} className={inputClass} inputMode="decimal" value={item.quantity} onChange={e => setItem(item.key, { quantity: e.target.value })} />
+          </Field>
+          <Field id={`orc-item-${item.key}-preco`} label={`Item ${index + 1}: preço unitário (R$)`} className="col-span-3">
+            <input id={`orc-item-${item.key}-preco`} className={inputClass} inputMode="decimal" placeholder="80,00" value={item.price} onChange={e => setItem(item.key, { price: e.target.value })} />
+          </Field>
+          <button
+            type="button"
+            className="col-span-1 inline-flex items-center justify-center rounded-xl border border-gray-200 py-2.5 text-gray-600 hover:bg-gray-50 disabled:opacity-40"
+            onClick={() => setItems(current => current.filter(other => other.key !== item.key))}
+            disabled={items.length === 1}
+            aria-label={`Remover item ${index + 1}`}
+          >
+            <Trash2 size={16} aria-hidden="true" />
+          </button>
+        </div>
+      ))}
+      <button type="button" className={secondaryButton} onClick={() => setItems(current => [...current, newItem()])}>
+        <Plus size={16} aria-hidden="true" /> Adicionar item
+      </button>
+      <p className="text-sm text-gray-700" aria-live="polite">
+        Total estimado: <strong>{formatCents(previewTotal(items))}</strong>. O valor final é calculado pelo servidor ao salvar.
+      </p>
+    </fieldset>
+  );
+  const validityField = (
+    <Field id="orc-validade" label="Válido até (opcional)">
+      <input id="orc-validade" type="date" min={today} className={inputClass} value={validUntil} onChange={e => setValidUntil(e.target.value)} />
+    </Field>
+  );
+  const notesField = (
+    <Field id="orc-notas" label="Observações (opcional)" hint="Prazo, forma de pagamento, o que não está incluso.">
+      <textarea id="orc-notas" className={inputClass} rows={3} maxLength={4000} value={notes} onChange={e => { editedSuggestion(); setNotes(e.target.value); }} />
+    </Field>
+  );
+  const sharing = saved && (
+    <Card as="section">
+      <SectionTitle id="orc-compartilhar">Compartilhar</SectionTitle>
+      <SharePanel quote={saved} />
+      {saved.status === 'accepted' && (
+        <div className="mt-3 space-y-1">
+          <p className="text-sm">
+            O cliente aceitou. <Link to={`/pro/cobrancas?orcamento=${saved.id}`} className={linkClass}>Cobrar este orçamento</Link>
+          </p>
+          <p>
+            <NfseLink />
+          </p>
+          <NfseNote />
+        </div>
+      )}
+      <div className="flex flex-wrap items-center gap-3 mt-4">
+        {saved.status === 'sent' && (
+          <ConfirmButton
+            label="Voltar para rascunho"
+            question="O link deixa de valer. Voltar para rascunho?"
+            confirmLabel="Sim, voltar"
+            onConfirm={backToDraft}
+            disabled={busy}
+          />
+        )}
+        {saved.status === 'draft' && (
+          <ConfirmButton label="Excluir rascunho" question="Excluir este rascunho?" confirmLabel="Sim, excluir" onConfirm={remove} />
+        )}
+      </div>
+    </Card>
+  );
+  const printing = saved && (
+    <section aria-labelledby="orc-imprimir" className="space-y-3">
+      <SectionTitle
+        id="orc-imprimir"
+        action={
+          <button type="button" className={secondaryButton} onClick={() => window.print()}>
+            <Printer size={16} aria-hidden="true" /> Imprimir ou salvar em PDF
+          </button>
+        }
+      >
+        Versão para imprimir
+      </SectionTitle>
+      <QuoteDocument quote={saved} providerName={providerName} />
+    </section>
+  );
+
+  if (simple && !locked) {
+    const send = async () => {
+      const quote = await persist(true);
+      // Within the seconds the browser still counts as this tap; when it refuses, the button below opens it
+      if (quote) openExternalLink(quoteWhatsAppUrl(quote));
+    };
+    const price = items[0]?.price ?? '';
+    return (
+      <div className="mx-auto max-w-xl space-y-5">
+        <form onSubmit={e => { e.preventDefault(); void send(); }} onChange={() => setMessage('')} className={`${cardClassRoomy} space-y-5 ${simpleScope}`} noValidate aria-label="Dados do orçamento">
+          <SectionTitle id="orc-editor">{saved ? 'Orçamento' : 'Novo orçamento'}</SectionTitle>
+          <Field id="orc-nome" label={t.cliente}>
+            <input id="orc-nome" className={simpleInput} autoComplete="off" value={clientName} onChange={e => setClientName(e.target.value)} />
+          </Field>
+          <Field id="orc-titulo" label={t.oQue}>
+            <input id="orc-titulo" className={simpleInput} maxLength={200} placeholder={t.oQueExemplo} value={title} onChange={e => setTitle(e.target.value)} />
+          </Field>
+          {short ? (
+            <Field id="orc-preco" label={t.quanto(currencySymbol())}>
+              <input id="orc-preco" className={simpleInput} inputMode="decimal" placeholder="180,00" value={price} onChange={e => items[0] && setItem(items[0].key, { price: e.target.value })} />
+            </Field>
+          ) : itemFields}
+          <MoreOptions>
+            {clients.length > 0 && clientSelect}
+            {phoneField}
+            <QuoteAssist providerId={providerId} onApply={applySuggestion} />
+            {short && <Button variant="secondary" onClick={split}>{t.separar}</Button>}
+            {validityField}
+            {notesField}
+          </MoreOptions>
+          <ErrorAlert error={error} />
+          {message && <p role="status" className="text-base text-green-700">{message}</p>}
+          {/* Any change clears the message, so the link never carries an old price */}
+          {saved && message === t.pronto ? (
+            <a href={quoteWhatsAppUrl(saved)} target="_blank" rel="noopener noreferrer" className={simpleButton}>
+              <MessageCircle size={18} aria-hidden="true" /> {t.abrir}
+            </a>
+          ) : (
+            <Button type="submit" variant="simple" disabled={busy}>{busy ? t.enviando : t.enviar}</Button>
+          )}
+          <div className="flex flex-wrap gap-x-6">
+            <LinkButton disabled={busy} onClick={() => void persist(false)}>{saved?.status === 'sent' ? 'Salvar alterações' : t.salvar}</LinkButton>
+            <LinkButton onClick={onClose}>{t.voltar}</LinkButton>
+          </div>
+        </form>
+        {saved && (
+          <MoreOptions label={t.outras}>
+            {sharing}
+            {printing}
+          </MoreOptions>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
       <Card as="section">
@@ -263,66 +457,21 @@ const Editor: React.FC<{
               <input id="orc-titulo" className={inputClass} placeholder="Ex.: Pintura da sala" value={title} onChange={e => setTitle(e.target.value)} />
             </Field>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <Field id="orc-cliente" label="Cliente cadastrado">
-                <select id="orc-cliente" className={inputClass} value={clientId} onChange={e => pickClient(e.target.value)}>
-                  <option value="">Outro (digitar)</option>
-                  {clients.map(client => (
-                    <option key={client.id} value={client.id}>
-                      {client.name}
-                    </option>
-                  ))}
-                </select>
-              </Field>
+              {clientSelect}
               <Field id="orc-nome" label="Nome do cliente">
                 <input id="orc-nome" className={inputClass} value={clientName} onChange={e => setClientName(e.target.value)} />
               </Field>
-              <Field id="orc-telefone" label="Celular do cliente (opcional)">
-                <input id="orc-telefone" className={inputClass} type="tel" value={clientPhone} onChange={e => setClientPhone(e.target.value)} />
-              </Field>
+              {phoneField}
             </div>
 
             <QuoteAssist providerId={providerId} onApply={applySuggestion} />
 
-            <fieldset className="space-y-3">
-              <legend className="text-sm font-medium text-gray-700 mb-1">Itens</legend>
-              {items.map((item, index) => (
-                <div key={item.key} className="grid grid-cols-6 gap-2 items-end border border-gray-100 rounded-xl p-3">
-                  <Field id={`orc-item-${item.key}-desc`} label={`Item ${index + 1}: descrição`} className="col-span-6">
-                    <input id={`orc-item-${item.key}-desc`} className={inputClass} maxLength={ITEM_DESCRIPTION_MAX} value={item.description} onChange={e => setItem(item.key, { description: e.target.value })} />
-                  </Field>
-                  <Field id={`orc-item-${item.key}-qtd`} label={`Item ${index + 1}: quantidade`} className="col-span-2">
-                    <input id={`orc-item-${item.key}-qtd`} className={inputClass} inputMode="decimal" value={item.quantity} onChange={e => setItem(item.key, { quantity: e.target.value })} />
-                  </Field>
-                  <Field id={`orc-item-${item.key}-preco`} label={`Item ${index + 1}: preço unitário (R$)`} className="col-span-3">
-                    <input id={`orc-item-${item.key}-preco`} className={inputClass} inputMode="decimal" placeholder="80,00" value={item.price} onChange={e => setItem(item.key, { price: e.target.value })} />
-                  </Field>
-                  <button
-                    type="button"
-                    className="col-span-1 inline-flex items-center justify-center rounded-xl border border-gray-200 py-2.5 text-gray-600 hover:bg-gray-50 disabled:opacity-40"
-                    onClick={() => setItems(current => current.filter(other => other.key !== item.key))}
-                    disabled={items.length === 1}
-                    aria-label={`Remover item ${index + 1}`}
-                  >
-                    <Trash2 size={16} aria-hidden="true" />
-                  </button>
-                </div>
-              ))}
-              <button type="button" className={secondaryButton} onClick={() => setItems(current => [...current, newItem()])}>
-                <Plus size={16} aria-hidden="true" /> Adicionar item
-              </button>
-              <p className="text-sm text-gray-700" aria-live="polite">
-                Total estimado: <strong>{formatCents(previewTotal(items))}</strong>. O valor final é calculado pelo servidor ao salvar.
-              </p>
-            </fieldset>
+            {itemFields}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Field id="orc-validade" label="Válido até (opcional)">
-                <input id="orc-validade" type="date" min={today} className={inputClass} value={validUntil} onChange={e => setValidUntil(e.target.value)} />
-              </Field>
+              {validityField}
             </div>
-            <Field id="orc-notas" label="Observações (opcional)" hint="Prazo, forma de pagamento, o que não está incluso.">
-              <textarea id="orc-notas" className={inputClass} rows={3} maxLength={4000} value={notes} onChange={e => { editedSuggestion(); setNotes(e.target.value); }} />
-            </Field>
+            {notesField}
             {saved?.status === 'sent' && (
               <p className="text-xs text-gray-500">Este orçamento já foi enviado: ao salvar, o cliente passa a ver a versão nova pelo mesmo link.</p>
             )}
@@ -355,51 +504,11 @@ const Editor: React.FC<{
 
       {saved && (
         <>
-          <Card as="section">
-            <SectionTitle id="orc-compartilhar">Compartilhar</SectionTitle>
-            <SharePanel quote={saved} />
-            {saved.status === 'accepted' && (
-              <div className="mt-3 space-y-1">
-                <p className="text-sm">
-                  O cliente aceitou. <Link to={`/pro/cobrancas?orcamento=${saved.id}`} className={linkClass}>Cobrar este orçamento</Link>
-                </p>
-                <p>
-                  <NfseLink />
-                </p>
-                <NfseNote />
-              </div>
-            )}
-            <div className="flex flex-wrap items-center gap-3 mt-4">
-              {saved.status === 'sent' && (
-                <ConfirmButton
-                  label="Voltar para rascunho"
-                  question="O link deixa de valer. Voltar para rascunho?"
-                  confirmLabel="Sim, voltar"
-                  onConfirm={backToDraft}
-                  disabled={busy}
-                />
-              )}
-              {saved.status === 'draft' && (
-                <ConfirmButton label="Excluir rascunho" question="Excluir este rascunho?" confirmLabel="Sim, excluir" onConfirm={remove} />
-              )}
-            </div>
-          </Card>
+          {sharing}
           {saved.status === 'accepted' && !saved.completed_at && ownClient && (
             <QuoteScheduling quote={saved} clientId={ownClient.id} />
           )}
-          <section aria-labelledby="orc-imprimir" className="space-y-3">
-            <SectionTitle
-              id="orc-imprimir"
-              action={
-                <button type="button" className={secondaryButton} onClick={() => window.print()}>
-                  <Printer size={16} aria-hidden="true" /> Imprimir ou salvar em PDF
-                </button>
-              }
-            >
-              Versão para imprimir
-            </SectionTitle>
-            <QuoteDocument quote={saved} providerName={providerName} />
-          </section>
+          {printing}
         </>
       )}
     </div>
@@ -410,13 +519,14 @@ const Editor: React.FC<{
 
 const Quotes: React.FC = () => {
   const { provider } = useProvider();
+  const journey = useJourney('trabalho');
   const [params] = useSearchParams();
   const data = useAsync(async () => ({ quotes: await listQuotes(provider.id), clients: await listClients(provider.id), today: todayInSaoPaulo() }), provider.id);
   const presetClient = params.get('cliente') ?? '';
   // "new" opens an empty editor; a quote id opens that quote
   const [selected, setSelected] = useState<string | null>(presetClient ? 'new' : null);
 
-  if (data.loading && !data.data) return <PageStatus />;
+  if ((data.loading && !data.data) || !journey.ready) return <PageStatus />;
   const open = selected && selected !== 'new' ? data.data?.quotes.find(item => item.id === selected) ?? null : null;
 
   if (data.data && selected) {
@@ -431,12 +541,13 @@ const Quotes: React.FC = () => {
         today={data.data.today}
         onChanged={data.reload}
         onClose={() => setSelected(null)}
+        simple={journey.isNew}
       />
     );
   }
 
   return (
-    <div className="space-y-5">
+    <div className={`space-y-5 ${journey.isNew ? `mx-auto max-w-xl ${simpleScope}` : ''}`}>
       <ErrorAlert error={data.error} />
       <button type="button" className={primaryButton} onClick={() => setSelected('new')}>
         <Plus size={16} aria-hidden="true" /> Novo orçamento

@@ -58,7 +58,7 @@ function accountOf(options: FakeOptions): ProviderAccount {
 function fakeDeps(options: FakeOptions = {}) {
   const stored: Array<{ path: string; bytes: Uint8Array; contentType: string }> = [];
   const removed: string[] = [];
-  const inserted: Array<{ provider_id: string; step: string; storage_path: string }> = [];
+  const inserted: Array<{ provider_id: string; step: string; storage_path: string; part?: string }> = [];
   const deps: UploadDeps = {
     now: () => new Date('2026-11-18T12:00:00Z'),
     logError: () => undefined,
@@ -185,6 +185,25 @@ describe('provider-document-upload: who counts as a provider', () => {
 });
 
 describe('provider-document-upload: what it refuses', () => {
+  it('records which half of the photo document the file is', async () => {
+    for (const part of ['documento', 'selfie']) {
+      const { response, inserted } = await call(upload({ step: 'documento_selfie', part, file: photo(PHOTO_WITH_GPS, 'image/jpeg') }));
+      expect(response.status).toBe(200);
+      expect(inserted[0]).toMatchObject({ step: 'documento_selfie', part });
+    }
+    const whole = await call(upload({ step: 'documento_selfie', file: photo(PHOTO_WITH_GPS, 'image/jpeg') }));
+    expect(whole.inserted[0]).not.toHaveProperty('part');
+  });
+
+  it('refuses an unknown part, or a part on another step, and writes nothing', async () => {
+    for (const fields of [{ step: 'documento_selfie', part: 'verso' }, { step: 'cadastro_fiscal', part: 'selfie' }, { step: 'documento_selfie', part: '' }]) {
+      const { response, body, stored, inserted } = await call(upload({ ...fields, file: photo(PHOTO_WITH_GPS, 'image/jpeg') }));
+      expect(response.status).toBe(400);
+      expect(body.error.message).toBe('Diga se a foto é do documento ou a selfie.');
+      expect([stored, inserted]).toEqual([[], []]);
+    }
+  });
+
   it('refuses a step that is not a verification step', async () => {
     const { response, body, stored } = await call(upload({ step: 'selfie', file: photo(PHOTO_WITH_GPS, 'image/jpeg') }));
 

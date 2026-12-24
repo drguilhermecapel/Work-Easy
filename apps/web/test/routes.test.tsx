@@ -31,7 +31,7 @@ const ROUTES: Array<[path: string, expected: RegExp]> = [
   ['/verification', /Como será a verificação/],
   ['/legal', /Documentos em elaboração/],
   ['/termos', /Versão 2026-12-19-rascunho/],
-  ['/privacidade', /Versão 2026-12-19\.3-rascunho/],
+  ['/privacidade', /Versão 2026-12-22-rascunho/],
   ['/sac', /Versão 2026-11-rascunho/],
   ['/register-provider', /Cadastro de Profissional/],
   ['/teleconsultation/demo', /Funcionalidade futura/],
@@ -57,6 +57,18 @@ describe('routes', () => {
     expect(links.getByRole('link', { name: 'Privacidade' })).toHaveAttribute('href', '/privacidade');
     expect(links.getByRole('link', { name: 'Trabalhe Conosco' })).toHaveAttribute('href', '/register-provider');
     expect(screen.queryByRole('link', { name: 'Pedir um serviço' })).not.toBeInTheDocument();
+  });
+
+  it('opens the current driver panel from the address of the driver screen', async () => {
+    const shown = async (path: string) => {
+      const { container, unmount } = renderAt(path);
+      await screen.findByRole('heading', { level: 1 }, { timeout: 5000 });
+      const title = container.querySelector('h1')?.textContent;
+      unmount();
+      return title;
+    };
+    expect(await shown('/motorista')).toBe(await shown('/corridas/motorista'));
+    expect(await shown('/motorista/cadastro')).toBe(await shown('/corridas/motorista'));
   });
 
   it('keeps the demo health search behind the health category of the home page', async () => {

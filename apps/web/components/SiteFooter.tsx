@@ -1,11 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { LEGAL_DOCS, company } from '../config/legal';
+import { company, legalDocsFor } from '../config/legal';
 import { useAuth } from '../contexts/AuthContext';
+import { currentMarket } from '../lib/market';
 import CompanyDetails from './CompanyDetails';
 import ThemeToggle from './ThemeToggle';
+import UiSizeToggle from './UiSizeToggle';
 
-const LINK = 'hover:text-primary';
+// min-h-11: each link is a 44 px tall target on a phone (plan, section 3, rule 9)
+const LINK = 'inline-flex min-h-11 min-w-11 items-center justify-center hover:text-primary';
 
 /**
  * Footer of every page. Demo mode keeps the prototype notice; with a backend it
@@ -32,19 +35,22 @@ const SiteFooter: React.FC = () => {
         ) : (
           <>
             <nav aria-label="Rodapé" className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-gray-500 mb-4">
-              {LEGAL_DOCS.map(doc => (
+              {legalDocsFor(currentMarket().country).map(doc => (
                 <Link key={doc.id} to={doc.route} className={LINK}>
                   {doc.label}
                 </Link>
               ))}
               <Link to="/excluir-conta" className={LINK}>Excluir conta</Link>
-              <Link to="/pro/cadastro" className={LINK}>Trabalhe conosco</Link>
+              <Link to="/para-profissionais" className={LINK}>Trabalhe conosco</Link>
             </nav>
             <CompanyDetails className="text-xs text-gray-500 space-y-0.5 mb-3" />
             <p className="text-gray-500 text-xs">© {new Date().getFullYear()} {company().name ?? 'WorkEasy'}. Todos os direitos reservados.</p>
           </>
         )}
-        <ThemeToggle className="mt-4" />
+        <div className="mt-4 flex flex-wrap items-start justify-center gap-2">
+          <ThemeToggle />
+          <UiSizeToggle />
+        </div>
       </div>
     </footer>
   );

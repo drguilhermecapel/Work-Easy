@@ -22,9 +22,10 @@ export interface DriverPreferences {
 export interface Opportunity {
   id: string;
   origin: string;
-  destination: string;
+  /** Null, as the value, until the signal "offer_details" is on (plan DM-05). */
+  destination: string | null;
   pickup_at: string;
-  driver_cents: number;
+  driver_cents: number | null;
   interested: boolean;
   scheduled: boolean;
 }
@@ -40,6 +41,10 @@ export interface NavigationContext {
   geometry: { coordinates: [number, number][] } | null;
   external_allowed: boolean;
   pickup_deviation_seconds: number | null;
+  /** The driver already said "cheguei" at the pickup. */
+  arrived?: boolean;
+  /** Up to 150 m from the target; null without a recent position of the phone. */
+  near?: boolean | null;
 }
 interface RoadResult {
   meters: number;
@@ -132,8 +137,20 @@ export function watchDriverInbox(driver: string, refresh: () => void) {
   };
 }
 
+/** How the offer reached the driver, to measure how long it took. Nothing waits for it. */
+export const offerSeen = (leg: string, via: 'push' | 'app') =>
+  void Promise.resolve(db().rpc('driver_offer_seen', { p_leg: leg, p_via: via })).catch(() => undefined);
+
 export async function decideOffer(leg: string, key: string, expires: string, accept: boolean) {
   return unwrap(
     await db().rpc('driver_decide_offer', { p_leg: leg, p_key: key, p_expires: expires, p_accept: accept }),
   );
 }
+
+/** Plan DM-04: accepting a ride for now also says that the driver is on the way, in one transaction. */
+export const acceptNow = async (leg: string, key: string, expires: string) =>
+  unwrap(await db().rpc('driver_accept_now', { p_leg: leg, p_key: key, p_expires: expires }));
+export type StopReason = 'passenger_absent' | 'passenger_asked' | 'car' | 'accident' | 'safety' | 'other';
+/** The driver cancels before the boarding, or stops a ride for the team to look at. The reason is stored with it. */
+export const stopLeg = async (leg: string, key: string, to: 'cancelled' | 'unknown', reason: StopReason) =>
+  unwrap(await db().rpc('driver_stop_leg', { p_leg: leg, p_key: key, p_to: to, p_reason: reason }));

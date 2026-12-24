@@ -372,6 +372,14 @@ instalabilidade no build.
   visitada). Com o aviso, a aba antiga continua com os arquivos da sua versão. O script de registro deixou de ser
   injetado no `<head>` (bloqueava a renderização); o app registra o worker depois de iniciar.
 
+- **Avisos com o site fechado** (FD-10): o worker gerado importa `public/push-sw.js` (`workbox.importScripts`), que só
+  mostra o aviso e abre a tela dele. O arquivo não guarda nada, não entra no pré-cache e é servido sem cache
+  (`public/_headers`). A lista de telas é a mesma do servidor, conferida por `test/platform/push-sw.test.ts`. No
+  Chromium, com o build de produção, uma mensagem entregue ao worker virou aviso com o endereço certo. A entrega pelos
+  serviços do Google e da Apple só se prova com as chaves criadas e um aparelho real.
+- **Cartão de instalar** (`components/avisos/InstallCard.tsx`): Android usa a oferta do próprio navegador; iPhone mostra
+  os 2 passos do Safari. No máximo uma vez a cada 30 dias, e nunca com o site já instalado.
+
 ### 11.3 Verificação no navegador
 
 Conferido no Chromium (Playwright), sobre o build de produção, servido por um servidor estático com URLs limpas:

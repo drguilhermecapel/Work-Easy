@@ -1,4 +1,8 @@
 import { whenSP } from '../../../components/mobility/modes/modeState';
+import { proximidade } from '../../../copy/admin/proximidade';
+import { sinais } from '../../../copy/admin/sinais';
+import { tarifas } from '../../../copy/admin/tarifas';
+import { formatCents } from '../../../lib/money';
 
 // Labels and values of the live records, as the release console shows them.
 
@@ -71,15 +75,21 @@ const LABELS: Record<string, string> = {
   wallet_id: 'Carteira recebedora',
   ownership_ref: 'Referência da titularidade',
   revoked_at: 'Revogada em',
+  signal: 'Sinal',
+  ...proximidade.campos,
+  ...tarifas.campos,
 };
 const STATUS: Record<string, string> = { inventory: 'Inventário', pilot: 'Piloto', authorized: 'Autorizada' };
 const ROLES: Record<string, string> = { passenger: 'passageiro', driver: 'motorista' };
+const MONEY = new Set(['base_cents', 'km_cents', 'minute_cents', 'minimum_cents', 'example_cents', 'surcharge_cents']);
 const INSTANT = new Set(['until_at', 'release_until', 'valid_until', 'valid_from', 'from', 'until', 'revoked_at']);
 
 export const fieldLabel = (key: string) => LABELS[key] ?? key;
 export function showValue(key: string, value: unknown): string {
   if (value === null || value === undefined || value === '') return '—';
   if (typeof value === 'boolean') return value ? 'Ligado' : 'Desligado';
+  if (MONEY.has(key) && typeof value === 'number') return formatCents(value);
+  if (key === 'commission_bps') return value ? tarifas.comissao.sim : tarifas.comissao.nao;
   if (INSTANT.has(key) && typeof value === 'string') return whenSP(value);
   if (key === 'status' && typeof value === 'string') return STATUS[value] ?? value;
   if (key === 'roles' && Array.isArray(value)) return value.map((r) => ROLES[String(r)] ?? String(r)).join(' e ');
@@ -93,6 +103,7 @@ export function showValue(key: string, value: unknown): string {
           })
           .join('; ');
   if (typeof value === 'object') return JSON.stringify(value);
+  if ((key === 'signal' || key === '') && sinais.nomes[String(value)]) return sinais.nomes[String(value)];
   return String(value);
 }
 

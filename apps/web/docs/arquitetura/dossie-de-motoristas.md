@@ -12,7 +12,9 @@ O dossiê vincula a habilitação do condutor a um veículo. Só recebe dados re
 
 O candidato registra nome exibível, número municipal aplicável, modelo e placa. Cada arquivo entra com a finalidade escolhida. Há campos separados para fotos de identificação e para CNH com EAR, licença municipal, licenciamento do veículo, certificado do veículo e seguro. A Edge Function limita tamanho, confere assinatura dos bytes e remove metadados de fotos JPEG/PNG antes de escrever no Storage. O banco limita tentativas por motorista/dia e grava a relação do arquivo com o dossiê. A operação só pode aprovar uma ficha enviada e completa. Verificar autenticidade e vigência nas fontes competentes e considerar a primeira data de expiração em cada conjunto documental. O sistema grava essa atestação, exige a menor das vigências para que o motorista atenda e guarda o motivo quando a ficha é rejeitada.
 
-O reenvio de uma ficha rejeitada e a renovação abrem nova revisão. Abrir nova revisão exige que o motorista termine seus trechos ativos e pausa as novas ofertas. Um cadastro anterior à migração deve ter fotos e identificação verificadas antes de nova atribuição real.
+Ao devolver, a equipe marca os documentos recusados (`ride_return_dossier`). O motorista reabre a mesma ficha (`ride_reopen_dossier`), que conserva os documentos aceitos e pede só os recusados; o prazo de guarda recomeça. Se a versão do aviso de privacidade mudou, a ficha não reabre e o cadastro recomeça. A renovação abre ficha nova. As duas contam como nova revisão. Abrir nova revisão exige que o motorista termine seus trechos ativos e pausa as novas ofertas. Um cadastro anterior à migração deve ter fotos e identificação verificadas antes de nova atribuição real.
+
+O envio grava a data prevista de resposta, em dias úteis, com o prazo de `provider_review_sla_days`. Só o dono da ficha lê a própria data (`ride_dossier_due`); administradores leem a fila com as datas (`ride_dossier_queue`). As telas em passos estão em `/motorista/cadastro` (plano DM-11).
 
 ## Acesso e descarte
 

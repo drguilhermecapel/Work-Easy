@@ -149,6 +149,9 @@ describe('administração · liberação do turno · seguro, plantão, PSP e mei
       'Recebimento da frota',
       'Cobrança de empresas',
       'Outros aplicativos',
+      'Sinais da corrida',
+      'Despacho por posição',
+      'Carro no mapa desde o aceite',
     ]);
   });
 
@@ -235,5 +238,125 @@ describe('administração · liberação do turno · seguro, plantão, PSP e mei
       { origin: 'Saúde', destination: 'Jabaquara', from: '2026-11-01T12:00:00.000000Z' },
       'Apólice cancelada',
     ]);
+  });
+});
+
+// Plan FD-12: the ride signals follow the same four eyes, evidence and validity.
+describe('sinais da corrida', () => {
+  const signals: ActivationOverview = {
+    ...overview,
+    domains: [
+      {
+        domain: 'signal',
+        label: 'Sinais da corrida',
+        live: [
+          { signal: 'location', enabled: true, evidence_ref: 'PAR-2026-01', valid_until: FAR },
+          { signal: 'push', enabled: false, evidence_ref: null, valid_until: null },
+        ],
+      },
+    ],
+  };
+  const open = async () => {
+    vi.mocked(rideActivation.overview).mockResolvedValue(signals);
+    render(
+      <MemoryRouter>
+        <RideActivation />
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Sinais da corrida' }));
+    return within(await screen.findByRole('region', { name: 'Aviso no aparelho do motorista' }));
+  };
+
+  it('propõe ligar um sinal com evidência e validade, sem outro dado', async () => {
+    vi.mocked(rideActivation.propose).mockResolvedValue({} as never);
+    const push = await open();
+    expect(push.getByText('Desligado.')).toBeInTheDocument();
+    const form = push.getByRole('form');
+    fireEvent.submit(form);
+    expect(rideActivation.propose).not.toHaveBeenCalled();
+    fireEvent.change(push.getByLabelText(/evidência/i), { target: { value: 'PAR-2026-02' } });
+    fireEvent.change(push.getByLabelText(/validade|válida/i), { target: { value: '2030-01-10T12:00' } });
+    fireEvent.submit(form);
+    await waitFor(() => expect(rideActivation.propose).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(rideActivation.propose).mock.calls[0][0]).toMatchObject({
+      domain: 'signal', target: { signal: 'push' }, payload: {}, evidenceRef: 'PAR-2026-02',
+    });
+  });
+
+  it('desliga um sinal na hora, com motivo', async () => {
+    vi.mocked(rideActivation.disable).mockResolvedValue({ changed: true } as ActivationStop);
+    await open();
+    fireEvent.change(screen.getByLabelText('Motivo para desligar posição do motorista'), { target: { value: 'Parecer retirado' } });
+    fireEvent.submit(screen.getByRole('form', { name: 'Desligar posição do motorista' }));
+    await waitFor(() => expect(rideActivation.disable).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(rideActivation.disable).mock.calls[0].slice(0, 3)).toEqual(['signal', { signal: 'location' }, 'Parecer retirado']);
+  });
+});
+
+// Plan DM-03: the dispatch by position of a market follows the same four eyes, evidence and validity.
+describe('despacho por posição', () => {
+  const state = { market: 'sao-paulo', enabled: false, offer_seconds: 20, max_candidates: 6, radius_m: 4000, evidence_ref: null, valid_until: null, location: true };
+  const open = async (live: object[]) => {
+    vi.mocked(rideActivation.overview).mockResolvedValue({ ...overview, domains: [{ domain: 'proximity', label: 'Despacho por posição', live }] } as ActivationOverview);
+    render(
+      <MemoryRouter>
+        <RideActivation />
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Despacho por posição' }));
+    return within(await screen.findByRole('region', { name: 'Praça sao-paulo' }));
+  };
+
+  it('propõe ligar uma praça com evidência e validade', async () => {
+    vi.mocked(rideActivation.propose).mockResolvedValue({} as never);
+    const market = await open([state]);
+    expect(market.getByText('Desligado: a corrida é oferecida por área.')).toBeInTheDocument();
+    expect(market.getByText('Uma oferta por vez, de 20 segundos, para até 6 motoristas em até 4000 metros.')).toBeInTheDocument();
+    fireEvent.submit(market.getByRole('form'));
+    expect(rideActivation.propose).not.toHaveBeenCalled();
+    fireEvent.change(market.getByLabelText(/evidência/i), { target: { value: 'PAR-2026-03' } });
+    fireEvent.change(market.getByLabelText(/validade|válida/i), { target: { value: '2030-01-10T12:00' } });
+    fireEvent.submit(market.getByRole('form'));
+    await waitFor(() => expect(rideActivation.propose).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(rideActivation.propose).mock.calls[0][0]).toMatchObject({
+      domain: 'proximity', target: { market: 'sao-paulo' }, payload: {}, evidenceRef: 'PAR-2026-03',
+    });
+  });
+
+  it('sem a posição do motorista, diz o que ligar antes e não abre a proposta', async () => {
+    const market = await open([{ ...state, location: false }]);
+    expect(market.getByText(/ligue antes "Posição do motorista"/)).toBeInTheDocument();
+    expect(market.queryByRole('form')).not.toBeInTheDocument();
+  });
+
+  it('desliga na hora, com motivo', async () => {
+    vi.mocked(rideActivation.disable).mockResolvedValue({ changed: true } as ActivationStop);
+    await open([{ ...state, enabled: true, valid_until: FAR }]);
+    fireEvent.change(screen.getByLabelText('Motivo para desligar despacho por posição'), { target: { value: 'Falha no ensaio' } });
+    fireEvent.submit(screen.getByRole('form', { name: 'Desligar despacho por posição' }));
+    await waitFor(() => expect(rideActivation.disable).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(rideActivation.disable).mock.calls[0].slice(0, 3)).toEqual(['proximity', { market: 'sao-paulo' }, 'Falha no ensaio']);
+  });
+});
+
+// Plan DM-06: the car on the map since the accept, by the same panel and a domain of its own.
+describe('carro no mapa desde o aceite', () => {
+  it('propõe com evidência, no domínio próprio, e diz o que muda', async () => {
+    const live = [{ market: 'sao-paulo', enabled: false, evidence_ref: null, valid_until: null, location: true }];
+    vi.mocked(rideActivation.overview).mockResolvedValue({ ...overview, domains: [{ domain: 'live_position', label: 'Carro no mapa desde o aceite', live }] } as ActivationOverview);
+    vi.mocked(rideActivation.propose).mockResolvedValue({} as never);
+    render(
+      <MemoryRouter>
+        <RideActivation />
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Carro no mapa desde o aceite' }));
+    const market = within(await screen.findByRole('region', { name: 'Praça sao-paulo' }));
+    expect(market.getByText('Desligado: o passageiro vê o carro só depois do embarque.')).toBeInTheDocument();
+    fireEvent.change(market.getByLabelText(/evidência/i), { target: { value: 'PAR-2026-06' } });
+    fireEvent.change(market.getByLabelText(/validade|válida/i), { target: { value: '2030-01-10T12:00' } });
+    fireEvent.submit(market.getByRole('form'));
+    await waitFor(() => expect(rideActivation.propose).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(rideActivation.propose).mock.calls[0][0]).toMatchObject({ domain: 'live_position', target: { market: 'sao-paulo' }, evidenceRef: 'PAR-2026-06' });
   });
 });

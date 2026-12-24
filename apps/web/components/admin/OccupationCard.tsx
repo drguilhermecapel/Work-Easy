@@ -1,6 +1,7 @@
 import React from 'react';
 import { ExternalLink } from 'lucide-react';
 import { VERIFICATION_LABELS } from '../../catalog/labels';
+import { analise } from '../../copy/admin/analise';
 import {
   approvalCheck,
   missingSteps,
@@ -12,6 +13,7 @@ import {
   type AdminDocument,
   type AdminOccupation,
 } from '../../services/admin';
+import type { VerificationPlan } from '../../services/verificationPlan';
 import { ActionButton } from './ConfirmAction';
 import { REGISTRY_STATUS_LABELS, REGISTRY_STATUS_STYLES, STEP_STATE_LABELS, STEP_STATE_STYLES } from './labels';
 import { linkClass } from './styles';
@@ -22,17 +24,23 @@ import { Badge, Card } from './ui';
  * each document stands, the registry decision and the approval of the occupation (which is separate
  * from the approval of the provider).
  */
-const OccupationCard: React.FC<{ occupation: AdminOccupation; documents: AdminDocument[]; onChanged: () => void }> = ({
+const OccupationCard: React.FC<{
+  occupation: AdminOccupation;
+  documents: AdminDocument[];
+  plan?: VerificationPlan | null;
+  onChanged: () => void;
+}> = ({
   occupation: occ,
   documents,
+  plan = null,
   onChanged,
 }) => {
   const policy = occ.policy;
   const name = occ.name;
   const lookup = registryLookupUrl(policy);
-  const steps = stepStatuses(policy, documents);
-  const missing = missingSteps(policy, documents);
-  const check = approvalCheck(occ, documents);
+  const steps = stepStatuses(policy, documents, plan);
+  const missing = missingSteps(policy, documents, plan);
+  const check = approvalCheck(occ, documents, plan);
   // A registry is on file or under review: it can be confirmed or rejected
   const hasRegistry = occ.registry_status !== 'not_required';
   // The policy asks for the registry, even if the provider never gave the number (the policy may have changed after the occupation was taken)
@@ -50,6 +58,7 @@ const OccupationCard: React.FC<{ occupation: AdminOccupation; documents: AdminDo
         <Badge className={REGISTRY_STATUS_STYLES[occ.registry_status]}>{REGISTRY_STATUS_LABELS[occ.registry_status]}</Badge>
       </div>
       <h3 className="font-semibold text-gray-900 break-words">{name}</h3>
+      {!occ.approved && occ.withdrawn !== undefined && <p className="text-sm text-amber-800 mt-1">{analise.retiradaMotivo(occ.withdrawn)}</p>}
 
       {showRegistry && (
         <dl className="text-sm text-gray-700 mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
@@ -115,16 +124,17 @@ const OccupationCard: React.FC<{ occupation: AdminOccupation; documents: AdminDo
                     {item.state === 'rejected' && rejected?.rejection_reason && (
                       <p className="text-xs text-gray-500 break-words">Motivo da rejeição: {rejected.rejection_reason}</p>
                     )}
-                    {item.state === 'missing' && <p className="text-xs text-gray-500">O prestador ainda não enviou.</p>}
-                    {item.state === 'submitted' && <p className="text-xs text-gray-500">Abra o arquivo em &quot;Documentos&quot; e aceite ou rejeite.</p>}
+                    {item.payout && <p className="text-xs text-gray-500">Pedido só antes do primeiro recebimento, na conta do Asaas. Não segura a aprovação.</p>}
+                    {!item.payout && item.state === 'missing' && <p className="text-xs text-gray-500">O prestador ainda não enviou.</p>}
+                    {item.state === 'submitted' && <p className="text-xs text-gray-500">Confira em &quot;Conferir documentos&quot;, acima.</p>}
                   </div>
-                  <Badge className={STEP_STATE_STYLES[item.state]}>{STEP_STATE_LABELS[item.state]}</Badge>
+                  <Badge className={STEP_STATE_STYLES[item.state]}>{item.payout ? (item.state === 'accepted' ? 'Recebimento ativo' : 'Depois') : STEP_STATE_LABELS[item.state]}</Badge>
                 </li>
               );
             })}
           </ul>
         )}
-        {steps.length > 0 && missing.length === 0 && <p className="text-xs text-green-800 mt-2">Todos os documentos que a política pede estão aceitos.</p>}
+        {steps.length > 0 && missing.length === 0 && <p className="text-xs text-green-800 mt-2">{steps.some(item => item.payout) ? 'Todos os documentos necessários para aprovar estão aceitos.' : 'Todos os documentos que a política pede estão aceitos.'}</p>}
         {occ.approved && missing.length > 0 && (
           <p role="status" className="text-xs text-amber-800 mt-2">
             Esta ocupação está aprovada, mas hoje falta documento aceito para: {missing.map(step => VERIFICATION_LABELS[step] ?? step).join('; ')}.

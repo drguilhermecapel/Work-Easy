@@ -6,8 +6,9 @@
 //   });
 // and then imports this module.
 import React, { Suspense } from 'react';
-import { configure, render } from '@testing-library/react';
+import { configure, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { vi } from 'vitest';
 import { AuthProvider } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { adminRoutes } from '../../pages/admin/routes';
@@ -15,6 +16,15 @@ import { adminRpcs, current, newWorld, type AdminFake, type AdminWorld } from '.
 
 // The first render of a route loads its lazy chunk, which can take a while on a cold run
 configure({ asyncUtilTimeout: 5000 });
+
+// jsdom neither downloads nor draws: the private file "arrives" and gets an address in memory
+export const downloads = vi.fn(async () => ({ ok: true, blob: async () => new Blob(['foto'], { type: 'image/jpeg' }) }));
+vi.stubGlobal('fetch', downloads);
+URL.createObjectURL = () => 'blob:previa';
+URL.revokeObjectURL = () => undefined;
+
+/** Waits for the picture of a document and lets it "finish loading", as the browser would. */
+export const seePicture = async (name: string) => fireEvent.load(await screen.findByRole('img', { name }));
 
 export const fake = supabase as unknown as AdminFake;
 

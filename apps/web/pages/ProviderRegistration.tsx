@@ -159,6 +159,7 @@ const ProviderRegistration: React.FC = () => {
 
               <OccupationPicker
                 id="occupation"
+                audience="profissional"
                 label="Serviço ou profissão principal"
                 selected={formData.occupation}
                 onSelect={item => setFormData({ ...formData, area: item.areaSlug, occupation: item.slug })}

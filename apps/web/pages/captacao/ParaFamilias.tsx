@@ -105,8 +105,8 @@ const FAQ = [
     question: 'O que a equipe confere antes de aprovar um cuidador?',
     answer: (
       <p>
-        Os documentos que a regra da ocupação pede, como documento com foto, CPF ou CNPJ e certidão de antecedentes criminais. Isso não substitui a
-        conversa, as referências e a decisão da família.
+        Os documentos que a regra da ocupação pede, como documento com foto e certidão de antecedentes criminais. Isso não substitui a conversa,
+        as referências e a decisão da família.
       </p>
     ),
   },

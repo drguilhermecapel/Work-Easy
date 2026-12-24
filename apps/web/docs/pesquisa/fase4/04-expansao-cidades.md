@@ -16,7 +16,7 @@ Rascunho para revisão de advogado. Não é parecer jurídico.
 - **Conectividade:** no Censo 2022, entre 91,27% e 96,20% dos moradores das cinco candidatas viviam em domicílios com internet. [Recorte municipal](#conectividade-domiciliar-nas-praças-candidatas)
 - **Atividade formal:** o CEMPRE 2024 fornece contagens comparáveis de unidades locais em cinco classes CNAE nas candidatas. [Recorte de estabelecimentos](#estabelecimentos-formais-por-atividade)
 - **Concorrência:** as buscas citaram plataformas nacionais (GetNinjas, Parafuzo, Cronoshare, Maria Brasileira, Clickasa) em quatro das cinco cidades, e classificados (OLX, Cronoshare) em quatro; em vários casos a cobertura local não foi confirmada. Em Fortaleza só apareceu o GetNinjas; em Belo Horizonte, operadores locais (Engehall, S.O.S do Lar) e OLX. Apps locais confirmados foram poucos. Ausência nas buscas não prova ausência de concorrente.
-- **Regra do plano:** nenhuma cidade deve entrar antes de medir liquidez num bairro-piloto. A regra escrita no O01 vale para distritos de São Paulo (duas semanas seguidas com G3 de 70% ou mais e ao menos 8 pedidos válidos por semana, `[proposta]`). Para outra cidade, não há regra escrita.
+- **Regra do plano (revista em 21/12/2026, plano LO-06):** a regra numérica de cidade e de país está no O08, adendo "os 4 níveis de portão": outra cidade só abre com 3 distritos verdes por 8 semanas, 200 serviços pagos (100 nos últimos 30 dias), recompra de 30%, disputas abaixo de 5%, comissão ligada e conferida, 80% dos pagos sem toque, segunda pessoa operando e, na cidade nova, responsável local e 10 aprovados por ocupação. Fora de São Paulo, só serviços. [Parte (d)](#parte-d-regra-do-plano)
 - **Recomendação:** não expandir agora. Levantar os dados que faltam (oferta disponível, painel NFS-e e conectividade móvel nos recortes do piloto) e revisar a ordem depois que o piloto de São Paulo tiver liquidez medida. A ordem preliminar da parte (c) é provisória.
 
 ## Método e limites da pesquisa inicial
@@ -275,6 +275,8 @@ Pré-condições para qualquer cidade, antes de estudo de campo:
 - Parecer sobre ISS e intermediação (ver perguntas).
 
 ## Parte (d): regra do plano
+
+**Atualização de 21/12/2026 (plano LO-06).** A regra de outra cidade agora existe e está no O08 (`docs/operacao/08-metricas-e-portoes.md`, adendo "os 4 níveis de portão"), com placar no admin (Painel, "Portões de abertura") e nas consultas Q14 a Q16 de `kpis.sql`. Ela substitui a proposta abaixo de aplicar a regra de distrito a um bairro-piloto da cidade nova. Corrida própria fora de São Paulo não entra (plano, decisão 17). O país seguinte, quando houver portão, é Portugal, só com serviços. Os itens a seguir ficam como histórico da pesquisa de 08/11.
 
 - O O01 define a regra de expansão para distritos de São Paulo: duas semanas seguidas com G3 de 70% ou mais e ao menos 8 pedidos válidos por semana (`[proposta]`, linha 180, §3.4).
 - O O03 repete a regra (linha 68) e pede que a liquidez seja medida pelo relógio do G3 (linha 21).

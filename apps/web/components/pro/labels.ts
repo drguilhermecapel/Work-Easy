@@ -24,7 +24,7 @@ export const PROVIDER_STATUS_STYLES: Record<ProviderStatus, string> = {
 export const PROVIDER_STATUS_HELP: Record<ProviderStatus, string> = {
   draft: 'Seu cadastro ainda não foi enviado. Complete os passos em Cadastro e envie para análise. Enquanto isso você não aparece nas buscas, não recebe pedidos e não cobra clientes.',
   pending_review: 'Sua documentação está em análise pela equipe do WorkEasy. Você será liberado quando o cadastro for aprovado; até lá não recebe pedidos nem cobra clientes.',
-  approved: 'Seu cadastro está aprovado: você aparece nas buscas, recebe pedidos dos bairros que atende e pode usar as ferramentas abaixo.',
+  approved: 'Seu cadastro está aprovado. Com a ocupação também aprovada, você aparece nas buscas e recebe pedidos dos bairros que atende.',
   suspended: 'Seu cadastro está suspenso. Você não aparece nas buscas nem recebe pedidos. Fale com o suporte do WorkEasy para entender o motivo.',
 };
 

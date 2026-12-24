@@ -1,5 +1,5 @@
 // provider-document-upload (prestador): receives one verification document as multipart form data
-// (fields `step` and `file`), removes its metadata on the server and stores it in the
+// (fields `step`, `file` and, for documento_selfie, an optional `part`), removes its metadata on the server and stores it in the
 // provider-documents bucket, under the provider's own folder, with its record. Only this function
 // writes there: the provider has no insert policy on storage.objects, so an original file cannot
 // reach the bucket through the Storage API. The provider is the caller, from its JWT.
@@ -27,6 +27,10 @@ export const VERIFICATION_STEPS = [
 ] as const;
 export type VerificationStep = (typeof VERIFICATION_STEPS)[number];
 
+/** The two halves of documento_selfie when they come as two files; without a part, the file covers both. */
+export const DOCUMENT_PARTS = ['documento', 'selfie'] as const;
+export type DocumentPart = (typeof DOCUMENT_PARTS)[number];
+
 const EXTENSIONS: Record<MetadataType, string> = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
@@ -43,11 +47,13 @@ export interface DocumentRow {
   rejection_reason: string | null;
   expires_at: string | null;
   created_at: string;
+  part?: string | null;
 }
 
 export const MESSAGES = {
   notProvider: 'Só prestadores podem enviar documentos.',
   step: 'Escolha um tipo de documento válido.',
+  part: 'Diga se a foto é do documento ou a selfie.',
   noFile: 'Envie um arquivo.',
   limit:
     `Você já enviou o máximo de ${DOCUMENT_LIMIT} documentos. Enquanto o cadastro estiver em rascunho, ` +
@@ -85,7 +91,7 @@ export interface UploadDeps extends BaseDeps {
     remove(path: string): Promise<void>;
   };
   records: {
-    insert(row: { provider_id: string; step: VerificationStep; storage_path: string }): Promise<DocumentRow>;
+    insert(row: { provider_id: string; step: VerificationStep; storage_path: string; part?: DocumentPart }): Promise<DocumentRow>;
   };
   /** Short random text for the file name. */
   randomId(): string;
@@ -93,7 +99,9 @@ export interface UploadDeps extends BaseDeps {
 
 const isStep = (value: string): value is VerificationStep => (VERIFICATION_STEPS as readonly string[]).includes(value);
 
-async function readForm(req: Request): Promise<{ step: VerificationStep; file: Blob }> {
+const isPart = (value: unknown): value is DocumentPart => (DOCUMENT_PARTS as readonly unknown[]).includes(value);
+
+async function readForm(req: Request): Promise<{ step: VerificationStep; part: DocumentPart | null; file: Blob }> {
   const body = await readBodyBytes(req, DOCUMENT_BODY_LIMIT);
   let form: FormData;
   try {
@@ -103,9 +111,11 @@ async function readForm(req: Request): Promise<{ step: VerificationStep; file: B
   }
   const step = form.get('step');
   if (typeof step !== 'string' || !isStep(step)) throw new HttpError(400, 'invalid_input', MESSAGES.step);
+  const part = form.get('part');
+  if (part !== null && (step !== 'documento_selfie' || !isPart(part))) throw new HttpError(400, 'invalid_input', MESSAGES.part);
   const file = form.get('file');
   if (!(file instanceof Blob)) throw new HttpError(400, 'invalid_input', MESSAGES.noFile);
-  return { step, file };
+  return { step, part, file };
 }
 
 export function handler(req: Request, deps: UploadDeps): Promise<Response> {
@@ -115,7 +125,7 @@ export function handler(req: Request, deps: UploadDeps): Promise<Response> {
     if (!isActiveProvider(await session.providerAccount())) throw errors.notAllowed(MESSAGES.notProvider);
     const providerId = session.user.id;
 
-    const { step, file } = await readForm(req);
+    const { step, part, file } = await readForm(req);
     // The limit is checked before the file is read, so a full folder is answered as such
     if ((await deps.storage.countFiles(providerId, DOCUMENT_LIMIT)) >= DOCUMENT_LIMIT) {
       throw new HttpError(409, 'document_limit', MESSAGES.limit);
@@ -149,7 +159,7 @@ export function handler(req: Request, deps: UploadDeps): Promise<Response> {
       throw errors.upstream(MESSAGES.storage);
     }
     try {
-      return { data: await deps.records.insert({ provider_id: providerId, step, storage_path: path }) };
+      return { data: await deps.records.insert({ provider_id: providerId, step, storage_path: path, ...(part ? { part } : {}) }) };
     } catch (error) {
       // A file without its record would count against the limit with nothing to show for it
       deps.logError(error);

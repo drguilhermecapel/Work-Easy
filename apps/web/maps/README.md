@@ -15,7 +15,44 @@ A prévia estática usa o mesmo recorte e pode ser regenerada com `python3 maps/
 1. Em `apps/web/maps`, executar `docker compose up -d`. O primeiro serviço prepara o grafo MLD com o perfil de automóvel do OSRM 6. O segundo atende requisições na porta local 5017. Um teste reproduzível é `curl --fail 'http://127.0.0.1:5017/route/v1/driving/-46.6367045,-23.6206567;-46.6355272,-23.6179524?overview=full&geometries=geojson'`. O grafo distribuído devolve cerca de 401 m e 79 s.
 2. Para uma Edge Function na rede Docker do Supabase local, conectar o contêiner do roteador com `docker network connect --alias workeasy-router supabase_network_workeasy "$(docker compose ps -q router)"`. Configurar `OSRM_URL=http://workeasy-router:5000` exclusivamente no backend. O navegador recebe o traçado autorizado para o participante.
 3. Depois da migração que cria `private.ride_places_osm` e `private.ride_route_areas`, importar somente no projeto local de simulação com `python3 extract.py import-sql | docker exec -i supabase_db_workeasy psql -U postgres -d postgres -X -v ON_ERROR_STOP=1`. A transação atualiza o índice de lugares e o polígono de demonstração. As autorizações comerciais, os turnos e o orçamento têm registros independentes. O importador recusa um projeto marcado como real.
-4. Para outro arquivo PMTiles servido pela mesma origem, configurar `VITE_RIDE_PMTILES_PATH` no build. O arquivo deve expor a camada vetorial `context` e os tipos de feição presentes em `extract.py`. Conferir cobertura, direitos de uso e disponibilidade do servidor no corredor antes de abrir.
+4. O arquivo `saude.pmtiles` deixou de ser usado pelas telas (DM-09) e sai na limpeza da tela antiga, com `LocalRideMap.tsx`. As telas usam o mapa da região metropolitana, abaixo.
+
+## Mapa da região metropolitana (DM-09)
+
+`metro.sh` gera um arquivo único com ruas, edifícios, comércio e nomes dos 39 municípios, no formato OpenMapTiles, a partir do extrato do Sudeste da Geofabrik. O aplicativo usa esse arquivo quando `VITE_RIDE_PMTILES_PATH` está preenchida. O OpenFreeMap entra sozinho, uma vez, se o arquivo falhar, demorar mais de 8 s ou não cobrir o ponto. Dados © colaboradores do OpenStreetMap (ODbL), esquema © OpenMapTiles (CC-BY); a tela mostra os dois créditos.
+
+### Ligar pela primeira vez (dono, cerca de 30 minutos, R$ 0 na franquia de 10 GB)
+
+1. No Cloudflare, abra R2 e habilite o serviço. Ele pede um cartão.
+2. Crie um bucket, por exemplo `workeasy-mapas`. Em Settings, Custom Domains, ligue `mapas.workeasy.ia.br`. Mantenha o endereço `r2.dev` desligado.
+3. Em Settings, CORS Policy, cole:
+
+```json
+[{ "AllowedOrigins": ["*"], "AllowedMethods": ["GET", "HEAD"], "AllowedHeaders": ["range", "if-match"], "ExposeHeaders": ["etag", "content-range", "content-length"], "MaxAgeSeconds": 86400 }]
+```
+
+4. Gere e envie os arquivos, como na atualização mensal.
+5. Antes de preencher a variável em produção, confira com o advogado o parágrafo do mapa na política de privacidade: ele hoje cita só o OpenFreeMap, e o Cloudflare passa a receber IP e região vista.
+
+### Atualização mensal
+
+1. Em `apps/web`, com Java 21, `curl`, `unzip` e 8 GB livres:
+
+```sh
+maps/metro.sh /caminho/de/trabalho
+```
+
+2. Envie o conteúdo de `publicar/` para a raiz do bucket. As fontes (`fonts/`) só vão na primeira vez.
+3. Confira a leitura por pedaços. A resposta precisa ser 206 com `access-control-allow-origin`:
+
+```sh
+curl -sD - -o /dev/null -H 'Origin: https://workeasy.ia.br' -H 'Range: bytes=0-16383' https://mapas.workeasy.ia.br/metro-AAAAMMDD.pmtiles
+```
+
+4. Troque `VITE_RIDE_PMTILES_PATH` no ambiente `production` do GitHub pelo novo endereço e publique o site.
+5. Apague o arquivo antigo depois de 30 dias: páginas e aplicativos já abertos ainda o usam. Cada data tem nome próprio; nunca grave por cima.
+
+**Voltar atrás:** esvazie a variável e publique. O aplicativo volta ao OpenFreeMap.
 
 ## Ensaio da jornada do passageiro
 

@@ -8,18 +8,20 @@ import { baseDeps, post, read, USER } from './helpers.ts';
 // SELECT on these tables: `select *` is refused with 42501, and only the granted columns can be read.
 const GRANTED: Record<string, string[]> = {
   my_ride_data_export: ['id', 'mobility'],
+  my_devices_export: ['id', 'devices'],
   service_project_plans: ['client_id', 'revision', 'steps', 'updated_at'],
   request_media_preferences: ['choice', 'recorded_at'],
   payments: [
     'id', 'booking_id', 'quote_id', 'provider_id', 'payer_id', 'asaas_payment_id', 'method', 'amount_cents',
     'platform_fee_cents', 'status', 'escrow', 'invoice_url', 'pix_qr_code', 'pix_payload', 'due_date',
-    'created_at', 'updated_at',
+    'created_at', 'updated_at', 'expected_credit_on',
   ],
   provider_payment_accounts: ['provider_id', 'asaas_account_id', 'asaas_wallet_id', 'status', 'created_at'],
 };
 
 const ROWS: Record<string, Record<string, unknown>[]> = {
   my_ride_data_export: [{ id: USER.id, mobility: { legs: [{ id: 'leg-1', payer: true }] } }],
+  my_devices_export: [{ id: USER.id, devices: [{ transport: 'web', created_at: '2026-12-22T12:00:00Z', last_seen_at: '2026-12-22T12:00:00Z' }] }],
   service_project_plans: [{
     client_id: USER.id, revision: 1, updated_at: '2026-12-03T04:00:00Z',
     steps: [{ id: 1, occupation: 'diarista', after: [], requestId: null }],
@@ -76,6 +78,12 @@ describe('account-export: granted columns of payments', () => {
     const res = await read(await accountExport(post('account-export', {}), deps));
     expect(res.body.data.data.my_ride_data_export).toEqual(ROWS.my_ride_data_export);
     expect(EXPORT_PLAN.find(query => query.table === 'my_ride_data_export')?.ownerColumns).toEqual(['id']);
+  });
+
+  it('includes the devices that receive notices, without their address', async () => {
+    const { deps } = grantedSession();
+    const res = await read(await accountExport(post('account-export', {}), deps));
+    expect(res.body.data.data.my_devices_export).toEqual(ROWS.my_devices_export);
   });
 
   it('includes the caller’s service project in the downloaded JSON', async () => {

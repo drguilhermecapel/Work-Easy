@@ -1,0 +1,108 @@
+{
+  "_sobre": "Pedir a corrida em --mock (plano CP-05): conta com a rede de corridas ligada. Valores e corrida inventados.",
+  "routes": [
+    {
+      "method": "POST",
+      "path": "/rest/v1/rpc/ride_dashboard",
+      "body": {
+        "enabled": true,
+        "quote_enabled": true,
+        "dispatch_enabled": true,
+        "simulation": true,
+        "external_direct": true,
+        "areas": [
+          "Sé"
+        ],
+        "driver": null,
+        "rides": [],
+        "quotes": [],
+        "reviews": [],
+        "offers": []
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/rest/v1/rpc/ride_my_places",
+      "body": []
+    },
+    {
+      "method": "POST",
+      "path": "/rest/v1/rpc/ride_passenger_updates",
+      "body": {
+        "external_available": false,
+        "forward": false,
+        "items": []
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/functions/v1/ride-estimate",
+      "body": {
+        "ok": true,
+        "data": {
+          "network": true,
+          "market": "sao-paulo",
+          "currency": "BRL",
+          "route": {
+            "meters": 3100,
+            "minutes": 14,
+            "geometry": {
+              "type": "LineString",
+              "coordinates": [
+                [
+                  -46.6333,
+                  -23.5505
+                ],
+                [
+                  -46.6442,
+                  -23.5561
+                ],
+                [
+                  -46.6565,
+                  -23.5614
+                ]
+              ]
+            }
+          },
+          "options": [
+            {
+              "code": "comum",
+              "label": "Comum",
+              "fare_cents": 1790,
+              "available": true,
+              "approach_minutes": 6,
+              "duration_minutes": 14
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/functions/v1/ride-request",
+      "body": {
+        "ok": true,
+        "data": {
+          "status": "requested",
+          "ride_id": "00000000-0000-4000-8000-0000000c0002"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/rest/v1/rpc/ride_search_stop",
+      "body": "cancelled"
+    },
+    {
+      "method": "POST",
+      "path": "/rest/v1/rpc/ride_external_direct_options",
+      "body": [
+        {
+          "code": "uber",
+          "has_prefill": true,
+          "estimate": null
+        }
+      ]
+    }
+  ]
+}

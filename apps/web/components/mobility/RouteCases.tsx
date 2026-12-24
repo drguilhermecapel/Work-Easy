@@ -12,7 +12,7 @@ import {
 } from '../../services/rideRoutes';
 
 import { RidePointInput as PointInput } from './RidePointInput';
-import { LocalRideMap } from './LocalRideMap';
+import RideMapOnDemand from './RideMapOnDemand';
 import {
   getRidePointAreas,
   getRouteDetail,
@@ -559,7 +559,7 @@ function RouteReview({
           ))}
           {detail.instruction && <p>Instrução de embarque: {detail.instruction}</p>}
           {detail.geometry && (
-            <LocalRideMap
+            <RideMapOnDemand
               points={[r.origin, ...detail.stops, r.destination].filter((p): p is RidePoint => p !== null)}
               route={detail.geometry.coordinates}
               label="Percurso previsto"

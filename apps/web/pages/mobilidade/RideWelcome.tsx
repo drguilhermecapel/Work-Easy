@@ -1,12 +1,12 @@
-import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, ArrowLeftRight, ArrowRight, CarFront, Check, ChevronDown, Clock3, IdCard, MapPin, Route, Search } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { formatCents } from '../../lib/money';
 import { rideEntryPath } from '../../lib/rideEntry';
 import example from '../../maps/saude-example.json';
+import SampleMapPreview from '../../components/mobility/SampleMapPreview';
+import { externalLinkProps } from '../../platform/external';
 import './ride-welcome.css';
-
-const LocalRideMap = lazy(() => import('../../components/mobility/LocalRideMap'));
 
 // Points from the bundled Saúde OpenStreetMap extract. Only the Italianinho → Oggi route is measured.
 const stops = {
@@ -18,6 +18,7 @@ const stops = {
 type StopId = keyof typeof stops;
 type Stage = 'welcome' | 'planning' | 'quoted' | 'accepted' | 'declined';
 const stopIds = Object.keys(stops) as StopId[];
+const OSM = externalLinkProps('https://www.openstreetmap.org/copyright');
 const samplePath: [number, number][] = example.coordinates.map(([lng, lat]) => [lng, lat]);
 const meters = Math.round(example.meters).toLocaleString('pt-BR');
 const minutes = Math.ceil(example.seconds / 60);
@@ -27,10 +28,12 @@ const returnCents = 2500;
 function TripMap({ origin, destination, measured }: { origin: StopId; destination: StopId; measured: boolean }) {
   return <div className="ride-entry-map">
     <div className="ride-entry-location"><MapPin size={16} aria-hidden="true" /> Saúde, São Paulo</div>
-    <Suspense fallback={<div className="ride-entry-map-loading" role="status">Carregando mapa…</div>}>
-      <LocalRideMap featured label="Mapa de um trajeto de exemplo na Saúde"
-        points={[stops[origin], stops[destination]]} route={measured ? samplePath : undefined} />
-    </Suspense>
+    <figure className="ride-map-surface relative" aria-label={`Mapa do exemplo: ${stops[origin].label} até ${stops[destination].label}`}>
+      <SampleMapPreview points={[stops[origin], stops[destination]]} route={measured ? samplePath : []} />
+      <figcaption className="absolute bottom-1 right-1 rounded bg-white/95 px-1.5 text-xs text-slate-700">
+        <a className="underline" {...OSM}>© Colaboradores do OpenStreetMap</a>
+      </figcaption>
+    </figure>
   </div>;
 }
 

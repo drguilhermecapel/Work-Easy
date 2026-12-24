@@ -4,13 +4,14 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import Motorista from '../../pages/mobilidade/Motorista';
 import Operacao from '../../pages/mobilidade/Operacao';
+import { getDossierQueue } from '../../services/driverDossier';
 import * as rides from '../../services/rides';
 import * as driverJourney from '../../services/driverJourney';
 import type { RideDashboard, RideLeg } from '../../services/rides';
 
 // Rendering WebGL is covered by the map acceptance check; exercise the surrounding form here.
-vi.mock('../../components/mobility/LocalRideMap', () => ({
-  LocalRideMap: ({label}: {label?:string}) => <div aria-label={label} />,
+vi.mock('../../components/mobility/RideCityMap', () => ({
+  default: ({label}: {label?:string}) => <div aria-label={label} />,
 }));
 const auth = vi.hoisted(() => ({ authUser: { id: 'driver-a' } as { id: string } | null, isAuthenticated: true, loading: false, mode: 'backend' }));
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => auth }));
@@ -20,6 +21,7 @@ vi.mock('../../components/mobility/DriverSignals', () => ({
 }));
 // The stage 6 inbox has its own tests (reserva-shuttle); here it would add a second alert.
 vi.mock('../../components/mobility/modes/DriverModeTasks', () => ({ default: () => null }));
+vi.mock('../../services/driverDossier', async original => ({ ...(await original<typeof import('../../services/driverDossier')>()), getDossierQueue: vi.fn() }));
 vi.mock('../../services/rides', () => ({
   getRideDashboard: vi.fn(),
   applyDriver: vi.fn(),
@@ -284,6 +286,19 @@ describe('rede de motoristas', () => {
     await userEvent.selectOptions(screen.getByLabelText('Resultado conferido'), 'cancelled');
     await userEvent.click(resolve);
     expect(rides.resolveRide).toHaveBeenCalledWith('leg-1', 'cancelled', expect.any(String));
+  });
+
+  it('põe na frente a ficha que venceu, em destaque, e diz a data das outras', async () => {
+    Object.assign(dashboard, { simulation: false, reviews: ['aaaaaaaa', 'bbbbbbbb', 'cccccccc'].map(id => ({ driver_id: id, vehicle: 'sedan', status: 'pending', valid_until: null })) });
+    vi.mocked(getDossierQueue).mockResolvedValue([{ driver_id: 'cccccccc', due_on: '2030-01-09', late: true }, { driver_id: 'bbbbbbbb', due_on: '2030-01-10', late: false }]);
+    render(
+      <MemoryRouter>
+        <Operacao />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText('Atrasado. A resposta era até quarta, 09/01')).toBeInTheDocument();
+    expect(screen.getByText('Responder até quinta, 10/01')).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { name: /^Motorista / }).map(item => item.textContent)).toEqual(['Motorista cccccccc', 'Motorista bbbbbbbb', 'Motorista aaaaaaaa']);
   });
 
   it('exige referência em custódia e horários do trecho para concluir uma interrupção', async () => {

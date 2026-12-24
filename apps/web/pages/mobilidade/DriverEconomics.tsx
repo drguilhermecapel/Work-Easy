@@ -5,13 +5,13 @@ import { inputClass, primaryButton, secondaryButton } from '../../components/adm
 import { RideAftercare } from '../../components/mobility/RideAftercare';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatCents } from '../../lib/money';
-import { formatDateBR, todayInSaoPaulo } from '../../lib/timezone';
+import { APP_TIME_ZONE, formatDateBR, todayInSaoPaulo } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
 import { driverStatement, recordDriverDiary, type DriverDiary, type DriverStatement } from '../../services/driverEconomics';
 import { openRideHelp } from '../../services/rideAftercare';
 
 const quantity = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
-const time = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' });
+const time = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: APP_TIME_ZONE });
 const formatRate = (value: number | null) => value === null ? 'Sem medição suficiente' : formatCents(value);
 const kindName: Record<string, string> = {
   earned: 'Transporte e adicionais', capture: 'Recebimento do passageiro', capture_failed: 'Falha no recebimento',

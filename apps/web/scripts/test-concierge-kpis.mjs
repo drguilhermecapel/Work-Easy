@@ -156,6 +156,33 @@ select shift_id, 'out', ended_at from care_fixture where shift_id <> '${id(611)}
 insert into daily_reports
 select shift_id, reported_at from care_fixture where reported_at is not null;
 
+-- Launch cell (Q14 to Q16): Moema saved, two approved diaristas, a suspended one and a test account.
+create temp table platform_settings (key text primary key, value jsonb);
+create temp table provider_neighborhoods (provider_id uuid, neighborhood_id uuid);
+create temp table occupation_policies (occupation_slug text);
+alter table bookings add column request_id uuid;
+insert into platform_settings values ('pilot_neighborhoods', '["moema"]');
+insert into provider_occupations values
+  ('${id(202)}','diarista',true), ('${id(203)}','diarista',true),
+  ('${id(209)}','diarista',true), ('${id(299)}','diarista',true), ('${id(204)}','diarista',false);
+insert into provider_neighborhoods
+select provider_id, '${id(101)}' from provider_occupations;
+insert into occupation_policies values ('diarista');
+update bookings set request_id = '${id(1)}' where id in ('${id(31)}', '${id(32)}');
+create temp view q14 as ${query('Q14')};
+create temp view q15 as ${query('Q15')};
+create temp view q16 as ${query('Q16')};
+-- Recruiting channel (Q17): providers get a creation date; two came by link, one did not, one is a test account.
+alter table providers add column created_at timestamptz default '2026-12-04 15:00Z';
+create temp table provider_signup_sources (provider_id uuid primary key, source text);
+insert into provider_signup_sources values ('${id(202)}','portaria'), ('${id(203)}','portaria'), ('${id(209)}','escola'), ('${id(299)}','escola');
+update providers set created_at = '2026-11-01 12:00Z' where id = '${id(204)}';
+create temp view q17 as ${query('Q17')};
+-- Answers to the requests (Q18): one of the bookings of the first request is done, paid and not reviewed.
+alter table bookings add column status text default 'requested';
+update bookings set status = 'completed' where id = '${id(31)}';
+create temp table reviews (booking_id uuid);
+create temp view q18 as ${query('Q18').replaceAll('now()', "'2026-12-06 14:00Z'::timestamptz")};
 create temp view g2 as ${query('Q02')};
 create temp view g2_without_payment_exclusions as ${query('Q02', { pagamentos_teste: '{}' })};
 create temp view q11 as ${query('Q11')};
@@ -210,7 +237,39 @@ begin
   end if;
 end $$;
 
-select 'Regressões de G1, G2, G3, G4, Q04b e Q11 verificadas com dados sintéticos.';
+do $$
+begin
+  -- 5 valid requests (one canceled, one from a test account); 2 with a real proposal within 2 h.
+  if (select row(aprovados, pedidos_14d, com_proposta_2h, pagos_30d, politica_conferida) from q14
+       where ocupacao = 'diarista' and distrito = 'moema')
+     is distinct from row(2::bigint, 5::bigint, 2::bigint, 1::bigint, true) then
+    raise exception 'Q14 deve contar aprovados, pedidos válidos, propostas em 2 h e pagos da célula.';
+  end if;
+  if (select row(aprovados, pedidos_14d, politica_conferida) from q14 where ocupacao = 'passadeira')
+     is distinct from row(0::bigint, 0::bigint, false) then
+    raise exception 'Q14 deve listar a passadeira mesmo sem dados.';
+  end if;
+  if (select count(*) from q15) <> 8
+     or (select row(incompleta, pedidos, com_proposta_2h, pct_2h, verde) from q15 where semana_inicio = '2026-11-30')
+        is distinct from row(true, 5::bigint, 2::bigint, 40.0::numeric, false) then
+    raise exception 'Q15 deve mostrar 8 semanas por distrito e fechar a semana abaixo de 8 pedidos.';
+  end if;
+  if (select array_agg(origem || ':' || cadastros || ':' || enviados || ':' || aprovados || ':' || aprovados_na_celula order by origem) from q17)
+     is distinct from array['escola:1:1:0:0', 'nao-registrada:5:5:5:0', 'portaria:2:2:2:2'] then
+    raise exception 'Q17 deve contar cadastros, enviados e aprovados por origem, sem contas de teste e só no período.';
+  end if;
+  if (select row(pedidos, pct_1_resposta_30min, pct_3_respostas_24h, min_ate_primeira, concluidos, pct_pago_no_app, pct_avaliado)
+        from q18 where semana = '2026-11-30')
+     is distinct from row(5::bigint, 20.0::numeric, 0.0::numeric, 45.0::numeric, 1::bigint, 100.0::numeric, 0.0::numeric) then
+    raise exception 'Q18 deve medir a primeira resposta, as três em 24 h, o pago no app e o avaliado, sem contas de teste.';
+  end if;
+  if (select row(pagos_total, pagos_30d, clientes_recompra_base, pagos_com_disputa) from q16)
+     is distinct from row(1::bigint, 1::bigint, 0::bigint, 0::bigint) then
+    raise exception 'Q16 deve contar o serviço pago fora das contas e dos pagamentos de teste.';
+  end if;
+end $$;
+
+select 'Regressões de G1, G2, G3, G4, Q04b, Q11, do placar da célula (Q14 a Q16) do recrutamento por canal (Q17) e das respostas ao pedido (Q18) verificadas com dados sintéticos.';
 rollback;
 `;
 

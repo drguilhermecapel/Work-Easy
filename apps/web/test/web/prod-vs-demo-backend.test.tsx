@@ -145,7 +145,7 @@ describe('a build with a backend, as a visitor', () => {
     expect(footer.getByRole('link', { name: 'Termos de Uso' })).toHaveAttribute('href', '/termos');
     expect(footer.getByRole('link', { name: 'Privacidade' })).toHaveAttribute('href', '/privacidade');
     expect(footer.getByRole('link', { name: 'SAC' })).toHaveAttribute('href', '/sac');
-    expect(footer.getByRole('link', { name: 'Trabalhe conosco' })).toHaveAttribute('href', '/pro/cadastro');
+    expect(footer.getByRole('link', { name: 'Trabalhe conosco' })).toHaveAttribute('href', '/para-profissionais');
   });
 
   it('identifies the company in the footer from the build variables', async () => {
@@ -179,7 +179,7 @@ describe('a build with a backend, as a visitor', () => {
     renderApp('/');
     await screen.findByRole('heading', { name: 'Contrate serviços sem complicação' });
     expect(screen.getByRole('link', { name: 'Pedir um serviço' })).toHaveAttribute('href', '/pedido');
-    for (const link of screen.getAllByRole('link', { name: 'Sou profissional' })) expect(link).toHaveAttribute('href', '/pro/cadastro');
+    for (const link of screen.getAllByRole('link', { name: 'Quero trabalhar' })) expect(link).toHaveAttribute('href', '/para-profissionais');
     expect(screen.getByRole('heading', { name: 'Receba propostas' })).toBeInTheDocument();
     expect(screen.queryByText(/Compare avaliações, preços e distância/)).toBeNull();
     expectNothingFictitious();

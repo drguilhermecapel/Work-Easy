@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ERROR_MESSAGES } from '../../lib/errors';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -432,7 +433,7 @@ describe('/pedido with a backend (simulated Supabase client)', () => {
     await user.click(screen.getByRole('button', { name: 'Confirmar e aceitar' }));
 
     expect(await screen.findByText(/Proposta aceita/)).toBeInTheDocument();
-    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível falar com o servidor');
+    expect(await screen.findByRole('alert')).toHaveTextContent(ERROR_MESSAGES.network);
     expect(screen.getByRole('link', { name: 'Ver atendimento' })).toHaveAttribute('href', '/atendimentos/booking-1');
     // The request already shown stays on screen
     expect(screen.getByRole('heading', { name: 'Diarista' })).toBeInTheDocument();

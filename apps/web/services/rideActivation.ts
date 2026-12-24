@@ -17,6 +17,9 @@ export type ActivationDomain =
   | 'method'
   | 'fleet_receiving'
   | 'org_billing'
+  | 'signal'
+  | 'proximity'
+  | 'live_position'
   | (string & {});
 export type ProposalStatus = 'pending' | 'approved' | 'rejected' | 'expired' | 'withdrawn';
 
@@ -42,6 +45,20 @@ export interface ModalityState {
   open_until: string | null;
   roles: ('passenger' | 'driver')[];
 }
+/** The dispatch by position of one market (plan DM-03). */
+export interface ProximityState {
+  market: string;
+  enabled: boolean;
+  offer_seconds: number;
+  max_candidates: number;
+  radius_m: number;
+  evidence_ref: string | null;
+  valid_until: string | null;
+  /** The position of the drivers is on; without it nobody would be found, and the server refuses the proposal. */
+  location: boolean;
+}
+/** The car on the map since the accept, in one market (plan DM-06). */
+export type LivePositionState = Pick<ProximityState, 'market' | 'enabled' | 'evidence_ref' | 'valid_until' | 'location'>;
 export interface Readiness {
   area_quote: boolean;
   area_dispatch: boolean;

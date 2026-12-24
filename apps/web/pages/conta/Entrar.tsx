@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { KeyRound, Mail, Smartphone } from 'lucide-react';
 import { useAuth, type OtpTarget } from '../../contexts/AuthContext';
@@ -11,6 +11,24 @@ import { normalizeTarget } from '../../services/auth';
 import BackendNotice from '../../components/BackendNotice';
 import ErrorAlert from '../../components/ErrorAlert';
 import { cardSurface, inputClass } from '../../components/ui/classes';
+import { entrar as t } from '../../copy/conta/entrar';
+import { trackStep } from '../../lib/journey';
+import { useJourney } from '../../lib/useJourney';
+import { clearLoginDraft, readLoginDraft, saveLoginDraft } from '../../lib/loginDraft';
+import { readRequestDraft } from '../../lib/requestDraft';
+import FieldError from '../../components/FieldError';
+import LinkButton from '../../components/ui/LinkButton';
+import { entrarSimples as s } from '../../copy/conta/entrarSimples';
+
+// The terms and the privacy policy open in a sheet on this screen (simple mode only): loaded on the first tap
+const LegalSheet = lazy(() => import('../../components/conta/LegalSheet'));
+const RESEND_SECONDS = 30;
+
+/** "eletricista-residencial-e-comercial" -> "Eletricista residencial e comercial", without loading the catalog. */
+const serviceName = (slug: string) => {
+  const words = slug.replace(/-/g, ' ').trim();
+  return words ? words[0].toUpperCase() + words.slice(1) : '';
+};
 
 type Channel = OtpTarget['kind'];
 
@@ -23,26 +41,50 @@ const Entrar: React.FC = () => {
   const auth = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const next = safeNext(params.get('next'));
+  // Simple mode (plan SC-04): sign in only at the moment of sending, and come back to the same step
+  const { isNew: simple } = useJourney('cliente');
+  const restored = simple ? readLoginDraft() : null;
+  const next = safeNext(params.get('next') ?? restored?.next, simple ? '/' : '/conta');
 
   const methods = features.loginMethods;
   const [channel, setChannel] = useState<Channel>(methods[0] ?? 'email');
   const [contact, setContact] = useState('');
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [declaredAge, setDeclaredAge] = useState(false);
-  const [target, setTarget] = useState<OtpTarget | null>(null);
+  const [target, setTarget] = useState<OtpTarget | null>(() => restored?.target ?? null);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [resent, setResent] = useState(false);
+  const [sentAt, setSentAt] = useState<number>(() => restored?.sentAt ?? 0);
+  const [now, setNow] = useState(() => Date.now());
+  const [missing, setMissing] = useState<{ contact: boolean; terms: boolean; age: boolean }>({ contact: false, terms: false, age: false });
+  const [legal, setLegal] = useState<'termos' | 'privacidade' | null>(null);
+  const contactRef = useRef<HTMLInputElement>(null);
+  const termsRef = useRef<HTMLInputElement>(null);
+  const ageRef = useRef<HTMLInputElement>(null);
   /** Signed in, but recording the acceptance of the terms failed: retry before going on. */
   const [consentUserId, setConsentUserId] = useState<string | null>(null);
 
+  // FD-01: the sign-in journey starts when the screen opens for someone who is not signed in
+  const measuring = backendEnabled && auth.mode === 'backend' && !auth.isAuthenticated;
+  useEffect(() => {
+    if (measuring) trackStep('entrar', 'jornada', 'start', { hasAccount: false });
+  }, [measuring]);
+
+  // The countdown of "Enviar de novo" ticks only while the code step is on screen
+  useEffect(() => {
+    if (!simple || !target) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [simple, target]);
+
   if (!backendEnabled || auth.mode !== 'backend') {
     return (
-      <BackendNotice title="Login ainda não disponível">
-        <p>Esta versão é uma demonstração: não há contas reais e nada do que você digita é armazenado.</p>
-        <p>Para ver as telas de cliente, prestador e médico, use o seletor de papel no menu.</p>
+      <BackendNotice title={t.demoTitle}>
+        {t.demoLines.map(line => (
+          <p key={line}>{line}</p>
+        ))}
       </BackendNotice>
     );
   }
@@ -55,13 +97,29 @@ const Entrar: React.FC = () => {
   const send = async (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
+    if (simple) {
+      // The button never goes mute: what is missing is said next to its field, and the focus goes there
+      const gaps = { contact: contact.trim() === '', terms: !acceptedTerms, age: !declaredAge };
+      setMissing(gaps);
+      const first = gaps.contact ? contactRef : gaps.terms ? termsRef : gaps.age ? ageRef : null;
+      if (first) {
+        first.current?.focus();
+        return;
+      }
+    }
     setBusy(true);
     try {
       const normalized = normalizeTarget(currentTarget());
+      trackStep('entrar', 'codigo_enviado', 'start', { hasAccount: false });
       await auth.signInWithOtp(normalized);
+      trackStep('entrar', 'codigo_enviado', 'done', { hasAccount: false });
       setTarget(normalized);
       setCode('');
       setResent(false);
+      const at = Date.now();
+      setSentAt(at);
+      setNow(at);
+      if (simple) saveLoginDraft({ target: normalized, next, sentAt: at });
     } catch (err) {
       setError(err);
     } finally {
@@ -76,6 +134,10 @@ const Entrar: React.FC = () => {
     try {
       await auth.signInWithOtp(target);
       setResent(true);
+      const at = Date.now();
+      setSentAt(at);
+      setNow(at);
+      if (simple) saveLoginDraft({ target, next, sentAt: at });
     } catch (err) {
       setError(err);
     } finally {
@@ -85,12 +147,20 @@ const Entrar: React.FC = () => {
 
   const verify = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!target) return;
+    await verifyCode(code);
+  };
+
+  const verifyCode = async (typed: string) => {
+    if (!target || typed.length !== 6) return;
     setError(null);
     setBusy(true);
     let userId: string | null;
     try {
-      userId = await auth.verifyOtp(target, code);
+      trackStep('entrar', 'entrou', 'start', { hasAccount: false });
+      userId = await auth.verifyOtp(target, typed);
+      trackStep('entrar', 'entrou', 'done', { hasAccount: true });
+      trackStep('entrar', 'jornada', 'done', { hasAccount: true });
+      clearLoginDraft();
     } catch (err) {
       setError(err);
       setBusy(false);
@@ -129,40 +199,44 @@ const Entrar: React.FC = () => {
   };
 
   const phoneHint = channel === 'phone' && contact.length > 0 && !toE164BR(contact);
+  const waitLeft = Math.max(0, RESEND_SECONDS - Math.floor((now - sentAt) / 1000));
+  const draftService = simple && typeof readRequestDraft().occupationSlug === 'string' ? serviceName(readRequestDraft().occupationSlug as string) : '';
+  const describedBy = (...ids: Array<string | false>) => ids.filter(Boolean).join(' ') || undefined;
 
   return (
     <div className="max-w-md mx-auto px-4 py-10">
       <div className={`${cardSurface} p-6`}>
         <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
-          <KeyRound size={22} className="text-primary" aria-hidden="true" /> Entrar
+          <KeyRound size={22} className="text-primary" aria-hidden="true" /> {t.title}
         </h1>
 
         {consentUserId ? (
           <div className="mt-4 space-y-4">
-            <p className="text-sm text-gray-700">
-              Você entrou, mas não conseguimos registrar o aceite dos Termos de Uso e da Política de Privacidade. Sem esse
-              registro, não é possível continuar.
-            </p>
-            <ErrorAlert error={error} />
+            <p className="text-sm text-gray-700">{t.consentFailed}</p>
+            <ErrorAlert error={error} withAction />
             <button type="button" className={primaryButton} disabled={busy} onClick={() => recordTerms(consentUserId)}>
-              {busy ? 'Registrando…' : 'Tentar registrar de novo'}
+              {busy ? t.consentRetrying : t.consentRetry}
             </button>
             <button type="button" className="w-full text-sm text-gray-500 hover:underline" onClick={signOutInstead} disabled={busy}>
-              Sair da conta
+              {t.signOut}
             </button>
           </div>
         ) : !target ? (
           <form onSubmit={send} className="mt-4 space-y-4" noValidate>
-            <p className="text-sm text-gray-600">
-              Receba um código de 6 dígitos para entrar ou criar sua conta. Não há senha.
-            </p>
+            {draftService && (
+              <p className="text-base font-semibold text-gray-800">
+                {s.contextBefore} {draftService}
+                {s.contextAfter}
+              </p>
+            )}
+            <p className="text-sm text-gray-600">{t.intro}</p>
 
             {/* One way of signing in needs no choice (VITE_LOGIN_METHODS) */}
-            {methods.length > 1 && <div role="group" aria-label="Receber o código por" className="grid grid-cols-2 gap-2 bg-gray-100 rounded-xl p-1">
+            {methods.length > 1 && <div role="group" aria-label={t.channelGroup} className="grid grid-cols-2 gap-2 bg-gray-100 rounded-xl p-1">
               {(
                 [
-                  ['email', 'E-mail', Mail],
-                  ['phone', 'Celular', Smartphone],
+                  ['email', t.channels.email, Mail],
+                  ['phone', t.channels.phone, Smartphone],
                 ] as const
               ).filter(([value]) => methods.includes(value)).map(([value, label, Icon]) => (
                 <button
@@ -185,26 +259,30 @@ const Entrar: React.FC = () => {
 
             <div>
               <label htmlFor="entrar-contato" className="block text-sm font-medium text-gray-700 mb-1">
-                {channel === 'email' ? 'Seu e-mail' : 'Seu celular com DDD'}
+                {t.contactLabel[channel]}
               </label>
               <input
                 id="entrar-contato"
+                ref={contactRef}
                 className={inputClass}
                 type={channel === 'email' ? 'email' : 'tel'}
                 inputMode={channel === 'email' ? 'email' : 'tel'}
                 autoComplete={channel === 'email' ? 'email' : 'tel'}
-                placeholder={channel === 'email' ? 'voce@exemplo.com' : '(11) 98765-4321'}
+                placeholder={t.contactPlaceholder[channel]}
                 value={contact}
-                onChange={e => setContact(e.target.value)}
+                onChange={e => {
+                  setContact(e.target.value);
+                  if (missing.contact) setMissing(m => ({ ...m, contact: false }));
+                }}
                 required
-                aria-invalid={error ? true : undefined}
-                aria-describedby={[channel === 'phone' ? 'entrar-sms-nota' : '', error ? 'entrar-erro' : ''].filter(Boolean).join(' ') || undefined}
+                aria-invalid={error || missing.contact ? true : undefined}
+                aria-describedby={describedBy(channel === 'phone' && 'entrar-sms-nota', missing.contact && 'entrar-contato-falta', Boolean(error) && 'entrar-erro')}
               />
+              {missing.contact && <FieldError id="entrar-contato-falta">{s.missingContact[channel]}</FieldError>}
               {channel === 'phone' && (
                 <p id="entrar-sms-nota" className="text-xs text-gray-500 mt-1">
-                  {phoneHint ? 'Informe DDD e número, por exemplo (11) 98765-4321. ' : ''}
-                  O envio por SMS depende do provedor de SMS configurado na plataforma. Se o código não chegar, entre
-                  pelo e-mail.
+                  {phoneHint ? `${t.phoneHint} ` : ''}
+                  {simple ? s.smsNote : t.smsNote}
                 </p>
               )}
             </div>
@@ -212,47 +290,74 @@ const Entrar: React.FC = () => {
             <label className="flex items-start gap-2 text-sm text-gray-700">
               <input
                 type="checkbox"
+                ref={termsRef}
                 className="mt-1"
                 checked={acceptedTerms}
-                onChange={e => setAcceptedTerms(e.target.checked)}
+                onChange={e => {
+                  setAcceptedTerms(e.target.checked);
+                  setMissing(m => ({ ...m, terms: false }));
+                }}
+                aria-invalid={missing.terms ? true : undefined}
+                aria-describedby={missing.terms ? 'entrar-termos-falta' : undefined}
               />
               <span>
-                Li e aceito os{' '}
+                {t.termsBefore}{' '}
                 <Link to="/termos" className="text-primary underline">
-                  Termos de Uso
+                  {t.termsLink}
                 </Link>{' '}
-                e a{' '}
+                {t.termsMiddle}{' '}
                 <Link to="/privacidade" className="text-primary underline">
-                  Política de Privacidade
+                  {t.privacyLink}
                 </Link>
-                .
+                {t.termsAfter}
               </span>
             </label>
 
-            <label className="flex items-start gap-2 text-sm text-gray-700">
-              <input type="checkbox" className="mt-1" checked={declaredAge} onChange={e => setDeclaredAge(e.target.checked)} />
-              <span>Declaro que tenho 18 anos completos.</span>
-            </label>
+            {missing.terms && <FieldError id="entrar-termos-falta">{s.missingTerms}</FieldError>}
+            {simple && (
+              <div className="flex flex-wrap gap-x-4 text-sm">
+                <LinkButton onClick={() => setLegal('termos')}>{s.readTerms}</LinkButton>
+                <LinkButton onClick={() => setLegal('privacidade')}>{s.readPrivacy}</LinkButton>
+              </div>
+            )}
 
-            <ErrorAlert id="entrar-erro" error={error} />
+            <label className="flex items-start gap-2 text-sm text-gray-700">
+              <input
+                type="checkbox"
+                ref={ageRef}
+                className="mt-1"
+                checked={declaredAge}
+                onChange={e => {
+                  setDeclaredAge(e.target.checked);
+                  setMissing(m => ({ ...m, age: false }));
+                }}
+                aria-invalid={missing.age ? true : undefined}
+                aria-describedby={missing.age ? 'entrar-idade-falta' : undefined}
+              />
+              <span>{t.age}</span>
+            </label>
+            {missing.age && <FieldError id="entrar-idade-falta">{s.missingAge}</FieldError>}
+
+            <ErrorAlert id="entrar-erro" error={error} withAction />
 
             <button
               type="submit"
               className={primaryButton}
-              disabled={busy || !acceptedTerms || !declaredAge || contact.trim() === ''}
+              disabled={busy || (!simple && (!acceptedTerms || !declaredAge || contact.trim() === ''))}
             >
-              {busy ? 'Enviando…' : 'Enviar código'}
+              {busy ? t.sending : t.send}
             </button>
           </form>
         ) : (
           <form onSubmit={verify} className="mt-4 space-y-4" noValidate>
             <p className="text-sm text-gray-600" aria-live="polite">
-              Enviamos um código de 6 dígitos para <strong className="text-gray-800 break-all">{describeTarget(target)}</strong>.
-              {target.kind === 'email' && ' Confira também a caixa de spam.'}
+              {t.sentBefore} <strong className="text-gray-800 break-all">{describeTarget(target)}</strong>
+              {t.sentAfter}
+              {target.kind === 'email' && ` ${t.spamHint}`}
             </p>
             <div>
               <label htmlFor="entrar-codigo" className="block text-sm font-medium text-gray-700 mb-1">
-                Código
+                {t.codeLabel}
               </label>
               <input
                 id="entrar-codigo"
@@ -262,7 +367,12 @@ const Entrar: React.FC = () => {
                 pattern="[0-9]*"
                 maxLength={6}
                 value={code}
-                onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                onChange={e => {
+                  const typed = e.target.value.replace(/\D/g, '').slice(0, 6);
+                  setCode(typed);
+                  // Simple mode: the sixth digit, typed or pasted, sends the code without another tap
+                  if (simple && typed.length === 6 && !busy) void verifyCode(typed);
+                }}
                 required
                 autoFocus
                 aria-invalid={error ? true : undefined}
@@ -270,20 +380,26 @@ const Entrar: React.FC = () => {
               />
             </div>
 
-            <ErrorAlert id="entrar-codigo-erro" error={error} />
+            <ErrorAlert id="entrar-codigo-erro" error={error} withAction />
             {resent && !error && (
               <p role="status" className="text-sm text-green-700">
-                Enviamos um novo código.
+                {t.resent}
               </p>
             )}
 
             <button type="submit" className={primaryButton} disabled={busy || code.length !== 6}>
-              {busy ? 'Entrando…' : 'Entrar'}
+              {busy ? t.verifying : t.verify}
             </button>
             <div className="flex flex-wrap justify-between gap-2 text-sm">
-              <button type="button" className="text-primary hover:underline disabled:opacity-50" onClick={resend} disabled={busy}>
-                Reenviar código
-              </button>
+              {simple ? (
+                <LinkButton onClick={resend} disabled={busy || waitLeft > 0}>
+                  {waitLeft > 0 ? s.resendWait(waitLeft) : s.resendNow}
+                </LinkButton>
+              ) : (
+                <button type="button" className="text-primary hover:underline disabled:opacity-50" onClick={resend} disabled={busy}>
+                  {t.resend}
+                </button>
+              )}
               <button
                 type="button"
                 className="text-gray-500 hover:underline"
@@ -291,14 +407,20 @@ const Entrar: React.FC = () => {
                   setTarget(null);
                   setCode('');
                   setError(null);
+                  clearLoginDraft();
                 }}
               >
-                {target.kind === 'email' ? 'Usar outro e-mail' : 'Usar outro celular'}
+                {t.otherContact[target.kind]}
               </button>
             </div>
           </form>
         )}
       </div>
+      {legal && (
+        <Suspense fallback={null}>
+          <LegalSheet id={legal} onClose={() => setLegal(null)} />
+        </Suspense>
+      )}
     </div>
   );
 };

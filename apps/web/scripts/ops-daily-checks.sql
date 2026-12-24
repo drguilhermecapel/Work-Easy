@@ -121,6 +121,8 @@ select a.provider_id, p.display_name, a.status, a.asaas_account_id, a.asaas_wall
 
 -- ----------------------------------------------------------------------------
 -- S14. Plano Pro fora de sincronia com a assinatura (RUNBOOKS item 4)
+-- Revisto em 21/12/2026 (plano LO-04): o plano Pro foi aposentado; a linha fica
+-- como conferência histórica e fica fora do resumo diário por e-mail.
 -- Linha = providers.plan diverge da regra: Pro enquanto a assinatura está
 -- active/trialing, ou enquanto o período pago (mais a carência
 -- platform_settings.pro_grace_days) não acabou. O job
@@ -313,6 +315,9 @@ with panel(id, verificacao, ocorrencias) as (
   select 'S21', 'Chaves do agendador ausentes no Vault (de 2)',
          (select 2 - count(*) from vault.secrets
            where name in ('notify_dispatch_url', 'cron_secret'))
+  union all
+  select 'S22', 'Validades que acabam em 30 dias ou menos (tela "O que está ligado")',
+         (select count(*) from private.expiring_items(now()) where days_left <= 30)
 )
 select id, verificacao, ocorrencias,
        case when ocorrencias = 0 then 'ok' else 'ATENCAO' end as leitura

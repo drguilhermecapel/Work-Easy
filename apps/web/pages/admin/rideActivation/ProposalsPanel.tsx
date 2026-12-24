@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { dangerButton, inputClass, primaryButton, secondaryButton } from '../../../components/admin/styles';
 import { Field } from '../../../components/admin/ui';
-import { useModeAction, whenSP } from '../../../components/mobility/modes/modeState';
+import { isFuture, useModeAction, whenSP } from '../../../components/mobility/modes/modeState';
 import { rideActivation, type ActivationOverview, type ActivationProposal, type StateRecord } from '../../../services/rideActivation';
+import { tarifas } from '../../../copy/admin/tarifas';
+import { isPriceDomain } from '../../../services/rideTariffs';
 import { showValue } from './format';
 import { ChangeTable, type PanelProps } from './ui';
 
@@ -17,14 +19,18 @@ const STATUS: Record<string, string> = {
   withdrawn: 'Retirada',
 };
 const targetText = (target: StateRecord) =>
-  Object.keys(target).length === 0 ? 'rede' : Object.values(target).map((v) => showValue('', v)).join(' · ');
+  Object.keys(target).length === 0 ? 'rede' : Object.entries(target).map(([k, v]) => showValue(k, v)).join(' · ');
 
-function Pending({ proposal, reload }: PanelProps & { proposal: ActivationProposal }) {
+export function Pending({ proposal, reload }: PanelProps & { proposal: ActivationProposal }) {
   const action = useModeAction(reload);
   const [note, setNote] = useState('');
   const [problem, setProblem] = useState('');
   const title = `${proposal.label} · ${targetText(proposal.target)}`;
   const noteId = 'nota-' + proposal.id;
+  // A price is approved before it starts, and at least 10 minutes before; the console's own 72 hours may end first
+  const start = proposal.domain === 'tariff' ? new Date(Date.parse(proposal.valid_until) - 10 * 60_000).toISOString() : proposal.expires_at;
+  const limit = Date.parse(start) < Date.parse(proposal.expires_at) ? start : proposal.expires_at;
+  const late = !isFuture(limit);
   function decide(approve: boolean) {
     const text = note.trim();
     if (!approve && !text) return setProblem('Escreva o motivo da rejeição.');
@@ -42,10 +48,13 @@ function Pending({ proposal, reload }: PanelProps & { proposal: ActivationPropos
   return (
     <article aria-label={'Proposta ' + title} className="space-y-3 rounded-xl border border-gray-200 p-4">
       <h4 className="font-semibold text-gray-900">{title}</h4>
-      <p className="text-sm text-gray-700">
+      {isPriceDomain(proposal.domain) ? <p className="text-base text-gray-700">
+        {tarifas.proposta(proposal.proposer_label ?? tarifas.alguem, whenSP(proposal.created_at), proposal.evidence_ref)}{' '}
+        {late ? tarifas.passou : tarifas.propostaVence(whenSP(limit))}
+      </p> : <p className="text-sm text-gray-700">
         Proposta por {proposal.proposer_label ?? 'administrador'} em {whenSP(proposal.created_at)}. Evidência{' '}
         {proposal.evidence_ref}, válida até {whenSP(proposal.valid_until)}. Vence em {whenSP(proposal.expires_at)}.
-      </p>
+      </p>}
       <ChangeTable caption="O que muda" before={proposal.before} after={proposal.after} />
       {proposal.mine ? (
         <>

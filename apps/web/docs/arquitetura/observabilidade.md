@@ -44,7 +44,7 @@ Configuração em `lib/observability.ts`:
   cookies e cabeçalhos da requisição. Também descarta migalhas de navegação com valores de
   formulário e campos aninhados com chaves que contenham dados pessoais ou correspondam a
   campos de credenciais, inclusive tokens e chaves de API.
-- O caminho de cada recorte do OpenFreeMap revela a área visualizada mesmo sem parâmetros de consulta. O filtro `scrubText` mascara esse caminho e os parâmetros de corrida `retomar` e `destino`, inclusive em retornos de login codificados. O registro próprio usa o mesmo filtro. O Sentry também descarta os dois campos de corrida em metadados estruturados.
+- O caminho de cada recorte do OpenFreeMap ou do nosso arquivo de mapa revela a área visualizada mesmo sem parâmetros de consulta. O filtro `scrubText` mascara esse caminho e os parâmetros de corrida `retomar` e `destino`, inclusive em retornos de login codificados. O registro próprio usa o mesmo filtro. O Sentry também descarta os dois campos de corrida em metadados estruturados.
 
 ### 2.2 Eventos de produto (`public.product_events`)
 
@@ -92,19 +92,60 @@ A coluna `day` é o dia do calendário de São Paulo, calculado a partir de `occ
   as colunas com algum evento. A mesma tela mostra a lista de espera por bairro
   (`admin_waitlist_summary`).
 
+### 2.4 Passos de jornada (`private.journey_events`, plano FD-01)
+
+Mede onde a pessoa desiste dentro de 5 jornadas, sem saber quem ela é. Começa desligada
+(`journey_tracking_enabled = false` em `platform_settings`).
+
+| Jornada | Passos (cada um com início e fim) | Onde é chamado |
+|---|---|---|
+| `pedido` | `jornada`, `enviado`; só nas telas novas: `busca`, `sem_resultado`, `oque`, `onde`, `quando`, `confirmar` | `pages/cliente/Pedido.tsx`, `pages/cliente/PedidoGuiado.tsx`, `components/catalog/SearchFallback.tsx` |
+| `contratar` | `novidade`, `horario`, `qr`, `pago`, `confirmado`, `avaliado` (telas novas; alguns só com fim) | `pages/cliente/PedidoDetalhe.tsx`, `components/cliente/{LiveAccept,PixPayNow,FinishAndReview}.tsx` |
+| `corrida` | `jornada`, `preco`, `pedida` | `pages/mobilidade/Corridas.tsx`, `services/rides.ts` |
+| `entrar` | `jornada`, `codigo_enviado`, `entrou` | `pages/conta/Entrar.tsx` |
+| `cadastro` | `jornada`, `enviado` | `pages/pro/Cadastro.tsx` |
+| `resposta` | `jornada`, `proposta_enviada` | `pages/pro/Pedidos.tsx` |
+
+- **O que cada linha guarda:** jornada, passo, início ou fim, horário, um código aleatório da
+  tentativa (guardado só na aba do navegador, trocado quando a jornada termina), se havia conta,
+  versão da tela (`atual` ou `nova`) e superfície (`web`, `pwa`, `android`, `ios`). Sem conta,
+  e-mail, endereço, posição, texto digitado ou identificador de aparelho.
+- **Entrada:** `public.track_journey_step(...)` (anon e authenticated). Com a chave desligada, não
+  grava nada. Valores fora da lista fechada (`private.journey_step_allowed`) são recusados. A
+  mesma tentativa, passo e fase gravam uma vez só. Acima de 5.000 eventos por hora, o evento é
+  descartado e contado em `private.journey_events_dropped` (o molde `report_client_error`
+  descarta em silêncio).
+- **Leitura:** `public.admin_journey_funnel(p_from, p_to)`, só administradores; inícios, fins,
+  abandonos (início sem fim depois de 30 minutos), tempo mediano e descartados. Aparece no
+  `/admin` como "Onde as pessoas param" (`components/admin/JourneyFunnel.tsx`), no mesmo período
+  do funil por dia.
+- **Retenção:** 90 dias, apagados por `private.purge_journey_events()` todo dia às 03h27 (UTC).
+- **Cliente:** `lib/journey.ts` (`trackStep`). Nunca bloqueia a tela e nunca lança erro.
+- **Ligar:** por enquanto, por SQL de administrador (`admin_set_setting('journey_tracking_enabled',
+  true)`); a chave entra na tela "O que está ligado" no pacote FD-12. Antes de ligar em produção,
+  o parágrafo novo da política de privacidade (edição 2026-12-21) precisa estar publicado.
+
+### 2.5 Buscas sem resultado (`private.search_misses`, plano SC-14)
+
+Palavras que a busca não entendeu, somadas por dia, para aumentar a lista de termos. Sem conta, hora ou código de
+tentativa. O aparelho e o banco retiram números, cortam em 60 caracteres e recusam e-mail. `admin_search_misses`
+mostra só o termo repetido 3 vezes ou mais. Apagadas em 90 dias. Começa desligada (`search_miss_log_enabled`) e só
+liga depois da revisão de privacidade.
+
 ## 3. O que não é medido e por quê
 
 - **Nada de identificação por publicidade.** Não há identificador de dispositivo, cookie de
   terceiro, pixel nem perfil de publicidade. Os eventos não servem para perfilar pessoas.
 - **Nenhuma gravação de sessão ou de tela.** Gravar a tela expõe o que a pessoa digita e os
   dados de saúde que aparecem na página.
-- **Nenhum texto livre.** Descrições de pedidos, mensagens de propostas, avaliações e notas
+- **Nenhum texto livre, com uma exceção desligada (2.5).** Descrições de pedidos, mensagens de propostas, avaliações e notas
   nunca entram em `props` nem no relato de erros. Quando a mensagem de um erro traz dados
   pessoais, o `beforeSend` os mascara, mas o texto original não sai do navegador.
 - **Nenhum tempo de tela, rolagem ou clique.** Não há necessidade operacional comprovada, e
   esses dados revelam comportamento individual.
 - **Nenhuma medição de conversão de publicidade.** O produto não compra tráfego pago nesta fase.
-- **Nenhum evento de login ou de navegação.** O funil começa no pedido e termina na avaliação.
+- **Nenhum evento de navegação.** O funil de produto começa no pedido e termina na avaliação. O
+  passo de entrar é medido só como passo de jornada (2.4), sem identificar a conta.
 
 ### 2.1-A Erros sem Sentry (registro próprio no Supabase)
 

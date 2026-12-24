@@ -2,7 +2,7 @@ name: Publicar Supabase (migrations e Edge Functions)
 
 # Applies pending migrations, then the production catalog (supabase/catalog.sql),
 # and publishes the Edge Functions of apps/web to the production Supabase project.
-# Runs only on demand: there is no push or pull_request trigger. The default input
+# Runs only on demand, alone or called by publicar.yml: no push or pull_request trigger. The default input
 # is a dry run: with dry_run on NOTHING is published (no migration, no catalog, no
 # function), with or without `ref`, and the job summary lists what would be. The
 # protected workflow can explicitly provision SITE_URL or the mobility scheduler
@@ -48,11 +48,33 @@ on:
         description: 'Dar às Edge Functions a chave e o remetente do Resend usados pelo Auth (só cria RESEND_API_KEY e EMAIL_FROM que faltam; com o ensaio só confere)'
         type: boolean
         default: false
+      configure_web_push:
+        description: 'Criar as chaves do aviso no navegador (WEB_PUSH_VAPID_PRIVATE nas funções e web_push_public_key no banco); um par completo é mantido'
+        type: boolean
+        default: false
       ref:
         description: 'Reverter funções: commit (SHA), tag ou branch a publicar de novo. Vazio = o commit deste workflow. Com ref: só funções (exige "Publicar as Edge Functions"), sem migrations nem catálogo; o commit precisa estar no histórico de main; com o ensaio (dry_run) ligado nada é publicado'
         required: false
         type: string
         default: ''
+  # Called by publicar.yml, which only publishes (or rehearses) the commit of main it runs from.
+  workflow_call:
+    inputs:
+      dry_run:
+        required: true
+        type: boolean
+      deploy_functions:
+        required: true
+        type: boolean
+      configure_dispatch_cron:
+        type: boolean
+        default: false
+      configure_email:
+        type: boolean
+        default: false
+      configure_web_push:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -76,8 +98,9 @@ jobs:
           CONFIGURE_RIDE_CRON: ${{ inputs.configure_ride_cron }}
           CONFIGURE_DISPATCH_CRON: ${{ inputs.configure_dispatch_cron }}
           CONFIGURE_EMAIL: ${{ inputs.configure_email }}
+          CONFIGURE_WEB_PUSH: ${{ inputs.configure_web_push }}
         run: |
-          if [[ "$GITHUB_REF" != refs/heads/main || -n "$REQUESTED_REF" || "$DEPLOY_FUNCTIONS" == true || "$CONFIGURE_RIDE_CRON" == true || "$CONFIGURE_DISPATCH_CRON" == true || "$CONFIGURE_EMAIL" == true ]]; then
+          if [[ "$GITHUB_REF" != refs/heads/main || -n "$REQUESTED_REF" || "$DEPLOY_FUNCTIONS" == true || "$CONFIGURE_RIDE_CRON" == true || "$CONFIGURE_DISPATCH_CRON" == true || "$CONFIGURE_EMAIL" == true || "$CONFIGURE_WEB_PUSH" == true ]]; then
             echo "::error::Use main, ref vazio e publicação de funções desligada para atualizar os modelos."
             exit 1
           fi
@@ -111,8 +134,9 @@ jobs:
           CONFIGURE_RIDE_CRON: ${{ inputs.configure_ride_cron }}
           CONFIGURE_DISPATCH_CRON: ${{ inputs.configure_dispatch_cron }}
           CONFIGURE_EMAIL: ${{ inputs.configure_email }}
+          CONFIGURE_WEB_PUSH: ${{ inputs.configure_web_push }}
         run: |
-          if [[ "$GITHUB_REF" != refs/heads/main || -n "$REQUESTED_REF" || "$DEPLOY_FUNCTIONS" == true || "$AUTH_TEMPLATES" == true || "$CONFIGURE_RIDE_CRON" == true || "$CONFIGURE_DISPATCH_CRON" == true || "$CONFIGURE_EMAIL" == true ]]; then
+          if [[ "$GITHUB_REF" != refs/heads/main || -n "$REQUESTED_REF" || "$DEPLOY_FUNCTIONS" == true || "$AUTH_TEMPLATES" == true || "$CONFIGURE_RIDE_CRON" == true || "$CONFIGURE_DISPATCH_CRON" == true || "$CONFIGURE_EMAIL" == true || "$CONFIGURE_WEB_PUSH" == true ]]; then
             echo "::error::Use apenas o modo de origem pública, em main, sem ref."
             exit 1
           fi
@@ -164,6 +188,7 @@ jobs:
           CONFIGURE_RIDE_CRON: ${{ inputs.configure_ride_cron }}
           CONFIGURE_DISPATCH_CRON: ${{ inputs.configure_dispatch_cron }}
           CONFIGURE_EMAIL: ${{ inputs.configure_email }}
+          CONFIGURE_WEB_PUSH: ${{ inputs.configure_web_push }}
           DEPLOY_FUNCTIONS: ${{ inputs.deploy_functions }}
           REQUESTED_REF: ${{ inputs.ref }}
         run: |
@@ -313,7 +338,7 @@ jobs:
 
       # The functions to publish, the same list for a rehearsal and for a real run: one line
       # per function, "<name> no-jwt" or "<name> jwt". asaas-webhook (Asaas), notify-dispatch
-      # and scheduled jobs receive no user JWT, so they are published
+      # and scheduled jobs receive no user JWT, and ride-estimate also answers visitors, so they are published
       # with --no-verify-jwt; every other function keeps JWT verification. config.toml also
       # sets verify_jwt = false for these jobs; the flag is redundant and kept as a second
       # guard. The dedicated Asaas sandbox endpoints belong only in a test project.
@@ -324,7 +349,7 @@ jobs:
         run: |
           list="$RUNNER_TEMP/functions.txt"
           : > "$list"
-          for fn in asaas-webhook notify-dispatch background-check-purge ride-alerts ride-dossier-purge ride-live-webhook ride-order-webhook ride-wallet-webhook ride-invoice-webhook; do
+          for fn in asaas-webhook notify-dispatch background-check-purge ride-alerts ride-dossier-purge ride-live-webhook ride-order-webhook ride-wallet-webhook ride-invoice-webhook ride-estimate; do
             if [ ! -d "supabase/functions/$fn" ]; then
               # An older commit (rollback) may predate a function: nothing to publish.
               echo "::warning::$fn não existe neste commit; nada a publicar."
@@ -335,7 +360,7 @@ jobs:
           for dir in supabase/functions/*/; do
             fn="$(basename "$dir")"
             case "$fn" in
-              _*|asaas-webhook|notify-dispatch|background-check-purge|ride-alerts|ride-dossier-purge|ride-live-webhook|ride-order-webhook|ride-wallet-webhook|ride-invoice-webhook|ride-sandbox-checkout|ride-sandbox-webhook) continue ;;
+              _*|asaas-webhook|notify-dispatch|background-check-purge|ride-alerts|ride-dossier-purge|ride-live-webhook|ride-order-webhook|ride-wallet-webhook|ride-invoice-webhook|ride-estimate|ride-sandbox-checkout|ride-sandbox-webhook) continue ;;
             esac
             echo "$fn jwt" >> "$list"
           done
@@ -397,6 +422,12 @@ jobs:
           if [ "$DRY_RUN" = "true" ]; then args+=(--check); fi
           python3 scripts/supabase_email_secrets.py "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
 
+      - name: Criar as chaves do aviso no navegador
+        if: ${{ !inputs.dry_run && inputs.configure_web_push }}
+        run: |
+          set -o pipefail
+          python3 scripts/supabase_web_push.py | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Registrar o ensaio
         if: ${{ inputs.dry_run }}
         env:
@@ -404,6 +435,7 @@ jobs:
           REQUESTED_REF: ${{ inputs.ref }}
           CONFIGURE_RIDE_CRON: ${{ inputs.configure_ride_cron }}
           CONFIGURE_DISPATCH_CRON: ${{ inputs.configure_dispatch_cron }}
+          CONFIGURE_WEB_PUSH: ${{ inputs.configure_web_push }}
         run: |
           {
             echo ""
@@ -420,5 +452,8 @@ jobs:
             fi
             if [ "$CONFIGURE_DISPATCH_CRON" = "true" ]; then
               echo "Sem dry_run, esta execução provisionaria e conferiria a credencial do despachante de notificações."
+            fi
+            if [ "$CONFIGURE_WEB_PUSH" = "true" ]; then
+              echo "Sem dry_run, esta execução criaria as chaves do aviso no navegador, se faltarem."
             fi
           } >> "$GITHUB_STEP_SUMMARY"

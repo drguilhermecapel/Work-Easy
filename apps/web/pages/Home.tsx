@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, lazy, useMemo, useState } from 'react';
 import { Search, MapPin, CarFront, ArrowRight } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CATEGORIES, findArea } from '../catalog';
@@ -8,6 +8,11 @@ import { inputClass } from '../components/ui/classes';
 import { useAuth } from '../contexts/AuthContext';
 import { RIDE_DESTINATION_MAX, rideEntryPath } from '../lib/rideEntry';
 import { searchCatalog, suggestionHref } from '../catalog/search';
+import Loading from '../components/ui/Loading';
+import { useJourney } from '../lib/useJourney';
+
+// Plan SC-03: with ui_journeys.cliente on for this device, the Home is one question (pages/HomeSimples.tsx).
+const HomeSimples = lazy(() => import('./HomeSimples'));
 
 // Demo mode: the prototype's description of the flow. With a backend the steps
 // describe what the app really does (request, proposals, agreement, review).
@@ -23,7 +28,7 @@ const BACKEND_STEPS = [
   { title: 'Combine e avalie', text: 'Você escolhe a proposta, combina os detalhes e, depois do atendimento, pode avaliar.' },
 ];
 
-const Home: React.FC = () => {
+const HomeAntiga: React.FC = () => {
   const navigate = useNavigate();
   const backend = useAuth().mode === 'backend';
   const [searchTerm, setSearchTerm] = useState('');
@@ -185,8 +190,8 @@ const Home: React.FC = () => {
               <Link to="/pedido" className="bg-white text-primary font-semibold px-5 py-2.5 rounded-xl shadow-xs hover:bg-gray-50 transition-colors">
                 Pedir um serviço
               </Link>
-              <Link to="/pro/cadastro" className="border border-white/70 text-white font-semibold px-5 py-2.5 rounded-xl hover:bg-black/10 transition-colors">
-                Sou profissional
+              <Link to="/para-profissionais" className="border border-white/70 text-white font-semibold px-5 py-2.5 rounded-xl hover:bg-black/10 transition-colors">
+                Quero trabalhar
               </Link>
             </div>
           )}
@@ -248,12 +253,24 @@ const Home: React.FC = () => {
            {backend && (
              <p className="text-center text-gray-600 mt-10">
                Presta algum serviço?{' '}
-               <Link to="/pro/cadastro" className="text-primary font-semibold hover:underline">Cadastre-se como profissional</Link>.
+               <Link to="/para-profissionais" className="text-primary font-semibold hover:underline">Veja como trabalhar no WorkEasy</Link>.
              </p>
            )}
         </div>
       </section>
     </div>
+  );
+};
+
+const Home: React.FC = () => {
+  const { isNew, ready } = useJourney('cliente');
+  if (!ready) return <Loading />;
+  return isNew ? (
+    <Suspense fallback={<Loading />}>
+      <HomeSimples />
+    </Suspense>
+  ) : (
+    <HomeAntiga />
   );
 };
 

@@ -21,9 +21,10 @@ export const routeFromAppUrl = (url: string, siteUrl: string | null): string | n
   // The website uses clean URLs; a link copied from the app itself carries the route after "#"
   const fromHash = link.hash.startsWith('#/') ? link.hash.slice(1) : null;
   // One-time invite tokens travel in the fragment, never in the path or the query: a trusted-contact
-  // share (#convite=), a ride or guest invite (#viagem=) and an adhesion or companion invite (#adesao=).
+  // share (#convite=), a ride or guest invite (#viagem=), an adhesion or companion invite (#adesao=)
+  // and a trip shown without an account (#acompanhar=, plan CP-09).
   const shareFragment =
-    link.pathname === '/corridas/convite' && /^#(convite|viagem|adesao)=[a-f0-9]{64}$/.test(link.hash) ? link.hash : '';
+    link.pathname === '/corridas/convite' && /^#(convite|viagem|adesao|acompanhar)=[a-f0-9]{64}$/.test(link.hash) ? link.hash : '';
   const route = fromHash ?? `${link.pathname}${link.search}${shareFragment}`;
   if (!route.startsWith('/') || route.startsWith('//') || route.includes('\\')) return null;
   return route;

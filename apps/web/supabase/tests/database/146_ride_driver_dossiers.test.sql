@@ -1,5 +1,5 @@
 begin;
-select plan(35);
+select plan(36);
 select tests.setup_fixture();
 select is_empty($$
   select rpc.signature
@@ -102,6 +102,7 @@ select is(public.ride_trip_driver_identity((select id from dossier_fixture where
 select is(public.ride_dossier_file_path((select id from dossier_fixture where k='driver_photo'),(select id from dossier_fixture where k='leg')),null,'payer cannot open the photo with a known id');
 select tests.authenticate_as('client_b');
 select is(public.ride_trip_driver_identity((select id from dossier_fixture where k='leg'))->>'plate','ABC1D23','assigned passenger sees the reviewed plate');
+select is(public.ride_trip_view((select id from dossier_fixture where k='leg'))->'driver'->>'plate','ABC1D23','and so does the view of the trip (CP-07)');
 select ok(public.ride_dossier_file_path((select id from dossier_fixture where k='driver_photo'),(select id from dossier_fixture where k='leg')) is not null,'rider may open the verified photo during the trip');
 select is(public.ride_dossier_file_path((select id from dossier_fixture where k='driver_license'),(select id from dossier_fixture where k='leg')),null,'rider cannot open the underlying license');
 select tests.authenticate_as('admin');

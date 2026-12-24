@@ -171,3 +171,24 @@ export const baseTables = ({ provider }: ProTables): Record<string, TableHandler
 export const signInProvider = (fake: FakeSupabase): void => {
   fake.session = { access_token: 'test-token', user: { id: USER_ID, email: 'ana@example.com' } };
 };
+
+/**
+ * What provider_verification_plan answers for one occupation, from its policy and the documents stored: the same
+ * stages and halves as 20261221230001_progressive_verification.sql.
+ */
+export const verificationPlanOf = (verification: string[], documents: Array<Record<string, unknown>>, progressive: boolean) => {
+  const stage = (step: string) =>
+    !progressive || step === 'documento_selfie' ? 'entrada' : step === 'cadastro_fiscal' ? 'repasse' : 'aprovacao';
+  const stateOf = (step: string, part?: string) => {
+    const own = documents.filter(doc => doc.step === step && (!part || !doc.part || doc.part === part));
+    const state = ['accepted', 'submitted', 'rejected'].find(status => own.some(doc => doc.status === status)) ?? 'missing';
+    return { state, rejection_reason: state === 'rejected' ? own.find(doc => doc.status === 'rejected')?.rejection_reason ?? null : null };
+  };
+  const steps = verification.map(step => {
+    const parts = step === 'documento_selfie' ? ['documento', 'selfie'].map(part => ({ part, ...stateOf(step, part) })) : [];
+    const whole = ['rejected', 'missing', 'submitted', 'accepted'].map(state => parts.find(part => part.state === state)).find(Boolean);
+    const { state, rejection_reason } = whole ?? stateOf(step);
+    return { step, stage: stage(step), state: stage(step) === 'repasse' ? 'missing' : state, rejection_reason, occupations: [], parts };
+  });
+  return { progressive, steps: steps.sort((a, b) => ['entrada', 'aprovacao', 'repasse'].indexOf(a.stage) - ['entrada', 'aprovacao', 'repasse'].indexOf(b.stage)) };
+};

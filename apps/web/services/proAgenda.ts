@@ -112,6 +112,28 @@ export const addAvailability = (input: { providerId: string; weekday: number; st
     );
   });
 
+/**
+ * Makes the week be one same window on the given days (plan QT-10). What is already so stays; the rest leaves before
+ * the new windows come in, because the database refuses overlaps, and goes back if they are refused.
+ */
+export const setWeeklyHours = (input: { providerId: string; weekdays: readonly number[]; start: string; end: string }): Promise<void> =>
+  guard(async () => {
+    const current = await listAvailability(input.providerId);
+    const wanted = (row: AvailabilityRow) => input.weekdays.includes(row.weekday) && row.start_time === input.start && row.end_time === input.end;
+    const leaving = current.filter(row => !wanted(row));
+    const missing = input.weekdays.filter(day => !current.some(row => row.weekday === day && wanted(row)));
+    const insert = async (rows: Pick<AvailabilityRow, 'weekday' | 'start_time' | 'end_time'>[]) =>
+      unwrapMaybe<unknown>(await db().from('availability').insert(rows.map(({ weekday, start_time, end_time }) => ({ provider_id: input.providerId, weekday, start_time, end_time }))));
+    if (leaving.length > 0) unwrapMaybe<unknown>(await db().from('availability').delete().in('id', leaving.map(row => row.id)));
+    if (missing.length === 0) return;
+    try {
+      await insert(missing.map(weekday => ({ weekday, start_time: input.start, end_time: input.end })));
+    } catch (error) {
+      if (leaving.length > 0) await insert(leaving).catch(() => undefined);
+      throw error;
+    }
+  });
+
 export const removeAvailability = (id: string): Promise<void> =>
   guard(async () => {
     unwrapMaybe<unknown>(await db().from('availability').delete().eq('id', id));
@@ -162,11 +184,12 @@ const platformClientNames = async (ids: string[]): Promise<Map<string, string>> 
   return names;
 };
 
-/** The provider's bookings, soonest first, with each client's name from the CRM (or the profile for platform clients). */
-export const listMyBookings = (providerId: string): Promise<BookingView[]> =>
+/** The provider's bookings (all, or in one status), soonest first, with each client's name from the CRM (or the profile for platform clients). */
+export const listMyBookings = (providerId: string, status?: BookingStatus): Promise<BookingView[]> =>
   guard(async () => {
+    const mine = db().from('bookings').select(BOOKING_COLUMNS).eq('provider_id', providerId);
     const rows = unwrap<BookingRow[]>(
-      await db().from('bookings').select(BOOKING_COLUMNS).eq('provider_id', providerId).order('created_at', { ascending: false }).limit(500),
+      await (status ? mine.eq('status', status) : mine).order('created_at', { ascending: false }).limit(500),
     );
     const crmIds = [...new Set(rows.map(row => row.provider_client_id).filter((id): id is string => Boolean(id)))];
     const crm = new Map<string, string>();

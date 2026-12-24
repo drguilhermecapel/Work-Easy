@@ -21,6 +21,16 @@ Campos fixos dos textos: `[RAZÃO SOCIAL]`, `[CNPJ]`, `[E-MAIL DO SAC]`, `[E-MAI
 
 ---
 
+## Adendo de 21/12/2026: recrutamento da célula, medido por canal (plano LO-07)
+
+**O que vale agora.** O recrutamento é só para a célula: diarista e passadeira em Vila Mariana, Saúde e Moema, até 8 diaristas aprovadas (5 por distrito) e 5 passadeiras (O08, adendo LO-02). Canais permitidos: 1, 2, 3, 4, 5 e 7 da seção 4; o 6 não se aplica a essas ocupações e o 8 continua fora. O material de campo (link e QR por canal, cartão, roteiro de 60 segundos, cadastro assistido de 15 minutos e meta por semana) está no [kit de campo (O28)](28-kit-de-campo.md).
+
+**Origem do cadastro.** Cada link leva `?origem=<canal>` (`indicacao`, `portaria`, `comercio`, `grupo-bairro`, `escola`, `cate-sebrae`, `perfil-publico`). O app grava a origem uma vez, quando o cadastro é criado, numa tabela privada que só o admin lê. A fila de análise mostra a origem; a consulta Q17 do `kpis.sql` conta cadastros, enviados e aprovados por canal. Custo por aprovado em horas do dono = horas do canal na planilha (seção 13) ÷ aprovados do canal.
+
+**Textos desatualizados.** O cartaz da seção 6.4 cita o plano Pro, que deixou de existir: use o cartão do O28. A receita é a comissão de 10% por serviço pago no app, sem mensalidade, e segue desligada (D14).
+
+**Regras mantidas.** Nunca usar contatos da clínica; primeira mensagem de WhatsApp só se a pessoa escreveu antes ou deu o número com permissão; nada de lista comprada; documentos só pelo app; farmácia fica fora dos locais de cartão e cartaz.
+
 ## 1. Leia primeiro
 
 ### 1.1 Objetivo
@@ -414,8 +424,8 @@ Nomes que a tela usa: "Documento com foto e selfie", "CPF ou CNPJ (MEI, Simples 
 - [ ] **Antecedentes:** certidão legível, de quem se cadastra, dentro da idade máxima que você definir `[DECISÃO DO DONO]`. O app guarda `expires_at`, mas **nada preenche esse campo**; anote a validade por conta própria (seção 14). Na planilha, registre só "aceito" ou "recusado", nunca o conteúdo.
 - [ ] **Registro profissional:** consulte o cadastro público do conselho (endereços na matriz por conselho, `[caminho a definir na integração]`). O botão "Confirmar registro" **exige escrever como você conferiu** (por exemplo, a data da consulta). Divergência de nome, número ou situação: "Rejeitar registro" (a ocupação sai da busca, deixa de receber pedidos e perde a aprovação).
 - [ ] **Certificado de curso** (eletricista): legível, entidade e carga horária compatíveis com o que a política exige `[critério sugerido]`.
-- [ ] **Aceitar documento** (observação opcional) ou **Rejeitar documento** (motivo obrigatório, visível à pessoa).
-- [ ] **Aprovar prestador.** Na primeira aprovação, o banco já aprova as ocupações que cumprem a regra (documento aceito em cada passo e registro não rejeitado) e registra no histórico quais. As demais você aprova uma a uma em **Aprovar ocupação**.
+- [ ] **Aceitar** ou **Devolver** (motivo pronto ou escrito por você, visível à pessoa).
+- [ ] **Aprovar cadastro.** Na primeira aprovação, o banco já aprova as ocupações que cumprem a regra (documento aceito em cada passo e registro não rejeitado) e registra no histórico quais. As demais você aprova uma a uma em **Liberar [ocupação]** ou, com registro ainda não conferido, em **Aprovar ocupação**.
 - [x] **"Desfazer aceite":** o texto da tela foi corrigido para dizer que o banco retira a aprovação das ocupações que dependiam daquele documento (gatilho `provider_documents_revoke_approvals`, ARQUITETURA, seção Prestadores). Conte com a retirada ao decidir.
 
 ### 8.4 Definições de "pronto"

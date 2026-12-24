@@ -16,7 +16,8 @@
     "O campo to dos exemplos de envio sai como o código monta (55 + DDD + número, sem '+'). A Meta recomenda o '+' e o código do país; teste com e sem '+' no primeiro envio (seção 2.3 do documento; dossiê I02, passo 26).",
     "planned_templates[] não existe no código nem na migração 08 (a lista de nomes é uma restrição check): não registre antes de implementar.",
     "O rodapé 'Aviso automático do WorkEasy' não promete nenhum canal de resposta. Troque-o só depois de existir um caminho real para parar os avisos.",
-    "pedido_novo, agendamento_solicitado, shift_canceled_by_deletion e booking_canceled_by_deletion foram acrescentados em 24/11/2026. pedido_novo (aviso ao prestador de pedido que ele pode responder) corre risco de ser aprovado como MARKETING, como plantao_oferecido. shift_canceled_by_deletion e booking_canceled_by_deletion não têm variáveis: o corpo não leva {{n}}, o item não leva example e o envio sai com components vazio."
+    "pedido_novo, agendamento_solicitado, shift_canceled_by_deletion e booking_canceled_by_deletion foram acrescentados em 24/11/2026. pedido_novo (aviso ao prestador de pedido que ele pode responder) corre risco de ser aprovado como MARKETING, como plantao_oferecido. shift_canceled_by_deletion e booking_canceled_by_deletion não têm variáveis: o corpo não leva {{n}}, o item não leva example e o envio sai com components vazio.",
+    "FD-09 (21/12/2026), PENDENTE DE APROVAÇÃO DO DONO: os cinco modelos de pending_owner_approval.templates (cadastro_aprovado, cadastro_pendencia, cadastro_recusado, pedido_expirado e, do QT-05, ocupacao_liberada) e o botão de URL de pending_owner_approval.url_button nos modelos que abrem um item. Não registre nem reenvie à Meta antes de o dono aprovar. Acrescentar o botão a um modelo já aprovado o devolve para análise. O código só manda o parâmetro do botão para os nomes listados em WHATSAPP_URL_BUTTON_TEMPLATES (supabase/functions/_shared/notifications.ts), hoje vazio: inclua um nome ali só depois de ver o modelo APPROVED com o botão."
   ],
   "templates": [
     {
@@ -628,5 +629,442 @@
       "url": "https://developers.facebook.com/documentation/business-messaging/whatsapp/templates/authentication-templates/copy-code-button-authentication-templates",
       "opened_on": "2026-10-23"
     }
-  ]
+  ],
+  "pending_owner_approval": {
+    "status": "PENDENTE: aprovação do dono, depois análise da Meta",
+    "origin": "planos FD-09 e QT-05 (docs/operacao/plano/FD-09.md, docs/operacao/plano/QT-05.md)",
+    "templates": [
+      {
+        "name": "cadastro_aprovado",
+        "language": "pt_BR",
+        "category": "UTILITY",
+        "parameter_format": "POSITIONAL",
+        "message_send_ttl_seconds": 43200,
+        "components": [
+          {
+            "type": "BODY",
+            "text": "Seu cadastro de profissional no WorkEasy foi aprovado. Abra o WorkEasy para ver o que já está liberado e o que ainda falta."
+          },
+          {
+            "type": "FOOTER",
+            "text": "Aviso automático do WorkEasy"
+          },
+          {
+            "type": "BUTTONS",
+            "buttons": [
+              {
+                "type": "URL",
+                "text": "Abrir no WorkEasy",
+                "url": "https://workeasy.ia.br/{{1}}",
+                "example": [
+                  "https://workeasy.ia.br/pro/cadastro"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "cadastro_pendencia",
+        "language": "pt_BR",
+        "category": "UTILITY",
+        "parameter_format": "POSITIONAL",
+        "message_send_ttl_seconds": 43200,
+        "components": [
+          {
+            "type": "BODY",
+            "text": "Há uma pendência no seu cadastro de profissional no WorkEasy. Abra o WorkEasy para ver o que precisa ser corrigido."
+          },
+          {
+            "type": "FOOTER",
+            "text": "Aviso automático do WorkEasy"
+          },
+          {
+            "type": "BUTTONS",
+            "buttons": [
+              {
+                "type": "URL",
+                "text": "Abrir no WorkEasy",
+                "url": "https://workeasy.ia.br/{{1}}",
+                "example": [
+                  "https://workeasy.ia.br/pro/cadastro"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "cadastro_recusado",
+        "language": "pt_BR",
+        "category": "UTILITY",
+        "parameter_format": "POSITIONAL",
+        "message_send_ttl_seconds": 43200,
+        "components": [
+          {
+            "type": "BODY",
+            "text": "Seu cadastro de profissional no WorkEasy não foi aprovado nesta análise. Abra o WorkEasy para ver a situação do cadastro."
+          },
+          {
+            "type": "FOOTER",
+            "text": "Aviso automático do WorkEasy"
+          },
+          {
+            "type": "BUTTONS",
+            "buttons": [
+              {
+                "type": "URL",
+                "text": "Abrir no WorkEasy",
+                "url": "https://workeasy.ia.br/{{1}}",
+                "example": [
+                  "https://workeasy.ia.br/pro/cadastro"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "pedido_expirado",
+        "language": "pt_BR",
+        "category": "UTILITY",
+        "parameter_format": "POSITIONAL",
+        "message_send_ttl_seconds": 43200,
+        "components": [
+          {
+            "type": "BODY",
+            "text": "Seu pedido de {{1}} chegou ao fim do prazo e foi encerrado. Se ainda precisar, abra o WorkEasy para fazer um novo pedido.",
+            "example": {
+              "body_text": [
+                [
+                  "Encanador"
+                ]
+              ]
+            }
+          },
+          {
+            "type": "FOOTER",
+            "text": "Aviso automático do WorkEasy"
+          },
+          {
+            "type": "BUTTONS",
+            "buttons": [
+              {
+                "type": "URL",
+                "text": "Abrir no WorkEasy",
+                "url": "https://workeasy.ia.br/{{1}}",
+                "example": [
+                  "https://workeasy.ia.br/pro/cadastro"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "ocupacao_liberada",
+        "language": "pt_BR",
+        "category": "UTILITY",
+        "parameter_format": "POSITIONAL",
+        "message_send_ttl_seconds": 43200,
+        "components": [
+          {
+            "type": "BODY",
+            "text": "Sua ocupação de {{1}} foi liberada no WorkEasy. Abra o WorkEasy para ver os pedidos da sua região.",
+            "example": {
+              "body_text": [
+                [
+                  "Diarista"
+                ]
+              ]
+            }
+          },
+          {
+            "type": "FOOTER",
+            "text": "Aviso automático do WorkEasy"
+          },
+          {
+            "type": "BUTTONS",
+            "buttons": [
+              {
+                "type": "URL",
+                "text": "Abrir no WorkEasy",
+                "url": "https://workeasy.ia.br/{{1}}",
+                "example": [
+                  "https://workeasy.ia.br/pro/cadastro"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "corrida_aceita",
+        "language": "pt_BR",
+        "category": "UTILITY",
+        "parameter_format": "POSITIONAL",
+        "message_send_ttl_seconds": 600,
+        "components": [
+          {
+            "type": "BODY",
+            "text": "Um motorista aceitou a sua corrida. Abra o WorkEasy para ver quem vem, a placa e o seu código de embarque."
+          },
+          {
+            "type": "FOOTER",
+            "text": "Aviso automático do WorkEasy"
+          },
+          {
+            "type": "BUTTONS",
+            "buttons": [
+              {
+                "type": "URL",
+                "text": "Abrir no WorkEasy",
+                "url": "https://workeasy.ia.br/{{1}}",
+                "example": [
+                  "https://workeasy.ia.br/corridas"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "corrida_chegou",
+        "language": "pt_BR",
+        "category": "UTILITY",
+        "parameter_format": "POSITIONAL",
+        "message_send_ttl_seconds": 600,
+        "components": [
+          {
+            "type": "BODY",
+            "text": "Seu motorista chegou ao ponto de embarque. Abra o WorkEasy para conferir a placa e o seu código."
+          },
+          {
+            "type": "FOOTER",
+            "text": "Aviso automático do WorkEasy"
+          },
+          {
+            "type": "BUTTONS",
+            "buttons": [
+              {
+                "type": "URL",
+                "text": "Abrir no WorkEasy",
+                "url": "https://workeasy.ia.br/{{1}}",
+                "example": [
+                  "https://workeasy.ia.br/corridas"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "corrida_concluida",
+        "language": "pt_BR",
+        "category": "UTILITY",
+        "parameter_format": "POSITIONAL",
+        "message_send_ttl_seconds": 43200,
+        "components": [
+          {
+            "type": "BODY",
+            "text": "Sua corrida terminou. Abra o WorkEasy para ver o valor e o recibo."
+          },
+          {
+            "type": "FOOTER",
+            "text": "Aviso automático do WorkEasy"
+          },
+          {
+            "type": "BUTTONS",
+            "buttons": [
+              {
+                "type": "URL",
+                "text": "Abrir no WorkEasy",
+                "url": "https://workeasy.ia.br/{{1}}",
+                "example": [
+                  "https://workeasy.ia.br/corridas"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "motorista_aprovado",
+        "language": "pt_BR",
+        "category": "UTILITY",
+        "parameter_format": "POSITIONAL",
+        "message_send_ttl_seconds": 43200,
+        "components": [
+          {
+            "type": "BODY",
+            "text": "Seu cadastro de motorista no WorkEasy foi aprovado. Abra o WorkEasy para ficar online."
+          },
+          {
+            "type": "FOOTER",
+            "text": "Aviso automático do WorkEasy"
+          },
+          {
+            "type": "BUTTONS",
+            "buttons": [
+              {
+                "type": "URL",
+                "text": "Abrir no WorkEasy",
+                "url": "https://workeasy.ia.br/{{1}}",
+                "example": [
+                  "https://workeasy.ia.br/motorista"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "motorista_pendencia",
+        "language": "pt_BR",
+        "category": "UTILITY",
+        "parameter_format": "POSITIONAL",
+        "message_send_ttl_seconds": 43200,
+        "components": [
+          {
+            "type": "BODY",
+            "text": "Há uma pendência no seu cadastro de motorista no WorkEasy. Abra o WorkEasy para ver o que precisa ser enviado de novo."
+          },
+          {
+            "type": "FOOTER",
+            "text": "Aviso automático do WorkEasy"
+          },
+          {
+            "type": "BUTTONS",
+            "buttons": [
+              {
+                "type": "URL",
+                "text": "Abrir no WorkEasy",
+                "url": "https://workeasy.ia.br/{{1}}",
+                "example": [
+                  "https://workeasy.ia.br/motorista"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "atendimento_cancelado",
+        "language": "pt_BR",
+        "category": "UTILITY",
+        "parameter_format": "POSITIONAL",
+        "message_send_ttl_seconds": 43200,
+        "components": [
+          {
+            "type": "BODY",
+            "text": "O atendimento de {{1}} em {{2}} foi cancelado. Abra o WorkEasy para ver os detalhes.",
+            "example": {
+              "body_text": [
+                [
+                  "Eletricista",
+                  "28/10/2026 às 14:30"
+                ]
+              ]
+            }
+          },
+          {
+            "type": "FOOTER",
+            "text": "Aviso automático do WorkEasy"
+          },
+          {
+            "type": "BUTTONS",
+            "buttons": [
+              {
+                "type": "URL",
+                "text": "Abrir no WorkEasy",
+                "url": "https://workeasy.ia.br/{{1}}",
+                "example": [
+                  "https://workeasy.ia.br/atendimentos/8f3c2a10-1111-4111-8111-111111111111"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "chamado_agora",
+        "language": "pt_BR",
+        "category": "UTILITY",
+        "parameter_format": "POSITIONAL",
+        "message_send_ttl_seconds": 300,
+        "components": [
+          {
+            "type": "BODY",
+            "text": "Alguém precisa agora de {{1}} em {{2}}. O primeiro que aceitar fica com o serviço. Abra o WorkEasy para ver se ainda está aberto.",
+            "example": {
+              "body_text": [
+                [
+                  "Encanador",
+                  "Pinheiros"
+                ]
+              ]
+            }
+          },
+          {
+            "type": "FOOTER",
+            "text": "Aviso automático do WorkEasy"
+          },
+          {
+            "type": "BUTTONS",
+            "buttons": [
+              {
+                "type": "URL",
+                "text": "Abrir no WorkEasy",
+                "url": "https://workeasy.ia.br/{{1}}",
+                "example": [
+                  "https://workeasy.ia.br/pro/pedidos"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "url_button": {
+      "component": {
+        "type": "BUTTONS",
+        "buttons": [
+          {
+            "type": "URL",
+            "text": "Abrir no WorkEasy",
+            "url": "https://workeasy.ia.br/{{1}}",
+            "example": [
+              "https://workeasy.ia.br/pro/cadastro"
+            ]
+          }
+        ]
+      },
+      "add_to": [
+        "proposta_recebida",
+        "atendimento_confirmado",
+        "lembrete_atendimento",
+        "pagamento_recebido",
+        "agendamento_solicitado",
+        "pedido_novo"
+      ],
+      "not_for": [
+        "orcamento_respondido",
+        "plantao_oferecido",
+        "shift_canceled_by_deletion",
+        "booking_canceled_by_deletion"
+      ],
+      "note": "O sufixo {{1}} é o caminho do item sem a barra inicial, tirado da lista fechada de routeFor: pedidos/<id>, atendimentos/<id>, pro/pedidos, pro/cadastro ou corridas. Sem caminho, o código não manda o componente. Confirme o domínio final antes de registrar.",
+      "send_example": {
+        "type": "button",
+        "sub_type": "url",
+        "index": "0",
+        "parameters": [
+          {
+            "type": "text",
+            "text": "pro/cadastro"
+          }
+        ]
+      }
+    }
+  }
 }

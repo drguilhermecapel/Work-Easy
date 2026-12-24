@@ -22,6 +22,8 @@
   font-size: 11px;
 }
 .ride-city-credit a { text-decoration: underline; }
+/* Above the sheet, which covers the last 1.1rem of the map: the licence asks for a credit that can be read */
+.journey:not(.is-picking) .journey-map .ride-city-credit { bottom: 1.1rem; line-height: 1.3; }
 .ride-city-pin {
   position: absolute;
   left: 50%;
@@ -46,3 +48,17 @@
   font-weight: 750;
 }
 .ride-city-marker.is-destination { background: #162235; border-radius: 10px; }
+/* The car of the ride (plan CP-08), seen from above and pointing to where it goes */
+.ride-city-car {
+  position: relative;
+  width: 22px;
+  height: 40px;
+  border: 2px solid white;
+  border-radius: 8px 8px 6px 6px;
+  background: #162235;
+  box-shadow: 0 2px 8px #18284780;
+  z-index: 1;
+}
+.ride-city-car::before, .ride-city-car::after { content: ''; position: absolute; left: 3px; right: 3px; border-radius: 3px; background: #b9d4ff; }
+.ride-city-car::before { top: 8px; height: 8px; }
+.ride-city-car::after { bottom: 5px; height: 4px; }

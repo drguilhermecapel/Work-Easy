@@ -42,3 +42,6 @@ coverage
 !*.png
 !*.jpg
 !*.jpeg
+
+# Pictures of the phone journeys (scripts/journeys/run.mjs)
+artifacts

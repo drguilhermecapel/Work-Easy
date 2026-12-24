@@ -1,4 +1,6 @@
 import React, { useRef, useState } from 'react';
+import { formatDateTime } from '../../components/admin/format';
+import { cancelamento as t } from '../../copy/admin/cancelamento';
 import { toAppError } from '../../lib/errors';
 import { formatCents } from '../../lib/money';
 import { useAsync } from '../../lib/useAsync';
@@ -64,6 +66,16 @@ function SimulateEvent({ legId, account, onSaved }: { legId: string; account: Re
   </form>;
 }
 
+/** What the rule of the market decided and from what, for whoever answers a contested cancellation (plan DM-13). */
+function CancellationBasis({ basis }: { basis: NonNullable<RideCostReview['cancellation']> }) {
+  const at = (value: string | null) => (value ? formatDateTime(value) : t.semRegistro);
+  return <div>
+    <p>{t.quem[basis.by]} {t.taxa(formatCents(basis.fee_cents))}</p>
+    <p>{t.horas(at(basis.accepted_at), at(basis.arrived_at), at(basis.no_show_at), at(basis.at))}</p>
+    <p>{basis.pickup_meters === null ? t.semDistancia : t.distancia(basis.pickup_meters)}</p>
+  </div>;
+}
+
 function CancellationCost({ legId, review, onSaved }: { legId: string; review: RideCostReview; onSaved: () => void }) {
   const [amount, setAmount] = useState('');
   const [reference, setReference] = useState('');
@@ -102,6 +114,7 @@ function CancellationCost({ legId, review, onSaved }: { legId: string; review: R
   };
   return <form onSubmit={submit} className="grid gap-3">
     {summary}
+    {review.cancellation && <CancellationBasis basis={review.cancellation} />}
     <p>{confirmed ? 'Concilie apenas um pagamento já efetuado, usando a referência única do movimento bancário.' :
       'Registre a despesa comprovada assumida pela plataforma, inclusive valor zero quando aplicável.'}</p>
     <p>{review.environment === 'simulation' ? 'Ambiente de simulação.' : 'Livro da operação real.'}</p>

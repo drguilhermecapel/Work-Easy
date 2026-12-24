@@ -1,10 +1,20 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ArrowDownUp, ArrowRight, CarFront, ChevronDown, ChevronUp, Compass, MapPin, Navigation, X } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import type { RideAddressFlags } from '../../config/features';
+import { busca } from '../../copy/endereco/busca';
+import AddressSearch from '../address/AddressSearch';
+import { pointHere, positionAllowed } from '../address/pointHere';
 import { holdRideDraft, type RideDraft, type RideEnd } from '../../lib/rideDraft';
 import { externalLinkProps } from '../../platform/external';
+import { locate } from '../../platform/geolocation';
 import type { RidePoint } from '../../platform/rideApps';
 import ExternalRideApps from './ExternalRideApps';
+import RideOptionsStep from './screen/RideOptionsStep';
+import RideNotifyMe from './screen/RideNotifyMe';
+import RidePickupStep from './screen/RidePickupStep';
+import RidePrivacyNote from './screen/RidePrivacyNote';
+import { useRideEstimate } from './screen/useRideEstimate';
 import { WorldPointInput, type WorldPoint } from './WorldPointInput';
 import './journey.css';
 
@@ -18,7 +28,7 @@ const linkPoint = (point: WorldPoint): RidePoint => ({
 });
 const same = (a: WorldPoint, b: WorldPoint) => Math.abs(a.lat - b.lat) < 0.0001 && Math.abs(a.lng - b.lng) < 0.0001;
 const endName = { origin: 'Embarque', destination: 'Destino' };
-const mapInfo = <p id="journey-map-info" className="journey-fine">Ao abrir ou marcar no mapa, o OpenFreeMap recebe seu IP e a região visualizada.</p>;
+const mapInfo = <p id="journey-map-info" className="journey-fine">Ao abrir ou marcar no mapa, o mapa do WorkEasy ou do OpenFreeMap recebe seu IP e a região visualizada.</p>;
 const other = (end: RideEnd): RideEnd => end === 'origin' ? 'destination' : 'origin';
 
 export interface PlannedRide {
@@ -33,10 +43,22 @@ interface Props {
   offlineDemo?: boolean;
   direct?: boolean;
   onPlan?: (trip?: PlannedRide) => void;
+  /** Single ride screen (plan CP-01): one privacy line with "Saiba mais" and no footer links. */
+  simple?: boolean;
+  /** Address switches of decision 18; with `simple`, the single address field (plan CP-02) replaces the old one. */
+  addressFlags?: RideAddressFlags;
+  /** Plan CP-04: with two points, ask for route, price and arrival by itself. Only where the server says it is open. */
+  priced?: boolean;
+  /** Opens the full request with these points, for a person with an account. */
+  onContinue?: (draft: RideDraft) => void;
+  /** Plan CP-05: the ride can be asked for here, in one tap; called when it exists. Without it, the full request opens. */
+  onRequested?: () => void;
+  /** The notice of the first ride still has to be shown. */
+  notice?: boolean;
 }
 
 /** Standalone rides only. No route or trip is created until the user chooses the WorkEasy network. */
-export default function DirectRideRequest({ destination: typed = '', initial, guest = false, offlineDemo = false, direct = false, onPlan }: Props) {
+export default function DirectRideRequest({ destination: typed = '', initial, guest = false, offlineDemo = false, direct = false, onPlan, simple = false, addressFlags, priced = false, onContinue, onRequested, notice = true }: Props) {
   const navigate = useNavigate();
   const [draft, setDraft] = useState<RideDraft>(() => initial ?? {
     origin: null, destination: null, text: { origin: '', destination: typed },
@@ -50,9 +72,15 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
   const [revision, setRevision] = useState(0);
   const root = useRef<HTMLElement>(null);
   const pickerTitle = useRef<HTMLHeadingElement>(null);
+  // The option being asked for: the sheet shows the pickup step while the two points are there.
+  const [asking, setAsking] = useState('');
   const picking = !!picker;
+  const signedIn = !guest && !offlineDemo;
   const ready = origin && destination && !same(origin, destination);
-  const points = [origin, destination].filter((p): p is WorldPoint => !!p);
+  const estimate = useRideEstimate(priced && ready ? origin : null, priced && ready ? destination : null, !guest);
+  const routeLine = estimate?.data?.network ? estimate.data.route.geometry.coordinates : undefined;
+  const pickup = asking && estimate && origin && destination && onRequested ? { origin, destination, estimate } : null;
+  const points = (pickup ? [origin] : [origin, destination]).filter((p): p is WorldPoint => !!p);
   const login = () => navigate('/entrar?next=' + encodeURIComponent(holdRideDraft(draft)));
   const query = draft[active] || picking ? '' : draft.text[active].trim();
   useEffect(() => {
@@ -60,6 +88,23 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
     pickerTitle.current?.focus({ preventScroll: true });
     root.current?.scrollIntoView?.({ block: 'start' });
   }, [picking]);
+
+  // Where the position was already allowed, the ride starts from it: one field less to fill in. Never asks for it here.
+  const startHere = priced && signedIn && !origin && !draft.text.origin;
+  const reverse = simple && addressFlags?.reverse === true && signedIn;
+  useEffect(() => {
+    if (!startHere) return;
+    let current = true;
+    void positionAllowed().then(async allowed => {
+      const place = allowed && current ? await locate() : null;
+      if (!place?.coords || !current) return;
+      const here = await pointHere(place.coords, reverse);
+      if (current) setDraft(old => old.origin || old.text.origin ? old : { ...old, origin: here, active: old.destination ? 'origin' : 'destination' });
+    });
+    return () => { current = false; };
+    // Only when the screen opens: a pickup the person cleared stays empty.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const choose = (end: RideEnd, p: WorldPoint | null) => {
     setDraft(old => ({
@@ -72,7 +117,14 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
   };
   const closePicker = (accept: boolean) => {
     if (!picker) return;
-    if (accept && picker.candidate) choose(picker.end, picker.candidate);
+    if (accept && picker.candidate) {
+      const { end, candidate } = picker;
+      choose(end, candidate);
+      // A pin becomes a street name only where the switch allows it, and only with an account.
+      if (reverse) {
+        void pointHere(candidate, true).then(found => setDraft(old => old[end] === candidate && found.label !== busca.minhaPosicao ? { ...old, [end]: found } : old));
+      }
+    }
     setPicker(null);
     setRevision(r => r + 1);
     requestAnimationFrame(() => root.current?.querySelector<HTMLElement>('.journey-heading')?.focus({ preventScroll: true }));
@@ -81,7 +133,16 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
     const candidate = { lat, lng, label: 'Ponto no mapa', context: '' };
     setPicker(old => old ? { ...old, candidate } : { end: active, center: candidate, candidate });
   };
-  const field = (end: RideEnd) => <WorldPointInput key={end + revision} name={endName[end]} value={draft[end]}
+  const field = (end: RideEnd) => simple && addressFlags ? <AddressSearch key={end + revision} label={endName[end]} value={draft[end]}
+    near={draft[other(end)]} initialText={draft.text[end]} signedIn={signedIn} autoFocus={active === end && !draft[end] && revision > 0}
+    flags={offlineDemo ? { ...addressFlags, guest: false } : addressFlags} onLogin={guest ? login : undefined}
+    onText={s => setDraft(old => ({ ...old, active: end, text: { ...old.text, [end]: s } }))}
+    onChange={p => choose(end, p)}
+    onMap={() => {
+      setExpanded(false);
+      setMapOpen(true);
+      setPicker({ end, center: draft[end] ?? draft[other(end)] ?? undefined, candidate: draft[end] ?? undefined });
+    }} /> : <WorldPointInput key={end + revision} name={endName[end]} value={draft[end]}
     near={draft[other(end)]} initialText={draft.text[end]} active={active === end}
     allowSaved={!guest && !offlineDemo} mapOpen={mapOpen} offlineDemo={offlineDemo}
     local={local} onLogin={guest ? login : undefined}
@@ -102,13 +163,13 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
       setPicker({ end, center: p ?? draft[other(end)] ?? undefined, candidate: p });
     }} />;
 
-  return <section ref={root} aria-label="Planejamento de corrida" className={'journey' + (expanded ? ' is-expanded' : '') + (picker ? ' is-picking' : '')}>
+  return <section ref={root} aria-label="Planejamento de corrida" className={'journey' + (simple ? ' is-simple' : '') + (expanded ? ' is-expanded' : '') + (picker ? ' is-picking' : '')}>
     <div className="journey-map">
       {mapOpen ? <>
         <Suspense fallback={<p role="status" className="m-auto">Carregando mapa…</p>}>
           <RideCityMap points={picker ? picker.center ? [picker.center] : [] : points.map(p => ({ ...p, marker: p === origin ? 'A' : 'B' }))}
             label={picker ? 'Ajustar ' + endName[picker.end].toLowerCase() : 'Mapa da viagem'}
-            picking={picking} onPick={picking || !draft[active] ? pick : undefined}
+            route={picker ? undefined : routeLine} picking={picking} onPick={picking || !draft[active] ? pick : undefined}
             query={query} onSuggestions={setLocal} />
         </Suspense>
         {!picker && <button type="button" className="journey-icon journey-hide-map" aria-label="Fechar mapa" onClick={() => {
@@ -121,7 +182,7 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
         <button type="button" className="journey-show-map" aria-describedby="journey-map-info" onClick={() => { setExpanded(false); setMapOpen(true); }}>
           <Compass size={20} aria-hidden="true" /> Abrir mapa interativo
         </button>
-        {!expanded && mapInfo}
+        {!expanded && !simple && mapInfo}
       </div>}
     </div>
     <div className="journey-sheet">
@@ -130,13 +191,19 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
       {picker ? <div className="space-y-4">
         <h2 tabIndex={-1} ref={pickerTitle} className="journey-heading">Confirmar {endName[picker.end].toLowerCase()}</h2>
         <p>Arraste o mapa ou toque no local exato. Confira o ponto antes de continuar.</p>
-        {picker.candidate && <p className="journey-note" role="status">{picker.candidate.label} · {picker.candidate.lat.toFixed(6)}, {picker.candidate.lng.toFixed(6)}
+        {picker.candidate && <p className="journey-note" role="status">{picker.candidate.label}{!simple && <> · {picker.candidate.lat.toFixed(6)}, {picker.candidate.lng.toFixed(6)}</>}
           {picker.candidate.approximate && <strong className="block">Ponto aproximado</strong>}</p>}
         <button type="button" className="journey-primary" disabled={!picker.candidate} onClick={() => closePicker(true)}>
           <MapPin size={19} aria-hidden="true" /> Usar este ponto
         </button>
         <button type="button" className="journey-sub" onClick={() => closePicker(false)}>Voltar sem alterar</button>
-      </div> : <>
+      </div> : pickup ? <><RidePickupStep key={JSON.stringify([asking, pickup.origin.lat, pickup.origin.lng, pickup.destination.lat, pickup.destination.lng])}
+        {...pickup} option={asking} notice={notice} onRequested={() => onRequested?.()} onOther={() => onContinue?.(draft)} onBack={() => setAsking('')}
+        onAdjust={() => {
+          setExpanded(false);
+          setMapOpen(true);
+          setPicker({ end: 'origin', center: pickup.origin, candidate: pickup.origin });
+        }} /><RidePrivacyNote withSearch /></> : <>
         <div className="journey-title">
           <span><CarFront size={18} aria-hidden="true" /> {ready ? 'Seu trajeto' : 'Planejar corrida'}</span>
           <button className="journey-icon journey-swap" type="button" aria-label="Inverter embarque e destino"
@@ -153,9 +220,10 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
           {field('origin')}
           {field('destination')}
         </div>
-        {expanded && !mapOpen && mapInfo}
+        {expanded && !mapOpen && !simple && mapInfo}
         {origin && destination && !ready && <p role="alert" className="text-red-700">O embarque e o destino são o mesmo ponto. Troque um deles.</p>}
-        {guest && <>
+        {estimate && <RideOptionsStep estimate={estimate} guest={guest} onContinue={option => guest ? login() : option && onRequested ? setAsking(option) : onContinue?.(draft)} notifyMe={<RideNotifyMe guest={guest} />} />}
+        {guest && !estimate && <>
           <button type="button" className="journey-primary" onClick={login}>{ready ? 'Entrar para ver opções' : 'Entrar para buscar endereços'} <ArrowRight size={19} /></button>
           <p className="journey-fine">Você pode usar sugestões locais de São Paulo, GPS ou mapa antes de entrar. Seus pontos ficam nesta aba durante o login.</p>
         </>}
@@ -176,14 +244,14 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
           {!ready && <p className="journey-fine">Os aplicativos aparecem depois de escolher os dois pontos.</p>}
           {ready && origin && destination && <ExternalRideApps
             routeId={JSON.stringify([origin, destination])}
-            points={{ origin: linkPoint(origin), destination: linkPoint(destination) }} level={3} />}
+            points={{ origin: linkPoint(origin), destination: linkPoint(destination) }} level={3} visitor={guest} />}
         </>}
-        <footer className="journey-foot">
+        {simple ? <RidePrivacyNote withSearch={!offlineDemo && !guest} /> : <footer className="journey-foot">
           {(guest || offlineDemo) && <Link to="/entrar?next=%2Fcorridas%2Fmotorista">Sou motorista</Link>}
           <Link to="/corridas?exemplo=1">Ver exemplo</Link>
           {!offlineDemo && !guest && GEOAPIFY && <a {...GEOAPIFY}>Powered by Geoapify</a>}
           {OSM && <a {...OSM}>© Colaboradores do OpenStreetMap</a>}
-        </footer>
+        </footer>}
       </>}
     </div>
   </section>;

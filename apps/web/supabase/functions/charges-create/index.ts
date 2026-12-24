@@ -1,5 +1,5 @@
 import {
-  asaasClient, audit, authenticate, config, hasPaidPayment, insertPayment, logError, markPaymentCanceled, must, now,
+  asaasClient, audit, authenticate, chargeClaims, config, hasPaidPayment, insertPayment, logError, markPaymentCanceled, must, now,
   PAYMENT_COLUMNS, readProviderAccount, readSecret, serve, serviceClient,
 } from '../_runtime/supabase.ts';
 import {
@@ -26,6 +26,7 @@ const deps: ChargesCreateDeps = {
   now,
   logError,
   asaas: asaasClient(),
+  claims: chargeClaims,
   async session(req) {
     const caller = await authenticate(req);
     if (!caller) return null;

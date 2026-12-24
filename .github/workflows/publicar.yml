@@ -1,0 +1,120 @@
+name: Publicar tudo (banco, funções e site)
+
+# One button (plan FD-11, docs/DECISOES.md DD194). It only calls the two publishing workflows, in the safe order:
+# checks, then database and Edge Functions (deploy-supabase.yml), then the site (deploy-web.yml). A failure stops what
+# comes next. Runs only on demand, only from main, and publishes the commit of main it was started from.
+#
+# dry_run (default) changes nothing: it lists migrations and functions and builds and checks the site. To publish,
+# turn it off and type DEPLOY. Each called workflow keeps its own approval of the "production" environment: 2 in one run.
+#
+# `secrets: inherit` is needed: without it the secrets of the "production" environment reach a called workflow empty
+# (actions/runner#4453). The called jobs still declare the environment, so nothing is readable before the approval.
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Ensaio: confere tudo e não publica nada. Desligue para publicar'
+        required: true
+        type: boolean
+        default: true
+      confirmar:
+        description: 'Para publicar, digite DEPLOY (no ensaio, deixe vazio)'
+        required: false
+        type: string
+        default: ''
+      configurar_avisos:
+        description: 'Criar também as credenciais dos avisos que faltam (despachante, e-mail e navegador). Basta uma vez'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Not the group of the called workflows: with the same one, the run would wait for itself.
+concurrency:
+  group: publicar-production
+  cancel-in-progress: false
+
+jobs:
+  conferir:
+    name: 1. Conferências
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # actions: read finds the CI run, the preview and the pictures of this commit
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      previous: ${{ steps.antes.outputs.previous }}
+    steps:
+      - name: Confirmar a branch e a palavra
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          CONFIRM: ${{ inputs.confirmar }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::A produção só é publicada a partir da branch main. Nada foi feito."
+            exit 1
+          fi
+          if [ "$DRY_RUN" != "true" ] && [ "$CONFIRM" != "DEPLOY" ]; then
+            echo "::error::Para publicar, digite DEPLOY no campo de confirmação. Nada foi feito."
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Conferir os testes desta versão e reunir prévia e capturas
+        id: antes
+        working-directory: apps/web
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SITE_URL: ${{ vars.VITE_SITE_URL || 'https://workeasy.ia.br' }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: node scripts/publicar.mjs antes
+
+  banco:
+    name: 2. Banco e funções
+    needs: conferir
+    permissions:
+      contents: read
+    uses: ./.github/workflows/deploy-supabase.yml
+    with:
+      dry_run: ${{ inputs.dry_run }}
+      deploy_functions: true
+      configure_dispatch_cron: ${{ inputs.configurar_avisos }}
+      configure_email: ${{ inputs.configurar_avisos }}
+      configure_web_push: ${{ inputs.configurar_avisos }}
+    secrets: inherit
+
+  site:
+    name: 3. Site
+    needs: [conferir, banco]
+    permissions:
+      contents: read
+    uses: ./.github/workflows/deploy-web.yml
+    with:
+      confirm: ${{ inputs.confirmar }}
+      dry_run: ${{ inputs.dry_run }}
+    secrets: inherit
+
+  resumo:
+    name: 4. O que saiu
+    needs: [conferir, banco, site]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Escrever o que saiu, o que não saiu e como voltar
+        working-directory: apps/web
+        env:
+          SITE_URL: ${{ vars.VITE_SITE_URL || 'https://workeasy.ia.br' }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          PREVIOUS: ${{ needs.conferir.outputs.previous }}
+          CHECKS: ${{ needs.conferir.result }}
+          DATABASE: ${{ needs.banco.result }}
+          SITE: ${{ needs.site.result }}
+        run: node scripts/publicar.mjs depois

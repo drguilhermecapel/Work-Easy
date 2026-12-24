@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ERROR_MESSAGES } from '../../lib/errors';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -165,7 +166,7 @@ describe('/p/:slug', () => {
   it('shows a failure in pt-BR', async () => {
     fake.rpcs.get_provider_page = () => ({ data: null, error: { message: 'Failed to fetch' } });
     renderAt('/p/ana-diarista');
-    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível falar com o servidor.');
+    expect(await screen.findByRole('alert')).toHaveTextContent(ERROR_MESSAGES.network);
   });
 });
 
@@ -205,6 +206,20 @@ describe('/agendar/:slug', () => {
     await user.type(await screen.findByLabelText('Dia'), '2030-01-15');
     return user.click(await screen.findByRole('button', { name: /09:00 – 10:30/ }));
   };
+
+  it('confirms at once a service with automatic confirmation, for the price shown (plan SC-11)', async () => {
+    const base = page();
+    fake.rpcs.get_provider_page = () => ({ data: { ...base, services: base.services.map(item => ({ ...item, instant_booking: true })) }, error: null });
+    fake.rpcs.book_instant = () => ({ data: 'book-now', error: null });
+    const user = userEvent.setup();
+    renderAt('/agendar/ana-diarista');
+    await pickSlot(user);
+    expect(screen.getByText(/O preço é R\$\s180,00, pelo serviço todo/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Agendar' }));
+    expect(await screen.findByText('Atendimento confirmado.')).toBeInTheDocument();
+    expect(fake.rpcCalls.find(c => c.name === 'book_instant')?.args).toMatchObject({ p_service: 'svc-1', p_price_cents: 18000 });
+    expect(fake.rpcCalls.some(c => c.name === 'book_direct')).toBe(false);
+  });
 
   it('lists the free slots of the chosen day in São Paulo time and books the chosen one', async () => {
     const user = userEvent.setup();

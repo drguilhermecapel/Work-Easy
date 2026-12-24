@@ -1,11 +1,14 @@
 import { VERIFICATION_LABELS } from '../catalog/labels';
 import type { VerificationStep } from '../catalog/types';
 import { AppError, toAppError } from '../lib/errors';
+import { formatMoney } from '../lib/money';
 import { saoPauloDateTime } from '../lib/timezone';
+import type { Json } from '../lib/database.types';
 import { db, nullable, unwrap, unwrapMaybe } from './client';
 import { occupationNames } from './occupationNames';
 import type { BookingStatus } from './bookings';
 import type { DataRequestKind, PlanCode, ProviderStatus } from './types';
+import { getVerificationPlan, type VerificationPlan } from './verificationPlan';
 
 // Administration: everything here is allowed only by the database (is_admin()
 // in RLS and in the admin_* functions). The screens hide it from other users,
@@ -89,6 +92,9 @@ export const explainAdminError = (err: unknown): AppError => {
   }
   if (/^invalid_setting\b/.test(app.detail ?? '')) {
     return new AppError('invalid_input', { cause: app.cause, detail: app.detail, message: settingRefusal(text) });
+  }
+  if (/^setting_without_effect\b/.test(app.detail ?? '')) {
+    return new AppError('invalid_input', { cause: app.cause, detail: app.detail, message: 'Esta chave ainda não tem efeito no sistema. Por isso não pode ser ligada.' });
   }
   if (app.code === 'documents_missing') {
     const steps = stepList(text);
@@ -254,7 +260,10 @@ export const buildFunnel = (rows: MetricRow[]): Funnel => {
 export type RegistryStatus = 'not_required' | 'informed' | 'confirmed' | 'rejected';
 export type DocumentStatus = 'submitted' | 'accepted' | 'rejected';
 
-/** admin_provider_queue */
+/** Whose turn it is (plan QT-06), decided by the database: late, due today, for the team to do, or waiting for the person. */
+export type ReviewSituation = 'late' | 'today' | 'review' | 'waiting';
+
+/** admin_provider_queue_v2 */
 export interface QueueRow {
   provider_id: string;
   display_name: string;
@@ -269,28 +278,53 @@ export interface QueueRow {
   documents_submitted: number;
   documents_accepted: number;
   documents_rejected: number;
+  /** The recruiting channel of the registration (?origem= of the QR card, plan LO-07); null when unknown. */
+  signup_source: string | null;
+  /** The date shown to the person; null outside the review and while it waits for them. */
+  review_due_at: string | null;
+  situation: ReviewSituation;
+  /** Steps with no accepted document, by occupation still to approve. */
+  missing_steps: Partial<Record<string, VerificationStep[]>>;
+  /** The team took back the approval of an occupation, and it stands. */
+  withdrawn: boolean;
 }
 
 const QUEUE_COLUMNS =
-  'provider_id, display_name, slug, status, created_at, full_name, phone, occupations, registries_to_review, occupations_to_approve, documents_submitted, documents_accepted, documents_rejected';
+  'provider_id, display_name, slug, status, created_at, full_name, phone, occupations, registries_to_review, occupations_to_approve, documents_submitted, documents_accepted, documents_rejected, signup_source, review_due_at, situation, missing_steps, withdrawn';
 
 const COUNTS = ['registries_to_review', 'occupations_to_approve', 'documents_submitted', 'documents_accepted', 'documents_rejected'] as const;
 
 export const listProviderQueue = async (): Promise<QueueRow[]> => {
-  const rows = unwrap<QueueRow[]>(await db().from('admin_provider_queue').select(QUEUE_COLUMNS));
+  const rows = unwrap<QueueRow[]>(await db().from('admin_provider_queue_v2').select(QUEUE_COLUMNS)
+    .order('priority').order('review_due_at').order('submitted_at').order('created_at'));
   // Counts are bigint in the view: make sure they are numbers
   return rows.map(row => {
-    const next = { ...row, occupations: row.occupations ?? [] };
+    const next = { ...row, occupations: row.occupations ?? [], missing_steps: row.missing_steps ?? {} };
     for (const key of COUNTS) next[key] = Number(row[key]) || 0;
     return next;
   });
+};
+
+export interface ReviewCounts {
+  /** Registrations that wait for the team. */
+  to_review: number;
+  late: number;
+  waiting: number;
+  documents: number;
+}
+
+/** Counters of the administration menu. */
+export const getReviewCounts = async (): Promise<ReviewCounts> => {
+  const raw = unwrap<Partial<ReviewCounts> | null>(await db().rpc('admin_review_counts'));
+  const read = (key: keyof ReviewCounts) => Number(raw?.[key]) || 0;
+  return { to_review: read('to_review'), late: read('late'), waiting: read('waiting'), documents: read('documents') };
 };
 
 // ---------------------------------------------------------------------------
 // List of providers (search by name, filter by status)
 // ---------------------------------------------------------------------------
 
-/** "queue": registrations in review and approved providers with an occupation still to approve (admin_provider_queue). */
+/** "queue": registrations in review and approved providers with an occupation still to approve (admin_provider_queue_v2). */
 export type ProviderListFilter = 'queue' | 'all' | ProviderStatus;
 export const PROVIDER_LIST_FILTERS: ProviderListFilter[] = ['queue', 'all', 'pending_review', 'approved', 'suspended', 'draft'];
 
@@ -305,7 +339,9 @@ export interface ProviderListRow {
   /** Occupations not approved yet. */
   occupations_to_approve: number;
   /** Review counters; only the queue view has them. */
-  review: Pick<QueueRow, 'documents_submitted' | 'documents_accepted' | 'documents_rejected' | 'registries_to_review'> | null;
+  review: Pick<QueueRow, 'documents_submitted' | 'documents_accepted' | 'documents_rejected' | 'registries_to_review' | 'review_due_at' | 'situation' | 'missing_steps' | 'withdrawn'> | null;
+  /** The recruiting channel; only the queue view has it. */
+  signup_source: string | null;
 }
 
 const fold = (text: string): string => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
@@ -315,7 +351,7 @@ const likeLiteral = (text: string): string => text.replace(/[\\%_]/g, char => `\
 
 /**
  * Providers for the administration list. The queue filter is the work to do (read from the queue view,
- * searched here, in order of arrival); the other filters read the whole table, a page at a time, by name.
+ * searched here, by expected date); the other filters read the whole table, a page at a time, by name.
  */
 export const listProviders = async ({
   filter = 'queue',
@@ -349,7 +385,12 @@ export const listProviders = async ({
           documents_accepted: row.documents_accepted,
           documents_rejected: row.documents_rejected,
           registries_to_review: row.registries_to_review,
+          review_due_at: row.review_due_at ?? null,
+          situation: row.situation,
+          missing_steps: row.missing_steps,
+          withdrawn: row.withdrawn === true,
         },
+        signup_source: row.signup_source ?? null,
       })),
       hasMore: false,
       page: 0,
@@ -385,6 +426,7 @@ export const listProviders = async ({
         occupations: own.map(o => ({ slug: o.occupation_slug, name: labels.get(o.occupation_slug) ?? o.occupation_slug })),
         occupations_to_approve: own.filter(o => !o.approved).length,
         review: null,
+        signup_source: null,
       };
     }),
   };
@@ -421,6 +463,8 @@ export interface AdminOccupation {
   registry_status: RegistryStatus;
   approved: boolean;
   policy: AdminPolicy | null;
+  /** Why the team took the approval back, when that was its last decision; undefined when it never was. */
+  withdrawn?: string;
 }
 
 export interface AdminDocument {
@@ -433,6 +477,8 @@ export interface AdminDocument {
   expires_at: string | null;
   rejection_reason: string | null;
   created_at: string;
+  /** documento_selfie sent as two files: which half this one is; null = the file covers both. */
+  part?: string | null;
 }
 
 export interface ProviderDetail {
@@ -440,25 +486,28 @@ export interface ProviderDetail {
   profile: { full_name: string | null; phone: string | null } | null;
   occupations: AdminOccupation[];
   documents: AdminDocument[];
+  /** Which step is asked for when (QT-03); null when it could not be read. */
+  plan: VerificationPlan | null;
 }
 
 const PROVIDER_COLUMNS = 'id, display_name, slug, bio, status, plan, created_at';
 const OCCUPATION_COLUMNS = 'provider_id, occupation_slug, is_primary, registry_number, registry_uf, registry_status, approved';
-const DOCUMENT_COLUMNS = 'id, provider_id, step, storage_path, status, reviewed_at, expires_at, rejection_reason, created_at';
+const DOCUMENT_COLUMNS = 'id, provider_id, step, storage_path, status, reviewed_at, expires_at, rejection_reason, created_at, part';
 const POLICY_COLUMNS = 'occupation_slug, regulated, regulator_body, registry_name, legal_basis, verification, sources';
 
 export const getProviderDetail = async (providerId: string): Promise<ProviderDetail> => {
-  const [provider, profile, occupations, documents] = await Promise.all([
+  const [provider, profile, occupations, documents, plan] = await Promise.all([
     db().from('providers').select(PROVIDER_COLUMNS).eq('id', providerId).maybeSingle(),
     db().from('profiles').select('full_name, phone').eq('id', providerId).maybeSingle(),
     db().from('provider_occupations').select(OCCUPATION_COLUMNS).eq('provider_id', providerId).order('is_primary', { ascending: false }),
     // A purged document has no file to open (its record stays in audit_log): the list leaves it out.
     db().from('provider_documents').select(DOCUMENT_COLUMNS).eq('provider_id', providerId)
       .in('status', ['submitted', 'accepted', 'rejected']).order('created_at', { ascending: false }),
+    getVerificationPlan(providerId),
   ]);
   const providerRow = unwrapMaybe<AdminProvider>(provider);
   if (!providerRow) throw new AppError('not_found');
-  const occupationRows = unwrap<Array<Omit<AdminOccupation, 'policy' | 'name'>>>(occupations);
+  const occupationRows = unwrap<Array<Omit<AdminOccupation, 'policy' | 'name' | 'withdrawn'>>>(occupations);
   const documentRows = unwrap<AdminDocument[]>(documents);
 
   const slugs = occupationRows.map(row => row.occupation_slug);
@@ -469,17 +518,49 @@ export const getProviderDetail = async (providerId: string): Promise<ProviderDet
     for (const policy of rows) policies.set(policy.occupation_slug, { ...policy, verification: policy.verification ?? [] });
   }
 
+  // The last decision on each occupation: one taken back on purpose is not offered again in one tap
+  const withdrawn = new Map<string, string | undefined>();
+  if (slugs.length > 0) {
+    const decisions = unwrap<Array<{ entity_id: string; data: { approved?: boolean; reason?: string | null } | null }>>(
+      await db().from('audit_log').select('entity_id, data').eq('action', 'occupation.approval')
+        .in('entity_id', slugs.map(slug => `${providerId}:${slug}`)).order('at', { ascending: false }),
+    );
+    for (const { entity_id, data } of decisions) {
+      const slug = entity_id.slice(providerId.length + 1);
+      if (!withdrawn.has(slug)) withdrawn.set(slug, data?.approved === false ? data.reason ?? '' : undefined);
+    }
+  }
+
   return {
     provider: providerRow,
     profile: unwrapMaybe<{ full_name: string | null; phone: string | null }>(profile),
-    occupations: occupationRows.map(row => ({ ...row, name: names.get(row.occupation_slug) ?? row.occupation_slug, policy: policies.get(row.occupation_slug) ?? null })),
+    occupations: occupationRows.map(row => ({ ...row, name: names.get(row.occupation_slug) ?? row.occupation_slug, policy: policies.get(row.occupation_slug) ?? null, withdrawn: withdrawn.get(row.occupation_slug) })),
     documents: documentRows,
+    plan,
   };
 };
 
-/** Verification steps of the occupation's policy that still lack an accepted document. */
-export const missingSteps = (policy: AdminPolicy | null, documents: Pick<AdminDocument, 'step' | 'status'>[]): VerificationStep[] =>
-  (policy?.verification ?? []).filter(step => !documents.some(d => d.step === step && d.status === 'accepted'));
+/**
+ * Verification steps that keep the occupation from being approved. The server's plan decides (a step of the payout
+ * stage does not block, and the photo document needs its selfie); without it, every step needs an accepted document.
+ */
+export const missingSteps = (
+  policy: AdminPolicy | null,
+  documents: Pick<AdminDocument, 'step' | 'status'>[],
+  plan: VerificationPlan | null = null,
+): VerificationStep[] =>
+  (policy?.verification ?? []).filter(step => {
+    const planned = plan?.steps.find(item => item.step === step);
+    return planned
+      ? planned.stage !== 'repasse' && planned.state !== 'accepted'
+      : !documents.some(d => d.step === step && d.status === 'accepted');
+  });
+
+/** Steps needed to enter that have no accepted document yet; without the server's plan, every step of every occupation. */
+export const entrySteps = (occupations: AdminOccupation[], documents: AdminDocument[], plan: VerificationPlan | null): VerificationStep[] =>
+  plan
+    ? plan.steps.filter(item => item.stage === 'entrada' && item.state !== 'accepted').map(item => item.step)
+    : [...new Set(occupations.flatMap(item => missingSteps(item.policy, documents)))];
 
 /** Where one verification step of a policy stands: accepted, sent (to review), only rejected, or nothing sent. */
 export type StepState = 'accepted' | 'submitted' | 'rejected' | 'missing';
@@ -489,12 +570,16 @@ export interface StepStatus {
   state: StepState;
   /** Every document of the provider for this step, newest first as given. */
   documents: AdminDocument[];
+  /** Asked for only before the first payout, by the receiving account: it does not hold the approval. */
+  payout: boolean;
 }
 
 /** The steps the policy asks for, each with its state (an accepted document wins over a sent one, a sent one over a rejected one). */
-export const stepStatuses = (policy: AdminPolicy | null, documents: AdminDocument[]): StepStatus[] =>
+export const stepStatuses = (policy: AdminPolicy | null, documents: AdminDocument[], plan: VerificationPlan | null = null): StepStatus[] =>
   (policy?.verification ?? []).map(step => {
     const own = documents.filter(d => d.step === step);
+    const planned = plan?.steps.find(item => item.step === step);
+    if (planned) return { step, state: planned.state, documents: own, payout: planned.stage === 'repasse' };
     const state: StepState = own.some(d => d.status === 'accepted')
       ? 'accepted'
       : own.some(d => d.status === 'submitted')
@@ -502,7 +587,7 @@ export const stepStatuses = (policy: AdminPolicy | null, documents: AdminDocumen
         : own.some(d => d.status === 'rejected')
           ? 'rejected'
           : 'missing';
-    return { step, state, documents: own };
+    return { step, state, documents: own, payout: false };
   });
 
 /** Whether the policy asks for the professional registry, so the occupation must carry a registry number. */
@@ -521,6 +606,7 @@ export const hasRegistryNumber = (occupation: Pick<AdminOccupation, 'registry_nu
 export const approvalCheck = (
   occupation: Pick<AdminOccupation, 'registry_status' | 'policy'> & Partial<Pick<AdminOccupation, 'registry_number'>>,
   documents: AdminDocument[],
+  plan: VerificationPlan | null = null,
 ): { ok: boolean; reason: string | null } => {
   if (occupation.registry_status === 'rejected') {
     return { ok: false, reason: 'O registro está rejeitado. Com ele rejeitado a ocupação não pode ser aprovada.' };
@@ -533,7 +619,7 @@ export const approvalCheck = (
   if (requiresRegistry(occupation.policy) && occupation.registry_number !== undefined && !hasRegistryNumber({ registry_number: occupation.registry_number })) {
     return { ok: false, reason: REGISTRY_NUMBER_MISSING };
   }
-  const missing = missingSteps(occupation.policy, documents);
+  const missing = missingSteps(occupation.policy, documents, plan);
   if (missing.length > 0) {
     return { ok: false, reason: `Falta documento aceito para: ${missing.map(step => VERIFICATION_LABELS[step] ?? step).join('; ')}.` };
   }
@@ -565,6 +651,22 @@ export const createDocumentUrl = async (storagePath: string): Promise<string> =>
   if (error) throw toAppError(error);
   if (!data?.signedUrl) throw new AppError('not_found');
   return data.signedUrl;
+};
+
+/** Files the page can show as an image; the others open in a new tab. */
+export const isImagePath = (path: string): boolean => /\.(jpe?g|png|webp)$/i.test(path);
+
+/**
+ * The image behind a signed address, to show on the page: the content policy of the site only accepts images of its
+ * own, so the file is read and shown from memory. null when it cannot be read; the address still opens in a new tab.
+ */
+export const fetchDocumentImage = async (address: string): Promise<Blob | null> => {
+  try {
+    const response = await fetch(address, { cache: 'no-store' });
+    return response.ok ? await response.blob() : null;
+  } catch {
+    return null;
+  }
 };
 
 /** Accepts or rejects a document; rejecting needs a reason (the provider sees it). */
@@ -1032,6 +1134,16 @@ export interface WaitlistSummaryRow {
 export const getWaitlistSummary = async (): Promise<WaitlistSummaryRow[]> =>
   unwrap<WaitlistSummaryRow[]>(await db().rpc('admin_waitlist_summary')).map(row => ({ ...row, entries: Number(row.entries) }));
 
+export interface WorkerWaitlistRow {
+  occupation_slug: string;
+  neighborhood_name: string;
+  waiting: number;
+}
+
+/** Who wants to work outside the launch cell, counted per occupation and district (plan QT-02), never who. */
+export const getWorkerWaitlistSummary = async (): Promise<WorkerWaitlistRow[]> =>
+  unwrapMaybe<WorkerWaitlistRow[]>(await db().rpc('admin_worker_waitlist_summary')) ?? [];
+
 /** Steps of the product funnel, in the order a request travels (events of public.product_events). */
 export const FUNNEL_EVENTS = [
   'request_created',
@@ -1072,6 +1184,40 @@ export const getDailyFunnel = async (fromDay: string, toDay: string): Promise<Da
     unwrap<Array<{ day: string; event: string; events: number | string }>>(await db().rpc('admin_funnel_daily', { p_from: fromDay, p_to: toDay })),
   );
 
+export interface JourneyFunnelRow {
+  journey: string;
+  step: string;
+  starts: number;
+  finishes: number;
+  abandons: number;
+  /** Median seconds between start and finish; null without any finished pair. */
+  medianSeconds: number | null;
+  /** Events the hourly cap dropped in the period (the same number on every row). */
+  dropped: number;
+}
+
+/** Where people stop, per journey and step, between two São Paulo dates (admin_journey_funnel, plan FD-01). */
+export const getJourneyFunnel = async (fromDay: string, toDay: string): Promise<JourneyFunnelRow[]> =>
+  (unwrap<Array<Record<string, number | string | null>> | null>(await db().rpc('admin_journey_funnel', { p_from: fromDay, p_to: toDay })) ?? []).map(row => ({
+    journey: String(row.journey),
+    step: String(row.step),
+    starts: Number(row.starts ?? 0),
+    finishes: Number(row.finishes ?? 0),
+    abandons: Number(row.abandons ?? 0),
+    medianSeconds: row.median_seconds === null || row.median_seconds === undefined ? null : Number(row.median_seconds),
+    dropped: Number(row.dropped ?? 0),
+  }));
+
+export interface SearchMisses {
+  terms: { term: string; total: number }[];
+  /** Searches whose words appeared fewer than 3 times: counted, never shown. */
+  rare: number;
+}
+
+/** What people searched without finding, between two dates (admin_search_misses, plan SC-14). */
+export const getSearchMisses = async (fromDay: string, toDay: string): Promise<SearchMisses> =>
+  unwrap<SearchMisses>(await db().rpc('admin_search_misses', { p_from: fromDay, p_to: toDay }));
+
 // ---------------------------------------------------------------------------
 // Launch controls (platform_settings care_line_open and pilot_neighborhoods)
 // ---------------------------------------------------------------------------
@@ -1097,4 +1243,166 @@ export const parsePilotSlugs = (text: string): string[] => [
  */
 export const setPilotNeighborhoods = async (slugs: string[]): Promise<void> => {
   await guarded(async () => unwrapMaybe<unknown>(await db().rpc('admin_set_setting', { p_key: 'pilot_neighborhoods', p_value: slugs })));
+};
+
+// ---------------------------------------------------------------------------
+// "Hoje" (plan LO-05): what the owner has to do today, in one read.
+// ---------------------------------------------------------------------------
+
+export const TODAY_COUNTERS = [
+  'providers_to_review', 'occupations_to_approve', 'requests_without_proposal', 'payments_to_review',
+  'open_disputes', 'open_reports', 'waitlist', 'ride_proposals',
+] as const;
+export type TodayCounter = (typeof TODAY_COUNTERS)[number];
+
+export interface TodayRequest {
+  id: string;
+  occupation: string;
+  occupation_name: string;
+  neighborhood: string;
+  created_at: string;
+  urgent: boolean;
+}
+
+export interface AdminToday {
+  counts: Record<TodayCounter, number>;
+  waitlist_top: { neighborhood: string; entries: number } | null;
+  requests: TodayRequest[];
+  rides_on: boolean;
+}
+
+export const getAdminToday = async (): Promise<AdminToday> => {
+  const raw = unwrap<Partial<AdminToday> | null>(await db().rpc('admin_today'));
+  const counts = Object.fromEntries(TODAY_COUNTERS.map(key => [key, Number(raw?.counts?.[key] ?? 0)])) as Record<TodayCounter, number>;
+  return {
+    counts,
+    waitlist_top: raw?.waitlist_top ?? null,
+    requests: Array.isArray(raw?.requests) ? raw.requests : [],
+    rides_on: raw?.rides_on === true,
+  };
+};
+
+// ---------------------------------------------------------------------------
+// Gate scoreboard (plan LO-06): liquidity of the cell and the 4 gate levels of O08.
+// ---------------------------------------------------------------------------
+
+export interface GateCell {
+  occupation: string;
+  district: string;
+  district_name: string;
+  approved: number;
+  requests_14d: number;
+  in_2h_14d: number;
+  paid_30d: number;
+  policy: boolean;
+}
+export interface GateWeek { week: string; requests: number; in_2h: number }
+export interface GateDistrict {
+  district: string;
+  district_name: string;
+  weeks: GateWeek[];
+  approved: number;
+  green_weeks_8: number;
+  ok: boolean;
+}
+export interface LiquidityGates {
+  today: string;
+  cell: GateCell[];
+  districts: GateDistrict[];
+  city: {
+    districts_green_8w: number;
+    paid_total: number;
+    paid_30d: number;
+    repurchase: { clients: number; again: number };
+    disputed: number;
+    commission_on: boolean;
+  };
+  country: { paid_30d: number };
+}
+
+export const getLiquidityGates = async (): Promise<LiquidityGates> => {
+  const raw = unwrap<LiquidityGates | null>(await db().rpc('admin_liquidity_gates', {}));
+  if (!raw) throw new AppError('unknown');
+  return {
+    ...raw,
+    cell: raw.cell ?? [],
+    districts: raw.districts ?? [],
+    city: { ...raw.city, repurchase: raw.city?.repurchase ?? { clients: 0, again: 0 } },
+  };
+};
+
+// ---------------------------------------------------------------------------
+// "O que está ligado" (plan FD-12): one read with everything that changes the behaviour of the product. The screen
+// only shows; each change goes through admin_set_setting or the four-eyes console, both audited.
+
+export const CHANNELS = [
+  'email', 'whatsapp', 'web_push', 'android_push', 'ios_push', 'payments', 'payments_webhook', 'ai', 'route', 'address',
+] as const;
+export type Channel = (typeof CHANNELS)[number];
+
+export interface SwitchboardSetting {
+  key: string;
+  value: Json;
+  internal: boolean;
+  has_effect: boolean;
+  changed_at: string | null;
+  changed_by: string | null;
+}
+export interface RideSignal {
+  signal: 'location' | 'push' | 'guest_price' | 'offer_details' | 'public_share';
+  enabled: boolean;
+  evidence_ref: string | null;
+  valid_until: string | null;
+}
+export interface Validity {
+  item: string;
+  label: string;
+  due_at: string;
+  days_left: number;
+}
+export interface Switchboard {
+  settings: SwitchboardSetting[];
+  rides: {
+    environment: string;
+    domains: Array<{ domain: string; label: string; active: number | null; pending: number }>;
+    signals: RideSignal[];
+  };
+  validities: Validity[];
+  channels: Array<{ channel: string; configured: boolean; reported_at: string }>;
+  ai_pilot_accounts: number;
+}
+
+/** Days before the end when an item asks for attention (the same number as private.ops_validity_alerts). */
+export const VALIDITY_WARNING_DAYS = 30;
+export const nearTheEnd = (validities: Validity[]): Validity[] => validities.filter(v => v.days_left <= VALIDITY_WARNING_DAYS);
+
+export const getSwitchboard = async (): Promise<Switchboard> => {
+  const raw = unwrap<Partial<Switchboard> | null>(await db().rpc('admin_switchboard'));
+  return {
+    settings: raw?.settings ?? [],
+    rides: { environment: raw?.rides?.environment ?? '', domains: raw?.rides?.domains ?? [], signals: raw?.rides?.signals ?? [] },
+    validities: raw?.validities ?? [],
+    channels: raw?.channels ?? [],
+    ai_pilot_accounts: raw?.ai_pilot_accounts ?? 0,
+  };
+};
+
+export interface AiUsage {
+  calls: number;
+  spent_usd_micros: number;
+  limit_usd_micros: number;
+}
+/** The spending of the assistants in the last 24 hours, as the daily ceiling counts it (plan FD-14). */
+export const getAiUsage = async (): Promise<AiUsage> => unwrap<AiUsage>(await db().rpc('admin_ai_usage'));
+
+/** AI is billed in millionths of a dollar. */
+export const formatUsdMicros = (micros: number): string => formatMoney(micros / 10_000, 'USD');
+
+/** Stores one setting; the database checks the type and the range, refuses what has no effect and writes the audit row. */
+export const saveSetting = async (key: string, value: Json): Promise<void> => {
+  try {
+    unwrapMaybe<unknown>(await db().rpc('admin_set_setting', { p_key: key, p_value: value }));
+  } catch (error) {
+    throw explainAdminError(error);
+  }
 };

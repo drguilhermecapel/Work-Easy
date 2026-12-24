@@ -18,6 +18,7 @@ export interface DriverDossier {
   name: string;
   plate: string;
   model: string;
+  color?: string | null;
   number: string;
   reason: string | null;
   files: { id: string; kind: DriverFileKind }[];
@@ -27,6 +28,9 @@ export interface DriverIdentity {
   number: string;
   model: string;
   plate: string;
+  color?: string | null;
+  /** Average of the passengers; null while there are fewer than 5 answers. */
+  rating?: number | null;
   photos: Partial<Record<'driver_photo' | 'vehicle_photo', string>>;
 }
 export const getDriverDossier = async (driverId?: string) =>
@@ -43,6 +47,8 @@ export const beginDriverDossier = async (details: { name: string; plate: string;
       p_version: version,
     }),
   );
+/** Only while the identification is a draft (plan CP-08). */
+export const setVehicleColor = async (id: string, color: string) => unwrap(await db().rpc('ride_set_vehicle_color', { p_dossier: id, p_color: color }));
 export const submitDriverDossier = async (id: string) => unwrap(await db().rpc('ride_submit_dossier', { p_dossier: id }));
 export const decideDriverDossier = async (
   id: string,
@@ -60,6 +66,21 @@ export const decideDriverDossier = async (
       p_reason: reason,
     }),
   );
+export interface DossierDue {
+  /** Expected answer date, only while in review. A forecast, never a promise. */
+  due_on: string | null;
+  late: boolean;
+  /** What the team refused; empty when only the written data was refused. */
+  refused: DriverFileKind[];
+  can_reopen: boolean;
+}
+export const getDossierDue = async () => unwrapMaybe<DossierDue>(await db().rpc('ride_dossier_due'));
+/** The accepted documents stay; only the refused ones are asked again (plan DM-11). */
+export const reopenDriverDossier = async (id: string) => unwrap(await db().rpc('ride_reopen_dossier', { p_dossier: id }));
+export const returnDriverDossier = async (id: string, refused: DriverFileKind[], reason: string) =>
+  unwrap(await db().rpc('ride_return_dossier', { p_dossier: id, p_kinds: refused, p_reason: reason }));
+export const getDossierQueue = async () =>
+  unwrap<{ driver_id: string; due_on: string; late: boolean }[]>(await db().rpc('ride_dossier_queue'));
 export const getDriverIdentity = async (legId: string) =>
   unwrapMaybe<DriverIdentity>(await db().rpc('ride_trip_driver_identity', { p_leg: legId }));
 export async function getDossierPhoto(file: string, leg?: string) {
@@ -72,9 +93,11 @@ export async function getDossierPhoto(file: string, leg?: string) {
 }
 export const markAtPickup = async (legId: string) => unwrap(await db().rpc('ride_mark_at_pickup', { p_leg: legId }));
 
+export const DRIVER_FILE_TYPES = ['image/jpeg', 'image/png'];
+export const DRIVER_FILE_MAX_BYTES = 8 * 1024 * 1024;
 export async function uploadDriverFile(kind: DriverFileKind, file: File) {
-  const limit = 8 * 1024 * 1024;
-  if (!['image/jpeg', 'image/png'].includes(file.type) || !file.size || file.size > limit) {
+  const limit = DRIVER_FILE_MAX_BYTES;
+  if (!DRIVER_FILE_TYPES.includes(file.type) || !file.size || file.size > limit) {
     throw new AppError('invalid_input', { message: 'Escolha uma imagem JPEG ou PNG de até 8 MB.' });
   }
   const clean = await stripImageMetadata(file, undefined, limit);

@@ -7,6 +7,8 @@ insert into private.ride_tariffs(environment,valid_from,base_cents,km_cents,minu
 select tests.setup_fixture();
 update private.ride_network set module_enabled=true,quote_enabled=true,dispatch_enabled=true where environment='simulation';
 insert into private.ride_dispatch_rules(environment,enabled,wave_size,lifetime_seconds,external_navigation) values('simulation',true,6,90,true);
+insert into public.markets(id,country,city,locale,currency,minor_unit,timezone)
+  values('ensaio','BR','Cidade de ensaio','pt-BR','BRL',2,'America/Sao_Paulo');
 insert into private.ride_markets(environment,code,country,city,language,currency,minor_unit,timezone)
   values('simulation','ensaio','BR','Cidade de ensaio','pt-BR','BRL',2,'America/Sao_Paulo');
 insert into private.ride_market_areas(environment,market,area) select 'simulation','ensaio',a from unnest(array['Saúde','Jabaquara']) a;

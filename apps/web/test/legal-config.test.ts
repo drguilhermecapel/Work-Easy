@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CONSENT_VERSIONS, LEGAL_DOCS, company, legalDocById, legalInForce } from '../config/legal';
+import { CONSENT_VERSIONS, LEGAL_DOCS, company, legalDocById, legalDocsFor, legalInForce } from '../config/legal';
 import { parseMarkdown, safeHref, stripFrontMatter } from '../lib/markdownParser';
 import type { ConsentPurpose } from '../services/types';
 
@@ -70,6 +70,11 @@ describe('legal registry', () => {
     }
   });
 
+  it('gives each country its own texts, and none to a country without them', () => {
+    expect(legalDocsFor('BR')).toBe(LEGAL_DOCS);
+    expect(legalDocsFor('PT')).toEqual([]);
+  });
+
   it('marks every version as a draft until the texts are declared in force', () => {
     vi.stubEnv('VITE_LEGAL_STATUS', '');
     expect(legalInForce()).toBe(false);
@@ -95,7 +100,7 @@ describe('CONSENT_VERSIONS', () => {
     expect(CONSENT_VERSIONS.privacy).toBe(legalDocById('privacidade').version);
     // the factual pilot notices are a new edition; previous placeholder acceptances are not current
     expect(CONSENT_VERSIONS.terms).toBe('2026-12-19-rascunho');
-    expect(CONSENT_VERSIONS.privacy).toBe('2026-12-19.3-rascunho');
+    expect(CONSENT_VERSIONS.privacy).toBe('2026-12-22-rascunho');
   });
 
   it('asks for the consent again when the draft becomes the text in force', () => {

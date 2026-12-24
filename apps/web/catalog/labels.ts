@@ -11,6 +11,9 @@ export const VERIFICATION_LABELS: Record<VerificationStep, string> = {
   seguro_rc: 'Seguro de responsabilidade civil',
 };
 
+/** The two halves of documento_selfie, when they come as two files. */
+export const DOCUMENT_PART_LABELS: Record<string, string> = { documento: 'Documento com foto', selfie: 'Selfie' };
+
 export const BILLING_LABELS: Record<Billing, string> = {
   comissao_primeiro_servico: 'Sem mensalidade. Comissão de 10% por serviço intermediado, somente com a ocupação habilitada e o aceite do profissional',
   so_assinatura: 'Sem comissão ou mensalidade',

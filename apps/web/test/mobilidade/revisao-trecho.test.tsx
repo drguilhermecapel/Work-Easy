@@ -13,8 +13,8 @@ vi.mock('../../services/rideLocalMap', () => ({
   storeRidePlace: vi.fn(),
   forgetRidePlace: vi.fn(),
 }));
-vi.mock('../../components/mobility/LocalRideMap', () => ({
-  LocalRideMap: ({ onPick }: { onPick: (point: { lat: number; lng: number }) => void }) =>
+vi.mock('../../components/mobility/RideCityMap', () => ({
+  default: ({ onPick }: { onPick: (point: { lat: number; lng: number }) => void }) =>
     <button type="button" onClick={() => onPick({ lat: -23.619, lng: -46.636 })}>Confirmar ponto no mapa</button>,
 }));
 const at = '2026-11-27T15:00:00Z';
@@ -131,7 +131,7 @@ describe('alterações no trecho contratado', () => {
     await user.click(group('Parada 2').getByRole('button', { name: 'Ajustar pino no mapa' }));
     await user.click(screen.getByRole('button', { name: 'Mover parada 2 para cima' }));
 
-    await user.click(group('Parada 1').getByRole('button', { name: 'Confirmar ponto no mapa' }));
+    await user.click(await group('Parada 1').findByRole('button', { name: 'Confirmar ponto no mapa' }));
     expect(group('Parada 2').queryByRole('button', { name: 'Confirmar ponto no mapa' })).not.toBeInTheDocument();
     expect(group('Parada 2').getByLabelText('Latitude')).toHaveValue(-23.612);
     fillPoint('Novo destino', 'Estação', '-23.646', '-46.641');

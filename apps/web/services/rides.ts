@@ -1,4 +1,5 @@
 import type { Json } from '../lib/database.types';
+import { trackStep } from '../lib/journey';
 import { db, unwrap } from './client';
 
 /** Who a request may name as payer of a leg. */
@@ -120,19 +121,31 @@ export interface RideDashboard {
   external_apps?: boolean;
   /** Any two addresses can be handed to another ride app without the WorkEasy network (20261213130000); off unless the server says true. */
   external_direct?: boolean;
+  /** The time of the server when it answered, and how far ahead of this phone its clock is. */
+  now?: string;
+  clock_ms?: number;
   simulation: boolean;
   areas: string[];
   extra_options?: { code: string; label: string; cents: number }[];
   driver: DriverProfile | null;
+  /** The finished ride this person still has to pay by Pix; it holds the next request (plan CP-10). */
+  unpaid_leg?: string | null;
   rides: Ride[];
   quotes: RideQuote[];
   reviews: { driver_id: string; vehicle: string; status: string; valid_until: string | null }[];
-  offers: { leg_id: string; origin: string; destination: string; pickup_at: string | null; driver_cents: number; approach_minutes?: number | null; approach_meters?: number; expires_at?: string; trip_minutes?: number; trip_meters?: number; cost_cents?: number | null; scheduled?: boolean }[];
+  /** Destination, value and size of the trip are null until the signal "offer_details" is on (plan DM-05). */
+  offers: { leg_id: string; origin: string; destination: string | null; pickup_at: string | null; driver_cents: number | null; approach_minutes?: number | null; approach_meters?: number; expires_at?: string; trip_minutes?: number | null; trip_meters?: number | null; cost_cents?: number | null; scheduled?: boolean }[];
 }
 
-export const getRideDashboard = async () => unwrap<RideDashboard>(await db().rpc('ride_dashboard'));
+export const getRideDashboard = async (): Promise<RideDashboard> => {
+  const sent = Date.now();
+  const panel = unwrap<RideDashboard>(await db().rpc('ride_dashboard'));
+  // The server wrote its time about halfway between the question and the answer
+  return panel?.now ? { ...panel, clock_ms: Date.parse(panel.now) - (sent + Date.now()) / 2 } : panel;
+};
 
 export const quoteRide = async (key: string, booking: string | null, scheduledAt: string | null, legs: RideLegInput[]) => {
+  trackStep('corrida', 'preco', 'start', { hasAccount: true });
   // These SQL parameters accept JSON null via PostgREST, which emits non-null scalar argument types.
   const result = await db().rpc('ride_quote', {
     p_key: key,
@@ -140,11 +153,20 @@ export const quoteRide = async (key: string, booking: string | null, scheduledAt
     p_scheduled_at: scheduledAt as string,
     p_legs: legs.map(leg => ({ ...leg })) satisfies Json,
   });
-  return unwrap<Pick<RideQuote, 'id' | 'expires_at' | 'total_cents' | 'legs'>>(result);
+  const quote = unwrap<Pick<RideQuote, 'id' | 'expires_at' | 'total_cents' | 'legs'>>(result);
+  trackStep('corrida', 'preco', 'done', { hasAccount: true });
+  return quote;
 };
 
-export const consentToRide = async (id: string, accept: boolean) =>
-  unwrap<{ ride_id: string | null; status: string }>(await db().rpc('ride_consent', { p_quote: id, p_accept: accept }));
+export const consentToRide = async (id: string, accept: boolean) => {
+  if (accept) trackStep('corrida', 'pedida', 'start', { hasAccount: true });
+  const answer = unwrap<{ ride_id: string | null; status: string }>(await db().rpc('ride_consent', { p_quote: id, p_accept: accept }));
+  if (accept) {
+    trackStep('corrida', 'pedida', 'done', { hasAccount: true });
+    trackStep('corrida', 'jornada', 'done', { hasAccount: true });
+  }
+  return answer;
+};
 
 export const applyDriver = async (vehicle: string) =>
   unwrap(await db().rpc('ride_apply_driver', { p_vehicle: vehicle }));

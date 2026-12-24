@@ -12,6 +12,8 @@ export interface BooleanDef {
   what: string;
   /** What is true for the users while it is off (the starting state). */
   whileOff: string;
+  /** Why it cannot be turned on yet: no rule of the system uses it (admin_set_setting refuses it too). */
+  locked?: string;
 }
 
 export const BOOLEAN_DEFS: BooleanDef[] = [
@@ -32,6 +34,7 @@ export const BOOLEAN_DEFS: BooleanDef[] = [
     title: 'Pagamento retido',
     what: 'Quando ligado, o valor pago fica retido até o atendimento ser liberado.',
     whileOff: 'Enquanto estiver desligado, nenhum valor é retido: o pagamento segue direto para o profissional.',
+    locked: 'Sem efeito hoje: o sistema ainda não retém valores. Por isso esta chave não pode ser ligada.',
   },
 ];
 

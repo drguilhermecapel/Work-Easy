@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ERROR_MESSAGES } from '../../lib/errors';
 import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { baseTables, isEq, ok, providerRow, ruleError, signInProvider, type ProFake, type TableCall } from './fake';
@@ -158,7 +159,7 @@ describe('/pro/orcamentos', () => {
     await user.click(await screen.findByRole('button', { name: /Novo orçamento/ }));
     await fillFirstItem(user);
     await user.click(screen.getByRole('button', { name: 'Salvar e enviar ao cliente' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível falar com o servidor');
+    expect(await screen.findByRole('alert')).toHaveTextContent(ERROR_MESSAGES.network);
     expect(quotes).toHaveLength(1);
     expect(quotes[0].status).toBe('draft');
 

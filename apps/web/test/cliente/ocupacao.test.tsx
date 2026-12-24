@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ERROR_MESSAGES } from '../../lib/errors';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -104,7 +105,7 @@ describe('providers section of /servicos/:slug with a backend', () => {
   it('shows a failure in pt-BR', async () => {
     fake.rpcs.search_providers = () => ({ data: null, error: { message: 'Failed to fetch' } });
     await renderPage();
-    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível falar com o servidor.');
+    expect(await screen.findByRole('alert')).toHaveTextContent(ERROR_MESSAGES.network);
   });
 
   it('asks for more results when a full page came back', async () => {

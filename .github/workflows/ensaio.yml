@@ -1,0 +1,155 @@
+name: Ensaio (reconstruir, liberar contas e abrir a janela de corridas)
+
+# The rehearsal Supabase project (plan EN-01, apps/web/docs/operacao/32-ambiente-de-ensaio.md).
+# Runs only on demand, only from main, only in the GitHub environment "ensaio", which holds the
+# rehearsal's own secrets and never a production secret. Every job refuses the production project
+# before doing anything. The default action only checks and lists: nothing is changed.
+#
+# Secrets and variables of the "ensaio" environment:
+#   vars.SUPABASE_PROJECT_ID     rehearsal project ref
+#   secrets.SUPABASE_ACCESS_TOKEN  personal access token with access to the rehearsal project only
+#   secrets.SUPABASE_DB_PASSWORD   optional (the CLI uses a temporary login without it)
+#   vars.ENSAIO_SITE_URL         https address of the preview (FD-02)
+#   vars.ENSAIO_EMAIL_FROM       sender of the login code
+#   secrets.ENSAIO_RESEND_API_KEY  key of the rehearsal's own e-mail account
+#   secrets.ENSAIO_EMAILS        authorized accounts, one "papel:email" per line (admin, motorista, passageiro, leigo)
+#   secrets.ENSAIO_ORS_API_KEY     optional, openrouteservice key (road router, EN-02)
+#   secrets.ENSAIO_GEOAPIFY_API_KEY optional, Geoapify key (address search)
+
+on:
+  workflow_dispatch:
+    inputs:
+      acao:
+        description: 'conferir: só lista. reconstruir: apaga e recria o banco do ensaio (exige a frase). contas: libera só os e-mails da lista. janela: abre ou estende por 30 dias a rede de corridas do ensaio'
+        required: true
+        type: choice
+        default: conferir
+        options: [conferir, reconstruir, contas, janela]
+      confirmar:
+        description: 'Para reconstruir, digite exatamente: APAGAR O ENSAIO'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ensaio-supabase
+  cancel-in-progress: false
+
+jobs:
+  ensaio:
+    name: Ensaio
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: ensaio
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_ID: ${{ vars.SUPABASE_PROJECT_ID }}
+      ACAO: ${{ inputs.acao }}
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Recusar produção, outra branch e frase errada
+        env:
+          CONFIRMAR: ${{ inputs.confirmar }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::O ensaio só roda a partir de main."; exit 1
+          fi
+          production="$(python3 -c 'import sys; sys.path.insert(0, "scripts"); from supabase_management import PRODUCTION_PROJECT; print(PRODUCTION_PROJECT)')"
+          if [ -z "$SUPABASE_PROJECT_ID" ] || [ "$SUPABASE_PROJECT_ID" = "$production" ]; then
+            echo "::error::SUPABASE_PROJECT_ID vazio ou igual ao de produção. Nada foi feito."; exit 1
+          fi
+          if [ "$ACAO" = "reconstruir" ] && [ "$CONFIRMAR" != "APAGAR O ENSAIO" ]; then
+            echo "::error::Para reconstruir, digite exatamente APAGAR O ENSAIO."; exit 1
+          fi
+          echo "Ação: $ACAO" >> "$GITHUB_STEP_SUMMARY"
+
+      # Same CLI version as the devDependency in apps/web/package.json.
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.5.0
+
+      - name: Vincular o projeto de ensaio
+        run: supabase link --project-ref "$SUPABASE_PROJECT_ID"
+
+      - name: Conferir (nada é alterado)
+        if: ${{ inputs.acao == 'conferir' }}
+        env:
+          ENSAIO_EMAILS: ${{ secrets.ENSAIO_EMAILS }}
+          ENSAIO_SITE_URL: ${{ vars.ENSAIO_SITE_URL }}
+          ENSAIO_EMAIL_FROM: ${{ vars.ENSAIO_EMAIL_FROM }}
+          ENSAIO_RESEND_API_KEY: ${{ secrets.ENSAIO_RESEND_API_KEY }}
+        run: |
+          set -o pipefail
+          supabase db push --remote --skip-vault --dry-run | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 scripts/supabase_ensaio.py | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Drops everything in the rehearsal database and applies every migration of main again,
+      # then the production catalog, the ensaio mark and the Edge Functions (never the development seed).
+      - name: Reconstruir banco, catálogo e funções
+        if: ${{ inputs.acao == 'reconstruir' }}
+        run: |
+          node scripts/check-catalog-sql.mjs supabase/catalog.sql
+          supabase db reset --remote --no-seed --yes
+          supabase db query --remote --yes -f supabase/catalog.sql
+          supabase db query --remote --yes -f supabase/ops/ensaio-marca.sql
+          supabase secrets set --remote="$SUPABASE_PROJECT_ID" --yes APP_ENV=staging
+          supabase functions deploy --remote="$SUPABASE_PROJECT_ID" --yes
+          echo "Banco reconstruído com as migrações de $(git rev-parse --short HEAD), catálogo, marca de ensaio e funções." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Liberar só os e-mails da lista e o remetente do ensaio
+        if: ${{ inputs.acao == 'reconstruir' || inputs.acao == 'contas' || inputs.acao == 'janela' }}
+        env:
+          ENSAIO_EMAILS: ${{ secrets.ENSAIO_EMAILS }}
+          ENSAIO_SITE_URL: ${{ vars.ENSAIO_SITE_URL }}
+          ENSAIO_EMAIL_FROM: ${{ vars.ENSAIO_EMAIL_FROM }}
+          ENSAIO_RESEND_API_KEY: ${{ secrets.ENSAIO_RESEND_API_KEY }}
+        run: |
+          set -o pipefail
+          python3 scripts/supabase_ensaio.py --apply | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Optional keys of the rehearsal's free accounts (EN-02): road router and address search.
+      - name: Chaves do roteador e do geocodificador do ensaio
+        if: ${{ inputs.acao != 'conferir' }}
+        env:
+          ORS_API_KEY: ${{ secrets.ENSAIO_ORS_API_KEY }}
+          GEOAPIFY_API_KEY: ${{ secrets.ENSAIO_GEOAPIFY_API_KEY }}
+        run: |
+          umask 077
+          : > "$RUNNER_TEMP/chaves.env"
+          if [ -n "$ORS_API_KEY" ]; then echo "ORS_API_KEY=$ORS_API_KEY" >> "$RUNNER_TEMP/chaves.env"; fi
+          if [ -n "$GEOAPIFY_API_KEY" ]; then echo "GEOAPIFY_API_KEY=$GEOAPIFY_API_KEY" >> "$RUNNER_TEMP/chaves.env"; fi
+          if [ -s "$RUNNER_TEMP/chaves.env" ]; then
+            supabase secrets set --remote="$SUPABASE_PROJECT_ID" --yes --env-file "$RUNNER_TEMP/chaves.env"
+            echo "Chaves do roteador/geocodificador gravadas nas funções: $(wc -l < "$RUNNER_TEMP/chaves.env")." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Sem chave de roteador ou geocodificador no ambiente ensaio: a medição fica assistida." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          rm -f "$RUNNER_TEMP/chaves.env"
+
+      # The rebuilt database loses the public half, so the pair is checked on every run that changes something (FD-10).
+      - name: Chaves do aviso no navegador do ensaio
+        if: ${{ inputs.acao != 'conferir' }}
+        run: |
+          set -o pipefail
+          python3 scripts/supabase_web_push.py --ensaio | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Abrir ou estender a janela de corridas (30 dias)
+        if: ${{ inputs.acao == 'janela' || inputs.acao == 'reconstruir' }}
+        env:
+          ENSAIO_EMAILS: ${{ secrets.ENSAIO_EMAILS }}
+        run: |
+          set -o pipefail
+          python3 scripts/supabase_ensaio.py --contas-sql "$RUNNER_TEMP/janela.sql"
+          cat supabase/ops/ensaio-janela.sql >> "$RUNNER_TEMP/janela.sql"
+          supabase db query --remote --yes -f "$RUNNER_TEMP/janela.sql" | tee -a "$GITHUB_STEP_SUMMARY"
+          rm -f "$RUNNER_TEMP/janela.sql"

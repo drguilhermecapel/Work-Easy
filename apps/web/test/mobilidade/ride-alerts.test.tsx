@@ -35,6 +35,7 @@ function deviceWrites() {
 describe('ciclo dos alertas de oferta do motorista', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.stubEnv('VITE_NATIVE_PUSH', '1');
     push.rpc.mockResolvedValue(ok);
     push.requestPermissions.mockResolvedValue({ receive: 'granted' });
     push.addListener.mockImplementation(async () => handle());

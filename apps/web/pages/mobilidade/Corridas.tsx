@@ -8,23 +8,28 @@ import PageStatus from '../../components/PageStatus';
 import RequireSession from '../../components/RequireSession';
 import { RouteCases } from '../../components/mobility/RouteCases';
 import Button from '../../components/ui/Button';
+import Loading from '../../components/ui/Loading';
 import Field from '../../components/ui/Field';
 import { inputClass } from '../../components/ui/classes';
 import { listRideRouteCases } from '../../services/rideRoutes';
 import { RideOrderPayments } from '../../components/mobility/RideOrderPayments';
 import { useAuth } from '../../contexts/AuthContext';
+import { trackStep } from '../../lib/journey';
 import { cleanRideDestination, RIDE_DESTINATION_MAX, RIDE_DESTINATION_PARAM } from '../../lib/rideEntry';
 import { readRideDraft, releaseRideDraft, type RideDraft } from '../../lib/rideDraft';
 import type { PlannedRide } from '../../components/mobility/DirectRideRequest';
 import { backendEnabled } from '../../lib/supabase';
 import { useAsync } from '../../lib/useAsync';
+import { useJourney } from '../../lib/useJourney';
 import { getBooking, listMyBookings } from '../../services/bookings';
 import { parties } from '../../services/rideParties';
 import { getRideDashboard } from '../../services/rides';
 import JourneyLeg from './JourneyLeg';
+import RideMapOnDemand from '../../components/mobility/RideMapOnDemand';
 import PassengerRouteMap from './PassengerRouteMap';
 import QuoteCard from './QuoteCard';
 import { activeStages, secondary, statusNames } from './rideLabels';
+import { APP_TIME_ZONE } from '../../lib/timezone';
 
 // The guided request (trajectory, when and how, price) and the quote form of a cancelled leg load when asked for.
 const RideRequestFlow = lazy(() => import('./RideRequestFlow'));
@@ -34,20 +39,23 @@ const loadingForm = <p role="status">Carregando o pedido…</p>;
 const Ensaio = lazy(() => import('./Ensaio'));
 // The passenger chooses points once and decides where to continue.
 const DirectRideRequest = lazy(() => import('../../components/mobility/DirectRideRequest'));
-const LocalRideMap = lazy(() => import('../../components/mobility/LocalRideMap'));
+// Plan CP-01: the single ride screen, only where `ui_journeys.corrida` shows the new screen on this device.
+const RideScreen = lazy(() => import('./RideScreen'));
 
 // Stage 5 (who rides and who pays): the invites already sent load only where they are listed.
 const SentRiderInvites = lazy(() => import('../../components/mobility/parties/InviteRider').then(m => ({ default: m.SentRiderInvites })));
 // Link card of the destinations at the foot of the page: the look of the shared secondary button, aligned to the start.
 const linkCard = 'flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 max-sm:min-h-11';
 
-function PassengerArea({ id, userId, destination = '', resumed }: {
+function PassengerArea({ id, userId, destination = '', resumed, planned }: {
   id: string | null; userId: string; destination?: string; resumed?: RideDraft;
+  /** Points already priced on the single ride screen (plan CP-04): the request opens with them. */
+  planned?: PlannedRide;
 }) {
-  const [transfer, setTransfer] = useState<PlannedRide>();
+  const [transfer, setTransfer] = useState<PlannedRide | undefined>(planned);
   const [useMap, setUseMap] = useState(!!resumed);
   const [tripNumber, setTripNumber] = useState(0);
-  const [planNumber, setPlanNumber] = useState(0);
+  const [planNumber, setPlanNumber] = useState(planned ? 1 : 0);
   const entry = useRef<HTMLDivElement>(null);
   // The destination of the Home's ride entry is used once: it seeds the first planner and leaves the address,
   // so a reload, the back button or the planner reopened after a quote do not bring the old text back.
@@ -72,11 +80,11 @@ function PassengerArea({ id, userId, destination = '', resumed }: {
       .filter(b => b.id !== id && b.role === 'provider' && b.origin === 'platform' &&
         ['paid', 'accepted'].includes(b.status) && b.when && b.when.start.getTime() >= cutoff)
       .sort((a, b) => a.when!.start.getTime() - b.when!.start.getTime())
-      .map(b => ({ id: b.id, label: b.when!.start.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }) + ' · ' + b.occupation_slug }));
+      .map(b => ({ id: b.id, label: b.when!.start.toLocaleString('pt-BR', { timeZone: APP_TIME_ZONE }) + ' · ' + b.occupation_slug }));
   }, JSON.stringify([provider, id, userId]));
   const [notice, setNotice] = useState('');
   // A destination typed in the Home's ride entry opens the planner; it only shows where the planner is available.
-  const [planner, setPlanner] = useState<'idle' | 'open' | 'closed'>(seed ? 'open' : 'idle');
+  const [planner, setPlanner] = useState<'idle' | 'open' | 'closed'>(seed || planned ? 'open' : 'idle');
   const caseAccess = !!(result.data?.dashboard.enabled && result.data.dashboard.quote_enabled);
   const cases = useAsync(() => caseAccess ? listRideRouteCases() : Promise.resolve([]), JSON.stringify([id, userId, caseAccess]));
   const [replacement, setReplacement] = useState<string | null>(null);
@@ -197,9 +205,7 @@ function PassengerArea({ id, userId, destination = '', resumed }: {
     <div className={shared ? 'mx-auto max-w-5xl space-y-6 px-4 pb-8 sm:px-8' : 'space-y-6'}>
     {!linked && showPlanner && !shared && <div className={currentLeg ? '' : 'grid overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]'}>
       {!currentLeg && <div className="min-w-0 bg-slate-50 p-3 sm:p-4 lg:col-start-2 lg:row-start-1">
-        <Suspense fallback={<p role="status" className="grid h-64 place-items-center">Carregando mapa…</p>}>
-          <LocalRideMap label="Mapa de referência da região" points={[]} />
-        </Suspense>
+        <RideMapOnDemand label="Mapa de referência da região" points={[]} />
       </div>}
       <div className={currentLeg ? '' : 'flex min-w-0 flex-col justify-center gap-4 p-4 sm:p-6 lg:col-start-1 lg:row-start-1 lg:p-8'}>
         {!currentLeg && <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Planejar corrida</h2>}
@@ -276,6 +282,7 @@ function RideEntry({ guest = false, offlineDemo = false, id, userId }: {
   guest?: boolean; offlineDemo?: boolean; id: string | null; userId: string;
 }) {
   const [query, setQuery] = useSearchParams();
+  const journey = useJourney('corrida');
   const handle = id ? null : query.get('retomar');
   const [draft] = useState(() => readRideDraft(handle));
   const [destination] = useState(() => id ? '' : cleanRideDestination(query.get(RIDE_DESTINATION_PARAM)));
@@ -289,6 +296,16 @@ function RideEntry({ guest = false, offlineDemo = false, id, userId }: {
       return next;
     }, { replace: true });
   }, [id, query, handle, setQuery]);
+  if (!journey.ready && !id) return <PageStatus />;
+  // A professional's transport to a booking (with `id`) keeps the current page.
+  if (journey.isNew && !id) {
+    const screen = <Suspense fallback={<div className="mx-auto max-w-xl px-4 py-8"><Loading lines={2} /></div>}>
+      <RideScreen guest={guest} offlineDemo={offlineDemo} userId={userId} destination={destination} resumed={draft}
+        legacy={trip => <PassengerArea id={null} userId={userId} destination={trip ? '' : destination} resumed={trip ?? draft}
+          planned={trip?.origin && trip.destination ? { origin: trip.origin, destination: trip.destination, instruction: trip.instruction } : undefined} />} />
+    </Suspense>;
+    return guest || offlineDemo ? screen : <RequireSession>{screen}<RideDisplayMode /></RequireSession>;
+  }
   if (guest || offlineDemo) return <Suspense fallback={<PageStatus />}>
     <h1 className="sr-only">Sua corrida</h1>
     <DirectRideRequest guest={guest} offlineDemo={offlineDemo} initial={draft} destination={destination} />
@@ -304,6 +321,13 @@ export default function Corridas() {
   const { id } = useParams();
   const [query] = useSearchParams();
   const offlineDemo = !backendEnabled || auth.mode !== 'backend';
+  // FD-01: the ride journey starts when the ride screen opens with a backend, before any early return
+  const measuring = !offlineDemo && !id && !auth.loading;
+  useEffect(() => {
+    if (measuring) trackStep('corrida', 'jornada', 'start', { hasAccount: auth.isAuthenticated });
+    // once per visit; signing in on the way does not start a new journey
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [measuring]);
   if ((!id && query.get('exemplo') === '1') || (id && offlineDemo)) return <Suspense fallback={<PageStatus />}>
     <Link to="/corridas" className={secondary}>Voltar às corridas</Link>
     <Ensaio />

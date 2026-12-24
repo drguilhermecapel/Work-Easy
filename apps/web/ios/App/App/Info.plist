@@ -7,9 +7,9 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>pt-BR</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-    <string>Ao aceitar um trecho como motorista, você pode compartilhar a posição com a WorkEasy.</string>
+    <string>Quando você fica online como motorista, a localização serve para receber corridas perto e mostrar o carro ao passageiro.</string>
     <key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-    <string>Durante o trecho habilitado, a localização continua com a tela bloqueada. Você pode interrompê-la no aplicativo.</string>
+    <string>Enquanto você estiver online como motorista, a localização continua com a tela bloqueada. Ela para quando você toca em Ficar offline.</string>
     <key>UIBackgroundModes</key>
     <array><string>location</string></array>
     <key>NSCameraUsageDescription</key>

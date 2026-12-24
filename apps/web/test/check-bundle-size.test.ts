@@ -41,11 +41,11 @@ describe('check-bundle-size', () => {
     expect(result.stdout).toContain('inventário: todos os scripts');
     const { results } = JSON.parse(runGate(makeDist(Buffer.from('0')), true).stdout);
     expect(Object.fromEntries(results.map(({ key, budget }: { key: string; budget: number }) => [key, budget / 1024])))
-      .toEqual({ initial: 190, home: 325, route: 15, catalog: 135, policies: 10, css: 16, theme: 3, maps: 470, mobility: 300, shifts: 105, total: 600 });
+      .toEqual({ initial: 194, home: 325, route: 15, catalog: 135, policies: 10, css: 16, theme: 3, maps: 470, mobility: 374, shifts: 105, busca: 10, total: 733 });
   });
 
   it('fails when the first load grows past its budget, and names the line that is over', () => {
-    // Random bytes do not compress: 250 kB of them is about 250 kB of gzip, over the 190 kB initial budget.
+    // Random bytes do not compress: 250 kB of them is about 250 kB of gzip, over the 191 kB initial budget.
     const heavy = Buffer.from(randomBytes(250_000).toString('base64'));
     const result = runGate(makeDist(heavy));
     expect(result.status).toBe(1);
@@ -134,9 +134,9 @@ describe('check-bundle-size', () => {
     for (const name of ['Grupos', 'Empresa', 'Frota', 'FleetPanel', 'RideParties', 'AccountInvite']) chunk(name);
     // Twelve chunks at 14 kB: about 164 kB, still inside the group
     expect(runGate(dist).stdout).not.toMatch(/ACIMA jornadas opcionais/);
-    // The complete modality journeys and operating registries belong to it too, and push it over 300 kB
+    // The complete modality journeys and operating registries belong to it too, and push it over the ceiling
     for (const name of ['Modalidades', 'ShuttleSeats', 'HourlyBlock', 'Intercity', 'RideModeTransit', 'RideModeRental',
-      'RideModePoolRegistry', 'RideModeAutonomous', 'TransitPanel', 'RentalPanel', 'AutonomousPanel']) chunk(name);
+      'RideModePoolRegistry', 'RideModeAutonomous', 'TransitPanel', 'RentalPanel', 'AutonomousPanel', 'RideArrivingStep', 'DriveMode', 'driverPush', 'RideEndStep', 'RideHistory']) chunk(name);
     const over = runGate(dist);
     expect(over.stdout).toMatch(/ACIMA jornadas opcionais/);
     expect(over.stdout).not.toMatch(/ACIMA JavaScript do app/);
@@ -176,6 +176,26 @@ describe('check-bundle-size', () => {
     const { summary } = JSON.parse(runGate(dist, true).stdout);
     expect(summary.mobility).toBe(0);
     expect(summary.total).toBeGreaterThanOrEqual(summary.initial);
+  });
+
+  it('measures the lazy lexical search (SC-02) apart from total, unless index.html loads it', () => {
+    const dist = makeDist(Buffer.from('0'));
+    const chunk = (name: string, bytes: number) => writeFileSync(join(dist, 'assets', name + '-AbC123xY.js'), randomBytes(bytes));
+    chunk('lexicalSearch', 3_000);
+    chunk('intents', 3_000);
+    chunk('SearchFallback', 1_500);
+    const apart = JSON.parse(runGate(dist, true).stdout).summary;
+    expect(apart.busca).toBeGreaterThan(7_000);
+    expect(apart.total).toBeLessThan(100);
+    expect(runGate(dist).status).toBe(0);
+    // Past its own 10 kB ceiling it fails on its own line
+    chunk('intents', 9_000);
+    expect(runGate(dist).stdout).toMatch(/ACIMA busca por frase/);
+    // Loaded on first paint it is charged to the first load, not exempted
+    writeFileSync(join(dist, 'index.html'), '<script src="/assets/intents-AbC123xY.js"></script>');
+    const eager = JSON.parse(runGate(dist, true).stdout).summary;
+    expect(eager.busca).toBeLessThan(5_000);
+    expect(eager.initial).toBeGreaterThan(9_000);
   });
 
   it('exits with 2 when there is no build to read', () => {

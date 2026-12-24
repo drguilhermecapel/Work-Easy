@@ -57,6 +57,9 @@ export interface RequestRow {
   description: string;
   preferred_dates: string | null;
   urgent: boolean;
+  /** Plan SC-05: day wanted (YYYY-MM-DD) and period of that day; absent on rows read before the columns existed. */
+  wanted_day?: string | null;
+  wanted_period?: string | null;
   status: RequestStatus;
   expires_at: string;
   created_at: string;

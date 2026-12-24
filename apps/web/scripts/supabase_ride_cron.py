@@ -9,7 +9,7 @@ from urllib.request import Request
 from supabase_management import OPENER, PRODUCTION_PROJECT, management_request
 
 SECRET = "RIDE_CRON_SECRET"
-FUNCTIONS = ("ride-alerts", "ride-dossier-purge")
+FUNCTIONS = ("ride-alerts", "ride-dossier-purge", "ride-live-route")
 
 
 def sql(token, query, *, read_response=True):
@@ -59,9 +59,9 @@ def provision(token):
     for delay in (0, 2, 5, 10, 20):
         time.sleep(delay)
         if all(status(function, credential) == 204 for function in FUNCTIONS):
-            print("Credencial de mobilidade confirmada no Vault e nas duas Edge Functions.")
+            print("Credencial de mobilidade confirmada no Vault e nas Edge Functions.")
             return
-    raise SystemExit("Os cofres ainda não foram confirmados pelas duas funções. Confira a propagação e o estado antes de repetir.")
+    raise SystemExit("Os cofres ainda não foram confirmados pelas funções. Confira a propagação e o estado antes de repetir.")
 
 
 if __name__ == "__main__":

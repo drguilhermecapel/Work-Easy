@@ -1,13 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { AppError } from '../../lib/errors';
 import { formatDateBR } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
-import { activateReceiving, cancelPro, getMyPaymentAccount, getMySubscription, type OnboardResult } from '../../services/proBilling';
+import { useJourney } from '../../lib/useJourney';
+import { activateReceiving, getMyPaymentAccount, type OnboardResult } from '../../services/proBilling';
 import { findOccupation } from '../../catalog';
 import { acceptServiceCommission, serviceCommissionOptions, type ServiceCommissionOption } from '../../services/serviceCommission';
 import { onlyDigits, parseReaisToCents } from '../../services/proFormat';
 import ErrorAlert from '../../components/ErrorAlert';
+import LegacyRenewal from '../../components/pro/LegacyRenewal';
+import PageStatus from '../../components/PageStatus';
 import ProPage from '../../components/pro/ProPage';
 import { useProvider } from '../../components/pro/proContext';
 import { PROVIDER_STATUS_LABELS } from '../../components/pro/labels';
@@ -64,40 +67,6 @@ const ServiceCommissionSection: React.FC<{ providerId: string; version: number }
         </div>
       ))}
       <ErrorAlert error={error ?? options.error} />
-    </Card>
-  );
-};
-
-// Existing renewals can still be stopped. This never creates or reactivates a subscription.
-const LegacyRenewal: React.FC<{ providerId: string; version: number }> = ({ providerId, version }) => {
-  const subscription = useAsync(() => getMySubscription(providerId), `${providerId}:${version}`);
-  const [error, setError] = useState<unknown>(null);
-  const [notice, setNotice] = useState('');
-  const [busy, setBusy] = useState(false);
-  const cancel = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      const result = await cancelPro();
-      setNotice(result.pro_until
-        ? `Renovação cancelada. O período já pago segue até ${formatDateBR(result.pro_until)}.`
-        : 'Renovação cancelada.');
-      subscription.reload();
-    } catch (err) {
-      setError(err);
-    } finally {
-      setBusy(false);
-    }
-  };
-  if (notice) return <p role="status" className="text-sm text-gray-700">{notice}</p>;
-  const row = subscription.data;
-  if (!row || row.status === 'canceled' || row.canceled_at) return <ErrorAlert error={subscription.error} />;
-  return (
-    <Card as="section">
-      <SectionTitle id="renovacao-anterior">Renovação anterior</SectionTitle>
-      {row.current_period_end && <p className="mb-3 text-sm">Período vigente até {formatDateBR(row.current_period_end)}.</p>}
-      <ConfirmButton label="Cancelar renovação" question="Cancelar a renovação anterior?" confirmLabel="Sim, cancelar" disabled={busy} onConfirm={cancel} />
-      <ErrorAlert error={error} />
     </Card>
   );
 };
@@ -293,10 +262,18 @@ const Content: React.FC = () => {
   );
 };
 
-const Recebimentos: React.FC = () => (
-  <ProPage title="Recebimentos e comissões">
-    <Content />
-  </ProPage>
-);
+const Recebimentos: React.FC = () => {
+  const { isNew, ready } = useJourney('trabalho');
+  const { pathname, hash, search } = useLocation();
+  if (!ready) return <PageStatus />;
+  // Plan QT-11: in the new journey the earnings screen answers for this one; every old link keeps working
+  if (isNew) return <Navigate to={{ pathname: '/pro/ganhos', hash }} replace />;
+  if (pathname === '/pro/assinatura') return <Navigate to={{ pathname: '/pro/recebimentos', hash, search }} replace />;
+  return (
+    <ProPage title="Recebimentos e comissões">
+      <Content />
+    </ProPage>
+  );
+};
 
 export default Recebimentos;

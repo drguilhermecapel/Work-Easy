@@ -8,8 +8,9 @@ import { formatDateBR } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
 import { externalLinkProps } from '../../platform/external';
 import { buildRideAppLink, openRideApp, reserveRideAppTab, rideAppPrefills, rideAppSchemeWorks, RIDE_APP_CODES, type RideAppCode, type RideAppLink, type RidePoint } from '../../platform/rideApps';
-import { externalRideDirectOptions, externalRideLegOptions, externalRideOptions, recordExternalDirectHandoff, recordExternalHandoff, recordExternalLegHandoff, type ExternalRideOption } from '../../services/rideExternal';
+import { externalRideDirectOptions, externalRideLegOptions, externalRideOptions, recordExternalDirectHandoff, recordExternalHandoff, recordExternalLegHandoff, type ExternalRideHandoff, type ExternalRideOption } from '../../services/rideExternal';
 import { RideOptionCard } from './RideOptionCard';
+import { externalRideDirectPublic } from '../../services/rideInterest';
 
 // "Outros aplicativos": other ride apps beside the WorkEasy network, for a measured route of the
 // passenger, for a leg of theirs whose search ended without a driver, or (direct entry) for any two
@@ -66,13 +67,18 @@ interface Props {
   level?: 3 | 4;
   /** Told the route whose list has an app, or null: the caller titles the own network only beside a list. */
   onListed?: (routeId: string | null) => void;
+  /**
+   * Direct entry for a visitor without an account (plan CP-03, decision 18): the anonymous list, and nothing is
+   * recorded; the link is built in the browser as for a signed-in person.
+   */
+  visitor?: boolean;
 }
 
-export default function ExternalRideApps({ routeId, leg = false, points, level = 4, onListed }: Props) {
+export default function ExternalRideApps({ routeId, leg = false, points, level = 4, onListed, visitor = false }: Props) {
   // The direct list does not depend on the points: it is read once, not at every change of address.
   const options = useAsync(
-    () => (points ? externalRideDirectOptions() : leg ? externalRideLegOptions(routeId) : externalRideOptions(routeId)),
-    points ? 'direct' : (leg ? 'leg:' : '') + routeId,
+    () => (points ? (visitor ? externalRideDirectPublic() : externalRideDirectOptions()) : leg ? externalRideLegOptions(routeId) : externalRideOptions(routeId)),
+    points ? (visitor ? 'visitor' : 'direct') : (leg ? 'leg:' : '') + routeId,
     { keepDataOnError: false },
   );
   const [failure, setFailure] = useState<unknown>(null);
@@ -126,7 +132,9 @@ export default function ExternalRideApps({ routeId, leg = false, points, level =
     const key = keys.current.get(intent) ?? crypto.randomUUID();
     keys.current.set(intent, key);
     try {
-      const handoff = points
+      const handoff: Pick<ExternalRideHandoff, 'app' | 'has_prefill' | 'origin' | 'destination'> = points && visitor
+        ? { app, has_prefill: list.some(option => option.code === app && option.has_prefill), origin: null, destination: null }
+        : points
         ? await recordExternalDirectHandoff(key, app)
         : await (leg ? recordExternalLegHandoff : recordExternalHandoff)(key, app, routeId);
       if (active.current?.token !== token) {

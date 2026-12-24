@@ -11,6 +11,25 @@
 | Responsáveis | **Técnico**, **Dono**, **Contador**. Assuntos jurídicos ficam com o dono, com parecer de advogado. |
 | Limites desta revisão | Primeira versão: leitura de arquivos e ajuda da CLI do Supabase 2.121.0. Revisão de 25/11/2026: leitura de arquivos e workflows, ajuda da CLI 3.4.0 e `npx vitest run` (147 arquivos, 4.111 testes). Nenhum workflow de publicação foi executado e nenhum serviço externo foi chamado. |
 
+## Publicar em 3 passos (FD-11)
+
+Em [Actions, "Publicar tudo"](https://github.com/drguilhermecapel/Work-Easy/actions/workflows/publicar.yml), botão **Run workflow**, sempre na branch `main`.
+
+1. **Ver.** Gere a [prévia](https://github.com/drguilhermecapel/Work-Easy/actions/workflows/preview-web.yml) e abra no celular. Se algo estiver errado, pare aqui.
+2. **Ensaiar.** Rode com "Ensaio" ligado, como já vem. Nada é publicado. Aprove as 2 vezes que o GitHub pedir e leia o resumo.
+3. **Publicar.** Rode de novo com "Ensaio" desligado e digite `DEPLOY`. Aprove o banco; quando ele terminar, aprove o site. São cerca de 7 minutos, sem contar as aprovações.
+
+| Situação | O que fazer |
+|---|---|
+| "Os testes ainda estão rodando" | Esperar e repetir. Nada foi feito |
+| Parou no banco | O site não foi tocado. Ver o item 8 de `docs/RUNBOOKS.md` antes de repetir |
+| Parou no site | O banco já está novo, e o site antigo continua no ar. Corrigir e apertar o botão de novo |
+| Publicou e apareceu defeito | O resumo traz a versão anterior e o caminho para voltar o site e as funções. O banco não volta |
+
+**Só na primeira vez:** ligue "Criar também as credenciais dos avisos". Ela cria a do despachante, a de e-mail e a do aviso no navegador. A partir daí, os avisos que estão na fila começam a sair.
+
+**Se o passo do site reclamar dos modelos de login**, rode uma vez o workflow "Publicar site" sozinho, com "Sincronizar" ligado.
+
 ## O que falta para publicar (só ações do dono)
 
 Tudo o que dependia só do repositório para a primeira publicação do site está feito (seções abaixo, "Feito no repositório"); o que resta depende de conta, painel, decisão ou parecer. Em ordem:
@@ -87,6 +106,7 @@ Definidos com `supabase secrets set` ou pelo painel. Os workflows nunca os defin
 | `ASAAS_BASE_URL` | sim em produção | endereço da API. Em produção é obrigatória, sem padrão; o sandbox é recusado | Técnico | Feito no repositório (falha fechada). Falta o valor (bloqueio 3) | `_shared/config.ts` (`asaasBaseUrl`); `_runtime/supabase.ts` (`asaasClient`) |
 | `ASAAS_WEBHOOK_TOKEN` | sim | valida o cabeçalho do webhook e deriva o token de cada subconta | Técnico | Depende de ação (gerar valor de 32 a 255 caracteres) | `asaas-webhook/index.ts`; `.env.example` |
 | `CRON_SECRET` | sim | `notify-dispatch` e `background-check-purge` recusam chamada sem ele; deve ser igual a `cron_secret` no Vault | Técnico | Depende de ação | `notify-dispatch/index.ts`; `background-check-purge/handler.ts`; `infra.md` |
+| `WEB_PUSH_VAPID_PRIVATE` | não | Aviso no aparelho pelo navegador (FD-10). Criado pela opção "Criar as chaves do aviso no navegador" de `deploy-supabase.yml`, junto com a configuração `web_push_public_key`; ninguém copia valor | Técnico | Depende de ação | `supabase/functions/_shared/web-push.ts` |
 | `SITE_URL` | sim | origem permitida no CORS | Técnico | Depende de domínio | `_shared/config.ts`; `infra.md` |
 | `ALLOW_DEV_ORIGINS` | não definir em produção | libera `localhost:3000` no CORS | Técnico | Feito no repositório: em produção é ignorado; fora dela, liga com o sandbox ou com `true` | `_shared/config.ts` |
 | `APP_ENV` | recomendado em produção (`production`) | define o ambiente: em produção, sem sandbox e sem localhost no CORS | Técnico | Depende de ação (definir `production`) | `_shared/config.ts` (`isProductionEnv`); `.env.example` |
@@ -104,8 +124,8 @@ Vault do Postgres (gravado por SQL, nunca em arquivo):
 
 | Nome | Uso | Status | Evidência |
 |---|---|---|---|
-| `notify_dispatch_url` | URL de `notify-dispatch` para o agendador | **Pendente** (gravar em produção) | `infra.md` ("Vault do Postgres"); `RUNBOOKS` S21 |
-| `cron_secret` | igual a `CRON_SECRET` | **Pendente** | `infra.md`; `RUNBOOKS` item 6 |
+| `notify_dispatch_url` | URL de `notify-dispatch` para o agendador | **Feito**: presente no Vault de produção em 22/12/2026 (só o nome foi lido) | `infra.md` ("Vault do Postgres"); `RUNBOOKS` S21 |
+| `cron_secret` | igual a `CRON_SECRET` | **Feito**: presente no Vault de produção em 22/12/2026; o par nas funções é conferido pela opção de avisos de `publicar.yml` | `infra.md`; `RUNBOOKS` item 6 |
 
 As chaves das subcontas Asaas entram no Vault pela RPC `store_provider_payment_secret`, sem ação manual (`docs/ARQUITETURA.md`, "Conta de recebimento").
 
@@ -186,6 +206,8 @@ O ensaio de SMS no Web CI usa a stack local e a configuração de Auth de teste 
 | Modo demonstração | Feito no repositório | O workflow exige `VITE_SUPABASE_URL` e recusa build sem ela. |
 | Textos jurídicos | **Pendente** (bloqueio 5) | Com `VITE_LEGAL_STATUS` vazio, todas as páginas jurídicas mostram aviso de rascunho. |
 | Reversão do site | Feito no repositório | Procedimento de rollback no Cloudflare Pages documentado em `RUNBOOKS.md` (`2afb1b3`). O workflow só publica a partir de `main`. Reverter exige nova publicação de um commit anterior, como passo manual. |
+| Jornadas no celular antes de publicar (FD-02) | Feito no repositório | `node scripts/journeys/run.mjs --mock` (ou `npm run journeys -- --mock`) gera as capturas das 5 jornadas a 390 x 844 e 360 x 640 em `artifacts/journeys/` e falha com rolagem horizontal, botão principal abaixo de 48 px, outro alvo abaixo de 44 px ou, com `--ui nova`, letra de corpo abaixo de 16 px. No GitHub: workflow manual `journeys.yml` (entradas `ref` e `modo`), que publica as capturas como artefato da execução. A tela atual ainda falha na regra de 44 px (rodapé, cabeçalho, abas do painel do profissional); a lista sai no relatório. |
+| Prévia de uma branch (FD-02) | **Pendente** (ação do dono) | Workflow manual `preview-web.yml` (entrada `ref`): build com `VITE_PREVIEW=1` contra o projeto de homologação e publicação na branch `previa` do Cloudflare Pages (`https://previa.<projeto>.pages.dev`), com faixa "Prévia — dados de teste", `X-Robots-Tag: noindex` e `robots.txt` fechado; o endereço sai no resumo da execução. Antes do primeiro uso o dono cria o ambiente `preview` no GitHub com `PREVIEW_SUPABASE_URL`, `PREVIEW_SUPABASE_PUBLISHABLE_KEY`, `PREVIEW_CLOUDFLARE_ACCOUNT_ID`, `PREVIEW_CLOUDFLARE_PAGES_PROJECT`, `PREVIEW_SITE_URL` (opcional) e o segredo `PREVIEW_CLOUDFLARE_PAGES_TOKEN` (só Cloudflare Pages: Edit), e põe o endereço da prévia nas URLs de redirecionamento do Auth do projeto de homologação. Nunca usar valor de produção: o workflow recusa o projeto de produção antes do build. |
 
 ---
 

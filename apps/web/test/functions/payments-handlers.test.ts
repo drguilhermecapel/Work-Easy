@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
+import { asaasProvider } from '../../supabase/functions/_shared/payment-provider/asaas.ts';
 import { DbError, type AuditEntry } from '../../supabase/functions/_shared/handler-kit.ts';
 import { handler as onboard, type OnboardDeps, type PaymentAccount } from '../../supabase/functions/asaas-onboard/handler.ts';
 import {
@@ -15,7 +16,7 @@ import type { ProviderApproval } from '../../supabase/functions/_shared/provider
 
 type ProviderAccount = ProviderApproval & { id: string; plan: string };
 import { deriveSubaccountToken } from '../../supabase/functions/_shared/secrets.ts';
-import { asaasWith, baseDeps, BOOKING_ID, post, PROVIDER, QUOTE_ID, read, USER, VALID_CNPJ, VALID_CPF } from './helpers.ts';
+import { asaasWith, baseDeps, BOOKING_ID, memoryClaims, post, PROVIDER, QUOTE_ID, read, USER, VALID_CNPJ, VALID_CPF } from './helpers.ts';
 
 /** An account the admin approved, with an approved occupation (the money tools need both). */
 const APPROVED: ProviderAccount = {
@@ -61,7 +62,7 @@ function paymentsDeps(over: {
   noSession?: boolean;
   /** insertPayment rejects with this (e.g. the unique violation of a concurrent charge) */
   insertError?: Error;
-  /** findOpenPayment answers: first call, then the following ones */
+  /** what findOpenPayment answers once the insert was refused */
   openAfter?: PaymentRecord | null;
   auditFails?: boolean;
   /** markPaymentCanceled rejects with this (the open charge was canceled in Asaas, its row not updated) */
@@ -73,7 +74,7 @@ function paymentsDeps(over: {
   const audits: AuditEntry[] = [];
   const canceled: string[] = [];
   const errors: unknown[] = [];
-  let lookups = 0;
+  let refusedInsert = false;
   const savedCustomers: string[] = [];
   const { client, calls } = asaasWith(over.routes ?? {
     'POST /v3/customers': { body: { id: 'cus_1', name: 'Ana' } },
@@ -85,18 +86,21 @@ function paymentsDeps(over: {
   const deps: PaymentsCreateDeps = {
     ...baseDeps,
     logError: error => void errors.push(error),
-    asaas: over.noAsaas ? null : client,
+    payments: over.noAsaas ? null : asaasProvider(client),
     session: async () =>
       over.noSession ? null : { user: USER, getBooking: async () => (over.booking === undefined ? BOOKING : over.booking) },
     admin: {
       hasPaidPayment: async () => over.paid === true,
-      findOpenPayment: async () => (lookups++ === 0 ? over.open ?? null : over.openAfter ?? null),
+      findOpenPayment: async () => (refusedInsert ? over.openAfter : over.open) ?? null,
       getProviderWallet: async () => (over.wallet === undefined ? 'wal_provider' : over.wallet),
       getCustomerId: async () => over.customerId ?? null,
       saveCustomerId: async (_u, id) => void savedCustomers.push(id),
       getProfile: async () => ({ full_name: 'Ana Cliente', phone: '11987654321' }),
       insertPayment: async row => {
-        if (over.insertError) throw over.insertError;
+        if (over.insertError) {
+          refusedInsert = true;
+          throw over.insertError;
+        }
         inserted.push(row);
         return { id: 'payment-row-1' };
       },
@@ -155,10 +159,12 @@ describe('payments-create', () => {
     const res = await read(await paymentsCreate(post('payments-create', { booking_id: BOOKING_ID, method: 'pix', cpf_cnpj: '529.982.247-25' }), deps));
     expect(res.status).toBe(201);
     expect(calls.map(c => `${c.method} ${new URL(c.url).pathname}`)).toEqual([
-      'POST /v3/customers', 'POST /v3/payments', 'GET /v3/payments/pay_1/pixQrCode',
+      'POST /v3/customers', 'GET /v3/payments', 'POST /v3/payments', 'GET /v3/payments/pay_1/pixQrCode',
     ]);
     expect(calls[0].body).toMatchObject({ name: 'Ana Cliente', cpfCnpj: VALID_CPF, email: USER.email, notificationDisabled: true });
-    expect(calls[1].body).toEqual({
+    // What an earlier attempt may have left behind is looked for before anything is created
+    expect(new URL(calls[1].url).searchParams.get('externalReference')).toBe(`booking:${BOOKING_ID}`);
+    expect(calls[2].body).toEqual({
       customer: 'cus_1', billingType: 'PIX', value: 150, dueDate: '2026-10-20',
       description: 'WorkEasy: atendimento', externalReference: `booking:${BOOKING_ID}`,
       split: [{ walletId: 'wal_provider', percentualValue: 100, externalReference: `booking:${BOOKING_ID}` }],
@@ -196,10 +202,10 @@ describe('payments-create', () => {
     const res = await read(await paymentsCreate(post('payments-create', { booking_id: BOOKING_ID, method: 'credit_card' }), deps));
     expect(res.status).toBe(201);
     expect(calls[0].body).toEqual({ value: 3000.09, billingTypes: ['CREDIT_CARD'] });
-    expect(calls[1].body).toMatchObject({
+    expect(calls[2].body).toMatchObject({
       value: 3000.09, split: [{ walletId: 'wal_provider', fixedValue: 2700.09, externalReference: `booking:${BOOKING_ID}` }],
     });
-    expect((calls[1].body as {split: object[]}).split[0]).not.toHaveProperty('percentualValue');
+    expect((calls[2].body as {split: object[]}).split[0]).not.toHaveProperty('percentualValue');
     expect(inserted[0]).toMatchObject({ amount_cents: 300009, platform_fee_cents: 30000, service_split_review_required: false });
   });
 
@@ -239,7 +245,7 @@ describe('payments-create', () => {
     } });
     const res = await read(await paymentsCreate(post('payments-create', { booking_id: BOOKING_ID, method: 'pix' }), deps));
     expect(res.body.error.code).toBe('service_split_review');
-    expect(calls).toHaveLength(2);
+    expect(calls).toHaveLength(3);
     expect(inserted[0]).toMatchObject({ asaas_payment_id: 'pay_1', invoice_url: null, pix_payload: null, service_split_review_required: true });
     const retry = paymentsDeps({ booking: recurring, open: { ...inserted[0], id: 'payment-row-1' } });
     const repeated = await read(await paymentsCreate(post('payments-create', { booking_id: BOOKING_ID, method: 'boleto' }), retry.deps));
@@ -287,7 +293,7 @@ describe('payments-create', () => {
     // Changed with the no-delete rule: Asaas is asked about the open charge, the new charge is created,
     // and only then the open one is canceled (it used to be deleted before the new charge existed)
     expect(calls.map(c => `${c.method} ${new URL(c.url).pathname}`)).toEqual([
-      'GET /v3/payments/pay_0', 'POST /v3/payments', 'DELETE /v3/payments/pay_0',
+      'GET /v3/payments/pay_0', 'GET /v3/payments', 'POST /v3/payments', 'DELETE /v3/payments/pay_0',
     ]);
     expect(canceled).toEqual(['p0']);
   });
@@ -537,8 +543,8 @@ describe('charges-create', () => {
       // The provider's CRM client gets no Asaas notice: the platform sends its own.
       notificationDisabled: true,
     });
-    expect(calls[1].body).toMatchObject({ value: 2500.5, billingType: 'BOLETO', externalReference: `quote:${QUOTE_ID}` });
-    expect((calls[1].body as Record<string, unknown>).split).toBeUndefined();
+    expect(calls[2].body).toMatchObject({ value: 2500.5, billingType: 'BOLETO', externalReference: `quote:${QUOTE_ID}` });
+    expect((calls[2].body as Record<string, unknown>).split).toBeUndefined();
     expect(inserted[0]).toMatchObject({ quote_id: QUOTE_ID, platform_fee_cents: 0, amount_cents: 250050 });
   });
 
@@ -610,7 +616,8 @@ describe('charges-create', () => {
       expect(res.body.data).toMatchObject({ reused: false });
       expect(res.body.data.payment_id).not.toBe('p0');
       expect(paths(made.calls)).toEqual([
-        'GET /v3/customers/cus_0', 'GET /v3/payments/pay_0', 'POST /v3/customers', 'POST /v3/payments', 'DELETE /v3/payments/pay_0',
+        'GET /v3/customers/cus_0', 'GET /v3/payments/pay_0', 'POST /v3/customers', 'GET /v3/payments', 'POST /v3/payments',
+        'DELETE /v3/payments/pay_0',
       ]);
       expect(made.calls[2].body).toMatchObject({ externalReference: `provider_client:${OTHER_CLIENT_ID}` });
       expect(made.canceled).toEqual(['p0']);
@@ -639,6 +646,33 @@ describe('charges-create', () => {
       expect(res2.status).toBe(201);
       expect(gone.canceled).toEqual(['p0']);
     });
+  });
+
+  it('after an answer that never came, waits, removes what was left in the subaccount and charges once', async () => {
+    const reference = `quote:${QUOTE_ID}`;
+    let left: Array<Record<string, unknown>> = [];
+    let answers = false;
+    const made = chargesDeps({ routes: {
+      'GET /v3/payments': () => ({ body: { data: left, hasMore: false } }),
+      'POST /v3/payments': () => {
+        if (answers) return { body: { ...ASAAS_PAYMENT, id: 'pay_sub', billingType: 'BOLETO' } };
+        left = [{ id: 'pay_lost', status: 'PENDING', externalReference: reference }];
+        return { status: 502, body: {} };
+      },
+      'DELETE /v3/payments/pay_lost': () => ((left = []), { body: { deleted: true, id: 'pay_lost' } }),
+    } });
+    const claims = memoryClaims();
+    made.deps.claims = claims;
+    const charge = async () => read(await chargesCreate(post('charges-create', body), made.deps));
+    expect((await charge()).body.error.code).toBe('payment_in_progress');
+    answers = true;
+    expect((await charge()).body.error.code).toBe('payment_in_progress');
+    expect(made.calls.filter(c => c.method === 'POST' && c.url.endsWith('/payments'))).toHaveLength(1);
+    claims.expire();
+    expect((await charge()).status).toBe(201);
+    expect(left).toEqual([]);
+    expect(made.inserted.map(row => row.asaas_payment_id)).toEqual(['pay_sub']);
+    expect(claims.held.size).toBe(0);
   });
 
   it('refuses to replace a charge that Asaas already shows as paid (409 already_paid), before creating anything', async () => {

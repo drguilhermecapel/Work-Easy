@@ -1,0 +1,27 @@
+// Texts of the waiting list of who wants to drive (plan QT-13). No date is promised.
+export const espera = {
+  carregando: 'Carregando…',
+  titulo: 'Ainda não abrimos corridas',
+  intro: 'Diga onde você quer dirigir. Avisamos pelo contato da sua conta quando abrir.',
+  cidade: 'Cidade',
+  estado: 'Estado',
+  carro: 'Você tem carro?',
+  sim: 'Sim',
+  nao: 'Não',
+  guarda: 'Guardamos estas respostas por até 12 meses. Você pode sair quando quiser. Não pedimos documento agora.',
+  entrar: 'Entrar na lista',
+  salvando: 'Salvando…',
+  naLista: (cidade: string) => `Você está na lista de ${cidade}`,
+  depois: 'Avisamos pelo contato da sua conta quando abrir.',
+  enquanto: 'Enquanto isso, preste serviços',
+  mudar: 'Mudar respostas',
+  sair: 'Sair da lista',
+  admin: {
+    titulo: 'Querem dirigir, por cidade',
+    vazio: 'Ninguém na lista ainda.',
+    legenda: 'Pessoas que querem dirigir, por cidade',
+    cidade: 'Cidade',
+    pessoas: 'Pessoas',
+    comCarro: 'Com carro',
+  },
+} as const;

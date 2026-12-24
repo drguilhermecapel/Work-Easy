@@ -73,7 +73,7 @@ describe('funil de operação no painel', () => {
 
   it('follows the operation: providers, requests with a proposal, jobs, payments received and hidden historical plans', async () => {
     await setMetrics(OPERATION);
-    renderAdmin('/admin');
+    renderAdmin('/admin/painel');
     const section = await funnel();
 
     const providers = within(section).getByRole('table', { name: 'Funil: prestadores por situação' });
@@ -108,7 +108,7 @@ describe('funil de operação no painel', () => {
 
   it('says that the money is what the clients paid, not the revenue of WorkEasy', async () => {
     await setMetrics(OPERATION);
-    renderAdmin('/admin');
+    renderAdmin('/admin/painel');
     const card = (await screen.findByRole('heading', { name: 'Pagamentos recebidos' })).parentElement as HTMLElement;
     expect(card).toHaveTextContent('total pago pelos clientes');
     expect(card).toHaveTextContent('comissão sobre cada serviço');
@@ -117,7 +117,7 @@ describe('funil de operação no painel', () => {
 
   it('keeps the tables by status below and does not count the funnel rows in them', async () => {
     await setMetrics(OPERATION);
-    renderAdmin('/admin');
+    renderAdmin('/admin/painel');
     await funnel();
     const requests = screen.getByRole('table', { name: 'Pedidos por situação' });
     // 6 + 2 + 2: the row requests_with_proposal is not a status of the requests
@@ -131,7 +131,7 @@ describe('funil de operação no painel', () => {
 
   it('reads the view once, and the funnel and the tables come from that one read', async () => {
     await setMetrics(OPERATION);
-    renderAdmin('/admin');
+    renderAdmin('/admin/painel');
     await funnel();
     await screen.findByRole('table', { name: 'Pedidos por situação' });
     expect(fake.tableCalls.filter(call => call.table === 'admin_metrics')).toHaveLength(1);
@@ -142,7 +142,7 @@ describe('funil de operação no painel', () => {
   it('says each part has nothing yet, instead of a row of zeros', async () => {
     // Only a draft provider exists: no request, no job, no payment, no subscription
     await setMetrics([metric('providers', 'draft', 1)]);
-    renderAdmin('/admin');
+    renderAdmin('/admin/painel');
     const section = await funnel();
     expect(within(section).getByRole('table', { name: 'Funil: prestadores por situação' })).toBeInTheDocument();
     expect(within(section).getByText('Nenhum pedido criado ainda.')).toBeInTheDocument();
@@ -154,7 +154,7 @@ describe('funil de operação no painel', () => {
 
   it('says there are no providers when only requests exist', async () => {
     await setMetrics([metric('requests', 'open', 2, { last_7_days: 2, last_30_days: 2 })]);
-    renderAdmin('/admin');
+    renderAdmin('/admin/painel');
     const section = await funnel();
     expect(within(section).getByText('Nenhum prestador cadastrado ainda.')).toBeInTheDocument();
     const requests = within(section).getByRole('table', { name: 'Funil: pedidos e propostas recebidas' });
@@ -165,7 +165,7 @@ describe('funil de operação no painel', () => {
   it('shows a dash, not 0%, for a period with no request to be a part of', async () => {
     // 5 requests, all older than 30 days
     await setMetrics([metric('requests', 'open', 5), metric('requests_with_proposal', 'with_proposal', 2)]);
-    renderAdmin('/admin');
+    renderAdmin('/admin/painel');
     const requests = within(await funnel()).getByRole('table', { name: 'Funil: pedidos e propostas recebidas' });
     expect(cells(requests, /Pedidos criados/)).toEqual(['0', '0', '5']);
     expect(cells(requests, /Parte com proposta/)).toEqual(['—', '—', '40%']);
@@ -177,7 +177,7 @@ describe('funil de operação no painel', () => {
       metric('payments', 'confirmed', 1, { amount_cents: 3000, month_amount_cents: 3000, this_month: 1 }),
       metric('payments', 'refunded', 1, { amount_cents: 4000 }),
     ]);
-    renderAdmin('/admin');
+    renderAdmin('/admin/painel');
     const section = await funnel();
     expect(within(section).getByText('Nenhum pagamento recebido ainda.')).toBeInTheDocument();
     // They are still counted by status in the table below
@@ -186,7 +186,7 @@ describe('funil de operação no painel', () => {
 
   it('says the panel has nothing to count when the view is empty, with no funnel', async () => {
     await setMetrics([]);
-    renderAdmin('/admin');
+    renderAdmin('/admin/painel');
     expect(await screen.findByText('Ainda não há pedidos, atendimentos nem prestadores para contar.')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Funil de operação' })).not.toBeInTheDocument();
   });
@@ -194,7 +194,7 @@ describe('funil de operação no painel', () => {
   it('keeps the panel up, without the funnel, when the view cannot be read', async () => {
     const world = resetWorld();
     world.errors.admin_metrics = { code: '42501', message: 'permission denied' };
-    renderAdmin('/admin');
+    renderAdmin('/admin/painel');
     expect(await screen.findByRole('alert')).toHaveTextContent('Você não tem permissão');
     expect(screen.queryByRole('heading', { name: 'Funil de operação' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Prestadores na fila/ })).toBeInTheDocument();
@@ -208,14 +208,14 @@ describe('pendências do painel', () => {
 
   it('counts the occupations still to approve across the queue, next to the providers in it', async () => {
     const world = (await import('./fake')).current.world;
-    world.tables.admin_provider_queue.push({
-      ...world.tables.admin_provider_queue[0],
+    world.tables.admin_provider_queue_v2.push({
+      ...world.tables.admin_provider_queue_v2[0],
       provider_id: 'b0000000-0000-4000-8000-000000000020',
       display_name: 'Outro Prestador',
       slug: 'outro',
       occupations_to_approve: 2,
     });
-    renderAdmin('/admin');
+    renderAdmin('/admin/painel');
     const queue = await screen.findByRole('link', { name: /Prestadores na fila/ });
     await waitFor(() => expect(within(queue).getByText('2')).toBeInTheDocument());
     const occupations = screen.getByRole('link', { name: /Ocupações a aprovar/ });
@@ -226,14 +226,14 @@ describe('pendências do painel', () => {
 
   it('shows 0 occupations to approve when the queue is empty, and a dash when it cannot be read', async () => {
     const world = (await import('./fake')).current.world;
-    world.tables.admin_provider_queue = [];
-    const view = renderAdmin('/admin');
+    world.tables.admin_provider_queue_v2 = [];
+    const view = renderAdmin('/admin/painel');
     const occupations = await screen.findByRole('link', { name: /Ocupações a aprovar/ });
     await waitFor(() => expect(within(occupations).getByText('0')).toBeInTheDocument());
     view.unmount();
 
-    world.errors.admin_provider_queue = { code: '42501', message: 'permission denied' };
-    renderAdmin('/admin');
+    world.errors.admin_provider_queue_v2 = { code: '42501', message: 'permission denied' };
+    renderAdmin('/admin/painel');
     const failed = await screen.findByRole('link', { name: /Ocupações a aprovar/ });
     await waitFor(() => expect(within(failed).getByText('—')).toBeInTheDocument());
   });
@@ -290,5 +290,50 @@ describe('leitura do funil', () => {
     const grouped = groupMetrics(OPERATION as Array<{ entity: string }>);
     expect(grouped.requests).toHaveLength(3);
     expect(Object.values(grouped).flat().some(row => ['subscriptions', 'free_allowance', 'requests_with_proposal'].includes(row.entity))).toBe(false);
+  });
+});
+
+describe('onde as pessoas param (FD-01)', () => {
+  beforeEach(() => {
+    resetWorld();
+  });
+
+  it('shows starts, finishes, abandons and median time per journey step, in plain words', async () => {
+    const world = (await import('./fake')).current.world;
+    world.tables.admin_journey_funnel = [
+      { journey: 'pedido', step: 'jornada', starts: 10, finishes: 4, abandons: 5, median_seconds: 200, dropped: 0 },
+      { journey: 'pedido', step: 'enviado', starts: 4, finishes: 4, abandons: 0, median_seconds: 2.5, dropped: 0 },
+    ];
+    renderAdmin('/admin/painel');
+    const table = await screen.findByRole('table', { name: 'Inícios, fins, abandonos e tempo mediano por jornada e passo' });
+    expect(cells(table, /Jornada inteira/)).toEqual(['Jornada inteira', '10', '4', '5', '3 min 20 s']);
+    expect(cells(table, /Enviar/)).toEqual(['Enviar', '4', '4', '0', '3 s']);
+    expect(within(table).getAllByRole('rowheader')[0]).toHaveTextContent('Pedir serviço');
+    // The switch is off by default: the screen says so
+    expect(screen.getByText(/A medição está desligada/)).toBeInTheDocument();
+  });
+
+  it('says when nothing was recorded', async () => {
+    renderAdmin('/admin/painel');
+    const heading = await screen.findByRole('heading', { name: 'Onde as pessoas param' });
+    await waitFor(() => expect(within(heading.closest('section') as HTMLElement).getByText('Nenhum passo registrado no período.')).toBeInTheDocument());
+  });
+
+  it('shows the words of searches with no result only while they are counted (SC-14)', async () => {
+    const world = (await import('./fake')).current.world;
+    const { refreshPublicSettings } = await import('../../config/features');
+    world.tables.admin_search_misses = [{ terms: [{ term: 'domador de unicórnio', total: 3 }], rare: 2 }];
+    refreshPublicSettings();
+    const { unmount } = renderAdmin('/admin/painel');
+    await screen.findByText(/A medição está desligada/);
+    expect(screen.queryByText('Buscas sem resultado')).not.toBeInTheDocument();
+    unmount();
+
+    world.tables.platform_settings.push({ key: 'search_miss_log_enabled', value: true, internal: false, updated_at: null });
+    refreshPublicSettings();
+    renderAdmin('/admin/painel');
+    expect(await screen.findByText('domador de unicórnio: 3')).toBeInTheDocument();
+    expect(screen.getByText(/palavras raras, que não aparecem aqui: 2/)).toBeInTheDocument();
+    refreshPublicSettings();
   });
 });

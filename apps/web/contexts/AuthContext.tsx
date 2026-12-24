@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { UserType, UserProfile } from '../types';
 import { supabase, type AppSupabaseClient } from '../lib/supabase';
@@ -6,6 +6,7 @@ import { features } from '../config/features';
 import { useAsync } from '../lib/useAsync';
 import { fetchCareAccess, fetchIsAdmin, getMyProvider, getProfile } from '../services/account';
 import { clearAccountDrafts } from '../lib/requestDraft';
+import { withDevice } from '../lib/deviceNotices';
 import { sendOtp, signOut as signOutService, verifyOtp as verifyOtpService, type OtpTarget } from '../services/auth';
 import type { ProfileRow, ProviderRow } from '../services/types';
 
@@ -119,11 +120,12 @@ interface AccountDetails {
 
 const NO_DETAILS: AccountDetails = { profile: null, provider: null, isAdmin: false, careAccess: false };
 
-const loadDetails = async (userId: string | undefined): Promise<AccountDetails> => {
+const loadDetails = async (userId: string | undefined, known: ProviderRow | null): Promise<AccountDetails> => {
   if (!userId) return NO_DETAILS;
   // Each part may fail on its own (e.g. RLS); the session stays usable
   const [profile, provider, isAdmin] = await Promise.allSettled([getProfile(userId), getMyProvider(userId), fetchIsAdmin()]);
-  const providerRow = provider.status === 'fulfilled' ? provider.value : null;
+  // A failed reading keeps the record already known: null would say that there is no registration
+  const providerRow = provider.status === 'fulfilled' ? provider.value : known;
   const admin = isAdmin.status === 'fulfilled' ? isAdmin.value : false;
   // Hidden on any failure: the menu entry is a convenience, the link still works
   // A store build leaves the care line out altogether (features.careLineInBuild)
@@ -150,7 +152,11 @@ const BackendAuthProvider: React.FC<{ client: AppSupabaseClient; children: React
     const { data } = client.auth.onAuthStateChange((event, next) => {
       if (!active) return;
       // Also covers a session ended elsewhere (another tab, expiry)
-      if (event === 'SIGNED_OUT') clearAccountDrafts();
+      if (event === 'SIGNED_OUT') {
+        clearAccountDrafts();
+        // Only in the browser, without Supabase
+        void withDevice('dropPush');
+      }
       setSession(next);
       setSessionReady(true);
     });
@@ -162,13 +168,23 @@ const BackendAuthProvider: React.FC<{ client: AppSupabaseClient; children: React
 
   const authUser = session?.user ?? null;
   const userId = authUser?.id;
-  const details = useAsync(() => loadDetails(userId), userId ?? 'anonymous');
+  // The notices of this device (FD-10) follow the person who is signed in
+  useEffect(() => {
+    if (userId) void withDevice('refreshPush', userId);
+  }, [userId]);
+  const known = useRef<{ userId?: string; provider: ProviderRow | null }>({ provider: null });
+  const details = useAsync(async () => {
+    const loaded = await loadDetails(userId, known.current.userId === userId ? known.current.provider : null);
+    known.current = { userId, provider: loaded.provider };
+    return loaded;
+  }, userId ?? 'anonymous');
   const { profile, provider, isAdmin, careAccess } = details.data ?? NO_DETAILS;
 
   const signInWithOtp = useCallback((target: OtpTarget) => sendOtp(target), []);
   const verifyOtp = useCallback((target: OtpTarget, code: string) => verifyOtpService(target, code), []);
   const signOut = useCallback(async () => {
     clearAccountDrafts();
+    await withDevice('disablePush');
     await signOutService();
   }, []);
   const { user, switchRole } = useDemoPersona();

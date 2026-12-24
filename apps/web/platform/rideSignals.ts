@@ -2,8 +2,33 @@ import { Capacitor, CapacitorHttp, registerPlugin, type PluginListenerHandle } f
 import type { BackgroundGeolocationPlugin } from '@capacitor-community/background-geolocation';
 import { PushNotifications } from '@capacitor/push-notifications';
 import { db } from '../services/client';
+import { createDriverChannels } from './driverPush';
 
-const gps = registerPlugin<BackgroundGeolocationPlugin>('BackgroundGeolocation');
+export const gps = registerPlugin<BackgroundGeolocationPlugin>('BackgroundGeolocation');
+
+/** One call of the database by the native layer: with the screen locked the page's own requests are held back. */
+export function nativeRpc(name: string, token: string, data: Record<string, unknown>) {
+  const url = (import.meta.env.VITE_SUPABASE_URL ?? '').trim().replace(/\/$/, '');
+  return CapacitorHttp.post({
+    url: `${url}/rest/v1/rpc/${name}`,
+    disableRedirects: true,
+    headers: {
+      apikey: (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '').trim(),
+      Authorization: 'Bearer ' + token,
+      'Content-Type': 'application/json',
+    },
+    data,
+    connectTimeout: 5000,
+    readTimeout: 5000,
+  });
+}
+
+/**
+ * Asking Android for the address of the device without the Firebase project inside the package closes the app, so only a
+ * package built with it (android/app/google-services.json) says so here. The iPhone does not have that failure.
+ */
+export const canRegisterDevice = () =>
+  Capacitor.getPlatform() === 'ios' || import.meta.env.VITE_NATIVE_PUSH === '1';
 
 export async function startRideLocation(
   legId: string,
@@ -63,24 +88,12 @@ export async function startRideLocation(
             stop();
             return;
           }
-          const url = (import.meta.env.VITE_SUPABASE_URL ?? '').trim().replace(/\/$/, '');
-          const response = await CapacitorHttp.post({
-            url: url + '/rest/v1/rpc/ride_send_position',
-            disableRedirects: true,
-            headers: {
-              apikey: (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '').trim(),
-              Authorization: 'Bearer ' + session.access_token,
-              'Content-Type': 'application/json',
-            },
-            data: {
-              p_leg: legId,
-              p_at: new Date(point.time).toISOString(),
-              p_lat: point.latitude,
-              p_lng: point.longitude,
-              p_accuracy: point.accuracy,
-            },
-            connectTimeout: 5000,
-            readTimeout: 5000,
+          const response = await nativeRpc('ride_send_position', session.access_token, {
+            p_leg: legId,
+            p_at: new Date(point.time).toISOString(),
+            p_lat: point.latitude,
+            p_lng: point.longitude,
+            p_accuracy: point.accuracy,
           });
           if (ended) return;
           if (
@@ -126,6 +139,7 @@ export async function enableRideAlerts(
   const transport = Capacitor.getPlatform();
   if (transport !== 'android' && transport !== 'ios')
     throw new Error('Os alertas precisam do aplicativo móvel.');
+  if (!canRegisterDevice()) throw new Error('Os alertas ainda não estão disponíveis nesta versão do aplicativo.');
   const client = db();
   const ready = await client.rpc('ride_push_ready');
   if (ready.error || !ready.data) throw new Error('Alertas ainda indisponíveis neste turno.');
@@ -185,6 +199,8 @@ export async function enableRideAlerts(
       onRegistrationFailure?.();
     });
     if (!keep(registrationError)) return;
+    // Before the address exists: a notice whose channel is missing arrives without its sound
+    if (transport === 'android') await createDriverChannels().catch(() => undefined);
     registrationRequested = true;
     await PushNotifications.register();
   } catch (error) {

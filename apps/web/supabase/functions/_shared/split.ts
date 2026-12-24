@@ -21,6 +21,19 @@ export interface SplitPlan {
 /** Scale for a percentage with four decimal places (percent × 10^4 per unit). */
 const PERCENT_SCALE = 1_000_000n;
 
+/** The provider's part of a charge, amount − platform fee, refused when the numbers or the wallet make no sense. */
+export function providerShareCents(input: { amountCents: number; platformFeeCents: number; providerWalletId: string }): number {
+  const { amountCents, platformFeeCents, providerWalletId } = input;
+  assertCents(amountCents, 'amount_cents');
+  assertCents(platformFeeCents, 'platform_fee_cents');
+  if (amountCents === 0) throw new MoneyError('amount_cents must be greater than zero');
+  if (platformFeeCents >= amountCents) {
+    throw new MoneyError('platform_fee_cents must be lower than amount_cents');
+  }
+  if (!providerWalletId.trim()) throw new MoneyError('provider wallet is missing');
+  return amountCents - platformFeeCents;
+}
+
 /**
  * Platform charge with split: the provider's wallet receives
  * `amount − platform fee`; the platform keeps the fee.
@@ -41,15 +54,7 @@ export function buildProviderSplit(input: {
   fixedProviderPayout?: boolean;
 }): SplitPlan {
   const { amountCents, platformFeeCents, providerWalletId, reference } = input;
-  assertCents(amountCents, 'amount_cents');
-  assertCents(platformFeeCents, 'platform_fee_cents');
-  if (amountCents === 0) throw new MoneyError('amount_cents must be greater than zero');
-  if (platformFeeCents >= amountCents) {
-    throw new MoneyError('platform_fee_cents must be lower than amount_cents');
-  }
-  if (!providerWalletId.trim()) throw new MoneyError('provider wallet is missing');
-
-  const providerCents = amountCents - platformFeeCents;
+  const providerCents = providerShareCents(input);
   // BigInt keeps providerCents * 10^6 exact for any safe integer amount
   const percentual = Number((BigInt(providerCents) * PERCENT_SCALE) / BigInt(amountCents)) / 10_000;
   const item: AsaasSplitItem = input.fixedProviderPayout

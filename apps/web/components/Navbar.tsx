@@ -5,6 +5,9 @@ import { useAuth } from '../contexts/AuthContext';
 import Avatar from './Avatar';
 import { UserType } from '../types';
 import { isNavActive, navModelFor } from './navItems';
+import { DEFAULT_SETTINGS, loadPublicSettings } from '../config/features';
+import { useAsync } from '../lib/useAsync';
+import { useSimpleNav } from '../lib/useSimpleNav';
 
 const Navbar: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -12,7 +15,10 @@ const Navbar: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
   const auth = useAuth();
   const { user, switchRole } = auth;
   const demo = auth.mode === 'demo';
-  const nav = navModelFor(auth);
+  // surface_* switches; until the server answers, the menu is the same as before (all shown)
+  const settings = useAsync(loadPublicSettings, 'public-settings');
+  const { simple, work, role } = useSimpleNav();
+  const nav = navModelFor(auth, settings.data?.surfaces ?? DEFAULT_SETTINGS.surfaces, simple, role, work);
   // With a backend the menu can hold up to seven links, so it needs the wider breakpoint
   const accountName = demo ? user.name : auth.profile?.full_name || 'Minha conta';
 
@@ -23,7 +29,7 @@ const Navbar: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
       <div className={compact ? "mx-auto px-4 sm:px-6 lg:px-9" : "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"}>
         <div className={`flex justify-between ${compact ? 'h-14' : 'h-16'}`}>
           <div className="flex items-center">
-            <Link to="/" className="shrink-0 flex items-center">
+            <Link to="/" className="shrink-0 flex min-h-11 items-center">
               {compact && <span aria-hidden="true" className="mr-2 grid size-8 place-items-center rounded-[10px] bg-primary text-white"><Route size={19} strokeWidth={2.5} /></span>}
               <span className={compact ? 'text-xl font-extrabold tracking-tight text-slate-950' : 'text-2xl font-bold text-primary'}>WorkEasy</span>
             </Link>

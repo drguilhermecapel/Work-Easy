@@ -6,8 +6,8 @@ import { invokeFunction } from '../../services/client';
 import { setRouteWaypoints } from '../../services/rideLocalMap';
 import { listRideRouteCases, prepareRoute, measureRoute, type RideRouteCase } from '../../services/rideRoutes';
 // Rendering WebGL is covered by the map acceptance check; exercise the surrounding form here.
-vi.mock('../../components/mobility/LocalRideMap', () => ({
-  LocalRideMap: ({label}: {label?:string}) => <div aria-label={label} />,
+vi.mock('../../components/mobility/RideCityMap', () => ({
+  default: ({label}: {label?:string}) => <div aria-label={label} />,
 }));
 vi.mock('../../services/rideRoutes', async (original) => ({
   ...await original<typeof import('../../services/rideRoutes')>(),

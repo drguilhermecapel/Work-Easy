@@ -662,7 +662,7 @@ A validação mostrou que `vault.update_secret` não acusa erro com um id inexis
 **Procedimento.**
 
 1. **Contenha escritas arriscadas** enquanto decide. Desligue o disparo de mensagens (S37) e o assistente (item 12). Não desligue o webhook do Asaas (item 12 explica o motivo).
-2. **Escolha o alvo.** Restaure para um projeto novo, sempre que possível. Só sobrescreva o projeto de produção com decisão registrada do dono.
+2. **Escolha o alvo.** Para voltar uma cópia manual, siga `docs/operacao/29-copia-e-restauracao.md` e volte ao passo 3 daqui. Restaure para um projeto novo, sempre que possível. Só sobrescreva o projeto de produção com decisão registrada do dono.
 3. **Depois do restauro, confira** (no projeto restaurado):
    - Migrações e agendamentos: S40, S39, e a checagem geral de S34.
    - **Segredos das funções:** são do projeto e não estão no banco. Recrie com `supabase secrets set` (item 6). Não presuma que vieram com o backup.
@@ -699,14 +699,16 @@ select a.provider_id, a.status
 - O CI web ensaia um restauro parcial com contas sintéticas em dois bancos descartáveis. O teste recria Auth e perfis no ponto exportado, verifica o vínculo e acesso por conta e confirma que novos cadastros continuam criando perfis. A restauração hospedada ainda precisa de um backup autorizado e das verificações deste item.
 - O [ensaio ponta a ponta](../scripts/e2e-functions.mjs) simula uma cobrança ausente no ponto de recuperação. O evento do Asaas simulado aguarda a reposição do vínculo fictício. A nova entrega concilia o mesmo evento, confirma o valor em centavos e avança o atendimento. Uma entrega adicional é reconhecida como duplicada e preserva um único efeito no histórico.
 - Escolha a retenção de PITR conforme a janela de perda aceitável. Não encontrei um RPO definido no repositório nesta revisão **[lacuna]**.
-- Exporte periodicamente com `supabase db dump --remote -f <caminho fora do repositório>` (o dump tem dados pessoais: não o versione).
-- Ensaie um restauro em projeto novo antes de precisar. Não encontrei frequência definida no repositório nesta revisão.
+- Exporte periodicamente com `supabase db dump --remote --data-only --use-copy -s public,private,auth -f <caminho fora do repositório>` (a cópia tem dados pessoais: não a versione). Sem `--data-only`, o comando grava só a estrutura, nenhum dado. Roteiro em `docs/operacao/29-copia-e-restauracao.md`.
+- Ensaie um restauro em projeto novo antes de precisar, e de novo antes da primeira cobrança real. **Ensaio de 22/12/2026, em banco local com dados inventados:** 5,1 s para criar o banco com todas as migrações, 0,2 s para copiar e 1,5 s para carregar; 328 tabelas com a mesma contagem.
 
 ---
 
 ## 8. Migração falhou em produção
 
 **Sintoma.** O workflow "Publicar Supabase" falhou no passo de migrações ou o banco ficou em estado que o código não espera.
+
+**Caminho normal:** o botão `publicar.yml` (`docs/operacao/10-checklist-de-publicacao.md`, "Publicar em 3 passos"), que chama o workflow abaixo e depois o do site.
 
 **Como o deploy funciona** (`.github/workflows/deploy-supabase.yml`): execução manual, dry run por padrão. Aplica com `supabase db push --remote --skip-vault --yes` e, depois, o catálogo de produção (`supabase/catalog.sql`, com `supabase db query --remote --yes -f`, em uma transação), só se o arquivo for igual ao gerado (`scripts/check-catalog-sql.mjs`). `supabase/seed.sql` (desenvolvimento) nunca é aplicado. O catálogo sobrescreve áreas, ocupações, políticas e bairros com os valores do repositório: altere o catálogo só no repositório. Publica funções em outro passo; `asaas-webhook`, `notify-dispatch` e `background-check-purge` com `--no-verify-jwt`. Grupo de concorrência único, sem cancelar execução em andamento. O campo opcional `ref` publica as funções de novo a partir de um commit anterior (ver "Reverter Edge Functions", no fim deste documento). Com `dry_run` ligado nada é publicado, com ou sem `ref`: nem migração, nem catálogo, nem função; o resumo da execução lista o que seria publicado.
 
@@ -951,7 +953,7 @@ select d.id, d.provider_id, d.step, d.status, d.storage_path, o.id as object_id
 **Correção.**
 
 1. **Contenha.** Remova o arquivo pela API de Storage, como `account-delete` faz (`bucket.remove`), ou pelo painel do Storage **[incerto: caminho no painel não aberto]**. Não apague só a linha de `storage.objects`: o comentário de `anonymize_user` (`20261019000010_privacy_audit.sql`) diz que o SQL não consegue apagar objetos do Storage, então a linha sozinha deixa o conteúdo para trás.
-2. **Trate o documento no banco pela tela do admin**, não por SQL. Em `/admin/prestadores/:id`, use "Rejeitar documento" (`components/admin/DocumentCard.tsx`) e recuse com motivo ("arquivo removido por incidente"). Isso muda o status para `rejected`, e o trigger `provider_documents_revoke_approvals` retira a aprovação das ocupações que dependiam do documento (`occupation.approval_revoked`, causa `document_rejected`). Se o registro deve sumir, a exclusão também revoga (causa `document_removed`).
+2. **Trate o documento no banco pela tela do admin**, não por SQL. Em `/admin/prestadores/:id`, use "Devolver" (documento por conferir, `components/admin/ReviewDocument.tsx`) ou "Desfazer aceite" (já aceito, `components/admin/DocumentCard.tsx`), com motivo ("arquivo removido por incidente"). Isso muda o status para `rejected`, e o trigger `provider_documents_revoke_approvals` retira a aprovação das ocupações que dependiam do documento (`occupation.approval_revoked`, causa `document_rejected`). Se o registro deve sumir, a exclusão também revoga (causa `document_removed`).
 3. **Peça novo envio** ao prestador. O registro novo passa pela análise normal.
 4. **Avaliação de incidente.** Se o documento é de identidade de pessoa, trate como incidente de dados pessoais: `docs/juridico/08-plano-de-resposta-a-incidentes.md` (consultado só em trecho). Comunicações a titular e à autoridade **[CONDICIONAL: depende de parecer]**.
 
@@ -1028,7 +1030,7 @@ select cron.schedule('workeasy-dispatch-notifications', '* * * * *', 'select pri
 **Antes (um a dois dias antes).**
 
 - [ ] Confirme o backup: plano do projeto e janela de retenção (item 7).
-- [ ] Faça um dump manual: `supabase db dump --remote -f <caminho fora do repositório>`. O arquivo tem dados pessoais: guarde fora do repositório.
+- [ ] Faça a cópia manual dos dados: `supabase db dump --remote --data-only --use-copy -s public,private,auth -f <caminho fora do repositório>`. O arquivo tem dados pessoais: guarde fora do repositório.
 - [ ] Registre o estado: S39 (agendamentos), S40 (migrações), S36 (chaves), S16 (fila), S01 (eventos parados).
 - [ ] Dry run: `supabase db push --remote --skip-vault --dry-run`.
 - [ ] Teste local: `supabase db reset` e `supabase test db`.
@@ -1269,6 +1271,10 @@ Duas camadas, ambas a partir de `apps/web`:
 - **`npm run test:deno`** (só precisa do `deno` 2.9.6 no PATH). Roda em Deno os mesmos arquivos de `test/functions` que o vitest roda em Node, sem alterá-los: `supabase/functions/_test/deno.json` troca o import `vitest` por `supabase/functions/_test/vitest.ts` (describe/it de `@std/testing/bdd`, expect de `@std/expect`, `vi.fn`/`vi.spyOn` mínimos). Faz a checagem de tipos do Deno (a mesma do `deno check`) e usa `--frozen` com o lock próprio `supabase/functions/_test/deno.lock`; o `deno.lock` das funções não muda. Ficam de fora (lista `test.exclude` no mesmo `deno.json`) só os arquivos que carregam código do app (`lib/`, `services/`) com `vi.mock`. O que o app envia entra por `test/functions/appRequests.ts`: `app-requests.test.ts` (vitest) prova que os serviços do app montam exatamente esses corpos e `app-requests-handlers.test.ts` (vitest e Deno) os entrega aos handlers reais. `supabase/functions/_test/vitest_test.ts` confere que o substituto falha quando deve.
 - **`npm run test:e2e-functions`** (`scripts/e2e-functions.mjs`). Precisa da stack local de pé com a imagem do edge-runtime, Docker, `psql`, `openssl` e a porta 443 livre na máquina. Gera numa pasta temporária fora do repositório uma CA, o certificado e o arquivo de ambiente; sobe um servidor HTTPS falso para Asaas (`https://host.docker.internal/v3`), Resend, WhatsApp e Anthropic; grava o pacote de CAs no volume de cache do edge-runtime (lido no boot por `SSL_CERT_FILE`, com `DENO_TLS_CA_STORE=system`, DD94); sobe `supabase functions serve --env-file <temporário>` e aponta `api.resend.com`, `graph.facebook.com` e `api.anthropic.com` para a máquina no `/etc/hosts` do contêiner. Cria administrador, prestador aprovado (pelo caminho de revisão) e cliente com a chave de serviço e exercita: `asaas-onboard`, `subscriptions-manage` e o pagamento da assinatura pelo webhook da conta raiz, `charges-create` com o corpo do app (e a recusa de `customer`), `asaas-webhook` da subconta (token errado recusado; `PAYMENT_RECEIVED` deixa `payments.status = received` com `received_at`), `asaas-webhooks-sync` (403 para quem não é admin, `dry_run` sem escrita no Asaas), `quote-assist`, `notify-dispatch` (só quando a fila não tem linha de outro usuário) e `account-delete`, conferindo no banco. No fim apaga o que criou, varre as tabelas atrás de sobras e derruba o runtime; ficam só as linhas do `audit_log` (a tabela só aceita inserção). Código de saída 0 só com todas as verificações e a limpeza completas. Recusa começar se outro `functions serve` do projeto estiver de pé (o contêiner é o mesmo). `E2E_KEEP=1` mantém a pasta temporária, com o log do runtime.
 
+## Ver antes de publicar (prévia e jornadas no celular)
+
+Para ver uma branch no celular, rode o workflow "Prévia do site" (`preview-web.yml`) com a `ref`. O endereço `https://previa.<projeto>.pages.dev` sai no resumo da execução, com dados de homologação, a faixa "Prévia — dados de teste" e a vitrine do kit em `/vitrine`. Para as capturas, rode "Jornadas no celular" (`journeys.yml`, modo `mock`, ou `previa` com o endereço) e baixe o artefato `jornadas-<id>`: abra `index.html`. Localmente: `npm run journeys -- --mock` (uma jornada: `--journey vitrine`). Antes do primeiro uso, crie o ambiente `preview` no GitHub (variáveis `PREVIEW_*` e o token só de Pages) e inclua o endereço da prévia nas URLs de redirecionamento do Auth da homologação. Nunca copie um valor de produção: o workflow recusa o projeto de produção antes do build.
+
 ## Reversão do site no Cloudflare Pages
 
 - **Via painel do Cloudflare:** acesse **Workers & Pages** -> selecione o projeto -> **Deployments** -> abra o menu do último deploy íntegro -> **Rollback to this deployment**.
@@ -1317,6 +1323,39 @@ O ambiente `production` pede aprovação; mesmo no ensaio o job só lê o reposi
 As consultas S01, S03, S06, S07, S10, S14, S16, S17, S18 e S20 (mais S21, as chaves do agendador) estão reunidas, somente leitura, em `apps/web/scripts/ops-daily-checks.sql`, com um painel final de contagens. Como rodar e como ler cada linha: `docs/operacao/12-checagens-diarias.md`. Quando uma linha do painel diz ATENCAO, o runbook do item indicado no cabeçalho da consulta é o procedimento.
 
 Divergências encontradas ao reunir as consultas contra o schema de 24/11/2026 (109 migrações): todas executam sem erro. Duas diferem do texto antigo deste documento: a S14 agora lê a carência de `platform_settings.pro_grace_days` (antes pedia para trocar um `0` à mão; `PRO_GRACE_DAYS` da função só vale quando a chave não pode ser lida, DD68), e a S21 lê `vault.secrets` (só o nome) em vez de `vault.decrypted_secrets`, para nunca tocar o valor.
+
+## Previsão de chegada errada (DM-08)
+
+Veja a seção 7 de `docs/operacao/31-despacho-por-posicao-e-escala.md`: como medir o erro, ler o fator e saber se o roteador respondeu.
+
+## Serviço de mapas no limite ou falhando (sinal L04, DM-07)
+
+1. Veja qual foi: `select * from private.ride_provider_usage where day >= current_date - 1 order by day desc, calls desc;`
+2. **Muitas falhas em `openrouteservice`:** confira a chave `ORS_API_KEY` na conta do provedor. Com `OSRM_URL` configurado, a reserva responde sozinha; sem ele, a busca de motorista segue por linha reta, mas o preço não sai.
+3. **Perto do limite:** a conta zera sozinha a cada dia. Se repetir por 3 dias, é hora de decidir entre plano pago e servidor próprio de rotas (cerca de R$ 120 por mês).
+4. **Falhas em `geoapify`:** confira `GEOAPIFY_API_KEY`. Não há troca automática de empresa na busca de endereço, porque a política de privacidade cita só a Geoapify. A pessoa ainda pode marcar o ponto no mapa.
+
+Limites de cada provedor: seção 8 de `docs/operacao/31-despacho-por-posicao-e-escala.md`.
+
+## Cadastro de motorista atrasado (sinal L05, DM-11)
+
+Em `/admin/corridas`, a fila mostra a data prevista de cada ficha, com as atrasadas na frente. Aprove ou devolva marcando o que precisa vir de novo. Se atrasar toda semana, aumente o prazo em "O que está ligado" ou chame a segunda pessoa.
+
+## Mudar o preço das corridas (DM-12)
+
+1. Em `/admin/corridas/tarifas`, um administrador propõe os valores, o início e o motivo.
+2. Outro administrador abre a mesma tela, confere o antes e o depois e aprova, pelo menos 10 minutos antes do início.
+3. Errou e ainda não começou: "Cancelar este preço" vale na hora. Já começou: proponha o valor certo; o menor início possível é daqui a 10 minutos.
+
+## Tempo de espera no embarque e cancelamento contestado (DM-13)
+
+1. Em `/admin/corridas/tarifas`, seção "Espera no embarque", um administrador propõe os minutos e o motivo; outro aprova na mesma tela. Vale para corridas aceitas depois disso.
+2. Para parar, use o desligamento da mesma seção. Vale na hora: as corridas novas canceladas voltam à apuração manual.
+3. Se alguém contestar um cancelamento pela ajuda, o painel financeiro da corrida mostra quem encerrou, os horários, a distância até o embarque e a taxa da regra. Confira e registre o custo comprovado, que pode ser zero.
+
+## Atualizar o mapa da região metropolitana (mensal, DM-09)
+
+Passos, conferência e volta atrás em [`maps/README.md`](../maps/README.md), seção "Mapa da região metropolitana". Se o arquivo próprio sair do ar, o aplicativo usa o OpenFreeMap sozinho; não há urgência.
 
 ## Verificar o site publicado
 
@@ -1383,6 +1422,14 @@ Os registros do ambiente real que a abertura confere (áreas do corredor, modali
 | Diferença de cobrança, disputa ou falha de pagamento | Conciliar serviço e trecho em livros próprios, comparar limite, tarifa aceita, recebedor e extrato. Confirmar reembolso parcial e comissão revertida em centavos. Em timeout consultar a operação original antes de tentar novamente. O financeiro aprova e registra o ajuste. |
 | Localização exposta ou incidente de segurança | Restringir imediatamente acesso, parar novas ofertas afetadas, preservar evidências mínimas e encaminhar ao responsável. Atender a emergência pelo procedimento local; manter canal humano e suporte às viagens já abertas. Registrar alcance, prazo, responsável e verificação da correção antes da retomada. |
 
+**Passageiro não vê o carro ou a tela demora a mudar (DM-06).** 1. Em `/admin`, "O que está ligado", confira as telas ao vivo e o sinal de posição. 2. Em `/admin/corridas/liberacao`, "Carro no mapa desde o aceite" mostra se vale e até quando; desligado, o carro só aparece após o embarque, como previsto. 3. Confira a regra do canal no SQL Editor:
+
+```sql
+select policyname, cmd from pg_policies where schemaname = 'realtime' and tablename = 'messages';
+```
+
+Sem a linha `ride_live_read`, rode `select private.install_ride_live_policy();` e confira o `true`. Enquanto isso as telas relêem a cada 5 s, sem perda. **Suspeita de posição vista por terceiro:** desligue a liberação (vale na hora) e a chave das telas ao vivo; depois rode `node scripts/check-ride-live-channel.mjs` no ensaio e confira se "Allow public access" está desligado no projeto.
+
 Ao fechar o turno, confrontar pedidos, trechos, consentimentos, extras, recibos, repasses e ocorrências. A chegada ao local ou o término da viagem pode disparar uma atualização de previsão; o início, conclusão e pagamento do atendimento dependem de eventos do próprio serviço. [O16](operacao/16-rede-propria-de-motoristas.md) · [Portões de avanço](operacao/08-metricas-e-portoes.md#rede-direta)
 
 Na revisão do dossiê, usar o fluxo autenticado de arquivos, a política de coleta da região e o expurgo por classe. A referência de protocolo no documento basta para associar o parecer; o revisor acessa a prova integral pelo controle designado, com horário e autoria registrados. Antes do primeiro despacho, conferir job de expurgo, links de curta duração, retirada de acesso na conclusão e uma avaliação em aparelho real. [Dossiê de motoristas](arquitetura/dossie-de-motoristas.md) · [Procedimento da homologação Asaas](arquitetura/asaas-sandbox-corridas.md)
@@ -1400,3 +1447,10 @@ Antes de cada janela, a operação confirma quem terá acesso ao painel como tit
 O participante escolhe **Pedir ajuda com o trecho** para consultar a equipe de plantão, o contato, o horário e os protocolos que abriu. Fora do plantão, a interface informa a próxima janela configurada quando houver. Abrir um pedido registra um protocolo mesmo sem equipe online. O operador acompanha em `/admin/corridas` os pedidos de ajuda, recibos incompletos e viagens que entraram em revisão após exclusão de conta. Assumir o protocolo vincula o responsável escalado. Na troca de turno, o novo titular ou suplente assume os casos do operador que saiu.
 
 Para encerrar, registrar o desfecho estruturado após prestar atendimento, reagendar, verificar o custo, encaminhar a ocorrência ou confirmar duplicidade. Para encaminhamento, assegurar continuidade pelo canal responsável e preservar o protocolo na passagem de turno. O solicitante consulta o resultado no próprio trecho. Encerrar o protocolo não altera a viagem, o atendimento ou o livro financeiro. A conciliação e os ajustes seguem seus procedimentos e autorizações próprios. A equipe pode tratar os casos abertos durante uma pausa de novas corridas. A fila mostra todos os abertos e os 50 fechamentos mais recentes.
+
+## Corridas perto do limite (sinal L06, DM-14)
+
+1. Abra `/admin/corridas/uso`: o item acima de 70% diz o que fazer.
+2. **Mensagens ou aparelhos:** contrate o plano pago do banco. Depois, peça a troca dos limites em `private.ride_scale_signals`, por migração nova.
+3. **Motoristas ou corridas:** peça a mudança da tabela da seção 11 de `docs/operacao/31-despacho-por-posicao-e-escala.md`. Leva dias, por isso o aviso chega antes.
+4. **A tela não mostra ontem:** confira a tarefa `workeasy-ride-usage`. Para refazer um dia: `select private.ride_usage_rollup('AAAA-MM-DD');`. Repetir não soma em dobro.

@@ -22,7 +22,7 @@ Cada adaptador é uma função pequena, não lança exceção e tem teste unitá
 | `external.ts` | `parseExternalUrl`, `externalLinkProps`, `openExternalLink`: aceitam só `https:`, `http:`, `tel:` e `mailto:`, absolutos, sem credenciais em links web. Links web saem com `rel="noopener noreferrer"`. | `pages/cliente/Pedido.tsx`, link **Abrir o WhatsApp** (`wa.me`). | Não há plugin `@capacitor/browser` (não foi adicionado, por regra de não criar dependência). No Android/iOS e no Tauri, `window.open` pode não abrir o navegador externo. **A verificar.** |
 | `rideApps.ts` | `buildRideAppLink`, `reserveRideAppTab`, `openRideApp`: montam e abrem o link que leva a viagem a outro aplicativo de corrida (Uber por `https://m.uber.com/looking`, 99 por `taxis99://call?`, inDrive só o site). Nada é lido dessas empresas e nenhum identificador deste app vai no link. Coordenadas e rótulos são validados antes; `openRideApp` só abre um link que `buildRideAppLink` montou. `taxis99:` é o único esquema próprio aceito, só por este módulo e pelo prefixo exato; `external.ts` continua recusando esquemas próprios. No desktop (Tauri) e em navegador de computador abre só o endereço https. Link web abre numa aba em branco pedida dentro do toque (`reserveRideAppTab`) e enviada ao link depois da resposta do servidor, por um link `noreferrer` da própria aba; sem a aba, nada é aberto depois da resposta e a tela mostra o link. | `components/mobility/ExternalRideApps.tsx` (seção **Outros aplicativos** de `/corridas`, desligada por padrão). | O formato `taxis99://call` não tem documentação oficial atual e não foi exercitado em aparelho. Nenhuma entrada foi adicionada aos manifestos nativos. **A verificar** em Android e iOS (app e navegador): o 99 instalado abre com origem e destino preenchidos; sem o 99, nada quebra e o link do site aparece; o link do Uber abre o app (ou o site) com os dois pontos; `window.open('')` dentro do toque devolve a aba no WebView do app e no Tauri (se não devolver, a tela mostra o link para a pessoa abrir); a navegação para `taxis99:` depois da resposta do servidor não é barrada (o link **Não abriu?** cobre esse caso). |
 | `storage.ts` | `localStore` e `sessionStore`: `get`, `set`, `remove`, `getJson`, `setJson`. Qualquer falha (cota, janela privada, acesso bloqueado) vira `null` ou `false`. | Ainda sem uso. `lib/requestDraft.ts` continua com `sessionStorage` direto e é o candidato natural. | Só para preferências do aparelho (rascunho, aba lembrada). Estado que precisa sobreviver ou ser compartilhado vai para o servidor. |
-| `notifications.ts` | `detectNotificationSupport`: detecta as APIs `Notification`, `PushManager` e `serviceWorker`. A constante `PUSH_NOTIFICATIONS_IMPLEMENTED` é `false`. | Ainda sem uso. | **Web push não está implementado.** Não há assinatura, handler de push no service worker nem envio. As notificações atuais saem por WhatsApp e e-mail (`docs/ARQUITETURA.md`, "Notificações"). |
+| `notifications.ts` | Aviso no aparelho pelo navegador (FD-10): situação, ligar, desligar e renovar. `install.ts` e `installPrompt.ts` cuidam da tela de início. | Cartão depois do pedido e do cadastro, **Avisos neste aparelho** em Minha conta, abertura do app e saída da conta. | No aplicativo das lojas responde "sem suporte": o registro nativo entra no DM-02, porque pedir o código do aparelho sem o projeto Firebase fecha o app no Android. O banco e o envio já aceitam `android` e `ios`. |
 | `geolocation.ts` | Sem alteração. | Check-in de cuidado. | Ver item 2.2 (permissão de localização). |
 | `native.ts` | Sem mudança de comportamento: no Android, o botão voltar faz `history.back()` quando o WebView pode voltar, e fecha o app na primeira tela. Agora coberto por `test/platform/native.test.ts`. | `index.tsx`. | **A verificar** (ver item 2.4, passo 2). |
 
@@ -63,6 +63,11 @@ Decisões dos adaptadores:
 | `INTERNET` | Supabase, Auth, Storage. | Obrigatória. |
 | `CAMERA` | `pages/Verification.tsx` pede `getUserMedia` para a prévia da tela de verificação, que só existe no modo demonstração (com backend, `/verification` é "funcionalidade futura"). | O `<input capture>` do cadastro abre o app de câmera do aparelho por intent; não depende desta permissão. **Só no build `debug`**: o `release` remove (`src/release`). **A verificar** em aparelho que a foto do cadastro funciona sem ela. |
 | `ACCESS_FINE_LOCATION` e `ACCESS_COARSE_LOCATION` | Check-in de plantão usa `enableHighAccuracy: true`. | No Android 12+, pedir a fina exige também a grosseira. O check-in funciona sem localização (`locationNote`). **Só no build `debug`**: a linha Cuidado não entra em build de loja, então o `release` remove as duas. |
+
+| `VIBRATE` | Oferta de corrida com o aplicativo aberto (DM-05). | Permissão comum, sem pergunta ao usuário. |
+| `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE` e `FOREGROUND_SERVICE_LOCATION` | Motorista online (DM-02): o aviso fixo do sistema que mostra a localização em uso com a tela bloqueada, e o serviço por trás dele. | Já vinham dos plugins; ficam escritas para a lista estar num só lugar. |
+
+**Correção de 22/12/2026.** Desde o D14, `src/release/AndroidManifest.xml` remove só a câmera. A localização e o serviço de localização em segundo plano **vão** no build `release`.
 
 ### 2.3 Não alterado de propósito
 
@@ -188,7 +193,8 @@ Política de release (`app.security.csp`):
     `https://*.ingest.de.sentry.io` (UE): ingestão de erros do Sentry. Só são usados com
     `VITE_SENTRY_DSN` no build; sem DSN, nada é enviado.
   - `wss://*.supabase.co` permite ao painel do motorista receber a revisão da própria caixa de ofertas. O painel consulta os dados do trecho com autorização no servidor e atualiza periodicamente quando o canal perde a conexão.
-  - `https://tiles.openfreemap.org` fornece os recortes e as fontes ao MapLibre quando o passageiro ativa o mapa. O serviço recebe o IP e as áreas consultadas em cada nível de zoom. A busca de endereços passa pelo Supabase.
+  - `https://mapas.workeasy.ia.br` é o nosso armazenamento do mapa da Região Metropolitana de São Paulo e das fontes (DM-09). Só é usado com `VITE_RIDE_PMTILES_PATH` no build.
+  - `https://tiles.openfreemap.org` fornece os recortes e as fontes ao MapLibre quando a pessoa ativa o mapa e o arquivo próprio não existe, falhou ou não cobre o ponto. O serviço recebe o IP e as áreas consultadas em cada nível de zoom. A busca de endereços passa pelo Supabase.
 - `img-src 'self' data: blob:`: sem Supabase. Os links para documentos assinados (`DocumentCard`)
   abrem em `<a target="_blank">`, não em imagem.
 - `media-src ... mediastream:`: mantido porque a prévia de câmera da verificação pode usar
@@ -322,3 +328,23 @@ presença do filtro `autoVerify` e do host no manifesto mesclado do `.aab` e o l
 A partir desta revisão, o app móvel declara localização precisa para o compartilhamento voluntário por trecho de motorista. Android usa serviço de localização com notificação visível; iOS declara o uso em segundo plano e o manifesto de privacidade inclui localização e identificador do aparelho para alertas. A função de Cuidado conserva o escopo anterior. O driver só transmite se o servidor confirmar projeto real, permissão de localização, trecho atribuído e estado ativo. A expiração da autenticação interrompe o envio. Em simulador ficam ausentes GPS e registro de dispositivo real. Push para ofertas usa FCM ou APNs e um payload sem endereço, valor ou nome de passageiro. [Controles e credenciais](../ARQUITETURA.md#rede-direta-de-motoristas)
 
 Para aceitar um build em campo, testar em Android e iOS físicos com permissão concedida e recusada. Cobrir tela bloqueada, retorno ao app, perda de rede, posição desatualizada, sessão encerrada e troca de conta. Confirmar no backend quem pode consultar a ETA e o ponto, expurgo operacional e recibo. Registrar aparelho, SO, revisão do app e horário em O14. Build, emulador e cadastro de revisão da loja têm evidências distintas. O diretório dos motoristas e dos documentos está descrito no [dossiê](dossie-de-motoristas.md).
+
+### Motorista online (DM-02, 22/12/2026)
+
+`platform/driverPresence.ts` mantém **um** observador de posição e **um** batimento para o aplicativo inteiro, sem ligação com a tela aberta. O estado que as telas leem fica em `platform/presenceStore.ts`.
+
+- **Sem distância mínima no observador.** O retorno do GPS, cerca de uma vez por segundo, é o que mantém o ritmo com a tela bloqueada. Um cronômetro de reserva cobre a garagem.
+- **Envio pela camada nativa** (`nativeRpc` em `rideSignals.ts`). O sistema segura as chamadas da página em segundo plano.
+- **Avisos no aparelho** só em pacote gerado com `google-services.json`, sinalizado por `VITE_NATIVE_PUSH=1` (`canRegisterDevice`). Sem o arquivo, pedir o código do aparelho fecha o aplicativo no Android.
+- **Reabrir o aplicativo** retoma o turno só no celular que estava online (marca `workeasy:driver-online`).
+- **A verificar em aparelho:** roteiro na seção 7 de `docs/operacao/32-ambiente-de-ensaio.md`. No iPhone nada foi provado.
+
+### Avisos do motorista (DM-05, 22/12/2026)
+
+`platform/driverPush.ts` ouve os avisos desde a abertura do aplicativo e leva à tela certa. O conteúdo sai de `supabase/functions/ride-alerts/providers.ts`: tipo, código da corrida e validade.
+
+- **Android:** dois canais, `ofertas` (som `res/raw/oferta.wav`) e `avisos-corrida` (som do sistema). O som pertence ao canal: para trocá-lo depois de instalado, crie um canal com outro nome.
+- **iPhone:** som `oferta.caf` e nível sensível ao tempo. **Ato do dono:** ligar "Time Sensitive Notifications" no identificador do aplicativo, na conta Apple. Sem isso, a assinatura do pacote falha.
+- **Som novo:** `node scripts/make-offer-sound.mjs` grava os dois arquivos.
+- **Vibração** com o aplicativo aberto por `@capacitor/haptics`; no Android usa a permissão `VIBRATE`.
+- **A verificar em aparelho:** entrega, som com o modo silencioso, modo foco e tempo até a tela.

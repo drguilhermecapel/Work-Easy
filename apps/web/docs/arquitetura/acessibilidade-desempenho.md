@@ -193,6 +193,16 @@ As medidas acima não dependem dela.
 - Toda mensagem de estado assíncrono vai para `role="status"` (educado) ou `role="alert"` (erro).
 - Todo botão novo tem, no celular, pelo menos 44 px de altura e de largura.
 - Nenhuma dependência nova só para isso. Teste novo usa Vitest e jsdom, como os outros.
+- Tela nova monta com o kit simples de `components/ui` (plano FD-06): `StepFlow` para uma pergunta por tela,
+  `BottomSheet` no lugar de janela no meio da tela, `ActionBar` com `simpleButton` (48 px, letra de 16 px) para a
+  ação principal, `Chips` e `Select` no lugar de `<select>` nativo, `Tabs`, `LargeChoice`, `Loading` e `EmptyState`
+  com título, texto e ação. O kit só usa classes que já existem no pacote; as poucas novas ficam listadas, com o
+  motivo, em `test/ui/kit-css-budget.test.ts` (no máximo 12). `<button>` cru e `<select>` nativo fora do kit só podem
+  diminuir (`test/raw-controls-ratchet.test.ts`).
+- "Letras e botões maiores" (`lib/uiSize.ts`, no rodapé, em Minha conta e no "Modo simplificado" das corridas) põe a
+  raiz do documento a 125%: tudo o que é medido em `rem` cresce junto, então letra de 16 px vira 20 px e botão de
+  48 px vira 60 px, em tela antiga ou nova. Por isso, tamanho de letra e de alvo de toque se escreve em `rem` (as
+  classes do Tailwind já são), nunca em `px`. A escolha fica no navegador e é aplicada antes do primeiro desenho.
 
 ## 5. Arquivos fora desta frente
 

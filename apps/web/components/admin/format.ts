@@ -20,6 +20,9 @@ export const formatDateTime = (value: string | null | undefined): string => {
   return Number.isNaN(date.getTime()) ? '' : DATE_TIME.format(date).replace(', ', ' ');
 };
 
+/** "23/10/2030"; empty for a missing or unreadable value. */
+export const formatDate = (value: string | null | undefined): string => formatDateTime(value).slice(0, 10);
+
 /** First 8 characters of an identifier, for lists (the full value stays in the title). */
 export const shortId = (id: string | null | undefined): string => (id ? id.slice(0, 8) : '');
 

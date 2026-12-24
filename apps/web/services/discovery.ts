@@ -64,6 +64,8 @@ export interface PageService {
   price_max_cents: number | null;
   unit: PriceUnit;
   duration_minutes: number | null;
+  /** Confirmed at once (plan SC-11); false while the platform's switch is off. */
+  instant_booking?: boolean;
 }
 
 export interface PageAvailability {
@@ -124,11 +126,40 @@ export const availableSlots = async (providerId: string, day: string, durationMi
   const data = unwrapMaybe<unknown>(
     await db().rpc('available_slots', { p_provider: providerId, p_day: day, p_duration_minutes: durationMinutes }),
   );
-  if (!Array.isArray(data)) return [];
-  return data.flatMap(item => {
+  return parseSlots(data);
+};
+
+/** One person who can be booked at once, with the closed price and up to 2 free hours (plan SC-11). */
+export interface InstantOption {
+  provider_id: string;
+  display_name: string;
+  slug: string;
+  avatar_path: string | null;
+  rating_avg: number | null;
+  rating_count: number | null;
+  service_id: string;
+  title: string;
+  price_cents: number;
+  duration_minutes: number;
+  slots: Period[];
+}
+
+/** How long before it starts a booking confirmed at once can be made (the database refuses less). */
+export const INSTANT_LEAD_MS = 2 * 60 * 60 * 1000;
+
+const parseSlots = (value: unknown): Period[] =>
+  list<unknown>(value).flatMap(item => {
     const period = typeof item === 'string' ? parseTstzRange(item) : null;
     return period ? [period] : [];
   });
+
+export const instantOptions = async (input: { occupation: string; neighborhoodId: string; day: string; period: string }): Promise<InstantOption[]> => {
+  const data = unwrapMaybe<unknown>(
+    await db().rpc('instant_options', { p_occupation: input.occupation, p_neighborhood: input.neighborhoodId, p_day: input.day, p_period: input.period }),
+  );
+  return list<InstantOption & { slots: unknown }>(data)
+    .map(row => ({ ...row, slots: parseSlots(row.slots) }))
+    .filter(row => row.slots.length > 0);
 };
 
 export interface DirectBooking {
@@ -140,8 +171,11 @@ export interface DirectBooking {
 
 export const NOTES_MAX = 2000;
 
-/** Asks for a booking in a free slot; the provider still has to accept it. Returns the booking id. */
-export const bookDirect = async (input: DirectBooking): Promise<string> => {
+/**
+ * Asks for a booking in a free slot; the provider still has to accept it. With `instantPriceCents`, the price the
+ * person saw, the booking is confirmed at once instead (plan SC-11). Returns the booking id.
+ */
+export const bookDirect = async (input: DirectBooking & { instantPriceCents?: number }): Promise<string> => {
   const notes = input.notes?.trim() ?? '';
   if (notes.length > NOTES_MAX) throw new AppError('invalid_input');
   let range: string;
@@ -151,13 +185,11 @@ export const bookDirect = async (input: DirectBooking): Promise<string> => {
     throw new AppError('invalid_input');
   }
   try {
+    const args = { p_provider: input.providerId, p_service: input.serviceId, p_period: range, p_notes: nullable(notes || null) };
     const data = unwrapMaybe<unknown>(
-      await db().rpc('book_direct', {
-        p_provider: input.providerId,
-        p_service: input.serviceId,
-        p_period: range,
-        p_notes: nullable(notes || null),
-      }),
+      input.instantPriceCents === undefined
+        ? await db().rpc('book_direct', args)
+        : await db().rpc('book_instant', { ...args, p_price_cents: input.instantPriceCents }),
     );
     if (typeof data !== 'string') throw new AppError('server_error');
     return data;

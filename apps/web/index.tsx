@@ -3,17 +3,22 @@ import App from './App';
 import ErrorBoundary from './components/ErrorBoundary';
 import PwaUpdateNotice from './components/PwaUpdateNotice';
 import { initNativeShell } from './platform/native';
+import { listenForInstallPrompt } from './platform/installPrompt';
 import { initObservability, readObservabilityConfig, setFallbackReporter } from './lib/observability';
 import { createErrorReporter, listenForUncaughtErrors } from './lib/errorReports';
 import { supabase } from './lib/supabase';
 import { mountWithStaticHandoff } from './lib/staticHandoff';
 import { applyTheme, storedTheme } from './lib/theme';
+import { applyUiSize, storedUiSize } from './lib/uiSize';
 import './index.css';
 
 // Before the first paint of React: a stored dark theme marks the document and starts fetching its stylesheet
 void applyTheme(storedTheme());
+// and "Letras e botões maiores" sets the root size, so the first paint already has the size the person chose
+applyUiSize(storedUiSize());
 
 void initNativeShell();
+listenForInstallPrompt();
 // Checked here, on the variable itself, so the build can drop the SDK when no DSN is set.
 if (import.meta.env.VITE_SENTRY_DSN) {
   void initObservability();
@@ -26,6 +31,9 @@ if (import.meta.env.VITE_SENTRY_DSN) {
   setFallbackReporter(report);
   listenForUncaughtErrors(error => report(error));
 }
+
+// The market in force, from the server (plan FD-08): the build already carries its values, so the first screen does not wait
+if (supabase) void import('./services/market').then(({ loadMarket }) => loadMarket()).catch(() => {});
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {

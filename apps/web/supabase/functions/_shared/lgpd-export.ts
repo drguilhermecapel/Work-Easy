@@ -20,7 +20,7 @@ export interface ExportQuery {
 const PAYMENT_COLUMNS = [
   'id', 'booking_id', 'quote_id', 'provider_id', 'payer_id', 'asaas_payment_id', 'method', 'amount_cents',
   'platform_fee_cents', 'status', 'escrow', 'invoice_url', 'pix_qr_code', 'pix_payload', 'due_date',
-  'created_at', 'updated_at',
+  'created_at', 'updated_at', 'expected_credit_on',
 ];
 
 /** Granted to the API role: no `api_key_secret_id` (the Vault reference). */
@@ -29,6 +29,7 @@ const PROVIDER_PAYMENT_ACCOUNT_COLUMNS = ['provider_id', 'asaas_account_id', 'as
 export const EXPORT_PLAN: ExportQuery[] = [
   { table: 'profiles', ownerColumns: ['id'] },
   { table: 'my_ride_data_export', ownerColumns: ['id'], columns: ['id', 'mobility'] },
+  { table: 'my_devices_export', ownerColumns: ['id'], columns: ['id', 'devices'] },
   { table: 'providers', ownerColumns: ['id'] },
   { table: 'provider_occupations', ownerColumns: ['provider_id'] },
   { table: 'provider_neighborhoods', ownerColumns: ['provider_id'] },
@@ -41,10 +42,12 @@ export const EXPORT_PLAN: ExportQuery[] = [
   { table: 'request_media_preferences', ownerColumns: ['account_id'], columns: ['choice', 'recorded_at'] },
   { table: 'service_project_plans', ownerColumns: ['client_id'], columns: ['client_id', 'revision', 'steps', 'updated_at'] },
   { table: 'proposals', ownerColumns: ['provider_id'] },
+  { table: 'waitlist_entries', ownerColumns: ['user_id'] },
   { table: 'bookings', ownerColumns: ['client_id', 'provider_id'] },
   { table: 'provider_payment_accounts', ownerColumns: ['provider_id'], columns: PROVIDER_PAYMENT_ACCOUNT_COLUMNS, omit: ['api_key_secret_id'] },
   { table: 'customer_payment_profiles', ownerColumns: ['user_id'] },
   { table: 'payments', ownerColumns: ['payer_id', 'provider_id'], columns: PAYMENT_COLUMNS, omit: ['raw'] },
+  { table: 'provider_payouts', ownerColumns: ['provider_id'] },
   { table: 'subscriptions', ownerColumns: ['provider_id'] },
   { table: 'quotes', ownerColumns: ['provider_id'] },
   { table: 'reviews', ownerColumns: ['client_id', 'provider_id'] },
@@ -52,6 +55,7 @@ export const EXPORT_PLAN: ExportQuery[] = [
   { table: 'households', ownerColumns: ['owner_id'] },
   { table: 'shifts', ownerColumns: ['provider_id'] },
   { table: 'shift_offers', ownerColumns: ['provider_id'] },
+  { table: 'request_offers', ownerColumns: ['provider_id'] },
   { table: 'checkins', ownerColumns: ['provider_id'] },
   { table: 'daily_reports', ownerColumns: ['provider_id'] },
   { table: 'consents', ownerColumns: ['user_id'] },

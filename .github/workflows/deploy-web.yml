@@ -1,7 +1,7 @@
 name: Publicar site (Cloudflare Pages)
 
 # Builds apps/web and publishes it to a Cloudflare Pages project.
-# Runs only on demand: there is no push or pull_request trigger, so a branch or
+# Runs only on demand, alone or called by publicar.yml: no push or pull_request trigger, so a branch or
 # a pull request never publishes anything. Production is published only from
 # main, after the typed confirmation, and after an approval from the reviewers
 # of the "production" environment. See apps/web/docs/arquitetura/infra.md.
@@ -17,6 +17,15 @@ on:
         description: 'Sincronizar a origem, o retorno de Auth, o remetente, os modelos e o tamanho do código antes de publicar'
         type: boolean
         default: false
+  # Called by publicar.yml after the database. dry_run exists only here: it builds and checks, and publishes nothing.
+  workflow_call:
+    inputs:
+      confirm:
+        required: true
+        type: string
+      dry_run:
+        required: true
+        type: boolean
 
 permissions:
   contents: read
@@ -56,6 +65,8 @@ jobs:
       # Error reporting: without the DSN the production build reports nothing (lib/observability.ts).
       # The DSN is public by design; the release is the commit being published.
       VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
+      # Our map of the metropolitan region (maps/README.md); empty = OpenFreeMap
+      VITE_RIDE_PMTILES_PATH: ${{ vars.VITE_RIDE_PMTILES_PATH }}
       VITE_APP_VERSION: ${{ github.sha }}
     defaults:
       run:
@@ -69,12 +80,13 @@ jobs:
       - name: Confirmar a publicação de produção
         env:
           CONFIRM: ${{ inputs.confirm }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           if [ "$GITHUB_REF" != "refs/heads/main" ]; then
             echo "::error::A produção só é publicada a partir da branch main."
             exit 1
           fi
-          if [ "$CONFIRM" != "DEPLOY" ]; then
+          if [ "$DRY_RUN" != "true" ] && [ "$CONFIRM" != "DEPLOY" ]; then
             echo "::error::Digite DEPLOY para confirmar a publicação."
             exit 1
           fi
@@ -166,7 +178,7 @@ jobs:
           fi
 
       - name: Aplicar a origem e verificar CORS
-        if: inputs.sync_auth_templates
+        if: inputs.sync_auth_templates && !inputs.dry_run
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_AUTH_CONFIG_TOKEN: ${{ secrets.SUPABASE_AUTH_CONFIG_TOKEN }}
@@ -174,7 +186,7 @@ jobs:
         run: python3 scripts/supabase_site_origin.py --apply
 
       - name: Aplicar o remetente e os modelos de login
-        if: inputs.sync_auth_templates
+        if: inputs.sync_auth_templates && !inputs.dry_run
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_AUTH_CONFIG_TOKEN: ${{ secrets.SUPABASE_AUTH_CONFIG_TOKEN }}
@@ -184,6 +196,7 @@ jobs:
         run: python3 scripts/supabase-auth-templates.py --apply --configure-sender --sync-otp-length
 
       - name: Publicar no Cloudflare Pages
+        if: ${{ !inputs.dry_run }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -194,6 +207,7 @@ jobs:
         run: tools/wrangler/node_modules/.bin/wrangler pages deploy dist --project-name "$CLOUDFLARE_PAGES_PROJECT" --branch main --commit-hash "$GITHUB_SHA"
 
       - name: Conferir o site no domínio canônico
+        if: ${{ !inputs.dry_run }}
         run: |
           for attempt in 1 2 3; do
             if node scripts/cloudflare-pages-release.mjs live &&
@@ -203,6 +217,12 @@ jobs:
           exit 1
 
       - name: Registrar a publicação
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          echo "Commit publicado: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "Ensaio do site: $GITHUB_SHA montado e conferido; nada foi publicado." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Commit publicado: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          fi
 

@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { setUiSize } from '../../lib/uiSize';
 import { BoardingPin, RideCommunication } from '../../components/mobility/safety/RideCommunication';
 import { Incident } from '../../components/mobility/safety/Incident';
 import { RideSafetyAdmin } from '../../components/mobility/safety/RideSafetyAdmin';
@@ -69,7 +70,9 @@ describe('Segurança por trecho', () => {
       </>,
     );
     fireEvent.click(screen.getByRole('button', { name: /Modo simplificado/ }));
-    expect(document.documentElement).toHaveClass('ride-simple');
+    expect(document.documentElement).toHaveAttribute('data-ui-size', 'large');
+    expect(localStorage.getItem('workeasy:size')).toBe('large');
+    setUiSize('normal');
     fireEvent.click(screen.getByRole('button', { name: /Gerar PIN/ }));
     expect(await screen.findByText('0 1 7 4 5 9')).toBeVisible();
     expect(safety.pin).toHaveBeenCalledWith('leg-a');

@@ -36,13 +36,16 @@ describe('checkout real preparado com fixtures de protocolo e sem rede externa',
     const calls: string[] = [];
     const { deps, records } = fixture((path, method, data) => {
       calls.push(method + ' ' + path.split('?')[0]);
+      if (path.endsWith('/pixQrCode')) return { payload: '00020126ficticio-codigo-pix', encodedImage: 'aW1hZ2Vt' };
       if (method === 'GET') return path.endsWith('/pay_fixture') ? charge : { data: [], totalCount: 0, hasMore: false };
       if (path.endsWith('/simulate')) return { value: 30, pix: { netValue: 29 } };
       expect(data).toMatchObject({ customer, externalReference: reference, value: 30, split: [{ walletId: wallet, fixedValue: 27 }] });
       return charge;
     });
-    expect((await rideCheckout(request({ leg_id: leg, value: 99, walletId: 'untrusted' }), deps, liveContract)).status).toBe(200);
-    expect(calls).toEqual(['GET /v3/payments', 'POST /v3/payments/simulate', 'POST /v3/payments', 'GET /v3/payments/pay_fixture']);
+    const response = await rideCheckout(request({ leg_id: leg, value: 99, walletId: 'untrusted' }), deps, liveContract);
+    expect(response.status).toBe(200);
+    expect((await response.json()).data.pix).toEqual({ payload: '00020126ficticio-codigo-pix', image: 'aW1hZ2Vt' });
+    expect(calls).toEqual(['GET /v3/payments', 'POST /v3/payments/simulate', 'POST /v3/payments', 'GET /v3/payments/pay_fixture', 'GET /v3/payments/pay_fixture/pixQrCode']);
     expect(records[0]).toMatchObject({ status: 'pending', amount: 3000, pspFee: 100, splitCents: 2700, paidToDriver: 0, invoice: charge.invoiceUrl });
   });
   it('recusa emissão com líquido insuficiente e preserva a permissão de único envio', async () => {

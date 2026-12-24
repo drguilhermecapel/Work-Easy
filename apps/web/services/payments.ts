@@ -54,7 +54,6 @@ const CHARGE_MESSAGES: Record<string, string> = {
   payment_key_missing: 'O recebimento deste profissional está com um problema. Fale com o suporte.',
   price_missing: 'Este atendimento ainda não tem valor definido.',
   own_booking: 'Este atendimento é cobrado pelo próprio profissional.',
-  payment_in_progress: 'Já existe um pagamento em andamento para este atendimento. Atualize a página.',
 };
 
 /** The function's error code, from the parsed answer or from the HTTP response kept in the cause. */

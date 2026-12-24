@@ -8,6 +8,8 @@ vi.mock('../../lib/supabase', async () => {
 });
 
 const { fake, renderAdmin, resetWorld, callsOf } = await import('./harness');
+const { current } = await import('./fake');
+const { LAUNCH_CELL } = await import('../../config/launchCell');
 const { groupDailyFunnel, parsePilotSlugs } = await import('../../services/admin');
 
 const REPORT = {
@@ -69,11 +71,11 @@ describe('launch controls of /admin/configuracoes', () => {
     fake.rpcs.admin_set_setting = () => ({ data: null, error: null });
   });
 
-  it('saves the pilot neighborhoods as a list of slugs', async () => {
+  it('saves the ticked districts as a list of slugs', async () => {
     const user = userEvent.setup();
     renderAdmin('/admin/configuracoes');
-    const field = await screen.findByLabelText(/Identificadores dos bairros/);
-    await user.type(field, 'Moema, vila-mariana,  moema');
+    await user.click(await screen.findByRole('checkbox', { name: 'Moema' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Vila Mariana' }));
     await user.click(screen.getByRole('button', { name: 'Salvar bairros do piloto' }));
     await vi.waitFor(() =>
       expect(callsOf('admin_set_setting').find(call => call.args?.p_key === 'pilot_neighborhoods')?.args).toEqual({
@@ -83,13 +85,54 @@ describe('launch controls of /admin/configuracoes', () => {
     );
   });
 
-  it('refuses a neighborhood that does not exist before sending anything', async () => {
+  it('ticks the launch cell in one tap (plan LO-02) and finds a district by name, accents aside', async () => {
     const user = userEvent.setup();
     renderAdmin('/admin/configuracoes');
-    await user.type(await screen.findByLabelText(/Identificadores dos bairros/), 'moema, bairro-inventado');
-    expect(screen.getByText('Bairro não encontrado: bairro-inventado.')).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Marcar só a célula de lançamento' }));
+    expect(screen.getByRole('button', { name: 'Marcar só a célula de lançamento' })).toBeDisabled();
+    await user.type(screen.getByLabelText('Procurar distrito'), 'saude');
+    expect(screen.getByRole('checkbox', { name: 'Saúde' })).toBeChecked();
+    expect(screen.queryByRole('checkbox', { name: 'Moema' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Salvar bairros do piloto' }));
+    await vi.waitFor(() =>
+      expect(callsOf('admin_set_setting').find(call => call.args?.p_key === 'pilot_neighborhoods')?.args?.p_value).toEqual(LAUNCH_CELL.districts),
+    );
+  });
+
+  it('refuses a stored district that does not exist until it is unticked', async () => {
+    const user = userEvent.setup();
+    const row = current.world.tables.platform_settings?.find(r => r.key === 'pilot_neighborhoods');
+    if (row) row.value = ['moema', 'bairro-inventado'];
+    else (current.world.tables.platform_settings ??= []).push({ key: 'pilot_neighborhoods', value: ['moema', 'bairro-inventado'], internal: false, updated_at: null });
+    renderAdmin('/admin/configuracoes');
+    expect(await screen.findByText('Bairro não encontrado: bairro-inventado. Desmarque para salvar.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Salvar bairros do piloto' })).toBeDisabled();
+    await user.click(screen.getByRole('checkbox', { name: 'bairro-inventado (não encontrado)' }));
+    expect(screen.getByRole('button', { name: 'Salvar bairros do piloto' })).toBeEnabled();
     expect(callsOf('admin_set_setting')).toEqual([]);
+  });
+
+  it('shows how many people wait in each district', async () => {
+    fake.rpcs.admin_waitlist_summary = () => ({
+      data: [
+        { neighborhood_id: 'n1', neighborhood_name: 'Jabaquara', occupation_slug: 'diarista', entries: 3, last_entry_at: '2030-02-01T12:00:00Z' },
+        { neighborhood_id: 'n1', neighborhood_name: 'Jabaquara', occupation_slug: null, entries: '2', last_entry_at: '2030-02-01T12:00:00Z' },
+      ],
+      error: null,
+    });
+    renderAdmin('/admin/configuracoes');
+    const label = (await screen.findByRole('checkbox', { name: /Jabaquara/ })).closest('label')!;
+    expect(await within(label).findByText('· 5 na espera')).toBeInTheDocument();
+  });
+
+  it('counts who wants to work outside the launch cell, by occupation and district (plan QT-02)', async () => {
+    fake.rpcs.admin_worker_waitlist_summary = () => ({
+      data: [{ occupation_slug: 'diarista', neighborhood_name: 'Lapa', waiting: 3 }],
+      error: null,
+    });
+    renderAdmin('/admin/configuracoes');
+    const row = await screen.findByText(/Diarista · Lapa/);
+    expect(row).toHaveTextContent('Diarista · Lapa: 3');
   });
 
   it('opens the care line only after a second, explicit confirmation', async () => {

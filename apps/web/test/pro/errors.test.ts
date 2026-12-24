@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AppError, errorMessage, toAppError } from '../../lib/errors';
+import { AppError, ERROR_MESSAGES, errorMessage, toAppError } from '../../lib/errors';
 import { missingStepsOf, proError } from '../../services/proErrors';
 
 const dbRule = (message: string, details: string | null = null) => toAppError({ code: 'P0001', message, details });
@@ -31,7 +31,7 @@ describe('errors of the Pro area', () => {
     expect((await proError(answered('quote_not_accepted'))).message).toMatch(/aceitos/);
     expect((await proError(answered('already_subscribed'))).message).toMatch(/Já existe uma assinatura/);
     // Known to lib/errors: unchanged
-    expect((await proError(answered('payments_not_configured'))).message).toMatch(/depende de configuração/);
+    expect((await proError(answered('payments_not_configured'))).message).toBe(ERROR_MESSAGES.not_configured);
     expect((await proError(answered('pro_required'))).message).not.toMatch(/plano Pro/);
   });
 

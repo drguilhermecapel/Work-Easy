@@ -43,6 +43,10 @@ export function validateReleaseConfig(env, target, mode) {
   if ((env.VITE_ROUTER ?? (web ? 'browser' : '')) !== (web ? 'browser' : 'hash')) errors.push('VITE_ROUTER incompatível com o alvo');
   if (!/^[a-f0-9]{40}$/.test(env.VITE_APP_VERSION ?? '')) errors.push('VITE_APP_VERSION deve conter o SHA completo');
   if (!['', 'vigente'].includes(env.VITE_LEGAL_STATUS ?? '')) errors.push('VITE_LEGAL_STATUS inválido');
+  // The same address that components/mobility/rideCityStyle.ts accepts and that connect-src allows
+  if (env.VITE_RIDE_PMTILES_PATH && !/^https:\/\/mapas\.workeasy\.ia\.br\/(?:[\w-]+\/)*[\w-]+\.pmtiles$/.test(env.VITE_RIDE_PMTILES_PATH)) {
+    errors.push('VITE_RIDE_PMTILES_PATH deve ser o arquivo .pmtiles em https://mapas.workeasy.ia.br');
+  }
   for (const [name, value] of Object.entries(env)) {
     if (name.startsWith('VITE_') && findSecrets(value).length) errors.push(`${name} contém um padrão de segredo`);
   }

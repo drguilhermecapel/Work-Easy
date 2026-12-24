@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ERROR_MESSAGES } from '../../lib/errors';
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CONSENT_VERSIONS } from '../../config/legal';
@@ -348,11 +349,11 @@ describe('/pro/orcamentos: Sugerir itens com IA', () => {
     const user = userEvent.setup();
     await openEditor(user);
     await ask(user);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível falar com o servidor');
+    expect(await screen.findByRole('alert')).toHaveTextContent(ERROR_MESSAGES.network);
 
     fake.functionsHandlers['quote-assist'] = () => functionData({ intro: 3, items: 'x' });
     await user.click(screen.getByRole('button', { name: 'Gerar sugestão' }));
-    await screen.findByText('Erro no servidor. Tente de novo em alguns minutos.');
+    await screen.findByText(ERROR_MESSAGES.server_error);
     expect(screen.getByLabelText('Item 1: descrição')).toHaveValue('');
   });
 

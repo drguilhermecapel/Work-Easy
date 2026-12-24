@@ -35,6 +35,15 @@ const session = {} as Session;
 const labels = (auth: AuthContextType) => navModelFor(auth).items.map(i => i.label);
 
 describe('navModelFor', () => {
+  it('takes Plantões and the demo ride rehearsal out of the menu when their surfaces are off', () => {
+    const off = { staffing: false, rideExtras: true, ensaio: false, prototypes: true };
+    expect(navModelFor(backend({ session }), off).items.map(i => i.label)).not.toContain('Plantões');
+    expect(labels(backend({ session }))).toContain('Plantões');
+    const demo = { mode: 'demo', user: persona, switchRole: () => {}, isAuthenticated: true, loading: false } as AuthContextType;
+    expect(navModelFor(demo, off).items.map(i => i.label)).not.toContain('Ensaio de corrida');
+    expect(navModelFor(demo).items.map(i => i.label)).toContain('Ensaio de corrida');
+  });
+
   it('keeps the demo menu for each demo persona', () => {
     const demo = (type: UserType) =>
       ({ mode: 'demo', user: { ...persona, type }, switchRole: () => {}, isAuthenticated: true, loading: false }) as AuthContextType;
@@ -47,13 +56,13 @@ describe('navModelFor', () => {
   it('shows a visitor only what works without an account', () => {
     const model = navModelFor(backend({}));
     expect(model.items.map(i => i.to)).toEqual(['/categorias', '/pedido', '/corridas']);
-    expect(model.cta?.to).toBe('/pro/cadastro');
+    expect(model.cta?.to).toBe('/para-profissionais');
   });
 
   it('shows a signed-in client the client areas and the way to become a provider', () => {
     const model = navModelFor(backend({ session }));
     expect(model.items.map(i => i.to)).toEqual(['/categorias', '/pedido', '/pedidos', '/atendimentos', '/plantoes', '/corridas']);
-    expect(model.cta?.to).toBe('/pro/cadastro');
+    expect(model.cta?.to).toBe('/para-profissionais');
   });
 
   it('lists the care line only for accounts already in it (D12)', () => {

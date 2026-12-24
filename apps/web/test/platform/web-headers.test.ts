@@ -76,7 +76,7 @@ describe('public/_headers: política de conteúdo do site', () => {
 
   it('libera só os hosts que o app contacta', () => {
     const d = policy();
-    expect(d.get('connect-src')).toEqual(["'self'", 'https://*.supabase.co', 'wss://*.supabase.co', ...SENTRY, 'https://tiles.openfreemap.org']);
+    expect(d.get('connect-src')).toEqual(["'self'", 'https://*.supabase.co', 'wss://*.supabase.co', ...SENTRY, 'https://mapas.workeasy.ia.br', 'https://tiles.openfreemap.org']);
     expect(d.get('img-src')).toEqual(["'self'", 'data:', 'blob:']);
     expect(d.get('font-src')).toEqual(["'self'"]);
     expect(d.get('manifest-src')).toEqual(["'self'"]);
@@ -88,8 +88,14 @@ describe('public/_headers: política de conteúdo do site', () => {
     expect(policy().get('connect-src')?.filter(v => /^wss?:/.test(v))).toEqual(['wss://*.supabase.co']);
   });
 
-  it('somente o despacho autenticado abre canal Realtime', () => {
-    expect(appSourceFiles().filter(file => /\.channel\(/.test(read(file)))).toEqual(['services/driverJourney.ts']);
+  it('somente o despacho autenticado, a caixa da própria pessoa (FD-07) e a corrida (DM-06) abrem canal Realtime', () => {
+    expect(appSourceFiles().filter(file => /\.channel\(/.test(read(file))).sort()).toEqual(['lib/liveInbox.ts', 'services/driverJourney.ts', 'services/rideLiveSupabase.ts']);
+    // The channel of a ride is always private: the policy of the database decides who joins
+    expect(read('services/rideLiveSupabase.ts')).toContain('.channel(topic, { config: { private: true } })');
+    // The inbox listens to one table, filtered by its owner: never to a business table
+    expect(read('lib/liveInbox.ts').match(/table: '[^']+'.*/g)).toEqual([
+      "table: 'user_inbox', filter: `user_id=eq.${userId}` }, payload => {",
+    ]);
   });
 
   it('style-src aceita só self e o hash de cada folha de impressão', () => {

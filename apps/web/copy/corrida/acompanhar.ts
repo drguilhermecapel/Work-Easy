@@ -1,0 +1,21 @@
+/** Plan CP-09: what somebody with the link of a trip reads, without an account. */
+export const acompanhar = {
+  titulo: 'Acompanhar viagem',
+  carregando: 'Procurando a viagem…',
+  emViagem: 'A viagem está em andamento.',
+  chega: (minutos: number) => `Chega ao destino em cerca de ${minutos} min.`,
+  motorista: 'Motorista e carro',
+  placa: 'Placa',
+  ensaio: 'Viagem de teste: aqui aparecem o motorista, o carro e a placa.',
+  regiao: 'Região do carro',
+  verRegiao: 'Ver a região no mapa',
+  regiaoUso: 'O mapa mostra só a região, com cerca de 1 km de margem.',
+  semPosicao: 'A posição do carro não chegou nos últimos minutos.',
+  ate: (hora: string) => `Este link funciona até ${hora}, ou até a viagem acabar.`,
+  sozinha: 'Esta tela muda sozinha.',
+  semLeitura: 'Não conseguimos atualizar agora. Vamos tentar de novo em instantes.',
+  fim: 'Este link não mostra mais a viagem',
+  fimMotivo: 'A viagem acabou, o tempo do link terminou ou a pessoa parou de compartilhar.',
+  fimAjuda: 'Quer saber como a pessoa está? Fale direto com ela.',
+  conhecer: 'Conhecer a WorkEasy',
+} as const;

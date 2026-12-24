@@ -1,9 +1,11 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigation2, LocateFixed } from 'lucide-react';
 import ErrorAlert from '../../components/ErrorAlert';
+import RideMapOnDemand from '../../components/mobility/RideMapOnDemand';
 import { secondaryButton } from '../../components/admin/styles';
 
 import { useAsync } from '../../lib/useAsync';
+import { navLinks } from '../../platform/driverNav';
 import {
   devicePoint,
   reachWaypoint,
@@ -11,8 +13,6 @@ import {
   recalculateRoad,
   shareDriverEta,
 } from '../../services/driverJourney';
-
-const LocalRideMap = lazy(() => import('../../components/mobility/LocalRideMap'));
 
 export default function DriverNavigation(
   { leg, phase, directions = true, disabled = false }: { leg: string; phase: string; directions?: boolean; disabled?: boolean },
@@ -47,12 +47,7 @@ export default function DriverNavigation(
   const target = ctx.target;
   if (!target) return <p>O ponto exato deste trecho está indisponível. Consulte o plantão.</p>;
   const waypoint = ctx.phase === 'boarded' ? ctx.index < ctx.stops.length ? 'Próxima parada' : 'Destino' : 'Embarque';
-  const url = new URL('https://www.google.com/maps/dir/');
-  url.search = new URLSearchParams({
-    api: '1',
-    destination: target.lat + ',' + target.lng,
-    travelmode: 'driving',
-  }).toString();
+  const links = navLinks(target);
   const run = async (fn: () => Promise<void>) => {
     if (disabled || busy || loadError || loading) return;
     setBusy(true);
@@ -76,13 +71,11 @@ export default function DriverNavigation(
       {directions && (
         <>
           {ctx.instruction && <p>{ctx.instruction}</p>}
-          <Suspense fallback={<p>Carregando o mapa…</p>}>
-            <LocalRideMap
-              label='Percurso do motorista'
-              points={road?.position ? [road.position, target] : [target]}
-              route={road?.geometry.coordinates ?? ctx.geometry?.coordinates}
-            />
-          </Suspense>
+          <RideMapOnDemand
+            label='Percurso do motorista'
+            points={road?.position ? [road.position, target] : [target]}
+            route={road?.geometry.coordinates ?? ctx.geometry?.coordinates}
+          />
           <button
             className={secondaryButton + ' inline-flex items-center justify-center gap-2'}
             disabled={actionDisabled}
@@ -121,12 +114,12 @@ export default function DriverNavigation(
             <details>
               <summary>Usar navegador externo</summary>
               <p>Ao escolher um aplicativo você envia as coordenadas deste ponto ao navegador escolhido.</p>
-              <a className='underline mr-4' href={url.href} target='_blank' rel='noopener noreferrer'>
+              <a className='underline mr-4' href={links.google} target='_blank' rel='noopener noreferrer'>
                 Google Maps
               </a>
               <a
                 className='underline'
-                href={'https://maps.apple.com/?daddr=' + target.lat + ',' + target.lng + '&dirflg=d'}
+                href={links.apple}
                 target='_blank'
                 rel='noopener noreferrer'
               >

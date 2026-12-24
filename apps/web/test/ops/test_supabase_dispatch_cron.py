@@ -17,7 +17,7 @@ class ProvisionTests(unittest.TestCase):
         writes = []
 
         def api(_token, method, path, payload=None, *, read_response=False):
-            nonlocal vault, edge
+            nonlocal vault, edge, url
             if path == "secrets":
                 if method == "GET":
                     return [{"name": cron.SECRET}] if edge else [{"name": "RIDE_CRON_SECRET"}]
@@ -30,6 +30,11 @@ class ProvisionTests(unittest.TestCase):
             if "vault.create_secret" in query:
                 self.assertFalse(read_response)
                 self.assertNotIn(secret, query)
+                if "notify_dispatch_url" in query:
+                    self.assertIn(f"https://{cron.PRODUCTION_PROJECT}.supabase.co/functions/v1/notify-dispatch", query)
+                    url = True
+                    writes.append("url")
+                    return None
                 vault = True
                 writes.append("vault")
                 return None
@@ -68,9 +73,12 @@ class ProvisionTests(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "falta no Vault"):
             self.run_provision(vault=False, edge=True)
 
-    def test_requires_dispatch_url(self):
-        with self.assertRaisesRegex(SystemExit, "notify_dispatch_url"):
-            self.run_provision(vault=False, edge=False, url=False)
+    def test_registers_the_address_only_after_the_credential_works(self):
+        self.assertEqual(self.run_provision(vault=False, edge=False, url=False), ["vault", "edge", "url"])
+
+    def test_a_refused_state_never_starts_the_dispatcher(self):
+        with self.assertRaisesRegex(SystemExit, "falta no Vault"):
+            self.run_provision(vault=False, edge=True, url=False)
 
     def test_rejects_old_function_before_reaching_management_api(self):
         with patch.object(cron, "status", return_value=405), patch.object(cron, "management_request") as api:

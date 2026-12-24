@@ -24,6 +24,29 @@
 
 A ordem sugerida é A1, A2 e A3 em paralelo, depois A4 e A5, depois A6 e A7, e por fim A9. A8 corre em paralelo e não bloqueia o primeiro turno.
 
+### Caminho crítico (plano de 21/12/2026, pacote LO-03)
+
+Prazos contam a partir de 04/01/2027 (atos com terceiros, seção 7 do [plano](26-plano-leigo-corrida-mundo.md)). "Desconhecido" quer dizer que não há valor no repositório; a coluna seguinte diz quem traz a cotação e até quando. Nenhum contato comercial com operadoras de aplicativo faz parte deste caminho: o aceite de D17 em 13/12/2026 não o autoriza.
+
+| Ordem | Ato | Responsável | Depende de | Prazo-alvo | Custo | Quem traz o custo, até quando |
+|---|---|---|---|---|---|---|
+| 1 | A1 · CMUV, com Selo de Acessibilidade Digital (LO-16) | Representante legal e advogado | CNPJ (LO-08) | Pedido protocolado 2 semanas depois do CNPJ; deferimento sem prazo conhecido | Desconhecido (taxa e prazo não constam no repositório) | Advogado, na resposta ao pacote [15](../juridico/15-pacote-enxuto-para-parecer.md) |
+| 1 | A2 · Seguro | Dono e corretor | Corredor e modalidade (já definidos: carro econômico, uma zona) | 3 cotações até 01/02/2027 | Desconhecido (prêmio sem referência) | Dono, com 3 corretoras, até 01/02/2027 |
+| 1 | A3 · Contratos (termo do motorista com 10%, contrato com o PSP, termos publicados) | Advogado | Pacote 15, perguntas 1, 2 e 12 | Minutas revisadas 6 semanas depois do envio do pacote | Dentro dos honorários do parecer (R$ 4 mil a 20 mil, sem cotação, fora do teto) | Dono, ao contratar o advogado, até 04/01/2027 |
+| 2 | A4 · Homologação Asaas com credenciais próprias | Dono abre a conta; agente roda o roteiro | CNPJ e A3 (contrato do PSP) | Pedido no dia em que a conta de pessoa jurídica abrir; prazo por escrito do gerente | R$ 0, fora a tarifa de Pix (cerca de R$ 1,99 por recebimento, a confirmar na conta) | Conhecido |
+| 2 | A5 · Testes em Android e iPhone físicos | Dono e agente | Android de ensaio (DM-02); conta Apple | Android nas semanas 6 a 8; iPhone depois | Google US$ 25 uma vez; Apple US$ 99 por ano; Android de entrada cerca de R$ 700 ou emprestado | Conhecido |
+| 3 | A6 · Plantão titular e suplente | Dono e segunda pessoa (LO-12) | Segunda pessoa nomeada | Antes da Fase 5 | Desconhecido (remuneração da segunda pessoa) | Dono, até o ponto de controle da semana 10 |
+| 3 | A7 · Capital de giro, teto e piso por hora do motorista | Dono | A2 e A6 com valor | Antes da Fase 5 | Proposta de até R$ 5.000 brutos em 4 semanas; autorizado hoje R$ 0 | Dono decide por escrito |
+| 4 | A9 · Primeira corrida real | Operação, finanças e representante legal | A1 a A7 encerrados | Sem data prometida | Dentro do teto de A7 | — |
+
+**Minutas prontas para enviar na semana 1** ([14](../juridico/14-minutas-rede-direta.md)). As que pedem CNPJ saem quando ele existir; anote a data de cada envio aqui.
+
+| Minuta | Para | Precisa de CNPJ? | Enviada em | Resposta em |
+|---|---|---|---|---|
+| Consulta de credenciamento | CMUV | Não para a consulta; sim para o pedido | | |
+| Consulta comercial e de conformidade | Asaas (PSP) | Sim, para a conta de pessoa jurídica | | |
+| Pedido de cotação | Seguradora ou corretora | Não para a consulta | | |
+
 ## 2. Checklist por ato
 
 As tabelas de liberação ficam no banco, no esquema `private`, e são gravadas pela tela **Liberação do turno**, em `/admin/corridas/liberacao` (migrações `20261128100701` a `20261128100703`, decisão DD132). A tela cobre áreas do corredor, modalidades da praça, chaves da rede, seguro do corredor, plantão titular e suplente, PSP com a liberação financeira e meios de pagamento. A regra é de quatro olhos: ligar ou ampliar algo no ambiente real é uma proposta de um administrador financeiro, que só vale quando outro administrador financeiro ativo aprova, vendo o antes e o depois. Quem propõe não aprova. A proposta vence em 72 horas, e a aprovação confere de novo todas as regras. Desligar, encurtar ou revogar vale na hora, por um administrador, com motivo e auditoria; dá para desligar só o despacho ou só a cobrança de uma área ou da rede, e encurtar a validade sem desligar. Se quem propôs deixar de ser administrador financeiro ativo, a proposta é retirada e não pode ser aprovada. Toda proposta leva a referência da evidência arquivada e uma validade de no máximo 24 meses. Referência que começa com ficticio, fictício, ensaio, test ou teste é recusada, sem diferença de acento ou maiúscula. Pelo backend fica só o que a tela não cobre: `private.ride_deployment`, as rotas e áreas da praça em `live`, e os pagadores e carteiras de motorista gravados pelo cadastro no Asaas. Toda referência gravada (`*_ref`) aponta para o documento arquivado no repositório restrito. Não gravar dados pessoais nesses campos. [Minutas, guarda e referências](../juridico/14-minutas-rede-direta.md)

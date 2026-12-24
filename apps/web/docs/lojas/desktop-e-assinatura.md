@@ -423,7 +423,7 @@ Observação sobre o Info.plist: `docs/lojas/app-store.md` (seção 10.2) classi
 
 - O desktop é o mesmo bundle da web, gerado com `--mode native` e com rotas por hash (`VITE_ROUTER`). Não encontrei funcionalidade exclusiva do desktop no código lido.
 - As rotas do prestador (`/pro/*`) e do admin (`/admin/*`) já existem na web (`docs/ARQUITETURA.md`, "Rotas novas").
-- Notificação web push não está implementada: `PUSH_NOTIFICATIONS_IMPLEMENTED` é `false` (`platform/notifications.ts`, linha 9; `docs/arquitetura/nativo.md`).
+- Notificação web push existe no site desde o FD-10, atrás de `device_push_enabled` (`platform/notifications.ts`; `docs/arquitetura/nativo.md`). No aplicativo de desktop não foi testada.
 - O site já é PWA: `vite-plugin-pwa` está em `package.json` e existe `pwa.config.ts` [repositório]. Se o PWA é instalável no computador do prestador, não foi testado nesta rodada [incerto].
 
 ### 9.2 Balcão do prestador

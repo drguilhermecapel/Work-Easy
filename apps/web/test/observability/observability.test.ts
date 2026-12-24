@@ -87,6 +87,9 @@ describe('scrubText', () => {
     expect(scrubText('Falha ao abrir ' + resource + '?t=1')).toBe('Falha ao abrir https://tiles.openfreemap.org/[mapa]');
     expect(scrubText(path)).toBe('/planet/[mapa]');
     expect(scrubText(encodeURIComponent(resource))).not.toMatch(/6043|7564/);
+    expect(scrubText('pmtiles://https://mapas.workeasy.ia.br/metro-20261221.pmtiles/14/6043/7564')).toBe(
+      'pmtiles://https://mapas.workeasy.ia.br/metro-20261221.pmtiles/[mapa]',
+    );
     expect(scrubText('https://app.example.com/assets/planet.js')).toBe('https://app.example.com/assets/planet.js');
   });
 

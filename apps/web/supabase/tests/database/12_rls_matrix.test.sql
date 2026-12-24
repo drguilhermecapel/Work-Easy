@@ -86,7 +86,7 @@ select is(
   (select coalesce(array_agg(table_name::text order by table_name::text), '{}')
      from information_schema.role_table_grants
     where table_schema = 'public' and grantee = 'anon' and privilege_type = 'SELECT'),
-  array['areas', 'neighborhoods', 'occupation_policies', 'occupations', 'platform_settings'],
+  array['areas', 'markets', 'neighborhoods', 'occupation_policies', 'occupations', 'platform_settings', 'registration_requirements'],
   'anon reads only the public catalog tables');
 
 select is(
@@ -109,10 +109,26 @@ select is(
      from pg_proc p
     where p.pronamespace = 'public'::regnamespace
       and has_function_privilege('anon', p.oid, 'execute')),
-  array['available_slots(uuid, date, integer)', 'get_provider_page(text)', 'get_quote_by_token(uuid)',
-        'is_admin()', 'is_provider_approved(uuid)', 'report_client_error(text, text, text, text, text)',
+  array['available_slots(uuid, date, integer)',
+        -- plan SC-12 (DD225): the price range before calling; empty while its switch is off, never how many
+        'call_now_range(text, uuid)', 'get_provider_page(text)', 'get_quote_by_token(uuid)',
+        -- plan SC-11 (DD223): options with price and hour before signing in; refuses while its switch is off
+        'instant_options(text, uuid, date, text)',
+        'is_admin()', 'is_provider_approved(uuid)',
+        -- plan SC-14 (DD229): words of a search without result, no account; stores nothing while its switch is off
+        'log_search_miss(text)',
+        -- plan SC-07 (DD178): a visitor registers interest in a city; anonymous counter with daily caps
+        'register_city_interest(text, text)',
+        'report_client_error(text, text, text, text, text)',
         'respond_quote(uuid, boolean, integer)',
-        'search_providers(text, uuid, integer, integer)', 'slug_available(text)'],
+        -- plan CP-03 (DD171): the other-app list for a visitor; empty unless two switches are on, records nothing
+        'ride_external_direct_public()',
+        -- plan CP-04 (DD196): only whether a visitor may see the ride price; takes nothing, returns true or false
+        'ride_guest_price_open()',
+        -- plan CP-09 (DD208): the trip behind a link of 256 bits, for 60 minutes at most; null for anything else
+        'ride_public_progress(text)',
+        'search_providers(text, uuid, integer, integer)', 'slug_available(text)',
+        'track_journey_step(text, text, text, uuid, boolean, text, text)'],
   'anon executes exactly the approved public RPC signatures');
 
 select is(
@@ -120,7 +136,8 @@ select is(
      from pg_proc p
     where p.pronamespace = 'public'::regnamespace
       and p.proname in ('claim_notifications', 'anonymize_user', 'store_provider_payment_secret',
-                        'get_provider_payment_secret', 'take_assist_quota')
+                        'get_provider_payment_secret', 'take_assist_quota', 'claim_charge', 'release_charge',
+    'payout_context', 'payout_save_key', 'payout_start', 'payout_record')
       and has_function_privilege('authenticated', p.oid, 'execute')),
   '{}'::text[], 'service-role RPCs are not executable by users');
 

@@ -34,3 +34,14 @@ export const cardRowLink = `flex items-center gap-3 ${cardClassCompact} hover:sh
 export const linkClass = 'text-primary underline';
 /** Link inside dense administration tables: offset underline and a hover colour. */
 export const linkClassOffset = 'text-primary underline underline-offset-2 hover:text-primary-strong';
+
+// The simple interface (plan FD-06): 16 px text and a 48 px main action on every new screen. With "Letras e
+// botões maiores" on (lib/uiSize.ts) the same classes read at 20 px and 60 px. The classes above do not change.
+/** Main action of a simple screen: the whole width, 48 px tall, 16 px text. */
+export const simpleButton = `${buttonBase} w-full min-h-12 bg-primary text-white text-base font-semibold rounded-xl px-4 py-3 hover:bg-primary-strong ${buttonDisabled}`;
+/** Second action of a simple screen, same size as the main one. */
+export const simpleSecondaryButton = `${buttonBase} w-full min-h-12 bg-white border border-gray-200 text-gray-700 text-base font-semibold rounded-xl px-4 py-3 hover:bg-gray-50 ${buttonDisabled}`;
+/** The one question of a simple screen, above its field. */
+export const simpleLabel = 'block text-base font-semibold text-gray-800 mb-2';
+/** A field of a simple screen: 48 px tall, 16 px text (no zoom on iPhone). */
+export const simpleInput = `${inputBase} min-h-12`;

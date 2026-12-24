@@ -54,7 +54,7 @@ const privacidade = legalDoc(
   'Política de Privacidade',
   'Privacidade',
   '/privacidade',
-  '2026-12-19.3',
+  '2026-12-22',
   'Quais dados são tratados, para quê, por quanto tempo e como exercer os seus direitos.',
 );
 const sac = legalDoc(
@@ -68,6 +68,13 @@ const sac = legalDoc(
 
 export const LEGAL_DOCS: readonly LegalDoc[] = [termos, privacidade, sac];
 
+/**
+ * The legal texts of a country. The Brazilian ones live in content/legal/; those of another country go in
+ * content/legal/<country>/ (lower case, e.g. content/legal/pt/) and get their own list here, once a local lawyer
+ * has approved them. A country without texts has none: the Brazilian ones are never shown in its place.
+ */
+export const legalDocsFor = (country: string): readonly LegalDoc[] => (country === 'BR' ? LEGAL_DOCS : []);
+
 export const legalDocById = (id: LegalDocId): LegalDoc => LEGAL_DOCS.find(doc => doc.id === id) ?? termos;
 
 // Version of the text each consent refers to. Terms and privacy follow the
@@ -80,7 +87,8 @@ export const CONSENT_VERSIONS: Record<ConsentPurpose, string> = {
     return privacidade.version;
   },
   marketing: '2026-10',
-  background_check: '2026-10',
+  // 2026-12: the text says that a certificate is removed 30 days after the consent is withdrawn (plan QT-04)
+  background_check: '2026-12',
   location: '2026-10',
   // The declaration that the person is 18 or over: its own text, asked of every account that lacks it
   age_declaration: '2026-11',

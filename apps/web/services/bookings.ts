@@ -190,3 +190,67 @@ export const ALLOWED_TRANSITIONS: Record<BookingRole, Partial<Record<BookingStat
 
 export const allowedNext = (role: BookingRole | null, status: BookingStatus): BookingStatus[] =>
   role ? (ALLOWED_TRANSITIONS[role][status] ?? []) : [];
+
+/** Plan SC-08: where the job happens, asked once after the accept (public.booking_address). */
+export interface BookingAddress {
+  street: string;
+  number: string;
+  complement: string | null;
+  reference: string | null;
+  /** True only for the client, before the job starts. */
+  editable: boolean;
+}
+
+export type BookingAddressInput = Pick<BookingAddress, 'street' | 'number' | 'complement' | 'reference'>;
+
+/** Same bounds as private.booking_addresses. */
+export const ADDRESS_LIMITS = { street: 160, number: 12, complement: 80, reference: 160 } as const;
+
+const text = (value: unknown): string | null => (typeof value === 'string' && value !== '' ? value : null);
+
+/** The address of a booking, or null when there is none yet or this user may not read it. */
+export const getBookingAddress = async (bookingId: string): Promise<BookingAddress | null> => {
+  const data = unwrapMaybe<unknown>(await db().rpc('booking_address', { p_booking: bookingId }));
+  if (!data || typeof data !== 'object') return null;
+  const row = data as Record<string, unknown>;
+  const street = text(row.street);
+  const number = text(row.number);
+  if (!street || !number) return null;
+  return { street, number, complement: text(row.complement), reference: text(row.reference), editable: row.editable === true };
+};
+
+/** Writes or changes the address; only the client, before the job starts (the database checks). */
+export const setBookingAddress = async (bookingId: string, input: BookingAddressInput): Promise<void> => {
+  const street = input.street.trim();
+  const number = input.number.trim();
+  const complement = input.complement?.trim() ?? '';
+  const reference = input.reference?.trim() ?? '';
+  if (street.length < 3 || street.length > ADDRESS_LIMITS.street || !number || number.length > ADDRESS_LIMITS.number
+      || complement.length > ADDRESS_LIMITS.complement || reference.length > ADDRESS_LIMITS.reference) {
+    throw new AppError('invalid_input');
+  }
+  unwrapMaybe<unknown>(
+    await db().rpc('set_booking_address', {
+      p_booking: bookingId,
+      p_street: street,
+      p_number: number,
+      p_complement: nullable(complement || null),
+      p_reference: nullable(reference || null),
+    }),
+  );
+};
+
+/**
+ * The other party's phone, readable only after the accept (private.shares_contact on profiles). Null when it is
+ * not readable yet or was never filled in.
+ */
+export const getCounterpartPhone = async (booking: Pick<BookingView, 'role' | 'client_id' | 'provider_id'>): Promise<string | null> => {
+  const other = booking.role === 'client' ? booking.provider_id : booking.role === 'provider' ? booking.client_id : null;
+  if (!other) return null;
+  const { data } = await db().from('profiles').select('id, phone').eq('id', other).maybeSingle();
+  const phone = (data as { phone?: unknown } | null)?.phone;
+  return typeof phone === 'string' && phone ? phone : null;
+};
+
+/** Plan SC-08: statuses in which both sides agreed and the job is still ahead or on (address and contact apply). */
+export const AGREED_STATUSES: ReadonlyArray<BookingStatus> = ['accepted', 'paid', 'in_progress'];

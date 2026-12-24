@@ -147,6 +147,12 @@ isOneToOne: false
       foreignKeyName: "availability_provider_id_fkey"
       columns: ["provider_id"]
 isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "availability_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
       referencedRelation: "providers"
       referencedColumns: ["id"]
     }
@@ -179,14 +185,14 @@ isOneToOne: false
                   ]
                 },"bookings": {
                   Row: {
-                    "canceled_reason": string | null,"client_id": string | null,"created_at": string,"household_id": string | null,"id": string,"notes": string | null,"occupation_slug": string,"origin": Database["public"]['Enums']["booking_origin"],"period": unknown,"platform_fee_cents": number,"price_cents": number,"proposal_id": string | null,"provider_client_id": string | null,"provider_id": string | null,"request_id": string | null,"service_fee_agreed_at": string | null,"service_fee_covered_by_pro": boolean,"service_fee_offered": boolean,"service_fee_policy_version": string | null,"service_id": string | null,"status": Database["public"]['Enums']["booking_status"],"updated_at": string
+                    "canceled_reason": string | null,"client_id": string | null,"created_at": string,"currency": string,"household_id": string | null,"id": string,"market_id": string,"notes": string | null,"occupation_slug": string,"origin": Database["public"]['Enums']["booking_origin"],"period": unknown,"platform_fee_cents": number,"price_cents": number,"proposal_id": string | null,"provider_client_id": string | null,"provider_id": string | null,"request_id": string | null,"service_fee_agreed_at": string | null,"service_fee_covered_by_pro": boolean,"service_fee_offered": boolean,"service_fee_policy_version": string | null,"service_id": string | null,"status": Database["public"]['Enums']["booking_status"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "canceled_reason"?: string | null,"client_id"?: string | null,"created_at"?: string,"household_id"?: string | null,"id"?: string,"notes"?: string | null,"occupation_slug": string,"origin"?: Database["public"]['Enums']["booking_origin"],"period": unknown,"platform_fee_cents"?: number,"price_cents": number,"proposal_id"?: string | null,"provider_client_id"?: string | null,"provider_id"?: string | null,"request_id"?: string | null,"service_fee_agreed_at"?: string | null,"service_fee_covered_by_pro"?: boolean,"service_fee_offered"?: boolean,"service_fee_policy_version"?: string | null,"service_id"?: string | null,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string
+                    "canceled_reason"?: string | null,"client_id"?: string | null,"created_at"?: string,"currency"?: string,"household_id"?: string | null,"id"?: string,"market_id"?: string,"notes"?: string | null,"occupation_slug": string,"origin"?: Database["public"]['Enums']["booking_origin"],"period": unknown,"platform_fee_cents"?: number,"price_cents": number,"proposal_id"?: string | null,"provider_client_id"?: string | null,"provider_id"?: string | null,"request_id"?: string | null,"service_fee_agreed_at"?: string | null,"service_fee_covered_by_pro"?: boolean,"service_fee_offered"?: boolean,"service_fee_policy_version"?: string | null,"service_id"?: string | null,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string
                   }
                   Update: {
-                    "canceled_reason"?: string | null,"client_id"?: string | null,"created_at"?: string,"household_id"?: string | null,"id"?: string,"notes"?: string | null,"occupation_slug"?: string,"origin"?: Database["public"]['Enums']["booking_origin"],"period"?: unknown,"platform_fee_cents"?: number,"price_cents"?: number,"proposal_id"?: string | null,"provider_client_id"?: string | null,"provider_id"?: string | null,"request_id"?: string | null,"service_fee_agreed_at"?: string | null,"service_fee_covered_by_pro"?: boolean,"service_fee_offered"?: boolean,"service_fee_policy_version"?: string | null,"service_id"?: string | null,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string
+                    "canceled_reason"?: string | null,"client_id"?: string | null,"created_at"?: string,"currency"?: string,"household_id"?: string | null,"id"?: string,"market_id"?: string,"notes"?: string | null,"occupation_slug"?: string,"origin"?: Database["public"]['Enums']["booking_origin"],"period"?: unknown,"platform_fee_cents"?: number,"price_cents"?: number,"proposal_id"?: string | null,"provider_client_id"?: string | null,"provider_id"?: string | null,"request_id"?: string | null,"service_fee_agreed_at"?: string | null,"service_fee_covered_by_pro"?: boolean,"service_fee_offered"?: boolean,"service_fee_policy_version"?: string | null,"service_id"?: string | null,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -200,6 +206,12 @@ isOneToOne: false
       columns: ["household_id"]
 isOneToOne: false
       referencedRelation: "households"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bookings_market_id_fkey"
+      columns: ["market_id"]
+isOneToOne: false
+      referencedRelation: "markets"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "bookings_occupation_slug_fkey"
@@ -224,6 +236,12 @@ isOneToOne: false
       columns: ["provider_id"]
 isOneToOne: false
       referencedRelation: "admin_provider_queue"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "bookings_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
       referencedColumns: ["provider_id"]
     },{
       foreignKeyName: "bookings_provider_id_fkey"
@@ -282,6 +300,12 @@ isOneToOne: false
       columns: ["provider_id"]
 isOneToOne: false
       referencedRelation: "admin_provider_queue"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "checkins_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
       referencedColumns: ["provider_id"]
     },{
       foreignKeyName: "checkins_provider_id_fkey"
@@ -419,6 +443,12 @@ isOneToOne: false
       foreignKeyName: "daily_reports_provider_id_fkey"
       columns: ["provider_id"]
 isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "daily_reports_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
       referencedRelation: "providers"
       referencedColumns: ["id"]
     },{
@@ -475,6 +505,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"markets": {
+                  Row: {
+                    "city": string,"country": string,"created_at": string,"currency": string,"id": string,"locale": string,"minor_unit": number,"status": string,"timezone": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "city": string,"country": string,"created_at"?: string,"currency": string,"id": string,"locale": string,"minor_unit": number,"status"?: string,"timezone": string
+                  }
+                  Update: {
+                    "city"?: string,"country"?: string,"created_at"?: string,"currency"?: string,"id"?: string,"locale"?: string,"minor_unit"?: number,"status"?: string,"timezone"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"neighborhoods": {
                   Row: {
                     "city": string,"created_at": string,"id": string,"name": string,"slug": string,"zone": string | null
@@ -491,14 +535,14 @@ isOneToOne: false
                   ]
                 },"notifications": {
                   Row: {
-                    "attempts": number,"channel": Database["public"]['Enums']["notification_channel"],"claimed_at": string | null,"created_at": string,"email": string | null,"error": string | null,"id": string,"params": NonNullable<Json>,"phone": string | null,"scheduled_for": string,"sent_at": string | null,"status": Database["public"]['Enums']["notification_status"],"template": string,"user_id": string | null
+                    "attempts": number,"channel": Database["public"]['Enums']["notification_channel"],"claimed_at": string | null,"created_at": string,"email": string | null,"error": string | null,"id": string,"next_channels": (Database["public"]['Enums']["notification_channel"])[],"opened_at": string | null,"params": NonNullable<Json>,"phone": string | null,"route": string | null,"scheduled_for": string,"sent_at": string | null,"status": Database["public"]['Enums']["notification_status"],"template": string,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "attempts"?: number,"channel": Database["public"]['Enums']["notification_channel"],"claimed_at"?: string | null,"created_at"?: string,"email"?: string | null,"error"?: string | null,"id"?: string,"params"?: NonNullable<Json>,"phone"?: string | null,"scheduled_for"?: string,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["notification_status"],"template": string,"user_id"?: string | null
+                    "attempts"?: number,"channel": Database["public"]['Enums']["notification_channel"],"claimed_at"?: string | null,"created_at"?: string,"email"?: string | null,"error"?: string | null,"id"?: string,"next_channels"?: (Database["public"]['Enums']["notification_channel"])[],"opened_at"?: string | null,"params"?: NonNullable<Json>,"phone"?: string | null,"route"?: string | null,"scheduled_for"?: string,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["notification_status"],"template": string,"user_id"?: string | null
                   }
                   Update: {
-                    "attempts"?: number,"channel"?: Database["public"]['Enums']["notification_channel"],"claimed_at"?: string | null,"created_at"?: string,"email"?: string | null,"error"?: string | null,"id"?: string,"params"?: NonNullable<Json>,"phone"?: string | null,"scheduled_for"?: string,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["notification_status"],"template"?: string,"user_id"?: string | null
+                    "attempts"?: number,"channel"?: Database["public"]['Enums']["notification_channel"],"claimed_at"?: string | null,"created_at"?: string,"email"?: string | null,"error"?: string | null,"id"?: string,"next_channels"?: (Database["public"]['Enums']["notification_channel"])[],"opened_at"?: string | null,"params"?: NonNullable<Json>,"phone"?: string | null,"route"?: string | null,"scheduled_for"?: string,"sent_at"?: string | null,"status"?: Database["public"]['Enums']["notification_status"],"template"?: string,"user_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -577,14 +621,14 @@ isOneToOne: false
                   ]
                 },"payments": {
                   Row: {
-                    "amount_cents": number,"asaas_payment_id": string | null,"booking_id": string | null,"created_at": string,"due_date": string | null,"escrow": boolean,"id": string,"invoice_url": string | null,"method": Database["public"]['Enums']["payment_method"],"payer_id": string | null,"pix_payload": string | null,"pix_qr_code": string | null,"platform_fee_cents": number,"provider_id": string | null,"quote_id": string | null,"raw": Json | null,"received_at": string | null,"service_split_review_required": boolean,"status": Database["public"]['Enums']["payment_status"],"updated_at": string
+                    "amount_cents": number,"asaas_payment_id": string | null,"booking_id": string | null,"created_at": string,"currency": string,"due_date": string | null,"escrow": boolean,"expected_credit_on": string | null,"id": string,"invoice_url": string | null,"market_id": string,"method": Database["public"]['Enums']["payment_method"],"payer_id": string | null,"pix_payload": string | null,"pix_qr_code": string | null,"platform_fee_cents": number,"provider": string,"provider_id": string | null,"provider_ref": string | null,"quote_id": string | null,"raw": Json | null,"received_at": string | null,"service_split_review_required": boolean,"status": Database["public"]['Enums']["payment_status"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_cents": number,"asaas_payment_id"?: string | null,"booking_id"?: string | null,"created_at"?: string,"due_date"?: string | null,"escrow"?: boolean,"id"?: string,"invoice_url"?: string | null,"method"?: Database["public"]['Enums']["payment_method"],"payer_id"?: string | null,"pix_payload"?: string | null,"pix_qr_code"?: string | null,"platform_fee_cents"?: number,"provider_id"?: string | null,"quote_id"?: string | null,"raw"?: Json | null,"received_at"?: string | null,"service_split_review_required"?: boolean,"status"?: Database["public"]['Enums']["payment_status"],"updated_at"?: string
+                    "amount_cents": number,"asaas_payment_id"?: string | null,"booking_id"?: string | null,"created_at"?: string,"currency"?: string,"due_date"?: string | null,"escrow"?: boolean,"expected_credit_on"?: string | null,"id"?: string,"invoice_url"?: string | null,"market_id"?: string,"method"?: Database["public"]['Enums']["payment_method"],"payer_id"?: string | null,"pix_payload"?: string | null,"pix_qr_code"?: string | null,"platform_fee_cents"?: number,"provider"?: string,"provider_id"?: string | null,"provider_ref"?: never,"quote_id"?: string | null,"raw"?: Json | null,"received_at"?: string | null,"service_split_review_required"?: boolean,"status"?: Database["public"]['Enums']["payment_status"],"updated_at"?: string
                   }
                   Update: {
-                    "amount_cents"?: number,"asaas_payment_id"?: string | null,"booking_id"?: string | null,"created_at"?: string,"due_date"?: string | null,"escrow"?: boolean,"id"?: string,"invoice_url"?: string | null,"method"?: Database["public"]['Enums']["payment_method"],"payer_id"?: string | null,"pix_payload"?: string | null,"pix_qr_code"?: string | null,"platform_fee_cents"?: number,"provider_id"?: string | null,"quote_id"?: string | null,"raw"?: Json | null,"received_at"?: string | null,"service_split_review_required"?: boolean,"status"?: Database["public"]['Enums']["payment_status"],"updated_at"?: string
+                    "amount_cents"?: number,"asaas_payment_id"?: string | null,"booking_id"?: string | null,"created_at"?: string,"currency"?: string,"due_date"?: string | null,"escrow"?: boolean,"expected_credit_on"?: string | null,"id"?: string,"invoice_url"?: string | null,"market_id"?: string,"method"?: Database["public"]['Enums']["payment_method"],"payer_id"?: string | null,"pix_payload"?: string | null,"pix_qr_code"?: string | null,"platform_fee_cents"?: number,"provider"?: string,"provider_id"?: string | null,"provider_ref"?: never,"quote_id"?: string | null,"raw"?: Json | null,"received_at"?: string | null,"service_split_review_required"?: boolean,"status"?: Database["public"]['Enums']["payment_status"],"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -600,6 +644,12 @@ isOneToOne: false
       referencedRelation: "bookings"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "payments_market_id_fkey"
+      columns: ["market_id"]
+isOneToOne: false
+      referencedRelation: "markets"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "payments_payer_id_fkey"
       columns: ["payer_id"]
 isOneToOne: false
@@ -610,6 +660,12 @@ isOneToOne: false
       columns: ["provider_id"]
 isOneToOne: false
       referencedRelation: "admin_provider_queue"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "payments_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
       referencedColumns: ["provider_id"]
     },{
       foreignKeyName: "payments_provider_id_fkey"
@@ -669,21 +725,33 @@ isOneToOne: false
                   ]
                 },"proposals": {
                   Row: {
-                    "available_from": string | null,"created_at": string,"id": string,"message": string | null,"price_cents": number,"provider_id": string,"request_id": string,"service_fee_offered": boolean,"service_fee_policy_version": string | null,"status": Database["public"]['Enums']["proposal_status"],"valid_until": string | null
+                    "available_from": string | null,"created_at": string,"currency": string,"id": string,"market_id": string,"message": string | null,"price_cents": number,"provider_id": string,"request_id": string,"service_fee_offered": boolean,"service_fee_policy_version": string | null,"status": Database["public"]['Enums']["proposal_status"],"valid_until": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "available_from"?: string | null,"created_at"?: string,"id"?: string,"message"?: string | null,"price_cents": number,"provider_id"?: string,"request_id": string,"service_fee_offered"?: boolean,"service_fee_policy_version"?: string | null,"status"?: Database["public"]['Enums']["proposal_status"],"valid_until"?: string | null
+                    "available_from"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"market_id"?: string,"message"?: string | null,"price_cents": number,"provider_id"?: string,"request_id": string,"service_fee_offered"?: boolean,"service_fee_policy_version"?: string | null,"status"?: Database["public"]['Enums']["proposal_status"],"valid_until"?: string | null
                   }
                   Update: {
-                    "available_from"?: string | null,"created_at"?: string,"id"?: string,"message"?: string | null,"price_cents"?: number,"provider_id"?: string,"request_id"?: string,"service_fee_offered"?: boolean,"service_fee_policy_version"?: string | null,"status"?: Database["public"]['Enums']["proposal_status"],"valid_until"?: string | null
+                    "available_from"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"market_id"?: string,"message"?: string | null,"price_cents"?: number,"provider_id"?: string,"request_id"?: string,"service_fee_offered"?: boolean,"service_fee_policy_version"?: string | null,"status"?: Database["public"]['Enums']["proposal_status"],"valid_until"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "proposals_market_id_fkey"
+      columns: ["market_id"]
+isOneToOne: false
+      referencedRelation: "markets"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "proposals_provider_id_fkey"
       columns: ["provider_id"]
 isOneToOne: false
       referencedRelation: "admin_provider_queue"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "proposals_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
       referencedColumns: ["provider_id"]
     },{
       foreignKeyName: "proposals_provider_id_fkey"
@@ -727,20 +795,26 @@ isOneToOne: false
       foreignKeyName: "provider_clients_provider_id_fkey"
       columns: ["provider_id"]
 isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "provider_clients_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
       referencedRelation: "providers"
       referencedColumns: ["id"]
     }
                   ]
                 },"provider_documents": {
                   Row: {
-                    "created_at": string,"deletion_requested_at": string | null,"expires_at": string | null,"id": string,"provider_id": string,"rejection_reason": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": Database["public"]['Enums']["document_status"],"step": Database["public"]['Enums']["verification_step"],"storage_path": string | null
+                    "created_at": string,"deletion_requested_at": string | null,"expires_at": string | null,"id": string,"part": string | null,"provider_id": string,"rejection_reason": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": Database["public"]['Enums']["document_status"],"step": Database["public"]['Enums']["verification_step"],"storage_path": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"deletion_requested_at"?: string | null,"expires_at"?: string | null,"id"?: string,"provider_id": string,"rejection_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"step": Database["public"]['Enums']["verification_step"],"storage_path"?: string | null
+                    "created_at"?: string,"deletion_requested_at"?: string | null,"expires_at"?: string | null,"id"?: string,"part"?: string | null,"provider_id": string,"rejection_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"step": Database["public"]['Enums']["verification_step"],"storage_path"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"deletion_requested_at"?: string | null,"expires_at"?: string | null,"id"?: string,"provider_id"?: string,"rejection_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"step"?: Database["public"]['Enums']["verification_step"],"storage_path"?: string | null
+                    "created_at"?: string,"deletion_requested_at"?: string | null,"expires_at"?: string | null,"id"?: string,"part"?: string | null,"provider_id"?: string,"rejection_reason"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["document_status"],"step"?: Database["public"]['Enums']["verification_step"],"storage_path"?: string | null
                   }
                   Relationships: [
                     {
@@ -748,6 +822,12 @@ isOneToOne: false
       columns: ["provider_id"]
 isOneToOne: false
       referencedRelation: "admin_provider_queue"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "provider_documents_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
       referencedColumns: ["provider_id"]
     },{
       foreignKeyName: "provider_documents_provider_id_fkey"
@@ -791,6 +871,12 @@ isOneToOne: false
       foreignKeyName: "provider_neighborhoods_provider_id_fkey"
       columns: ["provider_id"]
 isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "provider_neighborhoods_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
       referencedRelation: "providers"
       referencedColumns: ["id"]
     }
@@ -823,6 +909,12 @@ isOneToOne: false
       foreignKeyName: "provider_occupations_provider_id_fkey"
       columns: ["provider_id"]
 isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "provider_occupations_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
       referencedRelation: "providers"
       referencedColumns: ["id"]
     }
@@ -849,20 +941,58 @@ isOneToOne: true
       foreignKeyName: "provider_payment_accounts_provider_id_fkey"
       columns: ["provider_id"]
 isOneToOne: true
+      referencedRelation: "admin_provider_queue_v2"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "provider_payment_accounts_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: true
+      referencedRelation: "providers"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"provider_payouts": {
+                  Row: {
+                    "amount_cents": number,"created_at": string,"failure_reason": string | null,"fee_cents": number | null,"finished_at": string | null,"id": string,"key_mask": string,"key_type": string,"provider_id": string,"provider_ref": string | null,"request_id": string,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_cents": number,"created_at"?: string,"failure_reason"?: string | null,"fee_cents"?: number | null,"finished_at"?: string | null,"id"?: string,"key_mask": string,"key_type": string,"provider_id": string,"provider_ref"?: string | null,"request_id": string,"status"?: string
+                  }
+                  Update: {
+                    "amount_cents"?: number,"created_at"?: string,"failure_reason"?: string | null,"fee_cents"?: number | null,"finished_at"?: string | null,"id"?: string,"key_mask"?: string,"key_type"?: string,"provider_id"?: string,"provider_ref"?: string | null,"request_id"?: string,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "provider_payouts_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
+      referencedRelation: "admin_provider_queue"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "provider_payouts_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "provider_payouts_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
       referencedRelation: "providers"
       referencedColumns: ["id"]
     }
                   ]
                 },"providers": {
                   Row: {
-                    "accepts_platform_requests": boolean,"approved_at": string | null,"avatar_path": string | null,"base_neighborhood_id": string | null,"bio": string | null,"created_at": string,"display_name": string,"id": string,"plan": Database["public"]['Enums']["plan_code"],"slug": string,"status": Database["public"]['Enums']["provider_status"]
+                    "accepts_platform_requests": boolean,"approved_at": string | null,"avatar_path": string | null,"base_neighborhood_id": string | null,"bio": string | null,"created_at": string,"display_name": string,"id": string,"market_id": string,"plan": Database["public"]['Enums']["plan_code"],"review_due_at": string | null,"slug": string,"status": Database["public"]['Enums']["provider_status"],"submitted_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepts_platform_requests"?: boolean,"approved_at"?: string | null,"avatar_path"?: string | null,"base_neighborhood_id"?: string | null,"bio"?: string | null,"created_at"?: string,"display_name": string,"id": string,"plan"?: Database["public"]['Enums']["plan_code"],"slug": string,"status"?: Database["public"]['Enums']["provider_status"]
+                    "accepts_platform_requests"?: boolean,"approved_at"?: string | null,"avatar_path"?: string | null,"base_neighborhood_id"?: string | null,"bio"?: string | null,"created_at"?: string,"display_name": string,"id": string,"market_id"?: string,"plan"?: Database["public"]['Enums']["plan_code"],"review_due_at"?: string | null,"slug": string,"status"?: Database["public"]['Enums']["provider_status"],"submitted_at"?: string | null
                   }
                   Update: {
-                    "accepts_platform_requests"?: boolean,"approved_at"?: string | null,"avatar_path"?: string | null,"base_neighborhood_id"?: string | null,"bio"?: string | null,"created_at"?: string,"display_name"?: string,"id"?: string,"plan"?: Database["public"]['Enums']["plan_code"],"slug"?: string,"status"?: Database["public"]['Enums']["provider_status"]
+                    "accepts_platform_requests"?: boolean,"approved_at"?: string | null,"avatar_path"?: string | null,"base_neighborhood_id"?: string | null,"bio"?: string | null,"created_at"?: string,"display_name"?: string,"id"?: string,"market_id"?: string,"plan"?: Database["public"]['Enums']["plan_code"],"review_due_at"?: string | null,"slug"?: string,"status"?: Database["public"]['Enums']["provider_status"],"submitted_at"?: string | null
                   }
                   Relationships: [
                     {
@@ -877,21 +1007,33 @@ isOneToOne: false
 isOneToOne: true
       referencedRelation: "profiles"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "providers_market_id_fkey"
+      columns: ["market_id"]
+isOneToOne: false
+      referencedRelation: "markets"
+      referencedColumns: ["id"]
     }
                   ]
                 },"quotes": {
                   Row: {
-                    "client_name": string | null,"client_phone": string | null,"completed_at": string | null,"created_at": string,"id": string,"items": NonNullable<Json>,"notes": string | null,"provider_client_id": string | null,"provider_id": string,"public_token": string,"status": Database["public"]['Enums']["quote_status"],"title": string,"total_cents": number,"updated_at": string,"valid_until": string | null
+                    "client_name": string | null,"client_phone": string | null,"completed_at": string | null,"created_at": string,"currency": string,"id": string,"items": NonNullable<Json>,"market_id": string,"notes": string | null,"provider_client_id": string | null,"provider_id": string,"public_token": string,"status": Database["public"]['Enums']["quote_status"],"title": string,"total_cents": number,"updated_at": string,"valid_until": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "client_name"?: string | null,"client_phone"?: string | null,"completed_at"?: string | null,"created_at"?: string,"id"?: string,"items"?: NonNullable<Json>,"notes"?: string | null,"provider_client_id"?: string | null,"provider_id"?: string,"public_token"?: string,"status"?: Database["public"]['Enums']["quote_status"],"title": string,"total_cents"?: number,"updated_at"?: string,"valid_until"?: string | null
+                    "client_name"?: string | null,"client_phone"?: string | null,"completed_at"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"items"?: NonNullable<Json>,"market_id"?: string,"notes"?: string | null,"provider_client_id"?: string | null,"provider_id"?: string,"public_token"?: string,"status"?: Database["public"]['Enums']["quote_status"],"title": string,"total_cents"?: number,"updated_at"?: string,"valid_until"?: string | null
                   }
                   Update: {
-                    "client_name"?: string | null,"client_phone"?: string | null,"completed_at"?: string | null,"created_at"?: string,"id"?: string,"items"?: NonNullable<Json>,"notes"?: string | null,"provider_client_id"?: string | null,"provider_id"?: string,"public_token"?: string,"status"?: Database["public"]['Enums']["quote_status"],"title"?: string,"total_cents"?: number,"updated_at"?: string,"valid_until"?: string | null
+                    "client_name"?: string | null,"client_phone"?: string | null,"completed_at"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"items"?: NonNullable<Json>,"market_id"?: string,"notes"?: string | null,"provider_client_id"?: string | null,"provider_id"?: string,"public_token"?: string,"status"?: Database["public"]['Enums']["quote_status"],"title"?: string,"total_cents"?: number,"updated_at"?: string,"valid_until"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "quotes_market_id_fkey"
+      columns: ["market_id"]
+isOneToOne: false
+      referencedRelation: "markets"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "quotes_provider_client_id_provider_id_fkey"
       columns: ["provider_client_id","provider_id"]
 isOneToOne: false
@@ -907,8 +1049,34 @@ isOneToOne: false
       foreignKeyName: "quotes_provider_id_fkey"
       columns: ["provider_id"]
 isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "quotes_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
       referencedRelation: "providers"
       referencedColumns: ["id"]
+    }
+                  ]
+                },"registration_requirements": {
+                  Row: {
+                    "country": string,"id": number,"kind": string,"occupation_slug": string | null,"position": number,"required": boolean,"requirement_key": string,"role": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "country": string,"id"?: never,"kind": string,"occupation_slug"?: string | null,"position": number,"required"?: boolean,"requirement_key": string,"role": string
+                  }
+                  Update: {
+                    "country"?: string,"id"?: never,"kind"?: string,"occupation_slug"?: string | null,"position"?: number,"required"?: boolean,"requirement_key"?: string,"role"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "registration_requirements_occupation_slug_fkey"
+      columns: ["occupation_slug"]
+isOneToOne: false
+      referencedRelation: "occupations"
+      referencedColumns: ["slug"]
     }
                   ]
                 },"request_media_preferences": {
@@ -931,16 +1099,60 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
-                },"requests": {
+                },"request_offers": {
                   Row: {
-                    "client_id": string,"created_at": string,"description": string,"expires_at": string,"id": string,"neighborhood_id": string,"occupation_slug": string,"preferred_dates": string | null,"status": Database["public"]['Enums']["request_status"],"urgent": boolean
+                    "created_at": string,"duration_minutes": number,"expires_at": string,"id": string,"price_cents": number,"provider_id": string,"request_id": string,"sent_at": string | null,"service_id": string | null,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "client_id"?: string,"created_at"?: string,"description": string,"expires_at"?: string,"id"?: string,"neighborhood_id": string,"occupation_slug": string,"preferred_dates"?: string | null,"status"?: Database["public"]['Enums']["request_status"],"urgent"?: boolean
+                    "created_at"?: string,"duration_minutes": number,"expires_at": string,"id"?: string,"price_cents": number,"provider_id": string,"request_id": string,"sent_at"?: string | null,"service_id"?: string | null,"status"?: string
                   }
                   Update: {
-                    "client_id"?: string,"created_at"?: string,"description"?: string,"expires_at"?: string,"id"?: string,"neighborhood_id"?: string,"occupation_slug"?: string,"preferred_dates"?: string | null,"status"?: Database["public"]['Enums']["request_status"],"urgent"?: boolean
+                    "created_at"?: string,"duration_minutes"?: number,"expires_at"?: string,"id"?: string,"price_cents"?: number,"provider_id"?: string,"request_id"?: string,"sent_at"?: string | null,"service_id"?: string | null,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "request_offers_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
+      referencedRelation: "admin_provider_queue"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "request_offers_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "request_offers_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
+      referencedRelation: "providers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "request_offers_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "requests"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "request_offers_service_id_fkey"
+      columns: ["service_id"]
+isOneToOne: false
+      referencedRelation: "services"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"requests": {
+                  Row: {
+                    "client_id": string,"created_at": string,"description": string,"expires_at": string,"id": string,"last_renotify_at": string | null,"market_id": string,"neighborhood_id": string,"occupation_slug": string,"preferred_dates": string | null,"status": Database["public"]['Enums']["request_status"],"urgent": boolean,"wanted_day": string | null,"wanted_period": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "client_id"?: string,"created_at"?: string,"description": string,"expires_at"?: string,"id"?: string,"last_renotify_at"?: string | null,"market_id"?: string,"neighborhood_id": string,"occupation_slug": string,"preferred_dates"?: string | null,"status"?: Database["public"]['Enums']["request_status"],"urgent"?: boolean,"wanted_day"?: string | null,"wanted_period"?: string | null
+                  }
+                  Update: {
+                    "client_id"?: string,"created_at"?: string,"description"?: string,"expires_at"?: string,"id"?: string,"last_renotify_at"?: string | null,"market_id"?: string,"neighborhood_id"?: string,"occupation_slug"?: string,"preferred_dates"?: string | null,"status"?: Database["public"]['Enums']["request_status"],"urgent"?: boolean,"wanted_day"?: string | null,"wanted_period"?: string | null
                   }
                   Relationships: [
                     {
@@ -948,6 +1160,12 @@ isOneToOne: true
       columns: ["client_id"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "requests_market_id_fkey"
+      columns: ["market_id"]
+isOneToOne: false
+      referencedRelation: "markets"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "requests_neighborhood_id_fkey"
@@ -998,6 +1216,12 @@ isOneToOne: false
       columns: ["provider_id"]
 isOneToOne: false
       referencedRelation: "admin_provider_queue"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "reviews_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
       referencedColumns: ["provider_id"]
     },{
       foreignKeyName: "reviews_provider_id_fkey"
@@ -1159,14 +1383,14 @@ isOneToOne: true
                   ]
                 },"services": {
                   Row: {
-                    "active": boolean,"created_at": string,"description": string | null,"duration_minutes": number | null,"id": string,"occupation_slug": string,"price_max_cents": number | null,"price_min_cents": number,"provider_id": string,"title": string,"unit": Database["public"]['Enums']["price_unit"]
+                    "active": boolean,"created_at": string,"description": string | null,"duration_minutes": number | null,"id": string,"instant_booking": boolean,"occupation_slug": string,"price_max_cents": number | null,"price_min_cents": number,"provider_id": string,"title": string,"unit": Database["public"]['Enums']["price_unit"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"created_at"?: string,"description"?: string | null,"duration_minutes"?: number | null,"id"?: string,"occupation_slug": string,"price_max_cents"?: number | null,"price_min_cents": number,"provider_id": string,"title": string,"unit": Database["public"]['Enums']["price_unit"]
+                    "active"?: boolean,"created_at"?: string,"description"?: string | null,"duration_minutes"?: number | null,"id"?: string,"instant_booking"?: boolean,"occupation_slug": string,"price_max_cents"?: number | null,"price_min_cents": number,"provider_id": string,"title": string,"unit": Database["public"]['Enums']["price_unit"]
                   }
                   Update: {
-                    "active"?: boolean,"created_at"?: string,"description"?: string | null,"duration_minutes"?: number | null,"id"?: string,"occupation_slug"?: string,"price_max_cents"?: number | null,"price_min_cents"?: number,"provider_id"?: string,"title"?: string,"unit"?: Database["public"]['Enums']["price_unit"]
+                    "active"?: boolean,"created_at"?: string,"description"?: string | null,"duration_minutes"?: number | null,"id"?: string,"instant_booking"?: boolean,"occupation_slug"?: string,"price_max_cents"?: number | null,"price_min_cents"?: number,"provider_id"?: string,"title"?: string,"unit"?: Database["public"]['Enums']["price_unit"]
                   }
                   Relationships: [
                     {
@@ -1194,6 +1418,12 @@ isOneToOne: false
       columns: ["provider_id"]
 isOneToOne: false
       referencedRelation: "admin_provider_queue"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "shift_offers_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
       referencedColumns: ["provider_id"]
     },{
       foreignKeyName: "shift_offers_provider_id_fkey"
@@ -1237,6 +1467,12 @@ isOneToOne: false
       foreignKeyName: "shifts_provider_id_fkey"
       columns: ["provider_id"]
 isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "shifts_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
       referencedRelation: "providers"
       referencedColumns: ["id"]
     },{
@@ -1269,6 +1505,12 @@ isOneToOne: false
       foreignKeyName: "subscription_status_history_provider_id_fkey"
       columns: ["provider_id"]
 isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "subscription_status_history_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
       referencedRelation: "providers"
       referencedColumns: ["id"]
     }
@@ -1290,6 +1532,12 @@ isOneToOne: false
       columns: ["provider_id"]
 isOneToOne: true
       referencedRelation: "admin_provider_queue"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "subscriptions_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: true
+      referencedRelation: "admin_provider_queue_v2"
       referencedColumns: ["provider_id"]
     },{
       foreignKeyName: "subscriptions_provider_id_fkey"
@@ -1341,6 +1589,12 @@ isOneToOne: false
       foreignKeyName: "time_off_provider_id_fkey"
       columns: ["provider_id"]
 isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "time_off_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
       referencedRelation: "providers"
       referencedColumns: ["id"]
     }
@@ -1380,6 +1634,26 @@ isOneToOne: false
     },{
       foreignKeyName: "user_blocks_blocker_id_fkey"
       columns: ["blocker_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"user_inbox": {
+                  Row: {
+                    "revision": number,"topic": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "revision"?: number,"topic": string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "revision"?: number,"topic"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "user_inbox_user_id_fkey"
+      columns: ["user_id"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -1456,6 +1730,12 @@ isOneToOne: false
       foreignKeyName: "bookings_provider_id_fkey"
       columns: ["provider_id"]
 isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "bookings_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
       referencedRelation: "providers"
       referencedColumns: ["id"]
     }
@@ -1488,13 +1768,19 @@ isOneToOne: false
       foreignKeyName: "payments_provider_id_fkey"
       columns: ["provider_id"]
 isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "payments_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
       referencedRelation: "providers"
       referencedColumns: ["id"]
     }
                   ]
                 },"admin_provider_queue": {
                   Row: {
-                    "created_at": string,"display_name": string,"documents_accepted": number | null,"documents_rejected": number | null,"documents_submitted": number | null,"full_name": string | null,"occupations": (string)[] | null,"occupations_to_approve": number | null,"phone": string | null,"provider_id": string,"registries_to_review": number | null,"slug": string,"status": Database["public"]['Enums']["provider_status"]
+                    "created_at": string,"display_name": string,"documents_accepted": number | null,"documents_rejected": number | null,"documents_submitted": number | null,"full_name": string | null,"occupations": (string)[] | null,"occupations_to_approve": number | null,"phone": string | null,"provider_id": string,"registries_to_review": number | null,"signup_source": string | null,"slug": string,"status": Database["public"]['Enums']["provider_status"]
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1505,6 +1791,28 @@ isOneToOne: true
       referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
+                  ]
+                },"admin_provider_queue_v2": {
+                  Row: {
+                    "created_at": string,"display_name": string,"documents_accepted": number | null,"documents_rejected": number | null,"documents_submitted": number | null,"full_name": string | null,"missing_steps": Json | null,"occupations": (string)[] | null,"occupations_to_approve": number | null,"phone": string | null,"priority": number | null,"provider_id": string,"registries_to_review": number | null,"review_due_at": string | null,"signup_source": string | null,"situation": string | null,"slug": string,"status": Database["public"]['Enums']["provider_status"],"submitted_at": string | null,"withdrawn": boolean | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "providers_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"my_devices_export": {
+                  Row: {
+                    "devices": Json | null,"id": string | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
                   ]
                 },"my_ride_data_export": {
                   Row: {
@@ -1520,6 +1828,9 @@ isOneToOne: true
             "accept_proposal":
 { Args: { "p_period": unknown,"p_proposal": string }; Returns: string
                            },
+"accept_request_offer":
+{ Args: { "p_arrival_minutes": number,"p_offer": string }; Returns: string
+                           },
 "accept_service_commission":
 { Args: { "p_occupation": string,"p_version": string }; Returns: string
                            },
@@ -1529,17 +1840,26 @@ isOneToOne: true
 "ack_ride_alert":
 { Args: { "p_attempt": number,"p_device": string,"p_leg": string }; Returns: undefined
                            },
+"ack_ride_driver_notice":
+{ Args: { "p_notice": string }; Returns: undefined
+                           },
 "admin_accept_provider_refund":
 { Args: { "p_cumulative": number,"p_extras": number,"p_order": string,"p_reference": string }; Returns: string
                            },
 "admin_advance_ride_rental":
 { Args: { "p_action": string,"p_booking": string,"p_cents"?: number,"p_key": string,"p_licence_checked"?: boolean,"p_note"?: string }; Returns: Json
                            },
+"admin_ai_usage":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "admin_cancel_ride_pool_departure":
 { Args: { "p_id": string,"p_reason": string }; Returns: Json
                            },
 "admin_cancel_shuttle_departure":
 { Args: { "p_departure": string,"p_key": string,"p_reason": string }; Returns: Json
+                           },
+"admin_city_interest_summary":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "admin_close_ride_invoice":
 { Args: { "p_account": string,"p_key": string,"p_month": string }; Returns: string
@@ -1559,6 +1879,9 @@ isOneToOne: true
 "admin_designate_shuttle_driver":
 { Args: { "p_departure": string,"p_driver": string }; Returns: Json
                            },
+"admin_driver_waitlist_summary":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "admin_funnel_daily":
 { Args: { "p_from": string,"p_to": string }; Returns: {
               "day": string,"event": string,"events": number
@@ -1566,6 +1889,14 @@ isOneToOne: true
                            },
 "admin_get_payment_raw":
 { Args: { "p_payment": string }; Returns: Json
+                           },
+"admin_journey_funnel":
+{ Args: { "p_from": string,"p_to": string }; Returns: {
+              "abandons": number,"dropped": number,"finishes": number,"journey": string,"median_seconds": number,"starts": number,"step": string
+            }[]
+                           },
+"admin_liquidity_gates":
+{ Args: { "p_occupations"?: (string)[],"p_today"?: string }; Returns: Json
                            },
 "admin_list_reports":
 { Args: { "p_limit"?: number,"p_offset"?: number,"p_status"?: string }; Returns: {
@@ -1638,6 +1969,9 @@ isOneToOne: true
 "admin_resolve_ride_voucher_hold":
 { Args: { "p_action": string,"p_key": string,"p_leg": string,"p_reference": string }; Returns: Json
                            },
+"admin_review_counts":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "admin_review_dependent":
 { Args: { "p_approve": boolean,"p_dependent": string,"p_evidence": string,"p_until": string }; Returns: boolean
                            },
@@ -1669,6 +2003,9 @@ isOneToOne: true
 { Args: { "p_key": string,"p_proposal": string }; Returns: Json
                            },
 "admin_ride_appeals":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_ride_area_interest":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "admin_ride_av_registry":
@@ -1761,6 +2098,9 @@ isOneToOne: true
 "admin_ride_transit_registry":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"admin_ride_usage":
+{ Args: { "p_days"?: number }; Returns: Json
+                           },
 "admin_save_ride_av_partner":
 { Args: { "p_authorization_ref": string,"p_contract_ref": string,"p_enabled": boolean,"p_id": string,"p_insurance_ref": string,"p_name": string,"p_support_channel": string,"p_technology_partner": string,"p_valid_until": string }; Returns: Json
                            },
@@ -1824,6 +2164,15 @@ isOneToOne: true
 "admin_save_ride_voucher_program":
 { Args: { "p_account": string,"p_areas": (string)[],"p_budget": number,"p_classes": (string)[],"p_enabled": boolean,"p_evidence_ref": string,"p_excess_payer": string,"p_from": string,"p_funding_ref": string,"p_group": string,"p_id": string,"p_label": string,"p_member_limit": number,"p_requires_approval": boolean,"p_ride_value": number,"p_until": string }; Returns: string
                            },
+"admin_search_misses":
+{ Args: { "p_from": string,"p_to": string }; Returns: Json
+                           },
+"admin_seed_ride_position":
+{ Args: { "p_driver": string,"p_lat": number,"p_lng": number }; Returns: Json
+                           },
+"admin_set_market_dispatch":
+{ Args: { "p_market": string,"p_max_candidates"?: number,"p_mode": string,"p_offer_seconds"?: number,"p_radius_m"?: number }; Returns: Json
+                           },
 "admin_set_minor_driver_clearance":
 { Args: { "p_driver": string,"p_evidence": string,"p_until": string }; Returns: boolean
                            },
@@ -1848,6 +2197,12 @@ isOneToOne: true
 "admin_simulate_ride_payment_event":
 { Args: { "p_amount_cents": number,"p_extras_cents"?: number,"p_kind": string,"p_leg": string,"p_operation": string }; Returns: Json
                            },
+"admin_switchboard":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_today":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "admin_verify_ride_account":
 { Args: { "p_account": string,"p_reference": string,"p_until": string }; Returns: boolean
                            },
@@ -1861,6 +2216,9 @@ isOneToOne: true
 { Args: Record<PropertyKey, never>; Returns: {
               "entries": number,"last_entry_at": string,"neighborhood_id": string,"neighborhood_name": string,"occupation_slug": string
             }[]
+                           },
+"admin_worker_waitlist_summary":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "ai_pilot_available":
 { Args: { "p_feature": string }; Returns: boolean
@@ -1877,6 +2235,7 @@ isOneToOne: true
 "deletion_requested_at": string | null,
 "expires_at": string | null,
 "id": string,
+"part": string | null,
 "provider_id": string,
 "rejection_reason": string | null,
 "reviewed_at": string | null,
@@ -1906,6 +2265,20 @@ isOneToOne: true
 "book_direct":
 { Args: { "p_notes"?: string,"p_period": unknown,"p_provider": string,"p_service": string }; Returns: string
                            },
+"book_instant":
+{ Args: { "p_notes"?: string,"p_period": unknown,"p_price_cents": number,"p_provider": string,"p_service": string }; Returns: string
+                           },
+"booking_address":
+{ Args: { "p_booking": string }; Returns: Json
+                           },
+"call_now":
+{ Args: { "p_max_price_cents": number,"p_request": string }; Returns: number
+                           },
+"call_now_range":
+{ Args: { "p_neighborhood": string,"p_occupation": string }; Returns: {
+              "price_max_cents": number,"price_min_cents": number
+            }[]
+                           },
 "cancel_shift":
 { Args: { "p_reason"?: string,"p_shift": string }; Returns: Database["public"]['Enums']["shift_status"]
                            },
@@ -1926,6 +2299,9 @@ isOneToOne: true
 "check_in":
 { Args: { "p_kind": string,"p_lat"?: number,"p_lng"?: number,"p_shift": string }; Returns: string
                            },
+"claim_charge":
+{ Args: { "p_reference": string }; Returns: string
+                           },
 "claim_notifications":
 { Args: { "p_limit"?: number }; Returns: {
               "attempts": number,
@@ -1935,8 +2311,11 @@ isOneToOne: true
 "email": string | null,
 "error": string | null,
 "id": string,
+"next_channels": (Database["public"]['Enums']["notification_channel"])[],
+"opened_at": string | null,
 "params": NonNullable<Json>,
 "phone": string | null,
+"route": string | null,
 "scheduled_for": string,
 "sent_at": string | null,
 "status": Database["public"]['Enums']["notification_status"],
@@ -1957,6 +2336,11 @@ isOneToOne: true
 "claim_ride_live_account":
 { Args: { "p_leg": string }; Returns: Json
                            },
+"claim_ride_offer_alerts":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "attempt": number,"device": string,"expires_at": string,"kind": string,"leg": string,"notice": string,"token": string,"transport": string
+            }[]
+                           },
 "claim_ride_sandbox_account":
 { Args: { "p_leg": string }; Returns: Json
                            },
@@ -1969,6 +2353,12 @@ isOneToOne: true
 "custom_access_token_hook":
 { Args: { "event": Json }; Returns: Json
                            },
+"decline_request_offer":
+{ Args: { "p_offer": string }; Returns: undefined
+                           },
+"driver_accept_now":
+{ Args: { "p_expires": string,"p_key": string,"p_leg": string }; Returns: Json
+                           },
 "driver_airport_queue":
 { Args: { "p_accuracy": number,"p_join": boolean,"p_lat": number,"p_lng": number,"p_terminal": string }; Returns: undefined
                            },
@@ -1978,16 +2368,31 @@ isOneToOne: true
 "driver_decide_shift":
 { Args: { "p_accept": boolean,"p_shift": string }; Returns: string
                            },
+"driver_go_offline":
+{ Args: { "p_withdraw_consent"?: boolean }; Returns: Json
+                           },
+"driver_go_online":
+{ Args: { "p_accuracy": number,"p_consent"?: boolean,"p_lat": number,"p_lng": number,"p_platform": string }; Returns: Json
+                           },
+"driver_heartbeat":
+{ Args: { "p_accuracy"?: number,"p_at"?: string,"p_heading"?: number,"p_lat"?: number,"p_lng"?: number,"p_speed"?: number }; Returns: Json
+                           },
 "driver_mode_tasks":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "driver_navigation":
 { Args: { "p_leg": string }; Returns: Json
                            },
+"driver_offer_seen":
+{ Args: { "p_leg": string,"p_via": string }; Returns: undefined
+                           },
 "driver_opportunities":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "driver_preferences":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"driver_presence":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "driver_reach_waypoint":
@@ -2005,11 +2410,20 @@ isOneToOne: true
 "driver_shuttle_manifest":
 { Args: { "p_departure": string }; Returns: Json
                            },
+"driver_stop_leg":
+{ Args: { "p_key": string,"p_leg": string,"p_reason": string,"p_to": string }; Returns: Json
+                           },
+"drop_ride_device":
+{ Args: { "p_device": string,"p_token": string }; Returns: undefined
+                           },
 "export_ride_municipal":
 { Args: { "p_after": string,"p_from": string,"p_limit": number,"p_until": string }; Returns: Json
                            },
 "finish_ai_pilot_call":
 { Args: { "p_cost": number,"p_id": string,"p_input": number,"p_latency": number,"p_outcome": string,"p_output": number }; Returns: undefined
+                           },
+"forget_device":
+{ Args: { "p_id": string,"p_token": string }; Returns: undefined
                            },
 "get_provider_page":
 { Args: { "p_slug": string }; Returns: Json
@@ -2020,14 +2434,40 @@ isOneToOne: true
 "get_quote_by_token":
 { Args: { "p_token": string }; Returns: Json
                            },
+"instant_options":
+{ Args: { "p_day": string,"p_neighborhood": string,"p_occupation": string,"p_period"?: string }; Returns: {
+              "avatar_path": string,"display_name": string,"duration_minutes": number,"price_cents": number,"provider_id": string,"rating_avg": number,"rating_count": number,"service_id": string,"slots": (unknown)[],"slug": string,"title": string
+            }[]
+                           },
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "is_provider_approved":
 { Args: { "p_provider": string }; Returns: boolean
                            },
+"join_city_waitlist":
+{ Args: { "p_city": string,"p_uf": string }; Returns: Json
+                           },
+"join_driver_waitlist":
+{ Args: { "p_city": string,"p_has_vehicle": boolean,"p_uf": string }; Returns: undefined
+                           },
+"join_worker_waitlist":
+{ Args: { "p_coverage": string,"p_neighborhood": string,"p_occupation": string }; Returns: undefined
+                           },
+"leave_city_waitlist":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"leave_driver_waitlist":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"leave_worker_waitlist":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "log_event":
 { Args: { "p_action": string,"p_data"?: Json,"p_entity": string,"p_entity_id"?: string }; Returns: number
+                           },
+"log_search_miss":
+{ Args: { "p_term": string }; Returns: undefined
                            },
 "mark_background_check_purged":
 { Args: { "p_id": string }; Returns: undefined
@@ -2040,6 +2480,31 @@ isOneToOne: true
               "created_at": string,"label": string,"origin": string,"ref": string
             }[]
                            },
+"my_devices":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_driver_waitlist":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_request_offers":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "description": string,"duration_minutes": number,"expires_at": string,"fee_cents": number,"id": string,"neighborhood_name": string,"occupation_slug": string,"price_cents": number,"request_id": string
+            }[]
+                           },
+"my_waitlists_export":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_worker_waitlist":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"notification_devices":
+{ Args: { "p_user": string }; Returns: {
+              "auth": string,"id": string,"p256dh": string,"token": string,"transport": string
+            }[]
+                           },
+"notification_opened":
+{ Args: { "p_id": string }; Returns: boolean
+                           },
 "offer_shift":
 { Args: { "p_providers": (string)[],"p_shift": string }; Returns: number
                            },
@@ -2050,6 +2515,21 @@ isOneToOne: true
                            },
 "open_support_task":
 { Args: { "p_kind": string,"p_payload": Json }; Returns: string
+                           },
+"payout_context":
+{ Args: { "p_provider": string }; Returns: Json
+                           },
+"payout_record":
+{ Args: { "p_fee_cents": number,"p_payout": string,"p_reason": string,"p_ref": string,"p_status": string }; Returns: Json
+                           },
+"payout_save_key":
+{ Args: { "p_key": string,"p_mask": string,"p_provider": string,"p_type": string }; Returns: undefined
+                           },
+"payout_start":
+{ Args: { "p_balance_cents": number,"p_provider": string,"p_request": string }; Returns: Json
+                           },
+"provider_verification_plan":
+{ Args: { "p_provider"?: string }; Returns: Json
                            },
 "publish_service_project_notice":
 { Args: { "p_booking": string,"p_expected_period": unknown,"p_expected_revision": number }; Returns: boolean
@@ -2063,8 +2543,26 @@ isOneToOne: true
 "record_ride_sandbox_financial_event":
 { Args: { "p_amount_cents": number,"p_extras_cents"?: number,"p_kind": string,"p_leg": string,"p_operation": string }; Returns: Json
                            },
+"record_signup_source":
+{ Args: { "p_source": string }; Returns: boolean
+                           },
 "record_verified_live_ride_event":
 { Args: { "p_amount_cents": number,"p_driver_split_cents"?: number,"p_extras_cents"?: number,"p_kind": string,"p_leg": string,"p_operation": string,"p_psp_fee_cents"?: number }; Returns: Json
+                           },
+"register_city_interest":
+{ Args: { "p_city": string,"p_uf": string }; Returns: Json
+                           },
+"register_device":
+{ Args: { "p_enable"?: boolean,"p_keys"?: Json,"p_token": string,"p_transport": string }; Returns: boolean
+                           },
+"release_charge":
+{ Args: { "p_reference": string,"p_token": string }; Returns: undefined
+                           },
+"renotify_request":
+{ Args: { "p_request": string }; Returns: number
+                           },
+"report_channel_status":
+{ Args: { "p_status": Json }; Returns: undefined
                            },
 "report_client_error":
 { Args: { "p_message": string,"p_name": string,"p_path": string,"p_release": string,"p_stack": string }; Returns: undefined
@@ -2075,8 +2573,16 @@ isOneToOne: true
 "report_review":
 { Args: { "p_created_at": string,"p_details"?: string,"p_provider": string,"p_reason": string }; Returns: string
                            },
+"request_live_status":
+{ Args: { "p_request": string }; Returns: Json
+                           },
 "request_media_study":
 { Args: { "p_choice"?: string }; Returns: Json
+                           },
+"request_responders":
+{ Args: { "p_request": string }; Returns: {
+              "approved_at": string,"background_checked_at": string,"first_name": string,"neighborhood": string,"provider_id": string,"rating_avg": number,"rating_count": number,"registry_confirmed": boolean
+            }[]
                            },
 "reschedule_own_booking":
 { Args: { "p_booking": string,"p_client_confirmed": boolean,"p_expected_period": unknown,"p_period": unknown }; Returns: string
@@ -2098,6 +2604,9 @@ isOneToOne: true
                            },
 "ride_add_order_component":
 { Args: { "p_cents": number,"p_component": string,"p_key": string,"p_leg": string,"p_method": string }; Returns: string
+                           },
+"ride_address_reverse_allowed":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "ride_admin_external_apps":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -2179,6 +2688,9 @@ isOneToOne: true
                            },
 "ride_can_transmit":
 { Args: { "p_leg": string }; Returns: boolean
+                           },
+"ride_cancel_preview":
+{ Args: { "p_leg": string }; Returns: Json
                            },
 "ride_cancel_shuttle_seat":
 { Args: { "p_key": string,"p_seat": string }; Returns: Json
@@ -2294,6 +2806,9 @@ isOneToOne: true
 "ride_dossier_attach":
 { Args: { "p_dossier": string,"p_driver": string,"p_kind": string,"p_path": string }; Returns: string
                            },
+"ride_dossier_due":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "ride_dossier_expired_files":
 { Args: Record<PropertyKey, never>; Returns: {
               "path": string
@@ -2301,6 +2816,11 @@ isOneToOne: true
                            },
 "ride_dossier_file_path":
 { Args: { "p_file": string,"p_leg"?: string }; Returns: string
+                           },
+"ride_dossier_queue":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "driver_id": string,"due_on": string,"late": boolean
+            }[]
                            },
 "ride_dossier_upload_target":
 { Args: Record<PropertyKey, never>; Returns: string
@@ -2316,6 +2836,12 @@ isOneToOne: true
                            },
 "ride_erasure_account_plan":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"ride_estimate_gate":
+{ Args: { "p_destination": Json,"p_key": string,"p_origin": Json,"p_user": string }; Returns: Json
+                           },
+"ride_estimate_options":
+{ Args: { "p_destination": string,"p_lat"?: number,"p_lng"?: number,"p_meters": number,"p_minutes": number,"p_origin": string,"p_user": string }; Returns: Json
                            },
 "ride_export_before_modes":
 { Args: Record<PropertyKey, never>; Returns: Json
@@ -2333,6 +2859,9 @@ isOneToOne: true
 { Args: { "p_app": string,"p_key": string }; Returns: Json
                            },
 "ride_external_direct_options":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"ride_external_direct_public":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "ride_external_handoff":
@@ -2380,6 +2909,9 @@ isOneToOne: true
 "ride_guest_invite":
 { Args: { "p_token": string }; Returns: Json
                            },
+"ride_guest_price_open":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "ride_incident_file":
 { Args: { "p_id": string }; Returns: Json
                            },
@@ -2425,6 +2957,9 @@ isOneToOne: true
 "ride_leg_points":
 { Args: { "p_leg": string }; Returns: Json
                            },
+"ride_live_can_read":
+{ Args: { "p_topic": string }; Returns: boolean
+                           },
 "ride_live_claim_send":
 { Args: { "p_leg": string }; Returns: boolean
                            },
@@ -2439,6 +2974,12 @@ isOneToOne: true
                            },
 "ride_live_prepare_charge":
 { Args: { "p_leg": string,"p_user": string }; Returns: Json
+                           },
+"ride_live_route_claim":
+{ Args: { "p_leg": string,"p_request": string }; Returns: Json
+                           },
+"ride_live_route_commit":
+{ Args: { "p_leg": string,"p_path": Json,"p_request": string,"p_seconds": number }; Returns: boolean
                            },
 "ride_make_share_code":
 { Args: Record<PropertyKey, never>; Returns: string
@@ -2478,6 +3019,18 @@ isOneToOne: true
                            },
 "ride_navigation_data":
 { Args: { "p_leg": string }; Returns: Json
+                           },
+"ride_no_show":
+{ Args: { "p_key": string,"p_leg": string }; Returns: Json
+                           },
+"ride_notify_me":
+{ Args: { "p_point": Json }; Returns: Json
+                           },
+"ride_notify_me_cancel":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"ride_notify_me_status":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "ride_observe_invoice_payment":
 { Args: { "p_environment": string,"p_fact": Json,"p_invoice": string }; Returns: Json
@@ -2560,6 +3113,15 @@ isOneToOne: true
 "ride_propose_extension":
 { Args: { "p_key": string,"p_km": number,"p_leg": string,"p_minutes": number }; Returns: Json
                            },
+"ride_provider_used":
+{ Args: { "p_kind": string,"p_ok": boolean,"p_provider": string }; Returns: undefined
+                           },
+"ride_public_gate":
+{ Args: { "p_key": string }; Returns: string
+                           },
+"ride_public_progress":
+{ Args: { "p_token": string }; Returns: Json
+                           },
 "ride_purge_dossier_rows":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -2598,6 +3160,12 @@ isOneToOne: true
                            },
 "ride_quote_with_access":
 { Args: { "p_assistance": string,"p_booking": string,"p_key": string,"p_legs": Json,"p_scheduled_at": string }; Returns: Json
+                           },
+"ride_rank_commit":
+{ Args: { "p_request": string,"p_route": string,"p_rows": Json }; Returns: number
+                           },
+"ride_rank_input":
+{ Args: { "p_route": string }; Returns: Json
                            },
 "ride_rate":
 { Args: { "p_leg": string,"p_stars": number }; Returns: undefined
@@ -2644,8 +3212,17 @@ isOneToOne: true
 "ride_rental_receipt":
 { Args: { "p_booking": string }; Returns: Json
                            },
+"ride_reopen_dossier":
+{ Args: { "p_dossier": string }; Returns: boolean
+                           },
 "ride_report_eta":
 { Args: { "p_leg": string,"p_minutes": number }; Returns: undefined
+                           },
+"ride_request_begin":
+{ Args: { "p_destination": Json,"p_key": string,"p_notice"?: string,"p_origin": Json }; Returns: Json
+                           },
+"ride_request_confirm":
+{ Args: { "p_expected_cents": number,"p_quote": string }; Returns: Json
                            },
 "ride_request_modality":
 { Args: { "p_at"?: string,"p_destination": string,"p_modality": string,"p_origin": string }; Returns: Json
@@ -2673,6 +3250,9 @@ isOneToOne: true
                            },
 "ride_resolve_with_evidence":
 { Args: { "p_boarded_at": string,"p_ended_at": string,"p_evidence_ref": string,"p_key": string,"p_leg": string }; Returns: Json
+                           },
+"ride_return_dossier":
+{ Args: { "p_dossier": string,"p_kinds": (string)[],"p_reason": string }; Returns: boolean
                            },
 "ride_review_driver":
 { Args: { "p_approve": boolean,"p_driver": string,"p_valid_until": string }; Returns: Json
@@ -2728,6 +3308,12 @@ isOneToOne: true
 "ride_search_places":
 { Args: { "p_area"?: string,"p_search": string }; Returns: Json
                            },
+"ride_search_stop":
+{ Args: { "p_key": string,"p_leg": string }; Returns: string
+                           },
+"ride_search_view":
+{ Args: { "p_leg": string }; Returns: Json
+                           },
 "ride_send_position":
 { Args: { "p_accuracy": number,"p_at": string,"p_lat": number,"p_leg": string,"p_lng": number }; Returns: boolean
                            },
@@ -2752,8 +3338,20 @@ isOneToOne: true
 "ride_set_online":
 { Args: { "p_online": boolean }; Returns: Json
                            },
+"ride_set_place_tag":
+{ Args: { "p_id": string,"p_tag": string }; Returns: undefined
+                           },
+"ride_set_vehicle_color":
+{ Args: { "p_color": string,"p_dossier": string }; Returns: undefined
+                           },
 "ride_share_invite":
 { Args: { "p_email": string,"p_leg": string,"p_minutes": number }; Returns: Json
+                           },
+"ride_share_link":
+{ Args: { "p_leg": string }; Returns: Json
+                           },
+"ride_share_link_stop":
+{ Args: { "p_leg": string }; Returns: boolean
                            },
 "ride_share_revoke":
 { Args: { "p_id": string }; Returns: boolean
@@ -2818,6 +3416,9 @@ isOneToOne: true
 "ride_trip_driver_identity":
 { Args: { "p_leg": string }; Returns: Json
                            },
+"ride_trip_view":
+{ Args: { "p_leg": string }; Returns: Json
+                           },
 "ride_trust_overview":
 { Args: { "p_leg": string }; Returns: Json
                            },
@@ -2867,8 +3468,14 @@ isOneToOne: true
 "service_pro_sales_allowed":
 { Args: { "p_provider": string }; Returns: boolean
                            },
+"set_booking_address":
+{ Args: { "p_booking": string,"p_complement"?: string,"p_number": string,"p_reference"?: string,"p_street": string }; Returns: undefined
+                           },
 "slug_available":
 { Args: { "p_slug": string }; Returns: boolean
+                           },
+"start_provider":
+{ Args: { "p_coverage": string,"p_display_name": string,"p_neighborhood": string,"p_occupation": string,"p_registry_number"?: string,"p_registry_uf"?: string }; Returns: Json
                            },
 "store_provider_payment_secret":
 { Args: { "p_provider": string,"p_secret": string }; Returns: string
@@ -2900,6 +3507,9 @@ isOneToOne: true
 "team_shifts_dashboard":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"track_journey_step":
+{ Args: { "p_attempt": string,"p_has_account": boolean,"p_journey": string,"p_phase": string,"p_step": string,"p_surface": string,"p_ui_version": string }; Returns: undefined
+                           },
 "transition_booking":
 { Args: { "p_booking": string,"p_reason"?: string,"p_to": Database["public"]['Enums']["booking_status"] }; Returns: Database["public"]['Enums']["booking_status"]
                            },
@@ -2911,7 +3521,7 @@ isOneToOne: true
                            }
           }
           Enums: {
-            "billing_model": "comissao_primeiro_servico"|"so_assinatura"|"sob_consulta_juridica","booking_origin": "platform"|"own","booking_status": "requested"|"accepted"|"paid"|"in_progress"|"completed"|"released"|"canceled"|"disputed","consent_purpose": "terms"|"privacy"|"marketing"|"background_check"|"location"|"age_declaration"|"ai_assist","data_request_kind": "export"|"delete","document_status": "submitted"|"accepted"|"rejected"|"purged","notification_channel": "whatsapp"|"email","notification_status": "queued"|"sending"|"sent"|"failed"|"skipped","payment_method": "pix"|"credit_card"|"boleto"|"undefined","payment_status": "pending"|"confirmed"|"received"|"held"|"released"|"refunded"|"failed"|"canceled","plan_code": "free"|"pro","price_unit": "hora"|"dia"|"servico"|"m2"|"sessao"|"plantao"|"mes"|"projeto"|"km"|"pacote"|"pagina"|"palavra"|"aula"|"evento"|"visita","proposal_status": "sent"|"accepted"|"declined"|"withdrawn","provider_kind": "autonomo"|"autonomo_ou_empresa"|"somente_empresa_licenciada","provider_status": "draft"|"pending_review"|"approved"|"suspended","quote_status": "draft"|"sent"|"accepted"|"declined"|"expired","registry_status": "not_required"|"informed"|"confirmed"|"rejected","request_status": "open"|"matched"|"closed"|"canceled","service_location": "domicilio"|"online"|"estabelecimento"|"empresa_cliente"|"externo","shift_status": "open"|"offered"|"assigned"|"checked_in"|"completed"|"canceled"|"no_show","subscription_status": "pending"|"trialing"|"active"|"past_due"|"canceled","user_role": "client"|"provider","verification_step": "documento_selfie"|"cadastro_fiscal"|"registro_profissional"|"antecedentes"|"certificado_curso"|"cnh"|"licenca_orgao"|"seguro_rc"
+            "billing_model": "comissao_primeiro_servico"|"so_assinatura"|"sob_consulta_juridica","booking_origin": "platform"|"own","booking_status": "requested"|"accepted"|"paid"|"in_progress"|"completed"|"released"|"canceled"|"disputed","consent_purpose": "terms"|"privacy"|"marketing"|"background_check"|"location"|"age_declaration"|"ai_assist"|"ride_notice","data_request_kind": "export"|"delete","document_status": "submitted"|"accepted"|"rejected"|"purged","notification_channel": "whatsapp"|"email"|"push","notification_status": "queued"|"sending"|"sent"|"failed"|"skipped","payment_method": "pix"|"credit_card"|"boleto"|"undefined","payment_status": "pending"|"confirmed"|"received"|"held"|"released"|"refunded"|"failed"|"canceled","plan_code": "free"|"pro","price_unit": "hora"|"dia"|"servico"|"m2"|"sessao"|"plantao"|"mes"|"projeto"|"km"|"pacote"|"pagina"|"palavra"|"aula"|"evento"|"visita","proposal_status": "sent"|"accepted"|"declined"|"withdrawn","provider_kind": "autonomo"|"autonomo_ou_empresa"|"somente_empresa_licenciada","provider_status": "draft"|"pending_review"|"approved"|"suspended","quote_status": "draft"|"sent"|"accepted"|"declined"|"expired","registry_status": "not_required"|"informed"|"confirmed"|"rejected","request_status": "open"|"matched"|"closed"|"canceled","service_location": "domicilio"|"online"|"estabelecimento"|"empresa_cliente"|"externo","shift_status": "open"|"offered"|"assigned"|"checked_in"|"completed"|"canceled"|"no_show","subscription_status": "pending"|"trialing"|"active"|"past_due"|"canceled","user_role": "client"|"provider","verification_step": "documento_selfie"|"cadastro_fiscal"|"registro_profissional"|"antecedentes"|"certificado_curso"|"cnh"|"licenca_orgao"|"seguro_rc"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -3031,7 +3641,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "billing_model": ["comissao_primeiro_servico", "so_assinatura", "sob_consulta_juridica"],"booking_origin": ["platform", "own"],"booking_status": ["requested", "accepted", "paid", "in_progress", "completed", "released", "canceled", "disputed"],"consent_purpose": ["terms", "privacy", "marketing", "background_check", "location", "age_declaration", "ai_assist"],"data_request_kind": ["export", "delete"],"document_status": ["submitted", "accepted", "rejected", "purged"],"notification_channel": ["whatsapp", "email"],"notification_status": ["queued", "sending", "sent", "failed", "skipped"],"payment_method": ["pix", "credit_card", "boleto", "undefined"],"payment_status": ["pending", "confirmed", "received", "held", "released", "refunded", "failed", "canceled"],"plan_code": ["free", "pro"],"price_unit": ["hora", "dia", "servico", "m2", "sessao", "plantao", "mes", "projeto", "km", "pacote", "pagina", "palavra", "aula", "evento", "visita"],"proposal_status": ["sent", "accepted", "declined", "withdrawn"],"provider_kind": ["autonomo", "autonomo_ou_empresa", "somente_empresa_licenciada"],"provider_status": ["draft", "pending_review", "approved", "suspended"],"quote_status": ["draft", "sent", "accepted", "declined", "expired"],"registry_status": ["not_required", "informed", "confirmed", "rejected"],"request_status": ["open", "matched", "closed", "canceled"],"service_location": ["domicilio", "online", "estabelecimento", "empresa_cliente", "externo"],"shift_status": ["open", "offered", "assigned", "checked_in", "completed", "canceled", "no_show"],"subscription_status": ["pending", "trialing", "active", "past_due", "canceled"],"user_role": ["client", "provider"],"verification_step": ["documento_selfie", "cadastro_fiscal", "registro_profissional", "antecedentes", "certificado_curso", "cnh", "licenca_orgao", "seguro_rc"]
+            "billing_model": ["comissao_primeiro_servico", "so_assinatura", "sob_consulta_juridica"],"booking_origin": ["platform", "own"],"booking_status": ["requested", "accepted", "paid", "in_progress", "completed", "released", "canceled", "disputed"],"consent_purpose": ["terms", "privacy", "marketing", "background_check", "location", "age_declaration", "ai_assist", "ride_notice"],"data_request_kind": ["export", "delete"],"document_status": ["submitted", "accepted", "rejected", "purged"],"notification_channel": ["whatsapp", "email", "push"],"notification_status": ["queued", "sending", "sent", "failed", "skipped"],"payment_method": ["pix", "credit_card", "boleto", "undefined"],"payment_status": ["pending", "confirmed", "received", "held", "released", "refunded", "failed", "canceled"],"plan_code": ["free", "pro"],"price_unit": ["hora", "dia", "servico", "m2", "sessao", "plantao", "mes", "projeto", "km", "pacote", "pagina", "palavra", "aula", "evento", "visita"],"proposal_status": ["sent", "accepted", "declined", "withdrawn"],"provider_kind": ["autonomo", "autonomo_ou_empresa", "somente_empresa_licenciada"],"provider_status": ["draft", "pending_review", "approved", "suspended"],"quote_status": ["draft", "sent", "accepted", "declined", "expired"],"registry_status": ["not_required", "informed", "confirmed", "rejected"],"request_status": ["open", "matched", "closed", "canceled"],"service_location": ["domicilio", "online", "estabelecimento", "empresa_cliente", "externo"],"shift_status": ["open", "offered", "assigned", "checked_in", "completed", "canceled", "no_show"],"subscription_status": ["pending", "trialing", "active", "past_due", "canceled"],"user_role": ["client", "provider"],"verification_step": ["documento_selfie", "cadastro_fiscal", "registro_profissional", "antecedentes", "certificado_curso", "cnh", "licenca_orgao", "seguro_rc"]
           }
         }
 } as const

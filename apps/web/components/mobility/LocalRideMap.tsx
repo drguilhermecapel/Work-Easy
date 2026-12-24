@@ -17,12 +17,8 @@ const sampleCenter: [number, number] = [-46.639, -23.6195];
 const sampleBounds: [number, number, number, number] = [-46.643, -23.623, -46.635, -23.616];
 const emptyLine = { type: 'FeatureCollection' as const, features: [] };
 const emptyRoute: [number, number][] = [];
-function mapStyle(featured: boolean): StyleSpecification {
-  const asset = (featured ? undefined : import.meta.env.VITE_RIDE_PMTILES_PATH) || '/maps/saude.pmtiles';
-  const archive = new URL(asset, window.location.href);
-  if (archive.origin !== window.location.origin || archive.username || archive.password) {
-    throw new Error('O mapa deve ser servido pela mesma origem.');
-  }
+function mapStyle(): StyleSpecification {
+  const archive = new URL('/maps/saude.pmtiles', window.location.href);
   return {
     version: 8,
     sources: {
@@ -66,7 +62,7 @@ export function LocalRideMap({ points, route = emptyRoute, onPick, label = 'Mapa
       setReady(false);
       setError(false);
       owned = new lib.Map({
-        container: element, style: mapStyle(featured), center: initialCenter, zoom: 15,
+        container: element, style: mapStyle(), center: initialCenter, zoom: 15,
         maxBounds: featured ? sampleBounds : undefined,
         attributionControl: false, cooperativeGestures: true, maxZoom: 20,
         canvasContextAttributes: { antialias: false },

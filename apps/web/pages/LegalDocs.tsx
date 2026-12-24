@@ -1,8 +1,9 @@
 import React from 'react';
 import { FileText, Lock, MessageCircle, ChevronLeft, type LucideIcon } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import { LEGAL_DOCS, legalInForce, type LegalDocId } from '../config/legal';
+import { legalDocsFor, legalInForce, type LegalDocId } from '../config/legal';
 import { useAuth } from '../contexts/AuthContext';
+import { currentMarket } from '../lib/market';
 import { cardSurface } from '../components/ui/classes';
 
 const ICONS: Record<LegalDocId, LucideIcon> = {
@@ -43,7 +44,7 @@ const LegalDocs: React.FC = () => {
         )}
 
         <ul className="grid gap-4 md:grid-cols-3">
-          {LEGAL_DOCS.map(doc => {
+          {legalDocsFor(currentMarket().country).map(doc => {
             const Icon = ICONS[doc.id];
             return (
               <li key={doc.id} className={`${cardSurface} p-6`}>

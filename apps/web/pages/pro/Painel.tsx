@@ -1,24 +1,30 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarDays, CheckCircle2, ClipboardList, Inbox } from 'lucide-react';
-import { findOccupation } from '../../catalog';
-import { formatCents } from '../../lib/money';
 import { todayInSaoPaulo } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
+import { useJourney } from '../../lib/useJourney';
+import { inicio } from '../../copy/trabalho/inicio';
 import { getPolicies, listMyDocuments, listMyNeighborhoodIds, listMyOccupations } from '../../services/providers';
-import { listAvailability, listMyBookings, type BookingView } from '../../services/proAgenda';
+import { listAvailability, listMyBookings } from '../../services/proAgenda';
 import { listOpenRequests } from '../../services/proMarketplace';
 import { listMyServices } from '../../services/proServices';
 import type { ProviderRow } from '../../services/types';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
+import BookingList from '../../components/pro/BookingList';
 import ProPage from '../../components/pro/ProPage';
 import { useProvider } from '../../components/pro/proContext';
+import ReviewForecast from '../../components/pro/ReviewForecast';
 import { Badge, Card, EmptyState, SectionTitle } from '../../components/pro/ui';
-import { BOOKING_STATUS_LABELS, BOOKING_STATUS_STYLES, PROVIDER_STATUS_HELP, PROVIDER_STATUS_LABELS, PROVIDER_STATUS_STYLES } from '../../components/pro/labels';
+import { PROVIDER_STATUS_HELP, PROVIDER_STATUS_LABELS, PROVIDER_STATUS_STYLES } from '../../components/pro/labels';
 import { computePendencies } from '../../components/pro/pendencies';
-import { dayRange, formatPeriodBR, overlaps, weekRange } from '../../services/proFormat';
+import { getVerificationPlan } from '../../services/verificationPlan';
+import { dayRange, overlaps, weekRange } from '../../services/proFormat';
 import { linkClass } from '../../components/pro/styles';
+
+// Plan QT-07: the home with one next step, only in the new work journey
+const Inicio = lazy(() => import('./Inicio'));
 
 /** Runs a read that may fail on its own (e.g. RLS) without taking the whole panel down. */
 const settle = async <T,>(read: () => Promise<T>, fallback: T, errors: unknown[]): Promise<T> => {
@@ -43,6 +49,7 @@ const loadPanel = async (provider: ProviderRow) => {
     // Only an approved provider receives requests; the function answers empty for the others
     approved ? settle(() => listOpenRequests(), [], errors) : Promise.resolve([]),
   ]);
+  const plan = await getVerificationPlan(provider.id);
   const policies = await settle(() => getPolicies(occupations.map(item => item.occupation_slug)), {}, errors);
   const today = todayInSaoPaulo();
   const day = dayRange(today);
@@ -58,29 +65,13 @@ const loadPanel = async (provider: ProviderRow) => {
       occupations,
       policies,
       documents,
+      plan,
       neighborhoodCount: neighborhoodIds.length,
       services,
       availabilityCount: availability.length,
     }),
   };
 };
-
-const BookingList: React.FC<{ items: BookingView[]; empty: string }> = ({ items, empty }) =>
-  items.length === 0 ? (
-    <p className="text-sm text-gray-500">{empty}</p>
-  ) : (
-    <ul className="space-y-2">
-      {items.map(item => (
-        <li key={item.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm border-b border-gray-50 pb-2 last:border-0">
-          <span className="font-medium text-gray-800">{formatPeriodBR(item.period)}</span>
-          <span className="text-gray-600">
-            {item.clientName ?? 'Cliente'} · {findOccupation(item.occupation_slug)?.name ?? item.occupation_slug} · {formatCents(item.price_cents)}
-          </span>
-          <Badge className={BOOKING_STATUS_STYLES[item.status]}>{BOOKING_STATUS_LABELS[item.status]}</Badge>
-        </li>
-      ))}
-    </ul>
-  );
 
 const Panel: React.FC = () => {
   const { provider } = useProvider();
@@ -96,6 +87,7 @@ const Panel: React.FC = () => {
           <Badge className={PROVIDER_STATUS_STYLES[provider.status]}>{PROVIDER_STATUS_LABELS[provider.status]}</Badge>
         </div>
         <p className="text-sm text-gray-600">{PROVIDER_STATUS_HELP[provider.status]}</p>
+        <ReviewForecast providerId={provider.id} status={provider.status} />
         <div className="flex flex-wrap gap-4 mt-3 text-sm">
           <Link to="/pro/cadastro" className={linkClass}>Cadastro</Link>
           {approved && <Link to={`/p/${provider.slug}`} className={linkClass}>Ver minha página</Link>}
@@ -169,10 +161,20 @@ const Panel: React.FC = () => {
   );
 };
 
-const Painel: React.FC = () => (
-  <ProPage title="Painel do profissional" banner={false}>
-    <Panel />
-  </ProPage>
-);
+const Painel: React.FC = () => {
+  const { isNew, ready } = useJourney('trabalho');
+  if (isNew) {
+    return (
+      <ProPage title={inicio.titulo} banner={false} needsProvider={false}>
+        <Suspense fallback={<PageStatus />}>{ready ? <Inicio /> : <PageStatus />}</Suspense>
+      </ProPage>
+    );
+  }
+  return (
+    <ProPage title="Painel do profissional" banner={false}>
+      <Panel />
+    </ProPage>
+  );
+};
 
 export default Painel;

@@ -423,10 +423,10 @@ select cron.schedule('workeasy-dispatch-notifications', '* * * * *', 'select pri
 | `audit_log` do período | SQL com chave de serviço, ou leitura em `/admin/auditoria` (a tela não exporta; copiar por SQL) | Imutável no banco |
 | `payment_events` do período | SQL com chave de serviço | Payload já redigido |
 | Logs de Edge Function, Auth, Storage e Postgres | Painel de logs, em CSV ou JSON (até 1.000 linhas por download). Log drain para exportação contínua. | Retenção depende do plano, não informada [incerto] |
-| Histórico do agendador | `select * from cron.job_run_details` | Não é limpo automaticamente |
+| Histórico do agendador | `select * from cron.job_run_details` | Não é limpo automaticamente, exceto o da tarefa `workeasy-offer-expiry-fast`, que guarda 3 dias |
 | Estado dos advisors | `npx supabase db advisors`, com saída guardada | Sob demanda |
 | Objetos do Storage afetados | Cópia por script com chave de serviço [PLANEJADO] | Storage não entra no backup do banco |
-| Cópia do banco antes da correção | `supabase db dump` (cópia lógica; a página de backups recomenda o comando para o plano gratuito) | Contém dados pessoais: guardar com acesso restrito |
+| Cópia do banco antes da correção | `supabase db dump --data-only -s public,private,auth` (cópia lógica dos dados; sem `--data-only` só sai a estrutura; a página de backups recomenda o comando para o plano gratuito) | Contém dados pessoais: guardar com acesso restrito |
 | Configuração antes da troca | Copiar `config.toml` e os nomes dos segredos, nunca os valores | — |
 
 10.3 Retenção de backup do banco (página do Supabase lida em 08/11/2026): planos Pro, Team e Enterprise têm backup diário, com 7, 14 e até 30 dias de acesso. No plano gratuito a página não informa retenção e recomenda exportação regular. PITR é complemento pago nos planos Pro, Team e Enterprise. O plano do projeto ainda não foi escolhido [PLANEJADO].

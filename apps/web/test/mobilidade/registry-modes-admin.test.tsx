@@ -244,7 +244,7 @@ describe('administração · cadastros das modalidades', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Alterar linha Saúde → Jabaquara' }));
     fireEvent.change(screen.getByLabelText('Válido até (São Paulo)'), { target: { value: DAY } });
     fireEvent.click(screen.getByRole('button', { name: 'Salvar linha' }));
-    expect(await screen.findByText(/um cadastro só é ligado com a referência da evidência conferida/)).toBeVisible();
+    expect(await screen.findByText(/informe a evidência conferida, que não seja de ensaio/)).toBeVisible();
     expect(vi.mocked(rideRegistry.saveLine).mock.calls[0][0].id).toBe('linha-1');
   });
 });

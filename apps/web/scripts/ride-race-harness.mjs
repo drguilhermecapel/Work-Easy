@@ -43,8 +43,10 @@ export const dumpTestDatabase = (database, ...options) =>
 
 /** Clones the schema of the source into a fresh database, loads the fixture in one transaction, runs
  * the body with the database name and drops the database whatever happens. Rows are not cloned,
- * except those of `referenceTables`: configuration the migrations seed and the routines read. */
-export async function withRaceDatabase({ prefix, fixture, referenceTables = [] }, body) {
+ * except the markets, which every record refers to, and those of `referenceTables`: configuration the migrations
+ * seed and the routines read. `markets: false` when the body loads a whole copy by itself. */
+export async function withRaceDatabase({ prefix, fixture, referenceTables = [], markets = true }, body) {
+  const tables = [...(markets ? ['public.markets'] : []), ...referenceTables];
   const database = prefix + randomUUID().replaceAll('-', '');
   const schema = await dumpTestDatabase(
     source,
@@ -52,8 +54,8 @@ export async function withRaceDatabase({ prefix, fixture, referenceTables = [] }
     '--no-comments',
     ...['public', 'private', 'auth', 'storage', 'tests'].flatMap((name) => ['-n', name]),
   );
-  const reference = referenceTables.length
-    ? await dumpTestDatabase(source, '--data-only', ...referenceTables.flatMap((table) => ['-t', table]))
+  const reference = tables.length
+    ? await dumpTestDatabase(source, '--data-only', ...tables.flatMap((table) => ['-t', table]))
     : '';
   await run('template1', 'create database ' + database + ' template template0;');
   try {

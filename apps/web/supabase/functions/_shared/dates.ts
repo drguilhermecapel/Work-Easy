@@ -4,12 +4,17 @@ export const TIME_ZONE = 'America/Sao_Paulo';
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** YYYY-MM-DD of `now` in São Paulo. */
-export function saoPauloDate(now: Date): string {
+/** YYYY-MM-DD of `now` in a time zone (São Paulo by default; plan FD-05). */
+export function zonedDate(now: Date, timeZone: string = TIME_ZONE): string {
   // en-CA formats as YYYY-MM-DD
   return new Intl.DateTimeFormat('en-CA', {
-    timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit',
+    timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
   }).format(now);
+}
+
+/** YYYY-MM-DD of `now` in São Paulo. */
+export function saoPauloDate(now: Date): string {
+  return zonedDate(now);
 }
 
 export function isIsoDate(value: string): boolean {
@@ -35,12 +40,12 @@ export function addMonths(date: string, months: number): string {
   return result.toISOString().slice(0, 10);
 }
 
-/** "dd/mm/aaaa às HH:MM" in São Paulo, for messages. */
-export function formatDateTimeBR(value: string | Date): string {
+/** "dd/mm/aaaa às HH:MM" in São Paulo (or another zone of a Portuguese-speaking market), for messages. */
+export function formatDateTimeBR(value: string | Date, timeZone: string = TIME_ZONE): string {
   const date = typeof value === 'string' ? new Date(value) : value;
   if (Number.isNaN(date.getTime())) throw new Error('invalid date');
   const parts = new Intl.DateTimeFormat('pt-BR', {
-    timeZone: TIME_ZONE, day: '2-digit', month: '2-digit', year: 'numeric',
+    timeZone, day: '2-digit', month: '2-digit', year: 'numeric',
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
   }).formatToParts(date);
   const get = (type: string) => parts.find(p => p.type === type)?.value ?? '';

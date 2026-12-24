@@ -1,5 +1,6 @@
 import { errors, readJson, route, type RouteOptions } from '../_shared/http.ts';
-import { type Coordinate, measureRideRoad } from '../_shared/ride-osrm.ts';
+import type { Coordinate } from '../_shared/ride-osrm.ts';
+import { type MapUsed, measureWithRouters, type RideRouter } from '../_shared/ride-router.ts';
 
 export interface DriverRouteContext {
   phase: string;
@@ -10,8 +11,10 @@ export interface DriverRouteContext {
 interface NavigationDeps {
   cors: Pick<RouteOptions, 'siteUrl' | 'allowDevOrigins'>;
   context(request: Request, leg: string): Promise<DriverRouteContext>;
-  osrmBase?: string;
+  /** In order of preference, with automatic reserve (plan DM-07). */
+  routers: RideRouter[];
   fetcher: typeof fetch;
+  used?: MapUsed;
 }
 
 /** Only an assigned driver may request the current target. No GPS is written to the database. */
@@ -32,7 +35,7 @@ export function driverNavigation(req: Request, deps: NavigationDeps) {
     if (!ctx.target || ctx.phase !== input.phase || ctx.index !== input.index) {
       throw errors.conflict('invalid_transition', 'A etapa mudou. Atualize o trecho.');
     }
-    if (!deps.osrmBase) {
+    if (deps.routers.length === 0) {
       throw errors.conflict('route_unavailable', 'O navegador interno está indisponível neste momento.');
     }
     let start: Coordinate;
@@ -48,10 +51,11 @@ export function driverNavigation(req: Request, deps: NavigationDeps) {
       ) throw errors.invalidInput(['position']);
       start = [input.lng, input.lat];
     }
-    const road = await measureRideRoad(
-      deps.osrmBase,
+    const { router: _router, ...road } = await measureWithRouters(
+      deps.routers,
       [start, [ctx.target.lng, ctx.target.lat]],
       deps.fetcher,
+      deps.used,
     );
     // Re-read authorization before returning a route after a slow network response.
     const latest = await deps.context(req, input.leg);

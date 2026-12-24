@@ -1,10 +1,11 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ClipboardList, House, Route, User } from 'lucide-react';
+import { CalendarDays, ClipboardList, House, Route, User, Wallet } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { bottomNavFor, isNavActive } from './navItems';
+import { WORK_NAV, bottomNavFor, isNavActive } from './navItems';
+import { useSimpleNav } from '../lib/useSimpleNav';
 
-const icons = { home: House, rides: Route, orders: ClipboardList, account: User };
+const icons = { home: House, rides: Route, orders: ClipboardList, account: User, agenda: CalendarDays, money: Wallet };
 
 /**
  * Bar with the main destinations at the bottom of a phone screen (below md, where the Navbar
@@ -14,7 +15,11 @@ const icons = { home: House, rides: Route, orders: ClipboardList, account: User 
 const BottomNav: React.FC = () => {
   const { pathname } = useLocation();
   const auth = useAuth();
+  const { simple, work, role } = useSimpleNav();
   if (pathname.startsWith('/profile/')) return null;
+
+  // Inside the work area the bar is the one of who works (plan QT-08)
+  const working = work && auth.mode === 'backend' && Boolean(auth.provider) && isNavActive(pathname, '/pro');
 
   return (
     <nav
@@ -22,8 +27,8 @@ const BottomNav: React.FC = () => {
       className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden print:hidden"
     >
       <ul className="mx-auto flex max-w-md">
-        {bottomNavFor(auth).map(item => {
-          const active = isNavActive(pathname, item.to);
+        {(working ? WORK_NAV : bottomNavFor(auth, simple, role, work)).map(item => {
+          const active = working && item.to === '/pro' ? pathname === '/pro' : isNavActive(pathname, item.to);
           const Icon = icons[item.icon];
           return (
             <li key={item.to} className="flex-1">

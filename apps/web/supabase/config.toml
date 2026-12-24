@@ -462,6 +462,10 @@ enabled = true
 [functions.ride-alerts]
 verify_jwt = false
 
+# Called by the database with the secret of the rides; the points come from the database (plan DM-08).
+[functions.ride-live-route]
+verify_jwt = false
+
 # Background deletion uses the cron secret; ride-driver-file keeps standard JWT verification.
 [functions.ride-dossier-purge]
 verify_jwt = false
@@ -481,4 +485,9 @@ verify_jwt = false
 [functions.ride-invoice-webhook]
 verify_jwt = false
 [functions.ride-wallet-webhook]
+verify_jwt = false
+
+# Plan CP-04: a visitor has no session. The function authenticates whoever has one; the database holds the
+# visitor's switch and the daily limit.
+[functions.ride-estimate]
 verify_jwt = false

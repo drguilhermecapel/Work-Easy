@@ -167,7 +167,7 @@ describe('administração · liberação do turno', () => {
     fireEvent.click(within(form).getByRole('button', { name: 'Cotação' }));
     expect(within(form).getByRole('button', { name: 'Cotação' })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(within(form).getByRole('button', { name: 'Enviar proposta' }));
-    expect(await within(form).findByText(/não seja de ensaio, fictícia ou de teste/)).toBeVisible();
+    expect(await within(form).findByText(/informe uma evidência arquivada, que não seja de ensaio/)).toBeVisible();
     expect(vi.mocked(rideActivation.propose).mock.calls[0][0]).toEqual({
       domain: 'area',
       target: { area: 'Saúde' },

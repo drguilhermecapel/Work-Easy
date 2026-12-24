@@ -80,6 +80,21 @@ O banco não avisa ninguém sozinho. O que existe é a rotina diária de leitura
 3. **Relato de erros do app** (Sentry): código pronto, ativação depende de conta (`docs/arquitetura/observabilidade.md`).
 4. **Agendador próprio no banco**: feito em 13/12/2026 como `private.ops_watch()` (seção anterior). Avisa por e-mail aos administradores quando o site cai e quando o app registra muitos erros. Os avisos não levam dados pessoais.
 
+### Resumo diário (plano LO-04)
+
+`private.ops_daily_digest()` (tarefa `workeasy-ops-daily`, 07h17 de São Paulo) usa o mesmo
+`private.alert_admins` e a mesma fila de e-mail. Detalhes em `12-checagens-diarias.md`. Depende das
+mesmas 2 chaves do despachante no cofre: sem elas, o e-mail fica na fila (e o próprio resumo
+aponta S21).
+
+### Validade perto do fim (plano FD-12)
+
+`private.ops_validity_alerts()` (tarefa `workeasy-ops-validity`, 07h23 de São Paulo) manda um e-mail
+quando faltam 30 dias e outro quando faltam 7, uma vez por item e por data. Entram as liberações de
+corrida, a lista de outros aplicativos (13/12/2027) e o grupo de teste da IA. O mesmo aviso aparece no
+topo de **Hoje** e **Painel**. A chave `ops_validity_alerts_enabled` desliga só o e-mail. Ficam de fora,
+de propósito, plantões, contratos de empresa e autorizações de frota: têm tela e prazo próprios.
+
 ## O que ainda precisa do dono
 
 | Item | Quem | Observação |

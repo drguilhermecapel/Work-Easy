@@ -36,7 +36,7 @@ export const useFocusTrap = <T extends HTMLElement>(open: boolean, onClose: () =
         return;
       }
       const active = document.activeElement;
-      if (event.shiftKey && (active === first || !dialog.contains(active))) {
+      if (event.shiftKey && (active === first || !list.includes(active as HTMLElement))) {
         event.preventDefault();
         last.focus();
       } else if (!event.shiftKey && (active === last || !dialog.contains(active))) {

@@ -65,6 +65,7 @@ const storeLikeFunction = (body: unknown): Result => {
   const row = {
     id: `doc-${documents.length + 1}`,
     step,
+    part: form.get('part'),
     storage_path: `prov-1/${step}-stored`,
     status: 'submitted',
     rejection_reason: null,
@@ -433,7 +434,7 @@ describe('/pro/cadastro: steps of a draft provider', () => {
     expect(consent?.payload).not.toHaveProperty('user_id');
   });
 
-  it('says what withdrawing the consent leaves in place, and how a certificate can be removed', async () => {
+  it('says what withdrawing the consent does to the certificate, and how a certificate can be removed', async () => {
     draft('diarista');
     fake.tables.consents = (call: TableCall) =>
       call.op === 'insert'
@@ -442,7 +443,7 @@ describe('/pro/cadastro: steps of a draft provider', () => {
     renderPro('/pro/cadastro');
 
     const checkbox = await screen.findByRole('checkbox', { name: /Autorizo o WorkEasy a usar a certidão/ });
-    expect(checkbox).toHaveAccessibleName(/A retirada fica registrada, mas não apaga a certidão já enviada nem muda quem pode vê-la/);
+    expect(checkbox).toHaveAccessibleName(/A certidão já enviada é removida 30 dias depois da retirada\. A retirada fica registrada e, até a remoção, não muda quem pode vê-la/);
     expect(checkbox).toHaveAccessibleName(/Enquanto o cadastro estiver em rascunho e a certidão não tiver sido analisada, posso removê-la aqui/);
     expect(checkbox).toHaveAccessibleName(/depois do envio para análise, não consigo removê-la, e a exclusão da minha conta também apaga a certidão/);
   });
@@ -481,5 +482,77 @@ describe('/pro/cadastro: steps of a draft provider', () => {
     expect(await screen.findByText('Suspenso', { selector: 'span.inline-block' })).toBeInTheDocument();
     expect(screen.getByText(/Fale com o suporte do WorkEasy para entender o motivo/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Enviar para análise' })).not.toBeInTheDocument();
+  });
+});
+
+describe('/pro/cadastro: documents asked for by stage (QT-03)', () => {
+  const half = (part: string) => (documents.some(doc => doc.part === part) ? 'submitted' : 'missing');
+  const serverPlan = () => ({
+    progressive: true,
+    steps: [
+      {
+        step: 'documento_selfie',
+        stage: 'entrada',
+        state: half('documento') === 'submitted' && half('selfie') === 'submitted' ? 'submitted' : 'missing',
+        rejection_reason: null,
+        occupations: ['diarista'],
+        parts: ['documento', 'selfie'].map(part => ({ part, state: half(part), rejection_reason: null })),
+      },
+      { step: 'antecedentes', stage: 'aprovacao', state: 'missing', rejection_reason: null, occupations: ['diarista'], parts: [] },
+      { step: 'cadastro_fiscal', stage: 'repasse', state: 'missing', rejection_reason: null, occupations: ['diarista'], parts: [] },
+    ],
+  });
+
+  beforeEach(() => {
+    provider = providerRow({ status: 'draft' });
+    occupations = [occupationRow('diarista')];
+    fake.rpcs.provider_verification_plan = () => ok(serverPlan());
+  });
+
+  it('takes the photo document and the selfie as two files, and says when the rest is needed', async () => {
+    const user = userEvent.setup();
+    renderPro('/pro/cadastro');
+
+    await user.upload(await screen.findByLabelText(/Enviar arquivo.*— Documento com foto$/), pdf());
+    await waitFor(() => expect(uploads).toHaveLength(1));
+    expect([uploads[0].get('step'), uploads[0].get('part')]).toEqual(['documento_selfie', 'documento']);
+    // One half is not the whole step
+    expect(await screen.findByLabelText(/Enviar outro arquivo.*— Documento com foto$/)).toBeInTheDocument();
+    expect(screen.getAllByText('Não enviado')).toHaveLength(2);
+
+    await user.upload(screen.getByLabelText(/Enviar arquivo.*— Selfie$/), pdf());
+    await waitFor(() => expect(uploads).toHaveLength(2));
+    expect(uploads[1].get('part')).toBe('selfie');
+    await waitFor(() => expect(screen.getAllByText('Não enviado')).toHaveLength(1));
+
+    expect(screen.getByText('Necessário para enviar o cadastro.')).toBeInTheDocument();
+    expect(screen.getByText('Necessário para receber pedidos. Pode ser enviado depois do cadastro.')).toBeInTheDocument();
+  });
+
+  it('does not ask for a tax file: the receiving account comes later', async () => {
+    renderPro('/pro/cadastro');
+    expect(await screen.findByText('Pedido só antes de cobrar o primeiro cliente, na ativação do recebimento.')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/CPF ou CNPJ/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Ativar o recebimento' })).not.toBeInTheDocument();
+  });
+
+  it('leads an approved provider to the receiving account', async () => {
+    provider = providerRow({ status: 'approved' });
+    renderPro('/pro/cadastro');
+    expect(await screen.findByRole('link', { name: 'Ativar o recebimento' })).toHaveAttribute('href', '/pro/recebimentos');
+  });
+
+  it('does not offer the receiving account before the occupation is approved', async () => {
+    provider = providerRow({ status: 'approved' });
+    occupations = [{ ...occupationRow('diarista'), approved: false }];
+    renderPro('/pro/cadastro');
+    await screen.findByText('Pedido só antes de cobrar o primeiro cliente, na ativação do recebimento.');
+    expect(screen.queryByRole('link', { name: 'Ativar o recebimento' })).not.toBeInTheDocument();
+  });
+
+  it('keeps showing a tax file sent before, so its owner can remove it', async () => {
+    documents = [{ id: 'doc-fiscal', step: 'cadastro_fiscal', storage_path: 'prov-1/f', status: 'submitted', rejection_reason: null, expires_at: null, created_at: '2026-10-22T12:00:00Z', part: null }];
+    renderPro('/pro/cadastro');
+    expect(await screen.findByRole('button', { name: 'Remover' })).toBeInTheDocument();
   });
 });

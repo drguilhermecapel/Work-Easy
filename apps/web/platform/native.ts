@@ -8,6 +8,9 @@ import { routeFromAppUrl } from './deepLinks';
 export const initNativeShell = async (): Promise<void> => {
   if (!Capacitor.isNativePlatform()) return;
 
+  // Plan DM-05: before anything else, so that the tap on a notice that opened the app is not lost
+  void import('./driverPush').then(push => push.listenDriverPush()).catch(() => undefined);
+
   // Without this, the Android back button closes the app instead of going
   // back one screen.
   const { App } = await import('@capacitor/app');

@@ -14,6 +14,7 @@ usuários reais e os workflows de publicação ainda não foram executados.
 | Cabeçalhos HTTP | `apps/web/public/_headers` | CSP, HSTS, permissões, políticas de origem e cache do site no Cloudflare Pages | Testado em Chromium com um servidor local que aplica o arquivo; não testado no Cloudflare |
 | Verificador de cabeçalhos | `apps/web/scripts/check-headers.mjs` | Confere as regras do `_headers` e, com `--dist`, o HTML gerado | Usado pelo workflow de publicação do site |
 | Publicação do site | `.github/workflows/deploy-web.yml` | Build e publicação no Cloudflare Pages, só a partir de `main` | Não executado |
+| Um botão para tudo | `.github/workflows/publicar.yml` | Conferências, banco e funções, site; ensaio por padrão (FD-11, DD194) | Não executado |
 | Publicação do banco e das funções | `.github/workflows/deploy-supabase.yml` | Migrations (com simulação por padrão) e Edge Functions | Não executado |
 | Atualizações de dependências | `.github/dependabot.yml` | npm em `apps/web` (semanal) e GitHub Actions (mensal) | Ativo ao entrar na `main` |
 | Donos do código | `.github/CODEOWNERS` | Revisão dos donos em `apps/web`, `apps/web/supabase` e `.github` | Vale só com a proteção da branch configurada |
@@ -25,7 +26,7 @@ Workflows de integração (rodam em push e pull request, DD90): `.github/workflo
 (builds de site, Android, Windows, macOS, iOS e Linux; sob demanda, tags `v*` e pull requests que
 mudam o empacotamento nativo) e `.github/workflows/ci-security.yml` (`pytest` de `services/api`).
 
-Os dois workflows de publicação (`deploy-web.yml` e `deploy-supabase.yml`) não têm gatilho
+Os workflows de publicação (`publicar.yml`, `deploy-web.yml` e `deploy-supabase.yml`) não têm gatilho
 `push` nem `pull_request`. Um branch ou um PR nunca publica nada.
 
 ## Cabeçalhos HTTP
@@ -41,7 +42,7 @@ Política de conteúdo (`Content-Security-Policy`, valor em todas as rotas):
 | `script-src` | `'self'` | Sem `unsafe-inline` nem `unsafe-eval`. O HTML gerado não tem script inline executável: o único bloco inline é JSON-LD, que o navegador não executa |
 | `style-src` | `'self' 'sha256-ezHv…' 'sha256-bT1t…'` | O CSS sai em arquivo próprio (Tailwind); o React define estilos por CSSOM, que a CSP não bloqueia. As duas folhas de impressão (`<style>` em `components/pro/QuoteDocument.tsx` e `pages/publico/Orcamento.tsx`) entram por hash do texto exato, sem `unsafe-inline`. Se o texto mudar, o hash muda: o teste `test/platform/web-headers.test.ts` avisa |
 | `img-src` | `'self' data: blob:` | Ícones locais; QR do Pix em `data:`; anexo da sala de teleconsulta (demonstração) em `blob:`. Sem Supabase: os documentos assinados abrem em link (`DocumentCard`), não em imagem. Se uma tela passar a mostrar imagem do Storage, inclua o host aqui e no verificador |
-| `connect-src` | `'self' https://*.supabase.co wss://*.supabase.co https://tiles.openfreemap.org` e os hosts de ingestão do Sentry | O Supabase atende a API e o canal de ofertas do motorista. O OpenFreeMap fornece os recortes e as fontes do mapa ativado pelo passageiro. O Sentry usa `*.ingest.sentry.io`, `*.ingest.de.sentry.io` ou `*.ingest.us.sentry.io` quando há `VITE_SENTRY_DSN`. |
+| `connect-src` | `'self' https://*.supabase.co wss://*.supabase.co https://mapas.workeasy.ia.br https://tiles.openfreemap.org` e os hosts de ingestão do Sentry | O Supabase atende a API e o canal de ofertas do motorista. O endereço `mapas` guarda o nosso mapa da região metropolitana (DM-09). O OpenFreeMap é a reserva dele, e a única fonte enquanto a variável estiver vazia; só recebe pedidos depois que a pessoa ativa o mapa. O Sentry usa `*.ingest.sentry.io`, `*.ingest.de.sentry.io` ou `*.ingest.us.sentry.io` quando há `VITE_SENTRY_DSN`. |
 | `font-src`, `manifest-src`, `worker-src` | `'self'` | Fontes locais, manifest e service worker do PWA |
 | `frame-src`, `frame-ancestors` | `'none'` | Nenhum iframe; o site não pode ser emoldurado |
 | `object-src`, `base-uri`, `form-action` | `'none'`, `'self'`, `'self'` | Sem plugins, sem troca de base, formulários só para a própria origem |
@@ -129,6 +130,7 @@ em Settings, Environments, com:
 | `VITE_SAC_EMAIL`, `VITE_SAC_WHATSAPP` | build do site | Canais de atendimento, lidos por `config/legal.ts` |
 | `VITE_LEGAL_STATUS` | build do site | Situação jurídica exibida, lida por `config/legal.ts` (`vigente` tira o aviso de rascunho) |
 | `VITE_SENTRY_DSN` | build do site | DSN do relato de erros; vazia = nada é enviado. Repassada pelo workflow desde 24/11/2026 |
+| `VITE_RIDE_PMTILES_PATH` | build do site | Endereço do nosso mapa em `https://mapas.workeasy.ia.br`; vazia = OpenFreeMap. Passos em `maps/README.md` |
 | `VITE_LOGIN_METHODS` | build do site | Abas de login: `email`, `phone` ou as duas (padrão) |
 | `CLOUDFLARE_ACCOUNT_ID` | publicação do site | ID da conta no Cloudflare |
 | `CLOUDFLARE_PAGES_PROJECT` | publicação do site | Nome do projeto Pages de tipo Direct Upload |
@@ -172,8 +174,9 @@ função. Grave-as pelo SQL, por quem tem acesso ao banco de produção, com a
 função `vault.create_secret`. Nunca em arquivo versionado. Veja a seção
 "Notificações" de `docs/ARQUITETURA.md`.
 
-Com `notify_dispatch_url` já no Vault, a publicação protegida do Supabase pode
-provisionar o par `cron_secret`/`CRON_SECRET` sem que ninguém veja o valor. Em
+A publicação protegida do Supabase pode provisionar o par
+`cron_secret`/`CRON_SECRET` sem que ninguém veja o valor e, por último, gravar
+`notify_dispatch_url`, se faltar (FD-11). Em
 `main`, deixe `ref` vazio e selecione `configure_dispatch_cron`. O ensaio lista
 a ação. A publicação gera o segredo no Vault, copia o valor para as Edge
 Functions, reaproveita o valor em caso de repetição e confirma o HTTP 204 em
@@ -188,7 +191,8 @@ Edge Functions. Em `main`, deixe `ref` vazio e selecione `deploy_functions` e
 Vault, reaproveita o valor em caso de repetição e confirma o HTTP 204 em
 `HEAD` autenticado de cada função. Essa verificação não processa ofertas nem
 documentos. Para homologação, use um segredo distinto por projeto e cadastre
-as URLs `ride_alerts_url` e `ride_dossier_purge_url` no Vault do projeto certo.
+as URLs `ride_alerts_url` e `ride_dossier_purge_url` no Vault do projeto certo. A previsão de
+chegada (`ride-live-route`) usa a mesma credencial e deduz a URL da de `ride-alerts`.
 
 ## Passos manuais
 
@@ -307,6 +311,44 @@ O resumo da execução mostra os quatro campos que o registro.br pede (Key Tag, 
 - A proteção de branch, o ambiente com revisores e o Pages Direct Upload
   dependem de configuração no GitHub e no Cloudflare. Nada disso é verificável
   pelo repositório.
+
+## Telas ao vivo (FD-07)
+
+O caminho é: mudança no banco, `private.bump_inbox`, linha de `public.user_inbox`, canal da pessoa, releitura da tela.
+O canal leva só pessoa, assunto, revisão e data. Uma aba abre 1 conexão, fechada 5 s depois da última tela ou ao sair da conta.
+
+| Situação | O que a tela faz |
+|---|---|
+| Chave `live_updates_enabled` desligada | Relê a cada 10 s; depois de 5 minutos, a cada 30 s |
+| Ligada, canal funcionando | Relê em cerca de 0,3 s após o aviso, e 1 vez por minuto por segurança |
+| Ligada, canal fora | Relê a cada 10 s; depois de 5 minutos, a cada 20 s |
+| Aba escondida | Não relê; relê ao voltar |
+
+**Prova.** `node scripts/journeys/duas-sessoes.mjs` abre cliente e profissional ao mesmo tempo e mede do toque à tela, com um
+servidor de tempo real simulado. O atraso do servidor de verdade se mede no ensaio, depois de EN-01. O CI sobe o banco sem
+o tempo real. Antes de ligar em produção, confira na conta o limite de conexões e de mensagens do plano.
+
+**Corrida em andamento (DM-06).** Canal privado à parte, com a mesma chave. O banco envia `state` a cada mudança e
+`position` no máximo a cada 4 s; a política `ride_live_read` deixa ler só o passageiro e o motorista da corrida ativa.
+A tela usa `lib/useRideLive.ts`: sem canal, relê `ride_progress` a cada 5 s; com ele, a cada 20 s por segurança. Trocar
+o serviço é escrever outro `RideLiveTransport` (`platform/rideLive.ts`). O CI não tem o tempo real: a prova de quem
+consegue entrar é `scripts/check-ride-live-channel.mjs`, no ensaio.
+
+**Telas que ainda consultam por tempo e podem passar para `useLiveReload`:**
+
+| Tela | Assunto | Observação |
+|---|---|---|
+| `components/cliente/ClientBookingFlow.tsx` | bookings, payments | |
+| `components/cliente/PixPayNow.tsx` | payments | Hoje a cada 5 s |
+| `pages/cliente/AtendimentoDetalhe.tsx` | bookings, payments | |
+| `pages/pro/Inicio.tsx` | requests, bookings, provider | |
+| `pages/pro/Agenda.tsx` | bookings, payments | |
+| `pages/pro/Ganhos.tsx` | bookings, payments | |
+| `pages/mobilidade/Corridas.tsx` | rides | Tela antiga; sai em CP-13 |
+| `pages/mobilidade/{Modalidades,Empresa,Grupos,Frota}.tsx` | rides | Fora do núcleo da corrida |
+| `components/mobility/{RideSupport,safety/state,modes/AccessOptions,modes/modeState,fleet/Management}` | rides | O gatilho só cobre o trecho; suporte e segurança pedem gatilho próprio |
+| `pages/mobilidade/{DriverConsole,DriverNavigation}.tsx` | | O motorista usa `ride_driver_inbox` |
+| `pages/admin/RideParties.tsx` | | Administrador; sem assunto na caixa |
 
 ## Recomendações para os workflows existentes
 

@@ -15,7 +15,7 @@ it.each([
   invoke.mockResolvedValue({});
   render(<RideCheckout legId={leg} simulation={simulation} />);
   fireEvent.click(await screen.findByRole('button', { name: label }));
-  await waitFor(() => expect(invoke).toHaveBeenCalledWith(endpoint, { leg_id: leg }));
+  await waitFor(() => expect(invoke).toHaveBeenCalledWith(endpoint, { leg_id: leg }, 30_000));
   expect(rpc).toHaveBeenCalledWith(rpcName, { p_leg: leg });
 });
 

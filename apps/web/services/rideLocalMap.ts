@@ -25,6 +25,8 @@ export interface SavedPlace {
   id: string;
   kind: 'favorite' | 'recent';
   point: RidePoint;
+  /** Casa or Trabalho on a favorite (plan CP-02); absent on older servers. */
+  tag?: 'casa' | 'trabalho' | null;
 }
 export interface PassengerUpdates {
   external_available: boolean;

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ERROR_MESSAGES } from '../../lib/errors';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -152,7 +153,7 @@ describe('/orcamento/:token (public)', () => {
   it('shows a failure in pt-BR', async () => {
     fake.rpcs.get_quote_by_token = () => ({ data: null, error: { message: 'Failed to fetch' } });
     renderAt();
-    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível falar com o servidor.');
+    expect(await screen.findByRole('alert')).toHaveTextContent(ERROR_MESSAGES.network);
   });
 
   it('has a print version and keeps the page out of search engines', async () => {

@@ -114,7 +114,7 @@ payment_method:       pix | credit_card | boleto | undefined
 quote_status:         draft | sent | accepted | declined | expired
 plan_code:            free | pro
 subscription_status:  pending | trialing | active | past_due | canceled
-notification_channel: whatsapp | email
+notification_channel: whatsapp | email | push
 notification_status:  queued | sending | sent | failed | skipped
 shift_status:         open | offered | assigned | checked_in | completed | canceled | no_show
 consent_purpose:      terms | privacy | marketing | background_check | location | age_declaration
@@ -164,6 +164,9 @@ citadas pelo número completo (109 arquivos em 25/11/2026).
   (30: dias de Pro grátis na primeira assinatura; 0 = sem teste, no máximo 90). `admin_set_setting`
   checa a faixa das três (ver Administração) e a tela de configurações tem campo para cada uma.
   Valor ilegível volta ao padrão da regra (teto 0, limite 5, teste 0).
+- Canal privado `ride:<trecho>:<marca>` (DM-06): posição e estado da corrida em andamento, só para as duas pessoas dela;
+- `user_inbox` (`user_id`, `topic`, `revision`, `updated_at`; FD-07): avisa as telas da pessoa que algo mudou. Só ela lê;
+  ninguém escreve pela API. Detalhes em `docs/arquitetura/infra.md`, "Telas ao vivo".
 - RLS: leitura pública (anon e authenticated) de catálogo, bairros e das chaves
   de `platform_settings` que não são internas. Escrita só por `admin_set_setting` (admin) e pela
   service role: o papel `authenticated` não tem insert, update nem delete nessa tabela
@@ -358,6 +361,17 @@ citadas pelo número completo (109 arquivos em 25/11/2026).
   da disponibilidade, fora de `time_off` e de plantão atribuído ou em check-in do prestador, e a ocupação do serviço está aprovada.
   No máximo 3 `requested` abertos por cliente e prestador (cancelamentos das últimas 24 horas também contam), 10 por cliente e 20 no total por prestador
   (`booking_limit`).
+- `instant_options(p_occupation, p_neighborhood, p_day, p_period)` (qualquer pessoa) e
+  `book_instant(p_provider, p_service, p_period, p_price_cents, p_notes)` (cliente), plano SC-11: até 3 opções com
+  preço fechado e até 2 horários livres, e o atendimento já `accepted`. Só com `instant_booking_enabled` e
+  `services.instant_booking` ligadas; preço único, duração e unidade que valha pelo serviço todo; 2 horas de
+  antecedência; no máximo 3 sem pagar por cliente (`booking_limit`); preço diferente do publicado dá `price_changed`;
+  repetir o mesmo pedido devolve o mesmo atendimento.
+- `call_now_range(p_occupation, p_neighborhood)` (qualquer pessoa), `call_now(p_request, p_max_price_cents)` (dono do
+  pedido), `my_request_offers()`, `accept_request_offer(p_offer, p_arrival_minutes)` e `decline_request_offer(p_offer)`
+  (profissional), plano SC-12: ofertas em `request_offers` (só a própria pessoa lê as suas). Trava na ordem pedido,
+  perfil do cliente, profissional. `workeasy-request-calls` (a cada minuto) manda a segunda leva e encerra o que venceu;
+  `workeasy-request-offers-retention` apaga após 90 dias. Só com `call_now_enabled` e `instant_booking_enabled`.
 - `create_own_booking(p_provider_client uuid, p_occupation text, p_period tstzrange, p_price_cents int, p_notes text)`
   (prestador): cria `accepted` com `origin 'own'` (sem comissão nunca) para uma entrada
   do CRM com `origin = 'own'`. O atendimento próprio **não tem conta do outro lado**
@@ -379,6 +393,7 @@ citadas pelo número completo (109 arquivos em 25/11/2026).
 
 **Pagamentos e assinaturas** (`06_payments.sql`)
 
+- `provider_payouts` (pedido de repasse: valor, tarifa, máscara da chave, referência no Asaas, `requested`, `sent`, `paid` ou `failed`): só o dono e a administração leem, só o servidor escreve (`payout_context`, `payout_save_key`, `payout_start`, `payout_record`). A chave completa fica em `private.provider_payout_keys`. `payments.expected_credit_on` guarda o dia previsto de crédito que veio no aviso do Asaas.
 - `provider_payment_accounts` (`provider_id pk`, `asaas_account_id`,
   `asaas_wallet_id`, `api_key_secret_id uuid` (Supabase Vault), `status text`).
 - `customer_payment_profiles` (`user_id pk`, `asaas_customer_id`).
@@ -427,6 +442,16 @@ citadas pelo número completo (109 arquivos em 25/11/2026).
   prestador e o admin). O autor edita `rating` e `comment`; só o admin muda `published`
   (uma avaliação ocultada pela moderação continua oculta).
 
+**Aviso no aparelho** (FD-10, DD193; chave `device_push_enabled`)
+
+- `private.user_devices` (`transport` web, android ou ios, endereço, chaves, datas): até 5 por conta; a API não lê.
+  `register_device` liga e desliga; `notification_devices` e `forget_device` são só do `notify-dispatch`.
+- `private.notify` põe `push` antes dos outros canais para quem tem aparelho ativo, mesmo com `notify_failover_enabled`
+  desligada. `_shared/web-push.ts` cifra e assina (RFC 8291 e 8292) sem biblioteca; `_shared/push.ts` escolhe o serviço.
+- Chaves: segredo `WEB_PUSH_VAPID_PRIVATE` e configuração pública `web_push_public_key`, criados por
+  `scripts/supabase_web_push.py`. Trocar o par faz cada navegador se registrar de novo ao abrir o site.
+- No navegador: `public/push-sw.js`, `platform/notifications.ts` e `components/avisos/`.
+
 **Notificações** (`08_notifications.sql`)
 
 - `notifications` (`id`, `user_id null`, `phone`, `email`, `channel`,
@@ -470,6 +495,7 @@ As migrações criam oito agendamentos:
 | `workeasy-expire-booking-requests` | a cada 15 min | expira pedidos de agendamento sem resposta |
 | `workeasy-expire-pro-plans` | minuto 17 de cada hora | rebaixa o Pro cujo período (mais `pro_grace_days`) acabou |
 | `product-events-retention` | 03:17 | apaga eventos de produto antigos |
+| `user-devices-retention` | 03:33 | apaga aparelhos sem uso há 60 dias (FD-10) |
 | `notification-counts-retention` | 03:23 | apaga contadores do teto diário de notificações |
 | `retention-purge-daily` | 03:00 | `run_retention_purge()` |
 
@@ -618,7 +644,8 @@ Os horários são os do banco (UTC no Supabase). A remoção de antecedentes ret
 - Visões para o painel (security invoker + RLS de admin, e filtro `is_admin()` na própria
   visão porque participantes leem parte das linhas de origem):
   `admin_provider_queue` (prestadores `pending_review` e `approved` com ocupação ainda a
-  aprovar; coluna `occupations_to_approve`), `admin_open_disputes`, `admin_metrics`
+  aprovar; coluna `occupations_to_approve`) e `admin_provider_queue_v2` (as mesmas linhas, com data
+  prevista, situação e etapas que faltam; é a que o app lê), `admin_open_disputes`, `admin_metrics`
   (pedidos, propostas, atendimentos por status, pagamentos por status, prestadores
   por status, na semana e no mês), `admin_payments_attention` (entradas do `audit_log`
   `payment.refund_failed` e `payment.received_after_cancel`, com os dados do pagamento, que ainda
@@ -681,9 +708,10 @@ nas ações de dinheiro. São 15 funções:
 | `payments-create` | cliente | cobra um atendimento `accepted`: garante o cliente no Asaas (`POST /customers`), cria a cobrança (`POST /payments`) com `split` para a carteira do prestador (percentual do valor líquido que corresponde a valor − taxa); Pix devolve QR (`GET /payments/{id}/pixQrCode`) |
 | `charges-create` | prestador Pro | cobrança de atendimento próprio ou de orçamento aceito, na subconta do prestador, sem taxa; o pagador é um cliente do CRM (`provider_client_id`, com CPF/CNPJ no cadastro), nunca um `customer` enviado pelo app (400) |
 | `payments-void` | cliente ou prestador do atendimento | depois que o atendimento está `canceled`, remove no Asaas (`DELETE /payments/{id}`) as cobranças `pending` dele, na conta certa (raiz para `platform`, subconta para `own`), e marca `payments.status = 'canceled'` (a escrita só atinge pagamento ainda `pending`: um pagamento que o webhook confirmou ou recebeu entre a leitura e a escrita não é sobrescrito); idempotente; chamada por `services/bookings.ts` e `services/proAgenda.ts` depois de um cancelamento bem-sucedido |
+| `provider-payout` | prestador aprovado, com conta ativa | saldo da subconta, chave Pix e pedido de repasse (QT-12, DD226): `summary`, `save_key` e `request`. Abre o pedido em `provider_payouts` antes de chamar `POST /transfers`, com `externalReference` `payout:<id>`; estado incerto é procurado em `GET /transfers`, nunca repetido. Só com `provider_payout_enabled` |
 | `asaas-webhook` | Asaas | valida `asaas-access-token`, grava `payment_events` (idempotente por id do evento), confere a cobrança no Asaas, atualiza `payments` e chama `transition_booking` (`PAYMENT_RECEIVED`/`PAYMENT_CONFIRMED` → `paid`; `PAYMENT_REFUNDED` → `payments.refunded` e atendimento `paid` → `canceled`); pagamento recebido de atendimento já `canceled` não reativa o atendimento e é reembolsado (ver "Webhook") |
 | `subscriptions-manage` | prestador | assina ou cancela o Pro (`POST /subscriptions`, ciclo mensal) e atualiza `subscriptions`/`providers.plan` |
-| `notify-dispatch` | agendador (`CRON_SECRET`) | consome `claim_notifications` e envia por WhatsApp Cloud API (template) ou Resend; sem credencial → `skipped` |
+| `notify-dispatch` | agendador (`CRON_SECRET`) | consome `claim_notifications` e envia ao aparelho (Web Push, APNs ou FCM), por WhatsApp Cloud API (template) ou Resend; sem credencial → `skipped` |
 | `account-export` | usuário | devolve JSON com os dados do próprio usuário |
 | `account-delete` | usuário | recusa (409 `active_bookings`) se há atendimento `paid`, `in_progress` ou `disputed`; cancela com aviso à outra parte os atendimentos `accepted` ainda não pagos (`cancel_unpaid_accepted_bookings_for_user`) e os plantões futuros ligados à conta, com aviso às partes (`cancel_shifts_for_user_deletion`; plantão em check-in que ainda não terminou também é cancelado, regra provisória pendente de parecer jurídico; plantão já encerrado fica como histórico), sem bloquear a exclusão; cancela a assinatura Pro e as cobranças `pending` no Asaas, e abre registro de suporte quando a subconta não tem chave (`open_support_task`); registra `data_requests`, chama `anonymize_user` e apaga o usuário do Auth |
 | `provider-document-upload` | prestador | recebe um documento de verificação (`step`, `file`, multipart), confere o tipo pelos bytes, recusa HEIC (415), remove o metadado no servidor e grava no bucket `provider-documents/<provider_id>/` com a service role, junto com o registro em `provider_documents`; conta excluída é recusada; 60 arquivos por pasta (409 `document_limit`) |
@@ -773,6 +801,14 @@ banco. Mudou aqui, muda `supabase/functions` no mesmo commit.
   passou, remove a antiga no Asaas (`DELETE /payments/{id}`), marca `canceled` e cria outra. Se o Asaas recusa remover (já paga), devolve a
   existente. Se o `insert` falha, a cobrança criada no Asaas é removida, para não
   restar cobrança sem linha em `payments`.
+- Uma tentativa por vez, e procurar antes de criar (DD222). O Asaas não recebe chave de idempotência.
+  Antes de criar, a função reserva a referência no banco (`claim_charge`); outra tentativa ao mesmo tempo
+  recebe 409 `payment_in_progress`. Com a reserva, procura no Asaas as cobranças com a mesma referência
+  (`GET /payments?externalReference`): remove as abertas que não contam aqui, recusa com `already_paid` se
+  alguma está paga, e não cria nada se a procura ou a remoção falha. Se a criação fica sem resposta, a
+  reserva não é devolvida: vence em 3 minutos, mais que a soma dos tempos máximos das chamadas de uma
+  tentativa (15 s cada), e só então a próxima procura, remove e cria. Item da lista com outra referência
+  invalida a resposta inteira, para nunca remover cobrança alheia.
 - Pagador de `charges-create` (DD98, DD101, DD102): o corpo leva `provider_client_id`; nome,
   e-mail, telefone e CPF/CNPJ vêm do cadastro do cliente em `provider_clients`. Sem documento no
   cadastro, 409 `customer_document_missing`. O formulário de `/pro/cobrancas` usa o cliente já
@@ -941,6 +977,15 @@ banco. Mudou aqui, muda `supabase/functions` no mesmo commit.
 - Leitura de dados nas telas: hooks simples (`useAsync`) ou `use()` com
   Suspense; nada de biblioteca nova sem necessidade.
 
+### Textos e chaves de interface
+
+- Textos de tela em `copy/<área>/<tela>.ts`, erros com próxima ação em
+  `copy/comum/erros.ts` e `ERROR_ACTIONS`: [textos.md](arquitetura/textos.md).
+- Tela nova ao lado da antiga, por jornada: `ui_journeys` em `platform_settings`
+  (`off`, `opt_in`, `on`), escolha do aparelho com `?ui=nova`, `?ui=antiga` ou
+  `?ui=padrao` (`lib/uiMode.ts`, `lib/useJourney.ts`). Chaves `surface_*` tiram
+  partes do menu sem apagar nada (`components/navItems.ts`).
+
 ### Rotas novas
 
 | Rota | Quem | Tela |
@@ -1070,6 +1115,32 @@ Valores em centavos inteiros acompanhados de moeda (BRL no piloto). Persistir in
 - **Atendimento** segue a máquina existente de `booking_status`. O profissional inicia e conclui o serviço pelas transições autorizadas. O cliente pode liberar ou contestar nas condições atuais. Os eventos de transporte só atualizam o trecho.
 - **Trecho** passa por cotação, autorização, reserva solicitada, confirmação, embarque, desembarque e conclusão pelo operador. Indisponibilidade, falta e cancelamento confirmado têm resultado e evidência próprios. Uma reserva de resultado desconhecido ou um cancelamento aguardando confirmação mantêm a tentativa em aberto. O desembarque pode anteceder a chegada ao endereço.
 - **Financeiro** acompanha cada obrigação do transporte em separado, da autorização à cobrança, liquidação e conciliação. Falha de cobrança, disputa e estorno parcial ou integral identificam o componente e conservam o custo devido. O serviço mantém seus próprios estados de pagamento. O retorno pode estar pendente mesmo após liquidação da ida.
+
+### Praças e moedas
+
+`public.markets` guarda cidade, idioma, moeda e fuso; pedidos, propostas, atendimentos, cobranças, orçamentos e cadastros apontam para a praça (FD-08, DD221). Só São Paulo existe. Regras, requisitos de cadastro e o que falta para uma segunda praça: `docs/arquitetura/pracas-e-moedas.md`.
+
+### Contrato de provedor de pagamento
+
+`supabase/functions/_shared/payment-provider/` separa o código que cobra do provedor que guarda o dinheiro (FD-13, DD220). Hoje há um provedor, o Asaas, e um consumidor inteiro, `payments-create`. `charges-create` usa o contrato só nas etapas que divide com ele.
+
+| Arquivo | Papel |
+|---|---|
+| `contract.ts` | Operações, capacidades, resultados e o formato do aviso (webhook) normalizado |
+| `asaas.ts` | Traduz o contrato para `asaas-client.ts`, com os mesmos pedidos de antes |
+| `selector.ts` | Escolhe o provedor pela praça. Praça sem provedor responde `payments_not_configured`; nunca cai em outro |
+| `simulated.ts` | Provedor em memória, só para testes. Nenhuma praça o nomeia |
+
+- **Valores em centavos inteiros.** Só o adaptador converte para o formato do provedor. Valor que não fecha em centavos volta nulo.
+- **Três respostas:** feito, `refused` (nada aconteceu) e `unknown` (pode ter acontecido). Tempo esgotado, erro 5xx, conexão cortada e resposta ilegível são `unknown`.
+- **Chave de idempotência obrigatória** ao criar ou mover. O adaptador do Asaas declara `nativeIdempotency: false`, porque o cliente não envia chave: quem protege é a reserva `claim_charge` e a cobrança aberta única por atendimento, no banco. A chave identifica a tentativa, e não a intenção, porque a sobra de uma tentativa anterior é removida antes.
+- **Criação sem resposta:** `findCharges` procura pela referência. `withChargeClaim`, `createClaimedCharge` e `clearLeftovers`, em `payments-create/handler.ts`, valem também para `charges-create` (DD222). **O que sobra:** se o Asaas registrar a cobrança mais de 3 minutos depois do pedido, ou se ninguém tentar de novo, ela fica aberta lá sem linha aqui. Ninguém recebe o link dela, e um pagamento gera o alerta `payment_event.unknown_payment`.
+- **Fora das capacidades,** a operação responde `unsupported` e nada sai do servidor. No Asaas, são recebedor (continua em `asaas-onboard`), repasse (QT-12) e custódia.
+- **Banco:** `payments.provider` (padrão `asaas`) e `payments.provider_ref`, gerada a partir de `asaas_payment_id`. O registro próprio continua a fonte da verdade.
+- **Aviso normalizado** (`PaymentProviderEvent`): provedor, id do evento, referência da cobrança, estado e instante. Regras para quem o usar: conferir o remetente antes de ler o corpo; id único por provedor; tratar o aviso como pista e reler a cobrança antes de reconhecer dinheiro. `asaas-webhook` ainda não o usa.
+- **Catraca:** `test/functions/asaas-imports-ratchet.test.ts` recusa função nova que fale direto com o Asaas. As listas só diminuem.
+
+Para um segundo provedor: um adaptador, uma linha em `selector.ts`, e uma migração que amplia os códigos aceitos e troca a expressão de `provider_ref`.
 
 ### Contrato de fornecedor e recuperação
 

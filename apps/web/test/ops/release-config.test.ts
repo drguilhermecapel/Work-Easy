@@ -14,6 +14,8 @@ const webEnv = {
 describe('production distribution configuration', () => {
   it('accepts a web release and requires the matching native store and router', () => {
     expect(() => validateReleaseConfig(webEnv, 'web', 'production')).not.toThrow();
+    const ownMap = { ...webEnv, VITE_RIDE_PMTILES_PATH: 'https://mapas.workeasy.ia.br/metro-20261221.pmtiles' };
+    expect(() => validateReleaseConfig(ownMap, 'web', 'production')).not.toThrow();
     const android = { ...webEnv, VITE_ROUTER: 'hash', VITE_STORE_BUILD: 'android' };
     expect(() => validateReleaseConfig(android, 'android', 'native')).not.toThrow();
     expect(() => validateReleaseConfig(android, 'ios', 'native')).toThrow(/VITE_STORE_BUILD/);
@@ -32,6 +34,7 @@ describe('production distribution configuration', () => {
     ['VITE_SITE_URL', 'https://fixture.workeasy-ci.org/login'],
     ['VITE_LOGIN_METHODS', ''],
     ['VITE_APP_VERSION', 'latest'],
+    ['VITE_RIDE_PMTILES_PATH', 'https://mapas.outro.example/metro.pmtiles'],
   ])('refuses invalid %s without including its value', (name, value) => {
     const validate = () => validateReleaseConfig({ ...webEnv, [name]: value }, 'web', 'production');
     expect(validate).toThrow(name);

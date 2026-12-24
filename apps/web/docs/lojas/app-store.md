@@ -1,6 +1,6 @@
 # App Store (iOS e macOS): kit de envio, privacidade e diretrizes
 
-**Atualização D14 para a próxima submissão.** O binário da rede de motoristas passa a declarar localização e registro de aparelho para alertas. Antes de publicar, atualizar as respostas de privacidade, captura da divulgação no app, finalidade, retenção e materiais para revisão da loja. As verificações históricas de ausência de localização abaixo são referentes às versões anteriores. [Comportamento por plataforma e ensaios físicos](../arquitetura/nativo.md#rede-de-motoristas-d14-27112026)
+**Atualização D14 para a próxima submissão.** O binário da rede de motoristas passa a declarar localização e registro de aparelho para alertas. Antes de publicar, atualizar as respostas de privacidade, captura da divulgação no app, finalidade, retenção e materiais para revisão da loja. **DM-02 (22/12/2026):** os textos de finalidade do `Info.plist` passaram a falar do motorista online, com a tela bloqueada incluída. Nas notas ao revisor, explicar como entrar com um motorista de teste e tocar em Ficar online. As verificações históricas de ausência de localização abaixo são referentes às versões anteriores. [Comportamento por plataforma e ensaios físicos](../arquitetura/nativo.md#rede-de-motoristas-d14-27112026)
 
 
 > **Rascunho para revisão de advogado. Não é parecer jurídico.**
@@ -92,7 +92,7 @@ Cada fato abaixo foi conferido no código ou na documentação do repositório. 
 | F07 | Localização: `navigator.geolocation` via `locate()`. Usada só no check-in e check-out de plantão, com consentimento "location" e opção de não enviar. | `platform/geolocation.ts`; `components/cuidado/CheckinPanel.tsx` |
 | F08 | Câmera e fotos: `<input type="file" capture>` via `captureFile()`. No cadastro de profissional, só imagens (o botão "Fotografar"). PDF pelo seletor de arquivos. | `platform/files.ts`; `pages/pro/Cadastro.tsx` (linha 52, `CAPTURE_FILES`, e linha 502, botão "Fotografar") |
 | F09 | Prévia de câmera (`getUserMedia`) só existe em `pages/Verification.tsx`, que é o fluxo de demonstração. Com backend, `/verification` mostra `FutureFeaturePage`. | `pages/Verification.tsx`; `pages/prototype/routes.tsx` (linhas 29 e 49); `docs/arquitetura/producao-vs-demonstracao.md` §3 |
-| F10 | Sem push. As notificações saem por WhatsApp (Cloud API) e e-mail (Resend). `PUSH_NOTIFICATIONS_IMPLEMENTED = false`. | `platform/notifications.ts`; `docs/ARQUITETURA.md`, "Notificações" |
+| F10 | Sem push. As notificações saem por WhatsApp (Cloud API) e e-mail (Resend). `platform/notifications.ts` responde "sem suporte" no aplicativo nativo até o DM-02; o aviso pelo navegador (FD-10) existe só no site. | `platform/notifications.ts`; `docs/ARQUITETURA.md`, "Notificações" |
 | F11 | Exclusão de conta: "Excluir minha conta" em `/conta`, com a palavra `EXCLUIR`. Recusa com 409 `active_bookings` se houver atendimento `accepted`, `paid`, `in_progress` ou `disputed`. Remove o usuário do Auth e anonimiza. Exportação em JSON em `/conta`. | `pages/conta/Conta.tsx` (linhas 313 e 426); `supabase/functions/account-delete/handler.ts`; `supabase/functions/account-export` |
 | F12 | Funções de IA com provedor externo (Anthropic). `care-summary` recebe o texto dos relatórios (sem nomes); `quote-assist` recebe a descrição do trabalho. Ambas aparecem em telas: `components/cuidado/WeekSummary.tsx` e `components/pro/QuoteAssist.tsx`. `request-assist` não tem tela ainda. | `docs/arquitetura/ia-no-servidor.md` §4; `services/aiAssist.ts` |
 | F13 | Telemetria própria: tabela `product_events` (migração de 08/11/2026), gravada por gatilhos, com `user_id` (vira nulo na exclusão). Sem pixel e sem SDK de análise (conforme `docs/arquitetura/observabilidade.md`, seção 1). Sentry opcional, sem replay, sem dados de usuário. | `supabase/migrations/20261108100000_product_events.sql`; `docs/arquitetura/observabilidade.md`; `lib/observability.ts` |
@@ -1009,3 +1009,11 @@ Esta seção lista o que encontrei e não mexi, porque este kit é só de docume
 15. `docs/lojas/app-store.md` anterior (de 23/10/2026) foi substituído por este documento. Afirmações antigas, como "nenhum SDK de análise ou de falhas", não valem mais: existe `product_events` e o Sentry pode ser ligado.
 
 **Próximo passo sugerido:** decidir D1 a D6, depois abrir a conta da organização (seção 2). O resto depende das duas coisas.
+
+## Aviso no aparelho: o que falta para a loja (FD-10, 22/12/2026)
+
+1. Conta Apple Developer (US$ 99 por ano; só com aplicativo para publicar) e chave APNs.
+2. Capacidade Push Notifications no App ID e `aps-environment` nos entitlements.
+3. Segredos `RIDE_APNS_KEY_ID`, `RIDE_APNS_TEAM` e `RIDE_APNS_PRIVATE_KEY` nas funções: servem à corrida e aos demais avisos.
+4. Registro no aplicativo com `register_device('ios', ...)` (DM-02).
+5. Declarar "Device ID" em App Privacy, ligado à conta, para funcionamento do app, sem rastreamento.

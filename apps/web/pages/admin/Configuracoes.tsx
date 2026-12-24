@@ -1,25 +1,18 @@
 import React from 'react';
-import { formatDateTime } from '../../components/admin/format';
+import { Link } from 'react-router-dom';
 import { BooleanSetting, NumberSetting } from '../../components/admin/SettingRows';
 import LaunchSettings from '../../components/admin/LaunchSettings';
 import { BOOLEAN_DEFS, NUMBER_DEFS } from '../../components/admin/settingDefs';
-import { Card } from '../../components/admin/ui';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
+import { ligado } from '../../copy/admin/ligado';
 import { useAsync } from '../../lib/useAsync';
-import { BOOLEAN_SETTINGS, listSettings, NUMBER_SETTINGS } from '../../services/admin';
-
-// Historical keys can still be present after upgrading the database.
-const KNOWN = new Set<string>([
-  ...BOOLEAN_SETTINGS, ...NUMBER_SETTINGS, 'pro_price_cents', 'pro_trial_days',
-  'pro_grace_days', 'free_proposals_per_month', 'commission_cap_cents', 'commission_bps',
-]);
+import { listSettings } from '../../services/admin';
 
 const Configuracoes: React.FC = () => {
   const settings = useAsync(listSettings, 'settings');
   if (settings.loading && !settings.data) return <PageStatus />;
   const rows = settings.data ?? [];
-  const others = rows.filter(row => !KNOWN.has(row.key));
 
   return (
     <div className="space-y-6">
@@ -51,24 +44,10 @@ const Configuracoes: React.FC = () => {
             ))}
           </section>
 
-          {others.length > 0 && (
-            <section aria-labelledby="cfg-outras" className="space-y-3">
-              <h2 id="cfg-outras" className="text-lg font-bold text-gray-800">Outras chaves (somente leitura)</h2>
-              <Card>
-                <ul className="divide-y divide-gray-100 text-sm">
-                  {others.map(row => (
-                    <li key={row.key} className="py-2">
-                      <p className="font-medium text-gray-800 break-all">
-                        {row.key} {row.internal && <span className="text-xs text-gray-500">(interna)</span>}
-                      </p>
-                      <p className="text-gray-600 break-all">{JSON.stringify(row.value)}</p>
-                      {row.updated_at && <p className="text-xs text-gray-500">Alterada em {formatDateTime(row.updated_at)}</p>}
-                    </li>
-                  ))}
-                </ul>
-              </Card>
-            </section>
-          )}
+          <p className="text-sm text-gray-700">
+            As demais chaves, com o efeito de cada uma e a última mudança, estão em{' '}
+            <Link to="/admin/ligado" className="font-semibold text-primary underline">{ligado.titulo}</Link>.
+          </p>
         </>
       )}
     </div>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { db } from '../../services/client';
 import { enableRideAlerts, startRideLocation } from '../../platform/rideSignals';
+import { usePresence } from '../../platform/presenceStore';
 import { secondaryButton } from '../ui/classes';
 
 const button = secondaryButton;
@@ -15,7 +16,10 @@ function SignalControl({ legId }: { legId?: string }) {
     },
     [legId],
   );
-  if (!Capacitor.isNativePlatform()) return null;
+  // Online by the app (plan DM-02), the position and the alerts already come from there: one watcher at a time
+  const covered = usePresence().status !== 'offline';
+  useEffect(() => { if (covered) { active.current?.abort(); active.current = null; } }, [covered]);
+  if (!Capacitor.isNativePlatform() || covered) return null;
   async function toggle() {
     if (active.current) {
       active.current.abort();
@@ -91,6 +95,10 @@ export default function DriverSignals({ legId, canLocate = false }: { legId: str
       </p>
     </div>
   );
+}
+/** Only the position of the ride, for the driver's own screen, where no time of arrival is typed (plan DM-04). */
+export function RideSignal({ legId }: { legId: string }) {
+  return <SignalControl key={legId} legId={legId} />;
 }
 export function DriverAlerts() {
   return <SignalControl />;

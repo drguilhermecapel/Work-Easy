@@ -6,11 +6,11 @@ import { guard } from './proErrors';
 
 export type ServiceRow = Pick<
   Tables<'services'>,
-  'id' | 'provider_id' | 'occupation_slug' | 'title' | 'description' | 'price_min_cents' | 'price_max_cents' | 'unit' | 'duration_minutes' | 'active'
+  'id' | 'provider_id' | 'occupation_slug' | 'title' | 'description' | 'price_min_cents' | 'price_max_cents' | 'unit' | 'duration_minutes' | 'active' | 'instant_booking'
 >;
 
 const SERVICE_COLUMNS =
-  'id, provider_id, occupation_slug, title, description, price_min_cents, price_max_cents, unit, duration_minutes, active';
+  'id, provider_id, occupation_slug, title, description, price_min_cents, price_max_cents, unit, duration_minutes, active, instant_booking';
 
 export interface ServiceInput {
   id?: string;
@@ -23,7 +23,20 @@ export interface ServiceInput {
   unit: PriceUnit;
   durationMinutes: number | null;
   active: boolean;
+  /** Bookings confirmed without the provider accepting (plan SC-11); kept only where `closedPrice` allows it. */
+  instantBooking: boolean;
 }
+
+/** Units whose price is the whole service; the same list as the check on the services table. */
+const TOTAL_UNITS: readonly PriceUnit[] = ['servico', 'visita', 'dia', 'sessao', 'aula', 'pacote', 'evento'];
+
+/** Whether the price is the total to pay, known beforehand: what a booking confirmed at once needs. */
+export const closedPrice = (input: Pick<ServiceInput, 'priceMinCents' | 'priceMaxCents' | 'durationMinutes'> & { unit: PriceUnit | '' }): boolean =>
+  input.durationMinutes !== null &&
+  input.priceMinCents > 0 &&
+  (input.priceMaxCents ?? input.priceMinCents) === input.priceMinCents &&
+  input.unit !== '' &&
+  (TOTAL_UNITS.includes(input.unit) || (input.unit === 'hora' && input.durationMinutes === 60));
 
 export const listMyServices = (providerId: string): Promise<ServiceRow[]> =>
   guard(async () =>
@@ -65,6 +78,7 @@ export const saveService = (input: ServiceInput): Promise<ServiceRow> =>
       unit: input.unit,
       duration_minutes: input.durationMinutes,
       active: input.active,
+      instant_booking: input.instantBooking && closedPrice(input),
     };
     if (input.id) {
       return unwrap<ServiceRow>(await db().from('services').update(row).eq('id', input.id).select(SERVICE_COLUMNS).single());

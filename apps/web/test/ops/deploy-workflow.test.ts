@@ -153,7 +153,7 @@ describe('deploy-web.yml: verificações e escritas em produção', () => {
     const writes = steps.filter(step => step.run?.includes('--apply'));
     expect(writes).toHaveLength(2);
     for (const step of writes) {
-      expect(step.if).toBe('inputs.sync_auth_templates');
+      expect(step.if).toBe('inputs.sync_auth_templates && !inputs.dry_run');
       expect(steps.indexOf(step)).toBeGreaterThan(build);
     }
     expect(steps.findIndex(step => step.run?.includes('wrangler pages deploy'))).toBeGreaterThan(steps.indexOf(writes[1]));
@@ -179,8 +179,8 @@ describe('deploy-supabase.yml: reversão de Edge Functions', () => {
   const text = read('deploy-supabase.yml');
   const triggers = text.slice(text.indexOf('\non:'), text.indexOf('\npermissions:'));
 
-  it('só roda sob demanda (sem push, pull_request nem schedule)', () => {
-    expect(triggers).toMatch(/workflow_dispatch:/);
+  it('só roda sob demanda (sem push, pull_request nem schedule), sozinho ou chamado por publicar.yml', () => {
+    expect(Object.keys(parseYaml(text).on)).toEqual(['workflow_dispatch', 'workflow_call']);
     expect(triggers).not.toMatch(/\b(push|pull_request|pull_request_target|schedule|workflow_run):/);
   });
 

@@ -1,13 +1,20 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import { trackStep } from '../../lib/journey';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Camera, CheckCircle2, FileUp } from 'lucide-react';
 import { findOccupation } from '../../catalog';
 import OccupationPicker from '../../components/catalog/OccupationPicker';
-import { VERIFICATION_LABELS } from '../../catalog/labels';
+import { DOCUMENT_PART_LABELS, VERIFICATION_LABELS } from '../../catalog/labels';
 import type { VerificationStep } from '../../catalog/types';
 import { DEFAULT_CITY } from '../../config/neighborhoods';
 import { formatDateBR } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
+import { useJourney } from '../../lib/useJourney';
+import { backendEnabled } from '../../lib/supabase';
+import { useAuth } from '../../contexts/AuthContext';
+import { cadastroRapido } from '../../copy/trabalho/cadastro';
+import { verificacao } from '../../copy/trabalho/verificacao';
+import { getVerificationPlan, type DocumentPart, type PlanState } from '../../services/verificationPlan';
 import { latestConsents, listConsents, recordConsent } from '../../services/account';
 import { listNeighborhoods } from '../../services/neighborhoods';
 import {
@@ -25,14 +32,17 @@ import {
   submitForReview,
   updateMyProvider,
   uploadProviderDocument,
+  type ProviderDocumentRow,
 } from '../../services/providers';
 import { missingStepsOf } from '../../services/proErrors';
 import type { ProviderRow } from '../../services/types';
 import { captureFile } from '../../platform/files';
 import ErrorAlert from '../../components/ErrorAlert';
+import PageStatus from '../../components/PageStatus';
 import { Badge, Card, ConfirmButton, Field, SectionTitle } from '../../components/pro/ui';
 import ProPage from '../../components/pro/ProPage';
 import { useProvider, usePro } from '../../components/pro/proContext';
+import ReviewForecast from '../../components/pro/ReviewForecast';
 import {
   DOCUMENT_STATUS_LABELS,
   DOCUMENT_STATUS_STYLES,
@@ -41,8 +51,13 @@ import {
   PROVIDER_STATUS_STYLES,
   REGISTRY_STATUS_LABELS,
 } from '../../components/pro/labels';
-import { canRemoveDocument, requiredSteps, summarizeSteps } from '../../components/pro/pendencies';
+import { canActivatePayout, canRemoveDocument, requiredSteps, stepLabel, summarizeSteps } from '../../components/pro/pendencies';
 import { inputClass, primaryButton, secondaryButton } from '../../components/pro/styles';
+
+// Plan QT-02: the one-screen registration, only in the new work journey
+const CadastroRapido = lazy(() => import('./CadastroRapido'));
+// Plan QT-04: the documents one by one, with the camera, in the same journey
+const CadastroDocumentos = lazy(() => import('./CadastroDocumentos'));
 
 const UFS = [
   'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO',
@@ -132,6 +147,7 @@ const BecomeProviderForm: React.FC<{ onCreated: () => void }> = ({ onCreated }) 
       </Field>
       <OccupationPicker
         id="cad-ocupacao"
+        audience="profissional"
         label="Ocupação principal"
         selected={occupation}
         onSelect={item => {
@@ -182,6 +198,7 @@ const BecomeProviderForm: React.FC<{ onCreated: () => void }> = ({ onCreated }) 
 };
 
 const ProfileSummary: React.FC<{ provider: ProviderRow; onSaved: () => void }> = ({ provider, onSaved }) => {
+  const { isNew: newWords } = useJourney('trabalho');
   const [displayName, setDisplayName] = useState(provider.display_name);
   const [bio, setBio] = useState(provider.bio ?? '');
   const [acceptsRequests, setAcceptsRequests] = useState(provider.accepts_platform_requests);
@@ -212,7 +229,7 @@ const ProfileSummary: React.FC<{ provider: ProviderRow; onSaved: () => void }> =
   return (
     <div className="space-y-4">
       <p className="text-sm text-gray-700">
-        Endereço da sua página: <strong>/p/{provider.slug}</strong>.{' '}
+        {newWords ? cadastroRapido.suaPagina : 'Endereço da sua página'}: <strong>/p/{provider.slug}</strong>.{' '}
         {provider.status === 'approved' ? (
           <Link to={`/p/${provider.slug}`} className="text-primary underline">Ver minha página</Link>
         ) : (
@@ -363,15 +380,63 @@ const NeighborhoodsStep: React.FC<{ providerId: string }> = ({ providerId }) => 
 
 // ---- Step 3: documents --------------------------------------------------------
 
-const DocumentsStep: React.FC<{ provider: ProviderRow; userId: string }> = ({ provider, userId }) => {
+interface UploadTarget {
+  id: string;
+  /** Said to screen readers after "Enviar arquivo". */
+  name: string;
+  /** Shown above the field when the step has more than one. */
+  title: string | null;
+  state: PlanState;
+  part?: DocumentPart;
+}
+
+const UploadField: React.FC<{
+  id: string;
+  name: string;
+  title: string | null;
+  again: boolean;
+  sending: boolean;
+  disabled: boolean;
+  onFile: (file: File | undefined) => void;
+  onPhotograph: () => void;
+}> = ({ id, name, title, again, sending, disabled, onFile, onPhotograph }) => (
+  <div>
+    {title && <p className="text-sm font-semibold text-gray-800">{title}</p>}
+    <label htmlFor={id} className="flex items-center gap-2 text-sm font-medium text-gray-700 mb-1">
+      <FileUp size={16} className="text-primary" aria-hidden="true" />
+      {again ? 'Enviar outro arquivo' : 'Enviar arquivo'}
+      <span className="sr-only"> — {name}</span>
+    </label>
+    <input
+      id={id}
+      type="file"
+      accept={ACCEPTED_FILES}
+      disabled={disabled}
+      className="block w-full text-sm text-gray-700 file:mr-3 file:rounded-xl file:border-0 file:bg-primary file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white disabled:opacity-50"
+      onChange={event => {
+        const file = event.target.files?.[0];
+        event.target.value = '';
+        onFile(file);
+      }}
+    />
+    <button type="button" className={`${secondaryButton} mt-2`} disabled={disabled} onClick={onPhotograph}>
+      <Camera size={16} aria-hidden="true" /> Fotografar
+      <span className="sr-only"> — {name}</span>
+    </button>
+    {sending && <p role="status" className="text-xs text-gray-500 mt-1">Enviando…</p>}
+  </div>
+);
+
+const DocumentsStep: React.FC<{ provider: ProviderRow; userId: string; onSent: () => void }> = ({ provider, userId, onSent }) => {
   const data = useAsync(async () => {
     const occupations = await listMyOccupations(provider.id);
     const policies = await getPolicies(occupations.map(item => item.occupation_slug));
     const documents = await listMyDocuments(provider.id);
+    const plan = await getVerificationPlan(provider.id);
     const consents = latestConsents(await listConsents(userId));
-    return { occupations, policies, documents, backgroundConsent: consents.background_check?.granted === true };
+    return { occupations, policies, documents, plan, backgroundConsent: consents.background_check?.granted === true };
   }, provider.id);
-  const [busyStep, setBusyStep] = useState<VerificationStep | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [consentChecked, setConsentChecked] = useState(false);
 
@@ -379,28 +444,46 @@ const DocumentsStep: React.FC<{ provider: ProviderRow; userId: string }> = ({ pr
     () => (data.data ? requiredSteps(data.data.occupations, data.data.policies) : []),
     [data.data],
   );
-  const summaries = useMemo(() => (data.data ? summarizeSteps(steps, data.data.documents) : []), [data.data, steps]);
+  // Plan QT-03: with the documents asked for by stage, the server's plan says which come now, later or never as a file
+  const plan = data.data?.plan?.progressive ? data.data.plan : null;
+  const summaries = useMemo(() => {
+    if (!data.data) return [];
+    const own = summarizeSteps(steps, data.data.documents);
+    if (!data.data.plan?.progressive) return own.map(item => ({ ...item, stage: null, parts: [] }));
+    return data.data.plan.steps
+      .filter(item => item.stage !== 'repasse')
+      .map(item => ({
+        step: item.step,
+        state: item.state,
+        rejectionReason: item.rejection_reason,
+        latest: own.find(summary => summary.step === item.step)?.latest ?? null,
+        stage: item.stage,
+        parts: item.parts,
+      }));
+  }, [data.data, steps]);
+  const payout = plan?.steps.find(item => item.stage === 'repasse');
 
-  const upload = async (step: VerificationStep, file: File | undefined) => {
+  const upload = async (step: VerificationStep, target: string, file: File | undefined, part?: DocumentPart) => {
     if (!file) return;
-    setBusyStep(step);
+    setBusy(target);
     setError(null);
     try {
       // The certificate of criminal record is only used with the provider's consent (LGPD)
       if (step === 'antecedentes' && !data.data?.backgroundConsent) await recordConsent(userId, 'background_check', true);
-      await uploadProviderDocument({ step, file });
+      await uploadProviderDocument({ step, file, part });
       data.reload();
+      onSent();
     } catch (err) {
       setError(err);
     } finally {
-      setBusyStep(null);
+      setBusy(null);
     }
   };
 
   // The camera opens on phones; on a computer the chooser opens instead
-  const photograph = async (step: VerificationStep) => {
+  const photograph = async (step: VerificationStep, target: string, part?: DocumentPart) => {
     const file = await captureFile({ accept: CAPTURE_FILES });
-    await upload(step, file ?? undefined);
+    await upload(step, target, file ?? undefined, part);
   };
 
   const remove = async (doc: { id: string; storage_path: string }) => {
@@ -412,6 +495,33 @@ const DocumentsStep: React.FC<{ provider: ProviderRow; userId: string }> = ({ pr
       setError(err);
     }
   };
+
+  const sentFiles = (docs: ProviderDocumentRow[]) =>
+    docs.length > 0 && (
+      <ul className="text-sm text-gray-600 space-y-1">
+        {docs.map(doc => {
+          const removable = canRemoveDocument(provider, doc);
+          return (
+            <li key={doc.id} className="flex flex-wrap items-center gap-2">
+              <span>
+                {doc.part && DOCUMENT_PART_LABELS[doc.part] ? `${DOCUMENT_PART_LABELS[doc.part]} · ` : ''}Enviado em {formatDateBR(doc.created_at)} · {DOCUMENT_STATUS_LABELS[doc.status]}
+              </span>
+              {removable && (
+                <ConfirmButton
+                  label="Remover"
+                  question="Remover este arquivo?"
+                  confirmLabel="Sim, remover"
+                  onConfirm={() => remove(doc)}
+                />
+              )}
+              {!removable && doc.status === 'submitted' && (
+                <span className="text-xs text-gray-500">Documento em análise: não pode ser removido agora.</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    );
 
   if (data.loading && !data.data) return <p role="status" className="text-sm text-gray-500">Carregando os documentos…</p>;
 
@@ -430,7 +540,16 @@ const DocumentsStep: React.FC<{ provider: ProviderRow; userId: string }> = ({ pr
         {summaries.map(item => {
           const docs = (data.data?.documents ?? []).filter(doc => doc.step === item.step);
           const needsConsent = item.step === 'antecedentes' && !data.data?.backgroundConsent;
-          const inputId = `doc-${item.step}`;
+          // By stage, the photo document and the selfie are two files; the server's plan tells where each one stands
+          const targets: UploadTarget[] = item.parts.length > 0
+            ? item.parts.map(part => ({
+                id: `doc-${item.step}-${part.part}`,
+                name: DOCUMENT_PART_LABELS[part.part],
+                title: DOCUMENT_PART_LABELS[part.part],
+                state: part.state,
+                part: part.part,
+              }))
+            : [{ id: `doc-${item.step}`, name: VERIFICATION_LABELS[item.step], title: null, state: item.state }];
           return (
             <li key={item.step} className="border border-gray-100 rounded-xl p-3 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
@@ -439,8 +558,9 @@ const DocumentsStep: React.FC<{ provider: ProviderRow; userId: string }> = ({ pr
                   {item.state === 'missing' ? 'Não enviado' : DOCUMENT_STATUS_LABELS[item.state]}
                 </Badge>
               </div>
+              {item.stage && <p className="text-sm text-gray-600">{verificacao.etapas[item.stage]}</p>}
               {item.rejectionReason && (
-                <p className="text-sm text-red-700">Motivo da recusa: {item.rejectionReason}</p>
+                <p className="text-sm text-red-700">Motivo da recusa{item.parts.length > 0 ? ` (${stepLabel(item)})` : ''}: {item.rejectionReason}</p>
               )}
               {item.step === 'registro_profissional' && (
                 <p className="text-xs text-gray-500">O número do registro foi informado no passo 1; aqui vai o comprovante.</p>
@@ -450,70 +570,42 @@ const DocumentsStep: React.FC<{ provider: ProviderRow; userId: string }> = ({ pr
                   <input type="checkbox" className="mt-1" checked={consentChecked} onChange={e => setConsentChecked(e.target.checked)} />
                   <span>
                     Autorizo o WorkEasy a usar a certidão de antecedentes para analisar o meu cadastro. Posso retirar a autorização em{' '}
-                    <Link to="/conta" className="text-primary underline">Minha conta</Link>. A retirada fica registrada, mas não apaga a
-                    certidão já enviada nem muda quem pode vê-la. Enquanto o cadastro estiver em rascunho e a certidão não tiver sido analisada,
+                    <Link to="/conta" className="text-primary underline">Minha conta</Link>. A certidão já enviada é removida 30 dias
+                    depois da retirada. A retirada fica registrada e, até a remoção, não muda quem pode vê-la. Enquanto o cadastro estiver em rascunho e a certidão não tiver sido analisada,
                     posso removê-la aqui; depois do envio para análise, não consigo removê-la, e a exclusão da minha conta também apaga a
                     certidão.
                   </span>
                 </label>
               )}
-              {docs.length > 0 && (
-                <ul className="text-sm text-gray-600 space-y-1">
-                  {docs.map(doc => {
-                    const removable = canRemoveDocument(provider, doc);
-                    return (
-                      <li key={doc.id} className="flex flex-wrap items-center gap-2">
-                        <span>
-                          Enviado em {formatDateBR(doc.created_at)} · {DOCUMENT_STATUS_LABELS[doc.status]}
-                        </span>
-                        {removable && (
-                          <ConfirmButton
-                            label="Remover"
-                            question="Remover este arquivo?"
-                            confirmLabel="Sim, remover"
-                            onConfirm={() => remove(doc)}
-                          />
-                        )}
-                        {!removable && doc.status === 'submitted' && (
-                          <span className="text-xs text-gray-500">Documento em análise: não pode ser removido agora.</span>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-              <div>
-                <label htmlFor={inputId} className="flex items-center gap-2 text-sm font-medium text-gray-700 mb-1">
-                  <FileUp size={16} className="text-primary" aria-hidden="true" />
-                  {item.state === 'missing' ? 'Enviar arquivo' : 'Enviar outro arquivo'}
-                  <span className="sr-only"> — {VERIFICATION_LABELS[item.step]}</span>
-                </label>
-                <input
-                  id={inputId}
-                  type="file"
-                  accept={ACCEPTED_FILES}
-                  disabled={busyStep !== null || (needsConsent && !consentChecked)}
-                  className="block w-full text-sm text-gray-700 file:mr-3 file:rounded-xl file:border-0 file:bg-primary file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white disabled:opacity-50"
-                  onChange={event => {
-                    const file = event.target.files?.[0];
-                    event.target.value = '';
-                    void upload(item.step, file);
-                  }}
+              {sentFiles(docs)}
+              {targets.map(target => (
+                <UploadField
+                  key={target.id}
+                  id={target.id}
+                  name={target.name}
+                  title={target.title}
+                  again={target.state !== 'missing'}
+                  sending={busy === target.id}
+                  disabled={busy !== null || (needsConsent && !consentChecked)}
+                  onFile={file => void upload(item.step, target.id, file, target.part)}
+                  onPhotograph={() => void photograph(item.step, target.id, target.part)}
                 />
-                <button
-                  type="button"
-                  className={`${secondaryButton} mt-2`}
-                  disabled={busyStep !== null || (needsConsent && !consentChecked)}
-                  onClick={() => void photograph(item.step)}
-                >
-                  <Camera size={16} aria-hidden="true" /> Fotografar
-                  <span className="sr-only"> — {VERIFICATION_LABELS[item.step]}</span>
-                </button>
-                {busyStep === item.step && <p role="status" className="text-xs text-gray-500 mt-1">Enviando…</p>}
-              </div>
+              ))}
             </li>
           );
         })}
+        {payout && (
+          <li className="border border-gray-100 rounded-xl p-3 space-y-2">
+            <span className="font-medium text-gray-800">{VERIFICATION_LABELS[payout.step]}</span>
+            <p className="text-sm text-gray-600">{verificacao.etapas.repasse}</p>
+            {sentFiles((data.data?.documents ?? []).filter(doc => doc.step === payout.step))}
+            {payout.state === 'accepted' ? (
+              <p className="text-sm text-green-800">{verificacao.ativado}</p>
+            ) : (
+              canActivatePayout(provider, data.data?.occupations ?? []) && <Link to="/pro/recebimentos" className="text-primary underline">{verificacao.ativar}</Link>
+            )}
+          </li>
+        )}
       </ul>
     </div>
   );
@@ -530,7 +622,10 @@ const ReviewStep: React.FC<{ provider: ProviderRow; onSubmitted: () => void }> =
     setBusy(true);
     setError(null);
     try {
+      trackStep('cadastro', 'enviado', 'start', { hasAccount: true });
       await submitForReview();
+      trackStep('cadastro', 'enviado', 'done', { hasAccount: true });
+      trackStep('cadastro', 'jornada', 'done', { hasAccount: true });
       setSent(true);
       onSubmitted();
     } catch (err) {
@@ -573,13 +668,14 @@ const ReviewStep: React.FC<{ provider: ProviderRow; onSubmitted: () => void }> =
   );
 };
 
-const StatusCard: React.FC<{ provider: ProviderRow }> = ({ provider }) => (
+const StatusCard: React.FC<{ provider: ProviderRow; version: string }> = ({ provider, version }) => (
   <Card as="section">
     <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-gray-800">
       Situação do cadastro:
       <Badge className={PROVIDER_STATUS_STYLES[provider.status]}>{PROVIDER_STATUS_LABELS[provider.status]}</Badge>
     </p>
     <p className="text-sm text-gray-600 mt-1">{PROVIDER_STATUS_HELP[provider.status]}</p>
+    <ReviewForecast providerId={provider.id} status={provider.status} version={version} />
   </Card>
 );
 
@@ -587,9 +683,11 @@ const StatusCard: React.FC<{ provider: ProviderRow }> = ({ provider }) => (
 
 const Steps: React.FC = () => {
   const { provider, refresh, userId } = useProvider();
+  // Each document sent may change the expected answer date
+  const [sent, setSent] = useState(0);
   return (
     <div className="space-y-5">
-      <StatusCard provider={provider} />
+      <StatusCard provider={provider} version={String(sent)} />
       <Card as="section">
         <SectionTitle id="cad-passo-perfil">1. Seu perfil</SectionTitle>
         <ProfileSummary provider={provider} onSaved={refresh} />
@@ -600,7 +698,7 @@ const Steps: React.FC = () => {
       </Card>
       <Card as="section">
         <SectionTitle id="cad-passo-documentos">3. Documentos</SectionTitle>
-        <DocumentsStep provider={provider} userId={userId} />
+        <DocumentsStep provider={provider} userId={userId} onSent={() => setSent(n => n + 1)} />
       </Card>
       <Card as="section">
         <SectionTitle id="cad-passo-analise">4. Enviar para análise</SectionTitle>
@@ -610,8 +708,20 @@ const Steps: React.FC = () => {
   );
 };
 
-const Content: React.FC = () => {
+const Content: React.FC<{ justCreated: boolean; stepByStep: boolean }> = ({ justCreated, stepByStep }) => {
   const { provider, refresh } = usePro();
+  // FD-01: the sign-up journey starts when the screen opens for someone whose profile is a draft or not created yet
+  const measuring = !provider || provider.status === 'draft';
+  useEffect(() => {
+    if (measuring) trackStep('cadastro', 'jornada', 'start', { hasAccount: true });
+  }, [measuring]);
+  if (provider && stepByStep && provider.status !== 'suspended') {
+    return (
+      <Suspense fallback={<PageStatus />}>
+        <CadastroDocumentos justCreated={justCreated} complete={<Steps />} />
+      </Suspense>
+    );
+  }
   if (provider) return <Steps />;
   return (
     <Card as="section">
@@ -625,10 +735,27 @@ const Content: React.FC = () => {
   );
 };
 
-const Cadastro: React.FC = () => (
-  <ProPage title="Cadastro de profissional" needsProvider={false} banner={false}>
-    <Content />
-  </ProPage>
-);
+const Cadastro: React.FC = () => {
+  const auth = useAuth();
+  const journey = useJourney('trabalho');
+  const [justCreated, setJustCreated] = useState(false);
+  const [params] = useSearchParams();
+  // A visitor fills the new screen before signing in, so it stands outside ProPage, which asks for a session
+  if (backendEnabled && auth.mode === 'backend' && journey.isNew) {
+    if (!journey.ready || (auth.loading && !auth.provider)) return <PageStatus />;
+    if (!auth.provider) {
+      return (
+        <Suspense fallback={<PageStatus />}>
+          <CadastroRapido onCreated={() => setJustCreated(true)} />
+        </Suspense>
+      );
+    }
+  }
+  return (
+    <ProPage title="Cadastro de profissional" needsProvider={false} banner={false}>
+      <Content justCreated={justCreated} stepByStep={journey.isNew && params.get('ver') !== 'tudo'} />
+    </ProPage>
+  );
+};
 
 export default Cadastro;

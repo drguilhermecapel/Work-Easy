@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { naHora } from '../../copy/cliente/naHora';
 import { baseTables, isEq, occupationRow, ok, policyRow, providerRow, ruleError, signInProvider, type ProFake, type TableCall } from './fake';
 
 vi.mock('../../lib/supabase', async () => {
@@ -10,6 +11,7 @@ vi.mock('../../lib/supabase', async () => {
 
 const { supabase } = await import('../../lib/supabase');
 const { renderPro } = await import('./render');
+const { refreshPublicSettings } = await import('../../config/features');
 const fake = supabase as unknown as ProFake;
 
 const inValues = (call: TableCall): string[] => (call.filters.find(([op]) => op === 'in')?.[2] as string[] | undefined) ?? [];
@@ -100,8 +102,32 @@ describe('/pro/servicos', () => {
       unit: 'dia',
       duration_minutes: 480,
       active: true,
+      instant_booking: false,
       provider_id: 'prov-1',
     });
+  });
+
+  it('offers automatic confirmation only with a closed price and a duration (plan SC-11)', async () => {
+    fake.tables.platform_settings = () => ok([{ key: 'instant_booking_enabled', value: true }]);
+    refreshPublicSettings();
+    services = [service({ instant_booking: false })];
+    const user = userEvent.setup();
+    renderPro('/pro/servicos');
+    await user.click(await screen.findByRole('button', { name: 'Editar Faxina completa' }));
+    const choice = await screen.findByRole('checkbox', { name: naHora.profissional.rotulo });
+    expect(choice).toBeDisabled();
+    expect(screen.getByText(naHora.profissional.falta)).toBeInTheDocument();
+
+    await user.clear(screen.getByLabelText('Preço máximo (R$, opcional)'));
+    await user.click(choice);
+    expect(choice).toBeChecked();
+    await user.clear(screen.getByLabelText('Duração em minutos (opcional)'));
+    expect(choice).not.toBeChecked();
+    await user.type(screen.getByLabelText('Duração em minutos (opcional)'), '240');
+    expect(choice).toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Salvar serviço' }));
+    await waitFor(() => expect(services[0]).toMatchObject({ instant_booking: true, duration_minutes: 240, price_max_cents: null }));
+    refreshPublicSettings();
   });
 
   it('checks the form before sending anything', async () => {

@@ -55,8 +55,10 @@ export const NETWORK_ONLY_ROUTES: RegExp = /^\/(?:entrar|conta|pedidos|atendimen
 export const workboxOptions = {
   // Only what the build emits: no data, no JSON, no response of any API
   globPatterns: ['**/*.{js,css,html,png,svg}'],
+  // Notices with the site closed (FD-10): the worker loads this file as part of itself, so it is not in the cache list
+  importScripts: ['/push-sw.js'],
   // Crawlers fetch the link-preview image; the app never shows it
-  globIgnores: ['**/og-image.png', '**/jsQR-*.js', '**/shiftQr-*.js', '**/maplibre-gl-*.js', '**/maplibre-gl-*.css'],
+  globIgnores: ['**/og-image.png', '**/push-sw.js', '**/jsQR-*.js', '**/shiftQr-*.js', '**/maplibre-gl-*.js', '**/maplibre-gl-*.css'],
   navigateFallback: '/index.html',
   navigateFallbackDenylist: [
     // Files (sitemap.xml, robots.txt, the manifest...) are served as they are, not as the app

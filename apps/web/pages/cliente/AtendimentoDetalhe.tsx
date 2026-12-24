@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { CalendarDays, CheckCircle2, ChevronLeft } from 'lucide-react';
 import { findOccupation, loadPolicies } from '../../catalog';
@@ -8,6 +8,8 @@ import { backendEnabled } from '../../lib/supabase';
 import { formatCents } from '../../lib/money';
 import { todayInSaoPaulo } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
+import { useJourney } from '../../lib/useJourney';
+import { usePolling } from '../../lib/usePolling';
 import { getBooking, listBookingEvents } from '../../services/bookings';
 import { listBookingPayments } from '../../services/payments';
 import { getBookingReview } from '../../services/reviews';
@@ -17,14 +19,24 @@ import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import RequireSession from '../../components/RequireSession';
 import BookingActions from '../../components/cliente/BookingActions';
+import { waitsForPayment } from '../../components/pro/paymentGate';
 import BookingStatusBadge from '../../components/cliente/BookingStatusBadge';
 import BookingTimeline from '../../components/cliente/BookingTimeline';
 import PaymentPanel from '../../components/cliente/PaymentPanel';
 import ReviewPanel from '../../components/cliente/ReviewPanel';
 import { formatDateTime, formatPeriod } from '../../components/cliente/format';
 import { cardClassRoomy } from '../../components/ui/classes';
+import LinkButton from '../../components/ui/LinkButton';
+import { atendimento } from '../../copy/cliente/atendimento';
+
+// Plan SC-08: "O combinado", the address and the contact, loaded only when they apply
+const BookingAgreement = lazy(() => import('../../components/cliente/BookingAgreement'));
+// Plan SC-10: the client's booking in one screen (steps, finish, review, problem), only in the new journey
+const ClientBookingFlow = lazy(() => import('../../components/cliente/ClientBookingFlow'));
 
 const BookingDetail: React.FC<{ id: string; userId: string }> = ({ id, userId }) => {
+  const clientJourney = useJourney('cliente');
+  const workJourney = useJourney('trabalho');
   const result = useAsync(async () => {
     const booking = await getBooking(id, userId);
     const [events, payments, review, settings, policies, projectNotice] = await Promise.all([
@@ -51,6 +63,17 @@ const BookingDetail: React.FC<{ id: string; userId: string }> = ({ id, userId })
     };
   }, `${userId}:${id}`);
   const [notice, setNotice] = useState<string | null>(null);
+  const [details, setDetails] = useState(false);
+  // The tapped button leaves with the old status: in the new journey the focus goes to the answer (plan SC-10)
+  const noticeRef = useRef<HTMLDivElement>(null);
+  const newJourney = clientJourney.ready && clientJourney.isNew;
+  useEffect(() => {
+    if (notice && newJourney) noticeRef.current?.focus();
+  }, [notice, newJourney]);
+  // Plan QT-09: the professional waits for the payment on this screen, and "Começar" appears when it arrives
+  const payFirst = workJourney.ready && workJourney.isNew;
+  const loaded = result.data?.booking;
+  usePolling(result.reload, { enabled: payFirst && loaded?.role === 'provider' && waitsForPayment(loaded), intervalMs: 20_000, slowIntervalMs: 60_000 });
 
   if (result.loading && !result.data) return <PageStatus />;
   if (!result.data) {
@@ -66,6 +89,11 @@ const BookingDetail: React.FC<{ id: string; userId: string }> = ({ id, userId })
   const refresh = () => result.reload();
   const occupationName = findOccupation(booking.occupation_slug)?.name ?? booking.occupation_slug;
   const counterpartLabel = booking.role === 'provider' ? 'Cliente' : 'Profissional';
+  const simpleClient = booking.role === 'client' && newJourney;
+  const done = (message: string) => {
+    setNotice(message);
+    refresh();
+  };
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 space-y-5">
@@ -75,7 +103,7 @@ const BookingDetail: React.FC<{ id: string; userId: string }> = ({ id, userId })
 
       <header className={`${cardClassRoomy} space-y-2`}>
         <div className="flex flex-wrap items-center gap-2">
-          <BookingStatusBadge status={booking.status} />
+          <BookingStatusBadge status={booking.status} simple={simpleClient} />
           {booking.origin === 'own' && <span className="text-xs font-bold px-2 py-0.5 rounded-sm bg-gray-100 text-gray-700">Cliente próprio do profissional</span>}
         </div>
         <h1 className="text-xl font-bold text-gray-800 break-words">{occupationName}</h1>
@@ -102,7 +130,7 @@ const BookingDetail: React.FC<{ id: string; userId: string }> = ({ id, userId })
       </header>
 
       {notice && (
-        <div role="status" className="bg-green-50 border border-green-100 text-green-800 rounded-2xl p-4 text-sm flex items-center gap-2">
+        <div ref={noticeRef} tabIndex={-1} role="status" className="bg-green-50 border border-green-100 text-green-800 rounded-2xl p-4 text-sm flex items-center gap-2">
           <CheckCircle2 size={16} className="shrink-0" aria-hidden="true" /> {notice}
         </div>
       )}
@@ -115,33 +143,70 @@ const BookingDetail: React.FC<{ id: string; userId: string }> = ({ id, userId })
         </section>
       )}
 
-      <BookingActions
-        key={booking.status}
-        booking={booking}
-        now={loadedAt}
-        onDone={message => {
-          setNotice(message);
-          refresh();
-        }}
-      />
+      {booking.role && (booking.role === 'provider' || (clientJourney.ready && clientJourney.isNew)) && (
+        <Suspense fallback={null}>
+          <BookingAgreement
+            booking={booking}
+            occupationName={occupationName}
+            requireAddress={booking.role === 'provider' && !(workJourney.ready && workJourney.isNew)}
+          />
+        </Suspense>
+      )}
+      {simpleClient ? (
+        <Suspense fallback={null}>
+          <ClientBookingFlow
+            key={booking.status}
+            booking={booking}
+            payments={payments}
+            review={review}
+            publicRatings={publicRatings}
+            occupationName={occupationName}
+            userId={userId}
+            now={loadedAt}
+            onChanged={done}
+            onRefresh={refresh}
+          />
+        </Suspense>
+      ) : (
+        <BookingActions key={booking.status} booking={booking} now={loadedAt} onDone={done} payFirst={payFirst} />
+      )}
       {booking.role && booking.origin === 'platform' && ['accepted', 'paid', 'in_progress'].includes(booking.status) && (
         <Link to={`/atendimentos/${id}/mobilidade`} className="block rounded-xl border border-gray-200 bg-white p-4 font-semibold text-primary">
           Transporte opcional do profissional
         </Link>
       )}
-      <PaymentPanel booking={booking} payments={payments} escrowEnabled={escrowEnabled} today={today} onChanged={refresh} />
-      <ReviewPanel
+      <PaymentPanel
         booking={booking}
         payments={payments}
-        review={review}
-        publicRatings={publicRatings}
-        userId={userId}
-        onSent={() => {
-          setNotice('Avaliação enviada. Obrigado!');
-          refresh();
-        }}
+        escrowEnabled={escrowEnabled}
+        today={today}
+        onChanged={refresh}
+        simple={clientJourney.ready && clientJourney.isNew}
       />
-      <BookingTimeline events={events} booking={booking} userId={userId} />
+      {!simpleClient && (
+        <ReviewPanel
+          booking={booking}
+          payments={payments}
+          review={review}
+          publicRatings={publicRatings}
+          userId={userId}
+          onSent={() => done('Avaliação enviada. Obrigado!')}
+        />
+      )}
+      {simpleClient ? (
+        <div className="space-y-3">
+          <LinkButton onClick={() => setDetails(!details)} aria-expanded={details} aria-controls="atendimento-detalhes">
+            {details ? atendimento.menosDetalhes : atendimento.maisDetalhes}
+          </LinkButton>
+          {details && (
+            <div id="atendimento-detalhes">
+              <BookingTimeline events={events} booking={booking} userId={userId} simple />
+            </div>
+          )}
+        </div>
+      ) : (
+        <BookingTimeline events={events} booking={booking} userId={userId} />
+      )}
     </div>
   );
 };

@@ -5,6 +5,7 @@ import { getClassOptions } from '../../services/rideLocalMap';
 import { rideMarket, type ClassFeatureOption, type ClassMenu, type ClassNeeds } from '../../services/rideMarket';
 import { formatCents } from '../../lib/money';
 import { secondaryButton } from '../ui/classes';
+import { APP_TIME_ZONE } from '../../lib/timezone';
 
 const standards = { standard: 'padrão básico', comfort: 'padrão conforto', premium: 'padrão premium' };
 const small = 'ml-2 w-20 rounded-lg border border-gray-300 bg-white p-1.5';
@@ -242,7 +243,7 @@ export function RideClassChoices({
       )}
       <p className="text-sm">
         Estimativa consultada às{' '}
-        {new Intl.DateTimeFormat('pt-BR', { timeStyle: 'short', timeZone: 'America/Sao_Paulo' }).format(
+        {new Intl.DateTimeFormat('pt-BR', { timeStyle: 'short', timeZone: APP_TIME_ZONE }).format(
           new Date(list[0].observed_at),
         )}{' '}
         (São Paulo). O motorista confirma após o aceite do preço final.

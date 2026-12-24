@@ -172,6 +172,13 @@ export const adminRpcs = (world: AdminWorld): FakeSupabase['rpcs'] => {
 
   return {
     is_admin: () => ok(world.isAdmin),
+    admin_search_misses: guard(() => ok(world.tables.admin_search_misses?.[0] ?? { terms: [], rare: 0 })),
+    admin_journey_funnel: guard(() => ok(world.tables.admin_journey_funnel ?? [])),
+    admin_review_counts: guard(() => ok(world.tables.admin_review_counts?.[0] ?? null)),
+    admin_today: guard(() => ok(world.tables.admin_today?.[0] ?? null)),
+    admin_ai_usage: guard(() => ok(world.tables.admin_ai_usage?.[0] ?? { calls: 0, spent_usd_micros: 0, limit_usd_micros: 0 })),
+    admin_switchboard: guard(() => ok(world.tables.admin_switchboard?.[0] ?? null)),
+    admin_liquidity_gates: guard(() => ok(world.tables.admin_liquidity_gates?.[0] ?? null)),
     admin_log_document_view: guard(args => (blank(args.p_storage_path) ? rule('not_allowed') : ok(null))),
     admin_review_document: guard(args => {
       const doc = find('provider_documents', r => r.id === args.p_document);
@@ -325,7 +332,7 @@ export const newWorld = (overrides: Partial<AdminWorld> = {}): AdminWorld => ({
         created_at: '2026-10-03T11:00:00Z',
       },
     ],
-    admin_provider_queue: [
+    admin_provider_queue_v2: [
       {
         provider_id: PROVIDER_ID,
         display_name: 'Dr. Paulo Cardio',
@@ -340,6 +347,11 @@ export const newWorld = (overrides: Partial<AdminWorld> = {}): AdminWorld => ({
         documents_submitted: 1,
         documents_accepted: 1,
         documents_rejected: 0,
+        signup_source: 'portaria',
+        review_due_at: '2099-12-24',
+        situation: 'review',
+        missing_steps: { cardiologista: ['documento_selfie', 'registro_profissional'] },
+        withdrawn: false,
       },
     ],
     admin_open_disputes: [

@@ -1,6 +1,6 @@
 import {
-  asaasClient, audit, authenticate, config, findOpenPayment, getCustomerId, getProfile, hasPaidPayment, insertPayment, logError, markPaymentCanceled,
-  must, now, saveCustomerId, serve, serviceClient,
+  audit, authenticate, chargeClaims, config, findOpenPayment, getCustomerId, getProfile, hasPaidPayment, insertPayment, logError, markPaymentCanceled,
+  must, now, paymentProvider, saveCustomerId, serve, serviceClient,
 } from '../_runtime/supabase.ts';
 import { type BookingForPayment, handler, type PaymentsCreateDeps } from './handler.ts';
 
@@ -9,7 +9,8 @@ const deps: PaymentsCreateDeps = {
   allowDevOrigins: config.allowDevOrigins,
   now,
   logError,
-  asaas: asaasClient(),
+  payments: paymentProvider(),
+  claims: chargeClaims,
   async session(req) {
     const caller = await authenticate(req);
     if (!caller) return null;

@@ -62,6 +62,45 @@ describe('Asaas de homologação de corridas', () => {
     expect(seen[0]).toMatchObject({ status: 'pending', amount: 1872, invoice: charge.invoiceUrl });
   });
 
+  it('devolve o código e a imagem do Pix a cada abertura, sem segunda cobrança (CP-10)', async () => {
+    let posts = 0;
+    let issued = false;
+    const { deps, seen } = fixture((path, method) => {
+      if (path === '/v3/payments/pay_example/pixQrCode') return { payload: '00020126ficticio-codigo-pix', encodedImage: 'aW1hZ2Vt', expirationDate: '2027-11-27' };
+      if (method === 'POST') { posts++; issued = true; return charge; }
+      return { data: issued ? [charge] : [], totalCount: issued ? 1 : 0, hasMore: false };
+    });
+    for (let i = 0; i < 2; i++) {
+      const response = await checkoutHandler(request({ leg_id: leg }), deps);
+      expect((await response.json()).data).toEqual({ state: 'pending', pix: { payload: '00020126ficticio-codigo-pix', image: 'aW1hZ2Vt' } });
+    }
+    expect(posts).toBe(1);
+    // The code is answered to the payer only: nothing of it goes to the database
+    expect(JSON.stringify(seen)).not.toContain('ficticio-codigo-pix');
+  });
+
+  it('sem o código do Pix, a cobrança vale e fica a fatura (CP-10)', async () => {
+    for (const qr of [() => { throw new Error('fora do ar'); }, () => ({ payload: 'curto', encodedImage: 'x' }), () => ({})]) {
+      const { deps } = fixture(path => path.endsWith('/pixQrCode') ? qr() : { data: [charge], totalCount: 1, hasMore: false });
+      const response = await checkoutHandler(request({ leg_id: leg }), deps);
+      expect(response.status).toBe(200);
+      expect((await response.json()).data).toEqual({ state: 'pending', pix: null });
+    }
+    // A picture that is not one is left out, and the code stays
+    const { deps } = fixture(path => path.endsWith('/pixQrCode') ? { payload: '00020126ficticio-codigo-pix', encodedImage: '"><script>' } : { data: [charge], totalCount: 1, hasMore: false });
+    expect((await (await checkoutHandler(request({ leg_id: leg }), deps)).json()).data.pix).toEqual({ payload: '00020126ficticio-codigo-pix', image: null });
+  });
+
+  it('cobrança paga, ou que o banco pôs em revisão, não mostra código (CP-10)', async () => {
+    const asked: string[] = [];
+    const { deps } = fixture(path => { asked.push(path); return { data: [{ ...charge, status: 'RECEIVED' }], totalCount: 1, hasMore: false }; });
+    expect((await (await checkoutHandler(request({ leg_id: leg }), deps)).json()).data).toEqual({ state: 'paid' });
+    const review = fixture(path => { asked.push(path); return { data: [charge], totalCount: 1, hasMore: false }; });
+    review.deps.observe = async () => ({ state: 'review' });
+    expect((await (await checkoutHandler(request({ leg_id: leg }), review.deps)).json()).data).toEqual({ state: 'review' });
+    expect(asked.some(path => path.includes('pixQrCode'))).toBe(false);
+  });
+
   it('reentrega consulta o estado canônico do PSP e envia o mesmo fato financeiro ao livro transacional', async () => {
     let received = 0;
     const { deps, seen } = fixture((path, method) => {

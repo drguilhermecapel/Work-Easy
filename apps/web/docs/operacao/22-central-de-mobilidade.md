@@ -159,13 +159,13 @@ Preço, espera ou reserva reais de um operador entrariam pelo contrato `Mobility
 
 **Busca global.** Após login, o botão de busca e a tecla Enter acionam `ride-geocode` com `provider: 'geoapify'`. A função envia à Geoapify o texto digitado e, quando o outro ponto já foi escolhido, sua posição aproximada, arredondada a duas casas decimais. A Geoapify recebe o IP do servidor. Clientes antigos omitem `provider` e continuam usando o Photon. Não há troca automática de fornecedor. A função limita o uso a 60 consultas por conta por minuto. O modo `area_points` verifica as regiões da rede própria internamente.
 
-**Mapa opcional.** Após a ativação, o navegador carrega as áreas visíveis do OpenFreeMap. O serviço recebe o IP do aparelho, os recortes e o nível de zoom. O aparelho pode sugerir locais dos recortes carregados, inclusive se a busca global falhar. Confira o pino antes de prosseguir. A cobertura cartográfica não garante motorista disponível.
+**Mapa opcional.** Após a ativação, o navegador carrega as áreas visíveis do nosso arquivo (DM-09), quando configurado, ou do OpenFreeMap. Quem fornece o mapa recebe o IP do aparelho, os recortes e o nível de zoom. O aparelho pode sugerir locais dos recortes carregados, inclusive se a busca global falhar. Confira o pino antes de prosseguir. A cobertura cartográfica não garante motorista disponível.
 
 **Dados guardados.** Na entrada direta, `private.ride_external_handoffs` registra conta, aplicativo, chave e hora, sem trajeto, área, coordenada, endereço ou faixa. Os registros entram na rotina de expurgo depois de 30 dias e as contagens por conta e minuto de `private.ride_geocode_usage` depois de uma hora. A função não grava o texto ou as respostas em tabelas. A [análise de localização](../juridico/12-localizacao-d17-20261213.md) detalha a auditoria e as pendências de retenção.
 
 **Limites.**
 
-- **Mapa indisponível.** Sem WebGL ou com falha do OpenFreeMap, use a busca textual, o GPS ou coordenadas.
+- **Mapa indisponível.** Sem WebGL ou com falha das duas fontes do mapa, use a busca textual, o GPS ou coordenadas.
 - **Qualidade dos endereços.** A busca pode devolver só a rua. Confira as sugestões aproximadas e corrija o ponto antes de pedir.
 - **Limites de terceiros.** O [plano gratuito da Geoapify](https://www.geoapify.com/pricing/) prevê 3.000 créditos por dia e até 5 requisições por segundo para o projeto. Conferir o plano e a cota disponível antes de publicar. Manter a atribuição visível “Powered by [Geoapify](https://www.geoapify.com/)” e os créditos das fontes de dados. O Photon e o OpenFreeMap também podem limitar o uso. Evite repetir consultas automaticamente.
 - **O WorkEasy não cobre onde os operadores atuam.** A tela aceita qualquer endereço; se o aplicativo escolhido não atende aquela cidade, é ele que avisa.
@@ -206,3 +206,16 @@ Código: [migração](../../supabase/migrations/20261212090000_ride_external_app
 A [revisão das prioridades](24-prioridades-20261213.md) registrou o comportamento de 13/12. Naquela versão, a busca externa pelo Photon dependia do botão específico e o GPS da entrada direta não disparava geocodificação reversa. A seção 10 descreve a revisão seguinte. A referência do outro ponto é arredondada no navegador. Os avisos indicam os dados transmitidos por aplicativo e aparelho. A 99 oferece nova tentativa sob um clique, reaproveitando a escolha já registrada.
 
 A política pública passa à edição `2026-12`, mantendo o aviso de revisão jurídica. A [análise de localização](../juridico/12-localizacao-d17-20261213.md) e a OP-32 registram os dados, o vínculo remanescente na auditoria e as condições externas que ainda precisam ser comprovadas. As escolhas D17 sem estimativa e DD148 sobre contratos e pagamento ficam preservadas.
+
+## Tela única sem motoristas: "Avise-me" e outros apps sem conta (21/12/2026, plano CP-01 e CP-03)
+
+Com `ui_journeys.corrida` mostrando a tela nova, `/corridas` termina em algo útil mesmo sem motoristas da WorkEasy:
+
+- **Sem rede e sem outros apps:** "Ainda não temos motoristas aqui", com "Avise-me quando chegar" como ação principal e "Voltar ao início".
+- **Outros apps ligados:** embarque e destino, a lista de outros aplicativos (mesmo aviso, sem preço, sem comparação, sem logotipo, sem a palavra "parceiro") e "Avise-me" abaixo.
+- **"Avise-me":** pede conta. A posição é pedida só no toque e guardada só como região (2 casas decimais, cerca de 1 km), em `private.ride_area_interest`: 1 linha por pessoa e região, até 5 regiões por pessoa. Repetir não duplica. Cada pessoa lê e cancela só as próprias regiões (`ride_notify_me_status`, `ride_notify_me_cancel`). A administração lê só a contagem por região (`admin_ride_area_interest`), nunca quem. Conta apagada não deixa região guardada.
+- **Outros apps sem conta:** `ride_external_direct_public()` devolve a mesma lista de `ride_external_direct_options` para quem não entrou, só com a entrada direta ligada **e** a chave interna `ride_guest_external_enabled` ligada. A chave começa desligada; ligar em produção depende da resposta escrita do advogado (decisão 18 do plano). Para o visitante nada é registrado: nem escolha, nem ponto. O link é montado no navegador, como para quem tem conta.
+
+O aviso efetivo de "chegamos à sua região" ainda não é enviado: a lista serve para medir a demanda e abrir a próxima região. O envio entra quando houver a primeira região com motoristas.
+
+Código: [migração](../../supabase/migrations/20261221130001_ride_area_interest.sql) · [tela](../../pages/mobilidade/RideScreen.tsx) · [Avise-me](../../components/mobility/screen/RideNotifyMe.tsx)

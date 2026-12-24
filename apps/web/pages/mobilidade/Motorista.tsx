@@ -29,6 +29,7 @@ import DriverConsole, { type ConsoleActions } from './DriverConsole';
 import { DRIVER_VEHICLES, mobilityLabel, type Vehicle } from './driverLabels';
 
 // Stage 6 panels load only when a driver has something of these modes to see.
+const DriverOnline = lazy(() => import('../../components/mobility/DriverOnline'));
 const DriverModeTasks = lazy(() => import('../../components/mobility/modes/DriverModeTasks'));
 const ExtensionPanel = lazy(() => import('../../components/mobility/modes/ExtensionPanel'));
 const TaxiRefusalSlot = lazy(() => import('../../components/mobility/modes/par603/TaxiRefusalSlot'));
@@ -145,6 +146,12 @@ function DriverPanel(actions: ConsoleActions) {
   const receiving = valid && driver?.online && dashboard.dispatch_enabled;
   const needsShift = valid && !dashboard.simulation && dashboard.dispatch_enabled && !driver?.online && !driver?.shifts?.length;
 
+  const toggle = canToggle && <button type="button"
+    className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 font-bold text-slate-950 hover:bg-slate-100 disabled:opacity-60 sm:w-auto"
+    disabled={busy} onClick={() => void run(`online:${!driver.online}`, () => setDriverOnline(!driver.online))}>
+    {driver.online ? 'Parar de receber ofertas' : 'Ficar disponível para ofertas'}
+  </button>;
+
   return <div className="space-y-5">
     {active.length > 0 && <section aria-labelledby="driver-active-trip" className="space-y-2">
       <h2 id="driver-active-trip" className="text-lg font-bold text-slate-950">Corrida em andamento</h2>
@@ -177,11 +184,7 @@ function DriverPanel(actions: ConsoleActions) {
         </div>
         <div aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white/10"><CarFront size={25}/></div>
       </div>
-      {canToggle && <button type="button"
-        className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 font-bold text-slate-950 hover:bg-slate-100 disabled:opacity-60 sm:w-auto"
-        disabled={busy} onClick={() => void run(`online:${!driver.online}`, () => setDriverOnline(!driver.online))}>
-        {driver.online ? 'Parar de receber ofertas' : 'Ficar disponível para ofertas'}
-      </button>}
+      {driver && !dashboard.simulation ? <Suspense fallback={toggle}><DriverOnline userId={userId} onChange={reload}>{toggle}</DriverOnline></Suspense> : toggle}
       {driver?.status === 'approved' && !valid && <p className="mt-4 text-sm text-amber-200">Cadastro vencido. Peça a revisão da validade à operação.</p>}
       {needsShift && <p className="mt-3 text-sm text-slate-200">Cadastre um turno abaixo para receber ofertas.</p>}
       {driver && !dashboard.dispatch_enabled && <p role="status" className="mt-3 text-sm text-slate-200">O recebimento de novas ofertas está pausado neste ambiente.</p>}

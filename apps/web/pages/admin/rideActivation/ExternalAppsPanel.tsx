@@ -4,7 +4,7 @@ import { dangerButton, inputClass, linkClass, primaryButton } from '../../../com
 import { Field } from '../../../components/admin/ui';
 import { isFuture, toInstant, useModeAction, whenSP } from '../../../components/mobility/modes/modeState';
 import { formatCents } from '../../../lib/money';
-import { formatDateBR } from '../../../lib/timezone';
+import { APP_TIME_ZONE, formatDateBR } from '../../../lib/timezone';
 import { useAsync } from '../../../lib/useAsync';
 import { externalLinkProps } from '../../../platform/external';
 import {
@@ -115,7 +115,7 @@ function readEstimate(d: Draft): ExternalEstimateParams | string {
   if (spread === null) return 'Informe a margem da faixa entre 0 e 5000 pontos-base.';
   const source = d.source_url.trim();
   if (source.length > 300 || !/^https:\/\/\S+$/.test(source)) return 'Informe o endereço https da fonte dos valores.';
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: APP_TIME_ZONE }).format(new Date());
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d.observed_at) || d.observed_at > today) return 'Informe o dia em que os valores foram observados, até hoje.';
   return { base_cents: base, km_cents: km, minute_cents: minute, minimum_cents: minimum, spread_bps: spread, source_url: source, observed_at: d.observed_at };
 }

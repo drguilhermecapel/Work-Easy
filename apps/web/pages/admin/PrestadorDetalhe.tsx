@@ -1,19 +1,22 @@
 import React from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useOutletContext, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { ActionButton } from '../../components/admin/ConfirmAction';
 import DocumentCard from '../../components/admin/DocumentCard';
 import { formatDateTime } from '../../components/admin/format';
 import { PROVIDER_STATUS_LABELS, PROVIDER_STATUS_STYLES } from '../../components/admin/labels';
 import OccupationCard from '../../components/admin/OccupationCard';
+import ReviewDesk from '../../components/admin/ReviewDesk';
 import { Badge, Card, EmptyState } from '../../components/admin/ui';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import { useAsync } from '../../lib/useAsync';
-import { approvalCheck, getProviderDetail, setProviderStatus } from '../../services/admin';
+import type { AdminOutlet } from './AdminLayout';
+import { getProviderDetail, setProviderStatus } from '../../services/admin';
 
 const PrestadorDetalhe: React.FC = () => {
   const { id = '' } = useParams();
+  const { refreshCounts } = useOutletContext<AdminOutlet>();
   const detail = useAsync(() => getProviderDetail(id), id);
 
   const back = (
@@ -32,14 +35,10 @@ const PrestadorDetalhe: React.FC = () => {
     );
   }
 
-  const { provider, profile, occupations, documents } = detail.data;
-  const reload = detail.reload;
+  const { provider, profile, occupations, documents, plan } = detail.data;
+  const reload = () => { detail.reload(); refreshCounts(); };
   const approvedCount = occupations.filter(o => o.approved).length;
-  // The first approval (from draft or review) also approves the occupations whose policy is fully covered; the database decides, this only tells
-  const firstApproval = provider.status === 'draft' || provider.status === 'pending_review';
-  const eligible = (o: (typeof occupations)[number]) => !o.approved && approvalCheck(o, documents).ok;
-  const joinNow = occupations.filter(eligible).map(o => o.name);
-  const stayPending = occupations.filter(o => !o.approved && !eligible(o)).map(o => o.name);
+  const decided = documents.filter(document => document.status !== 'submitted');
 
   return (
     <div className="space-y-6">
@@ -73,28 +72,6 @@ const PrestadorDetalhe: React.FC = () => {
         </p>
 
         <div className="flex flex-wrap gap-2 mt-4">
-          {firstApproval && (
-            <ActionButton
-              label="Aprovar prestador"
-              tone="primary"
-              title="Aprovar este prestador"
-              description={
-                <>
-                  <p>Aprovar libera a conta do prestador. As ocupações são aprovadas uma a uma, abaixo, com os documentos que a política pede aceitos.</p>
-                  <p>
-                    {joinNow.length > 0
-                      ? `Entram junto, porque já têm todos os documentos aceitos: ${joinNow.join(', ')}.`
-                      : 'Nenhuma ocupação entra junto: nenhuma tem ainda todos os documentos aceitos.'}
-                    {stayPending.length > 0 && ` Ficam a aprovar: ${stayPending.join(', ')}.`}
-                  </p>
-                </>
-              }
-              reason="required"
-              confirmLabel="Confirmar"
-              onConfirm={reason => setProviderStatus(provider.id, 'approved', reason)}
-              onDone={reload}
-            />
-          )}
           {provider.status === 'suspended' && (
             <ActionButton
               label="Reativar prestador"
@@ -127,18 +104,20 @@ const PrestadorDetalhe: React.FC = () => {
         </div>
       </Card>
 
+      <ReviewDesk key={provider.id} detail={detail.data} onChanged={reload} />
+
       <section aria-labelledby="prestador-ocupacoes" className="space-y-3">
         <h2 id="prestador-ocupacoes" className="text-lg font-bold text-gray-800">Ocupações e registro profissional</h2>
         {occupations.length === 0 && <EmptyState>Este prestador não tem ocupação cadastrada.</EmptyState>}
         {occupations.map(occupation => (
-          <OccupationCard key={occupation.occupation_slug} occupation={occupation} documents={documents} onChanged={reload} />
+          <OccupationCard key={occupation.occupation_slug} occupation={occupation} documents={documents} plan={plan} onChanged={reload} />
         ))}
       </section>
 
       <section aria-labelledby="prestador-documentos" className="space-y-3">
-        <h2 id="prestador-documentos" className="text-lg font-bold text-gray-800">Documentos</h2>
-        {documents.length === 0 && <EmptyState>Nenhum documento enviado.</EmptyState>}
-        {documents.map(document => (
+        <h2 id="prestador-documentos" className="text-lg font-bold text-gray-800">Documentos já conferidos</h2>
+        {decided.length === 0 && <EmptyState>Nenhum documento conferido ainda.</EmptyState>}
+        {decided.map(document => (
           <DocumentCard key={document.id} document={document} onChanged={reload} />
         ))}
       </section>

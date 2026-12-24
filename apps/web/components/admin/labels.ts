@@ -1,6 +1,6 @@
 import type { BookingStatus } from '../../services/bookings';
 import type { ProviderStatus } from '../../services/types';
-import type { AdminPaymentStatus, DataRequestStatus, DocumentStatus, RegistryStatus, StepState } from '../../services/admin';
+import type { AdminPaymentStatus, DataRequestStatus, DocumentStatus, RegistryStatus, ReviewSituation, StepState } from '../../services/admin';
 
 // Wording of the administration screens. "Confirmado pelo WorkEasy" is a person
 // checking the council's public lookup; the app never reads the council back.
@@ -17,6 +17,13 @@ export const PROVIDER_STATUS_STYLES: Record<ProviderStatus, string> = {
   pending_review: 'bg-amber-100 text-amber-800',
   approved: 'bg-green-100 text-green-800',
   suspended: 'bg-red-100 text-red-800',
+};
+
+export const REVIEW_SITUATION_STYLES: Record<ReviewSituation, string> = {
+  late: 'bg-red-100 text-red-800',
+  today: 'bg-amber-100 text-amber-800',
+  review: 'bg-blue-100 text-blue-800',
+  waiting: 'bg-gray-100 text-gray-700',
 };
 
 export const REGISTRY_STATUS_LABELS: Record<RegistryStatus, string> = {
