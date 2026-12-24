@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { caminho } from '../../../copy/corrida/caminho';
@@ -31,7 +31,7 @@ vi.mock('../../../services/client', async importOriginal => ({
   db: () => ({
     rpc: async (name: string) => {
       state.calls.push(name);
-      return { data: name === 'ride_dashboard' ? state.dashboard : [], error: null };
+      return { data: name === 'ride_dashboard' ? state.dashboard : name === 'ride_amendment_state' ? AMENDMENT : [], error: null };
     },
   }),
 }));
@@ -44,6 +44,9 @@ vi.mock('../../../components/mobility/RideCityMap', () => {
 await import('../../../components/mobility/screen/RideTripStep');
 const { default: Corridas } = await import('../../../pages/mobilidade/Corridas');
 
+const AMENDMENT = {
+  status: 'boarded', can_propose: false, can_reschedule: false, anchor: null, origin_area: null, destination_area: null, current_cents: null, changes: [],
+};
 const closed = {
   enabled: false, quote_enabled: false, dispatch_enabled: false, simulation: false, areas: [], extra_options: [],
   driver: null, rides: [], quotes: [], reviews: [], offers: [], external_apps: false, external_direct: false,
@@ -143,6 +146,10 @@ describe('single ride screen (plan CP-01)', () => {
     };
     open();
     expect(await screen.findByRole('region', { name: 'Viagem atual' })).toBeInTheDocument();
+    // The panel of changes reads after the page draws: the ride must still be there once it answered
+    await waitFor(() => expect(state.calls).toContain('ride_amendment_state'));
+    await act(async () => {});
+    expect(screen.getByRole('region', { name: 'Viagem atual' })).toBeInTheDocument();
   });
 
   it("a professional's transport to a booking stays on the current page", async () => {
