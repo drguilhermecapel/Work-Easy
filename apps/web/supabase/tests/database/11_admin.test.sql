@@ -1,7 +1,7 @@
 -- Administration: every admin_* function requires is_admin() and writes audit_log;
 -- dashboard views return rows to admins only.
 begin;
-select plan(112);
+select plan(113);
 select has_function('tests', 'setup_fixture', 'test helpers are installed (run 00_helpers first)');
 select tests.setup_fixture();
 
