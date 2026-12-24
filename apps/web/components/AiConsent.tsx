@@ -29,7 +29,7 @@ const AiConsent: React.FC<{ children: ReactNode }> = ({ children }) => {
   const granted = agreed || (current?.granted === true && current.version === CONSENT_VERSIONS.ai_assist);
   if (granted) return <>{children}</>;
   if (consents.loading && !consents.data && !consents.error) {
-    return <p role="status" className="text-sm text-gray-500">Carregando…</p>;
+    return <p role="status" className="text-base text-gray-600">Carregando…</p>;
   }
 
   const agree = async () => {
@@ -47,7 +47,7 @@ const AiConsent: React.FC<{ children: ReactNode }> = ({ children }) => {
 
   return (
     <div className="bg-amber-50 border border-amber-100 rounded-xl p-3 space-y-3">
-      <p className="text-sm text-gray-700 flex items-start gap-2">
+      <p className="text-base text-gray-700 flex items-start gap-2">
         <Sparkles size={16} className="text-primary shrink-0 mt-0.5" aria-hidden="true" />
         <span>{AI_CONSENT_TEXT}</span>
       </p>

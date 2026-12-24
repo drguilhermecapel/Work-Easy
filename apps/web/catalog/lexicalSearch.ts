@@ -26,6 +26,8 @@ export interface IntentsData {
 export interface LexicalEngine {
   /** Occupations that match the phrase, best first, at most `limit`. */
   rank: (query: string, limit?: number) => Occupation[];
+  /** True when the best result explains most of the words typed: below that, the screen may ask for a second opinion. */
+  isSure: (query: string) => boolean;
   /** True when the phrase asks for a ride (only transport words): the screen offers the shortcut to /corridas. */
   isRide: (query: string) => boolean;
 }
@@ -114,6 +116,8 @@ const LAUNCH_BOOST = 1.12;
 /** Results far below the best one are noise for a lay phrase. */
 const RELATIVE_FLOOR = 0.3;
 const MAX_RESULTS = 40;
+/** Share of the meaningful words the best result has to explain for the search to be sure (plan SC-13). */
+const SURE_COVERAGE = 0.6;
 
 interface Phrase { occupation: number; tokens: string[]; weight: number }
 
@@ -210,9 +214,10 @@ export const createLexicalEngine = (occupations: Occupation[], intents: IntentsD
   const rideWords = new Set(intents.rideWords.map(foldText));
   const featured = new Set(intents.featured);
 
-  const rank = (query: string, limit = MAX_RESULTS): Occupation[] => {
+  const NOTHING = { items: [] as Occupation[], coverage: 0 };
+  const search = (query: string, limit: number): typeof NOTHING => {
     const tokens = [...new Set(queryTokens(query))];
-    if (tokens.length === 0) return [];
+    if (tokens.length === 0) return NOTHING;
     index ??= buildIndex(occupations, intents);
     const built = index;
 
@@ -234,7 +239,7 @@ export const createLexicalEngine = (occupations: Occupation[], intents: IntentsD
         }
       }
     });
-    if (meaningful === 0) return [];
+    if (meaningful === 0) return NOTHING;
 
     // Multi-word terms: a problem phrase ("cano estourou") or a name or synonym typed whole. Each word it covers
     // counts at least with the phrase's weight, and the longest phrase found adds a bonus once.
@@ -264,16 +269,20 @@ export const createLexicalEngine = (occupations: Occupation[], intents: IntentsD
       else if (built.synonyms[occupation].has(typed)) score *= 1.5;
       const item = occupations[occupation];
       if (LAUNCH.has(item.areaSlug)) score *= LAUNCH_BOOST;
-      return { occupation, score, featured: featured.has(item.slug) };
+      return { occupation, score, covered, featured: featured.has(item.slug) };
     });
     // Score, then featured, then the catalog order: never the alphabet
     scored.sort((a, b) => b.score - a.score || Number(b.featured) - Number(a.featured) || a.occupation - b.occupation);
     const top = scored[0]?.score ?? 0;
-    return scored
+    const items = scored
       .filter(entry => entry.score >= top * RELATIVE_FLOOR)
       .slice(0, Math.min(limit, MAX_RESULTS))
       .map(entry => occupations[entry.occupation]);
+    // Over all the words typed, the ones the catalog does not know included
+    return { items, coverage: (scored[0]?.covered ?? 0) / tokens.length };
   };
+  const rank = (query: string, limit = MAX_RESULTS): Occupation[] => search(query, limit).items;
+  const isSure = (query: string): boolean => search(query, 1).coverage >= SURE_COVERAGE;
 
   const isRide = (query: string): boolean => {
     const all = words(query).filter(word => !STOPWORDS.has(word));
@@ -284,5 +293,5 @@ export const createLexicalEngine = (occupations: Occupation[], intents: IntentsD
     return all.every(word => transportWords.has(word) || rideWords.has(word));
   };
 
-  return { rank, isRide };
+  return { rank, isSure, isRide };
 };

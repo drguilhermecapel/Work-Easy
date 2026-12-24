@@ -4,7 +4,7 @@ import { logError, must, serviceClient } from './supabase.ts';
 /** Amounts are approximate USD micros from the public Haiku 5.5 rate, without cache. */
 export const PILOT_MODEL = 'claude-haiku-5-5';
 const CONFIG = {
-  request_assist: 'o20-a2/haiku55-standard-2026-11-29',
+  request_assist: 'o20-a3/haiku55-standard-2026-12-24',
   quote_assist: 'o20-a1/haiku55-standard-2026-11-29',
 } as const;
 

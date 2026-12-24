@@ -476,12 +476,12 @@ describe('request-assist', () => {
     expect(res.status).toBe(200);
     expect(res.body.data).toEqual({
       occupation_slug: 'encanador', occupation_name: 'Encanador', urgent: true, summary: 'Vazamento sob a pia da cozinha.',
-      candidates: [{ slug: 'encanador', name: 'Encanador' }],
+      // The match by words first, then the everyday services (plan SC-13)
+      candidates: [{ slug: 'encanador', name: 'Encanador' }, { slug: 'diarista', name: 'Diarista' }],
     });
-    expect(requests[0].user).toContain('- encanador: Encanador');
-    expect(requests[0].user).not.toContain('diarista');
+    expect(requests[0].user).toContain('- encanador: Encanador\n- diarista: Diarista');
     expect((requests[0].schema as { properties: { occupation_slug: { enum: string[] } } }).properties.occupation_slug.enum)
-      .toEqual(['encanador', 'nenhuma']);
+      .toEqual(['encanador', 'diarista', 'nenhuma']);
   });
 
   it('never returns a slug outside the catalog candidates', async () => {

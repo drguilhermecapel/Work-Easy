@@ -107,6 +107,15 @@ export const chaves: Record<string, TextoChave> = {
     frase: RESPOSTA_DO_ADVOGADO,
     onde: 'aqui',
   },
+  request_assist_open: {
+    titulo: 'IA no pedido para todas as contas',
+    grupo: 'ia',
+    ligada: 'Toda pessoa com conta pode receber a sugestão da IA no pedido, até o gasto máximo do dia.',
+    desligada: 'No pedido, vale a parte das contas escolhida abaixo.',
+    cuidado: 'Só tem efeito com “IA para escrever o pedido” ligada. O texto de concordância precisa da revisão do advogado.',
+    frase: RESPOSTA_DO_ADVOGADO,
+    onde: 'aqui',
+  },
   quote_assist_enabled: {
     titulo: 'IA para escrever o orçamento',
     grupo: 'ia',

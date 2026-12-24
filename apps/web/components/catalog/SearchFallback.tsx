@@ -21,9 +21,9 @@ interface FallbackProps {
   query: string;
   /**
    * Where "Conte com suas palavras" goes. Without it the text is kept as the description of the request draft
-   * and the link opens /pedido; on the request screen itself the screen passes its own handler.
+   * and the link opens /pedido; on the request screen itself the screen passes its own handler, or null to leave it out.
    */
-  onDescribe?: (text: string) => void;
+  onDescribe?: ((text: string) => void) | null;
 }
 
 export function SearchFallback({ query, onDescribe }: FallbackProps) {
@@ -35,7 +35,7 @@ export function SearchFallback({ query, onDescribe }: FallbackProps) {
       <p className="font-semibold text-gray-800">{busca.empty.title(text)}</p>
       <p className="text-sm text-gray-600">{busca.empty.lead}</p>
       <ul className="space-y-2">
-        <li>
+        {onDescribe !== null && <li>
           {onDescribe ? (
             <Button variant="secondary" className={exitShape} onClick={() => onDescribe(text)}>
               <PenLine size={18} aria-hidden="true" className="shrink-0" />
@@ -54,7 +54,7 @@ export function SearchFallback({ query, onDescribe }: FallbackProps) {
               </span>
             </Link>
           )}
-        </li>
+        </li>}
         {person && (
           <li>
             <a {...person} className={exit}>

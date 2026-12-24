@@ -18,10 +18,11 @@ import { runPilotAssist, type PilotUsage } from '../_shared/ai-pilot.ts';
 import { AI_CONSENT_REQUIRED_MESSAGE, type AiUsage, type ModelRequest, type ModelResult } from '../_shared/ai-model.ts';
 import {
   ASSIST_SYSTEM_PROMPT, AssistOutputError, assertLiteralAssistSummary, assistSchema, buildAssistUserMessage, type OccupationCandidate,
-  parseAssistOutput, rankOccupations, TEXT_MAX, TEXT_MIN,
+  parseAssistOutput, TEXT_MAX, TEXT_MIN,
 } from '../_shared/assist.ts';
 import { type AuthUser, type BaseDeps, corsOf, validated } from '../_shared/handler-kit.ts';
 import { errors, HttpError, readJson, route } from '../_shared/http.ts';
+import { requestCandidates } from '../_shared/request-candidates.ts';
 import { object, optional, string, uuid } from '../_shared/validate.ts';
 import { redactPersonalData } from './redact.ts';
 
@@ -76,7 +77,7 @@ export function handler(req: Request, deps: AssistDeps): Promise<Response> {
     }
 
     const catalog = await session.listOccupations();
-    const candidates = rankOccupations(text, catalog);
+    const candidates = requestCandidates(text, catalog);
     const request = {
       system: ASSIST_SYSTEM_PROMPT,
       user: buildAssistUserMessage(text, candidates),

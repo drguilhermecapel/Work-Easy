@@ -43,3 +43,11 @@ export const pedido = {
   /** Description when the person typed nothing long enough. */
   descricaoAuto: (servico: string, bairro: string, quando: string) => `${servico} em ${bairro}. ${quando}.`,
 } as const;
+
+/** The second opinion on the service, when the words did not settle it (plan SC-13). */
+export const palpite = {
+  procurando: 'Procurando o serviço certo…',
+  pergunta: (nome: string) => `Entendi: você precisa de ${nome}. É isso?`,
+  sim: 'Sim, é isso',
+  nao: 'Não, escolher na lista',
+} as const;

@@ -20,6 +20,8 @@ export interface GuidedDraft {
   day: string;
   period: WantedPeriod;
   details: string;
+  /** What the assistant missed in the phrase, asked beside the details (plan SC-13). */
+  question?: string;
   name: string;
   /** Hour chosen to book at once (plan SC-11), kept through the sign-in. `key` is the answers it belongs to. */
   instant?: { key: string; serviceId: string; start: string } | null;

@@ -1,4 +1,4 @@
-import React, { Suspense, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { findOccupation } from '../../catalog';
 import { searchCatalog } from '../../catalog/search';
@@ -12,7 +12,7 @@ import Button from '../../components/ui/Button';
 import Chips from '../../components/ui/Chips';
 import StepFlow, { type FlowStep } from '../../components/ui/StepFlow';
 import { simpleInput } from '../../components/ui/classes';
-import { loadPublicSettings } from '../../config/features';
+import { features, loadPublicSettings } from '../../config/features';
 import { useAuth } from '../../contexts/AuthContext';
 import { chamarAgora } from '../../copy/cliente/chamarAgora';
 import { naHora } from '../../copy/cliente/naHora';
@@ -20,7 +20,7 @@ import { pedido as t } from '../../copy/cliente/pedido';
 import { foldText } from '../../catalog/lexicalSearch';
 import { AppError } from '../../lib/errors';
 import { trackStep } from '../../lib/journey';
-import { clearPendingRequestId, pendingRequestId } from '../../lib/requestDraft';
+import { clearPendingRequestId, clearRequestDraft, pendingRequestId, readRequestDraft } from '../../lib/requestDraft';
 import { clearDraft, useDraft } from '../../lib/useDraft';
 import { useAsync } from '../../lib/useAsync';
 import { formatCents } from '../../lib/money';
@@ -35,6 +35,8 @@ import { EMPTY_GUIDED, addDays, buildDescription, wantedDay, whenReady, whenText
 // The request in 3 decisions of plan SC-05 (ui_journeys.cliente): what, where, when, then one screen to confirm.
 // The answers and the screen the person is on are kept for 24 hours (lib/useDraft.ts), so signing in on the way
 // comes back to the confirmation. Sending is idempotent: the same request id is reused on a retry.
+
+const ServiceGuess = lazy(() => import('../../components/cliente/ServiceGuess'));
 
 const DRAFT_KEY = 'pedido-guiado';
 const LAST_KEY = 'pedido-ultimo-bairro';
@@ -74,7 +76,11 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
   const fromLink = findOccupation(servico);
   const [draft, setDraft, forget] = useDraft<GuidedDraft>(DRAFT_KEY, { ...EMPTY_GUIDED, occupationSlug: fromLink?.slug ?? '' });
   const [lastDistrict, setLastDistrict] = useDraft<string>(LAST_KEY, '', 365 * 24 * 60 * 60 * 1000);
-  const [query, setQuery] = useState(draft.phrase);
+  // "Conte com suas palavras" of another search brings the phrase here
+  const [query, setQuery] = useState(() => {
+    const brought = readRequestDraft().description;
+    return draft.phrase || (typeof brought === 'string' ? brought : '');
+  });
   const [districtQuery, setDistrictQuery] = useState('');
   const [error, setError] = useState<unknown>(null);
   const attempt = useRef<{ clientId: string; id: string } | null>(null);
@@ -88,11 +94,17 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
   const occupation = findOccupation(occupationSlug);
 
   const lexical = useLexicalEngine('cliente');
+  const { prime } = lexical;
+  const openedWithPhrase = useRef(query.trim() !== '');
+  useEffect(() => {
+    if (openedWithPhrase.current) prime();
+  }, [prime]);
   const matches = useMemo(
     () => searchCatalog(query, SUGGESTIONS, lexical.engine).flatMap(match => match.items).slice(0, SUGGESTIONS),
     [query, lexical.engine],
   );
   const typed = query.trim().length >= 2;
+  const ride = lexical.engine?.isRide(query) ?? false;
 
   const remote = useAsync(listNeighborhoods, 'pedido-guiado-bairros');
   const settings = useAsync(loadPublicSettings, 'public-settings');
@@ -170,6 +182,7 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
       setLastDistrict(district.value);
       forget();
       clearDraft(`${DRAFT_KEY}:passo`);
+      clearRequestDraft();
       navigate(path);
     } catch (err) {
       setError(err);
@@ -245,7 +258,7 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
           onFocus={lexical.prime}
           onChange={e => {
             setQuery(e.target.value);
-            update({ phrase: e.target.value, occupationSlug: '' });
+            update({ phrase: e.target.value, occupationSlug: '', question: undefined });
           }}
         />
         {matches.length > 0 && (
@@ -253,7 +266,7 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
             legend={t.oQueLegenda}
             options={matches.map(item => ({ value: item.slug, label: item.name }))}
             value={occupation?.slug ?? null}
-            onChange={slug => update({ occupationSlug: slug, phrase: query })}
+            onChange={slug => update({ occupationSlug: slug, phrase: query, question: undefined })}
           />
         )}
         {occupation && (
@@ -262,9 +275,18 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
           </p>
         )}
         {typed && matches.length === 0 && !lexical.loading && <p className="text-base text-gray-700">{t.semResultado}</p>}
+        {features.aiAssistInBuild && auth.authUser && lexical.engine && typed && !occupation && !ride && !lexical.engine.isSure(query) && (
+          <Suspense fallback={null}>
+            <ServiceGuess
+              accountId={auth.authUser.id}
+              phrase={query}
+              onPick={(slug, question) => update({ occupationSlug: slug, phrase: query, question })}
+            />
+          </Suspense>
+        )}
         {lexical.on && typed && !occupation && (
           <Suspense fallback={null}>
-            <SearchExits query={query} ride={lexical.engine?.isRide(query) ?? false} empty={matches.length === 0 && !lexical.loading} />
+            <SearchExits query={query} ride={ride} empty={matches.length === 0 && !lexical.loading} onDescribe={null} />
           </Suspense>
         )}
       </div>
@@ -412,7 +434,7 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
         )}
         <div>
           <label htmlFor="pedido-mais" className="mb-1 block text-base font-medium text-gray-800">
-            {t.mais}
+            {draft.question ? `${draft.question} (opcional)` : t.mais}
           </label>
           <textarea
             id="pedido-mais"
