@@ -13,6 +13,7 @@ vi.mock('../../lib/supabase', async () => {
 const { supabase } = await import('../../lib/supabase');
 const { AuthProvider } = await import('../../contexts/AuthContext');
 const { default: Entrar } = await import('../../pages/conta/Entrar');
+const { default: Conta } = await import('../../pages/conta/Conta');
 const { refreshPublicSettings } = await import('../../config/features');
 const fake = supabase as unknown as FakeSupabase;
 
@@ -22,6 +23,7 @@ const renderAt = (path: string) =>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path="/entrar" element={<Entrar />} />
+          <Route path="/conta" element={<Conta />} />
           <Route path="/" element={<p>Página inicial</p>} />
           <Route path="/pedido" element={<p>Tela do pedido</p>} />
         </Routes>
@@ -51,6 +53,21 @@ describe('simple sign-in (plan SC-04)', () => {
         call.op === 'insert' ? { data: { id: 'c', at: '2030-01-01T12:00:00Z', ...(call.payload as object) }, error: null } : { data: [], error: null },
     };
     fake.rpcs = { is_admin: () => ({ data: false, error: null }) };
+  });
+
+  // The older blocks of both screens read at 16 px with 48 px buttons (components/ui/simpleScope.ts), only in the new journey
+  it.each([
+    ['nova', true],
+    ['antiga', false],
+  ])('sizes the sign-in and the account for the "%s" screens: %s', async (choice, scoped) => {
+    localStorage.setItem('we-ui', choice);
+    const inScope = (element: HTMLElement) => element.closest('[class*="--text-sm:1rem"]') !== null;
+    const signIn = renderAt('/entrar');
+    expect(inScope(await screen.findByLabelText('Seu e-mail'))).toBe(scoped);
+    signIn.unmount();
+    fake.session = { access_token: 't', user: { id: 'user-1', email: 'pessoa@exemplo.invalid' } };
+    renderAt('/conta');
+    expect(inScope(await screen.findByLabelText('Nome completo'))).toBe(scoped);
   });
 
   it('never mutes the button: what is missing is said next to its field, and nothing is sent', async () => {

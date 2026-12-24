@@ -28,6 +28,7 @@ import TermsGate from '../../components/TermsGate';
 import UiSizeToggle from '../../components/UiSizeToggle';
 import RoleAndMore from '../../components/conta/RoleAndMore';
 import { useSimpleNav } from '../../lib/useSimpleNav';
+import { simpleScope } from '../../components/ui/simpleScope';
 import { cardClassRoomy, inputClass, primaryButton, secondaryButton } from '../../components/ui/classes';
 
 const DeviceNotices = lazy(() => import('../../components/avisos/DeviceNotices'));
@@ -461,7 +462,7 @@ const Conta: React.FC = () => {
   };
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
+    <div className={`max-w-3xl mx-auto px-4 py-8 space-y-6${simpleNav ? ` ${simpleScope}` : ''}`}>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl font-bold text-gray-800">Minha conta</h1>

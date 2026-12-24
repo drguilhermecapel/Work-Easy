@@ -18,6 +18,7 @@ import { clearLoginDraft, readLoginDraft, saveLoginDraft } from '../../lib/login
 import { readRequestDraft } from '../../lib/requestDraft';
 import FieldError from '../../components/FieldError';
 import LinkButton from '../../components/ui/LinkButton';
+import { simpleScope } from '../../components/ui/simpleScope';
 import { entrarSimples as s } from '../../copy/conta/entrarSimples';
 
 // The terms and the privacy policy open in a sheet on this screen (simple mode only): loaded on the first tap
@@ -204,7 +205,7 @@ const Entrar: React.FC = () => {
   const describedBy = (...ids: Array<string | false>) => ids.filter(Boolean).join(' ') || undefined;
 
   return (
-    <div className="max-w-md mx-auto px-4 py-10">
+    <div className={`max-w-md mx-auto px-4 py-10${simple ? ` ${simpleScope}` : ''}`}>
       <div className={`${cardSurface} p-6`}>
         <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
           <KeyRound size={22} className="text-primary" aria-hidden="true" /> {t.title}
@@ -351,7 +352,7 @@ const Entrar: React.FC = () => {
         ) : (
           <form onSubmit={verify} className="mt-4 space-y-4" noValidate>
             <p className="text-sm text-gray-600" aria-live="polite">
-              {t.sentBefore} <strong className="text-gray-800 break-all">{describeTarget(target)}</strong>
+              {t.sentBefore} <strong className="text-gray-800 break-words">{describeTarget(target)}</strong>
               {t.sentAfter}
               {target.kind === 'email' && ` ${t.spamHint}`}
             </p>

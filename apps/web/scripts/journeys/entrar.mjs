@@ -25,8 +25,11 @@ export const journey = {
       return;
     }
     await page.getByLabel('Código').fill('123456');
-    await j.step('codigo-digitado');
-    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    // On the new screen the sixth digit sends the code by itself (plan SC-04): there is no button left to press
+    if (j.ui !== 'nova') {
+      await j.step('codigo-digitado');
+      await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    }
     await page.waitForURL(/\/conta/);
     await j.step('conta');
   },
