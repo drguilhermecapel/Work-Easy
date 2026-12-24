@@ -1,6 +1,6 @@
 -- Plan SC-11: a booking confirmed at once, for a closed price and a real free hour.
 begin;
-select plan(38);
+select plan(40);
 select has_function('tests', 'setup_fixture', 'test helpers are installed (run 00_helpers first)');
 select tests.setup_fixture();
 create function pg_temp.options(p_key text default 't-reparo', p_weeks int default 4, p_period text default 'qualquer')
