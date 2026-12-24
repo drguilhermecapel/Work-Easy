@@ -28,6 +28,7 @@ describe('publicar.yml', () => {
     expect(wf.jobs.conferir.permissions).toEqual({ contents: 'read', actions: 'read' });
     expect(wf.on.workflow_dispatch.inputs.dry_run).toMatchObject({ type: 'boolean', default: true });
     expect(wf.on.workflow_dispatch.inputs.configurar_avisos.default).toBe(false);
+    expect(wf.on.workflow_dispatch.inputs.configurar_asaas.default).toBe(false);
   });
 
   it('segue a ordem: conferências, banco e funções, site; o que falha impede o que vem depois', () => {
@@ -49,6 +50,14 @@ describe('publicar.yml', () => {
       expect(job.secrets).toBe('inherit');
     }
     expect(wf.jobs.banco.with?.deploy_functions).toBe(true);
+  });
+
+  it('só liga o Asaas quando pedido, e no ensaio apenas confere', () => {
+    expect(wf.jobs.banco.with?.configure_asaas).toBe('${{ inputs.configurar_asaas }}');
+    const step = database.jobs.supabase.steps?.find(item => item.run?.includes('supabase_asaas.py'));
+    expect(step?.if).toBe('${{ inputs.configure_asaas }}');
+    expect(step?.env?.DRY_RUN).toBe('${{ inputs.dry_run }}');
+    expect(step?.run).toContain('if [ "$DRY_RUN" = "true" ]; then args+=(--check); fi');
   });
 
   it('mantém as 2 aprovações do ambiente production nos workflows chamados', () => {
@@ -92,6 +101,18 @@ describe('deploy-web.yml no ensaio', () => {
     const writes = (web.jobs.publish.steps ?? []).filter(step => /--apply|pages deploy/.test(step.run ?? ''));
     expect(writes).toHaveLength(3);
     for (const step of writes) expect(step.if).toContain('!inputs.dry_run');
+  });
+
+  it('o despachante só começa depois dos segredos de e-mail, e o ensaio confere os dois sem gravar', () => {
+    const steps = Object.values(database.jobs).flatMap(job => job.steps ?? []);
+    const at = (script: string) => steps.findIndex(step => step.run?.includes(script));
+    const [email, dispatch] = [at('supabase_email_secrets.py'), at('supabase_dispatch_cron.py')];
+    expect(email).toBeGreaterThan(-1);
+    expect(dispatch).toBeGreaterThan(email);
+    for (const step of [steps[email], steps[dispatch], steps[at('supabase_asaas.py')]]) {
+      expect(step.if).not.toContain('dry_run');
+      expect(step.run).toContain('if [ "$DRY_RUN" = "true" ]; then args+=(--check); fi');
+    }
   });
 });
 

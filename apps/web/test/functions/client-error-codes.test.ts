@@ -14,7 +14,7 @@ import { DB_RULE_CODES } from '../../supabase/functions/_shared/handler-kit.ts';
 const FUNCTIONS = join(__dirname, '../../supabase/functions');
 
 /** Functions no screen calls: Asaas (webhook), cron (notify-dispatch, background-check-purge), the admin by hand (webhooks-sync). */
-const NOT_CALLED_BY_THE_APP = ['asaas-webhook', 'asaas-webhooks-sync', 'background-check-purge', 'notify-dispatch'];
+const NOT_CALLED_BY_THE_APP = ['asaas-webhook', 'asaas-webhooks-sync', 'asaas-withdrawal-auth', 'background-check-purge', 'notify-dispatch'];
 
 const sourcesOfCalledFunctions = (): Array<{ file: string; text: string }> => {
   const out: Array<{ file: string; text: string }> = [];

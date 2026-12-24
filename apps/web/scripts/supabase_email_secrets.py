@@ -37,10 +37,6 @@ def provision(token, environ, *, check=False):
     if not missing:
         print("As funções já têm RESEND_API_KEY e EMAIL_FROM. Nada foi alterado.")
         return []
-    if check:
-        print(f"Faltam nas funções: {', '.join(missing)}. Sem --check, a execução copia os valores do Auth.")
-        return []
-
     writes = []
     if KEY in missing:
         key = (environ.get("SUPABASE_AUTH_RESEND_KEY") or "").strip()
@@ -49,6 +45,10 @@ def provision(token, environ, *, check=False):
         writes.append({"name": KEY, "value": key})
     if SENDER in missing:
         writes.append({"name": SENDER, "value": sender_value(environ.get("SUPABASE_AUTH_EMAIL_FROM"))})
+    # The rehearsal reads the values too: a missing or test one stops here, not halfway through the publication
+    if check:
+        print(f"Faltam nas funções: {', '.join(missing)}. Os valores do Auth servem. Sem --check, a execução os copia.")
+        return []
     management_request(token, "POST", "secrets", writes)
 
     names = {entry["name"] for entry in management_request(token, "GET", "secrets")}

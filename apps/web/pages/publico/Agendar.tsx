@@ -11,6 +11,7 @@ import BackendNotice from '../../components/BackendNotice';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import TermsGate from '../../components/TermsGate';
+import Select from '../../components/ui/Select';
 import { formatDuration, formatLongDay, formatPriceRange, formatTime } from '../../components/cliente/format';
 import { cardClass, inputClass, primaryButton } from '../../components/cliente/styles';
 import { panelFlat } from '../../components/ui/classes';
@@ -24,11 +25,12 @@ const slotKey = (period: Period): string => period.start.toISOString();
 
 const BookingForm: React.FC<{ page: ProviderPage; userId: string | null }> = ({ page, userId }) => {
   const location = useLocation();
-  const { provider, services } = page;
+  const { provider, services, neighborhoods } = page;
   const [serviceId, setServiceId] = useState(services.length === 1 ? services[0].id : '');
   const [day, setDay] = useState('');
   const [chosen, setChosen] = useState<Period | null>(null);
   const [notes, setNotes] = useState('');
+  const [where, setWhere] = useState(neighborhoods.length === 1 ? neighborhoods[0].id : '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -54,11 +56,11 @@ const BookingForm: React.FC<{ page: ProviderPage; userId: string | null }> = ({ 
 
   // Not a <form>: the terms gate renders its own form when the terms are pending
   const submit = async () => {
-    if (!service || !selected) return;
+    if (!service || !selected || (instant && !where)) return;
     setBusy(true);
     setError(null);
     try {
-      setDone(await bookDirect({ providerId: provider.id, serviceId: service.id, period: selected, notes, instantPriceCents: instant ? service.price_min_cents : undefined }));
+      setDone(await bookDirect({ providerId: provider.id, serviceId: service.id, period: selected, notes, ...(instant ? { instantPriceCents: service.price_min_cents, neighborhoodId: where } : {}) }));
     } catch (err) {
       setError(err);
       setChosen(null);
@@ -190,6 +192,9 @@ const BookingForm: React.FC<{ page: ProviderPage; userId: string | null }> = ({ 
         ) : (
           <p className="text-sm text-gray-500">Escolha um horário para continuar.</p>
         )}
+        {instant && (
+          <Select label={naHora.pagina.bairro} options={neighborhoods.map(item => ({ value: item.id, label: item.name }))} value={where || null} onChange={setWhere} />
+        )}
         <div>
           <label htmlFor="agendar-notas" className="block text-sm text-gray-700 mb-1">Observações para o profissional (opcional)</label>
           <textarea
@@ -204,7 +209,7 @@ const BookingForm: React.FC<{ page: ProviderPage; userId: string | null }> = ({ 
         <ErrorAlert error={error} />
         {userId ? (
           <TermsGate userId={userId}>
-            <button type="button" className={primaryButton} disabled={busy || !selected} onClick={() => void submit()}>
+            <button type="button" className={primaryButton} disabled={busy || !selected || (instant && !where)} onClick={() => void submit()}>
               {instant ? (busy ? naHora.agendando : naHora.agendar) : busy ? 'Enviando…' : 'Pedir este horário'}
             </button>
           </TermsGate>

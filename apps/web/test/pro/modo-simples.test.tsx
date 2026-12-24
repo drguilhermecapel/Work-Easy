@@ -40,7 +40,7 @@ let proposals: Row[];
 let availability: Row[];
 let bookings: Row[];
 let quotes: Row[];
-let refuseInsert: number;
+let refuseHours: number;
 
 beforeEach(() => {
   localStorage.clear();
@@ -53,9 +53,14 @@ beforeEach(() => {
   availability = [];
   bookings = [];
   quotes = [];
-  refuseInsert = 0;
+  refuseHours = 0;
   fake.rpcs.open_requests_for_me = () => ok(requests);
   fake.rpcs.team_shift_agenda = () => ok([]);
+  fake.rpcs.set_weekly_hours = args => {
+    if (refuseHours-- > 0) return ruleError('availability_overlap');
+    availability = (args?.p_weekdays as number[]).map(weekday => ({ id: `a-${weekday}`, weekday, start_time: args?.p_start, end_time: args?.p_end }));
+    return ok(null);
+  };
   fake.tables = {
     ...baseTables({ provider: providerRow() }),
     provider_clients: () => ok([{ id: 'cli-1', client_id: null, name: 'Carlos Dias', phone: '+5511987654321', email: null, notes: null, origin: 'own', created_at: '2026-10-01T00:00:00Z' }]),
@@ -66,16 +71,7 @@ beforeEach(() => {
       return ok(row);
     },
     availability: (call: TableCall) => {
-      if (call.op === 'insert') {
-        if (refuseInsert-- > 0) return ruleError('availability_overlap');
-        availability = [...availability, ...(call.payload as Row[]).map((row, index) => ({ id: `a-${Math.random()}-${index}`, ...row }))];
-        return ok(null);
-      }
-      if (call.op === 'delete') {
-        const ids = (call.filters.find(([op]) => op === 'in')?.[2] ?? []) as string[];
-        availability = availability.filter(item => !ids.includes(item.id as string));
-        return ok(null);
-      }
+      if (call.op !== 'select') throw new Error('the week is changed by set_weekly_hours');
       return ok(availability);
     },
     time_off: () => ok([]),
@@ -99,7 +95,6 @@ beforeEach(() => {
   };
 });
 
-const inserts = (table: string) => fake.tableCalls.filter(call => call.table === table && call.op === 'insert').map(call => call.payload);
 
 describe('proposal', () => {
   const open = async () => {
@@ -156,10 +151,9 @@ describe('hours', () => {
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Sim, trocar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(availability).toHaveLength(5);
-    expect(inserts('availability')).toHaveLength(1);
   });
 
-  it('asks before replacing other hours, and gives them back when the new ones are refused', async () => {
+  it('asks before replacing other hours, and keeps them when the new ones are refused', async () => {
     availability = [{ id: 'old', weekday: 1, start_time: '09:00:00', end_time: '12:00:00' }];
     renderPro('/pro/agenda');
     expect(await screen.findByText('Segunda, 9h às 12h')).toBeInTheDocument();
@@ -167,11 +161,11 @@ describe('hours', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Todos os dias, 8h às 18h' }));
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Voltar' }));
     expect(availability).toHaveLength(1);
-    refuseInsert = 1;
+    refuseHours = 1;
     await userEvent.click(screen.getByRole('button', { name: 'Todos os dias, 8h às 18h' }));
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Sim, trocar' }));
     expect(await screen.findByRole('alert')).toBeInTheDocument();
-    expect(availability).toMatchObject([{ weekday: 1, start_time: '09:00', end_time: '12:00' }]);
+    expect(availability).toMatchObject([{ weekday: 1, start_time: '09:00:00', end_time: '12:00:00' }]);
     await userEvent.click(screen.getByRole('button', { name: 'Todos os dias, 8h às 18h' }));
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Sim, trocar' }));
     await waitFor(() => expect(availability).toHaveLength(7));

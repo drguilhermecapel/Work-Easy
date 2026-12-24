@@ -52,6 +52,10 @@ on:
         description: 'Criar as chaves do aviso no navegador (WEB_PUSH_VAPID_PRIVATE nas funções e web_push_public_key no banco); um par completo é mantido'
         type: boolean
         default: false
+      configure_asaas:
+        description: 'Ligar o Asaas da plataforma: grava nas funções a chave ASAAS_API_KEY deste ambiente e cria o aviso de pagamento (com o ensaio só confere; não cobra nada)'
+        type: boolean
+        default: false
       ref:
         description: 'Reverter funções: commit (SHA), tag ou branch a publicar de novo. Vazio = o commit deste workflow. Com ref: só funções (exige "Publicar as Edge Functions"), sem migrations nem catálogo; o commit precisa estar no histórico de main; com o ensaio (dry_run) ligado nada é publicado'
         required: false
@@ -73,6 +77,9 @@ on:
         type: boolean
         default: false
       configure_web_push:
+        type: boolean
+        default: false
+      configure_asaas:
         type: boolean
         default: false
 
@@ -99,8 +106,9 @@ jobs:
           CONFIGURE_DISPATCH_CRON: ${{ inputs.configure_dispatch_cron }}
           CONFIGURE_EMAIL: ${{ inputs.configure_email }}
           CONFIGURE_WEB_PUSH: ${{ inputs.configure_web_push }}
+          CONFIGURE_ASAAS: ${{ inputs.configure_asaas }}
         run: |
-          if [[ "$GITHUB_REF" != refs/heads/main || -n "$REQUESTED_REF" || "$DEPLOY_FUNCTIONS" == true || "$CONFIGURE_RIDE_CRON" == true || "$CONFIGURE_DISPATCH_CRON" == true || "$CONFIGURE_EMAIL" == true || "$CONFIGURE_WEB_PUSH" == true ]]; then
+          if [[ "$GITHUB_REF" != refs/heads/main || -n "$REQUESTED_REF" || "$DEPLOY_FUNCTIONS" == true || "$CONFIGURE_RIDE_CRON" == true || "$CONFIGURE_DISPATCH_CRON" == true || "$CONFIGURE_EMAIL" == true || "$CONFIGURE_WEB_PUSH" == true || "$CONFIGURE_ASAAS" == true ]]; then
             echo "::error::Use main, ref vazio e publicação de funções desligada para atualizar os modelos."
             exit 1
           fi
@@ -135,8 +143,9 @@ jobs:
           CONFIGURE_DISPATCH_CRON: ${{ inputs.configure_dispatch_cron }}
           CONFIGURE_EMAIL: ${{ inputs.configure_email }}
           CONFIGURE_WEB_PUSH: ${{ inputs.configure_web_push }}
+          CONFIGURE_ASAAS: ${{ inputs.configure_asaas }}
         run: |
-          if [[ "$GITHUB_REF" != refs/heads/main || -n "$REQUESTED_REF" || "$DEPLOY_FUNCTIONS" == true || "$AUTH_TEMPLATES" == true || "$CONFIGURE_RIDE_CRON" == true || "$CONFIGURE_DISPATCH_CRON" == true || "$CONFIGURE_EMAIL" == true || "$CONFIGURE_WEB_PUSH" == true ]]; then
+          if [[ "$GITHUB_REF" != refs/heads/main || -n "$REQUESTED_REF" || "$DEPLOY_FUNCTIONS" == true || "$AUTH_TEMPLATES" == true || "$CONFIGURE_RIDE_CRON" == true || "$CONFIGURE_DISPATCH_CRON" == true || "$CONFIGURE_EMAIL" == true || "$CONFIGURE_WEB_PUSH" == true || "$CONFIGURE_ASAAS" == true ]]; then
             echo "::error::Use apenas o modo de origem pública, em main, sem ref."
             exit 1
           fi
@@ -189,6 +198,7 @@ jobs:
           CONFIGURE_DISPATCH_CRON: ${{ inputs.configure_dispatch_cron }}
           CONFIGURE_EMAIL: ${{ inputs.configure_email }}
           CONFIGURE_WEB_PUSH: ${{ inputs.configure_web_push }}
+          CONFIGURE_ASAAS: ${{ inputs.configure_asaas }}
           DEPLOY_FUNCTIONS: ${{ inputs.deploy_functions }}
           REQUESTED_REF: ${{ inputs.ref }}
         run: |
@@ -206,6 +216,10 @@ jobs:
           fi
           if [[ "$CONFIGURE_EMAIL" == true && -n "$REQUESTED_REF" ]]; then
             echo "::error::Os segredos de e-mail requerem ref vazio."
+            exit 1
+          fi
+          if [[ "$CONFIGURE_ASAAS" == true && -n "$REQUESTED_REF" ]]; then
+            echo "::error::A ligação com o Asaas requer ref vazio."
             exit 1
           fi
 
@@ -349,7 +363,7 @@ jobs:
         run: |
           list="$RUNNER_TEMP/functions.txt"
           : > "$list"
-          for fn in asaas-webhook notify-dispatch background-check-purge ride-alerts ride-dossier-purge ride-live-webhook ride-order-webhook ride-wallet-webhook ride-invoice-webhook ride-estimate; do
+          for fn in asaas-webhook asaas-withdrawal-auth notify-dispatch background-check-purge ride-alerts ride-dossier-purge ride-live-webhook ride-order-webhook ride-wallet-webhook ride-invoice-webhook ride-estimate; do
             if [ ! -d "supabase/functions/$fn" ]; then
               # An older commit (rollback) may predate a function: nothing to publish.
               echo "::warning::$fn não existe neste commit; nada a publicar."
@@ -360,7 +374,7 @@ jobs:
           for dir in supabase/functions/*/; do
             fn="$(basename "$dir")"
             case "$fn" in
-              _*|asaas-webhook|notify-dispatch|background-check-purge|ride-alerts|ride-dossier-purge|ride-live-webhook|ride-order-webhook|ride-wallet-webhook|ride-invoice-webhook|ride-estimate|ride-sandbox-checkout|ride-sandbox-webhook) continue ;;
+              _*|asaas-webhook|asaas-withdrawal-auth|notify-dispatch|background-check-purge|ride-alerts|ride-dossier-purge|ride-live-webhook|ride-order-webhook|ride-wallet-webhook|ride-invoice-webhook|ride-estimate|ride-sandbox-checkout|ride-sandbox-webhook) continue ;;
             esac
             echo "$fn jwt" >> "$list"
           done
@@ -400,14 +414,6 @@ jobs:
           set -o pipefail
           python3 scripts/supabase_ride_cron.py | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # notify-dispatch is already published; this step only pairs the two vaults and
-      # confirms the authenticated HEAD, which claims no notification.
-      - name: Provisionar e conferir a credencial do despachante de notificações
-        if: ${{ !inputs.dry_run && inputs.configure_dispatch_cron }}
-        run: |
-          set -o pipefail
-          python3 scripts/supabase_dispatch_cron.py | tee -a "$GITHUB_STEP_SUMMARY"
-
       # Only a missing RESEND_API_KEY or EMAIL_FROM is created; an existing one is kept.
       # With dry_run the step only lists what is missing.
       - name: Conferir ou criar os segredos de e-mail das funções
@@ -422,11 +428,40 @@ jobs:
           if [ "$DRY_RUN" = "true" ]; then args+=(--check); fi
           python3 scripts/supabase_email_secrets.py "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
 
+      # notify-dispatch is already published; this step only pairs the two vaults and
+      # confirms the authenticated HEAD, which claims no notification. It comes after the e-mail
+      # secrets: the dispatcher starts here, and without them it would drop every e-mail.
+      # With dry_run the step only lists what is missing.
+      - name: Provisionar e conferir a credencial do despachante de notificações
+        if: ${{ inputs.configure_dispatch_cron }}
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -o pipefail
+          args=()
+          if [ "$DRY_RUN" = "true" ]; then args+=(--check); fi
+          python3 scripts/supabase_dispatch_cron.py "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Criar as chaves do aviso no navegador
         if: ${{ !inputs.dry_run && inputs.configure_web_push }}
         run: |
           set -o pipefail
           python3 scripts/supabase_web_push.py | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Reads the root account and writes the function secrets and 1 webhook. It creates no charge.
+      # With dry_run the step only says what is missing.
+      - name: Conferir ou ligar o Asaas da plataforma
+        if: ${{ inputs.configure_asaas }}
+        env:
+          ASAAS_API_KEY: ${{ secrets.ASAAS_API_KEY }}
+          ASAAS_WITHDRAWAL_TOKEN: ${{ secrets.ASAAS_WITHDRAWAL_TOKEN }}
+          ASAAS_ALERT_EMAIL: ${{ vars.ASAAS_ALERT_EMAIL }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -o pipefail
+          args=()
+          if [ "$DRY_RUN" = "true" ]; then args+=(--check); fi
+          python3 scripts/supabase_asaas.py "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Registrar o ensaio
         if: ${{ inputs.dry_run }}

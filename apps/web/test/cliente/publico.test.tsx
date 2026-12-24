@@ -215,9 +215,11 @@ describe('/agendar/:slug', () => {
     renderAt('/agendar/ana-diarista');
     await pickSlot(user);
     expect(screen.getByText(/O preço é R\$\s180,00, pelo serviço todo/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Agendar' })).toBeDisabled();
+    await user.click(screen.getByRole('radio', { name: 'Moema' }));
     await user.click(screen.getByRole('button', { name: 'Agendar' }));
     expect(await screen.findByText('Atendimento confirmado.')).toBeInTheDocument();
-    expect(fake.rpcCalls.find(c => c.name === 'book_instant')?.args).toMatchObject({ p_service: 'svc-1', p_price_cents: 18000 });
+    expect(fake.rpcCalls.find(c => c.name === 'book_instant')?.args).toMatchObject({ p_service: 'svc-1', p_price_cents: 18000, p_neighborhood: 'nb-moema' });
     expect(fake.rpcCalls.some(c => c.name === 'book_direct')).toBe(false);
   });
 

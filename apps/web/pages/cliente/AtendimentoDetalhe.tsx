@@ -12,6 +12,7 @@ import { useJourney } from '../../lib/useJourney';
 import { usePolling } from '../../lib/usePolling';
 import { getBooking, listBookingEvents } from '../../services/bookings';
 import { listBookingPayments } from '../../services/payments';
+import { getMyPaymentAccount } from '../../services/proBilling';
 import { getBookingReview } from '../../services/reviews';
 import { getServiceProjectNotice } from '../../services/projectPlans';
 import BackendNotice from '../../components/BackendNotice';
@@ -39,7 +40,7 @@ const BookingDetail: React.FC<{ id: string; userId: string }> = ({ id, userId })
   const workJourney = useJourney('trabalho');
   const result = useAsync(async () => {
     const booking = await getBooking(id, userId);
-    const [events, payments, review, settings, policies, projectNotice] = await Promise.all([
+    const [events, payments, review, settings, policies, projectNotice, receives] = await Promise.all([
       listBookingEvents(id),
       listBookingPayments(id),
       getBookingReview(id),
@@ -47,6 +48,8 @@ const BookingDetail: React.FC<{ id: string; userId: string }> = ({ id, userId })
       loadPolicies(),
       booking.role && booking.origin === 'platform' && ['accepted', 'paid', 'in_progress'].includes(booking.status)
         ? getServiceProjectNotice(id).catch(() => null) : null,
+      // Without a receiving account the client cannot pay in the app; not knowing counts as having one
+      booking.role === 'provider' && booking.provider_id ? getMyPaymentAccount(booking.provider_id).then(account => account?.status === 'active').catch(() => true) : true,
     ]);
     // Reference time taken when the data is read (keeps render pure)
     const loadedAt = Date.now();
@@ -56,6 +59,7 @@ const BookingDetail: React.FC<{ id: string; userId: string }> = ({ id, userId })
       payments,
       review,
       projectNotice,
+      receives,
       escrowEnabled: settings.escrowEnabled,
       publicRatings: policies[booking.occupation_slug]?.ratingRanking,
       loadedAt,
@@ -71,7 +75,7 @@ const BookingDetail: React.FC<{ id: string; userId: string }> = ({ id, userId })
     if (notice && newJourney) noticeRef.current?.focus();
   }, [notice, newJourney]);
   // Plan QT-09: the professional waits for the payment on this screen, and "Começar" appears when it arrives
-  const payFirst = workJourney.ready && workJourney.isNew;
+  const payFirst = workJourney.ready && workJourney.isNew && result.data?.receives !== false;
   const loaded = result.data?.booking;
   usePolling(result.reload, { enabled: payFirst && loaded?.role === 'provider' && waitsForPayment(loaded), intervalMs: 20_000, slowIntervalMs: 60_000 });
 

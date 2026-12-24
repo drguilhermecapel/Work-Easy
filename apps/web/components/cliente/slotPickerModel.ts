@@ -57,7 +57,8 @@ export const distinctSlots = (slots: readonly Period[], limit = Infinity): Perio
 
 /**
  * The first free slots of the provider from a day on, one week at a time (7 days asked together), stopping as soon
- * as there are enough. An empty answer means no free time in that range: no agenda, or an agenda already full.
+ * as there are enough. An empty answer means no free time in that range: no agenda, or an agenda already full. When
+ * nothing was found and a day could not be read, it fails instead, so a lost connection never looks like no agenda.
  */
 export const firstSlots = async (
   slotsOfDay: (day: string) => Promise<Period[]>,
@@ -66,10 +67,15 @@ export const firstSlots = async (
   days = SEARCH_DAYS,
 ): Promise<Period[]> => {
   const found: Period[] = [];
+  const failures: unknown[] = [];
   for (let offset = 0; offset < days && found.length < count; offset += 7) {
     const week = Array.from({ length: Math.min(7, days - offset) }, (_, i) => addDays(from, offset + i));
-    const answers = await Promise.all(week.map(day => slotsOfDay(day).catch(() => [] as Period[])));
+    const answers = await Promise.all(week.map(day => slotsOfDay(day).catch(error => {
+      failures.push(error);
+      return [] as Period[];
+    })));
     for (const slots of answers) found.push(...distinctSlots(slots));
   }
+  if (found.length === 0 && failures.length > 0) throw failures[0];
   return found.slice(0, count);
 };

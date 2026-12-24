@@ -26,7 +26,7 @@ Em [Actions, "Publicar tudo"](https://github.com/drguilhermecapel/Work-Easy/acti
 | Parou no site | O banco já está novo, e o site antigo continua no ar. Corrigir e apertar o botão de novo |
 | Publicou e apareceu defeito | O resumo traz a versão anterior e o caminho para voltar o site e as funções. O banco não volta |
 
-**Só na primeira vez:** ligue "Criar também as credenciais dos avisos". Ela cria a do despachante, a de e-mail e a do aviso no navegador. A partir daí, os avisos que estão na fila começam a sair.
+**Só na primeira vez:** ligue "Criar também as credenciais dos avisos". Ela cria a do despachante, a de e-mail e a do aviso no navegador. O ensaio diz o que falta sem gravar nada. A partir da publicação, os avisos novos começam a sair; os que esperavam há mais de 1 dia são encerrados sem envio (DD231).
 
 **Se o passo do site reclamar dos modelos de login**, rode uma vez o workflow "Publicar site" sozinho, com "Sincronizar" ligado.
 
@@ -105,6 +105,7 @@ Definidos com `supabase secrets set` ou pelo painel. Os workflows nunca os defin
 | `ASAAS_API_KEY` | sim | cobranças da conta raiz, onboarding e releitura do webhook | Técnico e Contador | Depende de conta Asaas de produção | `_shared/config.ts`; `.env.example` |
 | `ASAAS_BASE_URL` | sim em produção | endereço da API. Em produção é obrigatória, sem padrão; o sandbox é recusado | Técnico | Feito no repositório (falha fechada). Falta o valor (bloqueio 3) | `_shared/config.ts` (`asaasBaseUrl`); `_runtime/supabase.ts` (`asaasClient`) |
 | `ASAAS_WEBHOOK_TOKEN` | sim | valida o cabeçalho do webhook e deriva o token de cada subconta | Técnico | Depende de ação (gerar valor de 32 a 255 caracteres) | `asaas-webhook/index.ts`; `.env.example` |
+| `ASAAS_WITHDRAWAL_TOKEN` | sim, para o modelo BaaS | senha da Autorização Externa de saques (DD232). O mesmo valor vai no ambiente `production` do GitHub e no painel do Asaas (Integrações, Mecanismos de segurança), com o endereço `<SUPABASE_URL>/functions/v1/asaas-withdrawal-auth`. Publicar a função antes de preencher o painel. Não marcar a validação de estornos nem de splits: a função as recusa | Dono | Depende de ação | `asaas-withdrawal-auth/handler.ts` |
 | `CRON_SECRET` | sim | `notify-dispatch` e `background-check-purge` recusam chamada sem ele; deve ser igual a `cron_secret` no Vault | Técnico | Depende de ação | `notify-dispatch/index.ts`; `background-check-purge/handler.ts`; `infra.md` |
 | `WEB_PUSH_VAPID_PRIVATE` | não | Aviso no aparelho pelo navegador (FD-10). Criado pela opção "Criar as chaves do aviso no navegador" de `deploy-supabase.yml`, junto com a configuração `web_push_public_key`; ninguém copia valor | Técnico | Depende de ação | `supabase/functions/_shared/web-push.ts` |
 | `SITE_URL` | sim | origem permitida no CORS | Técnico | Depende de domínio | `_shared/config.ts`; `infra.md` |
@@ -175,9 +176,9 @@ O ensaio de SMS no Web CI usa a stack local e a configuração de Auth de teste 
 | Endereços dos ambientes | Feito no repositório | Sandbox `https://api-sandbox.asaas.com/v3`; produção `https://api.asaas.com/v3` (`_shared/asaas-client.ts`, linhas 23 e 24). |
 | Padrão sem `ASAAS_BASE_URL` | Feito no repositório; falta o valor (bloqueio 3) | Em produção não há padrão. Sem `ASAAS_BASE_URL`, o cliente não é criado: as funções que falam com o Asaas respondem 503 `payments_not_configured` e o `ConfigError` aparece no log. O sandbox é recusado em produção. Definir `https://api.asaas.com/v3` no ambiente de produção e conferir com uma chamada de leitura. Testes em `test/functions/asaas-environment.test.ts`. |
 | Conta Asaas de produção | Depende de conta | Contrato, verificação de identidade e conta bancária da conta raiz. Responsáveis: Dono e Contador (`DECISOES.md`, seção 8, item 5). |
-| Chave de API de produção | Depende de conta | Gerar no painel e gravar em `ASAAS_API_KEY`. O caminho exato no painel não foi aberto (`RUNBOOKS`, item 6, marcado como incerto). |
-| Webhook da conta raiz | Depende de ação (painel) | URL `<endereço do projeto>/functions/v1/asaas-webhook`, com o mesmo token de `ASAAS_WEBHOOK_TOKEN` (`infra.md`, passo 7; `supabase/functions/README.md`). |
-| Token do webhook | Depende de ação | Gerar valor de 32 a 255 caracteres. Não versionar. |
+| Chave de API de produção | Depende do dono | Gerar no painel do Asaas e salvar como segredo `ASAAS_API_KEY` no ambiente `production` do GitHub. Depois, `publicar.yml` com "Ligar os pagamentos pelo Asaas" (DD230). |
+| Webhook da conta raiz | Feito no repositório (DD230); falta executar | `scripts/supabase_asaas.py` cria o webhook e o token, e confirma a resposta. O e-mail de alerta é o da conta Asaas, ou `ASAAS_ALERT_EMAIL` se existir. |
+| Token do webhook | Feito no repositório (DD230); falta executar | Gerado na execução, gravado nas funções e no Asaas, nunca mostrado. |
 | Subcontas dos prestadores | Feito no repositório; não testado contra o Asaas real | `asaas-onboard` cria a subconta (`POST /accounts`), grava o `walletId`, guarda a chave no Vault e registra o webhook com `?acct=<provider_id>` e token derivado por HMAC. O `RUNBOOKS` informa que Asaas, WhatsApp e Resend não foram testados contra serviços reais. |
 | Virada do sandbox para produção | **Pendente** | Não há migração de dados no repositório. Subcontas e cobranças de teste do sandbox não devem ser levadas para produção. Inferência a confirmar no painel: subcontas criadas no sandbox não existem em produção. Limpar dados de teste antes da abertura e registrar o procedimento. |
 | Teste em produção | Regra documentada | Não cobrar de verdade para testar (`RUNBOOKS`, item 13). |

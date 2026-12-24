@@ -6,6 +6,7 @@ import { useAsync } from '../../lib/useAsync';
 import { availableSlots } from '../../services/discovery';
 import Button from '../ui/Button';
 import Select from '../ui/Select';
+import ErrorAlert from '../ErrorAlert';
 import PageStatus from '../PageStatus';
 import { formatLongDay, formatTime } from './format';
 import { DAY_PERIODS, SLOT_MINUTES, dayChoices, distinctSlots, firstSlots, periodOf } from './slotPickerModel';
@@ -40,6 +41,7 @@ const SlotPicker: React.FC<{
   );
 
   if (first.loading && !first.data) return <PageStatus text={t.buscando} />;
+  if (first.error && !first.data) return <ErrorAlert error={first.error} withAction onRetry={first.reload} />;
 
   const days = dayChoices(todayInSaoPaulo(), fromDay).map(value => ({ value, label: dayLabel(value) }));
   const daySelect = (

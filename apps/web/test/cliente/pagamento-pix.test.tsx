@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { CLIENT_ID, bookingRow, newWorld, noAdmin, paymentRow, worldTables, type FakeSupabase, type World } from './fake';
 import { pagamento as t } from '../../copy/cliente/pagamento';
+import { combinado } from '../../copy/cliente/combinado';
 
 // Pix in one tap on the booking screen (plan SC-09), behind ui_journeys.cliente.
 const state = vi.hoisted(() => ({ journey: 'opt_in' as 'off' | 'opt_in' | 'on' }));
@@ -103,6 +104,33 @@ describe('paying with Pix (plan SC-09)', () => {
     await act(() => vi.advanceTimersByTimeAsync(5_000));
     expect(await screen.findByText(t.recebidoTitulo)).toBeInTheDocument();
     expect(screen.queryByLabelText(t.copiaCola)).not.toBeInTheDocument();
+  });
+
+  it('keeps the address being typed when the payment arrives', async () => {
+    world.payments = [PENDING];
+    renderDetail();
+    const u = user();
+    await u.type(await screen.findByLabelText(combinado.rua), 'Rua de Teste');
+    world.payments = [{ ...PENDING, status: 'received' }];
+    world.bookings = [bookingRow({ status: 'paid' })];
+    await act(() => vi.advanceTimersByTimeAsync(5_000));
+    expect(await screen.findByText(t.recebidoTitulo)).toBeInTheDocument();
+    expect(screen.getByLabelText(combinado.rua)).toHaveValue('Rua de Teste');
+  });
+
+  it('asks again when the page could not be read right after the payment', async () => {
+    world.payments = [PENDING];
+    renderDetail();
+    expect(await screen.findByText(t.esperando)).toBeInTheDocument();
+    world.payments = [{ ...PENDING, status: 'received' }];
+    world.bookings = [bookingRow({ status: 'paid' })];
+    const read = fake.tables.bookings;
+    fake.tables.bookings = () => ({ data: null, error: { message: 'Failed to fetch' } });
+    await act(() => vi.advanceTimersByTimeAsync(5_000));
+    expect(screen.queryByText(t.recebidoTitulo)).not.toBeInTheDocument();
+    fake.tables.bookings = read;
+    await act(() => vi.advanceTimersByTimeAsync(5_000));
+    expect(await screen.findByText(t.recebidoTitulo)).toBeInTheDocument();
   });
 
   it('shows the open charge again without creating another', async () => {

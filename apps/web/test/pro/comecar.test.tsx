@@ -41,13 +41,16 @@ describe('waitsForPayment', () => {
     expect(waitsForPayment({ ...base, status: 'paid' })).toBe(false);
     expect(waitsForPayment({ ...base, origin: 'own' })).toBe(false);
     expect(waitsForPayment({ ...base, price_cents: 0 })).toBe(false);
+    // Who cannot be paid in the app has no payment to wait for
+    expect(waitsForPayment(base, false)).toBe(false);
   });
 });
 
 describe('agenda', () => {
-  const setup = () => {
+  const setup = (account: { status: string } | null = { status: 'active' }) => {
     fake.tables = {
       ...baseTables({ provider: providerRow() }),
+      provider_payment_accounts: () => ok(account),
       bookings: () => ok([
         booking('b-1'),
         booking('b-2', { status: 'paid', period: '[2030-01-16T12:00:00Z,2030-01-16T14:00:00Z)' }),
@@ -65,6 +68,12 @@ describe('agenda', () => {
     const unpaid = await item('15/01/2030, 09:00 às 13:00');
     expect(unpaid.getByText(/O cliente ainda não pagou/)).toBeInTheDocument();
     expect(unpaid.queryByRole('button', { name: /Começar|Iniciar/ })).not.toBeInTheDocument();
+  });
+
+  it('does not wait for a payment the client has no way to make', async () => {
+    setup(null);
+    expect((await item('15/01/2030, 09:00 às 13:00')).getByRole('button', { name: 'Começar' })).toBeInTheDocument();
+    expect(screen.queryByText(/O cliente ainda não pagou/)).not.toBeInTheDocument();
   });
 
   it('keeps the old agenda as it was', async () => {

@@ -74,7 +74,12 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
   const auth = useAuth();
   const navigate = useNavigate();
   const fromLink = findOccupation(servico);
-  const [draft, setDraft, forget] = useDraft<GuidedDraft>(DRAFT_KEY, { ...EMPTY_GUIDED, occupationSlug: fromLink?.slug ?? '' });
+  const [stored, setDraft, forget] = useDraft<GuidedDraft>(DRAFT_KEY, { ...EMPTY_GUIDED, occupationSlug: fromLink?.slug ?? '' });
+  // The service of the link goes over an older draft: what was said about another service leaves with it
+  const draft: GuidedDraft =
+    fromLink && stored.occupationSlug !== fromLink.slug
+      ? { ...EMPTY_GUIDED, neighborhood: stored.neighborhood, when: stored.when, day: stored.day, period: stored.period, name: stored.name, occupationSlug: fromLink.slug }
+      : stored;
   const [lastDistrict, setLastDistrict] = useDraft<string>(LAST_KEY, '', 365 * 24 * 60 * 60 * 1000);
   // "Conte com suas palavras" of another search brings the phrase here
   const [query, setQuery] = useState(() => {
@@ -83,7 +88,7 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
   });
   const [districtQuery, setDistrictQuery] = useState('');
   const [error, setError] = useState<unknown>(null);
-  const attempt = useRef<{ clientId: string; id: string } | null>(null);
+  const attempt = useRef<{ key: string; id: string } | null>(null);
   const sending = useRef(false);
   // Set once the request exists: a second tap that lands before the next screen opens sends nothing
   const sent = useRef(false);
@@ -158,16 +163,16 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
   const [booking, setBooking] = useState(false);
 
   /** What both ways of finishing share: signed in, online, one at a time, the name saved. */
-  const submit = async (run: (clientId: string) => Promise<string>, onError?: () => void) => {
+  const submit = async (run: (clientId: string) => Promise<string>, onError?: () => void): Promise<boolean> => {
     if (!signedIn) {
       // The draft keeps this screen: coming back from /entrar opens the confirmation
-      navigate(`/entrar?next=${encodeURIComponent('/pedido')}`);
-      return;
+      navigate(`/entrar?next=${encodeURIComponent(fromLink ? `/pedido?servico=${fromLink.slug}` : '/pedido')}`);
+      return false;
     }
-    if (sending.current || sent.current || !auth.authUser || !district) return;
+    if (sending.current || sent.current || !auth.authUser || !district) return false;
     if (navigator.onLine === false) {
       setError(new AppError('offline'));
-      return;
+      return false;
     }
     const clientId = auth.authUser.id;
     sending.current = true;
@@ -184,9 +189,11 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
       clearDraft(`${DRAFT_KEY}:passo`);
       clearRequestDraft();
       navigate(path);
+      return true;
     } catch (err) {
       setError(err);
       onError?.();
+      return false;
     } finally {
       sending.current = false;
     }
@@ -202,6 +209,7 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
           serviceId: pickedOption.service_id,
           period: pickedSlot,
           instantPriceCents: pickedOption.price_cents,
+          neighborhoodId: district.value,
           notes: buildDescription(draft, occupation.name, district.name, today),
         });
         trackStep('pedido', 'jornada', 'done', { hasAccount: true, uiVersion: 'nova' });
@@ -219,14 +227,17 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
   const send = () =>
     submit(async clientId => {
       if (!occupation || !district || !asked) throw new AppError('invalid_input');
-      if (attempt.current?.clientId !== clientId) attempt.current = { clientId, id: pendingRequestId(clientId) };
+      const description = buildDescription(draft, occupation.name, district.name, today);
+      const answers = [occupation.slug, district.value, description, asked, draft.when, draft.period];
+      const key = JSON.stringify([clientId, answers]);
+      if (attempt.current?.key !== key) attempt.current = { key, id: pendingRequestId(clientId, answers) };
       const requestId = attempt.current.id;
       const request = await createRequest({
         clientId,
         requestId,
         occupationSlug: occupation.slug,
         neighborhoodId: district.value,
-        description: buildDescription(draft, occupation.name, district.name, today),
+        description,
         preferredDates: whenText(draft, today),
         urgent,
         wantedDay: asked,

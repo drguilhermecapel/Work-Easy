@@ -138,7 +138,7 @@ describe('booking at once (plan SC-11)', () => {
     expect(await screen.findByText('Tela do atendimento')).toBeInTheDocument();
     expect(calls('book_instant')).toHaveLength(1);
     expect(calls('book_instant')[0].args).toMatchObject({
-      p_provider: 'prov-1', p_service: 'svc-1', p_price_cents: 18000, p_period: '[2030-01-15T16:00:00.000Z,2030-01-15T20:00:00.000Z)',
+      p_provider: 'prov-1', p_service: 'svc-1', p_price_cents: 18000, p_neighborhood: 'nb-pinheiros', p_period: '[2030-01-15T16:00:00.000Z,2030-01-15T20:00:00.000Z)',
     });
     expect(inserts()).toHaveLength(0);
   });

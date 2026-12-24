@@ -132,6 +132,31 @@ describe('guided request (plan SC-05)', () => {
     expect(String(payload.preferred_dates)).toMatch(/^Amanhã/);
   });
 
+  it('a link to another service drops what was said about the first one, and survives the sign-in', async () => {
+    localStorage.clear();
+    localStorage.setItem('we-ui', 'nova');
+    localStorage.setItem('we-ui-journeys', JSON.stringify({ cliente: 'opt_in' }));
+    const user = userEvent.setup();
+    const first = renderAt('/pedido');
+    await user.type(await screen.findByRole('textbox', { name: t.oQue }), 'diarista');
+    await user.click(await screen.findByRole('radio', { name: 'Diarista' }));
+    first.unmount();
+    sessionStorage.removeItem('pedido-guiado:passo');
+    localStorage.removeItem('pedido-guiado:passo');
+    const second = renderAt('/pedido?servico=encanador');
+    await answerWhereAndWhen(user);
+    await user.click(await screen.findByRole('button', { name: t.entrarEnviar }));
+    expect(await screen.findByText('Tela de entrar')).toBeInTheDocument();
+    second.unmount();
+    signIn();
+    renderAt('/pedido?servico=encanador');
+    await user.click(await screen.findByRole('button', { name: t.enviar }));
+    expect(await screen.findByText('Tela do pedido')).toBeInTheDocument();
+    const payload = inserts()[0].payload as Record<string, unknown>;
+    expect(payload.occupation_slug).toBe('encanador');
+    expect(String(payload.description)).not.toMatch(/diarista/i);
+  });
+
   it('skips the first question when the link names the service', async () => {
     renderAt('/pedido?servico=encanador');
     expect(await screen.findByText(t.onde)).toBeInTheDocument();

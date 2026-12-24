@@ -99,6 +99,16 @@ describe('StepFlow', () => {
     expect(screen.getByRole('heading', { name: 'O que você precisa?' })).toHaveFocus();
   });
 
+  it('does not measure the end of a flow that did not end', async () => {
+    const user = userEvent.setup();
+    render(<Flow onFinish={() => Promise.resolve(false)} />);
+    await user.click(screen.getByRole('radio', { name: 'Diarista' }));
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    await user.click(screen.getByRole('button', { name: 'Enviar' }));
+    expect(trackStep).not.toHaveBeenCalledWith('pedido', 'jornada', 'done', expect.anything());
+  });
+
   it('keeps the step in the draft and measures the start and the end', async () => {
     const user = userEvent.setup();
     const onFinish = vi.fn();

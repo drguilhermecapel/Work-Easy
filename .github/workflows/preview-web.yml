@@ -61,7 +61,16 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
+          fetch-depth: 0
           persist-credentials: false
+
+      # GitHub also serves commits of forks here: only what is already in a branch of this repository is built
+      - name: Recusar código de fora deste repositório
+        run: |
+          if [ -z "$(git branch -r --contains HEAD)" ]; then
+            echo "::error::Esta versão não está em nenhuma branch deste repositório. Nada foi gerado."
+            exit 1
+          fi
 
       - name: Recusar produção e configuração incompleta
         env:

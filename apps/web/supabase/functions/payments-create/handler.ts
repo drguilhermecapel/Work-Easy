@@ -468,6 +468,20 @@ export function handler(req: Request, deps: PaymentsCreateDeps): Promise<Respons
         logError: deps.logError,
       });
       if ('existing' in outcome) return { data: paymentView(outcome.existing, true) };
+      // Canceled while the provider was answering: the cancellation found no charge to void, so it is voided here
+      const current = await session.getBooking(booking.id).catch(error => {
+        deps.logError(error);
+        return booking;
+      });
+      if (current?.status !== 'accepted') {
+        try {
+          if ((await cancelAtProvider(payments, charge.ref)) === 'canceled') await deps.admin.markPaymentCanceled(outcome.saved.id);
+        } catch (error) {
+          // The row stays pending: the daily reconciliation still sees the charge
+          deps.logError(error);
+        }
+        throw errors.conflict('booking_not_payable', 'Só atendimentos aceitos podem ser pagos.');
+      }
       const saved = outcome.saved;
       // The charge exists at the provider: a failed audit is logged, never returned
       await auditSafely(deps, {

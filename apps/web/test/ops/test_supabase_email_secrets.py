@@ -49,6 +49,12 @@ class ProvisionTests(unittest.TestCase):
     def test_check_writes_nothing(self):
         self.assertEqual(self.run_provision(set(), check=True), ([], []))
 
+    def test_check_refuses_what_the_real_run_would_refuse(self):
+        with self.assertRaises(SystemExit):
+            self.run_provision(set(), {"SUPABASE_AUTH_EMAIL_FROM": "nao-responda@workeasy.ia.br"}, check=True)
+        with self.assertRaises(SystemExit):
+            self.run_provision(set(), {**ENV, "SUPABASE_AUTH_EMAIL_FROM": "onboarding@resend.dev"}, check=True)
+
     def test_refuses_a_missing_key_or_a_test_sender(self):
         with self.assertRaises(SystemExit):
             self.run_provision(set(), {"SUPABASE_AUTH_EMAIL_FROM": "nao-responda@workeasy.ia.br"})

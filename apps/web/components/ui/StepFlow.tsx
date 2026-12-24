@@ -25,7 +25,8 @@ export interface FlowStep {
  */
 const StepFlow: React.FC<{
   steps: readonly FlowStep[];
-  onFinish: () => void | Promise<void>;
+  /** False says the flow did not end here (refused, or signing in first), so its end is not measured. */
+  onFinish: () => void | boolean | Promise<void | boolean>;
   finishLabel?: string;
   draftKey?: string;
   track?: { journey: TrackedJourney; onStep?: (id: string, phase: StepPhase) => void } & TrackOptions;
@@ -75,8 +76,8 @@ const StepFlow: React.FC<{
     }
     setBusy(true);
     try {
-      await onFinish();
-      if (track) trackStep(track.journey, 'jornada', 'done', { hasAccount: track.hasAccount, uiVersion: track.uiVersion ?? 'nova' });
+      const ended = await onFinish();
+      if (track && ended !== false) trackStep(track.journey, 'jornada', 'done', { hasAccount: track.hasAccount, uiVersion: track.uiVersion ?? 'nova' });
     } finally {
       setBusy(false);
     }
