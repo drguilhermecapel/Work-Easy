@@ -28,6 +28,7 @@ describe('publicar.yml', () => {
     expect(wf.jobs.conferir.permissions).toEqual({ contents: 'read', actions: 'read' });
     expect(wf.on.workflow_dispatch.inputs.dry_run).toMatchObject({ type: 'boolean', default: true });
     expect(wf.on.workflow_dispatch.inputs.configurar_avisos.default).toBe(false);
+    expect(wf.on.workflow_dispatch.inputs.configurar_asaas.default).toBe(false);
   });
 
   it('segue a ordem: conferências, banco e funções, site; o que falha impede o que vem depois', () => {
@@ -49,6 +50,14 @@ describe('publicar.yml', () => {
       expect(job.secrets).toBe('inherit');
     }
     expect(wf.jobs.banco.with?.deploy_functions).toBe(true);
+  });
+
+  it('só liga o Asaas quando pedido, e no ensaio apenas confere', () => {
+    expect(wf.jobs.banco.with?.configure_asaas).toBe('${{ inputs.configurar_asaas }}');
+    const step = database.jobs.supabase.steps?.find(item => item.run?.includes('supabase_asaas.py'));
+    expect(step?.if).toBe('${{ inputs.configure_asaas }}');
+    expect(step?.env?.DRY_RUN).toBe('${{ inputs.dry_run }}');
+    expect(step?.run).toContain('if [ "$DRY_RUN" = "true" ]; then args+=(--check); fi');
   });
 
   it('mantém as 2 aprovações do ambiente production nos workflows chamados', () => {

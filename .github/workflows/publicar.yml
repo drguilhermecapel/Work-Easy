@@ -27,6 +27,10 @@ on:
         description: 'Criar também as credenciais dos avisos que faltam (despachante, e-mail e navegador). Basta uma vez'
         type: boolean
         default: false
+      configurar_asaas:
+        description: 'Ligar os pagamentos pelo Asaas. Antes, salve o segredo ASAAS_API_KEY no ambiente production. Basta uma vez'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -85,6 +89,7 @@ jobs:
       configure_dispatch_cron: ${{ inputs.configurar_avisos }}
       configure_email: ${{ inputs.configurar_avisos }}
       configure_web_push: ${{ inputs.configurar_avisos }}
+      configure_asaas: ${{ inputs.configurar_asaas }}
     secrets: inherit
 
   site:
