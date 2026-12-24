@@ -16,8 +16,7 @@ const PRESETS = [
 type Preset = (typeof PRESETS)[number];
 
 /** Plan QT-10: the working hours in one line and one tap. `children` is the day-by-day editor, behind "Escolher". */
-const AvailabilityPresets: React.FC<{ providerId: string; availability: AvailabilityRow[]; onChanged: () => void; children: React.ReactNode }> = ({
-  providerId,
+const AvailabilityPresets: React.FC<{ availability: AvailabilityRow[]; onChanged: () => void; children: React.ReactNode }> = ({
   availability,
   onChanged,
   children,
@@ -38,7 +37,7 @@ const AvailabilityPresets: React.FC<{ providerId: string; availability: Availabi
     setSaved(false);
     setError(null);
     try {
-      await setWeeklyHours({ providerId, weekdays: preset.weekdays, start: '08:00', end: '18:00' });
+      await setWeeklyHours({ weekdays: preset.weekdays, start: '08:00', end: '18:00' });
       setSaved(true);
       setChanging(false);
       setPicking(false);

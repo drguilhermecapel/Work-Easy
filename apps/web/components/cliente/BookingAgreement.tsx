@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { combinado as t } from '../../copy/cliente/combinado';
 import { formatCents } from '../../lib/money';
 import { useAsync } from '../../lib/useAsync';
@@ -27,7 +27,15 @@ const BookingAgreement: React.FC<{
       getCounterpartPhone(booking).catch(() => null),
     ]);
     return { address, phone };
-  }, `combinado:${booking.id}:${booking.status}`);
+  }, `combinado:${booking.id}`);
+  // Read again when the status changes, keeping what is on screen: the payment may land while the address is typed
+  const { reload } = extras;
+  const read = useRef(booking.status);
+  useEffect(() => {
+    if (read.current === booking.status) return;
+    read.current = booking.status;
+    reload();
+  }, [booking.status, reload]);
   const [editing, setEditing] = useState(false);
   if (!applies || !booking.role) return null;
   if (extras.loading && !extras.data) return null;

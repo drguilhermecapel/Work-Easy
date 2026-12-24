@@ -15,6 +15,7 @@ import { simples } from '../../copy/trabalho/simples';
 import Button from '../../components/ui/Button';
 import { cardClassRoomy, simpleButton } from '../../components/ui/classes';
 import SimpleEmpty from '../../components/ui/EmptyState';
+import { getMyPaymentAccount } from '../../services/proBilling';
 import { listMyPayments, type PaymentRow } from '../../services/charges';
 import { getPolicies, listMyOccupations } from '../../services/providers';
 import {
@@ -73,7 +74,7 @@ const reviewableBookings = async (bookings: BookingView[], payments: PaymentRow[
 };
 
 const load = async (providerId: string) => {
-  const [bookings, availability, timeOff, clients, occupations, settings, payments, shifts] = await Promise.all([
+  const [bookings, availability, timeOff, clients, occupations, settings, payments, shifts, receives] = await Promise.all([
     listMyBookings(providerId),
     listAvailability(providerId),
     listTimeOff(providerId),
@@ -83,13 +84,15 @@ const load = async (providerId: string) => {
     // Only tells which jobs were paid in the app: when it fails no review link is offered
     listMyPayments(providerId).catch((): PaymentRow[] => []),
     listTeamAgenda().catch(() => null),
+    // Without a receiving account the client cannot pay in the app; not knowing counts as having one
+    getMyPaymentAccount(providerId).then(account => account?.status === 'active').catch(() => true),
   ]);
   const policies = await getPolicies(occupations.map(item => item.occupation_slug));
   const reviewable = await reviewableBookings(bookings, payments);
   const chargedBookings = new Set(payments.map(item => item.booking_id));
   // Keep holds separate from editable time off. The server also checks both on every write.
   const unavailable = [...timeOff, ...(shifts ?? [])];
-  return { bookings, availability, shifts, unavailable, timeOff, clients, occupations, policies, settings, reviewable, chargedBookings, now: Date.now(), today: todayInSaoPaulo() };
+  return { bookings, availability, shifts, unavailable, timeOff, clients, occupations, policies, settings, reviewable, chargedBookings, receives, now: Date.now(), today: todayInSaoPaulo() };
 };
 
 type Data = Awaited<ReturnType<typeof load>>;
@@ -499,10 +502,10 @@ const NewBookingSection: React.FC<{ data: Data; initialClient: string; loading: 
 
 const ENDED: BookingStatus[] = ['canceled', 'completed', 'released'];
 
-const BookingActions: React.FC<{ booking: BookingView; onMove: (to: BookingStatus, reason?: string) => Promise<void> }> = ({ booking, onMove }) => {
+const BookingActions: React.FC<{ booking: BookingView; receives: boolean; onMove: (to: BookingStatus, reason?: string) => Promise<void> }> = ({ booking, receives, onMove }) => {
   const { status } = booking;
   const { isNew } = useJourney('trabalho');
-  const waiting = isNew && waitsForPayment(booking);
+  const waiting = isNew && waitsForPayment(booking, receives);
   const chargeable = booking.origin === 'own' && (status === 'accepted' || status === 'in_progress' || status === 'completed');
   return (
     <div className="flex flex-wrap items-center gap-2 mt-2">
@@ -541,10 +544,11 @@ const BookingActions: React.FC<{ booking: BookingView; onMove: (to: BookingStatu
 
 const BookingItem: React.FC<{
   booking: BookingView;
+  receives: boolean;
   reviewable: boolean;
   onMove: (id: string, to: BookingStatus, reason?: string) => Promise<void>;
   children?: React.ReactNode;
-}> = ({ booking, reviewable, onMove, children }) => (
+}> = ({ booking, receives, reviewable, onMove, children }) => (
   <Card as="li">
     <div className="flex flex-wrap items-center gap-2 mb-1">
       <span className="font-semibold text-gray-900">{formatPeriodBR(booking.period)}</span>
@@ -560,7 +564,7 @@ const BookingItem: React.FC<{
       </p>
     )}
     {booking.notes && <p className="text-sm text-gray-500 mt-1 break-words">{booking.notes}</p>}
-    <BookingActions booking={booking} onMove={(to, reason) => onMove(booking.id, to, reason)} />
+    <BookingActions booking={booking} receives={receives} onMove={(to, reason) => onMove(booking.id, to, reason)} />
     {reviewable && <ReviewRequest bookingId={booking.id} clientName={booking.clientName} />}
     {children}
   </Card>
@@ -611,7 +615,7 @@ const BookingsSection: React.FC<BookingsProps> = ({ data, onMove, onRescheduled 
         ) : (
           <ul className="space-y-3">
             {upcoming.map(item => (
-              <BookingItem key={item.id} booking={item} reviewable={data.reviewable.has(item.id)} onMove={onMove}>
+              <BookingItem key={item.id} booking={item} receives={data.receives} reviewable={data.reviewable.has(item.id)} onMove={onMove}>
                 {toolsOf(item)}
               </BookingItem>
             ))}
@@ -629,7 +633,7 @@ const PastBookings: React.FC<{ items: BookingView[] } & Omit<BookingsProps, 'onR
       <SectionTitle id="agenda-anteriores">Anteriores</SectionTitle>
       <ul className="space-y-3">
         {items.map(item => (
-          <BookingItem key={item.id} booking={item} reviewable={data.reviewable.has(item.id)} onMove={onMove} />
+          <BookingItem key={item.id} booking={item} receives={data.receives} reviewable={data.reviewable.has(item.id)} onMove={onMove} />
         ))}
       </ul>
     </section>
@@ -668,7 +672,7 @@ const needsAction = (item: BookingView, now: number) =>
   !ENDED.includes(item.status) && (item.period.end.getTime() > now || item.status === 'paid' || item.status === 'in_progress');
 
 /** One job, one action; the rest is under "Outras opções". */
-const SimpleBooking: React.FC<{ booking: BookingView; tools: React.ReactNode; onMove: BookingsProps['onMove'] }> = ({ booking, tools, onMove }) => {
+const SimpleBooking: React.FC<{ booking: BookingView; receives: boolean; tools: React.ReactNode; onMove: BookingsProps['onMove'] }> = ({ booking, receives, tools, onMove }) => {
   const { status } = booking;
   const [busy, setBusy] = useState(false);
   const move = async (to: BookingStatus) => {
@@ -677,7 +681,7 @@ const SimpleBooking: React.FC<{ booking: BookingView; tools: React.ReactNode; on
     await onMove(booking.id, to);
     setBusy(false);
   };
-  const waiting = waitsForPayment(booking);
+  const waiting = waitsForPayment(booking, receives);
   const cancelable = status === 'requested' || status === 'accepted';
   const chargeable = booking.origin === 'own' && (status === 'accepted' || status === 'in_progress');
   return (
@@ -738,11 +742,11 @@ const SimpleAgenda: React.FC<BookingsProps & { providerId: string; loading: bool
           <SimpleEmpty title={simples.agenda.nenhum} text={simples.agenda.nenhumTexto} action={{ label: simples.agenda.verPedidos, to: '/pro/pedidos' }} />
         ) : (
           <ul className="space-y-3">
-            {next.map(item => <SimpleBooking key={item.id} booking={item} tools={toolsOf(item)} onMove={onMove} />)}
+            {next.map(item => <SimpleBooking key={item.id} booking={item} receives={data.receives} tools={toolsOf(item)} onMove={onMove} />)}
           </ul>
         )}
       </section>
-      <AvailabilityPresets providerId={providerId} availability={data.availability} onChanged={onChanged}>
+      <AvailabilityPresets availability={data.availability} onChanged={onChanged}>
         <AvailabilitySection providerId={providerId} data={data} onChanged={onChanged} />
       </AvailabilityPresets>
       {/* "Marcar atendimento" of a client's page comes here with ?cliente= */}
@@ -768,7 +772,7 @@ const Agenda: React.FC = () => {
   const [rescheduled, setRescheduled] = useState(false);
   const { isNew } = useJourney('trabalho');
   // The payment arrives while the person looks at the agenda (plan QT-09)
-  usePolling(data.reload, { enabled: isNew && Boolean(data.data?.bookings.some(waitsForPayment)), intervalMs: 20_000, slowIntervalMs: 60_000 });
+  usePolling(data.reload, { enabled: isNew && Boolean(data.data?.receives && data.data.bookings.some(item => waitsForPayment(item))), intervalMs: 20_000, slowIntervalMs: 60_000 });
 
   if (data.loading && !data.data) return <PageStatus />;
 

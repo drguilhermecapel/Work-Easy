@@ -30,6 +30,7 @@ export const EXPORT_PLAN: ExportQuery[] = [
   { table: 'profiles', ownerColumns: ['id'] },
   { table: 'my_ride_data_export', ownerColumns: ['id'], columns: ['id', 'mobility'] },
   { table: 'my_devices_export', ownerColumns: ['id'], columns: ['id', 'devices'] },
+  { table: 'my_private_records_export', ownerColumns: ['id'], columns: ['id', 'records'] },
   { table: 'providers', ownerColumns: ['id'] },
   { table: 'provider_occupations', ownerColumns: ['provider_id'] },
   { table: 'provider_neighborhoods', ownerColumns: ['provider_id'] },

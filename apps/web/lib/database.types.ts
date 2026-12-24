@@ -953,14 +953,14 @@ isOneToOne: true
                   ]
                 },"provider_payouts": {
                   Row: {
-                    "amount_cents": number,"created_at": string,"failure_reason": string | null,"fee_cents": number | null,"finished_at": string | null,"id": string,"key_mask": string,"key_type": string,"provider_id": string,"provider_ref": string | null,"request_id": string,"status": string
+                    "amount_cents": number,"created_at": string,"failure_reason": string | null,"fee_cents": number | null,"finished_at": string | null,"id": string,"key_mask": string,"key_type": string,"provider_id": string | null,"provider_ref": string | null,"request_id": string,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_cents": number,"created_at"?: string,"failure_reason"?: string | null,"fee_cents"?: number | null,"finished_at"?: string | null,"id"?: string,"key_mask": string,"key_type": string,"provider_id": string,"provider_ref"?: string | null,"request_id": string,"status"?: string
+                    "amount_cents": number,"created_at"?: string,"failure_reason"?: string | null,"fee_cents"?: number | null,"finished_at"?: string | null,"id"?: string,"key_mask": string,"key_type": string,"provider_id"?: string | null,"provider_ref"?: string | null,"request_id": string,"status"?: string
                   }
                   Update: {
-                    "amount_cents"?: number,"created_at"?: string,"failure_reason"?: string | null,"fee_cents"?: number | null,"finished_at"?: string | null,"id"?: string,"key_mask"?: string,"key_type"?: string,"provider_id"?: string,"provider_ref"?: string | null,"request_id"?: string,"status"?: string
+                    "amount_cents"?: number,"created_at"?: string,"failure_reason"?: string | null,"fee_cents"?: number | null,"finished_at"?: string | null,"id"?: string,"key_mask"?: string,"key_type"?: string,"provider_id"?: string | null,"provider_ref"?: string | null,"request_id"?: string,"status"?: string
                   }
                   Relationships: [
                     {
@@ -1814,6 +1814,14 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"my_private_records_export": {
+                  Row: {
+                    "id": string | null,"records": Json | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    
+                  ]
                 },"my_ride_data_export": {
                   Row: {
                     "id": string | null,"mobility": Json | null
@@ -2266,7 +2274,7 @@ isOneToOne: true
 { Args: { "p_notes"?: string,"p_period": unknown,"p_provider": string,"p_service": string }; Returns: string
                            },
 "book_instant":
-{ Args: { "p_notes"?: string,"p_period": unknown,"p_price_cents": number,"p_provider": string,"p_service": string }; Returns: string
+{ Args: { "p_neighborhood": string,"p_notes"?: string,"p_period": unknown,"p_price_cents": number,"p_provider": string,"p_service": string }; Returns: string
                            },
 "booking_address":
 { Args: { "p_booking": string }; Returns: Json
@@ -2484,6 +2492,9 @@ isOneToOne: true
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "my_driver_waitlist":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_private_records":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "my_request_offers":
@@ -3470,6 +3481,9 @@ isOneToOne: true
                            },
 "set_booking_address":
 { Args: { "p_booking": string,"p_complement"?: string,"p_number": string,"p_reference"?: string,"p_street": string }; Returns: undefined
+                           },
+"set_weekly_hours":
+{ Args: { "p_end": string,"p_start": string,"p_weekdays": number[] }; Returns: undefined
                            },
 "slug_available":
 { Args: { "p_slug": string }; Returns: boolean

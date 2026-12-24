@@ -32,6 +32,15 @@ describe('earnings', () => {
     expect(lines).toHaveLength(3);
   });
 
+  it('uses the day the money reached the account, not the day the card was charged', () => {
+    const lines = listEarnings([
+      pay('card', 'received', { received_at: '2030-01-05T12:00:00Z', expected_credit_on: '2030-02-04' }),
+      pay('next', 'received', { received_at: '2030-02-05T12:00:00Z', expected_credit_on: '2030-01-31' }),
+    ], [], NOW);
+    expect(earningTotals(lines, MONTH).receivedThisMonth).toBe(9000);
+    expect(lines.find(item => item.id === 'card')?.receivedAt).toBe('2030-02-04T12:00:00Z');
+  });
+
   it('adds the booked jobs without a payment, once', () => {
     const past = { start: new Date('2030-02-10T12:00:00Z'), end: new Date('2030-02-10T16:00:00Z') };
     const lines = listEarnings([pay('1', 'pending')], [

@@ -419,6 +419,34 @@ describe('payments-create', () => {
     expect(errors).toHaveLength(1);
   });
 
+  it('voids the charge when the booking was canceled while the provider was answering', async () => {
+    const { deps, calls, inserted, canceled } = paymentsDeps({ customerId: 'cus_1' });
+    let reads = 0;
+    deps.session = async () => ({ user: USER, getBooking: async () => ({ ...BOOKING, status: (reads += 1) === 1 ? 'accepted' : 'canceled' }) });
+    const res = await read(await paymentsCreate(post('payments-create', { booking_id: BOOKING_ID, method: 'pix' }), deps));
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('booking_not_payable');
+    expect(inserted).toHaveLength(1);
+    expect(calls.map(c => `${c.method} ${new URL(c.url).pathname}`)).toContain('DELETE /v3/payments/pay_1');
+    expect(canceled).toEqual(['payment-row-1']);
+  });
+
+  it('keeps the charge when the booking cannot be read again', async () => {
+    const { deps, canceled, errors } = paymentsDeps({ customerId: 'cus_1' });
+    let reads = 0;
+    deps.session = async () => ({
+      user: USER,
+      getBooking: async () => {
+        if ((reads += 1) > 1) throw new Error('unavailable');
+        return BOOKING;
+      },
+    });
+    const res = await read(await paymentsCreate(post('payments-create', { booking_id: BOOKING_ID, method: 'pix' }), deps));
+    expect(res.status).toBe(201);
+    expect(canceled).toEqual([]);
+    expect(errors).toHaveLength(1);
+  });
+
   it('refuses to charge a booking that already has a received payment (409 already_paid), without calling Asaas', async () => {
     const { deps, calls, inserted } = paymentsDeps({ paid: true });
     const res = await read(await paymentsCreate(post('payments-create', { booking_id: BOOKING_ID, method: 'pix', cpf_cnpj: VALID_CPF }), deps));

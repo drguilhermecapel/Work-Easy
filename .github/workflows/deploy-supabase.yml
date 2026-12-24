@@ -414,14 +414,6 @@ jobs:
           set -o pipefail
           python3 scripts/supabase_ride_cron.py | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # notify-dispatch is already published; this step only pairs the two vaults and
-      # confirms the authenticated HEAD, which claims no notification.
-      - name: Provisionar e conferir a credencial do despachante de notificações
-        if: ${{ !inputs.dry_run && inputs.configure_dispatch_cron }}
-        run: |
-          set -o pipefail
-          python3 scripts/supabase_dispatch_cron.py | tee -a "$GITHUB_STEP_SUMMARY"
-
       # Only a missing RESEND_API_KEY or EMAIL_FROM is created; an existing one is kept.
       # With dry_run the step only lists what is missing.
       - name: Conferir ou criar os segredos de e-mail das funções
@@ -435,6 +427,20 @@ jobs:
           args=()
           if [ "$DRY_RUN" = "true" ]; then args+=(--check); fi
           python3 scripts/supabase_email_secrets.py "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # notify-dispatch is already published; this step only pairs the two vaults and
+      # confirms the authenticated HEAD, which claims no notification. It comes after the e-mail
+      # secrets: the dispatcher starts here, and without them it would drop every e-mail.
+      # With dry_run the step only lists what is missing.
+      - name: Provisionar e conferir a credencial do despachante de notificações
+        if: ${{ inputs.configure_dispatch_cron }}
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -o pipefail
+          args=()
+          if [ "$DRY_RUN" = "true" ]; then args+=(--check); fi
+          python3 scripts/supabase_dispatch_cron.py "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Criar as chaves do aviso no navegador
         if: ${{ !inputs.dry_run && inputs.configure_web_push }}

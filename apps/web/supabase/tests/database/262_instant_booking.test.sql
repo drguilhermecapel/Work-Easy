@@ -7,10 +7,10 @@ create function pg_temp.options(p_key text default 't-reparo', p_weeks int defau
 returns setof record language sql as $$
   select o.display_name, o.price_cents, cardinality(o.slots) from public.instant_options(p_key,
     (select id from public.neighborhoods where slug = 't-bairro-1'), tests.future_monday(p_weeks), p_period) o $$;
-create function pg_temp.book(p_time text, p_who text default 'provider_c', p_price int default 9000, p_weeks int default 4)
+create function pg_temp.book(p_time text, p_who text default 'provider_c', p_price int default 9000, p_weeks int default 4, p_where text default 't-bairro-1')
 returns uuid language sql as $$
   select public.book_instant(tests.uid(p_who), md5('s262-' || p_who)::uuid,
-                             tests.sp_period(tests.at(p_weeks, 0, p_time), 1), p_price, 'Torneira') $$;
+                             tests.sp_period(tests.at(p_weeks, 0, p_time), 1), p_price, tests.neighborhood(p_where), 'Torneira') $$;
 
 -- The switch
 select is((select value::text || internal::text from public.platform_settings where key = 'instant_booking_enabled'), 'falsefalse',
@@ -68,6 +68,8 @@ select is((select count(*)::int from pg_temp.options() as o(a text, b int, c int
 -- Booking
 select tests.authenticate_as('client_a');
 select throws_ok($$select pg_temp.book('09:00', 'provider_d')$$, 'P0001', 'not_allowed', 'nor booked');
+select throws_ok($$select pg_temp.book('09:00', p_where => 't-bairro-3')$$, 'P0001', 'not_allowed', 'nor in a neighborhood the provider does not serve');
+select throws_ok($$select pg_temp.book('09:00', p_where => null)$$, 'P0001', 'not_allowed', 'nor without saying where');
 select throws_ok($$select pg_temp.book('09:00', p_price => 8000)$$, 'P0001', 'price_changed', 'another price than the published one is refused');
 select throws_ok($$select pg_temp.book('09:10')$$, 'P0001', 'slot_unavailable', 'an hour the agenda does not offer is refused');
 select throws_ok($$select pg_temp.book('21:00')$$, 'P0001', 'slot_unavailable', 'so is one outside the agenda');

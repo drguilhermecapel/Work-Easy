@@ -75,5 +75,14 @@ select is(pg_temp.view() #>> '{stops,0,label}' || ' / ' || (pg_temp.view() #>> '
 select pg_temp.route('far', pg_temp.pt(-23.61, -46.64, 'Longe do carro'), pg_temp.pt(-23.66, -46.64, 'Outro destino'), '[]', 5000, 15);
 select throws_ok($$select public.ride_propose_amendment(pg_temp.id('leg'), pg_temp.id('far'), gen_random_uuid())$$, 'P0001', 'ride_revision_anchor_changed',
   'a route from another place is refused, as before');
+
+-- A stop made while a change waits: the change ends, so the car is not sent back to the stop
+select pg_temp.route('late', pg_temp.pt(-23.632, -46.64, 'Posição de embarcado'), pg_temp.pt(-23.67, -46.64, 'Terceiro destino'),
+  jsonb_build_array(pg_temp.pt(-23.63, -46.64, 'Parada nova')), 5000, 15);
+insert into ids select 'late-proposal', (public.ride_propose_amendment(pg_temp.id('leg'), pg_temp.id('late'), gen_random_uuid()) ->> 'id')::uuid;
+select tests.authenticate_as('client_b');
+select is(public.driver_reach_waypoint(pg_temp.id('leg'), 0), 1, 'the driver makes the stop before answering');
+select throws_ok($$select public.ride_decide_amendment(pg_temp.id('late-proposal'), true)$$, 'P0001', 'quote_unavailable', 'the change asked before it no longer holds');
+select is(public.driver_navigation(pg_temp.id('leg')) #>> '{target,label}', 'Outro destino', 'and the car goes on');
 select * from finish();
 rollback;

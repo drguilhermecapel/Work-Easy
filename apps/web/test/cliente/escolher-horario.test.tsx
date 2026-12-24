@@ -193,6 +193,16 @@ describe('choosing a time (plan SC-08)', () => {
     expect(screen.getByRole('link', { name: t.verAtendimento })).toHaveAttribute('href', '/atendimentos/book-1');
   });
 
+  it('says the agenda could not be read, and tries again', async () => {
+    fake.rpcs.available_slots = () => ({ data: null, error: { name: 'TypeError', message: 'Failed to fetch' } });
+    const user = await openChoice();
+    const retry = await screen.findByRole('button', { name: 'Tentar de novo' });
+    expect(screen.queryByText(t.semAgenda)).not.toBeInTheDocument();
+    fake.rpcs.available_slots = () => ({ data: [], error: null });
+    await user.click(retry);
+    expect(await screen.findByText(t.semAgenda)).toBeInTheDocument();
+  });
+
   it('without an agenda, offers the day and three periods', async () => {
     slotsByDay = {};
     const user = await openChoice();
@@ -293,6 +303,14 @@ describe('slot rules (plan SC-08)', () => {
     expect(days[0]).toBe('2030-01-02');
     expect(days).toContain('2030-03-01');
     expect(days.at(-1)).toBe('2030-03-30');
+  });
+
+  it('does not take a lost connection for an empty agenda', async () => {
+    await expect(firstSlots(() => Promise.reject(new Error('offline')), '2030-01-04')).rejects.toThrow('offline');
+    let reads = 0;
+    const slot = { start: new Date('2030-01-05T12:00:00Z'), end: new Date('2030-01-05T16:00:00Z') };
+    expect(await firstSlots(() => ((reads += 1) === 1 ? Promise.reject(new Error('offline')) : Promise.resolve(reads === 2 ? [slot] : [])), '2030-01-04')).toEqual([slot]);
+    expect(await firstSlots(() => Promise.resolve([]), '2030-01-04')).toEqual([]);
   });
 
   it('stops looking once it has enough', async () => {

@@ -17,7 +17,7 @@ HOOK = {"id": "wh_1", "url": asaas.WEBHOOK_URL, "enabled": True, "interrupted": 
 
 
 class ProvisionTests(unittest.TestCase):
-    def run_provision(self, names=(), hooks=(), accounts=0, general="APPROVED", check=False, environ=None, fails=None):
+    def run_provision(self, names=(), hooks=(), accounts=0, general="APPROVED", email="conta@exemplo.com", check=False, environ=None, fails=None):
         self.writes, self.calls, self.confirmed = [], [], []
 
         def management(_token, method, path, payload=None, *, read_response=False):
@@ -34,7 +34,7 @@ class ProvisionTests(unittest.TestCase):
             self.assertEqual(key, KEY)
             if method == "GET":
                 return {"myAccount/status": {"general": general},
-                        "myAccount/commercialInfo": {"email": "conta@exemplo.com"}}.get(path, {"data": list(hooks)})
+                        "myAccount/commercialInfo": {"email": email}}.get(path, {"data": list(hooks)})
             self.calls.append((method, path, payload))
             return {"id": "wh_1"}
 
@@ -71,8 +71,11 @@ class ProvisionTests(unittest.TestCase):
 
     def test_an_interrupted_webhook_is_redone_while_nobody_receives(self):
         self.run_provision(ALL, [{**HOOK, "interrupted": True}])
-        self.assertEqual(self.calls[1][:2], ("PUT", "webhooks/wh_1"))
-        self.assertFalse(self.calls[1][2]["interrupted"])
+        # Off first, then the token on both sides, then on: a run that stops halfway leaves it seen as broken
+        self.assertEqual([c if c == "secrets" else (*c[:2], c[2]["enabled"]) for c in self.calls],
+                         [("PUT", "webhooks/wh_1", False), "secrets", ("PUT", "webhooks/wh_1", True)])
+        self.assertFalse(self.calls[2][2]["interrupted"])
+        self.assertEqual(self.calls[2][2]["authToken"], self.writes[0]["ASAAS_WEBHOOK_TOKEN"])
 
     def test_never_changes_the_token_of_providers_already_receiving(self):
         with self.assertRaises(SystemExit):
@@ -93,6 +96,13 @@ class ProvisionTests(unittest.TestCase):
         self.assertEqual(self.calls, [])
         for text in ("ASAAS_BASE_URL, ASAAS_WEBHOOK_TOKEN", "ainda não está aprovado", "ainda não existe"):
             self.assertIn(text, self.output.getvalue())
+
+    def test_check_warns_what_would_stop_the_real_run(self):
+        with self.assertRaisesRegex(SystemExit, "ASAAS_ALERT_EMAIL"):
+            self.run_provision(email="", check=True)
+        self.run_provision(ALL, [{**HOOK, "enabled": False}], accounts=2, check=True)
+        self.assertIn("a execução vai parar", self.output.getvalue())
+        self.assertEqual(self.calls, [])
 
     def test_refuses_a_missing_test_or_malformed_key(self):
         for key in ("", "$aact_hmlg_exemplo", "outra-coisa", "$aact_prod_a b"):

@@ -102,7 +102,7 @@ const PedidoAntigo: React.FC = () => {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const submitting = useRef(false);
   const appliedSuggestion = useRef<string | undefined>(undefined);
-  const attempt = useRef<{ clientId: string; id: string } | null>(null);
+  const attempt = useRef<{ key: string; id: string } | null>(null);
 
   // FD-01: the request journey starts when the screen opens with a backend
   useEffect(() => {
@@ -203,9 +203,9 @@ const PedidoAntigo: React.FC = () => {
         await updateProfile(clientId, { full_name: name, phone: normalizedPhone });
         auth.refreshProfile?.();
       }
-      if (attempt.current?.clientId !== clientId) {
-        attempt.current = { clientId, id: pendingRequestId(clientId) };
-      }
+      const answers = [occupation.slug, neighborhood.value, draft.description, draft.when, draft.urgent];
+      const key = JSON.stringify([clientId, answers]);
+      if (attempt.current?.key !== key) attempt.current = { key, id: pendingRequestId(clientId, answers) };
       const requestId = attempt.current.id;
       trackStep('pedido', 'enviado', 'start', { hasAccount: true });
       const request = await createRequest({

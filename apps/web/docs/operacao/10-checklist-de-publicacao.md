@@ -26,7 +26,7 @@ Em [Actions, "Publicar tudo"](https://github.com/drguilhermecapel/Work-Easy/acti
 | Parou no site | O banco já está novo, e o site antigo continua no ar. Corrigir e apertar o botão de novo |
 | Publicou e apareceu defeito | O resumo traz a versão anterior e o caminho para voltar o site e as funções. O banco não volta |
 
-**Só na primeira vez:** ligue "Criar também as credenciais dos avisos". Ela cria a do despachante, a de e-mail e a do aviso no navegador. A partir daí, os avisos que estão na fila começam a sair.
+**Só na primeira vez:** ligue "Criar também as credenciais dos avisos". Ela cria a do despachante, a de e-mail e a do aviso no navegador. O ensaio diz o que falta sem gravar nada. A partir da publicação, os avisos novos começam a sair; os que esperavam há mais de 1 dia são encerrados sem envio (DD231).
 
 **Se o passo do site reclamar dos modelos de login**, rode uma vez o workflow "Publicar site" sozinho, com "Sincronizar" ligado.
 

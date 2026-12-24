@@ -138,6 +138,10 @@ def provision(token, environ, *, check=False):
         print(f"Segredos que faltam nas funções: {', '.join(missing) or 'nenhum'}.")
         print("Aviso de pagamento no Asaas: " + ("ativo." if healthy and not missing_events else
               "existe, mas precisa ser refeito." if webhook else "ainda não existe."))
+        if not webhook:
+            alert_email(key, environ)
+        if not connected and TOKEN in names and receiving_accounts(token) > 0:
+            print("Atenção: já há profissionais com conta de recebimento. Sem --check, a execução vai parar. Siga docs/RUNBOOKS.md, item 1.")
         print("Conferência apenas: nada foi alterado.")
         return
 
@@ -157,6 +161,9 @@ def provision(token, environ, *, check=False):
     }
     if not webhook:
         body |= {"email": alert_email(key, environ), "apiVersion": 3}
+    if webhook:
+        # Off until the new token is in both places: a run that stops halfway is seen as unfinished by the next one
+        asaas_request(key, "PUT", f"webhooks/{webhook['id']}", {**body, "enabled": False})
     management_request(token, "POST", "secrets", [*values, {"name": TOKEN, "value": body["authToken"]}])
     asaas_request(key, "PUT" if webhook else "POST", f"webhooks/{webhook['id']}" if webhook else "webhooks", body)
     confirm(body["authToken"])

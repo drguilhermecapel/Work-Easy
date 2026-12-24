@@ -62,7 +62,7 @@ const PixPayNow: React.FC<{
   const [more, setMore] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const sending = useRef(false);
-  const done = useRef(false);
+  const measured = useRef(false);
 
   const pay = async (method: PaymentMethod) => {
     if (sending.current) return;
@@ -90,14 +90,13 @@ const PixPayNow: React.FC<{
   };
 
   const check = useCallback(async (byHand = false) => {
-    if (done.current) return;
     if (byHand) setChecking(true);
     try {
       const rows = await listBookingPayments(booking.id);
-      if (done.current) return;
       if (rows.some(p => isPaid(p) || p.status === 'held')) {
-        done.current = true;
-        trackStep('contratar', 'pago', 'done', { hasAccount: true, uiVersion: 'nova' });
+        if (!measured.current) trackStep('contratar', 'pago', 'done', { hasAccount: true, uiVersion: 'nova' });
+        measured.current = true;
+        // The booking page may fail to read again: while this screen is still here, the next check asks once more
         onPaid();
         return;
       }

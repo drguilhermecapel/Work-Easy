@@ -51,7 +51,8 @@ export const listEarnings = (payments: readonly EarningPaymentRow[], bookings: r
       quoteId: row.quote_id,
       ...earning(row.amount_cents, row.platform_fee_cents),
       state: state !== 'devolvido' && row.booking_id && disputed.has(row.booking_id) ? 'problema' : state,
-      receivedAt: state === 'recebido' ? row.received_at : null,
+      // The day the money reached the account; a card payment is received weeks after it was made. Noon UTC keeps the day
+      receivedAt: state !== 'recebido' ? null : row.expected_credit_on ? `${row.expected_credit_on}T12:00:00Z` : row.received_at,
       expectedOn: state === 'pago' ? row.expected_credit_on ?? null : null,
       at: row.received_at ?? row.created_at,
     }];

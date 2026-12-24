@@ -102,6 +102,18 @@ describe('deploy-web.yml no ensaio', () => {
     expect(writes).toHaveLength(3);
     for (const step of writes) expect(step.if).toContain('!inputs.dry_run');
   });
+
+  it('o despachante só começa depois dos segredos de e-mail, e o ensaio confere os dois sem gravar', () => {
+    const steps = Object.values(database.jobs).flatMap(job => job.steps ?? []);
+    const at = (script: string) => steps.findIndex(step => step.run?.includes(script));
+    const [email, dispatch] = [at('supabase_email_secrets.py'), at('supabase_dispatch_cron.py')];
+    expect(email).toBeGreaterThan(-1);
+    expect(dispatch).toBeGreaterThan(email);
+    for (const step of [steps[email], steps[dispatch], steps[at('supabase_asaas.py')]]) {
+      expect(step.if).not.toContain('dry_run');
+      expect(step.run).toContain('if [ "$DRY_RUN" = "true" ]; then args+=(--check); fi');
+    }
+  });
 });
 
 const SHA = 'a'.repeat(40);
