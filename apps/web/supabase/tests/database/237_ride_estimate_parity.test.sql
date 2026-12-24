@@ -89,6 +89,7 @@ select throws_ok($$select public.ride_estimate_options((select a from t237), 'Sa
 select tests.clear_authentication();
 select tests.authenticate_anon();
 select is(public.ride_guest_price_open(), false, 'the visitor''s screen knows it is off');
+select is(public.ride_network_open(), true, 'and that the network takes requests, whatever the price signal says (DD235)');
 select tests.clear_authentication();
 
 update private.ride_signal_settings set guest_price_enabled = true, guest_price_ref = 'PARECER-237', guest_price_until = now() + interval '10 days';
@@ -120,6 +121,9 @@ select throws_ok($$select public.ride_estimate_options((select a from t237), 'Sa
 select tests.clear_authentication();
 update private.ride_signal_settings set guest_price_enabled = true, guest_price_until = null;
 select is(public.ride_guest_price_open(), false, 'the visitor''s signal alone does not open a closed network');
+select tests.authenticate_anon();
+select is(public.ride_network_open(), false, 'and the visitor reads that there are no rides yet (DD235)');
+select tests.clear_authentication();
 
 select * from finish();
 rollback;
