@@ -1,0 +1,60 @@
+name: Cópia diária do Work Easy
+
+# Vive no repositório PRIVADO das cópias, em .github/workflows/ (docs/operacao/29-copia-e-restauracao.md, DD233).
+# Guarda 14 dias. Se falhar, abre um aviso (issue) para o dono.
+on:
+  schedule:
+    - cron: '23 6 * * *' # 3h23 em São Paulo
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: copia
+  cancel-in-progress: false
+
+jobs:
+  copiar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Conferir que este repositório é privado
+        run: |
+          if [ "$(gh api "repos/$GH_REPO" --jq .private)" != "true" ]; then
+            echo "::error::Este repositório está público. Nenhuma cópia será feita."
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Copiar, criptografar e conferir
+        env:
+          DB_SENHA: ${{ secrets.DB_SENHA }}
+          SENHA_DA_COPIA: ${{ secrets.SENHA_DA_COPIA }}
+          DB_FERRAMENTAS: public.ecr.aws/docker/library/postgres:17
+        run: |
+          set -o pipefail
+          ./copiar.sh "$RUNNER_TEMP/workeasy.sql.gz.gpg" | tee "$RUNNER_TEMP/resumo.txt"
+      - name: Guardar
+        run: |
+          day=$(date -u +%F-%H%M)
+          mv "$RUNNER_TEMP/workeasy.sql.gz.gpg" "$RUNNER_TEMP/workeasy-$day.sql.gz.gpg"
+          gh release create "copia-$day" "$RUNNER_TEMP/workeasy-$day.sql.gz.gpg" --title "Cópia de $day" --notes-file "$RUNNER_TEMP/resumo.txt"
+      - name: Apagar as cópias com mais de 14 dias
+        run: |
+          # Pela data no nome: a do GitHub é a do código, igual em todas as cópias
+          limit="copia-$(date -u -d '14 days ago' +%F)"
+          gh release list --limit 200 --json tagName --jq '.[].tagName | select(startswith("copia-"))' |
+            while read -r tag; do
+              if [[ "$tag" < "$limit" ]]; then gh release delete "$tag" --yes --cleanup-tag; fi
+            done
+      - name: Avisar o dono se falhou
+        if: failure()
+        run: |
+          gh issue create --title "A cópia do Work Easy falhou em $(date -u +%F)" --assignee "$GITHUB_REPOSITORY_OWNER" \
+            --body "Veja o motivo em $GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID. As cópias anteriores continuam guardadas."
