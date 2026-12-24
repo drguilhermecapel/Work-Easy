@@ -367,6 +367,11 @@ citadas pelo número completo (109 arquivos em 25/11/2026).
   `services.instant_booking` ligadas; preço único, duração e unidade que valha pelo serviço todo; 2 horas de
   antecedência; no máximo 3 sem pagar por cliente (`booking_limit`); preço diferente do publicado dá `price_changed`;
   repetir o mesmo pedido devolve o mesmo atendimento.
+- `call_now_range(p_occupation, p_neighborhood)` (qualquer pessoa), `call_now(p_request, p_max_price_cents)` (dono do
+  pedido), `my_request_offers()`, `accept_request_offer(p_offer, p_arrival_minutes)` e `decline_request_offer(p_offer)`
+  (profissional), plano SC-12: ofertas em `request_offers` (só a própria pessoa lê as suas). Trava na ordem pedido,
+  perfil do cliente, profissional. `workeasy-request-calls` (a cada minuto) manda a segunda leva e encerra o que venceu;
+  `workeasy-request-offers-retention` apaga após 90 dias. Só com `call_now_enabled` e `instant_booking_enabled`.
 - `create_own_booking(p_provider_client uuid, p_occupation text, p_period tstzrange, p_price_cents int, p_notes text)`
   (prestador): cria `accepted` com `origin 'own'` (sem comissão nunca) para uma entrada
   do CRM com `origin = 'own'`. O atendimento próprio **não tem conta do outro lado**

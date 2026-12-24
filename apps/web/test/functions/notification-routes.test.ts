@@ -25,6 +25,7 @@ describe('routeFor', () => {
       pagamento_recebido: `/atendimentos/${BOOKING}`,
       pedido_novo: `/pro/pedidos?pedido=${REQUEST}`,
       ocupacao_liberada: '/pro/pedidos',
+      chamado_agora: '/pro/pedidos',
       cadastro_aprovado: '/pro/cadastro',
       cadastro_pendencia: '/pro/cadastro',
       cadastro_recusado: '/pro/cadastro',

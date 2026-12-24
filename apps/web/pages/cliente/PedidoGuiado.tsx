@@ -14,6 +14,7 @@ import StepFlow, { type FlowStep } from '../../components/ui/StepFlow';
 import { simpleInput } from '../../components/ui/classes';
 import { loadPublicSettings } from '../../config/features';
 import { useAuth } from '../../contexts/AuthContext';
+import { chamarAgora } from '../../copy/cliente/chamarAgora';
 import { naHora } from '../../copy/cliente/naHora';
 import { pedido as t } from '../../copy/cliente/pedido';
 import { foldText } from '../../catalog/lexicalSearch';
@@ -22,8 +23,10 @@ import { trackStep } from '../../lib/journey';
 import { clearPendingRequestId, pendingRequestId } from '../../lib/requestDraft';
 import { clearDraft, useDraft } from '../../lib/useDraft';
 import { useAsync } from '../../lib/useAsync';
+import { formatCents } from '../../lib/money';
 import { todayInSaoPaulo } from '../../lib/timezone';
 import { updateProfile } from '../../services/account';
+import { callNow, callNowRange } from '../../services/callNow';
 import { bookDirect, instantOptions, type InstantOption } from '../../services/discovery';
 import { listNeighborhoods } from '../../services/neighborhoods';
 import { createRequest } from '../../services/requests';
@@ -115,10 +118,20 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
   const signedIn = auth.isAuthenticated && !!auth.authUser;
   const askName = signedIn && !auth.profile?.full_name;
 
+  // Plan SC-12: the price range of who can be called now. "Agora" is offered only when there is someone.
+  const callKey = settings.data?.callNowEnabled && occupation && district ? `${occupation.slug}:${district.value}` : null;
+  const callable = useAsync(
+    () => (callKey && occupation && district ? callNowRange(occupation.slug, district.value).catch(() => null) : Promise.resolve(null)),
+    `chamar-agora:${callKey ?? ''}`,
+  );
+  const now = draft.when === 'now';
+  const urgent = now || draft.when === 'asap';
+  const range = callable.data ?? null;
+
   // Plan SC-11: who can be booked at once for these answers. Without anyone, the request goes on as always.
   const asked = wantedDay(draft, today);
   const instantKey =
-    settings.data?.instantBookingEnabled && occupation && district && asked ? [occupation.slug, district.value, asked, draft.when, draft.period].join(':') : null;
+    settings.data?.instantBookingEnabled && !now && occupation && district && asked ? [occupation.slug, district.value, asked, draft.when, draft.period].join(':') : null;
   const instant = useAsync(
     () =>
       instantKey && occupation && district && asked
@@ -202,13 +215,16 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
         neighborhoodId: district.value,
         description: buildDescription(draft, occupation.name, district.name, today),
         preferredDates: whenText(draft, today),
-        urgent: draft.when === 'asap',
+        urgent,
         wantedDay: asked,
-        wantedPeriod: draft.when === 'asap' ? null : draft.period,
+        wantedPeriod: urgent ? null : draft.period,
       });
       clearPendingRequestId(clientId, requestId);
       attempt.current = null;
-      return `/pedidos/${request.id}`;
+      if (!now || !range) return `/pedidos/${request.id}`;
+      // The request exists already: when the call does not go out, its screen says so and it waits for proposals
+      const told = await callNow(request.id, range.price_max_cents).catch(() => 0);
+      return `/pedidos/${request.id}${told > 0 ? '' : '?chamada=nao'}`;
     });
 
   const whatStep: FlowStep = {
@@ -302,7 +318,10 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
         <Chips
           legend={t.quandoLegenda}
           hideLegend
-          options={(Object.keys(t.dias) as WhenChoice[]).map(value => ({ value, label: t.dias[value] }))}
+          options={[
+            ...(range ? [{ value: 'now', label: chamarAgora.opcao }] : []),
+            ...(Object.keys(t.dias) as (keyof typeof t.dias)[]).map(value => ({ value, label: t.dias[value] })),
+          ]}
           value={draft.when || null}
           onChange={value => update({ when: value as WhenChoice })}
         />
@@ -314,7 +333,7 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
             <input id="pedido-dia" type="date" min={today} className={simpleInput} value={draft.day} onChange={e => update({ day: e.target.value })} />
           </div>
         )}
-        {draft.when && draft.when !== 'asap' && (
+        {draft.when && !urgent && (
           <Chips
             legend={t.periodoLegenda}
             options={(Object.keys(t.periodos) as GuidedDraft['period'][]).map(value => ({ value, label: t.periodos[value] }))}
@@ -373,8 +392,8 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
 
   const confirmStep: FlowStep = offered ? instantStep : {
     id: 'confirmar',
-    title: t.confirmar,
-    canContinue: !!occupation && !!district && whenReady(draft, today) && !auth.loading,
+    title: now && range ? chamarAgora.confirmar : t.confirmar,
+    canContinue: !!occupation && !!district && whenReady(draft, today) && !auth.loading && !(now && callable.loading),
     content: (
       <div className="space-y-4">
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 rounded-xl bg-gray-50 p-4 text-base">
@@ -385,6 +404,12 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
           <dt className="text-gray-600">{t.resumo.quando}</dt>
           <dd className="font-medium text-gray-800">{whenText(draft, today)}</dd>
         </dl>
+        {now && !callable.loading && (
+          <div className="space-y-1 text-base text-gray-800">
+            {range && <p className="text-lg font-bold">{chamarAgora.faixa(formatCents(range.price_min_cents), formatCents(range.price_max_cents))}</p>}
+            <p>{range ? chamarAgora.comoFunciona : chamarAgora.semNinguem}</p>
+          </div>
+        )}
         <div>
           <label htmlFor="pedido-mais" className="mb-1 block text-base font-medium text-gray-800">
             {t.mais}
@@ -418,7 +443,7 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
     <StepFlow
       steps={steps}
       onFinish={send}
-      finishLabel={signedIn ? t.enviar : t.entrarEnviar}
+      finishLabel={now && range ? (signedIn ? chamarAgora.chamar : chamarAgora.entrarChamar) : signedIn ? t.enviar : t.entrarEnviar}
       draftKey={DRAFT_KEY}
       track={{ journey: 'pedido', hasAccount: signedIn }}
     />

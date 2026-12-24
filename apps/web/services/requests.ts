@@ -1,5 +1,6 @@
 import { ACCEPT_REFUSED_MESSAGE, AppError, toAppError } from '../lib/errors';
 import { formatTstzRange, type Period } from '../lib/tstzrange';
+import { asRequestCall, type RequestCall } from './callNow';
 import { db, unwrap, unwrapMaybe } from './client';
 import type { ProposalRow, RequestInsert, RequestRow } from './types';
 
@@ -145,6 +146,8 @@ export interface RequestLiveStatus {
   eligible: 'none' | 'few' | 'many';
   /** From when a second wave may be asked. */
   renotify_after: string;
+  /** Plan SC-12: the call made for this request, or null. */
+  call: RequestCall | null;
 }
 
 const ELIGIBLE = ['none', 'few', 'many'] as const;
@@ -159,6 +162,7 @@ const asLiveStatus = (raw: unknown): RequestLiveStatus => {
     proposals: Number(value.proposals ?? 0) || 0,
     eligible,
     renotify_after: String(value.renotify_after ?? ''),
+    call: asRequestCall(value.call),
   };
 };
 

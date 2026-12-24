@@ -48,6 +48,15 @@ export const chaves: Record<string, TextoChave> = {
     frase: RESPOSTA_DO_ADVOGADO,
     onde: 'aqui',
   },
+  call_now_enabled: {
+    titulo: 'Chamar agora',
+    grupo: 'pessoas',
+    ligada: 'Quem tem urgência chama até 10 pessoas ao mesmo tempo. A primeira que aceita fica com o serviço.',
+    desligada: 'O pedido urgente espera propostas, como os outros.',
+    cuidado: 'Só funciona com “Contratar na hora” ligada. Espera a pergunta A08 e gente livre no bairro.',
+    frase: RESPOSTA_DO_ADVOGADO,
+    onde: 'aqui',
+  },
   provider_review_sla_days: {
     titulo: 'Prazo para analisar um cadastro',
     grupo: 'pessoas',

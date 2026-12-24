@@ -104,6 +104,7 @@ export async function notificationContext(row: ContextRow, db: LookupDb): Promis
       set('neighborhood_name', text(neighborhood?.name));
       break;
     }
+    case 'chamado_agora':
     case 'pedido_novo': {
       const request = text(params.request_id)
         ? await db.one('requests', 'occupation_slug, neighborhood_id', 'id', String(params.request_id))

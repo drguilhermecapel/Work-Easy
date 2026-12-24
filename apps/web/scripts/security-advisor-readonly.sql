@@ -27,6 +27,7 @@ routines AS MATERIALIZED (
 anon_expected AS (
   SELECT to_regprocedure(signature)::oid AS oid FROM (VALUES
     ('public.available_slots(uuid,date,integer)'),
+    ('public.call_now_range(text,uuid)'),
     ('public.get_provider_page(text)'),
     ('public.get_quote_by_token(uuid)'),
     ('public.is_admin()'),
@@ -61,6 +62,10 @@ session_expected AS (
     ('public.accept_proposal(uuid,tstzrange)'),
     ('public.book_direct(uuid,uuid,tstzrange,text)'),
     ('public.book_instant(uuid,uuid,tstzrange,integer,text)'),
+    ('public.accept_request_offer(uuid,integer)'),
+    ('public.call_now(uuid,integer)'),
+    ('public.decline_request_offer(uuid)'),
+    ('public.my_request_offers()'),
     ('public.create_own_booking(uuid,text,tstzrange,integer,text)'),
     ('public.mark_quote_completed(uuid,boolean)'),
     ('public.open_requests_for_me()'),

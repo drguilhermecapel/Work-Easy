@@ -81,6 +81,18 @@ begin
   end loop;
 end $$;
 
+-- Bookings confirmed without a proposal that this person has open, or gave up in the last 24 hours
+create function private.instant_commitments(p_user uuid) returns integer
+language sql stable security definer set search_path = '' as $$
+  select count(*)::int from public.bookings b
+   where b.client_id = p_user and b.origin = 'platform' and b.proposal_id is null
+     and (b.status = 'accepted' and lower(b.period) > now()
+          or b.status = 'canceled' and exists (
+               select 1 from public.booking_events e
+                where e.booking_id = b.id and e.from_status = 'accepted' and e.to_status = 'canceled'
+                  and e.actor_id = p_user and e.at > now() - interval '24 hours'))
+$$;
+
 create function public.book_instant(p_provider uuid, p_service uuid, p_period tstzrange, p_price_cents integer, p_notes text default null)
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare
@@ -115,13 +127,7 @@ begin
     raise exception 'price_changed' using errcode = 'P0001';
   end if;
 
-  if (select count(*) from public.bookings b
-       where b.client_id = v_uid and b.origin = 'platform' and b.proposal_id is null
-         and (b.status = 'accepted' and lower(b.period) > now()
-              or b.status = 'canceled' and exists (
-                   select 1 from public.booking_events e
-                    where e.booking_id = b.id and e.from_status = 'accepted' and e.to_status = 'canceled'
-                      and e.actor_id = v_uid and e.at > now() - interval '24 hours'))) >= 3 then
+  if private.instant_commitments(v_uid) >= 3 then
     raise exception 'booking_limit' using errcode = 'P0001';
   end if;
 
@@ -148,6 +154,7 @@ begin
   return v_booking;
 end $$;
 
+revoke all on function private.instant_commitments(uuid) from public, anon, authenticated, service_role;
 revoke all on function private.instant_provider_open(uuid, text, uuid) from public, anon, authenticated, service_role;
 revoke all on function public.instant_options(text, uuid, date, text) from public, anon, authenticated, service_role;
 revoke all on function public.book_instant(uuid, uuid, tstzrange, integer, text) from public, anon, authenticated, service_role;

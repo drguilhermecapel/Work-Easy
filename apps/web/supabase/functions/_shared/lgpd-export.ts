@@ -54,6 +54,7 @@ export const EXPORT_PLAN: ExportQuery[] = [
   { table: 'households', ownerColumns: ['owner_id'] },
   { table: 'shifts', ownerColumns: ['provider_id'] },
   { table: 'shift_offers', ownerColumns: ['provider_id'] },
+  { table: 'request_offers', ownerColumns: ['provider_id'] },
   { table: 'checkins', ownerColumns: ['provider_id'] },
   { table: 'daily_reports', ownerColumns: ['provider_id'] },
   { table: 'consents', ownerColumns: ['user_id'] },

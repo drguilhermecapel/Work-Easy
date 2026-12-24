@@ -7,6 +7,7 @@ import Button from '../ui/Button';
 import Chips from '../ui/Chips';
 import ConfirmDialog from '../ui/ConfirmDialog';
 import LiveStatus from '../ui/LiveStatus';
+import CallNowStatus from './CallNowStatus';
 import { simpleInput, simpleLabel } from '../ui/classes';
 import { features } from '../../config/features';
 import { pedidoVivo as t } from '../../copy/cliente/pedidoVivo';
@@ -41,6 +42,8 @@ interface Props {
   userId: string | null;
   /** When the data was read: the reference for "a day without an answer". */
   loadedAt: number;
+  /** Plan SC-12: the request was made to call now and the call did not go out. */
+  callMissed?: boolean;
   onChanged: () => void;
 }
 
@@ -203,7 +206,7 @@ export const ResponderInfo: React.FC<{ responder: Responder | undefined; fallbac
   );
 };
 
-const RequestLiveStatus: React.FC<Props> = ({ request, live, occupationName, neighborhoodName, userId, loadedAt, onChanged }) => {
+const RequestLiveStatus: React.FC<Props> = ({ request, live, occupationName, neighborhoodName, userId, loadedAt, callMissed = false, onChanged }) => {
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -212,6 +215,8 @@ const RequestLiveStatus: React.FC<Props> = ({ request, live, occupationName, nei
   const [waitlisted, setWaitlisted] = useState(false);
 
   const open = request.status === 'open';
+  const call = live?.call ?? null;
+  const calling = open && !!call?.live;
   const notified = live?.notified ?? 0;
   const proposals = live?.proposals ?? 0;
   const noOffer = open && live !== null && live.eligible === 'none' && notified === 0;
@@ -233,9 +238,10 @@ const RequestLiveStatus: React.FC<Props> = ({ request, live, occupationName, nei
   };
 
   return (
-    <section aria-labelledby="pedido-vivo" className="space-y-4">
-      <div className="rounded-2xl border border-gray-100 bg-white p-5">
-        <h2 id="pedido-vivo" className="text-lg font-bold text-gray-800">
+    <section aria-label={t.linhaTitulo} className="space-y-4">
+      <CallNowStatus call={call} open={open} missed={callMissed} loadedAt={loadedAt} />
+      {!calling && !call?.booking && <div className="rounded-2xl border border-gray-100 bg-white p-5">
+        <h2 className="text-lg font-bold text-gray-800">
           {t.linhaTitulo}
         </h2>
         <ol className="mt-3 space-y-3">
@@ -258,7 +264,7 @@ const RequestLiveStatus: React.FC<Props> = ({ request, live, occupationName, nei
             />
           </div>
         )}
-      </div>
+      </div>}
 
       {notice && (
         <p role="status" className="rounded-2xl border border-green-100 bg-green-50 p-4 text-base text-green-800">

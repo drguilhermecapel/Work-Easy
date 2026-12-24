@@ -1067,6 +1067,50 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"request_offers": {
+                  Row: {
+                    "created_at": string,"duration_minutes": number,"expires_at": string,"id": string,"price_cents": number,"provider_id": string,"request_id": string,"sent_at": string | null,"service_id": string | null,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"duration_minutes": number,"expires_at": string,"id"?: string,"price_cents": number,"provider_id": string,"request_id": string,"sent_at"?: string | null,"service_id"?: string | null,"status"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"duration_minutes"?: number,"expires_at"?: string,"id"?: string,"price_cents"?: number,"provider_id"?: string,"request_id"?: string,"sent_at"?: string | null,"service_id"?: string | null,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "request_offers_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
+      referencedRelation: "admin_provider_queue"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "request_offers_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
+      referencedRelation: "admin_provider_queue_v2"
+      referencedColumns: ["provider_id"]
+    },{
+      foreignKeyName: "request_offers_provider_id_fkey"
+      columns: ["provider_id"]
+isOneToOne: false
+      referencedRelation: "providers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "request_offers_request_id_fkey"
+      columns: ["request_id"]
+isOneToOne: false
+      referencedRelation: "requests"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "request_offers_service_id_fkey"
+      columns: ["service_id"]
+isOneToOne: false
+      referencedRelation: "services"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"requests": {
                   Row: {
                     "client_id": string,"created_at": string,"description": string,"expires_at": string,"id": string,"last_renotify_at": string | null,"market_id": string,"neighborhood_id": string,"occupation_slug": string,"preferred_dates": string | null,"status": Database["public"]['Enums']["request_status"],"urgent": boolean,"wanted_day": string | null,"wanted_period": string | null
@@ -1752,6 +1796,9 @@ isOneToOne: true
             "accept_proposal":
 { Args: { "p_period": unknown,"p_proposal": string }; Returns: string
                            },
+"accept_request_offer":
+{ Args: { "p_arrival_minutes": number,"p_offer": string }; Returns: string
+                           },
 "accept_service_commission":
 { Args: { "p_occupation": string,"p_version": string }; Returns: string
                            },
@@ -2186,6 +2233,14 @@ isOneToOne: true
 "booking_address":
 { Args: { "p_booking": string }; Returns: Json
                            },
+"call_now":
+{ Args: { "p_max_price_cents": number,"p_request": string }; Returns: number
+                           },
+"call_now_range":
+{ Args: { "p_neighborhood": string,"p_occupation": string }; Returns: {
+              "price_max_cents": number,"price_min_cents": number
+            }[]
+                           },
 "cancel_shift":
 { Args: { "p_reason"?: string,"p_shift": string }; Returns: Database["public"]['Enums']["shift_status"]
                            },
@@ -2259,6 +2314,9 @@ isOneToOne: true
                            },
 "custom_access_token_hook":
 { Args: { "event": Json }; Returns: Json
+                           },
+"decline_request_offer":
+{ Args: { "p_offer": string }; Returns: undefined
                            },
 "driver_accept_now":
 { Args: { "p_expires": string,"p_key": string,"p_leg": string }; Returns: Json
@@ -2386,6 +2444,11 @@ isOneToOne: true
                            },
 "my_driver_waitlist":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_request_offers":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "description": string,"duration_minutes": number,"expires_at": string,"fee_cents": number,"id": string,"neighborhood_name": string,"occupation_slug": string,"price_cents": number,"request_id": string
+            }[]
                            },
 "my_waitlists_export":
 { Args: Record<PropertyKey, never>; Returns: Json

@@ -30,6 +30,7 @@ export type TemplateName =
   | 'shift_canceled_by_deletion'
   | 'booking_canceled_by_deletion'
   | 'pedido_novo'
+  | 'chamado_agora'
   | 'alerta_operacional'
   | 'cadastro_aprovado'
   | 'cadastro_pendencia'
@@ -128,6 +129,12 @@ export const TEMPLATES: Record<TemplateName, TemplateSpec> = {
     subject: 'Novo pedido na sua região',
     body: 'Há um pedido novo de {occupation_name} em {neighborhood_name}. Abra o WorkEasy para ver e enviar a sua proposta.',
   },
+  // SC-12. To each provider called for an urgent request; the call lasts 5 minutes, so the text says it may be over.
+  chamado_agora: {
+    params: ['occupation_name', 'neighborhood_name'],
+    subject: 'Chamado para agora',
+    body: 'Alguém precisa agora de {occupation_name} em {neighborhood_name}. O primeiro que aceitar fica com o serviço. Abra o WorkEasy para ver se ainda está aberto.',
+  },
   // To the administrators only, by e-mail (private.ops_watch). The texts are fixed in the database and carry no personal data.
   alerta_operacional: {
     params: ['assunto', 'detalhe'],
@@ -220,6 +227,7 @@ const ROUTE_OF: Partial<Record<TemplateName, (params: unknown) => string | null>
   pagamento_recebido: params => (idParam(params, 'booking_id') ? `/atendimentos/${idParam(params, 'booking_id')}` : null),
   pedido_novo: params => (idParam(params, 'request_id') ? `/pro/pedidos?pedido=${idParam(params, 'request_id')}` : '/pro/pedidos'),
   ocupacao_liberada: () => '/pro/pedidos',
+  chamado_agora: () => '/pro/pedidos',
   cadastro_aprovado: () => '/pro/cadastro',
   cadastro_pendencia: () => '/pro/cadastro',
   cadastro_recusado: () => '/pro/cadastro',

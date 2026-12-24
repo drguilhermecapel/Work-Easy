@@ -6,7 +6,8 @@ import { DESCRIPTION_MAX, DESCRIPTION_MIN, type WantedPeriod } from '../../servi
 // The pure part of the guided request (plan SC-05): what is kept as a draft and how "when" becomes the day,
 // the period and the words the provider reads.
 
-export type WhenChoice = 'asap' | 'today' | 'tomorrow' | 'day';
+/** `now` calls who is free (plan SC-12); the screen offers it only when there is someone to call. */
+export type WhenChoice = 'now' | 'asap' | 'today' | 'tomorrow' | 'day';
 
 export interface GuidedDraft {
   occupationSlug: string;
@@ -45,7 +46,7 @@ export const addDays = (day: string, days: number): string => {
 
 /** The day wanted for an answer, or null while it is incomplete. */
 export const wantedDay = (draft: Pick<GuidedDraft, 'when' | 'day'>, today = todayInSaoPaulo()): string | null => {
-  if (draft.when === 'asap' || draft.when === 'today') return today;
+  if (draft.when === 'now' || draft.when === 'asap' || draft.when === 'today') return today;
   if (draft.when === 'tomorrow') return addDays(today, 1);
   if (draft.when === 'day') return /^\d{4}-\d{2}-\d{2}$/.test(draft.day) && draft.day >= today ? draft.day : null;
   return null;
@@ -54,6 +55,7 @@ export const wantedDay = (draft: Pick<GuidedDraft, 'when' | 'day'>, today = toda
 /** "Amanhã (22/12/2026), à tarde": what preferred_dates keeps and the summary shows. */
 export const whenText = (draft: Pick<GuidedDraft, 'when' | 'day' | 'period'>, today = todayInSaoPaulo()): string => {
   const day = wantedDay(draft, today);
+  if (draft.when === 'now') return t.quandoTexto.now;
   if (draft.when === 'asap') return t.quandoTexto.asap;
   if (!day || !draft.when) return '';
   const label = formatDateBR(day);

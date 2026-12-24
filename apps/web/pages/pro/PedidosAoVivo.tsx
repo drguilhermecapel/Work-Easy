@@ -5,6 +5,7 @@ import BlockButton from '../../components/BlockButton';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import { PROPOSAL_STATUS_LABELS, PROVIDER_STATUS_HELP } from '../../components/pro/labels';
+import CallCard from '../../components/pro/CallCard';
 import OfferCard from '../../components/pro/OfferCard';
 import { useProvider } from '../../components/pro/proContext';
 import { loadRequests, type RequestsData } from '../../components/pro/requestsData';
@@ -16,7 +17,8 @@ import LinkButton from '../../components/ui/LinkButton';
 import { cardClassRoomy, linkClass } from '../../components/ui/classes';
 import EmptyState from '../../components/ui/EmptyState';
 import LiveStatus from '../../components/ui/LiveStatus';
-import { features } from '../../config/features';
+import { features, loadPublicSettings } from '../../config/features';
+import { chamado } from '../../copy/trabalho/chamado';
 import { pedidos as t } from '../../copy/trabalho/pedidos';
 import { simples } from '../../copy/trabalho/simples';
 import { trackStep } from '../../lib/journey';
@@ -25,6 +27,7 @@ import { useAsync } from '../../lib/useAsync';
 import { useLiveReload } from '../../lib/useLiveReload';
 import { newOrderCue } from '../../platform/newOrderCue';
 import { sharePayload } from '../../platform/share';
+import { listMyOffers } from '../../services/callNow';
 import { listMyBookings } from '../../services/proAgenda';
 import { withdrawProposal, type OpenRequest } from '../../services/proMarketplace';
 import { blockRequestAuthor } from '../../services/safety';
@@ -33,9 +36,15 @@ import type { ProposalRow, ProviderRow } from '../../services/types';
 // Plan QT-09: what came in, live. Bookings that only need a "yes" come first; the open requests come below.
 
 const load = async (providerId: string) => {
-  const [data, requested] = await Promise.all([loadRequests(providerId), listMyBookings(providerId, 'requested')]);
+  const [data, requested, calls] = await Promise.all([
+    loadRequests(providerId),
+    listMyBookings(providerId, 'requested'),
+    // Plan SC-12: without the switch nothing is asked, and a failure here never hides the ordinary requests
+    loadPublicSettings().then(settings => (settings.callNowEnabled ? listMyOffers().catch(() => []) : [])),
+  ]);
   const now = Date.now();
-  return { ...data, offers: requested.filter(item => item.period.end.getTime() > now) };
+  const called = new Set(calls.map(call => call.request_id));
+  return { ...data, calls, requests: data.requests.filter(item => !called.has(item.id)), offers: requested.filter(item => item.period.end.getTime() > now) };
 };
 
 const Request: React.FC<{
@@ -136,7 +145,7 @@ const Live: React.FC<{ provider: ProviderRow }> = ({ provider }) => {
   const arrived = useRef(new Set<string>());
   const { data, error, reload } = useAsync(async () => {
     const next = await load(provider.id);
-    const ids = [...next.offers.map(item => item.id), ...next.requests.filter(item => !item.my_proposal_id).map(item => item.id)];
+    const ids = [...next.calls.map(item => item.id), ...next.offers.map(item => item.id), ...next.requests.filter(item => !item.my_proposal_id).map(item => item.id)];
     const known = seen.current;
     const news = known ? ids.filter(id => !known.has(id)) : [];
     seen.current = new Set([...(known ?? []), ...ids]);
@@ -148,7 +157,12 @@ const Live: React.FC<{ provider: ProviderRow }> = ({ provider }) => {
   const [notice, setNotice] = useState<{ text: string; accepted: boolean } | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
   // While a price is being written the list stays still, so the form never leaves the screen
-  useLiveReload(['requests', 'proposals', 'bookings'], reload, { userId: provider.id, enabled: writing === null });
+  useLiveReload(['requests', 'proposals', 'bookings'], reload, {
+    userId: provider.id,
+    enabled: writing === null,
+    // A call lasts 5 minutes: one already taken leaves the screen within seconds
+    ...(data?.calls.length ? { intervalMs: 5_000 } : {}),
+  });
 
   const waiting = data?.waiting ?? false;
   useEffect(() => {
@@ -162,9 +176,14 @@ const Live: React.FC<{ provider: ProviderRow }> = ({ provider }) => {
 
   if (!data) return error ? <ErrorAlert error={error} withAction onRetry={reload} /> : <PageStatus />;
 
-  const { offers, requests, proposals, fresh } = data;
+  const { calls, offers, requests, proposals, fresh } = data;
   const rank = (item: OpenRequest) => (item.id === linkedId ? 0 : fresh.has(item.id) ? 1 : item.my_proposal_id ? 3 : 2);
   const ordered = [...requests].sort((a, b) => rank(a) - rank(b));
+  const answered = (text: string, accepted: boolean) => {
+    if (accepted) trackStep('resposta', 'jornada', 'done', { hasAccount: true, uiVersion: 'nova' });
+    setNotice({ text, accepted });
+    reload();
+  };
   const withdraw = async (proposal: ProposalRow) => {
     setFailure(null);
     try {
@@ -188,7 +207,14 @@ const Live: React.FC<{ provider: ProviderRow }> = ({ provider }) => {
           {notice.accepted && <Link to="/pro/agenda" className={linkClass}>{t.verAgenda}</Link>}
         </div>
       )}
-      {linkedId && !requests.some(item => item.id === linkedId) && <p className="rounded-xl bg-amber-50 p-4 text-base text-amber-900">{t.fechado}</p>}
+      {linkedId && ![...requests, ...calls.map(call => ({ id: call.request_id }))].some(item => item.id === linkedId) && <p className="rounded-xl bg-amber-50 p-4 text-base text-amber-900">{t.fechado}</p>}
+      {calls.length > 0 && (
+        <section aria-labelledby="ped-chamado" className="space-y-3">
+          <h2 id="ped-chamado" className="text-lg font-bold text-gray-800">{chamado.titulo}</h2>
+          <p className="text-base text-gray-700">{chamado.ajuda}</p>
+          <ul className="space-y-3">{calls.map(call => <CallCard key={call.id} offer={call} onAnswered={answered} />)}</ul>
+        </section>
+      )}
       {offers.length > 0 && (
         <section aria-labelledby="ped-aceitar" className="space-y-3">
           <h2 id="ped-aceitar" className="text-lg font-bold text-gray-800">{t.aceitar}</h2>
@@ -198,11 +224,7 @@ const Live: React.FC<{ provider: ProviderRow }> = ({ provider }) => {
                 key={booking.id}
                 booking={booking}
                 fresh={fresh.has(booking.id)}
-                onAnswered={(text, accepted) => {
-                  if (accepted) trackStep('resposta', 'jornada', 'done', { hasAccount: true, uiVersion: 'nova' });
-                  setNotice({ text, accepted });
-                  reload();
-                }}
+                onAnswered={answered}
               />
             ))}
           </ul>
@@ -228,7 +250,7 @@ const Live: React.FC<{ provider: ProviderRow }> = ({ provider }) => {
           </ul>
         </section>
       ) : (
-        offers.length === 0 && <NoRequests provider={provider} />
+        offers.length + calls.length === 0 && <NoRequests provider={provider} />
       )}
       {proposals.length > 0 && (
         <details>

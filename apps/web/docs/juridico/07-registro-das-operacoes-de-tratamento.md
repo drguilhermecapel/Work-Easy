@@ -424,6 +424,7 @@ A coluna “Prazo e eliminação” descreve o que o SQL e as funções fazem ho
 | `households` | sim | OP-18 |  |
 | `care_recipients` | sim (terceiros; idosos) | OP-18 | primeiro nome, ano de nascimento, preferências, contato de emergência |
 | `shifts` | sim | OP-19 |  |
+| `request_offers` | sim | OP-07 | 90 dias |
 | `shift_offers` | sim | OP-19 |  |
 | `checkins` | sim (localização) | OP-20 | latitude e longitude |
 | `daily_reports` | sim (possível sensível) | OP-21 | texto livre |
@@ -635,6 +636,7 @@ ls -d supabase/functions/*/ | grep -v '/_'
 | 2026-12-23-CP08 | 23/12/2026 | OP-31: a ficha do motorista ganha a cor do veículo (lista fechada), apagada com a ficha e incluída na cópia dos dados do titular. Durante a corrida, o passageiro vê também a cor e a média das notas do motorista, só com 5 ou mais. A previsão de chegada é calculada da posição que ele já pode ver; não é guardada. | Escrita por agente de IA a partir do código; pendente de revisão do advogado |
 | 2026-12-23-CP09 | 23/12/2026 | OP-31: o passageiro pode mostrar a viagem a quem não tem conta, por link de até 60 minutos. Quem tem o link vê primeiro nome do motorista, modelo, cor, placa, previsão e posição arredondada a cerca de 1 km, só durante a viagem. Tabela `private.ride_share_links`: hash do link, corrida, quem criou, validade e contagem de leituras; apagada no fim da corrida, com a conta ou após 1 hora. Não se guarda quem abriu. Só com o sinal próprio aprovado, desligado em produção. | Escrita por agente de IA a partir do código; pendente de revisão do advogado |
 | 2026-12-23-QT13 | 23/12/2026 | OP-30: com as corridas fechadas, quem quer dirigir deixa cidade, estado e se tem carro. O contato é o da conta. A tela diz o prazo de 12 meses, a pessoa sai quando quer, e a administração lê só contagem por cidade. Desligada por padrão (`driver_waitlist_enabled`). CSV sincronizado. | Revisão de engenharia, sem parecer jurídico. |
+| 2026-12-24-SC12 | 24/12/2026 | OP-07: um pedido urgente pode ser oferecido a até 10 profissionais. A oferta guarda profissional, preço, situação e horas, por 90 dias, e entra na cópia dos dados do profissional. Quem é chamado vê serviço, bairro, descrição e preço, sem nome nem contato do cliente; o cliente vê só quantos foram avisados e, no aceite, o primeiro nome. Desligada por padrão (`call_now_enabled`). | Revisão de engenharia, sem parecer jurídico. |
 
 ## 14. Pontos para o advogado
 

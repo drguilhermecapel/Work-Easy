@@ -985,6 +985,44 @@
             ]
           }
         ]
+      },
+      {
+        "name": "chamado_agora",
+        "language": "pt_BR",
+        "category": "UTILITY",
+        "parameter_format": "POSITIONAL",
+        "message_send_ttl_seconds": 300,
+        "components": [
+          {
+            "type": "BODY",
+            "text": "Alguém precisa agora de {{1}} em {{2}}. O primeiro que aceitar fica com o serviço. Abra o WorkEasy para ver se ainda está aberto.",
+            "example": {
+              "body_text": [
+                [
+                  "Encanador",
+                  "Pinheiros"
+                ]
+              ]
+            }
+          },
+          {
+            "type": "FOOTER",
+            "text": "Aviso automático do WorkEasy"
+          },
+          {
+            "type": "BUTTONS",
+            "buttons": [
+              {
+                "type": "URL",
+                "text": "Abrir no WorkEasy",
+                "url": "https://workeasy.ia.br/{{1}}",
+                "example": [
+                  "https://workeasy.ia.br/pro/pedidos"
+                ]
+              }
+            ]
+          }
+        ]
       }
     ],
     "url_button": {

@@ -33,6 +33,7 @@ export const pedido = {
   carregandoConta: 'Carregando sua conta…',
   /** Words of "when" kept in preferred_dates, which the provider's screens show. */
   quandoTexto: {
+    now: 'Agora',
     asap: 'O quanto antes',
     today: (dia: string) => `Hoje (${dia})`,
     tomorrow: (dia: string) => `Amanhã (${dia})`,

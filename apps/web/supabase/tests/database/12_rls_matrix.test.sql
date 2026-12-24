@@ -109,7 +109,9 @@ select is(
      from pg_proc p
     where p.pronamespace = 'public'::regnamespace
       and has_function_privilege('anon', p.oid, 'execute')),
-  array['available_slots(uuid, date, integer)', 'get_provider_page(text)', 'get_quote_by_token(uuid)',
+  array['available_slots(uuid, date, integer)',
+        -- plan SC-12 (DD225): the price range before calling; empty while its switch is off, never how many
+        'call_now_range(text, uuid)', 'get_provider_page(text)', 'get_quote_by_token(uuid)',
         -- plan SC-11 (DD223): options with price and hour before signing in; refuses while its switch is off
         'instant_options(text, uuid, date, text)',
         'is_admin()', 'is_provider_approved(uuid)',

@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { CalendarClock, CheckCircle2, ChevronLeft } from 'lucide-react';
 import { findOccupation } from '../../catalog';
 import { useAuth } from '../../contexts/AuthContext';
@@ -110,6 +110,8 @@ const AcceptForm: React.FC<{ proposal: ProposalWithProvider; onAccepted: (bookin
 
 const RequestDetail: React.FC<{ id: string; live?: boolean }> = ({ id, live = false }) => {
   const auth = useAuth();
+  // Plan SC-12: the guided request asked to call and the call did not go out
+  const callMissed = useSearchParams()[0].get('chamada') === 'nao';
   const result = useAsync(async () => {
     const [request, proposals] = await Promise.all([getRequest(id), listProposals(id)]);
     let status: LiveStatus | null = null;
@@ -129,6 +131,8 @@ const RequestDetail: React.FC<{ id: string; live?: boolean }> = ({ id, live = fa
   useLiveReload(['requests', 'proposals'], result.reload, {
     userId: auth.authUser?.id,
     enabled: live && result.data?.request.status === 'open' && choosing === null,
+    // A live call lasts 5 minutes: who accepted shows within seconds even without the channel
+    ...(result.data?.status?.call?.live ? { intervalMs: 4_000 } : {}),
   });
   const [accepted, setAccepted] = useState<{ bookingId: string | null } | null>(null);
   const [address, setAddress] = useState<'asking' | 'saved' | 'later'>('asking');
@@ -210,6 +214,7 @@ const RequestDetail: React.FC<{ id: string; live?: boolean }> = ({ id, live = fa
             neighborhoodName={neighborhoodName}
             userId={auth.authUser?.id ?? null}
             loadedAt={loadedAt}
+            callMissed={callMissed}
             onChanged={result.reload}
           />
         </Suspense>

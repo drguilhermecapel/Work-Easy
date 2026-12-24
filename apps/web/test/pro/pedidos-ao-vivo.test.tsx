@@ -11,8 +11,9 @@ vi.mock('../../lib/supabase', async () => {
 vi.mock('../../config/features', async importOriginal => {
   const original = await importOriginal<typeof import('../../config/features')>();
   const uiJourneys = { ...original.DEFAULT_SETTINGS.uiJourneys, trabalho: 'opt_in' as const };
-  return { ...original, loadPublicSettings: () => Promise.resolve({ ...original.DEFAULT_SETTINGS, uiJourneys }) };
+  return { ...original, loadPublicSettings: () => Promise.resolve({ ...original.DEFAULT_SETTINGS, uiJourneys, callNowEnabled: callNow.on }) };
 });
+const callNow = vi.hoisted(() => ({ on: false }));
 const cue = vi.hoisted(() => vi.fn());
 vi.mock('../../platform/newOrderCue', () => ({ newOrderCue: cue }));
 const steps = vi.hoisted(() => vi.fn());
@@ -43,6 +44,7 @@ beforeEach(() => {
   localStorage.clear();
   localStorage.setItem('we-ui', 'nova');
   localStorage.setItem('we-ui-journeys', JSON.stringify({ trabalho: 'opt_in' }));
+  callNow.on = false;
   cue.mockReset();
   steps.mockReset();
   fake.reset();
@@ -183,5 +185,62 @@ describe('nothing to answer', () => {
     renderPro('/pro/pedidos');
     expect(await screen.findByRole('heading', { name: 'Você ainda não recebe pedidos' })).toBeInTheDocument();
     expect(fake.rpcCalls.filter(call => call.name === 'open_requests_for_me')).toEqual([]);
+  });
+});
+
+describe('a call for now (plan SC-12)', () => {
+  const offer = {
+    id: 'o1', request_id: 'r1', occupation_slug: 'diarista', neighborhood_name: 'Lapa', description: 'Faxina r1',
+    price_cents: 9000, fee_cents: 900, duration_minutes: 60, expires_at: '2030-02-01T12:05:00Z',
+  };
+  const accepted = () => fake.rpcCalls.filter(call => call.name === 'accept_request_offer').map(call => call.args);
+  let offers: (typeof offer)[];
+  beforeEach(() => {
+    callNow.on = true;
+    offers = [offer];
+    requests = [request('r1')];
+    fake.rpcs.my_request_offers = () => ok(offers);
+  });
+
+  it('comes first, once, with what the person receives, and one tap accepts with the arrival', async () => {
+    fake.rpcs.accept_request_offer = () => {
+      offers = [];
+      requests = [];
+      return ok('b9');
+    };
+    renderPro('/pro/pedidos');
+    const card = within((await screen.findByRole('region', { name: 'Chamando agora' })) as HTMLElement);
+    expect(card.getByText(/Você recebe R\$\s81,00/)).toBeInTheDocument();
+    expect(card.getByText(/comissão de R\$\s9,00/)).toBeInTheDocument();
+    expect(screen.getAllByText('Faxina r1')).toHaveLength(1);
+    expectAccessibleScreen();
+    await userEvent.dblClick(card.getByRole('button', { name: 'Aceitar e chegar em até 1 hora' }));
+    expect(await screen.findByText(/O serviço é seu/)).toBeInTheDocument();
+    expect(accepted()).toEqual([{ p_offer: 'o1', p_arrival_minutes: 60 }]);
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Chamando agora' })).not.toBeInTheDocument());
+  });
+
+  it('says when someone else was first', async () => {
+    fake.rpcs.accept_request_offer = () => ruleError('request_not_open');
+    renderPro('/pro/pedidos');
+    await userEvent.click(await screen.findByRole('button', { name: 'Aceitar e chegar em até 30 minutos' }));
+    expect(await screen.findByText(/não está mais aberto/)).toBeInTheDocument();
+  });
+
+  it('a refusal gives the ordinary request back', async () => {
+    fake.rpcs.decline_request_offer = () => {
+      offers = [];
+      return ok(null);
+    };
+    renderPro('/pro/pedidos');
+    await userEvent.click(await screen.findByRole('button', { name: 'Não posso' }));
+    expect(await screen.findByRole('button', { name: 'Mandar o meu preço' })).toBeInTheDocument();
+  });
+
+  it('is not asked with the switch off', async () => {
+    callNow.on = false;
+    renderPro('/pro/pedidos');
+    expect(await screen.findByText('Faxina r1')).toBeInTheDocument();
+    expect(fake.rpcCalls.some(call => call.name === 'my_request_offers')).toBe(false);
   });
 });

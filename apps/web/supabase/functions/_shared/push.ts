@@ -54,6 +54,7 @@ export const PUSH_TITLES: Partial<Record<TemplateName, string>> = {
   shift_canceled_by_deletion: 'Um plantão seu foi cancelado',
   booking_canceled_by_deletion: 'Uma reserva sua foi cancelada',
   pedido_novo: 'Pedido novo na sua região',
+  chamado_agora: 'Chamado para agora',
   // The result of a review is read inside the app, not on a locked screen
   cadastro_aprovado: 'Novidade no seu cadastro',
   cadastro_pendencia: 'Novidade no seu cadastro',

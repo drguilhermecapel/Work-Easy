@@ -260,6 +260,8 @@
 //
 // Plan SC-11 (23/12/2026): booking at once adds 2.4 kB to the lazy screens of the request, of /agendar and of the services.
 // The ceiling of the total goes from 722 to 725 kB until the old request leaves (SC-14).
+//
+// Plan SC-12 (24/12/2026): calling now adds 3.2 kB to the lazy screens of the request and of who works. 725 to 729 kB, same exit.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -278,7 +280,7 @@ export const BUDGETS_KB = {
   mobility: 374,
   shifts: 105,
   busca: 10,
-  total: 725,
+  total: 729,
 };
 
 const LABELS = {
