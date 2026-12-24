@@ -3483,7 +3483,7 @@ isOneToOne: true
 { Args: { "p_booking": string,"p_complement"?: string,"p_number": string,"p_reference"?: string,"p_street": string }; Returns: undefined
                            },
 "set_weekly_hours":
-{ Args: { "p_end": string,"p_start": string,"p_weekdays": number[] }; Returns: undefined
+{ Args: { "p_end": string,"p_start": string,"p_weekdays": (number)[] }; Returns: undefined
                            },
 "slug_available":
 { Args: { "p_slug": string }; Returns: boolean
