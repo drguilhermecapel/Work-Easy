@@ -2920,6 +2920,7 @@ isOneToOne: true
 "ride_guest_invite":
 { Args: { "p_token": string }; Returns: Json
                            },
+"ride_network_open": { Args: never; Returns: boolean };
 "ride_guest_price_open":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },

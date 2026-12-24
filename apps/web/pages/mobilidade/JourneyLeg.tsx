@@ -19,7 +19,6 @@ const GuardianWatch = lazy(() => import('../../components/mobility/parties/Depen
 const ReservePanel = lazy(() => import('../../components/mobility/modes/ReservePanel'));
 const ExtensionPanel = lazy(() => import('../../components/mobility/modes/ExtensionPanel'));
 // Other ride apps for a leg whose search ended without a driver; loads only for such a leg.
-const ExternalRideApps = lazy(() => import('../../components/mobility/ExternalRideApps'));
 
 /**
  * A labelled group of the secondary panels of a leg. Its panels are always mounted, open or not, so each one
@@ -39,7 +38,7 @@ function LegSection({ title, attention, hint, children }: { title: string; atten
   </details>;
 }
 
-export default function JourneyLeg({ leg, onChange, canCancel, simulation, areas, passenger, dependent, scheduled, otherApps = false }: { otherApps?: boolean; areas:string[]; passenger:boolean; leg: RideLeg; onChange: () => void; canCancel: boolean; simulation: boolean; dependent?: string; scheduled?: boolean }) {
+export default function JourneyLeg({ leg, onChange, canCancel, simulation, areas, passenger, dependent, scheduled }: { areas:string[]; passenger:boolean; leg: RideLeg; onChange: () => void; canCancel: boolean; simulation: boolean; dependent?: string; scheduled?: boolean }) {
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<unknown>(null);
@@ -72,8 +71,6 @@ export default function JourneyLeg({ leg, onChange, canCancel, simulation, areas
     {leg.next_booking_id && <Link className="text-sm text-primary underline" to={`/atendimentos/${leg.next_booking_id}`}>Abrir meu atendimento seguinte</Link>}
     {leg.can_view_driver_identity && <RideDriverIdentity legId={leg.id} />}
     {leg.dispatch_state==='no_driver' && <p role="status">A busca terminou sem motorista disponível. Consulte o plantão para reagendar ou cancelar.</p>}
-    {/* The trip on the WorkEasy network stays as it is: opening another app neither cancels nor changes it. */}
-    {leg.dispatch_state==='no_driver' && otherApps && passenger && dependent === undefined && <Suspense fallback={null}><ExternalRideApps leg routeId={leg.id} level={4} /></Suspense>}
     {leg.pickup_estimate && <p>Previsão de embarque deste trecho: {when(leg.pickup_estimate)}.</p>}
     {leg.status === 'unknown' && <p className="rounded-xl bg-amber-50 p-3 text-sm">A operação está conferindo este trecho e os valores devidos. Aguarde a conciliação antes de solicitar outra viagem.</p>}
     <TripProgress legId={leg.id} />

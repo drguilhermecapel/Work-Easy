@@ -18,14 +18,17 @@ export const journey = {
     // The ride tab of the bottom bar, as a person on a phone would open it ("Corridas", or "Corrida" in the new menu)
     await page.getByRole('navigation').getByRole('link', { name: /^Corridas?$/ }).last().click();
     await j.step('para-onde');
-    await page.locator('main input[type="text"]').nth(1).fill('Avenida Paulista');
+    // The new screen asks only for the destination first (DD235); the old one shows the two fields
+    const typed = j.ui === 'nova' ? page.getByRole('combobox', { name: 'Destino' }) : page.locator('main input[type="text"]').nth(1);
+    await typed.fill('Avenida Paulista');
     await j.step('destino-digitado');
     // A suggestion is a button on the old screen and an option of the single address field (plan CP-02).
     await page.getByRole('button', { name: /Bela Vista/ }).or(page.getByRole('option', { name: /Bela Vista/ })).first().click();
     await j.step('destino-escolhido');
     // A street without number: the old screen offers the approximate point; the new one asks the number first.
     await page.getByRole('button', { name: 'Usar ponto aproximado' }).or(page.getByRole('button', { name: 'Seguir sem número' })).first().click();
-    await page.locator('main input[type="text"]').first().click();
+    if (j.ui === 'nova') await page.getByRole('combobox', { name: 'Embarque' }).click();
+    else await page.locator('main input[type="text"]').first().click();
     await j.step('embarque');
     await page.getByRole('button', { name: 'Usar minha posição' }).first().click();
     // Old screen: "Entrar para ver opções". New screen: the price by itself, then "Entrar para pedir".

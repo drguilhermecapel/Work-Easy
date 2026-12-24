@@ -148,7 +148,6 @@ describe('administração · liberação do turno · seguro, plantão, PSP e mei
       'Meios de pagamento',
       'Recebimento da frota',
       'Cobrança de empresas',
-      'Outros aplicativos',
       'Sinais da corrida',
       'Despacho por posição',
       'Carro no mapa desde o aceite',

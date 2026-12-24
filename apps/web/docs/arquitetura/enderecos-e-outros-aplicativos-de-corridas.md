@@ -1,5 +1,7 @@
 # Busca de endereços e outros aplicativos de corrida
 
+> **Desde 24/12/2026 (DD235), a corrida é só pela rede WorkEasy.** A parte sobre abrir Uber, 99 e inDrive é histórico: as telas saíram e as funções do banco ficam desligadas. A parte de endereços e mapa continua valendo.
+
 Como a tela de corridas encontra um endereço de qualquer lugar e entrega a viagem ao Uber, ao 99 ou ao inDrive. Operação e limites: [O22](../operacao/22-central-de-mobilidade.md). Decisões: [DD145 a DD148](../DECISOES.md).
 
 ## Seleção de pontos e mapa

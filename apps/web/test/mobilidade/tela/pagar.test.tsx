@@ -42,7 +42,7 @@ await import('../../../components/mobility/screen/RideTripStep');
 const LEG = 'corrida-paga';
 const PIX = { payload: '00020126ficticio-codigo-pix', image: 'aW1hZ2Vt' };
 const board = (extra: object = {}, status = 'completed') => ({
-  enabled: true, quote_enabled: true, dispatch_enabled: true, simulation: false, areas: [], driver: null, quotes: [], reviews: [], offers: [], external_direct: false, unpaid_leg: LEG,
+  enabled: true, quote_enabled: true, dispatch_enabled: true, simulation: false, areas: [], driver: null, quotes: [], reviews: [], offers: [], unpaid_leg: LEG,
   rides: [{ id: 'r1', passenger_id: 'eu', booking_id: null, scheduled_at: null, kind: 'instant', status,
     legs: [{ id: LEG, seq: 1, status, driver_id: 'm', payer: 'passenger', can_cancel: false, origin: 'A', destination: 'B', fare_cents: 2350 }] }],
   ...extra,

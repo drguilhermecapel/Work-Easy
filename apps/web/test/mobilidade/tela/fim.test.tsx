@@ -45,7 +45,7 @@ const leg = (id: string, extra: object = {}) => ({ id, seq: 1, status: 'complete
 const ride = (id: string, extra: object = {}, of: object = {}) => ({ id: 'r-' + id, passenger_id: 'eu', in_my_journeys: true, booking_id: null, scheduled_at: null,
   kind: 'instant', status: 'completed', legs: [leg(id, extra)], ...of });
 const board = (extra: object = {}) => ({ enabled: true, quote_enabled: true, dispatch_enabled: true, simulation: false, areas: [], driver: null, quotes: [], reviews: [],
-  offers: [], external_direct: false, unpaid_leg: null, rides: [ride(LEG)], ...extra });
+  offers: [], unpaid_leg: null, rides: [ride(LEG)], ...extra });
 const receipt = (money: object | null = {}, extra: object = {}) => ({ id: LEG, issued_at: '2026-12-20T15:30:00Z', simulation: false, role: 'passenger',
   money: money && { fare_cents: 2350, extras_cents: 0, reversed_cents: 0, final_cents: 2350, paid_cents: 2350, due_cents: 0, ...money },
   journey: { origin: 'Rua A, 10', destination: 'Rua B, 20', origin_point: { lat: -23.61111, lng: -46.63333 }, destination_point: null, driver_name: 'Bruna Exemplo', driver_number: '1', vehicle_category: 'sedan',

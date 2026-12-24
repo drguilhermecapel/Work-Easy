@@ -3,7 +3,6 @@ import ErrorAlert from '../../components/ErrorAlert';
 import DirectRideRequest from '../../components/mobility/DirectRideRequest';
 import RideMoreOptions from '../../components/mobility/screen/RideMoreOptions';
 import RideNoNetwork from '../../components/mobility/screen/RideNoNetwork';
-import RideNotifyMe from '../../components/mobility/screen/RideNotifyMe';
 import Button from '../../components/ui/Button';
 import Loading from '../../components/ui/Loading';
 import { preco, tela as t, viagem } from '../../copy/corrida/tela';
@@ -12,7 +11,6 @@ import type { RideDraft } from '../../lib/rideDraft';
 import { useAsync } from '../../lib/useAsync';
 import { DEFAULT_SETTINGS, loadPublicSettings } from '../../config/features';
 import { guestPriceOpen } from '../../services/rideEstimate';
-import { externalRideDirectPublic } from '../../services/rideInterest';
 import { rideNoticePending } from '../../services/rideRequest';
 import { arrivingLeg, boardedLeg, searchingLeg, unansweredLeg } from '../../services/rideSearch';
 import { getRideDashboard } from '../../services/rides';
@@ -38,16 +36,12 @@ interface Props {
 
 /**
  * The single ride screen (plan CP-01), behind `ui_journeys.corrida`. One state at a time, read from the server:
- * the points first, then the price (plan CP-04), other apps or an honest "not here yet". No links to modalities, family, company, fleet,
+ * the points first, then the price (plan CP-04), or an honest "not here yet". No links to modalities, family, company, fleet,
  * rehearsal or the example; driving sits under "Mais opções".
  */
 export default function RideScreen({ guest, offlineDemo, userId, destination, resumed, legacy }: Props) {
   const signedIn = !guest && !offlineDemo;
   const dashboard = useAsync(() => signedIn ? getRideDashboard() : Promise.resolve(null), JSON.stringify([signedIn, userId]));
-  // Plan CP-03: other apps for a visitor, only while the server lists them (decision 18 switch). A failed read
-  // leaves the visitor as before: choose the points, then sign in.
-  const visitorApps = useAsync(() => guest && !offlineDemo ? externalRideDirectPublic().catch(() => []) : Promise.resolve([]),
-    JSON.stringify([guest, offlineDemo]));
   // Plan CP-04: whether a visitor may see the price. A failed read keeps it closed, and no point is sent.
   const visitorPrice = useAsync(() => guest && !offlineDemo ? guestPriceOpen().catch(() => false) : Promise.resolve(false),
     'price' + JSON.stringify([guest, offlineDemo]));
@@ -148,7 +142,7 @@ export default function RideScreen({ guest, offlineDemo, userId, destination, re
   if (search) return <>
     <h1 className="sr-only">{t.titulo}</h1>
     <Suspense fallback={<div className="mx-auto max-w-xl px-4 py-8"><Loading label={viagem.procurando} lines={2} /></div>}><RideSearchingStep key={search} userId={userId} leg={search} noDriver={searching?.dispatch_state === 'no_driver'} ended={!searching}
-      external={dashboard.data?.external_direct === true} loading={dashboard.loading} onReload={dashboard.reload}
+      loading={dashboard.loading} onReload={dashboard.reload}
       onEnded={() => setOver({ leg: search })}
       onLeave={(trip, cancelled) => {
         setBack(trip);
@@ -173,17 +167,15 @@ export default function RideScreen({ guest, offlineDemo, userId, destination, re
   return <>
     <h1 className="sr-only">{t.titulo}</h1>
     {over?.left && over.left !== 'price' && <p role="status" className="mx-auto w-full max-w-xl px-4 pt-4">{over.left === 'dropped' ? viagem.cancelada : viagem.buscaCancelada}</p>}
-    {state === 'sem_rede' ? <RideNoNetwork><RideNotifyMe guest={false} primary /></RideNoNetwork> : <>
+    {state === 'sem_rede' ? <RideNoNetwork guest={false} /> : <>
       <DirectRideRequest simple guest={state === 'visitante'} offlineDemo={state === 'demo'}
         priced={priced} onContinue={trip => setLeft({ trip })}
         onRequested={state === 'com_rede' && dashboard.data?.dispatch_enabled ? () => { setPaidLeg(''); setOver(ended => ended && { ...ended, left: 'price' }); dashboard.reload(); } : undefined} notice={notice.data ?? true}
-        direct={state === 'outros_apps' || (state === 'com_rede' && dashboard.data?.external_direct === true) || (state === 'visitante' && (visitorApps.data?.length ?? 0) > 0)}
         initial={back ?? resumed} destination={destination} addressFlags={addressFlags} />
       {state === 'com_rede' && <div className="mx-auto w-full max-w-xl px-4 pb-4">
         <Button type="button" variant="simpleSecondary" onClick={() => setTrips({})}>{preco.minhasCorridas}</Button>
       </div>}
-      {state !== 'demo' && !priced && <div className="mx-auto w-full max-w-xl px-4 pb-4"><RideNotifyMe guest={state === 'visitante'} /></div>}
+      <RideMoreOptions guest={!signedIn} />
     </>}
-    <RideMoreOptions guest={!signedIn} />
   </>;
 }

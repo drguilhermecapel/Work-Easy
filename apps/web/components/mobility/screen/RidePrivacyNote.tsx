@@ -5,7 +5,7 @@ const OSM = externalLinkProps('https://www.openstreetmap.org/copyright');
 const GEOAPIFY = externalLinkProps('https://www.geoapify.com/');
 
 /**
- * The one privacy line of the single ride screen (plan CP-01). The full list (addresses, map, other apps,
+ * The one privacy line of the single ride screen (plan CP-01). The full list (addresses, map,
  * credits) opens under "Saiba mais". The line carries the id the map button points to.
  */
 export default function RidePrivacyNote({ withSearch = false }: { withSearch?: boolean }) {

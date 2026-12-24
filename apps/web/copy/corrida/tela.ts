@@ -17,7 +17,6 @@ export const tela = {
     'A busca de endereços fora da lista local é feita pela Geoapify, só com conta.',
     'Para mostrar o preço, a WorkEasy recebe os dois pontos. Um serviço de rotas calcula o caminho entre eles.',
     'Se você já permitiu a localização, o embarque começa na sua posição.',
-    'Ao abrir outro aplicativo de corrida, cada opção diz quais dados vão pelo link.',
     'A WorkEasy registra qual opção de corrida você escolheu.',
   ],
   creditos: 'Créditos do mapa',
@@ -25,8 +24,21 @@ export const tela = {
   creditoGeoapify: 'Powered by Geoapify',
 } as const;
 
+/** Choosing where to go (DD235): one question at a time, the destination first. */
+export const trajeto = {
+  paraOnde: 'Para onde?',
+  deOnde: 'De onde você sai?',
+  confira: 'Confira os pontos',
+  regiao: 'Planejamento de corrida',
+  inverter: 'Inverter embarque e destino',
+  verMapa: 'Abrir mapa',
+  fecharMapa: 'Fechar mapa',
+  mesmoPonto: 'O embarque e o destino são o mesmo ponto. Troque um deles.',
+} as const;
+
 /** Plan CP-04: the price before asking for the ride, for whoever has an account and, behind its switch, for a visitor. */
 export const preco = {
+  entrarParaVer: 'Entrar para ver o preço',
   calculando: 'Calculando o preço…',
   fechado: 'preço fechado',
   chegaEm: 'Chega em',

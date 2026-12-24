@@ -126,7 +126,7 @@ describe('/corridas?destino=', () => {
   it('com a cotação fechada para a conta, o parâmetro não abre nada', async () => {
     world.answers.ride_dashboard = { ...dashboard, enabled: false, quote_enabled: false };
     open('/corridas?destino=Jabaquara');
-    expect(await screen.findByRole('link', { name: 'Sou motorista' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: 'Ainda não temos motoristas aqui' })).toBeVisible();
     expect(document.getElementById('planejar-corrida')).toBeNull();
     expect(screen.queryByDisplayValue('Jabaquara')).toBeNull();
     expect(called('ride_search_places')).toEqual([]);
@@ -145,7 +145,8 @@ describe('/corridas?destino=', () => {
     const draft = readRideDraft(new URL(next!, 'https://x.invalid').searchParams.get('retomar'));
     expect(draft?.text.destination).toBe('Museu público');
     expect(draft?.destination).toBeNull();
-    expect(world.calls).toEqual([]);
+    // Only whether the network is open, and nothing about the person or the address
+    expect(world.calls).toEqual([['ride_network_open', undefined]]);
   });
 
   it('o visitante começa sem opções fictícias nem chamadas ao servidor', async () => {
@@ -153,7 +154,8 @@ describe('/corridas?destino=', () => {
     open('/corridas');
     expect(await screen.findByRole('button', { name: 'Entrar para buscar endereços' })).toBeVisible();
     expect(screen.queryByText('Trajeto de exemplo')).toBeNull();
-    expect(world.calls).toEqual([]);
+    // Only whether the network is open, and nothing about the person or the address
+    expect(world.calls).toEqual([['ride_network_open', undefined]]);
   });
 
   it('o ensaio do modo demonstração ignora o parâmetro', async () => {

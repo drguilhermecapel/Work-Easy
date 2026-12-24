@@ -8,7 +8,7 @@ export const home = {
   suggestions: 'Sugestões',
   shortcutsTitle: 'Mais pedidos',
   ride: 'Pedir uma corrida',
-  rideHint: 'Veja as opções, inclusive em outros apps',
+  rideHint: 'Veja se já há motoristas perto de você',
   work: 'Quero trabalhar',
   all: 'Ver todos os serviços',
   city: 'Serviços na cidade de São Paulo',

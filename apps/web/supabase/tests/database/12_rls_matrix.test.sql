@@ -125,6 +125,8 @@ select is(
         'ride_external_direct_public()',
         -- plan CP-04 (DD196): only whether a visitor may see the ride price; takes nothing, returns true or false
         'ride_guest_price_open()',
+        -- DD235: only whether the ride network takes requests; takes nothing, returns true or false
+        'ride_network_open()',
         -- plan CP-09 (DD208): the trip behind a link of 256 bits, for 60 minutes at most; null for anything else
         'ride_public_progress(text)',
         'search_providers(text, uuid, integer, integer)', 'slug_available(text)',

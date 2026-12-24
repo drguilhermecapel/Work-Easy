@@ -22,7 +22,6 @@ export const busca = {
   continuar: 'Continuar procurando',
   deNovo: 'Tentar de novo',
   pedindo: 'Pedindo de novo…',
-  outroApp: 'Abrir em outro app',
   trocar: 'Mudar os endereços',
   falhou: 'Não deu certo agora. Confira sua internet e toque de novo.',
   semResposta: 'A resposta não chegou. Toque de novo: isso não cria outra corrida.',

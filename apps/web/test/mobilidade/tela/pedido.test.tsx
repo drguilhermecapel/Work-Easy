@@ -58,7 +58,7 @@ const { default: Corridas } = await import('../../../pages/mobilidade/Corridas')
 
 const network = {
   enabled: true, quote_enabled: true, dispatch_enabled: true, simulation: false, areas: [], extra_options: [],
-  driver: null, rides: [], quotes: [], reviews: [], offers: [], external_apps: false, external_direct: false,
+  driver: null, rides: [], quotes: [], reviews: [], offers: [],
 };
 const origin = { label: 'Rua A, 10', context: 'Centro', lat: -23.61, lng: -46.63 };
 const destination = { label: 'Rua B, 20', context: 'Centro', lat: -23.65, lng: -46.64 };

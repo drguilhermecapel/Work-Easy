@@ -62,7 +62,7 @@ select tests.authenticate_anon();
 select is(public.ride_external_direct_public(), '[]'::jsonb, 'com a chave do visitante desligada, a lista vem vazia');
 select tests.clear_authentication();
 
-update public.platform_settings set value = 'true'::jsonb where key = 'ride_guest_external_enabled';
+insert into public.platform_settings (key, value, internal) values ('ride_guest_external_enabled', 'true'::jsonb, true);
 create temp table listed_apps as select string_agg(a.code, ',' order by a.position) as codes from private.ride_external_apps a
   where a.environment = 'simulation' and private.ride_external_app_listed(a);
 grant select on listed_apps to anon, authenticated;

@@ -39,7 +39,7 @@ export const journey = {
     let status = 'requested';
     let unpaid = null;
     await answer('ride_dashboard', () => ({
-      enabled: true, quote_enabled: true, dispatch_enabled: true, simulation: true, external_direct: true, areas: ['Sé'], driver: null, quotes: [], reviews: [], offers: [], unpaid_leg: unpaid,
+      enabled: true, quote_enabled: true, dispatch_enabled: true, simulation: true, areas: ['Sé'], driver: null, quotes: [], reviews: [], offers: [], unpaid_leg: unpaid,
       rides: [{ id: 'r1', passenger_id: '00000000-0000-4000-8000-000000000001', booking_id: null, scheduled_at: null, in_my_journeys: true, kind: 'instant', status,
         legs: [{ id: '00000000-0000-4000-8000-0000000c0003', seq: 1, status, pickup_at: '2026-12-20T15:00:00Z', driver_id: null, payer: 'passenger', can_cancel: true, origin: 'Sé', destination: 'Bela Vista', fare_cents: 1990 }] }],
     }));
@@ -57,9 +57,9 @@ export const journey = {
     await page.reload();
     await page.getByRole('button', { name: 'Tentar de novo' }).waitFor();
     await j.step('demorando');
-    await page.getByRole('button', { name: 'Abrir em outro app' }).click();
+    seconds = 121;
+    await page.reload();
     await page.getByRole('heading', { name: 'Nenhum motorista aceitou' }).waitFor();
-    await page.getByRole('button', { name: 'Abrir no Uber' }).waitFor();
     await j.step('ninguem-aceitou');
     // A driver takes the ride (plan CP-07); the data are fictitious
     status = 'arriving';

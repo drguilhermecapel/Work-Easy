@@ -15,7 +15,6 @@ import RidePrivacyNote from './RidePrivacyNote';
 import '../journey.css';
 
 const RideCityMap = lazy(() => import('../RideCityMap'));
-const ExternalRideApps = lazy(() => import('../ExternalRideApps'));
 
 /** After this long the other ways out show; after the second one the search ends by itself (plan, decision 7). */
 const WAYS_OUT_S = 90;
@@ -29,8 +28,6 @@ interface Props {
   noDriver: boolean;
   /** The search ended without a driver; the ways out stay on the screen. */
   ended: boolean;
-  /** Other ride apps are open to this person. */
-  external: boolean;
   /** A read of the ride is under way: the next one waits for it. */
   loading: boolean;
   /** Reads the ride again. */
@@ -47,7 +44,7 @@ const shown = () => document.visibilityState !== 'hidden';
  * State "procurando" of the ride screen (plan CP-06). Mount it with the leg as key. Every way of ending the search
  * goes through ride_search_stop, so a driver who accepts at the same moment keeps the ride.
  */
-export default function RideSearchingStep({ userId, leg, noDriver, ended, external, loading, onReload, onEnded, onLeave }: Props) {
+export default function RideSearchingStep({ userId, leg, noDriver, ended, loading, onReload, onEnded, onLeave }: Props) {
   const title = useRef<HTMLHeadingElement>(null);
   const stopKey = useRef('');
   const retryKey = useRef('');
@@ -57,7 +54,6 @@ export default function RideSearchingStep({ userId, leg, noDriver, ended, extern
   const [now, setNow] = useState(opened);
   const [busy, setBusy] = useState<'stop' | 'retry' | null>(null);
   const [asking, setAsking] = useState(false);
-  const [apps, setApps] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const [problem, setProblem] = useState('');
   const view = useAsync(() => rideSearchView(leg), leg);
@@ -137,7 +133,6 @@ export default function RideSearchingStep({ userId, leg, noDriver, ended, extern
     trackStep('corrida', 'busca_cancelada', 'done', { hasAccount: true, uiVersion: 'nova' });
     leave(true);
   });
-  const otherApp = () => run('stop', async () => { if (await end()) setApps(true); });
   const retry = () => run('retry', async () => {
     if (!await end()) return;
     if (!search || !trip || !search.option) return leave(false);
@@ -178,11 +173,6 @@ export default function RideSearchingStep({ userId, leg, noDriver, ended, extern
       {!late && !asking && <RideNoticeChoice />}
       {late && !asking && <>
         <Button type="button" variant="simple" disabled={!!busy} onClick={() => void retry()}>{busy === 'retry' ? t.pedindo : t.deNovo}</Button>
-        {external && trip && !apps && <Button type="button" variant="simpleSecondary" disabled={!!busy} onClick={() => void otherApp()}>{t.outroApp}</Button>}
-        {ended && apps && trip && <Suspense fallback={null}><ExternalRideApps level={3} routeId={leg} points={{
-          origin: { latitude: trip.origin.lat, longitude: trip.origin.lng, label: trip.origin.label },
-          destination: { latitude: trip.destination.lat, longitude: trip.destination.lng, label: trip.destination.label },
-        }} /></Suspense>}
         <RideNotifyMe guest={false} />
       </>}
       {ended && <Button type="button" variant="simpleSecondary" disabled={!!busy} onClick={() => leave(false)}>{t.trocar}</Button>}

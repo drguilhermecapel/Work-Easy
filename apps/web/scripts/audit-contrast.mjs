@@ -103,7 +103,7 @@ const ACCOUNT_STATES = {
       else await page.getByRole('button', { name: 'Buscar destino' }).click({ timeout: 4000 });
       await page.getByRole('heading', { name: 'Pedir corrida' }).waitFor({ timeout: 5000 });
     }],
-    ['outro aplicativo aberto', async page => {
+    ['escolha dos pontos', async page => {
       await page.getByRole('button', { name: 'Fechar pedido' }).click({ timeout: 4000 });
       const map = page.getByRole('button', { name: 'Escolher pontos no mapa' });
       if (await map.isVisible()) await map.click();

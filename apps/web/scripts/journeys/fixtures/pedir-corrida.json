@@ -9,7 +9,6 @@
         "quote_enabled": true,
         "dispatch_enabled": true,
         "simulation": true,
-        "external_direct": true,
         "areas": [
           "Sé"
         ],
@@ -92,17 +91,6 @@
       "method": "POST",
       "path": "/rest/v1/rpc/ride_search_stop",
       "body": "cancelled"
-    },
-    {
-      "method": "POST",
-      "path": "/rest/v1/rpc/ride_external_direct_options",
-      "body": [
-        {
-          "code": "uber",
-          "has_prefill": true,
-          "estimate": null
-        }
-      ]
     }
   ]
 }
