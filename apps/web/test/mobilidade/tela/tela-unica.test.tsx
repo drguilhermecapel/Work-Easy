@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { caminho } from '../../../copy/corrida/caminho';
@@ -31,7 +31,7 @@ vi.mock('../../../services/client', async importOriginal => ({
   db: () => ({
     rpc: async (name: string) => {
       state.calls.push(name);
-      return { data: name === 'ride_dashboard' ? state.dashboard : [], error: null };
+      return { data: name === 'ride_dashboard' ? state.dashboard : name in ANSWERS ? ANSWERS[name] : [], error: null };
     },
   }),
 }));
@@ -44,6 +44,13 @@ vi.mock('../../../components/mobility/RideCityMap', () => {
 await import('../../../components/mobility/screen/RideTripStep');
 const { default: Corridas } = await import('../../../pages/mobilidade/Corridas');
 
+// These answer one object, or nothing, about a leg: a list here broke the panels that finished reading in time
+const ANSWERS: Record<string, unknown> = {
+  ride_amendment_state: {
+    status: 'boarded', can_propose: false, can_reschedule: false, anchor: null, origin_area: null, destination_area: null, current_cents: null, changes: [],
+  },
+  ride_block_state: null, ride_navigation_data: null, ride_progress: null, ride_safety_status: null,
+};
 const closed = {
   enabled: false, quote_enabled: false, dispatch_enabled: false, simulation: false, areas: [], extra_options: [],
   driver: null, rides: [], quotes: [], reviews: [], offers: [], external_apps: false, external_direct: false,
@@ -143,6 +150,10 @@ describe('single ride screen (plan CP-01)', () => {
     };
     open();
     expect(await screen.findByRole('region', { name: 'Viagem atual' })).toBeInTheDocument();
+    // The panels of the leg read after the page draws: the ride must still be there once they answered
+    await waitFor(() => expect(state.calls).toEqual(expect.arrayContaining(Object.keys(ANSWERS))));
+    await act(async () => {});
+    expect(screen.getByRole('region', { name: 'Viagem atual' })).toBeInTheDocument();
   });
 
   it("a professional's transport to a booking stays on the current page", async () => {

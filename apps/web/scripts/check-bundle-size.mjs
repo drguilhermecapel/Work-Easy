@@ -265,6 +265,10 @@
 //
 // Plan QT-12 (24/12/2026): the balance and the Pix key add 1.4 kB to the lazy screen of the earnings, and the three new
 // error texts 0.1 kB to the first load. 729 to 733 kB and 193 to 194 kB, same exit.
+//
+// DD231 (24/12/2026): the corrections of the review added 0.9 kB, which left no room for what changes between builds of the
+// same code. The commit is part of the build, so the names of the files and the total move by up to 0.4 kB: 732.9 to 733.2 kB
+// with the values of the CI, 733.1 to 733.5 kB with values like the ones of production. 733 to 735 kB, same exit.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -283,7 +287,7 @@ export const BUDGETS_KB = {
   mobility: 374,
   shifts: 105,
   busca: 10,
-  total: 733,
+  total: 735,
 };
 
 const LABELS = {

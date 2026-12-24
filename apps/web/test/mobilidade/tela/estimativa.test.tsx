@@ -82,7 +82,7 @@ describe('price before the request (plan CP-04)', () => {
   it('shows price, arrival and length with no tap after the second point, sending only the coordinates', async () => {
     open();
     expect(await screen.findByText(p.calculando)).toBeInTheDocument();
-    expect(estimates()).toHaveLength(1);
+    await waitFor(() => expect(estimates()).toHaveLength(1));
     expect(estimates()[0].body).toEqual({ origin: { lat: -23.61, lng: -46.63 }, destination: { lat: -23.65, lng: -46.64 } });
     await settle(estimates()[0], estimate([option({ code: 'x', label: 'Outra', available: false }), option(), option({ code: 'g', label: 'Grande', fare_cents: 9900 })]));
     const card = screen.getByText(price).closest('[role="status"]') as HTMLElement;
