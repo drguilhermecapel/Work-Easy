@@ -375,8 +375,10 @@ export const createLexicalEngine = (occupations: Occupation[], intents: IntentsD
 
   const services = (query: string): Occupation[] => {
     if (isWork(query)) return [];
-    if (!isRide(query)) return rank(query);
-    return isSure(query) ? rank(query).filter(({ slug }) => !RIDE_DRIVERS.has(slug)).slice(0, WITH_RIDE) : [];
+    // Who drives is called by the rides, never by a request (DD238)
+    const found = rank(query).filter(({ slug }) => !RIDE_DRIVERS.has(slug));
+    if (!isRide(query)) return found;
+    return isSure(query) ? found.slice(0, WITH_RIDE) : [];
   };
 
   const saysWhat = (query: string): boolean => queryTokens(spelled(query)).length > 0;

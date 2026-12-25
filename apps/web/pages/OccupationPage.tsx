@@ -1,6 +1,7 @@
 import React, { Suspense } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import { findArea, findOccupation } from '../catalog';
+import { askedByRequest } from '../catalog/rideDrivers.mjs';
 import type { Area, Occupation, OccupationPolicy } from '../catalog/types';
 import {
   LAUNCH_AREA_SLUGS,
@@ -31,6 +32,7 @@ import {
   PolicySections,
   ProseSection,
   RequestButton,
+  RideDriverGate,
   ServiceLead,
 } from '../components/seo/Prose';
 import { LAUNCH_NEIGHBORHOODS, labelOf } from '../components/seo/launch';
@@ -67,44 +69,47 @@ const OccupationPage: React.FC = () => {
 
   const area = findArea(occupation.areaSlug);
   const bairros = area && LAUNCH_AREA_SLUGS.includes(area.slug) ? LAUNCH_NEIGHBORHOODS : [];
-  const related = area ? relatedWindow(area.occupations, area.occupations.findIndex(o => o.slug === occupation.slug)) : [];
+  const listed = area?.occupations.filter(o => o.slug === occupation.slug || askedByRequest(o)) ?? [];
+  const related = relatedWindow(listed, listed.findIndex(o => o.slug === occupation.slug));
 
   return (
-    <div className={`${PAGE} min-h-screen`}>
-      {area && <BackLink to={`/categorias/${area.slug}`} label={area.name} />}
-      <header>
-        <h1 className={HEADING}>{occupation.name}</h1>
-        <ServiceLead slug={occupation.slug} />
-      </header>
-      <RequestButton occupation={occupation} to={requestHref(occupation.slug)} />
+    <RideDriverGate slug={occupation.slug}>
+      <div className={`${PAGE} min-h-screen`}>
+        {area && <BackLink to={`/categorias/${area.slug}`} label={area.name} />}
+        <header>
+          <h1 className={HEADING}>{occupation.name}</h1>
+          <ServiceLead slug={occupation.slug} />
+        </header>
+        <RequestButton occupation={occupation} to={requestHref(occupation.slug)} />
 
-      {features.backendEnabled ? <ProvidersSection key={occupation.slug} occupationSlug={occupation.slug} /> : <DemoProviders occupation={occupation} />}
+        {features.backendEnabled ? <ProvidersSection key={occupation.slug} occupationSlug={occupation.slug} /> : <DemoProviders occupation={occupation} />}
 
-      <Fold title={SECTION.serviceDetails}>
-        <Paragraphs texts={introSentences(occupation, area)} />
-        <Suspense
-          fallback={
-            <div role="status" className="text-base text-gray-600">
-              Carregando regras deste serviço…
-              <HandoffPending />
-            </div>
-          }
-        >
-          <PageRules areaSlug={occupation.areaSlug}>
-            {rules => <PolicyDetails occupation={occupation} area={area} policy={rules[occupation.slug]} />}
-          </PageRules>
-        </Suspense>
-        {bairros.length > 0 && <NeighborhoodLinks name={occupation.name} base={`/servicos/${occupation.slug}`} bairros={bairros} />}
-        {area && related.length > 0 && (
-          <ProseSection title={SECTION.related(occupation.family)}>
-            <LinkList links={related.map(o => ({ to: `/servicos/${o.slug}`, label: o.name }))} />
-          </ProseSection>
-        )}
-        <Notice />
-      </Fold>
+        <Fold title={SECTION.serviceDetails}>
+          <Paragraphs texts={introSentences(occupation, area)} />
+          <Suspense
+            fallback={
+              <div role="status" className="text-base text-gray-600">
+                Carregando regras deste serviço…
+                <HandoffPending />
+              </div>
+            }
+          >
+            <PageRules areaSlug={occupation.areaSlug}>
+              {rules => <PolicyDetails occupation={occupation} area={area} policy={rules[occupation.slug]} />}
+            </PageRules>
+          </Suspense>
+          {bairros.length > 0 && <NeighborhoodLinks name={occupation.name} base={`/servicos/${occupation.slug}`} bairros={bairros} />}
+          {area && related.length > 0 && (
+            <ProseSection title={SECTION.related(occupation.family)}>
+              <LinkList links={related.map(o => ({ to: `/servicos/${o.slug}`, label: o.name }))} />
+            </ProseSection>
+          )}
+          <Notice />
+        </Fold>
 
-      <OfferLink slug={occupation.slug} />
-    </div>
+        <OfferLink slug={occupation.slug} />
+      </div>
+    </RideDriverGate>
   );
 };
 

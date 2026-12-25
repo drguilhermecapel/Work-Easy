@@ -23,8 +23,8 @@ const everything = { ...DEFAULT_SETTINGS.surfaces, staffing: true, ensaio: true 
 const HIDDEN = ['/plantoes', '/cuidado', '/pro/plantoes', '/admin', '/pedidos/projeto', '/dashboard', '/search', '/register-provider', '/corridas/ensaio'];
 
 /** The simple menus as the server and the device ask for them; rides closed unless the test opens them. */
-const SIMPLE: NavMode = { simple: true, work: true, role: null, rides: false };
-const OPEN: NavMode = { ...SIMPLE, rides: true };
+const SIMPLE: NavMode = { simple: true, work: true, role: null, rides: false, ridesShown: false };
+const OPEN: NavMode = { ...SIMPLE, rides: true, ridesShown: true };
 const bottom = (auth: AuthContextType, mode = SIMPLE) => bottomNavFor(auth, mode).map(item => [item.label, item.to]);
 const top = (auth: AuthContextType, mode = SIMPLE) => {
   const nav = navModelFor(auth, everything, mode);
@@ -65,7 +65,7 @@ describe('simple menu (plan SC-01, ui_journeys.cliente)', () => {
   });
 
   it('leaves the demo and the switch off exactly as before', () => {
-    expect(bottomNavFor(demo, SIMPLE)).toEqual(bottomNavFor(demo));
+    expect(bottomNavFor(demo, OPEN)).toEqual(bottomNavFor(demo));
     expect(navModelFor(backend({ session }), everything, { ...OPEN, simple: false })).toEqual(navModelFor(backend({ session }), everything));
   });
 });

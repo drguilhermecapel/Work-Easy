@@ -57,6 +57,8 @@ Se uma faltar, as corridas esperam e o esforço vai para os serviços.
 
 ### Etapa 3. Preparar
 
+**Antes de chamar motoristas**, ligue "Mobilidade no site" em `/admin/ligado`. Desde 25/12/2026 o site não fala de corridas (DD238): com essa chave desligada, `/motorista` e `/corridas` abrem a página inicial.
+
 1. **Segunda pessoa.** Ligar as corridas exige duas pessoas: uma propõe e a outra aprova. Ela também é a reserva do plantão.
 2. **Seguro.** Apólice em vigor que cubra cada motorista, cada carro e a região.
 3. **Motoristas.** Meta de 15 aprovados, com 5 disponíveis em cada horário. Antes do convite, ligue a lista de espera de motoristas em `/admin/ligado`: ela está desligada. Confira os documentos de cada um pela lista que o CMUV confirmar.

@@ -23,6 +23,8 @@ const state = vi.hoisted(() => ({
   network: null as Promise<void> | null,
 }));
 
+// The rides are part of the site here (surface_rides); what the site is without them is in test/web/sem-mobilidade.test.tsx
+vi.mock('../../lib/useRidesShown', () => ({ useRidesShown: () => ({ shown: true, loading: false }) }));
 vi.mock('../../lib/supabase', () => ({ supabase: null, backendEnabled: true }));
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => state.auth }));
 vi.mock('../../config/features', async importOriginal => {

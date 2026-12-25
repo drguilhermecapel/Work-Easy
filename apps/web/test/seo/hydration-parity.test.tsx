@@ -114,8 +114,6 @@ const variants = (): string[] => {
     pick(everything, p => p.billing === 'sob_consulta_juridica'),
     pick(everything, p => p.legalBasis !== '' && p.regulated === false),
     'cardiologista',
-    // Its other names leave some out (DD235)
-    'motorista-de-aplicativo',
   ];
   return [...new Set(chosen.filter((slug): slug is string => Boolean(slug)))];
 };

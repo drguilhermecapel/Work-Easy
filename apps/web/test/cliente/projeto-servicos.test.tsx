@@ -176,7 +176,7 @@ describe('/pedidos/projeto', () => {
       call.op === 'select' && call.columns === 'id, request_id, period, status' &&
       isEq(call, 'client_id', clientId) && isEq(call, 'origin', 'platform'),
     )).toBe(true);
-    expect(fake.rpcCalls.every(call => ['is_admin', 'care_access'].includes(call.name))).toBe(true);
+    expect(fake.rpcCalls.every(call => ['is_admin', 'care_access', 'ride_network_open'].includes(call.name))).toBe(true);
     expect(fake.functionCalls).toHaveLength(0);
   });
 

@@ -4,6 +4,7 @@ import type { Occupation } from '../../catalog/types';
 import { SearchExits, type LexicalSearchState } from '../../catalog/useLexicalEngine';
 import { busca } from '../../copy/cliente/busca';
 import { phraseState, useServiceHref } from '../../lib/requestEntry';
+import { useRidesShown } from '../../lib/useRidesShown';
 import Button from '../ui/Button';
 import RowLink from '../ui/RowLink';
 import { simpleSecondaryButton } from '../ui/classes';
@@ -63,7 +64,8 @@ const Answers: React.FC<Props> = ({ query, services, onAll }) => {
  */
 const ServiceAnswers: React.FC<Props & { lexical: LexicalSearchState }> = ({ query, services, onAll, lexical }) => {
   const { engine, waiting, failed, prime } = lexical;
-  const ride = engine?.isRide(query) ?? false;
+  const { shown } = useRidesShown();
+  const ride = shown && (engine?.isRide(query) ?? false);
   const work = engine?.isWork(query) ?? false;
   // On /categorias she is still typing: "preciso de uma" is half a phrase, not a search with no result
   const empty = services.length === 0 && !waiting && (!onAll || (engine?.saysWhat(query) ?? true));

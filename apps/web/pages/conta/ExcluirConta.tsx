@@ -7,6 +7,7 @@ import { lazyPiece } from '../../lib/lazyPiece';
 import { backendEnabled } from '../../lib/supabase';
 import { formatPhoneBR } from '../../lib/phone';
 import { useDocumentTitle } from '../../lib/useDocumentTitle';
+import { useRidesShown } from '../../lib/useRidesShown';
 import { simpleScope } from '../../components/ui/simpleScope';
 import { simpleButton } from '../../components/ui/classes';
 
@@ -26,6 +27,7 @@ const ExcluirConta: React.FC = () => {
   useDocumentTitle('Excluir conta: WorkEasy');
   const { sacEmail, sacWhatsapp } = company();
   const auth = useAuth();
+  const { shown: ridesShown } = useRidesShown();
   const userId = backendEnabled && auth.mode === 'backend' ? auth.authUser?.id : undefined;
 
   return (
@@ -95,7 +97,7 @@ const ExcluirConta: React.FC = () => {
         </p>
       </section>
 
-      <section aria-labelledby="excluir-grupos" className="mt-8">
+      {ridesShown && <section aria-labelledby="excluir-grupos" className="mt-8">
         <h2 id="excluir-grupos" className="font-bold text-gray-800 mb-2">Grupos de corridas de que você é titular</h2>
         <p className="text-sm text-gray-700">
           Se você é titular de um grupo familiar, de uma empresa ou de uma frota de corridas, a titularidade passa para a
@@ -107,7 +109,7 @@ const ExcluirConta: React.FC = () => {
             <ErasureGroups userId={userId} />
           </Suspense>
         )}
-      </section>
+      </section>}
 
       <section aria-labelledby="excluir-ajuda" className="mt-8">
         <h2 id="excluir-ajuda" className="font-bold text-gray-800 mb-2">Não consegue entrar na conta?</h2>

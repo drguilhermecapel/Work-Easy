@@ -18,7 +18,7 @@ describe('ui_journeys and surface_* settings', () => {
   it('starts with the simple screens on and no side product in the menu (DD237)', () => {
     const settings = parseSettings([]);
     expect(settings.uiJourneys).toEqual({ cliente: 'on', trabalho: 'on', corrida: 'on', motorista: 'on' });
-    expect(settings.surfaces).toEqual({ staffing: false, rideExtras: false, ensaio: false, prototypes: false });
+    expect(settings.surfaces).toEqual({ rides: false, staffing: false, rideExtras: false, ensaio: false, prototypes: false });
     expect(settings.minClientBuild).toBe(0);
   });
 
@@ -41,7 +41,7 @@ describe('ui_journeys and surface_* settings', () => {
       { key: 'surface_ensaio', value: 'true' },
       { key: 'min_client_build', value: 42 },
     ]);
-    expect(settings.surfaces).toEqual({ staffing: true, rideExtras: false, ensaio: false, prototypes: false });
+    expect(settings.surfaces).toEqual({ rides: false, staffing: true, rideExtras: false, ensaio: false, prototypes: false });
     expect(settings.minClientBuild).toBe(42);
     expect(DEFAULT_SETTINGS.surfaces.staffing).toBe(false); // the defaults are not changed by parsing
   });

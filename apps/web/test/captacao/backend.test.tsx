@@ -6,6 +6,8 @@ import { forgetRideNetwork } from '../../lib/useRideNetwork';
 import type { FakeSupabase, TableCall } from '../web/fakeSupabase';
 import { expectPageBasics, pageText, renderCaptacao } from './render';
 
+// The rides are part of the site here (surface_rides); what the site is without them is in test/web/sem-mobilidade.test.tsx
+vi.mock('../../lib/useRidesShown', () => ({ useRidesShown: () => ({ shown: true, loading: false }) }));
 vi.mock('../../lib/supabase', async () => {
   const { createFakeSupabase } = await import('../web/fakeSupabase');
   return { supabase: createFakeSupabase(), backendEnabled: true };

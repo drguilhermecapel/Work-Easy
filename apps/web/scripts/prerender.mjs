@@ -45,7 +45,6 @@ import {
   NOTICE,
   PRICE_UNIT_TEXT,
   PROVIDER_KIND_TEXT,
-  RIDES_CLOSED,
   RULE_NOTE,
   SECTION,
   SERVICE_LEAD,
@@ -72,7 +71,7 @@ import {
   truncate,
   zoneLabel,
 } from '../catalog/prose.mjs';
-import { RIDE_DRIVERS } from '../catalog/rideDrivers.mjs';
+import { askedByRequest } from '../catalog/rideDrivers.mjs';
 
 /** Language of the public pages, from the market (docs/arquitetura/pracas-e-moedas.md). */
 const LOCALE = DEFAULT_MARKET.locale;
@@ -86,7 +85,6 @@ export {
   NOTICE,
   PRICE_UNIT_TEXT,
   PROVIDER_KIND_TEXT,
-  RIDES_CLOSED,
   RULE_NOTE,
   SERVICE_LEAD,
   SITE_NAME,
@@ -556,7 +554,8 @@ export const buildPages = ({
   }
   /** Titles must be unique: two occupations with the same name get their area appended. */
   const labelOf = (occupation, area) => occupationLabel(occupation.name, area.name, nameCount.get(normalizeClaims(occupation.name)) > 1);
-  const pagedByArea = new Map(usableAreas.map(area => [area.slug, area.occupations.filter(o => withPolicy.has(o.slug))]));
+  // Who drives has no page here (DD238): it is not a service somebody asks for, and only the server knows about the rides
+  const pagedByArea = new Map(usableAreas.map(area => [area.slug, area.occupations.filter(o => withPolicy.has(o.slug) && askedByRequest(o))]));
   const pagedOccupations = area => pagedByArea.get(area.slug) ?? [];
 
   const serviceLd = ({ name, description, path, category, alternateName, areaServed, extra = {} }) => ({
@@ -580,17 +579,14 @@ export const buildPages = ({
     itemListElement: crumbs.map(([path, name], index) => ({ '@type': 'ListItem', position: index + 1, name, item: absolute(siteUrl, path) })),
   });
 
-  // Only the server knows whether rides are taken: until React asks it, who drives is shown closed (components/seo/Prose.tsx)
-  const lead = ({ slug }) => paragraph(RIDE_DRIVERS.has(slug) ? RIDES_CLOSED : SERVICE_LEAD);
+  const lead = () => paragraph(SERVICE_LEAD);
   /** The one button of a service page. */
-  const cta = ({ slug, name }, bairro) => {
-    if (RIDE_DRIVERS.has(slug)) return '';
-    return canRequest
+  const cta = ({ slug, name }, bairro) =>
+    canRequest
       ? link(requestHref(slug, bairro?.slug), 'Pedir este serviço', BUTTON_CLASS)
       : link(`/search?q=${encodeURIComponent(name)}`, 'Procurar profissionais', BUTTON_CLASS);
-  };
   const offerLink = ({ slug }) =>
-    RIDE_DRIVERS.has(slug) ? '' : `<div>${link(`/register-provider?ocupacao=${encodeURIComponent(slug)}`, 'Ofereço este serviço')}</div>`;
+    `<div>${link(`/register-provider?ocupacao=${encodeURIComponent(slug)}`, 'Ofereço este serviço')}</div>`;
 
   const policySections = (s, { hiring, requirements }) =>
     section(hiring, paragraphs(s.hiring)) +
@@ -923,7 +919,7 @@ export const pageSentences = page =>
       .filter(Boolean),
   );
 
-const BOILERPLATE = new Set([NOTICE, RIDES_CLOSED, RULE_NOTE, SERVICE_LEAD].flatMap(text => text.split(/(?<=[.!?])\s+/)).map(normalizeSentence));
+const BOILERPLATE = new Set([NOTICE, RULE_NOTE, SERVICE_LEAD].flatMap(text => text.split(/(?<=[.!?])\s+/)).map(normalizeSentence));
 const wordCount = sentence => sentence.split(/\s+/).filter(Boolean).length;
 
 /** The sentence with the names of its page and every number replaced, so that "Pintor em Moema" and "Pintor em Mooca" read the same. */

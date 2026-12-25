@@ -6,6 +6,7 @@ import { searchCatalog } from '../../catalog/search';
 import type { Occupation } from '../../catalog/types';
 import { inputClass, labelClass } from '../ui/classes';
 import { SearchExits, useLexicalEngine } from '../../catalog/useLexicalEngine';
+import { useRidesShown } from '../../lib/useRidesShown';
 import CatalogResults from './CatalogResults';
 
 
@@ -35,7 +36,8 @@ export default function OccupationPicker({ id, label, selected, errorId, onSelec
   const lexical = useLexicalEngine(client ? 'cliente' : 'trabalho');
   const { engine } = lexical;
   const matches = useMemo(() => searchCatalog(query, 8, engine), [query, engine]);
-  const ride = engine?.isRide(query) ?? false;
+  const { shown } = useRidesShown();
+  const ride = shown && (engine?.isRide(query) ?? false);
   const exits = client && lexical.on;
   const chosen = findOccupation(selected);
   const choose = (item: Occupation) => {

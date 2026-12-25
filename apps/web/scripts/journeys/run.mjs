@@ -195,9 +195,9 @@ const runJourney = async ({ browser, origin, name, viewport, folder }) => {
       { method: 'POST', path: '/auth/v1/logout', status: 204 },
     );
     if (user) fixtures.seed.consents = [...(fixtures.seed.consents ?? []), ...consentRows(user.id)];
-    // The switches as migration 20261225100001 leaves them in production
+    // The switches as migration 20261225100001 leaves them in production, with the rides (DD238) only in their own journeys
     if (!fixtures.seed.platform_settings) {
-      fixtures.seed.platform_settings = [{ key: 'ui_journeys', value: { cliente: 'on', trabalho: 'on', corrida: 'on', motorista: 'on' } }];
+      fixtures.seed.platform_settings = [{ key: 'ui_journeys', value: { cliente: 'on', trabalho: 'on', corrida: 'on', motorista: 'on' } }, { key: 'surface_rides', value: /corrida|dirigir/.test(name) }];
     }
   }
   await context.addInitScript(

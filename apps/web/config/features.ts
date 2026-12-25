@@ -74,6 +74,8 @@ const JOURNEY_MODES: readonly JourneyMode[] = ['off', 'opt_in', 'on'];
 
 /** Parts of the product that can leave the menu without being deleted. */
 export interface Surfaces {
+  /** Everything about rides (DD238); off = the site does not mention them. */
+  rides: boolean;
   staffing: boolean;
   rideExtras: boolean;
   ensaio: boolean;
@@ -139,7 +141,7 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   careLineOpen: false,
   pilotNeighborhoods: [],
   uiJourneys: { cliente: 'on', trabalho: 'on', corrida: 'on', motorista: 'on' },
-  surfaces: { staffing: false, rideExtras: false, ensaio: false, prototypes: false },
+  surfaces: { rides: false, staffing: false, rideExtras: false, ensaio: false, prototypes: false },
   minClientBuild: 0,
   journeyTrackingEnabled: false,
   searchMissLogEnabled: false,
@@ -154,6 +156,7 @@ export const DEFAULT_SETTINGS: PublicSettings = {
 };
 
 export const SURFACE_KEYS: Record<string, keyof Surfaces> = {
+  surface_rides: 'rides',
   surface_staffing: 'staffing',
   surface_ride_extras: 'rideExtras',
   surface_ensaio: 'ensaio',

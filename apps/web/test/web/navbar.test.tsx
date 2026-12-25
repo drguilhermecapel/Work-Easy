@@ -33,7 +33,7 @@ const backend = (patch: Partial<BackendAuth>): AuthContextType =>
 
 const session = {} as Session;
 /** The old menus with everything the server can list (surface_*); what is off since DD237 is in the first test. */
-const SHOWN = { staffing: true, rideExtras: true, ensaio: true, prototypes: true };
+const SHOWN = { rides: true, staffing: true, rideExtras: true, ensaio: true, prototypes: true };
 const menuOf = (auth: AuthContextType) => navModelFor(auth, SHOWN);
 const labels = (auth: AuthContextType) => menuOf(auth).items.map(i => i.label);
 

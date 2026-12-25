@@ -238,6 +238,13 @@ export const chaves: Record<string, TextoChave> = {
     desligada: 'Os plantões saem do menu. Quem tem o link continua entrando.',
     onde: 'aqui',
   },
+  surface_rides: {
+    titulo: 'Mobilidade no site',
+    grupo: 'menu',
+    ligada: 'O site fala das corridas e diz se já abriram.',
+    desligada: 'O site não fala de corridas. Os links antigos abrem a página inicial.',
+    onde: 'aqui',
+  },
   surface_ride_extras: {
     titulo: 'Extras de corrida no menu',
     grupo: 'semEfeito',

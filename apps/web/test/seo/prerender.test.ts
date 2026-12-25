@@ -57,7 +57,8 @@ describe('prerender: pages of the real catalog', () => {
     const count = (kind: string) => pages.filter(p => p.kind === kind).length;
     expect(count('categorias')).toBe(1);
     expect(count('area')).toBe(inputs.areas.filter(a => a.occupations.length > 0).length);
-    expect(count('servico')).toBe(occupations.length);
+    // Who drives has no page: nobody asks for them by a request (DD238)
+    expect(count('servico')).toBe(occupations.length - 3);
     expect(count('bairro')).toBe(launch.length * launchNeighborhoods.length);
     expect(launchNeighborhoods.length).toBeGreaterThan(0);
   });
@@ -80,14 +81,9 @@ describe('prerender: pages of the real catalog', () => {
   it('names no ride company, in the text or in the data for search engines (DD235)', () => {
     const written = (page: Page) => `${textOf(page.body)} ${JSON.stringify([page.title, page.description, page.jsonLd])}`;
     expect(pages.filter(page => /\b(?:uber|indriver|cabify)\b/i.test(written(page))).map(page => page.path)).toEqual([]);
-    const driver = pages.find(page => page.path === '/servicos/motorista-de-aplicativo')!;
-    expect(written(driver)).not.toMatch(/\b99\b/);
-    expect(textOf(driver.body)).toContain('Também procurado como motorista de app, transporte por aplicativo, corrida por aplicativo e carro por aplicativo.');
-    // Closed until the running app asks the server: the sentence, and no button that could only say no
-    const open = driver.body.replace(/<details>[\s\S]*<\/details>/, '');
-    expect(open).toContain(mod.RIDES_CLOSED);
-    expect(open).not.toContain(mod.SERVICE_LEAD);
-    expect([...open.matchAll(/<a /g)]).toHaveLength(1);
+    // Nor does any page lead to who drives, to the rides or to their registration (DD238)
+    const toRides = /href="\/(?:corridas|motorista|servicos\/(?:motorista-de-aplicativo|taxista|mototaxista))["/]/;
+    expect(pages.filter(page => toRides.test(page.body)).map(page => page.path)).toEqual([]);
     // The search still knows what people type
     const names = inputs.areas.flatMap(area => area.occupations).find(occupation => occupation.slug === 'motorista-de-aplicativo')!.synonyms;
     expect(names).toEqual(expect.arrayContaining(['uber', 'motorista 99']));
