@@ -10,7 +10,7 @@ import {
 } from '../catalog/prose.mjs';
 import seoLocal from '../data/seo-local.json';
 import {
-  BackLink, Fold, HEADING, LinkList, Notice, OfferLink, PAGE, Paragraph, Paragraphs, PolicySections, ProseSection, RequestButton, ServiceLead,
+  BackLink, Fold, HEADING, LinkList, Notice, OfferLink, PAGE, Paragraph, Paragraphs, PolicySections, ProseSection, RequestButton, RideDriverGate, ServiceLead,
 } from '../components/seo/Prose';
 import { labelOf } from '../components/seo/launch';
 import PageRules from '../components/seo/PageRules';
@@ -66,53 +66,55 @@ const OccupationNeighborhoodPage: React.FC = () => {
   const localPage = localPages.get(`${occupation.slug}/${neighborhood.slug}`);
 
   return (
-    <div className={`${PAGE} min-h-screen`}>
-      <BackLink to={base} label={occupation.name} />
-      <header>
-        <h1 className={HEADING}>
-          {occupation.name} em {neighborhood.name}
-        </h1>
-        <Paragraph text={`${neighborhood.zone ? `${zoneLabel(neighborhood.zone)}, ` : ''}${DEFAULT_CITY}`} />
-        <ServiceLead slug={occupation.slug} />
-      </header>
-      <RequestButton occupation={occupation} to={requestHref(occupation.slug, neighborhood.slug)} />
+    <RideDriverGate slug={occupation.slug}>
+      <div className={`${PAGE} min-h-screen`}>
+        <BackLink to={base} label={occupation.name} />
+        <header>
+          <h1 className={HEADING}>
+            {occupation.name} em {neighborhood.name}
+          </h1>
+          <Paragraph text={`${neighborhood.zone ? `${zoneLabel(neighborhood.zone)}, ` : ''}${DEFAULT_CITY}`} />
+          <ServiceLead slug={occupation.slug} />
+        </header>
+        <RequestButton occupation={occupation} to={requestHref(occupation.slug, neighborhood.slug)} />
 
-      <Fold title={SECTION.serviceDetails}>
-        <Suspense
-          fallback={
-            <div role="status" className="text-base text-gray-600">
-              Carregando regras deste serviço…
-              <HandoffPending />
-            </div>
-          }
-        >
-          <PageRules areaSlug={occupation.areaSlug}>
-            {rules => <Requirements occupation={occupation} area={area} neighborhood={neighborhood} policy={rules[occupation.slug]} />}
-          </PageRules>
-        </Suspense>
+        <Fold title={SECTION.serviceDetails}>
+          <Suspense
+            fallback={
+              <div role="status" className="text-base text-gray-600">
+                Carregando regras deste serviço…
+                <HandoffPending />
+              </div>
+            }
+          >
+            <PageRules areaSlug={occupation.areaSlug}>
+              {rules => <Requirements occupation={occupation} area={area} neighborhood={neighborhood} policy={rules[occupation.slug]} />}
+            </PageRules>
+          </Suspense>
 
-        {localPage && (
-          <ProseSection title={SECTION.localEvidence}>
-            <Paragraphs texts={localSeoParagraphs(localPage)} />
-          </ProseSection>
-        )}
+          {localPage && (
+            <ProseSection title={SECTION.localEvidence}>
+              <Paragraphs texts={localSeoParagraphs(localPage)} />
+            </ProseSection>
+          )}
 
-        {neighbors.length > 0 && (
-          <ProseSection title={SECTION.otherNeighborhoods(occupation.name)}>
-            <LinkList links={neighbors.map(n => ({ to: `${base}/${n.slug}`, label: `${occupation.name} em ${n.name}` }))} />
-          </ProseSection>
-        )}
+          {neighbors.length > 0 && (
+            <ProseSection title={SECTION.otherNeighborhoods(occupation.name)}>
+              <LinkList links={neighbors.map(n => ({ to: `${base}/${n.slug}`, label: `${occupation.name} em ${n.name}` }))} />
+            </ProseSection>
+          )}
 
-        {area && (
-          <ProseSection title={SECTION.seeAlso}>
-            <LinkList links={[{ to: `/categorias/${area.slug}`, label: `Todos os serviços de ${area.name}` }]} />
-          </ProseSection>
-        )}
-        <Notice />
-      </Fold>
+          {area && (
+            <ProseSection title={SECTION.seeAlso}>
+              <LinkList links={[{ to: `/categorias/${area.slug}`, label: `Todos os serviços de ${area.name}` }]} />
+            </ProseSection>
+          )}
+          <Notice />
+        </Fold>
 
-      <OfferLink slug={occupation.slug} />
-    </div>
+        <OfferLink slug={occupation.slug} />
+      </div>
+    </RideDriverGate>
   );
 };
 

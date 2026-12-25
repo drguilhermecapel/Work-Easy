@@ -3,6 +3,8 @@ import { screen, within } from '@testing-library/react';
 import { hoje as t } from '../../copy/admin/hoje';
 import { expectAccessibleScreen } from '../a11y/contract';
 
+// The rides are part of the site here (surface_rides); what the site is without them is in test/web/sem-mobilidade.test.tsx
+vi.mock('../../lib/useRidesShown', () => ({ useRidesShown: () => ({ shown: true, loading: false }) }));
 vi.mock('../../lib/supabase', async () => {
   const { createAdminFake, current } = await import('./fake');
   return { supabase: createAdminFake(() => current.world), backendEnabled: true };

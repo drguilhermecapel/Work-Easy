@@ -6,13 +6,14 @@ import { menuAdmin as t } from '../../copy/admin/hoje';
 import { tarifas } from '../../copy/admin/tarifas';
 import { uso } from '../../copy/admin/uso';
 import { useAsync } from '../../lib/useAsync';
+import { useRidesShown } from '../../lib/useRidesShown';
 import { getReviewCounts, type ReviewCounts } from '../../services/admin';
 
 /** What the pages of the section receive from the shell. */
 export interface AdminOutlet { refreshCounts: () => void }
 
 // Plan LO-05: "Hoje" first, then 3 groups instead of 14 flat items. The ride group stays folded unless the
-// page shown is one of its own; the "Hoje" screen says whether rides are on in this environment.
+// page shown is one of its own, and is away while the site has no rides (DD238); the "Hoje" screen says whether rides are on in this environment.
 const GROUPS = [
   {
     id: 'servicos', label: t.grupos.servicos, links: [
@@ -70,6 +71,7 @@ const Links: React.FC<{ links: (typeof GROUPS)[number]['links']; labelledBy: str
 
 const AdminMenu: React.FC<{ counts?: ReviewCounts }> = ({ counts }) => {
   const { pathname } = useLocation();
+  const { shown: ridesShown } = useRidesShown();
   return (
     <nav aria-label={t.nome} className="space-y-3">
       <NavLink to="/admin" end className={linkClass}>{t.hoje}</NavLink>
@@ -77,6 +79,7 @@ const AdminMenu: React.FC<{ counts?: ReviewCounts }> = ({ counts }) => {
           const labelId = `admin-grupo-${group.id}`;
           if (group.folded) {
             const inside = group.links.some(link => pathname.startsWith(link.to));
+            if (!ridesShown && !inside) return null;
             return (
               <details key={group.id} open={inside} className="group">
                 <summary id={labelId} className="inline-flex min-h-11 cursor-pointer items-center text-sm font-bold text-gray-700">{group.label}</summary>

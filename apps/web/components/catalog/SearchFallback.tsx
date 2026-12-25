@@ -59,7 +59,7 @@ const SearchFallback: React.FC<FallbackProps> = ({ query, listBelow = false, onD
 };
 
 interface ExitsProps extends FallbackProps {
-  /** The phrase asks for a ride: the way to the rides comes first, and it is an answer. */
+  /** The phrase asks for a ride: the way to the rides comes first, and it is an answer. Never while the site has none (DD238). */
   ride: boolean;
   /** The same for who looks for work. */
   work?: boolean;

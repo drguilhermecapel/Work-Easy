@@ -6,16 +6,18 @@ import { linkClass } from '../ui/classes';
 import { useAuth } from '../../contexts/AuthContext';
 import { porta } from '../../copy/trabalho/porta';
 import { useRideNetwork } from '../../lib/useRideNetwork';
+import { useRidesShown } from '../../lib/useRidesShown';
 import { WORK_DOOR_TARGETS } from './workDoorTargets';
 
 /**
  * The door of /para-profissionais (plan QT-01): one question, two big choices that start at once, and a few facts
  * in plain words. Each choice is the start button of its path, so the main path is one tap and no login comes
- * before it. "Dirigir" stays while the rides are closed, saying so before the tap. The long page below keeps
- * everything else.
+ * before it. "Dirigir" is there only while the rides are part of the site (DD238) and, closed, says so before the tap.
+ * The long page below keeps everything else.
  */
 const WorkDoor: React.FC<{ title: string }> = ({ title }) => {
   const rides = useRideNetwork();
+  const { shown } = useRidesShown();
   const { mode, authUser, provider } = useAuth();
   return (
     <header className="space-y-5">
@@ -30,12 +32,12 @@ const WorkDoor: React.FC<{ title: string }> = ({ title }) => {
           label={porta.servicos}
           description={porta.servicosDetalhe}
         />
-        <LargeChoice
+        {shown && <LargeChoice
           to={WORK_DOOR_TARGETS.dirigir}
           icon={<CarFront size={24} />}
           label={porta.dirigir}
           description={rides.open ? porta.dirigirDetalhe : porta.dirigirFechado}
-        />
+        />}
         {/* Not for who is signed in and never registered: the first choice above is theirs */}
         {mode === 'backend' && (!authUser || provider) && (
           <Link to={provider ? '/pro' : '/entrar?next=/pro'} className={`${linkClass} inline-flex min-h-11 items-center text-base`}>{porta.jaTenho}</Link>

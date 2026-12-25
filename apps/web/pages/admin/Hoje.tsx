@@ -6,6 +6,7 @@ import Button from '../../components/ui/Button';
 import Loading from '../../components/ui/Loading';
 import { hoje as t } from '../../copy/admin/hoje';
 import { useAsync } from '../../lib/useAsync';
+import { useRidesShown } from '../../lib/useRidesShown';
 import { getAdminToday, type TodayRequest } from '../../services/admin';
 
 // Entry of the administration (plan LO-05): up to 8 counters, no chart, one tap per pending item, and the
@@ -29,6 +30,7 @@ function StuckRequests({ rows }: { rows: TodayRequest[] }) {
 
 export default function Hoje() {
   const today = useAsync(getAdminToday, 'admin-today');
+  const { shown: ridesShown } = useRidesShown();
   return <div className="max-w-2xl space-y-5">
     <header className="space-y-1">
       <h1 className="text-2xl font-bold text-gray-900">{t.titulo}</h1>
@@ -43,7 +45,7 @@ export default function Hoje() {
       : <>
         <TodayList today={today.data} />
         <StuckRequests rows={today.data.requests} />
-        {!today.data.rides_on && <p className="text-base text-gray-600">{t.corridasDesligadas}</p>}
+        {ridesShown && !today.data.rides_on && <p className="text-base text-gray-600">{t.corridasDesligadas}</p>}
       </>}
     <Link to="/admin/painel" className="inline-flex min-h-11 items-center text-base font-semibold text-primary underline">{t.verPainel}</Link>
   </div>;

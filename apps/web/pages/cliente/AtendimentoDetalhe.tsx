@@ -8,6 +8,7 @@ import { backendEnabled } from '../../lib/supabase';
 import { formatCents } from '../../lib/money';
 import { todayInSaoPaulo } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
+import { useRidesShown } from '../../lib/useRidesShown';
 import { useJourney } from '../../lib/useJourney';
 import { setRoleMode } from '../../lib/roleMode';
 import { getBooking, listBookingEvents } from '../../services/bookings';
@@ -35,7 +36,7 @@ const ClientBooking = lazy(() => import('../../components/cliente/ClientBooking'
 // The whole page of who works, only on the simple screens
 const WorkBooking = lazy(() => import('../../components/pro/WorkBooking'));
 
-const RideLink: React.FC<{ id: string }> = ({ id }) => (
+const RideLink: React.FC<{ id: string }> = ({ id }) => useRidesShown().shown && (
   <Link to={`/atendimentos/${id}/mobilidade`} className="block rounded-xl border border-gray-200 bg-white p-4 font-semibold text-primary">
     Transporte opcional do profissional
   </Link>

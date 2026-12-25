@@ -1,5 +1,6 @@
 import { OCCUPATIONS } from './index';
 import { groupFamilies, type Family } from './groups.mjs';
+import { askedByRequest } from './rideDrivers.mjs';
 import type { Occupation } from './types';
 import type { LexicalEngine } from './lexicalSearch';
 import { normalize, searchOccupations } from '../utils/search';
@@ -18,7 +19,7 @@ const byName = (query: string): Occupation[] => searchOccupations(OCCUPATIONS, q
  */
 export const searchServices = (query: string, engine?: LexicalEngine): Occupation[] => {
   if (query.trim().length < 2) return [];
-  return engine ? engine.services(query) : byName(query);
+  return engine ? engine.services(query) : byName(query).filter(askedByRequest);
 };
 
 /**

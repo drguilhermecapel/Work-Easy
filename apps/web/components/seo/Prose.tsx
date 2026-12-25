@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { ChevronLeft, ClipboardList, MapPin } from 'lucide-react';
 import type { Family } from '../../catalog/groups.mjs';
 import { NOTICE, RIDES_CLOSED, RULE_NOTE, SECTION, SERVICE_LEAD, groupByZone } from '../../catalog/prose.mjs';
@@ -8,6 +8,8 @@ import { RIDE_DRIVERS } from '../../catalog/rideDrivers.mjs';
 import type { Occupation } from '../../catalog/types';
 import { phraseState, requestWorks, useServiceHref, useTypedPhrase } from '../../lib/requestEntry';
 import { useRideNetwork } from '../../lib/useRideNetwork';
+import { useRidesShown } from '../../lib/useRidesShown';
+import PageStatus from '../PageStatus';
 import FoldRow from '../ui/FoldRow';
 import RowLink from '../ui/RowLink';
 import { cardClassRoomy, simpleButton } from '../ui/classes';
@@ -36,12 +38,19 @@ export const BackLink: React.FC<{ to: string; label: string; state?: object }> =
 
 /**
  * Who drives is called on /corridas and registers on /motorista, never by a request. While the network takes no rides,
- * the page says so and has nothing to tap.
+ * the page says so and has nothing to tap; while the site has no rides (DD238), there is no page (RideDriverGate).
  */
 const useDrives = (slug: string): 'no' | 'closed' | 'open' => {
   const rides = useRideNetwork();
   if (!RIDE_DRIVERS.has(slug)) return 'no';
   return rides.open ? 'open' : 'closed';
+};
+
+/** Around the page of a service: the page about who drives exists only while the rides are part of the site. */
+export const RideDriverGate: React.FC<{ slug: string; children: React.ReactNode }> = ({ slug, children }) => {
+  const { shown, loading } = useRidesShown();
+  if (!RIDE_DRIVERS.has(slug) || shown) return children;
+  return loading ? <PageStatus variant="skeleton" /> : <Navigate to="/categorias" replace />;
 };
 
 export const ServiceLead: React.FC<{ slug: string }> = ({ slug }) => <Paragraph text={useDrives(slug) === 'closed' ? RIDES_CLOSED : SERVICE_LEAD} />;

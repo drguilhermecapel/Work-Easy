@@ -2,6 +2,7 @@ import React from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { findArea } from '../catalog';
 import { groupFamilies } from '../catalog/groups.mjs';
+import { askedByRequest } from '../catalog/rideDrivers.mjs';
 import { CATEGORIES_TITLE, SECTION, areaMeta } from '../catalog/prose.mjs';
 import { MOCK_PROVIDERS } from '../constants';
 import { filterProviders } from '../utils/search';
@@ -16,11 +17,12 @@ const AreaPage: React.FC = () => {
   const [params] = useSearchParams();
   const area = findArea(slug);
   const phrase = useTypedPhrase();
-  useDocumentTitle(area ? areaMeta(area, area.occupations.map(o => o.name)).title : null);
+  useDocumentTitle(area ? areaMeta(area, area.occupations.filter(askedByRequest).map(o => o.name)).title : null);
   if (!area) return <Navigate to="/categorias" replace />;
 
+  const services = area.occupations.filter(askedByRequest);
   const selected = params.get('grupo');
-  const groups = groupFamilies([...area.occupations].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))).sort((a, b) =>
+  const groups = groupFamilies([...services].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))).sort((a, b) =>
     Number(b.name === selected) - Number(a.name === selected) || a.name.localeCompare(b.name, 'pt-BR'),
   );
   // The fictitious profiles and the health search belong to the demonstration only

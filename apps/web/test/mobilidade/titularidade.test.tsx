@@ -15,6 +15,8 @@ import { expectAccessibleScreen } from '../a11y/contract';
 
 const rpc = vi.hoisted(() => vi.fn());
 const session = vi.hoisted(() => ({ id: 'titular' as string | null }));
+// The rides are part of the site here (surface_rides); what the site is without them is in test/web/sem-mobilidade.test.tsx
+vi.mock('../../lib/useRidesShown', () => ({ useRidesShown: () => ({ shown: true, loading: false }) }));
 vi.mock('../../lib/supabase', () => ({ backendEnabled: true, supabase: null }));
 vi.mock('../../contexts/AuthContext', () => ({
   useAuth: () => ({

@@ -47,9 +47,10 @@ export const navModelFor = (
       : { items: [{ label: 'Meu Painel', to: '/dashboard' }], cta: null };
   }
 
+  const oldRides: NavItem[] = mode.ridesShown === false ? [] : [{ label: 'Corridas', to: '/corridas' }];
   if (!auth.session) {
     return {
-      items: [CATEGORIES, { label: 'Pedir serviço', to: '/pedido' }, { label: 'Corridas', to: '/corridas' }],
+      items: [CATEGORIES, { label: 'Pedir serviço', to: '/pedido' }, ...oldRides],
       cta: WORK_DOOR,
     };
   }
@@ -72,7 +73,7 @@ export const navModelFor = (
       ];
 
   if (surfaces.staffing) items.push({ label: 'Plantões', to: '/plantoes' });
-  items.push({ label: 'Corridas', to: '/corridas' });
+  items.push(...oldRides);
   if (auth.isAdmin) items.push({ label: 'Administração', to: '/admin' });
 
   return { items, cta: auth.provider ? null : WORK_DOOR };
@@ -109,7 +110,7 @@ export const bottomNavFor = (auth: AuthContextType, mode: Partial<NavMode> = {})
   if (mode.simple && auth.mode !== 'demo') return simpleBottomNav(auth, mode.rides);
   const start: BottomNavItem[] = [
     { label: 'Início', to: '/', icon: 'home' },
-    { label: 'Corridas', to: '/corridas', icon: 'rides' },
+    ...(mode.ridesShown === false ? [] : [{ label: 'Corridas', to: '/corridas', icon: 'rides' as const }]),
   ];
   if (auth.mode === 'demo') {
     const label = auth.user.type === UserType.CLIENT ? 'Pedidos' : 'Painel';

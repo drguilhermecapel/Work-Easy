@@ -11,6 +11,8 @@ import type { PaymentRow } from '../../services/payments';
 // Finish, review, problem and cancel in one screen (plan SC-10), behind ui_journeys.cliente.
 const state = vi.hoisted(() => ({ journey: 'opt_in' as 'off' | 'opt_in' | 'on' }));
 
+// The rides are part of the site here (surface_rides); without them: test/web/sem-mobilidade.test.tsx
+vi.mock('../../lib/useRidesShown', () => ({ useRidesShown: () => ({ shown: true, loading: false }) }));
 vi.mock('../../lib/supabase', async () => {
   const { createFakeSupabase } = await import('../web/fakeSupabase');
   return { supabase: createFakeSupabase(), backendEnabled: true };

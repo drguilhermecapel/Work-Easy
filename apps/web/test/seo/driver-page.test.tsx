@@ -45,11 +45,11 @@ describe('the page about who drives for the rides', () => {
     expect(main().querySelector('a[href^="/pedido?servico=motorista-de-aplicativo"]')).toBeNull();
   });
 
-  it('is still where a list leads, while the other services of the list open their request', async () => {
+  it('is not in the list of services, while the others open their request', async () => {
     network.open = false;
     await openPage('/categorias/transporte-de-passageiros', 'Transporte de passageiros');
     const hrefs = [...main().querySelectorAll('a')].map(link => link.getAttribute('href'));
-    expect(hrefs).toContain('/servicos/motorista-de-aplicativo');
+    expect(hrefs.filter(href => /motorista-de-aplicativo|taxista/.test(href ?? ''))).toEqual([]);
     expect(hrefs).not.toContain('/pedido?servico=motorista-de-aplicativo');
     expect(hrefs.some(href => href?.startsWith('/pedido?servico='))).toBe(true);
   });

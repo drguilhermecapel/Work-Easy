@@ -7,6 +7,7 @@ import Field from '../components/ui/Field';
 import { inputClass } from '../components/ui/classes';
 import { useAuth } from '../contexts/AuthContext';
 import { RIDE_DESTINATION_MAX, rideEntryPath } from '../lib/rideEntry';
+import { useRidesShown } from '../lib/useRidesShown';
 import { searchCatalog, suggestionHref } from '../catalog/search';
 import { useAsync } from '../lib/useAsync';
 
@@ -34,6 +35,7 @@ const HomeAntiga: React.FC = () => {
   // does not, the page offers the way to drive: it never asks a destination for a ride that nobody would make.
   // Loaded on demand: the ride service stays out of the first bytes of the site.
   const rides = useAsync(() => (backend ? import('../services/rideInterest').then(m => m.rideNetworkOpen()) : Promise.resolve(false)), `home-rede:${backend}`).data === true;
+  const { shown: ridesShown } = useRidesShown();
   const [searchTerm, setSearchTerm] = useState('');
   const suggestions = useMemo(() => searchCatalog(searchTerm, 6), [searchTerm]);
   // Combobox state: the list opens while the visitor types; `active` is the option the arrow keys are on (-1: none).
@@ -167,7 +169,7 @@ const HomeAntiga: React.FC = () => {
               <span className="flex items-center gap-3"><CarFront size={20} aria-hidden="true" /> Planejar uma corrida</span>
               <ArrowRight size={18} aria-hidden="true" className="shrink-0" />
             </Link>
-          ) : !rides ? (
+          ) : !rides && !ridesShown ? null : !rides ? (
             <Link to={session ? '/motorista' : '/entrar?next=%2Fmotorista'} className="mx-auto mt-6 flex min-h-12 max-w-md items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 text-left text-gray-900 shadow-lg transition-colors hover:bg-gray-50">
               <span className="flex items-center gap-3">
                 <CarFront size={24} aria-hidden="true" className="shrink-0 text-primary" />

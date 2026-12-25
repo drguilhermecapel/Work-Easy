@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { profileRow, type FakeSupabase } from '../web/fakeSupabase';
 
+// The rides are part of the site here (surface_rides); what the site is without them is in test/web/sem-mobilidade.test.tsx
+vi.mock('../../lib/useRidesShown', () => ({ useRidesShown: () => ({ shown: true, loading: false }) }));
 vi.mock('../../lib/supabase', async () => {
   const { createFakeSupabase } = await import('../web/fakeSupabase');
   return { supabase: createFakeSupabase(), backendEnabled: true };

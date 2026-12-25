@@ -14,6 +14,8 @@ const world = vi.hoisted(() => ({
   answers: {} as Record<string, unknown>,
   calls: [] as [name: string, args: Record<string, unknown> | undefined][],
 }));
+// The rides are part of the site here (surface_rides); what the site is without them is in test/web/sem-mobilidade.test.tsx
+vi.mock('../../lib/useRidesShown', () => ({ useRidesShown: () => ({ shown: true, loading: false }) }));
 vi.mock('../../lib/supabase', () => ({ backendEnabled: true, supabase: null }));
 vi.mock('../../contexts/AuthContext', () => ({
   useAuth: () => ({ mode: 'backend', loading: false, isAuthenticated: true, isAdmin: true, authUser: { id: 'pessoa' } }),

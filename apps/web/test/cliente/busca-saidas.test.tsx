@@ -20,6 +20,8 @@ const network = vi.hoisted(() => ({ wait: null as Promise<void> | null }));
 // The app is always inside AuthProvider; here it is a visitor
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: false }) }));
 vi.mock('../../lib/useJourney', () => ({ useJourney: () => ({ isNew: journey.isNew, ready: true }) }));
+// The rides are part of the site here (surface_rides); what the site is without them is in test/web/sem-mobilidade.test.tsx
+vi.mock('../../lib/useRidesShown', () => ({ useRidesShown: () => ({ shown: true, loading: false }) }));
 vi.mock('../../lib/supabase', () => ({ supabase: null, backendEnabled: true }));
 vi.mock('../../services/rideInterest', () => ({ rideNetworkOpen: () => Promise.resolve(rides.open) }));
 vi.mock('../../catalog/lexicalLoader', async importOriginal => {

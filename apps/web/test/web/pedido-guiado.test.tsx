@@ -22,6 +22,8 @@ vi.mock('../../catalog/lexicalLoader', async importOriginal => {
   };
 });
 
+// The rides are part of the site here (surface_rides); what the site is without them is in test/web/sem-mobilidade.test.tsx
+vi.mock('../../lib/useRidesShown', () => ({ useRidesShown: () => ({ shown: true, loading: false }) }));
 vi.mock('../../lib/supabase', async () => {
   const { createFakeSupabase } = await import('./fakeSupabase');
   return { supabase: createFakeSupabase(), backendEnabled: true };
