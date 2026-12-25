@@ -117,10 +117,6 @@ export interface RideDashboard {
   dispatch_enabled: boolean;
   dispatch_waves?: boolean;
   external_navigation?: boolean;
-  /** Other ride apps are listed beside the WorkEasy network (20261212090000); off unless the server says true. */
-  external_apps?: boolean;
-  /** Any two addresses can be handed to another ride app without the WorkEasy network (20261213130000); off unless the server says true. */
-  external_direct?: boolean;
   /** The time of the server when it answered, and how far ahead of this phone its clock is. */
   now?: string;
   clock_ms?: number;

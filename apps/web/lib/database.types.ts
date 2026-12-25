@@ -3031,6 +3031,9 @@ isOneToOne: true
 "ride_navigation_data":
 { Args: { "p_leg": string }; Returns: Json
                            },
+"ride_network_open":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "ride_no_show":
 { Args: { "p_key": string,"p_leg": string }; Returns: Json
                            },

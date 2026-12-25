@@ -3,6 +3,11 @@
   "routes": [
     {
       "method": "POST",
+      "path": "/rest/v1/rpc/ride_network_open",
+      "body": true
+    },
+    {
+      "method": "POST",
       "path": "/rest/v1/rpc/ride_guest_price_open",
       "body": true
     },

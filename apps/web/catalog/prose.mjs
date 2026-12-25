@@ -84,7 +84,7 @@ export const NOTICE =
   'O WorkEasy está em fase inicial: o pedido online depende de o serviço estar configurado. O WorkEasy não tabela preços; cada profissional informa o seu.';
 
 /** Small print under the heading of the requirements section. */
-export const RULE_NOTE = 'Regra prevista. Nesta demonstração, nada é coletado ou conferido.';
+export const RULE_NOTE = 'Regra prevista. Vale a lista mostrada no cadastro de quem presta o serviço.';
 
 /** Headings of the sections that static pages and hydrated routes share. */
 export const SECTION = {

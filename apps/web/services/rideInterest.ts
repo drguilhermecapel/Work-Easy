@@ -1,7 +1,6 @@
-import type { ExternalRideOption } from './rideExternal';
 import { db, unwrap } from './client';
 
-// Plan CP-03 (20261221130001): "Avise-me quando chegar" and the list of other apps for a visitor.
+// Plan CP-03 (20261221130001): "Avise-me quando chegar", and whether there is a network to ask for a ride.
 
 /** A cell the person follows: the point rounded to 2 decimal places (about 1 km). */
 export interface RideInterestCell {
@@ -22,8 +21,5 @@ export const notifyMeStatus = async () => unwrap<RideInterestCell[]>(await db().
 
 export const cancelNotifyMe = async () => unwrap<number>(await db().rpc('ride_notify_me_cancel'));
 
-/**
- * The other apps a visitor may open without an account. Empty while the direct entry or the visitor switch
- * (ride_guest_external_enabled, decision 18) is off. Nothing is recorded for a visitor.
- */
-export const externalRideDirectPublic = async () => unwrap<ExternalRideOption[]>(await db().rpc('ride_external_direct_public'));
+/** Whether the WorkEasy network takes ride requests now (DD235). Needs no account and sends nothing. */
+export const rideNetworkOpen = async () => unwrap<boolean>(await db().rpc('ride_network_open'));

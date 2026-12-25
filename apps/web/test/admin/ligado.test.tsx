@@ -40,7 +40,7 @@ const board = (over: Record<string, unknown> = {}) => ({
     ],
   },
   validities: [
-    { item: 'external_apps', label: 'Outros aplicativos de corrida', due_at: '2027-12-13T15:00:00Z', days_left: 356 },
+    { item: 'ride_insurance', label: 'Seguro das corridas', due_at: '2027-12-13T15:00:00Z', days_left: 356 },
     { item: 'ai_pilot', label: 'Grupo de teste da IA', due_at: '2026-12-29T15:00:00Z', days_left: 7 },
   ],
   channels: [
@@ -67,7 +67,10 @@ describe('O que está ligado (plan FD-12)', () => {
       [...readFileSync(`${dir}/${file}`, 'utf8').matchAll(/insert into public\.platform_settings[^;]*;/gi)]
         .flatMap(([statement]) => [...statement.matchAll(/\(\s*'([a-z_]+)'/g)].map(match => match[1])));
     expect(created.length).toBeGreaterThan(20);
-    const missing = new Set([...created, ...Object.keys(SETTING_KEYS), ...Object.keys(SURFACE_KEYS), 'ui_journeys', 'ride_address'].filter(key => !chaves[key]));
+    // The list of other ride apps left the product (DD235): its migration deletes the key
+    const deleted = 'ride_guest_external_enabled';
+    expect(chaves[deleted]).toBeUndefined();
+    const missing = new Set([...created, ...Object.keys(SETTING_KEYS), ...Object.keys(SURFACE_KEYS), 'ui_journeys', 'ride_address'].filter(key => key !== deleted && !chaves[key]));
     expect([...missing]).toEqual([]);
     for (const [key, text] of Object.entries(chaves)) expect(Boolean(text.efeito || (text.ligada && text.desligada)), key).toBe(true);
   });
@@ -89,7 +92,7 @@ describe('O que está ligado (plan FD-12)', () => {
     expect(screen.getByText('Rede própria').closest('li')).toHaveTextContent(t.corridas.esperando(1));
     expect(screen.getByText(t.corridas.sinais.location).closest('li')).toHaveTextContent(t.validades.linha('01/06/2027'));
     expect(screen.getByText('Política de Privacidade').closest('li')).toHaveTextContent(t.legais.rascunho);
-    expect(screen.getByText('Outros aplicativos de corrida').closest('li')).toHaveTextContent('Vale até 13/12/2027');
+    expect(screen.getByText('Seguro das corridas').closest('li')).toHaveTextContent('Vale até 13/12/2027');
     expectAccessibleScreen(container);
   });
 
@@ -184,7 +187,7 @@ describe('O que está ligado (plan FD-12)', () => {
       const view = renderAdmin(path);
       const notice = within(await screen.findByRole('region', { name: validade.aviso }));
       expect(notice.getByText(/Grupo de teste da IA: Faltam 7 dias \(29\/12\/2026\)/)).toBeInTheDocument();
-      expect(notice.queryByText(/Outros aplicativos/)).not.toBeInTheDocument();
+      expect(notice.queryByText(/Seguro das corridas/)).not.toBeInTheDocument();
       expect(notice.getByRole('link', { name: validade.ver })).toHaveAttribute('href', '/admin/ligado#validades');
       view.unmount();
     }

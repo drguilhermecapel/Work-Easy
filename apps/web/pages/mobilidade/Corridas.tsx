@@ -23,7 +23,9 @@ import { useAsync } from '../../lib/useAsync';
 import { useJourney } from '../../lib/useJourney';
 import { getBooking, listMyBookings } from '../../services/bookings';
 import { parties } from '../../services/rideParties';
+import { rideNetworkOpen } from '../../services/rideInterest';
 import { getRideDashboard } from '../../services/rides';
+import RideNoNetwork from '../../components/mobility/screen/RideNoNetwork';
 import JourneyLeg from './JourneyLeg';
 import RideMapOnDemand from '../../components/mobility/RideMapOnDemand';
 import PassengerRouteMap from './PassengerRouteMap';
@@ -133,16 +135,11 @@ function PassengerArea({ id, userId, destination = '', resumed, planned }: {
     .flatMap(ride => ride.legs).filter(leg => activeStages.includes(leg.status))
     .sort((a, b) => activeStages.indexOf(a.status) - activeStages.indexOf(b.status)
       || (a.pickup_at ?? '').localeCompare(b.pickup_at ?? '') || a.seq - b.seq)[0];
-  // The direct entry needs neither the module nor the quote: it is the passenger's own trip in another company's app.
-  const direct = !linked && dashboard.external_direct === true;
   const showPlanner = dashboard.enabled && dashboard.quote_enabled && !!canQuote;
-  const shared = !linked && (direct || (showPlanner && useMap));
-  const unavailable = !linked && !currentLeg && !showPlanner && !direct;
+  const shared = !linked && showPlanner && useMap;
+  const unavailable = !linked && !currentLeg && !showPlanner;
   const networkOpen = showPlanner && planner === 'open' && (!shared || planNumber > 0);
   const showRouteCases = caseAccess && (canQuote || rides.some(ride => ride.legs.some(leg => leg.can_requote)));
-  // Other ride apps are for the passenger's own standalone ride: a professional's transport to a booking is
-  // arranged between two people and may be paid by the client, which another company's app does not know.
-  const otherApps = !linked && dashboard.external_apps === true;
   const askWhere = (event: FormEvent) => {
     event.preventDefault();
     const text = cleanRideDestination(where);
@@ -190,16 +187,11 @@ function PassengerArea({ id, userId, destination = '', resumed, planned }: {
       </div>
       {!result.error && <PassengerRouteMap leg={currentLeg} revision={loaded} />}
     </section>}
-    {unavailable && <div className="space-y-4">
-      <p role="status">Novas cotações estão indisponíveis neste ambiente.</p>
-      <Link className={linkCard} to="/corridas/modalidades">Ver modalidades e disponibilidade</Link>
-      <Link className={linkCard} to="/corridas/motorista">Sou motorista</Link>
-      <Link className={linkCard} to="/corridas?exemplo=1">Ver exemplo de corrida</Link>
-    </div>}
+    {unavailable && <RideNoNetwork guest={false} />}
     {shared && <div ref={entry} tabIndex={-1} hidden={networkOpen}>
       <Suspense fallback={loadingForm}>
         <DirectRideRequest key={tripNumber} initial={tripNumber ? undefined : resumed} destination={seed}
-          direct={direct} onPlan={showPlanner ? openNetwork : undefined} />
+          onPlan={openNetwork} />
       </Suspense>
     </div>}
     <div className={shared ? 'mx-auto max-w-5xl space-y-6 px-4 pb-8 sm:px-8' : 'space-y-6'}>
@@ -225,7 +217,7 @@ function PassengerArea({ id, userId, destination = '', resumed, planned }: {
         <RideRequestFlow key={planNumber} initialPoints={transfer} initialInstruction={transfer?.instruction}
           passengerCanRequestAccess={!id || booking?.role === 'provider'} requiresRoute={!dashboard.simulation} areas={dashboard.areas} bookingId={id} nextBookings={laterBookings.data}
           routes={routesFor(id)} routesLoading={cases.loading} onRoutesChange={cases.reload} isServiceClient={booking?.role === 'client'} extras={dashboard.extra_options}
-          externalApps={otherApps} destination={seed} destinationToken={asked} onClose={linked ? undefined : () => {
+          destination={seed} destinationToken={asked} onClose={linked ? undefined : () => {
             setPlanner('closed');
             if (shared) requestAnimationFrame(() => entry.current?.focus());
             else whereField.current?.focus();
@@ -255,10 +247,10 @@ function PassengerArea({ id, userId, destination = '', resumed, planned }: {
     {rides.length > 0 && <section className="space-y-3"><h2 className="text-lg font-semibold">Viagens</h2>{rides.map(ride => <article key={ride.id} className="space-y-3 rounded-2xl border border-gray-200 bg-white p-5">
       <h3 className="font-semibold">{ride.booking_id ? 'Viagem vinculada ao atendimento' : 'Corrida avulsa'}</h3>
       {ride.booking_id && <Link className="text-sm text-primary underline" to={`/atendimentos/${ride.booking_id}`}>Ver atendimento</Link>}
-      <ol className="space-y-4">{ride.legs.map(leg => <JourneyLeg key={leg.id} leg={leg} scheduled={!!ride.scheduled_at} passenger={ride.passenger_id===userId} dependent={carried.data?.[leg.id]} areas={dashboard.areas} otherApps={otherApps && !ride.booking_id} canCancel={leg.can_cancel} simulation={dashboard.simulation} onChange={result.reload} />)}</ol>
+      <ol className="space-y-4">{ride.legs.map(leg => <JourneyLeg key={leg.id} leg={leg} scheduled={!!ride.scheduled_at} passenger={ride.passenger_id===userId} dependent={carried.data?.[leg.id]} areas={dashboard.areas} canCancel={leg.can_cancel} simulation={dashboard.simulation} onChange={result.reload} />)}</ol>
       {dashboard.quote_enabled && ride.legs.filter(leg => leg.status === 'cancelled' && leg.can_requote).map(leg => <div key={leg.id}>
         {replacement === leg.id ? <Suspense fallback={loadingForm}>
-          <QuoteForm passengerCanRequestAccess={!id || booking?.role === 'provider'} requiresRoute={!dashboard.simulation} areas={dashboard.areas} bookingId={ride.booking_id} nextBookings={ride.booking_id === id ? laterBookings.data : undefined} routes={routesFor(ride.booking_id)} extras={dashboard.extra_options} externalApps={otherApps && !ride.booking_id} replaces={leg.id} onQuoted={quote => { setReplacement(null); afterQuote(quote, 'Nova cotação registrada. Confira o preço e autorize o novo trecho.'); }} />
+          <QuoteForm passengerCanRequestAccess={!id || booking?.role === 'provider'} requiresRoute={!dashboard.simulation} areas={dashboard.areas} bookingId={ride.booking_id} nextBookings={ride.booking_id === id ? laterBookings.data : undefined} routes={routesFor(ride.booking_id)} extras={dashboard.extra_options} replaces={leg.id} onQuoted={quote => { setReplacement(null); afterQuote(quote, 'Nova cotação registrada. Confira o preço e autorize o novo trecho.'); }} />
           <button className="mt-2 underline" onClick={() => setReplacement(null)}>Fechar nova cotação</button>
         </Suspense> : <button className={secondary} onClick={() => setReplacement(leg.id)}>Recotar trecho cancelado {leg.seq}</button>}
       </div>)}
@@ -268,11 +260,11 @@ function PassengerArea({ id, userId, destination = '', resumed, planned }: {
       <Link className={linkCard} to="/corridas/motorista"><UserRound size={18} aria-hidden="true" className="shrink-0 text-primary" />Área do motorista</Link>
       <Link className={linkCard} to="/corridas/modalidades"><Route size={18} aria-hidden="true" className="shrink-0 text-primary" />Modalidades e disponibilidade</Link>
     </div>}
-    <nav aria-label="Quem viaja e quem paga" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    {!unavailable && <nav aria-label="Quem viaja e quem paga" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <Link className={linkCard} to="/corridas/grupos"><Users size={18} aria-hidden="true" className="shrink-0 text-primary" />Família, acompanhante e dependentes</Link>
       <Link className={linkCard} to="/corridas/empresa"><Building2 size={18} aria-hidden="true" className="shrink-0 text-primary" />Empresa</Link>
       <Link className={linkCard} to="/corridas/frota"><Truck size={18} aria-hidden="true" className="shrink-0 text-primary" />Frota</Link>
-    </nav>
+    </nav>}
     </div>
     </section>
   </>;
@@ -296,7 +288,14 @@ function RideEntry({ guest = false, offlineDemo = false, id, userId }: {
       return next;
     }, { replace: true });
   }, [id, query, handle, setQuery]);
-  if (!journey.ready && !id) return <PageStatus />;
+  // DD235: a visitor learns at once that there is no network, before filling in an address. A failed read keeps the
+  // way open: the points can be chosen, and the answer comes after signing in.
+  const network = useAsync(() => guest ? rideNetworkOpen().catch(() => true) : Promise.resolve(true), 'rede' + guest);
+  if ((!journey.ready && !id) || (guest && network.data === undefined && !network.error)) return <PageStatus />;
+  if (guest && network.data === false) return <>
+    <h1 className="sr-only">Sua corrida</h1>
+    <RideNoNetwork guest />
+  </>;
   // A professional's transport to a booking (with `id`) keeps the current page.
   if (journey.isNew && !id) {
     const screen = <Suspense fallback={<div className="mx-auto max-w-xl px-4 py-8"><Loading lines={2} /></div>}>

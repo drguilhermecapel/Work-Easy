@@ -21,7 +21,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   ride_scope_expired: 'A autorização da região precisa cobrir toda a viagem. Consulte o plantão antes de seguir.',
   ride_service_changed: 'O atendimento mudou. Confira o novo trajeto e peça um novo preço.',
   ride_driver_expired: 'A habilitação do motorista ou do veículo vence antes da chegada prevista. Consulte o plantão.',
-  ride_feature_disabled: 'As corridas ainda não estão abertas aqui. Use outro aplicativo de corrida por enquanto.',
+  ride_feature_disabled: 'As corridas do WorkEasy ainda não começaram aqui. Volte mais tarde.',
   ride_external_app_unavailable: 'Este aplicativo não está mais na lista. Atualize a página e escolha outra opção.',
   driver_has_active_ride: 'Termine a corrida em andamento antes de mudar o cadastro.',
   driver_ineligible: 'Confira a aprovação e a validade do cadastro de motorista.',

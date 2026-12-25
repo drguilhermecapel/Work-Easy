@@ -221,15 +221,6 @@ export const chaves: Record<string, TextoChave> = {
     frase: RESPOSTA_DO_ADVOGADO,
     onde: 'aqui',
   },
-  ride_guest_external_enabled: {
-    titulo: 'Outros aplicativos sem conta',
-    grupo: 'corridas',
-    ligada: 'Quem não tem conta escolhe o destino e abre outro aplicativo de corrida.',
-    desligada: 'É preciso entrar na conta para ver os outros aplicativos.',
-    cuidado: 'Depende da resposta escrita do advogado (decisão 18 do plano).',
-    frase: RESPOSTA_DO_ADVOGADO,
-    onde: 'aqui',
-  },
 
   driver_waitlist_enabled: {
     titulo: 'Lista de espera de motoristas',

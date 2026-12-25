@@ -37,7 +37,7 @@ describe('entrada de mobilidade', () => {
     session.isAuthenticated = false;
   });
 
-  it('deixa o visitante escolher um trajeto, cotar e alterar o exemplo sem consultar o servidor', async () => {
+  it('deixa o visitante escolher um trajeto, cotar e alterar o exemplo sem mandar nada dele ao servidor', async () => {
     open('/corridas');
     expect(await screen.findByRole('heading', { name: 'Sua corrida' })).toBeVisible();
     expect(screen.getAllByRole('textbox')).toHaveLength(2);
@@ -71,16 +71,15 @@ describe('entrada de mobilidade', () => {
     expect(changedMap.querySelector('polyline')).toBeNull();
     expect(openMap).not.toHaveBeenCalled();
     expect(readDashboard).not.toHaveBeenCalled();
-    expect(rpc).not.toHaveBeenCalled();
+    expect(rpc.mock.calls.every(call => call[0] === 'ride_network_open' && call.length === 1)).toBe(true);
   });
 
-  it('mantém o acesso ao painel do motorista e às modalidades quando a cotação da conta está fechada', async () => {
+  it('diz que ainda não há motoristas e mantém o caminho de quem quer dirigir quando a rede está fechada', async () => {
     session.isAuthenticated = true;
     readDashboard.mockResolvedValue({ enabled: false, quote_enabled: false, quotes: [], rides: [] });
     open('/corridas');
-    expect(await screen.findByText('Novas cotações estão indisponíveis neste ambiente.')).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Ver modalidades e disponibilidade' })).toHaveAttribute('href', '/corridas/modalidades');
-    expect(screen.getByRole('link', { name: 'Sou motorista' })).toHaveAttribute('href', '/corridas/motorista');
+    expect(await screen.findByRole('heading', { name: 'Ainda não temos motoristas aqui' })).toBeVisible();
+    expect(screen.getByRole('link', { name: /Quero dirigir/ })).toHaveAttribute('href', '/motorista');
     expect(readDashboard).toHaveBeenCalledTimes(1);
     expect(rpc).not.toHaveBeenCalled();
   });

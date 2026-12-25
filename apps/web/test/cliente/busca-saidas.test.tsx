@@ -36,7 +36,8 @@ afterEach(() => {
 describe('/search with the new search on', () => {
   it('understands a lay phrase', async () => {
     renderSearch('minha pia está vazando');
-    expect(await screen.findByText('Encanador')).toBeInTheDocument();
+    // One tap from the answer to the request, with the service already chosen
+    expect(await screen.findByRole('link', { name: /Encanador/ })).toHaveAttribute('href', '/pedido?servico=encanador');
     expect(screen.queryByText(/Conte com suas palavras/)).not.toBeInTheDocument();
   });
 
@@ -69,6 +70,12 @@ describe('/search with the new search on', () => {
 });
 
 describe('/search with the switch off', () => {
+  it('opens the page about the service', async () => {
+    journey.isNew = false;
+    renderSearch('encanador');
+    expect((await screen.findAllByRole('link', { name: /Encanador/ }))[0]).toHaveAttribute('href', '/servicos/encanador');
+  });
+
   it('keeps the old search and its old message', async () => {
     journey.isNew = false;
     renderSearch('xyzzy');

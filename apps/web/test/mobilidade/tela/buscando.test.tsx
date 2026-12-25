@@ -52,7 +52,7 @@ await import('../../../components/mobility/screen/RideArrivingStep');
 
 const leg = (status: string, extra: object = {}) => ({ id: 'l1', seq: 1, status, driver_id: null, payer: 'passenger', can_cancel: true, origin: 'A', destination: 'B', fare_cents: 2350, ...extra });
 const board = (legs: object[] = [leg('requested')]) => ({
-  enabled: true, quote_enabled: true, dispatch_enabled: true, simulation: false, areas: [], driver: null, quotes: [], reviews: [], offers: [], external_direct: true,
+  enabled: true, quote_enabled: true, dispatch_enabled: true, simulation: false, areas: [], driver: null, quotes: [], reviews: [], offers: [],
   rides: legs.length ? [{ id: 'r1', passenger_id: 'eu', booking_id: null, scheduled_at: null, kind: 'instant', status: 'requested', legs }] : [],
 });
 const view = (seconds = 0) => ({
@@ -74,7 +74,7 @@ beforeEach(() => {
   hidden = false;
   vi.spyOn(document, 'visibilityState', 'get').mockImplementation(() => (hidden ? 'hidden' : 'visible'));
   Object.assign(state, { rpcs: [], requests: [], live: false, listener: null, request: () => Promise.resolve({ status: 'requested', ride_id: 'r2' }) });
-  state.answers = { ride_dashboard: board(), ride_search_view: view(), ride_search_stop: 'cancelled', ride_external_direct_options: [{ code: 'uber', has_prefill: true, estimate: null }] };
+  state.answers = { ride_dashboard: board(), ride_search_view: view(), ride_search_stop: 'cancelled' };
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -152,14 +152,15 @@ describe('looking for a driver (plan CP-06)', () => {
     expect(screen.queryByText(viagem.buscaCancelada)).not.toBeInTheDocument();
   });
 
-  it('after 90 seconds offers the three ways out, still looking', async () => {
+  it('after 90 seconds offers the ways out, still looking', async () => {
     await open();
     await pass(89_000);
     expect(screen.queryByRole('button', { name: t.deNovo })).not.toBeInTheDocument();
     await pass(1_000);
-    for (const name of [t.deNovo, t.outroApp, 'Avise-me quando chegar', t.cancelar]) expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    for (const name of [t.deNovo, 'Avise-me quando chegar', t.cancelar]) expect(screen.getByRole('button', { name })).toBeInTheDocument();
     expect(calls('ride_search_stop')).toHaveLength(0);
     expect(document.body).not.toHaveTextContent('plantão');
+    expect(document.body).not.toHaveTextContent(/outro app|Uber|inDrive/i);
     expectAccessibleScreen();
   });
 
@@ -235,13 +236,4 @@ describe('looking for a driver (plan CP-06)', () => {
     expect(screen.getByText(preco.calculando)).toBeInTheDocument();
   });
 
-  it('ends the search before showing other apps', async () => {
-    await open();
-    await pass(90_000);
-    await tap(t.outroApp);
-    await vi.dynamicImportSettled();
-    await pass(0);
-    expect(calls('ride_search_stop')).toHaveLength(1);
-    expect(screen.getByRole('button', { name: 'Abrir no Uber' })).toBeInTheDocument();
-  });
 });

@@ -2,7 +2,9 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { caminho } from '../../../copy/corrida/caminho';
-import { tela as t } from '../../../copy/corrida/tela';
+import userEvent from '@testing-library/user-event';
+import { busca } from '../../../copy/endereco/busca';
+import { tela as t, trajeto } from '../../../copy/corrida/tela';
 import { expectAccessibleScreen } from '../../a11y/contract';
 
 // The single ride screen (plan CP-01): ui_journeys.corrida in opt_in and this device asked for the new screens.
@@ -26,6 +28,9 @@ vi.mock('../../../config/features', async importOriginal => {
     }),
   };
 });
+vi.mock('../../../lib/rideStreetIndex', () => ({
+  searchLocalStreets: async () => [{ label: 'Rua B, 20', context: 'Centro', lat: -23.65, lng: -46.64 }],
+}));
 vi.mock('../../../services/client', async importOriginal => ({
   ...(await importOriginal<typeof import('../../../services/client')>()),
   db: () => ({
@@ -53,7 +58,7 @@ const ANSWERS: Record<string, unknown> = {
 };
 const closed = {
   enabled: false, quote_enabled: false, dispatch_enabled: false, simulation: false, areas: [], extra_options: [],
-  driver: null, rides: [], quotes: [], reviews: [], offers: [], external_apps: false, external_direct: false,
+  driver: null, rides: [], quotes: [], reviews: [], offers: [],
 };
 const OLD_LINKS = [/modalidades/i, /família/i, /^empresa$/i, /^frota$/i, /ver exemplo/i, /ensaio/i];
 
@@ -85,9 +90,10 @@ describe('single ride screen (plan CP-01)', () => {
     localStorage.clear();
     state.journey = 'off';
     open();
-    expect(await screen.findByText('Novas cotações estão indisponíveis neste ambiente.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Ver modalidades e disponibilidade' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: t.semRedeTitulo })).not.toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Corridas' })).toBeInTheDocument();
+    // Without a network, the current page says the same plain words, and shows none of its old links (DD235)
+    expect(screen.getByRole('heading', { level: 2, name: t.semRedeTitulo })).toBeInTheDocument();
+    noOldLinks();
   });
 
   it('without a network says so plainly, with one way out and driving under "Mais opções"', async () => {
@@ -103,26 +109,35 @@ describe('single ride screen (plan CP-01)', () => {
     expectAccessibleScreen();
   });
 
-  it('with other apps open asks "Para onde?" and shows a single privacy line', async () => {
-    state.dashboard = { ...closed, external_direct: true };
+  it('asks for the destination first, then the pickup, with the helpers of one field at a time (DD235)', async () => {
+    const user = userEvent.setup();
+    state.dashboard = { ...closed, enabled: true, quote_enabled: true };
     const { container } = open();
-    expect(await screen.findByRole('heading', { level: 2, name: 'Para onde?' })).toBeInTheDocument();
-    expect(within(screen.getByRole('group', { name: 'Destino' })).getByRole('combobox')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Pedir por outro aplicativo' })).toBeInTheDocument();
-    expect(screen.getAllByText(t.privacidade)).toHaveLength(1);
+    expect(await screen.findByRole('heading', { level: 2, name: trajeto.paraOnde })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Embarque' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: busca.noMapa })).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: busca.usarPosicao })).not.toBeInTheDocument();
+    expect(container.querySelector('.journey-map')).toBeNull();
     expect(container.querySelectorAll('#journey-map-info')).toHaveLength(1);
-    expect(screen.queryByText(/OpenFreeMap recebe seu IP/)).not.toBeVisible();
     const note = screen.getByText(t.privacidade).closest('details')!;
-    expect(within(note).getByText(t.saibaMais)).toBeInTheDocument();
     expect(within(note).getByRole('link', { name: t.creditoOsm })).toBeInTheDocument();
     noOldLinks();
+    expectAccessibleScreen();
+    await user.type(screen.getByRole('combobox', { name: 'Destino' }), 'rua b');
+    await user.click(await screen.findByRole('option', { name: /Rua B, 20/ }));
+    expect(await screen.findByRole('heading', { level: 2, name: trajeto.deOnde })).toHaveFocus();
+    expect(screen.getByRole('combobox', { name: 'Embarque' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: busca.noMapa })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: busca.usarPosicao })).toHaveLength(1);
+    expect(document.body).not.toHaveTextContent(/Uber|inDrive|outros? (app|aplicativo)/i);
     expectAccessibleScreen();
   });
 
   it('lets a visitor choose the points first, without reading the dashboard', async () => {
     state.auth = { mode: 'backend', loading: false, isAuthenticated: false, authUser: null };
     open();
-    expect(await screen.findByRole('button', { name: /Entrar para buscar endereços/ })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 2, name: trajeto.paraOnde })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Entrar/ })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: new RegExp(t.queroDirigir) })).toHaveAttribute('href', '/entrar?next=%2Fmotorista');
     expect(state.calls).not.toContain('ride_dashboard');
     noOldLinks();

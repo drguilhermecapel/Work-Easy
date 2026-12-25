@@ -150,7 +150,7 @@ describe('check-bundle-size', () => {
     let mobility = 0;
     let total = gzipSync(entry).length;
     for (const name of ['RideModeTransit', 'RideModeRental', 'RideModePoolRegistry', 'RideModeAutonomous', 'RouteCases', 'RideActivation',
-      'RideRequestFlow', 'QuoteForm', 'ExternalRideApps', 'ExternalAppsPanel']) {
+      'RideRequestFlow', 'QuoteForm']) {
       const content = randomBytes(10_000);
       writeFileSync(join(dist, 'assets', name + '-AbC123xY.js'), content);
       mobility += gzipSync(content).length;

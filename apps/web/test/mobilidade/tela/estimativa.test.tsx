@@ -2,7 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { aviseMe, preco as p } from '../../../copy/corrida/tela';
+import { aviseMe, preco as p, tela as t } from '../../../copy/corrida/tela';
 import { holdRideDraft } from '../../../lib/rideDraft';
 import { expectAccessibleScreen } from '../../a11y/contract';
 
@@ -43,7 +43,7 @@ const { default: Corridas } = await import('../../../pages/mobilidade/Corridas')
 
 const network = {
   enabled: true, quote_enabled: true, dispatch_enabled: true, simulation: false, areas: [], extra_options: [],
-  driver: null, rides: [], quotes: [], reviews: [], offers: [], external_apps: false, external_direct: false,
+  driver: null, rides: [], quotes: [], reviews: [], offers: [],
 };
 const origin = { label: 'Rua A, 10', context: 'Centro', lat: -23.61, lng: -46.63 };
 const destination = { label: 'Rua B, 20', context: 'Centro', lat: -23.65, lng: -46.64 };
@@ -62,7 +62,7 @@ const open = (points = true) => render(
 );
 const visitor = (priceOpen: boolean) => {
   state.auth = { mode: 'backend', loading: false, isAuthenticated: false, authUser: null };
-  state.answers = { ride_guest_price_open: priceOpen, ride_external_direct_public: [] };
+  state.answers = { ride_guest_price_open: priceOpen };
 };
 const settle = async (call: Call, data: unknown) => act(async () => call.answer(data));
 const price = /R\$\s23,50/;
@@ -145,7 +145,7 @@ describe('price before the request (plan CP-04)', () => {
   it('with the switch off no point of a visitor leaves the device', async () => {
     visitor(false);
     open();
-    expect(await screen.findByRole('button', { name: /Entrar para ver opções/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: p.entrarParaVer })).toBeInTheDocument();
     await waitFor(() => expect(state.rpcs).toContain('ride_guest_price_open'));
     expect(state.calls).toHaveLength(0);
   });
@@ -155,9 +155,9 @@ describe('price before the request (plan CP-04)', () => {
     expect(await screen.findByRole('heading', { name: 'Para onde?' })).toBeInTheDocument();
     expect(estimates()).toHaveLength(0);
     view.unmount();
-    state.answers = { ride_dashboard: { ...network, enabled: false, quote_enabled: false, external_direct: true } };
+    state.answers = { ride_dashboard: { ...network, enabled: false, quote_enabled: false } };
     open();
-    expect(await screen.findByRole('heading', { name: 'Pedir por outro aplicativo' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: t.semRedeTitulo })).toBeInTheDocument();
     expect(estimates()).toHaveLength(0);
   });
 

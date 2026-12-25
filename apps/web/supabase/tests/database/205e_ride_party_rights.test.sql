@@ -496,8 +496,9 @@ select is((select array_agg(p.oid::regprocedure::text order by 1) from pg_proc p
    -- the only exceptions: the other-app list for a visitor (plan CP-03, DD171), behind two switches, and whether a
    -- visitor may see the ride price (plan CP-04, DD196), a plain true or false; neither records anything.
    -- And the trip behind a link of 256 bits (plan CP-09, DD208), behind its own signal: null for anything else
-   and p.oid::regprocedure::text not in ('ride_external_direct_public()','ride_guest_price_open()','ride_public_progress(text)')),
- null::text[],'nenhuma função das corridas em public é executável por visitante, além da lista de outros apps, do sinal de preço e da viagem por link');
+   -- And whether the network takes requests (DD235): a plain true or false
+   and p.oid::regprocedure::text not in ('ride_external_direct_public()','ride_guest_price_open()','ride_network_open()','ride_public_progress(text)')),
+ null::text[],'nenhuma função das corridas em public é executável por visitante, além da lista de outros apps, dos sinais de preço e de rede aberta e da viagem por link');
 select is((select array_agg(p.oid::regprocedure::text order by 1) from pg_proc p where p.pronamespace='private'::regnamespace and p.proname ~ '(^|_)rides?(_|$)'
    and (has_function_privilege('anon',p.oid,'execute') or has_function_privilege('authenticated',p.oid,'execute') or has_function_privilege('service_role',p.oid,'execute')
      or exists(select from aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a where a.grantee=0 and a.privilege_type='EXECUTE'))),

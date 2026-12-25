@@ -20,7 +20,6 @@ const PANELS = [
   { id: 'meios', label: 'Meios de pagamento', Panel: lazy(() => import('./rideActivation/MethodsPanel')) },
   { id: 'recebimento-frota', label: 'Recebimento da frota', Panel: lazy(() => import('./rideActivation/FleetReceivingPanel')) },
   { id: 'empresas', label: 'Cobrança de empresas', Panel: lazy(() => import('./rideActivation/OrgBillingPanel')) },
-  { id: 'outros-aplicativos', label: 'Outros aplicativos', Panel: lazy(() => import('./rideActivation/ExternalAppsPanel')) },
   { id: 'sinais', label: 'Sinais da corrida', Panel: lazy(() => import('./rideActivation/SignalsPanel')) },
   { id: 'proximidade', label: proximidade.titulo, Panel: lazy(() => import('./rideActivation/ProximityPanel')) },
   { id: 'carro-no-mapa', label: carroNoMapa.titulo, Panel: lazy(() => import('./rideActivation/ProximityPanel').then(module => ({ default: module.LivePositionPanel }))) },

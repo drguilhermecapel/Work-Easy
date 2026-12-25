@@ -25,6 +25,10 @@ interface Props {
   flags: RideAddressFlags;
   /** Puts the focus in the field when it appears. */
   autoFocus?: boolean;
+  /** Which helpers show under the field: position and map, only the map, or none (the other field is in use). */
+  tools?: 'all' | 'map' | 'none';
+  /** The person moved to this field. */
+  onActivate?(): void;
   onChange(point: AddressPoint | null): void;
   onText?(text: string): void;
   /** Opens the map to place a pin; the caller turns the pin into an address. */
@@ -42,7 +46,7 @@ interface Option {
 const MAX_SEARCHES = 5;
 const optionId = (base: string, index: number) => `${base}-op-${index}`;
 
-export default function AddressSearch({ label, value, initialText = '', near, signedIn, flags, autoFocus, onChange, onText, onMap, onLogin }: Props) {
+export default function AddressSearch({ label, value, initialText = '', near, signedIn, flags, autoFocus, tools = 'all', onActivate, onChange, onText, onMap, onLogin }: Props) {
   const base = useId().replace(/:/g, '');
   const inputId = base + '-campo';
   const messageId = base + '-aviso';
@@ -219,7 +223,7 @@ export default function AddressSearch({ label, value, initialText = '', near, si
         aria-activedescendant={listOpen && active >= 0 ? optionId(base, active) : undefined}
         aria-describedby={message ? messageId : undefined} aria-invalid={message && !message.login ? true : undefined}
         placeholder={t.placeholder} className={simpleInput} value={text}
-        onFocus={() => { loadSaved(); setOpen(true); }}
+        onFocus={() => { onActivate?.(); loadSaved(); setOpen(true); }}
         onChange={event => { setText(event.target.value); onText?.(event.target.value); setOpen(true); setActive(-1); setMessage(null); }}
         onKeyDown={keys} />
       {listOpen && <ul id={base + '-lista'} role="listbox" aria-label={t.sugestoes} className="divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">
@@ -230,10 +234,10 @@ export default function AddressSearch({ label, value, initialText = '', near, si
         </li>)}
       </ul>}
       <div className="grid gap-2 sm:grid-cols-2">
-        <Button type="button" variant="simpleSecondary" disabled={busy === 'position'} onClick={() => void takePosition()}>
+        {tools === 'all' && <Button type="button" variant="simpleSecondary" disabled={busy === 'position'} onClick={() => void takePosition()}>
           <LocateFixed size={18} aria-hidden="true" /> {busy === 'position' ? t.pegandoPosicao : t.usarPosicao}
-        </Button>
-        {onMap && <Button type="button" variant="simpleSecondary" onClick={onMap}>
+        </Button>}
+        {onMap && tools !== 'none' && <Button type="button" variant="simpleSecondary" onClick={onMap}>
           <MapPinned size={18} aria-hidden="true" /> {t.noMapa}
         </Button>}
         {server && !flags.autosearch && query.length >= 3 && <Button type="button" variant="simpleSecondary"

@@ -1,5 +1,7 @@
 # Plano Work Easy: simples para o leigo, corrida no padrão Uber, base para o mundo
 
+> **Mudança de 24/12/2026 (DD235):** a corrida é só pela rede WorkEasy. Onde este plano fala em oferecer ou abrir outros apps, vale a tela "Ainda não temos motoristas aqui", com "Avise-me" e "Quero dirigir".
+
 Aprovado pelo dono em 21/12/2026. Caminhos de arquivo são relativos a `apps/web/`, salvo `.github/`. Fichas por pacote em [`plano/`](plano/README.md). Prazos são estimativas (±30%). Semana 1 = semana de 21/12/2026.
 
 **Como ler.** Para decidir, leia as seções 1 a 5, 7, 8 e 10. As seções 6, 9, 11 e os apêndices servem a quem executa. Termos técnicos estão no Apêndice B.

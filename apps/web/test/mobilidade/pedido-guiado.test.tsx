@@ -165,8 +165,6 @@ describe('pedido de corrida em um fluxo só', () => {
 
   it('retoma os pontos no painel compartilhado e só mede a rota WorkEasy após confirmar a referência e as áreas', async () => {
     const user = userEvent.setup();
-    world.answers.ride_dashboard = { ...dashboard, external_direct: true, external_apps: true };
-    world.answers.ride_external_direct_options = [{ code: 'uber', has_prefill: true, estimate: null }];
     world.answers['fn:ride-geocode'] = { areas: ['Saúde', 'Jabaquara'] };
     open(holdRideDraft({
       origin: { ...origin, context: '' },
@@ -174,7 +172,6 @@ describe('pedido de corrida em um fluxo só', () => {
       text: { origin: '', destination: '' }, active: 'destination', instruction: '',
     }));
     const panel = within(await screen.findByRole('region', { name: 'Planejamento de corrida' }));
-    expect(await panel.findByRole('button', { name: 'Abrir no Uber' })).toBeVisible();
     await user.type(panel.getByLabelText(/Referência de embarque para a WorkEasy/), 'Portão azul');
     expect(called('fn:ride-geocode')).toEqual([]);
     expect(called('ride_prepare_route')).toEqual([]);
@@ -202,7 +199,6 @@ describe('pedido de corrida em um fluxo só', () => {
     expect(called('ride_route_waypoints')).toEqual([['ride_route_waypoints', {
       p_route: 'rota-nova-0001', p_stops: [], p_instruction: 'Portão azul',
     }]]);
-    expect(called('ride_external_direct_handoff')).toEqual([]);
     expect(called('ride_quote')).toEqual([]);
   });
 

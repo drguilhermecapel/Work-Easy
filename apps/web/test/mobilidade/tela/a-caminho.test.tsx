@@ -69,7 +69,7 @@ await import('../../../components/mobility/screen/RideTripStep');
 const driver = { name: 'Nome Fictício', number: 'TESTE-01', model: 'Sedã de Ensaio', plate: 'XXX0A00', photos: { driver_photo: 'f1', vehicle_photo: 'f2' } };
 const trip = (extra: object = {}) => ({ status: 'accepted', eta: null, arrived_at: null, simulation: false, driver, ...extra });
 const board = (leg: string, status = 'accepted') => ({
-  enabled: true, quote_enabled: true, dispatch_enabled: true, simulation: false, areas: [], driver: null, quotes: [], reviews: [], offers: [], external_direct: false,
+  enabled: true, quote_enabled: true, dispatch_enabled: true, simulation: false, areas: [], driver: null, quotes: [], reviews: [], offers: [],
   rides: [{ id: 'r1', passenger_id: 'eu', booking_id: null, scheduled_at: null, kind: 'instant', status,
     legs: [{ id: leg, seq: 1, status, driver_id: 'm', payer: 'passenger', can_cancel: true, origin: 'A', destination: 'B', fare_cents: 2350 }] }],
 });

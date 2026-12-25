@@ -38,7 +38,7 @@ O profissional responsável pelo plantão e o gestor podem consultar os comprova
 
 ## Mobilidade e localização
 
-Na Central de Mobilidade, você pode escolher embarque e destino e abrir outro aplicativo. Confira os pontos antes de continuar. O pedido e o pagamento da viagem acontecem no serviço escolhido. O WorkEasy registra a escolha do aplicativo, sem contratar a viagem por você.
+As corridas são pedidas só pela rede do próprio WorkEasy. O site não abre aplicativos de transporte de outras empresas nem envia seu trajeto a eles. Enquanto não houver motoristas na sua região, a tela diz isso e oferece um aviso de quando houver.
 
 ### Embarque, destino e mapa
 
@@ -56,26 +56,15 @@ Depois de entrar na conta, você pode solicitar uma busca externa pelo botão de
 
 Se você já escolheu o outro ponto da entrada direta, sua localização aproximada, arredondada a duas casas decimais, acompanha a busca externa para ordenar as sugestões. O serviço recebe o IP do servidor. O WorkEasy não encaminha seu identificador de conta, sessão ou IP. O texto e a localização podem identificar pessoas ou lugares. Evite incluir nomes, informações de saúde e outros detalhes desnecessários.
 
-O Supabase verifica quais sugestões ficam em áreas atendidas. Se você escolher a rede própria do WorkEasy, o aplicativo pode consultar o catálogo interno enquanto você digita e enviar as coordenadas dos pontos ao Supabase para verificar a cobertura. Essa verificação não envia os pontos aos serviços externos de busca.
-
-### Abertura de outro aplicativo
-
-| Aplicativo e aparelho | Informações transmitidas pelo link |
-|---|---|
-| Uber | Coordenadas e nomes de embarque e destino, para preencher a viagem. |
-| 99 quando o navegador é reconhecido como móvel | Tentativa de enviar coordenadas e nomes pelo link do aplicativo. Esse formato pode não funcionar na versão instalada. Navegadores em modo computador podem receber o site sem pontos. |
-| 99 no computador ou pelo link alternativo para o site | Abertura do site sem os pontos da viagem. Você informa o trajeto no serviço. |
-| inDrive | Abertura do site sem os pontos da viagem. Você informa o trajeto no serviço. |
-
-O serviço externo pode receber dados de navegação do seu aparelho e aplicar sua política de privacidade. O WorkEasy não acrescenta ao link seu identificador de conta nem sua sessão de acesso. A validade e o preenchimento dos links dependem do aplicativo e do aparelho. Confira o destino e o preço antes de confirmar qualquer viagem.
+O Supabase verifica quais sugestões ficam em áreas atendidas. Ao pedir uma corrida, o aplicativo pode consultar o catálogo interno enquanto você digita e enviar as coordenadas dos pontos ao Supabase para verificar a cobertura. Essa verificação não envia os pontos aos serviços externos de busca.
 
 ### Registros e fornecedores
 
-Na entrada direta, o registro interno contém conta, aplicativo, chave de repetição e data. Ele não copia os endereços ou coordenadas. Nos encaminhamentos ligados a um trajeto medido, também ficam a referência do trajeto, as áreas e a eventual faixa própria que estava na tela. Os registros entram na rotina de exclusão após 30 dias e são removidos com a exclusão da conta. A auditoria conserva separadamente o identificador da conta, o identificador do registro, a data e os metadados da ação, incluindo ambiente e aplicativo. Esse vínculo pode permanecer após os 30 dias e a exclusão da conta. O prazo automático de descarte dessa auditoria ainda está em definição.
+Até dezembro de 2026, era possível abrir outros aplicativos de corrida a partir desta tela. Dessas escolhas, o registro interno contém conta, aplicativo, chave de repetição e data, sem copiar os endereços ou coordenadas. Nos encaminhamentos ligados a um trajeto medido, também ficavam a referência do trajeto, as áreas e a eventual faixa própria que estava na tela. Os registros entram na rotina de exclusão após 30 dias e são removidos com a exclusão da conta. A auditoria conserva separadamente o identificador da conta, o identificador do registro, a data e os metadados da ação, incluindo ambiente e aplicativo. Esse vínculo pode permanecer após os 30 dias e a exclusão da conta. O prazo automático de descarte dessa auditoria ainda está em definição.
 
 Para limitar abuso da busca, o WorkEasy registra contagens por conta e minuto. A rotina de limpeza, programada a cada cinco minutos, remove contagens com mais de uma hora. Cada nova busca também limpa contagens da própria conta com mais de dez minutos. A eliminação depende da execução bem-sucedida dessas rotinas. A função de busca não grava o texto nem as respostas em tabelas. Logs técnicos e registros dos fornecedores têm regras próprias de conservação.
 
-A região de processamento, os prazos e as condições de transferência internacional aplicáveis à Geoapify, ao Photon, ao OpenFreeMap e aos aplicativos externos continuam em verificação. Esta página descreve os dados enviados e as alternativas disponíveis. O [SAC](/sac) recebe pedidos de informação, acesso e exclusão relacionados ao WorkEasy e orienta sobre solicitações aos serviços externos.
+A região de processamento, os prazos e as condições de transferência internacional aplicáveis à Geoapify, ao Photon e ao OpenFreeMap continuam em verificação. Esta página descreve os dados enviados e as alternativas disponíveis. O [SAC](/sac) recebe pedidos de informação, acesso e exclusão relacionados ao WorkEasy e orienta sobre solicitações aos serviços externos.
 
 ## Sua sessão e suas escolhas
 

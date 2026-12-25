@@ -15,9 +15,6 @@ vi.mock('../../components/mobility/RideCityMap', () => ({
   default: ({ onPick, picking }: { picking: boolean; onPick: (p: { lat: number; lng: number }) => void }) =>
     <div>{picking && <button onClick={() => onPick({ lat: -23.5601, lng: -46.657 })}>Mover o mapa</button>}</div>,
 }));
-vi.mock('../../components/mobility/ExternalRideApps', () => ({
-  default: () => <h3>Opções externas</h3>,
-}));
 
 const getCurrentPosition = vi.fn<Geolocation['getCurrentPosition']>();
 const origin = () => within(screen.getByRole('group', { name: 'Embarque' }));
@@ -37,7 +34,7 @@ describe('planejamento do passageiro', () => {
   it('funciona sem geocodificador, troca os dois pontos e entrega a referência só à rede escolhida', async () => {
     const onPlan = vi.fn();
     const user = userEvent.setup();
-    render(<MemoryRouter><h1>Corridas</h1><DirectRideRequest direct onPlan={onPlan} /></MemoryRouter>);
+    render(<MemoryRouter><h1>Corridas</h1><DirectRideRequest onPlan={onPlan} /></MemoryRouter>);
     expect(getCurrentPosition).not.toHaveBeenCalled();
     await user.click(origin().getByText('Favoritos e recentes'));
     await user.click(await origin().findByText('MASP'));
@@ -45,7 +42,7 @@ describe('planejamento do passageiro', () => {
     expect(screen.getByRole('button', { name: 'Usar este ponto' })).toBeDisabled();
     await user.click(await screen.findByText('Mover o mapa'));
     await user.click(screen.getByText('Usar este ponto'));
-    expect(screen.getByText('Opções externas')).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Confira os pontos' })).toBeVisible();
     expectAccessibleScreen();
     await user.type(screen.getByLabelText(/Referência de embarque/), 'Entrada do museu');
     await user.click(screen.getByRole('button', { name: 'Inverter embarque e destino' }));
@@ -109,7 +106,7 @@ describe('planejamento do passageiro', () => {
   it('ignora o GPS anterior após inverter o trajeto e busca com Enter depois do login', async () => {
     const user = userEvent.setup();
     vi.mocked(searchWorldPlaces).mockResolvedValue([]);
-    render(<MemoryRouter><DirectRideRequest initial={pendingTrip} direct /></MemoryRouter>);
+    render(<MemoryRouter><DirectRideRequest initial={pendingTrip} /></MemoryRouter>);
     await user.click(destination().getByRole('button', { name: 'Usar minha posição' }));
     await user.click(screen.getByRole('button', { name: 'Inverter embarque e destino' }));
     await act(async () => getCurrentPosition.mock.calls[0][0]({ coords: { latitude: 0, longitude: 0 } } as GeolocationPosition));
