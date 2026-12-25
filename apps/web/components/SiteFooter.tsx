@@ -44,7 +44,7 @@ const SiteFooter: React.FC = () => {
               <Link to="/para-profissionais" className={LINK}>Trabalhe conosco</Link>
             </nav>
             <CompanyDetails className="text-xs text-gray-500 space-y-0.5 mb-3" />
-            <p className="text-gray-500 text-xs">© {new Date().getFullYear()} {company().name ?? 'WorkEasy'}. Todos os direitos reservados.</p>
+            <p className="text-gray-500 text-xs">© {new Date().getFullYear()} {(company().name ?? 'WorkEasy').replace(/\.$/, '')}. Todos os direitos reservados.</p>
           </>
         )}
         <div className="mt-4 flex flex-wrap items-start justify-center gap-2">
