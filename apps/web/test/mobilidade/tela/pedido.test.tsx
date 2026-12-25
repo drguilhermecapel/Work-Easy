@@ -123,6 +123,13 @@ describe('request in one tap (plan CP-05)', () => {
     }
   });
 
+  // "Modo simplificado" was a second name for the footer's "Letras e botões maiores", on the same page
+  it('leaves the size of the letters to the footer, under a single name', async () => {
+    open(false);
+    await screen.findByRole('combobox', { name: 'Destino' });
+    expect(screen.queryByRole('button', { name: /Modo simplificado/ })).not.toBeInTheDocument();
+  });
+
   it('never opens the permission question by itself', async () => {
     const position = vi.fn();
     vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { geolocation: { getCurrentPosition: position }, permissions: { query: async () => ({ state: 'prompt' }) } }));

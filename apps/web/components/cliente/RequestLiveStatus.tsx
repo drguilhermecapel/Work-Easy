@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BadgeCheck, BellPlus, CheckCircle2, Circle, MessageCircle, Star } from 'lucide-react';
+import { BadgeCheck, BellPlus, CheckCircle2, ChevronDown, Circle, MessageCircle, Star } from 'lucide-react';
 import Avatar from '../Avatar';
 import ErrorAlert from '../ErrorAlert';
 import Button from '../ui/Button';
@@ -324,7 +324,7 @@ const RequestLiveStatus: React.FC<Props> = ({ request, live, occupationName, nei
 
       {open && (
         <details className="rounded-2xl border border-gray-100 bg-white p-5" open={editing || undefined}>
-          <summary className="flex min-h-12 cursor-pointer items-center text-base font-semibold text-gray-800">{t.mais}</summary>
+          <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-2 text-base font-semibold text-gray-800">{t.mais} <ChevronDown size={20} aria-hidden="true" /></summary>
           {editing ? (
             <EditForm
               request={request}

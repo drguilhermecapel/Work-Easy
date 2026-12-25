@@ -303,7 +303,8 @@ function RideEntry({ guest = false, offlineDemo = false, id, userId }: {
         legacy={trip => <PassengerArea id={null} userId={userId} destination={trip ? '' : destination} resumed={trip ?? draft}
           planned={trip?.origin && trip.destination ? { origin: trip.origin, destination: trip.destination, instruction: trip.instruction } : undefined} />} />
     </Suspense>;
-    return guest || offlineDemo ? screen : <RequireSession>{screen}<RideDisplayMode /></RequireSession>;
+    // No RideDisplayMode here: the footer of the same page has the switch, under one name ("Letras e botões maiores")
+    return guest || offlineDemo ? screen : <RequireSession>{screen}</RequireSession>;
   }
   if (guest || offlineDemo) return <Suspense fallback={<PageStatus />}>
     <h1 className="sr-only">Sua corrida</h1>
