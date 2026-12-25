@@ -156,7 +156,7 @@ const RequestDetail: React.FC<{ id: string; live?: boolean }> = ({ id, live = fa
         </Suspense>
       )}
       {address === 'saved' && <p className="text-base text-gray-700">{combinado.salvo}</p>}
-      <Link to={`/atendimentos/${accepted.bookingId}`} className={`${primaryButton} w-full min-h-12`}>
+      <Link to={`/atendimentos/${accepted.bookingId}`} className={`${primaryButton} w-full min-h-12!`}>
         {combinado.verAtendimento}
       </Link>
     </div>

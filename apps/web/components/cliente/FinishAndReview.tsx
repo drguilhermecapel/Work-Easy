@@ -109,7 +109,7 @@ const FinishAndReview: React.FC<Props> = ({ booking, payments, review, publicRat
               />
             </div>
             <ErrorAlert error={error} />
-            <Button type="submit" variant="danger" className="w-full min-h-12 text-base" disabled={busy || short}>
+            <Button type="submit" variant="danger" className="w-full min-h-12! text-base" disabled={busy || short}>
               {busy ? t.problemaEnviando : t.problemaEnviar}
             </Button>
           </form>

@@ -11,6 +11,7 @@ export const inputClassDisableable = `${inputBase} disabled:bg-gray-50 disabled:
 export const labelClass = 'block text-sm font-medium text-gray-700 mb-1';
 
 const buttonBase = 'inline-flex items-center justify-center gap-2';
+// On phones max-sm:min-h-11 beats a plain min-h-12 added by the caller: a taller button asks for `min-h-12!` (test/ui/button-height.test.ts)
 const buttonShape = 'text-sm font-semibold rounded-xl px-4 py-2.5 max-sm:min-h-11';
 const buttonDisabled = 'disabled:opacity-50 disabled:cursor-not-allowed';
 export const primaryButton = `${buttonBase} bg-primary text-white ${buttonShape} hover:bg-primary-strong ${buttonDisabled}`;

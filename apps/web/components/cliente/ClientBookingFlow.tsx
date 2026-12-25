@@ -121,7 +121,7 @@ const ClientBookingFlow: React.FC<Props> = ({ booking, payments, review, publicR
           </LinkButton>
           {more && (
             <div id="atendimento-mais-opcoes">
-              <Button variant="danger" className="w-full min-h-12 text-base" onClick={() => setAsking(true)} disabled={busy}>
+              <Button variant="danger" className="w-full min-h-12! text-base" onClick={() => setAsking(true)} disabled={busy}>
                 {t.cancelar}
               </Button>
             </div>
