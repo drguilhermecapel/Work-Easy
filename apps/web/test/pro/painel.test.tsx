@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import { baseTables, occupationRow, ok, policyRow, providerRow, signInProvider, type ProFake, type TableCall } from './fake';
+import { onOldScreens } from '../fixtures/telasAntigas';
 
 vi.mock('../../lib/supabase', async () => {
   const { createProFake } = await import('./fake');
@@ -81,6 +82,8 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
 });
+
+onOldScreens();
 
 describe('/pro (panel)', () => {
   it('sends a visitor to /entrar and back', async () => {

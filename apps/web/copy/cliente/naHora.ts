@@ -21,10 +21,6 @@ export const naHora = {
 
   pagina: {
     bairro: 'Em que bairro é o serviço?',
-    resumo: (preco: string) => `O preço é ${preco}, pelo serviço todo.`,
-    aviso: 'Este serviço é confirmado na hora, com pelo menos 2 horas de antecedência.',
-    feito: 'Atendimento confirmado.',
-    feitoAjuda: 'Abra o atendimento para informar o endereço e pagar.',
   },
 
   profissional: {

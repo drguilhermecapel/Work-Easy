@@ -64,8 +64,8 @@ const renderAt = (path: string) =>
 beforeEach(() => {
   sessionStorage.clear();
   localStorage.clear();
-  localStorage.setItem('we-ui', 'nova');
-  localStorage.setItem('we-ui-journeys', JSON.stringify({ cliente: 'opt_in' }));
+  localStorage.setItem('we-ui-2', 'nova');
+  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ cliente: 'opt_in' }));
   state.on = true;
   request = REQUEST;
   call = calling;
@@ -98,9 +98,9 @@ beforeEach(() => {
 });
 
 const toWhen = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(await screen.findByRole('radio', { name: 'Lapa' }));
-  await user.click(screen.getByRole('button', { name: 'Continuar' }));
-  await screen.findByRole('radio', { name: pedido.dias.asap });
+  await user.type(await screen.findByRole('textbox', { name: pedido.onde }), 'lapa');
+  await user.click(await screen.findByRole('button', { name: 'Lapa' }));
+  await screen.findByRole('button', { name: pedido.quantoAntes });
 };
 
 describe('calling', () => {
@@ -108,8 +108,7 @@ describe('calling', () => {
     const user = userEvent.setup();
     renderAt('/pedido?servico=encanador');
     await toWhen(user);
-    await user.click(await screen.findByRole('radio', { name: t.opcao }));
-    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    await user.click(await screen.findByRole('button', { name: t.opcao }));
     expect(await screen.findByText(/custa de R\$\s90,00 a R\$\s120,00/)).toBeInTheDocument();
     expect(screen.getByText(t.comoFunciona)).toBeInTheDocument();
     expectAccessibleScreen();
@@ -126,8 +125,7 @@ describe('calling', () => {
     call = null;
     renderAt('/pedido?servico=encanador');
     await toWhen(user);
-    await user.click(await screen.findByRole('radio', { name: t.opcao }));
-    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    await user.click(await screen.findByRole('button', { name: t.opcao }));
     await user.click(await screen.findByRole('button', { name: t.chamar }));
     expect(await screen.findByText(t.naoChamou)).toBeInTheDocument();
     expect(screen.getByText(t.segueAberto)).toBeInTheDocument();
@@ -137,7 +135,7 @@ describe('calling', () => {
     state.on = false;
     renderAt('/pedido?servico=encanador');
     await toWhen(userEvent.setup());
-    expect(screen.queryByRole('radio', { name: t.opcao })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.opcao })).not.toBeInTheDocument();
     expect(calls('call_now_range')).toHaveLength(0);
   });
 
@@ -146,7 +144,7 @@ describe('calling', () => {
     renderAt('/pedido?servico=encanador');
     await toWhen(userEvent.setup());
     await waitFor(() => expect(calls('call_now_range')).toHaveLength(1));
-    expect(screen.queryByRole('radio', { name: t.opcao })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.opcao })).not.toBeInTheDocument();
   });
 });
 

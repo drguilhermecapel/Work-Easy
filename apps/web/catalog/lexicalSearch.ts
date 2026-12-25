@@ -1,11 +1,12 @@
 import { LAUNCH_AREA_SLUGS } from './prose.mjs';
+import { RIDE_DRIVERS } from './rideDrivers.mjs';
 import type { Occupation } from './types';
 
 // Plan SC-02: a search that understands lay phrases ("minha pia está vazando", "limpar a casa", "eletrecista")
 // on the device, without a server and without AI. Words are folded (case and accents), Portuguese stopwords
 // are dropped and every word is matched against an inverted index of the catalog, built on the first search:
-// the occupation name weighs most, then the curated problem terms of catalog/intents.json, then the synonyms,
-// then the family. A word matches exactly, by prefix, by stem or with one typo (two for long words); the
+// a name typed whole weighs most, then the everyday words of catalog/intents.json, then a word of a name, then the
+// synonyms, then the family. A word matches exactly, by prefix, by stem or with one typo (two for long words); the
 // occupations that cover more of the phrase come first, launch areas win close calls and a tie keeps the
 // catalog order, never the alphabet. The base is the token overlap of supabase/functions/_shared/assist.ts.
 //
@@ -15,9 +16,11 @@ import type { Occupation } from './types';
 export interface IntentsData {
   /** Occupation slug -> the words a person uses for the problem; a phrase counts only when all its words are typed. */
   problems: Record<string, string[]>;
-  /** Words that mean a ride, not a service (táxi, uber, corrida...). */
+  /** Spellings of little schooling too far from the right one for the typo budget ("fachina", "ropa"), and the right one. */
+  spellings: Record<string, string>;
+  /** What asks for a ride, not a service ("taxi", "ir hospital"); a phrase counts only when all its words are typed. */
   transport: string[];
-  /** Words that may come with a transport word and still mean a ride ("chamar um uber agora"). */
+  /** Words that may come with those and still mean a ride ("chamar um uber agora"). */
   rideWords: string[];
   /** Services shown first when two results are otherwise level. */
   featured: string[];
@@ -26,42 +29,92 @@ export interface IntentsData {
 export interface LexicalEngine {
   /** Occupations that match the phrase, best first, at most `limit`. */
   rank: (query: string, limit?: number) => Occupation[];
+  /** The same for who needs the service. When the phrase asks for a ride, that is the answer: with it come only the nearest services, if they are about most of the words too. */
+  services: (query: string) => Occupation[];
   /** True when the best result explains most of the words typed: below that, the screen may ask for a second opinion. */
   isSure: (query: string) => boolean;
   /** True when the phrase asks for a ride (only transport words): the screen offers the shortcut to /corridas. */
   isRide: (query: string) => boolean;
+  /** True when it is said by who wants to work ("emprego", "sou diarista"): the screen offers the work door, not services to hire. */
+  isWork: (query: string) => boolean;
+  /** False while only the beginning was typed ("preciso de uma"): too early to say that nothing was found. */
+  saysWhat: (query: string) => boolean;
+  /** The service of a slug, for the screen that draws before the catalogue arrives (the Home). */
+  find: (slug: string) => Occupation | undefined;
 }
 
 const STOPWORDS = new Set([
-  'a', 'o', 'as', 'os', 'um', 'uma', 'uns', 'umas', 'de', 'da', 'do', 'das', 'dos', 'em', 'no', 'na', 'nos', 'nas',
+  'a', 'o', 'as', 'os', 'ao', 'aos', 'um', 'uma', 'uns', 'umas', 'de', 'da', 'do', 'das', 'dos', 'em', 'no', 'na', 'nos', 'nas',
   'num', 'numa', 'para', 'pra', 'pro', 'pras', 'pros', 'por', 'pelo', 'pela', 'com', 'sem', 'e', 'ou', 'que', 'se',
   'meu', 'minha', 'meus', 'minhas', 'seu', 'sua', 'seus', 'suas', 'esta', 'estao', 'estou', 'ta', 'to', 'tao',
   'ficou', 'fica', 'preciso', 'precisa', 'precisando', 'precisamos', 'quero', 'queria', 'queremos', 'gostaria',
-  'alguem', 'pessoa', 'servico', 'servicos', 'fazer', 'faz', 'me', 'eu', 'voce', 'vc', 'isso', 'esse', 'essa',
+  'alguem', 'pessoa', 'servico', 'servicos', 'fazer', 'faz', 'faco', 'fasso', 'me', 'eu', 'voce', 'vc', 'isso', 'esse', 'essa',
   'este', 'aqui', 'ai', 'la', 'ja', 'nao', 'nem', 'muito', 'muita', 'mais', 'bem', 'hoje', 'amanha', 'tem', 'ter',
   'ha', 'onde', 'quem', 'como', 'qual', 'quais', 'procuro', 'procurando', 'busco', 'buscando', 'contratar', 'indica',
   'favor', 'ola', 'oi', 'bom', 'boa', 'dia', 'tarde', 'noite', 'obrigado', 'obrigada', 'ate', 'todo', 'toda',
   'tudo', 'so', 'mas', 'tambem', 'dele', 'dela', 'ele', 'ela', 'deu', 'dar', 'da', 'pode', 'consegue', 'urgente',
   'ajuda', 'ajudar', 'perto', 'mim', 'sobre', 'quando', 'apos', 'depois', 'antes', 'ainda', 'sempre', 'vez', 'toda',
+  'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado', 'domingo', 'bico',
 ]);
 
-/** "casa" is a stopword ("pintar a casa" is about painting) unless the phrase is about cleaning it. */
+/** "casa" is a stopword ("pintar a casa" is about painting) unless the phrase is about cleaning it, or says nothing else. */
 const CLEANING_VERBS = /^(limp|faxin|arrum|lav|organiz|higien)/;
+
+/**
+ * In too many phrases and names ("mãe de santo", "Adaptação de casa") to say, by themselves, what is wanted. They count
+ * for the everyday words only, and are never the start of another word ("maestro", "casamento").
+ */
+const COMMON = new Set(['casa', 'mae', 'pai']);
+
+/**
+ * Who does the work says nothing about the service ("moça da limpeza", "diarista mulher"). Who it is for does
+ * ("saúde da mulher"): the word stays when it comes after another one and one of these.
+ */
+const PERSON = new Set(['moca', 'moco', 'mulher', 'homem', 'senhora', 'senhor', 'rapaz']);
+const FOR_WHOM = new Set(['de', 'da', 'do', 'para', 'pra', 'pro']);
+
+/** How a person who works opens the phrase: only what comes after it names the service. */
+const WORK_OPENER = /^(eu )?(sou|(trabalho|mexo) (com|como|de)) /;
+
+/**
+ * Who looks for work, not for a service: "emprego", "procuro vaga de diarista", "quero trabalhar", "quero ser motorista".
+ * "Alguém para trabalhar em casa" hires, "trabalho de escola" is a service, and "vaga de garagem" is a parking space.
+ */
+const WORK_SOUGHT = [
+  /\b(empregos?|desempregad[oa]|renda extra|ganhar dinheiro)\b/,
+  /^((eu|quero|queria|preciso|gostaria|onde|posso|de) )*trabalhar( (com|como|de|em|no|na|aqui|hoje|agora) |$)/,
+  /^((eu|quero|queria|preciso|procuro|procurando|busco|buscando|estou|to|de|um|algum) )*(trabalho|trampo|bico)$/,
+  /^((eu|quero|queria|preciso|procuro|procurando|busco|buscando|tem|de|uma?|alguma) )*vagas?( (de|para|pra|como) (?!garagem|carro|moto|estacionamento|creche|escola|hospital)|$)/,
+  /^(eu )?(quero|queria|gostaria de) (dirigir\b|ser (?!atendid))/,
+];
+
+/** What comes with the way to the rides: past the nearest ones it is noise ("motorista" is not about a mechanic). */
+const WITH_RIDE = 2;
 
 /** Lower case, no accents, only letters and digits separated by single spaces. */
 export const foldText = (text: string): string =>
   text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
+/** "faz tudo" is a trade, though each of its words alone says nothing; "sexta feira" is a day, not a trade fair. */
 const words = (text: string): string[] => {
-  const folded = foldText(text);
+  const folded = foldText(text).replace(/\bfaz tudo\b/g, 'faztudo').replace(/\b(segunda|terca|quarta|quinta|sexta) feira\b/g, '$1');
   return folded ? folded.split(' ') : [];
 };
 
 /** The meaningful words of a phrase typed by a person. */
 export const queryTokens = (text: string): string[] => {
-  const all = words(text);
+  const all = words(foldText(text).replace(WORK_OPENER, ''));
+  // Still being typed: "ele" is not "he", it is the start of "eletricista"
+  if (all.length === 1 && (all[0].length === 2 || all[0].length === 3)) return all;
   const cleaning = all.some(word => CLEANING_VERBS.test(word));
-  return all.filter(word => (word === 'casa' ? cleaning : word.length > 1 && !STOPWORDS.has(word)));
+  const kept: string[] = [];
+  all.forEach((word, at) => {
+    if (word === 'casa' ? !cleaning : word.length < 2 || STOPWORDS.has(word)) return;
+    if (PERSON.has(word) && (kept.length === 0 || !FOR_WHOM.has(all[at - 1]))) return;
+    kept.push(word);
+  });
+  // "moça pra ajudar em casa"
+  return kept.length === 0 && all.includes('casa') ? ['casa'] : kept;
 };
 
 /** The words of a catalog field (name, synonym, family, problem term). "casa" stays: "limpeza de casa". */
@@ -103,10 +156,11 @@ export const editDistance = (a: string, b: string, max: number): number => {
   return previous[b.length];
 };
 
-/** Typos tolerated in a word: none below 4 letters, one up to 7, two from 8. */
-const typoBudget = (length: number): number => (length < 4 ? 0 : length < 8 ? 1 : 2);
+/** Typos tolerated in a word: none up to 4 letters ("moça" became "moda"), one up to 7, two from 8. */
+const typoBudget = (length: number): number => (length < 5 ? 0 : length < 8 ? 1 : 2);
 
-const FIELD = { name: 10, intent: 8, synonym: 6, family: 3 } as const;
+/** An everyday word passes a word of a name, launch boost included: "elétrica" is the electrician before "Cerca elétrica". */
+const FIELD = { name: 10, intent: 12, synonym: 6, family: 3 } as const;
 type Field = keyof typeof FIELD;
 const KIND = { exact: 1, prefix: 0.8, stem: 0.7, typo: 0.55 } as const;
 
@@ -123,12 +177,14 @@ interface Phrase { occupation: number; tokens: string[]; weight: number }
 
 interface Index {
   postings: Map<string, Map<number, number>>;
+  /** Every word of intents.json. */
+  everyday: Set<string>;
   vocabulary: string[];
   stems: Map<string, string[]>;
-  idf: Map<string, number>;
   phrases: Phrase[];
   names: string[];
-  synonyms: Set<string>[];
+  /** The everyday words and the synonyms of each occupation, whole. */
+  terms: Set<string>[];
 }
 
 const buildIndex = (occupations: Occupation[], intents: IntentsData): Index => {
@@ -141,26 +197,22 @@ const buildIndex = (occupations: Occupation[], intents: IntentsData): Index => {
   };
   const addText = (text: string, occupation: number, field: Field) => {
     const tokens = fieldTokens(text);
-    // A problem phrase ("chuveiro queimou") counts only whole; its words alone say too little
+    // A problem phrase ("chuveiro queimou") counts only whole; its words alone say too little, but they are known
     if (field === 'intent' && tokens.length > 1) {
       phrases.push({ occupation, tokens, weight: FIELD.intent });
+      for (const token of tokens) if (!postings.has(token)) postings.set(token, new Map());
       return;
     }
-    for (const token of tokens) add(token, occupation, FIELD[field]);
+    for (const token of tokens) if (!COMMON.has(token) || field === 'intent') add(token, occupation, FIELD[field]);
     if (tokens.length > 1 && field !== 'family') phrases.push({ occupation, tokens, weight: FIELD[field] / 2 });
   };
 
-  const bySlug = new Map(occupations.map((occupation, index) => [occupation.slug, index]));
   occupations.forEach((occupation, index) => {
     addText(occupation.name, index, 'name');
     for (const synonym of occupation.synonyms) addText(synonym, index, 'synonym');
+    for (const term of intents.problems[occupation.slug] ?? []) addText(term, index, 'intent');
     addText(occupation.family, index, 'family');
   });
-  for (const [slug, terms] of Object.entries(intents.problems)) {
-    const index = bySlug.get(slug);
-    if (index === undefined) continue;
-    for (const term of terms) addText(term, index, 'intent');
-  }
 
   const vocabulary = [...postings.keys()];
   const stems = new Map<string, string[]>();
@@ -171,38 +223,44 @@ const buildIndex = (occupations: Occupation[], intents: IntentsData): Index => {
     if (list) list.push(token);
     else stems.set(key, [token]);
   }
-  const total = occupations.length;
-  const idf = new Map(vocabulary.map(token => [token, Math.log(1 + total / postings.get(token)!.size)]));
   return {
     postings,
+    everyday: new Set(Object.values(intents.problems).flat().flatMap(fieldTokens)),
     vocabulary,
     stems,
-    idf,
     phrases,
     names: occupations.map(occupation => fieldTokens(occupation.name).join(' ')),
-    synonyms: occupations.map(occupation => new Set(occupation.synonyms.map(synonym => fieldTokens(synonym).join(' ')))),
+    terms: occupations.map(({ slug, synonyms }) =>
+      new Set([...synonyms, ...(intents.problems[slug] ?? [])].map(term => fieldTokens(term).join(' ')))),
   };
 };
 
-/** The catalog words a typed word stands for, with how close each one is. */
-const expand = (index: Index, word: string): Map<string, number> => {
+/** The catalog words a typed word stands for, with how close each one is. Two letters are the start of a word only when `alone`. */
+const expand = (index: Index, word: string, alone: boolean): Map<string, number> => {
   const found = new Map<string, number>();
   const keep = (token: string, kind: number) => {
     if ((found.get(token) ?? 0) < kind) found.set(token, kind);
   };
-  if (index.postings.has(word)) keep(word, KIND.exact);
-  if (word.length >= 3) {
+  const services = index.postings.get(word);
+  if (services) keep(word, KIND.exact);
+  if (COMMON.has(word)) return found;
+  // An everyday word with its own services is whole: "bolo" is not the start of "bolor", nor "pneu" of "pneumologista"
+  const whole = !!services?.size && index.everyday.has(word);
+  if (!whole && (word.length >= 3 || alone)) {
     for (const token of index.vocabulary) if (token.length > word.length && token.startsWith(word)) keep(token, KIND.prefix);
   }
   const key = stem(word);
   if (key.length >= 4) for (const token of index.stems.get(key) ?? []) keep(token, KIND.stem);
-  // Typos only for a word that matched nothing: "eletrecista", "precizo", "encanadô" (prefix) never reach here
-  const budget = typoBudget(word.length);
-  if (found.size === 0 && budget > 0) {
-    for (const token of index.vocabulary) {
-      if (token[0] !== word[0] || token.length < 4) continue;
-      if (editDistance(word, token, budget) <= budget) keep(token, KIND.typo);
-    }
+  // Typos only for a word that matched nothing, and only the nearest words: "dearista" is "diarista", not "dentista"
+  if (found.size > 0) return found;
+  let nearest = typoBudget(word.length);
+  for (const token of nearest > 0 ? index.vocabulary : []) {
+    if (token[0] !== word[0] || token.length < 4) continue;
+    const distance = editDistance(word, token, nearest);
+    if (distance > nearest) continue;
+    if (distance < nearest) found.clear();
+    nearest = distance;
+    keep(token, KIND.typo);
   }
   return found;
 };
@@ -210,13 +268,15 @@ const expand = (index: Index, word: string): Map<string, number> => {
 /** Builds the engine. The index is made on the first search, not when the module loads. */
 export const createLexicalEngine = (occupations: Occupation[], intents: IntentsData): LexicalEngine => {
   let index: Index | undefined;
-  const transport = new Set(intents.transport.map(foldText));
-  const rideWords = new Set(intents.rideWords.map(foldText));
+  const rideTerms = intents.transport.map(words);
+  const rideWords = new Set([...rideTerms.flat(), ...intents.rideWords.flatMap(words)]);
   const featured = new Set(intents.featured);
+  const spelled = (query: string): string => words(query).map(word => intents.spellings[word] ?? word).join(' ');
 
   const NOTHING = { items: [] as Occupation[], coverage: 0 };
   const search = (query: string, limit: number): typeof NOTHING => {
-    const tokens = [...new Set(queryTokens(query))];
+    const phraseTyped = spelled(query);
+    const tokens = [...new Set(queryTokens(phraseTyped))];
     if (tokens.length === 0) return NOTHING;
     index ??= buildIndex(occupations, intents);
     const built = index;
@@ -224,15 +284,19 @@ export const createLexicalEngine = (occupations: Occupation[], intents: IntentsD
     // best[occupation][token] = the best weight that token got in that occupation
     const best = new Map<number, number[]>();
     const matchedKind: Map<string, number>[] = [];
+    // How telling each word typed is: the fewer services it reaches, the more it says. One value for the word, not one
+    // for each catalog word it stands for, or a rare plural in a name ("elétricas") would pass the word as it was typed.
+    const telling: number[] = [];
     let meaningful = 0;
     tokens.forEach((token, position) => {
-      const expanded = expand(built, token);
+      const expanded = expand(built, token, tokens.length === 1);
       matchedKind[position] = expanded;
       if (expanded.size > 0) meaningful++;
+      const reached = new Set([...expanded.keys()].flatMap(catalogToken => [...built.postings.get(catalogToken)!.keys()]));
+      telling[position] = Math.log(1 + occupations.length / Math.max(1, reached.size));
       for (const [catalogToken, kind] of expanded) {
-        const idf = built.idf.get(catalogToken) ?? 0;
         for (const [occupation, field] of built.postings.get(catalogToken)!) {
-          const weight = field * kind * idf;
+          const weight = field * kind * telling[position];
           let row = best.get(occupation);
           if (!row) best.set(occupation, (row = new Array<number>(tokens.length).fill(0)));
           if (row[position] < weight) row[position] = weight;
@@ -243,19 +307,20 @@ export const createLexicalEngine = (occupations: Occupation[], intents: IntentsD
 
     // Multi-word terms: a problem phrase ("cano estourou") or a name or synonym typed whole. Each word it covers
     // counts at least with the phrase's weight, and the longest phrase found adds a bonus once.
+    // "casa" says too little to count as a word, but it is there for the phrase that needs it ("tarefa de casa").
     const phraseBonus = new Map<number, number>();
+    const atHome = !tokens.includes('casa') && words(phraseTyped).includes('casa');
     for (const phrase of built.phrases) {
-      const positions = phrase.tokens.map(word => tokens.findIndex((_, position) => {
+      const needed = atHome ? phrase.tokens.filter(word => word !== 'casa') : phrase.tokens;
+      const positions = needed.map(word => tokens.findIndex((_, position) => {
         const kind = matchedKind[position].get(word);
         return kind !== undefined && kind >= KIND.stem;
       }));
-      if (positions.some(position => position < 0)) continue;
+      // Each word of the phrase was typed, not one word that starts two of them
+      if (positions.includes(-1) || new Set(positions).size < needed.length) continue;
       let row = best.get(phrase.occupation);
       if (!row) best.set(phrase.occupation, (row = new Array<number>(tokens.length).fill(0)));
-      for (const position of positions) {
-        const idf = Math.max(...[...matchedKind[position].keys()].map(token => built.idf.get(token) ?? 0));
-        row[position] = Math.max(row[position], phrase.weight * idf);
-      }
+      for (const position of positions) row[position] = Math.max(row[position], phrase.weight * telling[position]);
       const bonus = phrase.weight * phrase.tokens.length;
       if ((phraseBonus.get(phrase.occupation) ?? 0) < bonus) phraseBonus.set(phrase.occupation, bonus);
     }
@@ -265,8 +330,9 @@ export const createLexicalEngine = (occupations: Occupation[], intents: IntentsD
       const covered = row.filter(weight => weight > 0).length;
       const coverage = covered / meaningful;
       let score = (row.reduce((sum, weight) => sum + weight, 0) + (phraseBonus.get(occupation) ?? 0)) * coverage * coverage;
-      if (built.names[occupation] === typed) score *= 2;
-      else if (built.synonyms[occupation].has(typed)) score *= 1.5;
+      // A whole name passes any everyday word: "Marmitas" before the cook who also makes them
+      if (built.names[occupation] === typed) score *= 2.5;
+      else if (built.terms[occupation].has(typed)) score *= 1.5;
       const item = occupations[occupation];
       if (LAUNCH.has(item.areaSlug)) score *= LAUNCH_BOOST;
       return { occupation, score, covered, featured: featured.has(item.slug) };
@@ -285,13 +351,34 @@ export const createLexicalEngine = (occupations: Occupation[], intents: IntentsD
   const isSure = (query: string): boolean => search(query, 1).coverage >= SURE_COVERAGE;
 
   const isRide = (query: string): boolean => {
-    const all = words(query).filter(word => !STOPWORDS.has(word));
-    const joined = ` ${all.join(' ')} `;
-    const hasTransport = [...transport].some(term => joined.includes(` ${term} `));
-    if (!hasTransport) return false;
-    const transportWords = new Set([...transport].flatMap(term => term.split(' ')));
-    return all.every(word => transportWords.has(word) || rideWords.has(word));
+    const typed = words(spelled(query));
+    // "sou motorista" offers rides, it does not ask for one
+    if (WORK_OPENER.test(typed.join(' '))) return false;
+    return rideTerms.some(term => term.every(word => typed.includes(word)))
+      && typed.every(word => STOPWORDS.has(word) || rideWords.has(word));
   };
 
-  return { rank, isSure, isRide };
+  const isWork = (query: string): boolean => {
+    const phrase = spelled(query);
+    if (WORK_SOUGHT.some(sought => sought.test(phrase))) return true;
+    // "trabalho de escola" is a service; "eu trabalho de pedreiro" is not
+    if (!WORK_OPENER.test(phrase) || /^trabalho de /.test(phrase)) return false;
+    // "sou pintor" offers a trade; "sou idosa e moro só" is about who needs one
+    if (!/^(eu )?sou /.test(phrase)) return true;
+    index ??= buildIndex(occupations, intents);
+    const trade = queryTokens(phrase).join(' ');
+    return index.names.includes(trade) || index.terms.some(terms => terms.has(trade));
+  };
+
+  const services = (query: string): Occupation[] => {
+    if (isWork(query)) return [];
+    if (!isRide(query)) return rank(query);
+    return isSure(query) ? rank(query).filter(({ slug }) => !RIDE_DRIVERS.has(slug)).slice(0, WITH_RIDE) : [];
+  };
+
+  const saysWhat = (query: string): boolean => queryTokens(spelled(query)).length > 0;
+
+  const find = (slug: string): Occupation | undefined => occupations.find(occupation => occupation.slug === slug);
+
+  return { rank, services, isSure, isRide, isWork, saysWhat, find };
 };

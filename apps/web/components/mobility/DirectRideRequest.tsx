@@ -11,7 +11,6 @@ import { externalLinkProps } from '../../platform/external';
 import { locate } from '../../platform/geolocation';
 import Button from '../ui/Button';
 import RideOptionsStep from './screen/RideOptionsStep';
-import RideNotifyMe from './screen/RideNotifyMe';
 import RidePickupStep from './screen/RidePickupStep';
 import RidePrivacyNote from './screen/RidePrivacyNote';
 import { useRideEstimate } from './screen/useRideEstimate';
@@ -230,7 +229,7 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
         </div>
         {expanded && !mapOpen && !simple && mapInfo}
         {origin && destination && !ready && <p role="alert" className="text-red-700">{t.mesmoPonto}</p>}
-        {estimate && <RideOptionsStep estimate={estimate} guest={guest} onContinue={option => guest ? login() : option && onRequested ? setAsking(option) : onContinue?.(draft)} notifyMe={<RideNotifyMe guest={guest} />} />}
+        {estimate && <RideOptionsStep estimate={estimate} guest={guest} onContinue={option => guest ? login() : option && onRequested ? setAsking(option) : onContinue?.(draft)} />}
         {simple && guest && !estimate && ready && <Button type="button" variant="simple" className="w-full" onClick={login}>{preco.entrarParaVer}</Button>}
         {simple && ready && !mapOpen && <Button type="button" variant="simpleSecondary" aria-describedby="journey-map-info" onClick={() => setMapOpen(true)}><Compass size={20} aria-hidden="true" /> {t.verMapa}</Button>}
         {!simple && guest && !estimate && <>

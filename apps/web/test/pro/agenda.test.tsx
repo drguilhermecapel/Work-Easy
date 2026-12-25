@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { simples } from '../../copy/trabalho/simples';
+import { onOldScreens } from '../fixtures/telasAntigas';
 import { baseTables, functionError, isEq, occupationRow, ok, policyRow, providerRow, ruleError, signInProvider, type ProFake, type TableCall } from './fake';
 
 vi.mock('../../lib/supabase', async () => {
@@ -11,6 +13,7 @@ vi.mock('../../lib/supabase', async () => {
 const { supabase } = await import('../../lib/supabase');
 const { renderPro } = await import('./render');
 const fake = supabase as unknown as ProFake;
+const t = simples.agenda;
 
 const inValues = (call: TableCall): string[] => (call.filters.find(([op]) => op === 'in')?.[2] as string[] | undefined) ?? [];
 
@@ -79,6 +82,7 @@ const setup = () => {
 };
 
 beforeEach(() => {
+  sessionStorage.clear();
   fake.reset();
   signInProvider(fake);
   availability = [];
@@ -92,12 +96,13 @@ beforeEach(() => {
 const fillBooking = async (user: ReturnType<typeof userEvent.setup>, overrides: { price?: string } = {}) => {
   await user.selectOptions(await screen.findByLabelText('Cliente'), 'cli-1');
   fireEvent.change(screen.getByLabelText('Dia'), { target: { value: '2030-01-15' } });
-  fireEvent.change(screen.getByLabelText('Início'), { target: { value: '09:00' } });
-  fireEvent.change(screen.getByLabelText('Término'), { target: { value: '13:00' } });
+  fireEvent.change(screen.getByLabelText(t.das), { target: { value: '09:00' } });
+  fireEvent.change(screen.getByLabelText(t.ate), { target: { value: '13:00' } });
   await user.type(screen.getByLabelText('Valor combinado (R$)'), overrides.price ?? '150,00');
 };
 
 describe('/pro/agenda: planning a trip', () => {
+  onOldScreens();
   const future = '2030-01-15T11:00:00Z';
   const route = {
     id: 'route-1',
@@ -220,9 +225,7 @@ describe('/pro/agenda: labor rule notice', () => {
   it('warns about the weekly limit of domestic occupations, with the number from the settings', async () => {
     renderPro('/pro/agenda');
     const notice = await screen.findByRole('note', { name: /Limite de 2 dias por semana com o mesmo cliente/ });
-    expect(notice).toHaveTextContent('Diarista');
-    expect(notice).toHaveTextContent('LC 150/2015');
-    expect(notice).toHaveTextContent('Atendimentos cancelados não contam');
+    expect(notice).toHaveTextContent(t.limite('Diarista'));
   });
 
   it('shows no notice for an occupation without the labor lock', async () => {
@@ -234,6 +237,8 @@ describe('/pro/agenda: labor rule notice', () => {
 });
 
 describe('/pro/agenda: weekly hours and days off', () => {
+  onOldScreens();
+
   it('adds and removes a weekly window', async () => {
     const user = userEvent.setup();
     renderPro('/pro/agenda');
@@ -276,6 +281,31 @@ describe('/pro/agenda: weekly hours and days off', () => {
     await user.click(screen.getByRole('button', { name: 'Remover folga de 04/02/2030 a 06/02/2030' }));
     expect(await screen.findByText('Nenhuma folga marcada.')).toBeInTheDocument();
   });
+
+  it('asks for the first day of a day off that has none, and saves nothing', async () => {
+    const user = userEvent.setup();
+    renderPro('/pro/agenda');
+    await screen.findByText('Nenhuma folga marcada.');
+    await user.click(screen.getByRole('button', { name: 'Adicionar folga' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Escolha o primeiro dia da folga.');
+    expect(fake.tableCalls.some(call => call.table === 'time_off' && call.op === 'insert')).toBe(false);
+  });
+});
+
+describe('/pro/agenda: a day off on the simple screen', () => {
+  it('says it was marked, with the focus there, and stops saying it once it is taken back', async () => {
+    const user = userEvent.setup();
+    renderPro('/pro/agenda');
+    await screen.findByText('Nenhuma folga marcada.');
+    fireEvent.change(screen.getByLabelText('Primeiro dia'), { target: { value: '2030-02-04' } });
+    await user.click(screen.getByRole('button', { name: 'Adicionar folga' }));
+    await waitFor(() => expect(screen.getByText(t.folgaMarcada)).toHaveFocus());
+
+    await user.click(await screen.findByRole('button', { name: 'Remover folga de 04/02/2030' }));
+    expect(await screen.findByText('Nenhuma folga marcada.')).toBeInTheDocument();
+    // "Folga marcada." next to "Nenhuma folga marcada." would say both things
+    expect(screen.queryByText(t.folgaMarcada)).not.toBeInTheDocument();
+  });
 });
 
 describe('/pro/agenda: own booking', () => {
@@ -287,9 +317,9 @@ describe('/pro/agenda: own booking', () => {
     const user = userEvent.setup();
     renderPro('/pro/agenda');
     await fillBooking(user);
-    await user.click(screen.getByRole('button', { name: 'Criar atendimento' }));
+    await user.click(screen.getByRole('button', { name: t.marcar }));
 
-    expect(await screen.findByText('Atendimento criado.')).toBeInTheDocument();
+    expect(await screen.findByText(t.marcado)).toBeInTheDocument();
     expect(fake.rpcCalls.find(call => call.name === 'create_own_booking')?.args).toEqual({
       p_provider_client: 'cli-1',
       p_occupation: 'diarista',
@@ -307,12 +337,12 @@ describe('/pro/agenda: own booking', () => {
     const user = userEvent.setup();
     renderPro('/pro/agenda');
     await fillBooking(user);
-    await user.click(screen.getByRole('button', { name: 'Criar atendimento' }));
+    await user.click(screen.getByRole('button', { name: t.marcar }));
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('passaria do limite semanal de dias com o mesmo profissional para esta família');
     expect(alert).not.toHaveTextContent(/contrate diretamente|mesma casa/);
     expect(alert).toHaveTextContent('LC 150/2015');
-    expect(screen.queryByText('Atendimento criado.')).not.toBeInTheDocument();
+    expect(screen.queryByText(t.marcado)).not.toBeInTheDocument();
   });
 
   it('says the time is taken (slot_unavailable), also when the exclusion constraint answers', async () => {
@@ -320,19 +350,27 @@ describe('/pro/agenda: own booking', () => {
     const user = userEvent.setup();
     renderPro('/pro/agenda');
     await fillBooking(user);
-    await user.click(screen.getByRole('button', { name: 'Criar atendimento' }));
+    await user.click(screen.getByRole('button', { name: t.marcar }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Este horário não está mais livre');
 
     fake.rpcs.create_own_booking = () => ({ data: null, error: { code: '23P01', message: 'conflicting key value violates exclusion constraint' } });
-    await user.click(screen.getByRole('button', { name: 'Criar atendimento' }));
+    await user.click(screen.getByRole('button', { name: t.marcar }));
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Este horário não está mais livre'));
+  });
+
+  it('asks for the day and the hours before the price, in the order of the form', async () => {
+    const user = userEvent.setup();
+    renderPro('/pro/agenda');
+    await user.click(await screen.findByRole('button', { name: t.marcar }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(t.faltaHora);
+    expect(fake.rpcCalls.filter(call => call.name === 'create_own_booking')).toEqual([]);
   });
 
   it('checks the typed values before calling the database', async () => {
     const user = userEvent.setup();
     renderPro('/pro/agenda');
     await fillBooking(user, { price: 'barato' });
-    await user.click(screen.getByRole('button', { name: 'Criar atendimento' }));
+    await user.click(screen.getByRole('button', { name: t.marcar }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Informe o valor combinado em reais');
     expect(fake.rpcCalls.filter(call => call.name === 'create_own_booking')).toEqual([]);
   });
@@ -342,7 +380,7 @@ describe('/pro/agenda: own booking', () => {
     renderPro('/pro/agenda');
     const link = await screen.findByRole('link', { name: 'Clientes' });
     expect(link).toHaveAttribute('href', '/pro/clientes');
-    expect(screen.queryByRole('button', { name: 'Criar atendimento' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.marcar })).not.toBeInTheDocument();
   });
 
   it('offers only clients of origin "own": create_own_booking refuses the ones that came by the platform', async () => {
@@ -361,6 +399,29 @@ describe('/pro/agenda: own booking', () => {
     renderPro('/pro/agenda');
     expect(await screen.findByText(/primeiro cadastre um cliente seu/)).toBeInTheDocument();
     expect(screen.getByText(/Quem chegou pelo WorkEasy é atendido pelos pedidos/)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['still being filled in', 'draft', 'Termine o seu cadastro para marcar com um cliente seu.'],
+    ['being looked at', 'pending_review', 'Você pode marcar com um cliente seu depois da aprovação.'],
+  ])('with the registration %s, says so instead of refusing the form at the end', async (_, status, words) => {
+    fake.tables.providers = () => ok(providerRow({ status }));
+    renderPro('/pro/agenda?cliente=cli-1');
+    expect(await screen.findByText(words)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.marcar })).not.toBeInTheDocument();
+    // The rest of the agenda is already of use
+    expect(screen.getByRole('button', { name: 'Adicionar folga' })).toBeInTheDocument();
+  });
+
+  it('offers only the works already approved: the database refuses the others', async () => {
+    fake.tables.provider_occupations = () => ok([
+      { ...occupationRow('pintor', { approved: false }), is_primary: true },
+      occupationRow('diarista', { is_primary: false }),
+    ]);
+    renderPro('/pro/agenda');
+    const works = await screen.findByLabelText(t.oQue);
+    expect(works).toHaveValue('diarista');
+    expect(within(works).getAllByRole('option').map(option => (option as HTMLOptionElement).value)).toEqual(['diarista']);
   });
 
   it('preselects the client coming from the CRM', async () => {
@@ -385,7 +446,7 @@ describe('/pro/agenda: preparing a repeat appointment', () => {
 
     await user.selectOptions(await screen.findByLabelText('Atendimento anterior (opcional)'), 'b-finished');
     expect(screen.getByLabelText('Cliente')).toHaveValue('cli-1');
-    expect(screen.getByLabelText('Ocupação')).toHaveValue('diarista');
+    expect(screen.getByLabelText(t.oQue)).toHaveValue('diarista');
     expect(screen.getByLabelText('Dia')).toHaveValue('');
     expect(screen.getByLabelText('Valor combinado (R$)')).toHaveValue('');
     expect(screen.getByLabelText('Observações (opcional)')).toHaveValue('');
@@ -393,23 +454,23 @@ describe('/pro/agenda: preparing a repeat appointment', () => {
     expect(duration).toBeDisabled();
 
     fireEvent.change(screen.getByLabelText('Dia'), { target: { value: '2030-02-04' } });
-    fireEvent.change(screen.getByLabelText('Início'), { target: { value: '10:15' } });
+    fireEvent.change(screen.getByLabelText(t.das), { target: { value: '10:15' } });
     await user.click(duration);
-    expect(screen.getByLabelText('Término')).toHaveValue('12:45');
+    expect(screen.getByLabelText(t.ate)).toHaveValue('12:45');
     await user.type(screen.getByLabelText('Valor combinado (R$)'), '175,00');
     expect(fake.rpcCalls.filter(call => call.name === 'create_own_booking')).toEqual([]);
 
-    await user.click(screen.getByRole('button', { name: 'Criar atendimento' }));
+    await user.click(screen.getByRole('button', { name: t.marcar }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Este horário não está mais livre');
     expect(screen.getByLabelText('Atendimento anterior (opcional)')).toHaveValue('b-finished');
-    expect(screen.getByLabelText('Término')).toHaveValue('12:45');
+    expect(screen.getByLabelText(t.ate)).toHaveValue('12:45');
     expect(screen.getByLabelText('Valor combinado (R$)')).toHaveValue('175,00');
 
     fake.rpcs.create_own_booking = () => ok('b-new');
-    fireEvent.change(screen.getByLabelText('Início'), { target: { value: '13:00' } });
+    fireEvent.change(screen.getByLabelText(t.das), { target: { value: '13:00' } });
     await user.click(duration);
-    await user.click(screen.getByRole('button', { name: 'Criar atendimento' }));
-    expect(await screen.findByText('Atendimento criado.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: t.marcar }));
+    expect(await screen.findByText(t.marcado)).toBeInTheDocument();
     expect(fake.rpcCalls.filter(call => call.name === 'create_own_booking').map(call => call.args)).toEqual([
       expect.objectContaining({ p_period: '[2030-02-04T13:15:00.000Z,2030-02-04T15:45:00.000Z)', p_price_cents: 17500, p_notes: null }),
       expect.objectContaining({
@@ -442,18 +503,18 @@ describe('/pro/agenda: preparing a repeat appointment', () => {
     expect(within(reference).getAllByRole('option').map(option => (option as HTMLOptionElement).value)).toEqual(['', 'b-finished']);
     await user.selectOptions(reference, 'b-finished');
     fireEvent.change(screen.getByLabelText('Dia'), { target: { value: '2030-02-04' } });
-    fireEvent.change(screen.getByLabelText('Início'), { target: { value: '10:15' } });
+    fireEvent.change(screen.getByLabelText(t.das), { target: { value: '10:15' } });
     const duration = screen.getByRole('button', { name: 'Usar duração anterior de 2 h 30 min' });
     expect(duration).toBeDisabled();
     expect(screen.getByText(/horário sugerido conflita/)).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('Início'), { target: { value: '22:30' } });
+    fireEvent.change(screen.getByLabelText(t.das), { target: { value: '22:30' } });
     expect(duration).toBeDisabled();
     expect(screen.getByText(/término precisa cair no mesmo dia/)).toBeInTheDocument();
     await user.selectOptions(reference, '');
     expect(screen.queryByRole('button', { name: 'Usar duração anterior de 2 h 30 min' })).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Término'), { target: { value: '23:00' } });
-    expect(screen.getByLabelText('Término')).toHaveValue('23:00');
+    fireEvent.change(screen.getByLabelText(t.ate), { target: { value: '23:00' } });
+    expect(screen.getByLabelText(t.ate)).toHaveValue('23:00');
     expect(fake.rpcCalls.filter(call => call.name === 'create_own_booking')).toEqual([]);
   });
 });
@@ -486,10 +547,10 @@ describe('/pro/agenda: recurring appointment suggestions', () => {
 
     await user.click(within(suggestions).getByRole('button', { name: '21/01/2030, 09:00 às 11:30' }));
     expect(screen.getByLabelText('Dia')).toHaveValue('2030-01-21');
-    expect(screen.getByLabelText('Início')).toHaveValue('09:00');
-    expect(screen.getByLabelText('Término')).toHaveValue('11:30');
+    expect(screen.getByLabelText(t.das)).toHaveValue('09:00');
+    expect(screen.getByLabelText(t.ate)).toHaveValue('11:30');
     await user.type(screen.getByLabelText('Valor combinado (R$)'), '180,00');
-    const create = screen.getByRole('button', { name: 'Criar atendimento' });
+    const create = screen.getByRole('button', { name: t.marcar });
     const agreed = screen.getByRole('checkbox', { name: 'O cliente confirmou esta visita.' });
     expect(create).toBeDisabled();
     await user.click(agreed);
@@ -500,7 +561,7 @@ describe('/pro/agenda: recurring appointment suggestions', () => {
 
     await user.click(agreed);
     await user.click(create);
-    expect(await screen.findByText('Atendimento criado.')).toBeInTheDocument();
+    expect(await screen.findByText(t.marcado)).toBeInTheDocument();
     await waitFor(() => expect(within(suggestions).getByRole('button', { name: '21/01/2030, 09:00 às 11:30' })).toBeDisabled());
     expect(screen.getByLabelText('Intervalo entre visitas (opcional)')).toHaveValue('7');
 
@@ -534,12 +595,15 @@ describe('/pro/agenda: recurring appointment suggestions', () => {
     await user.selectOptions(interval, '');
     expect(screen.queryByRole('list', { name: 'Próximos horários sugeridos' })).not.toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: 'O cliente confirmou esta visita.' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Criar atendimento' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: t.marcar })).toBeEnabled();
     expect(fake.rpcCalls.filter(call => call.name === 'create_own_booking')).toHaveLength(0);
   });
 });
 
+// The same moves on the simple agenda are in agenda-simples.test.tsx
 describe('/pro/agenda: bookings', () => {
+  onOldScreens();
+
   it('keeps refusal available but requires a verified commission before acceptance', async () => {
     bookings = [booking('b-2', { status: 'requested', origin: 'platform' })];
     fake.rpcs.compute_platform_fee = () => ruleError('not_allowed');
@@ -564,6 +628,7 @@ describe('/pro/agenda: bookings', () => {
     const first = (await screen.findByText('15/01/2030, 09:00 às 13:00')).closest('li') as HTMLElement;
     expect(within(first).getByText('Confirmado')).toBeInTheDocument();
     expect(within(first).getByText('Cliente seu')).toBeInTheDocument();
+    expect(within(first).getByRole('button', { name: 'Preparar reagendamento' })).toBeInTheDocument();
     await user.click(within(first).getByRole('button', { name: 'Iniciar' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Esta mudança de situação não é permitida agora');
     expect(fake.rpcCalls.find(call => call.name === 'transition_booking')?.args).toEqual({ p_booking: 'b-1', p_to: 'in_progress', p_reason: null });
@@ -629,13 +694,15 @@ describe('/pro/agenda: bookings', () => {
   });
 });
 
+const words = simples.remarcar;
+
 describe('/pro/agenda: proposing a new time', () => {
   it('lets the provider edit and copy the proposal while keeping the original booking', async () => {
     bookings = [booking('b-1')];
     const user = userEvent.setup();
     renderPro('/pro/agenda');
     const item = (await screen.findByText('15/01/2030, 09:00 às 13:00')).closest('li') as HTMLElement;
-    await user.click(within(item).getByRole('button', { name: 'Preparar reagendamento' }));
+    await user.click(within(item).getByRole('button', { name: words.abrir }));
     fireEvent.change(within(item).getByLabelText('Novo dia'), { target: { value: '2030-01-15' } });
     fireEvent.change(within(item).getByLabelText('Novo início'), { target: { value: '09:00' } });
     fireEvent.change(within(item).getByLabelText('Novo término'), { target: { value: '13:00' } });
@@ -646,13 +713,13 @@ describe('/pro/agenda: proposing a new time', () => {
     fireEvent.change(within(item).getByLabelText('Novo término'), { target: { value: '14:00' } });
     await user.click(within(item).getByRole('button', { name: 'Preparar mensagem' }));
 
-    const message = within(item).getByLabelText('Mensagem de reagendamento') as HTMLTextAreaElement;
+    const message = within(item).getByLabelText(words.mensagem) as HTMLTextAreaElement;
     expect(message.value).toContain('15/01/2030, 09:00 às 13:00');
     expect(message.value).toContain('15/01/2030, 10:00 às 14:00');
     expect(message.value).toContain('Você confirma o novo horário?');
     const edited = 'Carlos, você pode confirmar o novo horário das 10h às 14h?';
     fireEvent.change(message, { target: { value: edited } });
-    await user.click(within(item).getByRole('button', { name: 'Copiar proposta' }));
+    await user.click(within(item).getByRole('button', { name: words.copiar }));
     expect(await navigator.clipboard.readText()).toBe(edited);
     expect(within(item).getByText('15/01/2030, 09:00 às 13:00')).toBeInTheDocument();
     expect(fake.rpcCalls.some(call => ['create_own_booking', 'transition_booking'].includes(call.name))).toBe(false);
@@ -660,7 +727,7 @@ describe('/pro/agenda: proposing a new time', () => {
     expect(fake.functionCalls).toEqual([]);
 
     fireEvent.change(within(item).getByLabelText('Novo início'), { target: { value: '11:00' } });
-    expect(within(item).queryByRole('button', { name: 'Copiar proposta' })).not.toBeInTheDocument();
+    expect(within(item).queryByRole('button', { name: words.copiar })).not.toBeInTheDocument();
   });
 
   it('checks other appointments and time off and offers proposals only for a future own booking', async () => {
@@ -673,8 +740,8 @@ describe('/pro/agenda: proposing a new time', () => {
     timeOff = [{ id: 't-off', period: '[2030-01-19T03:00:00Z,2030-01-20T03:00:00Z)' }];
     const user = userEvent.setup();
     renderPro('/pro/agenda');
-    const action = await screen.findByRole('button', { name: 'Preparar reagendamento' });
-    expect(screen.getAllByRole('button', { name: 'Preparar reagendamento' })).toHaveLength(1);
+    const action = await screen.findByRole('button', { name: words.abrir });
+    expect(screen.getAllByRole('button', { name: words.abrir })).toHaveLength(1);
     await user.click(action);
     const form = screen.getByRole('form', { name: 'Proposta de reagendamento' });
     fireEvent.change(within(form).getByLabelText('Novo dia'), { target: { value: '2030-01-16' } });
@@ -682,12 +749,12 @@ describe('/pro/agenda: proposing a new time', () => {
     fireEvent.change(within(form).getByLabelText('Novo término'), { target: { value: '12:00' } });
     await user.click(within(form).getByRole('button', { name: 'Preparar mensagem' }));
     expect(await within(form).findByRole('alert')).toHaveTextContent('Este horário não está mais livre');
-    expect(within(form).queryByRole('button', { name: 'Copiar proposta' })).not.toBeInTheDocument();
+    expect(within(form).queryByRole('button', { name: words.copiar })).not.toBeInTheDocument();
 
     fireEvent.change(within(form).getByLabelText('Novo dia'), { target: { value: '2030-01-19' } });
     await user.click(within(form).getByRole('button', { name: 'Preparar mensagem' }));
     expect(await within(form).findByRole('alert')).toHaveTextContent('Este horário não está mais livre');
-    expect(within(form).queryByLabelText('Mensagem de reagendamento')).not.toBeInTheDocument();
+    expect(within(form).queryByLabelText(words.mensagem)).not.toBeInTheDocument();
   });
 });
 
@@ -697,7 +764,7 @@ describe('/pro/agenda: confirming a reschedule', () => {
     fake.rpcs.reschedule_own_booking = () => ruleError('slot_unavailable');
     const user = userEvent.setup();
     renderPro('/pro/agenda');
-    await user.click(await screen.findByRole('button', { name: 'Preparar reagendamento' }));
+    await user.click(await screen.findByRole('button', { name: words.abrir }));
     const form = screen.getByRole('form', { name: 'Proposta de reagendamento' });
     fireEvent.change(within(form).getByLabelText('Novo dia'), { target: { value: '2030-01-16' } });
     fireEvent.change(within(form).getByLabelText('Novo início'), { target: { value: '10:00' } });
@@ -717,7 +784,8 @@ describe('/pro/agenda: confirming a reschedule', () => {
       return ok('b-1');
     };
     await user.click(confirm);
-    expect(await screen.findByText('Atendimento reagendado.')).toBeInTheDocument();
+    // The form that was tapped left the screen: the answer takes the focus
+    await waitFor(() => expect(screen.getByText('Atendimento reagendado.')).toHaveFocus());
     expect(await screen.findByText('16/01/2030, 10:00 às 12:00')).toBeInTheDocument();
     expect(fake.rpcCalls.filter(call => call.name === 'reschedule_own_booking').at(-1)?.args).toEqual({
       p_booking: 'b-1',
@@ -726,6 +794,41 @@ describe('/pro/agenda: confirming a reschedule', () => {
       p_client_confirmed: true,
     });
     expect(fake.functionCalls).toEqual([]);
+  });
+
+  it('answers each change once, always with the focus, and one answer at a time', async () => {
+    bookings = [booking('b-1')];
+    let day = 15;
+    fake.rpcs.reschedule_own_booking = () => {
+      day += 1;
+      bookings = [booking('b-1', { period: `[2030-01-${day}T13:00:00Z,2030-01-${day}T15:00:00Z)` })];
+      return ok('b-1');
+    };
+    fake.rpcs.transition_booking = () => {
+      bookings = [booking('b-1', { status: 'canceled', period: `[2030-01-${day}T13:00:00Z,2030-01-${day}T15:00:00Z)` })];
+      return ok('canceled');
+    };
+    const user = userEvent.setup();
+    renderPro('/pro/agenda');
+    const reschedule = async (to: number) => {
+      await user.click(await screen.findByRole('button', { name: words.abrir }));
+      const form = screen.getByRole('form', { name: 'Proposta de reagendamento' });
+      fireEvent.change(within(form).getByLabelText('Novo dia'), { target: { value: `2030-01-${to}` } });
+      fireEvent.change(within(form).getByLabelText('Novo início'), { target: { value: '10:00' } });
+      fireEvent.change(within(form).getByLabelText('Novo término'), { target: { value: '12:00' } });
+      await user.click(within(form).getByRole('button', { name: 'Preparar mensagem' }));
+      await user.click(within(form).getByRole('checkbox', { name: 'O cliente confirmou esse novo horário.' }));
+      await user.click(within(form).getByRole('button', { name: 'Confirmar novo horário' }));
+      expect(await screen.findByText(`${to}/01/2030, 10:00 às 12:00`)).toBeInTheDocument();
+      await waitFor(() => expect(screen.getByText('Atendimento reagendado.')).toHaveFocus());
+    };
+    await reschedule(16);
+    await reschedule(17);
+
+    await user.click(screen.getByRole('button', { name: simples.trabalho.cancelar }));
+    await user.click(screen.getByRole('button', { name: simples.trabalho.cancelarSim }));
+    await waitFor(() => expect(screen.getByText(simples.trabalho.cancelado)).toHaveFocus());
+    expect(screen.queryByText('Atendimento reagendado.')).not.toBeInTheDocument();
   });
 });
 

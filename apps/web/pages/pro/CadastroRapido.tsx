@@ -1,27 +1,31 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Clock } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { findOccupation } from '../../catalog';
+import { RIDE_DRIVERS } from '../../catalog/rideDrivers.mjs';
 import ErrorAlert from '../../components/ErrorAlert';
-import FieldError from '../../components/FieldError';
 import PageStatus from '../../components/PageStatus';
 import TermsGate from '../../components/TermsGate';
+import DistrictField from '../../components/address/DistrictField';
+import CreatingRegistration from '../../components/pro/CreatingRegistration';
+import RegistryField from '../../components/pro/RegistryField';
 import WhatYouDoField from '../../components/pro/WhatYouDoField';
-import WhereYouWorkField from '../../components/pro/WhereYouWorkField';
-import ActionBar from '../../components/ui/ActionBar';
-import Button from '../../components/ui/Button';
+import WorkerListCard from '../../components/pro/WorkerListCard';
+import { WORKER_DRAFT } from '../../components/pro/cadastro/registration';
 import LinkButton from '../../components/ui/LinkButton';
-import Select from '../../components/ui/Select';
-import { cardClassRoomy, simpleInput, simpleLabel } from '../../components/ui/classes';
+import StepFlow, { type FlowStep } from '../../components/ui/StepFlow';
+import { simpleInput } from '../../components/ui/classes';
+import { simpleScope } from '../../components/ui/simpleScope';
 import { loadPublicSettings } from '../../config/features';
 import { LAUNCH_CELL } from '../../config/launchCell';
 import { useAuth } from '../../contexts/AuthContext';
-import { cidade } from '../../copy/cliente/cidade';
+import { kit } from '../../copy/comum/kit';
 import { cadastroRapido as t } from '../../copy/trabalho/cadastro';
-import { trackStep } from '../../lib/journey';
+import { districtLabel } from '../../lib/districtSearch';
+import { toAppError } from '../../lib/errors';
 import { formatPhoneBR } from '../../lib/phone';
 import { useAsync } from '../../lib/useAsync';
-import { useDraft } from '../../lib/useDraft';
+import { useRideNetwork } from '../../lib/useRideNetwork';
+import { clearDraft, readDraft, useDraft, writeDraft } from '../../lib/useDraft';
 import { updateProfile } from '../../services/account';
 import { listNeighborhoods } from '../../services/neighborhoods';
 import {
@@ -32,322 +36,438 @@ import {
   startProvider,
   type WorkerWaitlistEntry,
 } from '../../services/providers';
-import { EMPTY_WORKER, checkWorker, isOpenFor, servedDistricts, type WorkerDraft, type WorkerErrors, type WorkerField } from './cadastroRapidoModel';
+import { EMPTY_WORKER, checkWorker, isOpenFor, servedDistricts, type WorkerDraft } from './cadastroRapidoModel';
 
-// Plan QT-02 (ui_journeys.trabalho): name, what the person does, where and the phone, on one screen that a visitor
-// fills before signing in. Outside the launch cell it keeps a place in the waiting list and asks for no document.
+// Plan QT-02 (ui_journeys.trabalho): what the person does, where, the name and the phone, one question per screen, that
+// a visitor answers before signing in. Back from there the answers create the registration by themselves and the first
+// document opens. Outside the launch cell it keeps a place in the waiting list and asks for no document.
 
-const DRAFT_KEY = 'cadastro-trabalho';
-const FIELD_ID: Record<WorkerField, string> = {
-  nome: 'trab-nome',
-  oque: 'trab-oque',
-  registro: 'trab-registro',
-  estado: 'trab-estado',
-  onde: 'trab-onde',
-  celular: 'trab-celular',
-};
-const STATES = (Object.keys(cidade.estados) as Array<keyof typeof cidade.estados>).map(uf => ({ value: uf, label: cidade.estados[uf] }));
+const DRAFT_KEY = WORKER_DRAFT;
+/** Where StepFlow keeps the question the person is on. */
+const STEP_KEY = `${DRAFT_KEY}:passo`;
+/** How long the next question waits to know whether the occupation asks for a registry. */
+const REGISTRY_WAIT_MS = 4000;
+
+interface ScreenState {
+  /** The question of this entry of the history (StepFlow). */
+  passo?: string;
+  /** Left by the sign-in, whatever its value: the person comes from there. */
+  entrou?: boolean;
+  /** The answers of the waiting list are being changed: an entry of its own, so the phone's Back returns to the list. */
+  mudando?: boolean;
+}
 
 const CadastroRapido: React.FC<{ onCreated?: () => void }> = ({ onCreated }) => {
   const auth = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [params] = useSearchParams();
+  const here = { pathname: location.pathname, search: location.search };
+  const screen = (location.state ?? {}) as ScreenState;
   const userId = auth.authUser?.id ?? null;
   const [stored, setDraft, forget] = useDraft<WorkerDraft>(DRAFT_KEY, EMPTY_WORKER);
+  // The letters of a district not chosen yet: a reload brings them back
+  const [districtText, setDistrictText, forgetDistrictText] = useDraft<string>(`${DRAFT_KEY}:onde`, '');
+  const [resumed] = useState(() => readDraft<string>(STEP_KEY));
   // The occupation of a service page's link goes over an older draft, once per link
   const linked = findOccupation(params.get('ocupacao'))?.slug ?? '';
-  const draft: WorkerDraft =
-    linked && stored.fromLink !== linked
-      ? { ...stored, phrase: '', occupationSlug: linked, registryNumber: '', registryUf: '', fromLink: linked }
-      : stored;
-  const startOver = () => setDraft({ ...EMPTY_WORKER, fromLink: linked });
-  const [errors, setErrors] = useState<WorkerErrors>({});
+  const fresh = linked !== '' && stored.fromLink !== linked;
+  const draft: WorkerDraft = fresh
+    ? { ...stored, phrase: '', occupationSlug: linked, registryNumber: '', registryUf: '', fromLink: linked, signingIn: false }
+    : stored;
+  // Any change is made here, with the button on the screen: nothing is sent by itself after it
+  const update = (changes: Partial<WorkerDraft>) => setDraft({ ...draft, signingIn: false, ...changes });
+
   const [error, setError] = useState<unknown>(null);
-  const [busy, setBusy] = useState(false);
-  const [editing, setEditing] = useState(false);
+  const [stage, setStage] = useState<'creating' | 'created' | null>(null);
   const sending = useRef(false);
-  const listHeading = useRef<HTMLHeadingElement>(null);
-  const [joined, setJoined] = useState(false);
-  // What this screen itself saved or removed, ahead of what was read when it opened
+  const page = useRef<HTMLDivElement>(null);
+  // The waiting list: what this screen itself saved or removed goes ahead of what was read when it opened
   const [saved, setSaved] = useState<WorkerWaitlistEntry | null>();
+  const [leaving, setLeaving] = useState(false);
+  // A visitor who answered and then signed in goes on with those answers, not with an older place in the list
+  const [answersFirst, setAnswersFirst] = useState(draft.signingIn);
 
-  useEffect(() => {
-    trackStep('cadastro', 'jornada', 'start', { hasAccount: !!userId, uiVersion: 'nova' });
-  }, [userId]);
-
+  const occupation = findOccupation(draft.occupationSlug);
+  const slug = occupation?.slug ?? '';
+  // The same words of the door ("Dirigir / Ainda não abriu"): nobody registers as a driver while no ride is taken
+  const rides = useRideNetwork();
+  const closedRide = RIDE_DRIVERS.has(slug) && !rides.open;
+  // The first answer of the rides has not arrived: nothing is said about them yet
+  const ridesLoading = closedRide && rides.loading;
   const districts = useAsync(listNeighborhoods, 'cadastro-bairros');
   const settings = useAsync(loadPublicSettings, 'public-settings');
   const waiting = useAsync(async () => (userId ? myWorkerWaitlist() : null), userId ?? 'visitante');
-  const policy = useAsync(() => getPolicies(draft.occupationSlug ? [draft.occupationSlug] : []), draft.occupationSlug);
+  const policy = useAsync(() => getPolicies(slug ? [slug] : []), slug);
+
+  // The registry is a question of its own: the next one waits a little to know whether it is that one
+  const [gaveUp, setGaveUp] = useState('');
+  const asking = slug !== '' && policy.loading;
+  const knowsRegistry = !asking || gaveUp === slug;
+  useEffect(() => {
+    if (!asking) return;
+    const timer = window.setTimeout(() => setGaveUp(slug), REGISTRY_WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [asking, slug]);
 
   const pilot = settings.data?.pilotNeighborhoods ?? [];
   const featured = settings.data?.featuredOccupations ?? [];
+  const all = districts.data ?? [];
   const isOpen = (answer: Pick<WorkerWaitlistEntry, 'occupationSlug' | 'neighborhoodId' | 'coverage'>): boolean => {
-    const all = districts.data ?? [];
     const home = all.find(n => n.id === answer.neighborhoodId);
     return !home || !answer.occupationSlug || isOpenFor(answer.occupationSlug, servedDistricts(home, answer.coverage, all), pilot, featured, all);
   };
-  const districtName = (id: string) => districts.data?.find(n => n.id === id)?.name ?? '';
 
-  const update = (changes: Partial<WorkerDraft>, cleared: WorkerField[] = []) => {
-    setDraft({ ...draft, ...changes });
-    if (cleared.some(field => errors[field])) {
-      setErrors(Object.fromEntries(Object.entries(errors).filter(([field]) => !cleared.includes(field as WorkerField))));
-    }
-  };
-
-  const occupation = findOccupation(draft.occupationSlug);
-  const home = districts.data?.find(n => n.id === draft.neighborhoodId);
+  const home = all.find(n => n.id === draft.neighborhoodId);
   const open = isOpen(draft);
-  const requirement = occupation ? policy.data?.[occupation.slug] : undefined;
-  const asksRegistry = open && requirement?.requiresRegistry === true;
+  const requirement = policy.data?.[slug];
+  // The policy did not answer and the database refused the registration without the registry
+  const [refused, setRefused] = useState('');
+  // Where the occupation has no district at all there is only the waiting list, which asks for no registry
+  const asksRegistry =
+    slug !== '' && (requirement?.requiresRegistry === true || refused === slug) && isOpenFor(slug, all.map(n => n.slug), pilot, featured, all);
   const name = draft.name ?? auth.profile?.full_name ?? '';
   const phone = draft.phone ?? formatPhoneBR(auth.profile?.phone);
+  const missing = checkWorker({ ...draft, name, phone, occupation: !!occupation, district: !!home }, asksRegistry);
   // The answers decide between a registration and the waiting list: wait for what tells one from the other
-  const loading = !settings.data || !districts.data || (!!occupation && policy.loading && !requirement);
+  const ready = !!settings.data && !!districts.data && knowsRegistry && !ridesLoading;
 
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (sending.current || loading) return;
-    const found = checkWorker(
-      { name, phone, occupation: !!occupation, district: !!home, registryNumber: draft.registryNumber, registryUf: draft.registryUf },
-      asksRegistry,
-    );
-    setErrors(found);
-    setError(null);
-    const first = (Object.keys(found) as WorkerField[])[0];
-    if (first) {
-      const target = document.getElementById(FIELD_ID[first]);
-      (target?.matches('input') ? target : target?.querySelector<HTMLElement>('button'))?.focus();
-      return;
-    }
-    if (!userId) {
-      setDraft({ ...draft, signingIn: true });
-      navigate(`/entrar?next=${encodeURIComponent(`${location.pathname}${location.search}`)}`);
-      return;
-    }
-    if (!occupation || !home) return;
+  const startOver = () => {
+    setDraft({ ...EMPTY_WORKER, fromLink: linked });
+    clearDraft(STEP_KEY);
+  };
+
+  const send = async (byItself = false) => {
+    if (sending.current || !userId || !occupation || !home) return;
     sending.current = true;
-    setBusy(true);
+    setError(null);
+    if (byItself) setStage('creating');
+    // On the device before anything is sent: neither a reload nor another visit sends it by itself again
+    writeDraft<WorkerDraft>(DRAFT_KEY, { ...draft, signingIn: false });
     try {
       // The registration has a name of its own; the waiting list keeps it only in the profile
       const accountName = auth.profile?.full_name;
       const keepsName = !accountName || (!open && accountName !== name);
       await updateProfile(userId, { phone, ...(keepsName ? { full_name: name } : {}) });
-      const answer: WorkerWaitlistEntry = { occupationSlug: occupation.slug, neighborhoodId: home.id, coverage: draft.coverage };
+      const answer: WorkerWaitlistEntry = { occupationSlug: slug, neighborhoodId: home.id, coverage: draft.coverage };
       if (open) {
         await startProvider({
           displayName: name,
-          occupation: occupation.slug,
+          occupation: slug,
           neighborhoodId: home.id,
           coverage: draft.coverage,
           ...(asksRegistry ? { registryNumber: draft.registryNumber, registryUf: draft.registryUf } : {}),
         });
-        forget();
+        setStage('created');
         onCreated?.();
       } else {
         await joinWorkerWaitlist(answer);
         setSaved(answer);
-        setEditing(false);
-        setJoined(true);
-        startOver();
+        setAnswersFirst(false);
+        navigate(here, { replace: true, state: null });
       }
+      forget();
+      forgetDistrictText();
+      clearDraft(STEP_KEY);
       // The registration that appears here takes this screen's place (pages/pro/Cadastro.tsx)
       auth.refreshProfile?.();
     } catch (err) {
-      setError(err);
+      update({});
+      setStage(null);
+      // The question of the registry opens, and says by itself what is missing
+      if (toAppError(err).code === 'registry_required' && !asksRegistry) setRefused(slug);
+      else setError(err);
     } finally {
       sending.current = false;
-      setBusy(false);
     }
   };
 
+  // Never the end of the journey: it is measured when the documents are sent (pages/pro/CadastroDocumentos.tsx)
+  const finish = async () => {
+    if (userId) {
+      await send();
+    } else {
+      update({ signingIn: true });
+      navigate(`/entrar?next=${encodeURIComponent(`${location.pathname}${location.search}`)}`);
+    }
+    return false;
+  };
+
   const leave = async () => {
-    setBusy(true);
+    setLeaving(true);
     setError(null);
     try {
       await leaveWorkerWaitlist();
-      setJoined(false);
-      setEditing(false);
       setSaved(null);
       startOver();
     } catch (err) {
       setError(err);
     } finally {
-      setBusy(false);
+      setLeaving(false);
     }
   };
 
-  const edit = (entry: WorkerWaitlistEntry) => {
-    setDraft({ ...draft, occupationSlug: entry.occupationSlug, neighborhoodId: entry.neighborhoodId, coverage: entry.coverage });
-    setJoined(false);
-    setEditing(true);
+  /** Opens the answers of the list to be changed, at the given question. */
+  const edit = (kept: WorkerWaitlistEntry, question: string) => {
+    update({ ...kept, phrase: '', neighborhoodKnown: undefined });
+    navigate(here, { state: { passo: question, mudando: true } satisfies ScreenState });
   };
 
   const backToList = () => {
-    setErrors({});
     setError(null);
-    setEditing(false);
-    setJoined(true);
-    startOver();
+    setAnswersFirst(false);
+    navigate(here, { replace: true, state: null });
   };
 
   const entry = !userId ? null : saved === undefined ? waiting.data : saved;
-  // A visitor who answered and then signed in goes on with those answers, not with an older place in the list
-  const showsList = !!entry && !editing && !draft.signingIn;
+  const showsList = !!entry && !screen.mudando && !answersFirst;
   const entryName = entry ? findOccupation(entry.occupationSlug)?.name ?? entry.occupationSlug : '';
-  const moveFocus = joined && showsList;
-  useLayoutEffect(() => {
-    if (moveFocus) listHeading.current?.focus();
-  }, [moveFocus]);
+
+  const cameBack = screen.entrou !== undefined;
+  const exit = () => {
+    if (entry) backToList();
+    // The entry before this one may be the sign-in, which would send the person straight back here
+    else if (!cameBack && (window.history.state as { idx?: number } | null)?.idx) navigate(-1);
+    else navigate('/para-profissionais');
+  };
+
+  const asked = screen.passo ?? resumed ?? 'oque';
+  const onFirst = !occupation || asked === 'oque';
+
+  // What had the focus is gone, and the screen is still the same
+  const toTitle = () => page.current?.querySelector<HTMLElement>('h2')?.focus();
+  const retryDistricts = () => {
+    districts.reload();
+    toTitle();
+  };
+
+  const noDistricts = !!districts.error && !districts.data;
+  const notYet = districts.error ? t.tenteDeNovo : t.aindaCarregando;
+  const closedNotice = (
+    <div role="status">
+      {!open && occupation && home && (
+        <div className="space-y-2 rounded-xl bg-amber-50 p-4 text-base text-amber-900">
+          <p className="font-semibold">{t.esperaTitulo}</p>
+          <p>{t.esperaTexto(occupation.name, districtLabel(home.name, draft.neighborhoodKnown))}</p>
+          <p>{t.esperaSemDocumento}</p>
+        </div>
+      )}
+    </div>
+  );
+  const districtsFailed = <ErrorAlert error={districts.error} withAction onRetry={retryDistricts} />;
+
+  const steps: FlowStep[] = [
+    {
+      id: 'oque',
+      title: t.oQue,
+      canContinue: !missing.oque && !closedRide,
+      missing: missing.oque ?? (closedRide ? t.semCorridas : undefined),
+      content: ({ next, missingId }) => (
+        <WhatYouDoField
+          id="trab-oque"
+          phrase={draft.phrase}
+          value={slug}
+          shortcuts={featured.length > 0 ? featured : LAUNCH_CELL.occupations}
+          missingId={missingId}
+          closed={closedRide ? t.semCorridas : undefined}
+          onChange={(phrase, occupationSlug) =>
+            update({ phrase, occupationSlug, ...(occupationSlug !== slug ? { registryNumber: '', registryUf: '' } : {}) })
+          }
+          onPick={() => { if (!closedRide) next(); }}
+        />
+      ),
+    },
+    ...(asksRegistry
+      ? [
+          {
+            id: 'registro',
+            title: t.registro,
+            canContinue: !missing.registro && !missing.estado,
+            missing: missing.registro ?? missing.estado,
+            content: ({ missingId }) => (
+              <RegistryField
+                id="trab-registro"
+                name={requirement?.registryName || requirement?.regulatorBody || ''}
+                number={draft.registryNumber}
+                uf={draft.registryUf}
+                missingId={missingId}
+                onNumber={registryNumber => update({ registryNumber })}
+                onUf={registryUf => update({ registryUf })}
+              />
+            ),
+          } satisfies FlowStep,
+        ]
+      : []),
+    {
+      id: 'onde',
+      title: t.onde,
+      // Answered before, with the list still on its way: the last question waits for it
+      canContinue: districts.data ? !missing.onde : draft.neighborhoodId !== '',
+      missing: districts.data ? missing.onde : notYet,
+      content: ({ next, missingId }) => (
+        <div className="space-y-4">
+          {noDistricts && districtsFailed}
+          {/* Only hidden, so that what was typed is there when the list arrives */}
+          <div hidden={noDistricts}>
+            <DistrictField
+              id="trab-onde"
+              label={t.onde}
+              hideLabel
+              districts={districts.data}
+              value={draft.neighborhoodId}
+              known={draft.neighborhoodKnown}
+              // With the list missing, the line speaks of "Tentar de novo"
+              messageId={noDistricts ? undefined : missingId}
+              initialText={districtText}
+              onText={setDistrictText}
+              onChange={(neighborhoodId, neighborhoodKnown) => update({ neighborhoodId, neighborhoodKnown })}
+              // A district that has not opened stays on the screen, with what that means
+              onPick={neighborhoodId => {
+                if (isOpen({ ...draft, neighborhoodId })) next();
+                else toTitle();
+              }}
+            />
+          </div>
+          {/* Where there are no requests yet, what that means takes the place of the help */}
+          {open && <p className="text-base text-gray-700">{t.ondeAjuda}</p>}
+          {closedNotice}
+        </div>
+      ),
+    },
+    {
+      id: 'nome',
+      title: t.nome,
+      canContinue: !missing.nome,
+      missing: missing.nome,
+      content: ({ missingId }) => (
+        <div>
+          <input
+            id="trab-nome"
+            type="text"
+            aria-label={t.nome}
+            aria-invalid={missingId ? true : undefined}
+            aria-describedby={`trab-nome-dica ${missingId ?? ''}`.trim()}
+            autoComplete="name"
+            autoCapitalize="words"
+            enterKeyHint="next"
+            maxLength={120}
+            className={simpleInput}
+            value={name}
+            onChange={e => update({ name: e.target.value })}
+          />
+          <p id="trab-nome-dica" className="mt-2 text-base text-gray-700">{t.nomeAjuda}</p>
+        </div>
+      ),
+    },
+    {
+      id: 'celular',
+      title: t.celular,
+      canContinue: !missing.celular && ready,
+      missing: missing.celular ?? notYet,
+      content: ({ missingId }) => (
+        <div className="space-y-4">
+          <div>
+            <input
+              id="trab-celular"
+              type="tel"
+              inputMode="tel"
+              aria-label={t.celular}
+              aria-invalid={missingId && missing.celular ? true : undefined}
+              aria-describedby={`trab-celular-dica ${missingId ?? ''}`.trim()}
+              autoComplete="tel-national"
+              placeholder={t.celularExemplo}
+              className={simpleInput}
+              value={phone}
+              onChange={e => update({ phone: e.target.value })}
+            />
+            <p id="trab-celular-dica" className="mt-2 text-base text-gray-700">{t.celularAjuda}</p>
+          </div>
+          {closedNotice}
+          {entry && (
+            <div className="text-base text-gray-800">
+              <p>{t.jaNaLista(entryName)}</p>
+              <LinkButton className="text-base" onClick={backToList}>{t.voltarLista}</LinkButton>
+            </div>
+          )}
+          {districtsFailed}
+          <ErrorAlert error={error} />
+          {!userId && <p className="text-base text-gray-700">{t.entrarAviso}</p>}
+        </div>
+      ),
+    },
+  ];
+
+  // Only who comes from the sign-in with the answers given before it: a plain visit never sends anything
+  const goesOn = !!userId && cameBack && draft.signingIn;
+  // The link already answered the first question; "Voltar" still opens it
+  const linkStarts = fresh && !screen.passo;
+  let view: 'criando' | 'espera' | 'lista' | 'perguntas';
+  if (stage || (goesOn && ready && open && !closedRide && Object.keys(missing).length === 0)) view = 'criando';
+  else if ((goesOn && !ready && !districts.error) || (userId && waiting.loading && !waiting.data)) view = 'espera';
+  else if (showsList) view = settings.data && (districts.data || districts.error) ? 'lista' : 'espera';
+  else view = linkStarts || (!onFirst && (!knowsRegistry || ridesLoading)) ? 'espera' : 'perguntas';
+
+  // The page keeps its own focus when it opens. Then whatever takes the place of something else here starts from its
+  // title, as StepFlow does from one question to the next
+  const shown = useRef(false);
+  useEffect(() => {
+    if (view === 'espera') return;
+    if (shown.current) toTitle();
+    shown.current = true;
+  }, [view]);
 
   let body: React.ReactNode;
-  if (userId && waiting.loading && !waiting.data) {
-    body = <PageStatus />;
-  } else if (showsList && ((!districts.data && !districts.error) || !settings.data)) {
-    body = <PageStatus />;
-  } else if (showsList && entry) {
-    const where = districtName(entry.neighborhoodId);
-    const opened = !!where && isOpen(entry);
+  if (view === 'criando') {
     body = (
-      <section aria-labelledby="trab-lista" className={`${cardClassRoomy} space-y-4`}>
-        <h2 id="trab-lista" ref={listHeading} tabIndex={-1} className="flex items-center gap-2 text-lg font-bold text-gray-800">
-          <Clock size={20} className="shrink-0 text-primary" aria-hidden="true" /> {opened ? t.abriuTitulo : t.naListaTitulo}
-        </h2>
-        <p className="text-base text-gray-700">{opened ? t.abriuTexto(entryName, where) : t.naListaTexto(entryName, where)}</p>
-        <ErrorAlert error={districts.error} withAction onRetry={districts.reload} />
-        <ErrorAlert error={error} />
-        <Button variant={opened ? 'simple' : 'simpleSecondary'} disabled={busy} onClick={() => edit(entry)}>
-          {opened ? t.abriuBotao : t.mudar}
-        </Button>
-        <LinkButton className="text-base" disabled={busy} onClick={() => void leave()}>{t.sair}</LinkButton>
-      </section>
+      <CreatingRegistration
+        start={stage === 'created' ? undefined : () => void send(true)}
+        created={stage === 'created'}
+        onGoOn={() => auth.refreshProfile?.()}
+      />
+    );
+  } else if (view === 'espera') {
+    body = (
+      <>
+        <PageStatus />
+        {linkStarts && <Navigate to={here} replace state={{ ...screen, passo: 'onde' } satisfies ScreenState} />}
+      </>
+    );
+  } else if (view === 'lista' && entry) {
+    const district = all.find(n => n.id === entry.neighborhoodId)?.name ?? '';
+    const opened = district !== '' && isOpen(entry) && (rides.open || !RIDE_DRIVERS.has(entry.occupationSlug));
+    body = (
+      <WorkerListCard
+        occupation={entryName}
+        district={district}
+        opened={opened}
+        busy={leaving}
+        error={error}
+        districtsError={districts.error}
+        onRetry={retryDistricts}
+        onChange={() => edit(entry, opened ? 'celular' : 'oque')}
+        onLeave={() => void leave()}
+      />
     );
   } else {
     body = (
-      <form onSubmit={submit} noValidate aria-label={t.titulo} className="space-y-6">
-        <p className="text-base text-gray-700">{t.abertura}</p>
+      <>
+        {onFirst && !entry && <p className="text-base text-gray-700">{t.abertura(steps.length)}</p>}
         <ErrorAlert error={saved === undefined ? waiting.error : null} withAction onRetry={waiting.reload} />
-        {entry && (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-gray-50 p-4 text-base text-gray-800">
-            <p className="w-full">{t.jaNaLista(entryName)}</p>
-            <LinkButton className="text-base" disabled={busy} onClick={backToList}>{t.voltarLista}</LinkButton>
-            <LinkButton className="text-base" disabled={busy} onClick={() => void leave()}>{t.sair}</LinkButton>
-          </div>
-        )}
-        <div>
-          <label htmlFor={FIELD_ID.nome} className={simpleLabel}>{t.nome}</label>
-          <input
-            id={FIELD_ID.nome}
-            className={simpleInput}
-            autoComplete="name"
-            maxLength={120}
-            value={name}
-            aria-invalid={errors.nome ? true : undefined}
-            aria-describedby={`trab-nome-dica${errors.nome ? ' trab-nome-erro' : ''}`}
-            onChange={e => update({ name: e.target.value }, ['nome'])}
-          />
-          <p id="trab-nome-dica" className="mt-1 text-base text-gray-600">{t.nomeAjuda}</p>
-          {errors.nome && <FieldError id="trab-nome-erro">{errors.nome}</FieldError>}
-        </div>
-
-        <WhatYouDoField
-          id={FIELD_ID.oque}
-          phrase={draft.phrase}
-          value={draft.occupationSlug}
-          shortcuts={featured.length > 0 ? featured : LAUNCH_CELL.occupations}
-          error={errors.oque}
-          onChange={(phrase, slug) =>
-            update(
-              { phrase, occupationSlug: slug, ...(slug !== draft.occupationSlug ? { registryNumber: '', registryUf: '' } : {}) },
-              ['oque', 'registro', 'estado'],
-            )
-          }
+        <StepFlow
+          steps={steps}
+          onFinish={finish}
+          finishLabel={!userId ? kit.next : open ? t.criar : t.entrarNaLista}
+          draftKey={DRAFT_KEY}
+          track={{ journey: 'cadastro', hasAccount: !!userId }}
+          onExit={exit}
         />
-
-        {asksRegistry && (
-          <div className="space-y-4 rounded-xl bg-gray-50 p-4">
-            <p className="text-base text-gray-700">{t.registroTexto(requirement?.registryName || requirement?.regulatorBody || '')}</p>
-            <div>
-              <label htmlFor={FIELD_ID.registro} className={simpleLabel}>{t.registroNumero}</label>
-              <input
-                id={FIELD_ID.registro}
-                className={simpleInput}
-                autoComplete="off"
-                value={draft.registryNumber}
-                aria-invalid={errors.registro ? true : undefined}
-                aria-describedby={errors.registro ? 'trab-registro-erro' : undefined}
-                onChange={e => update({ registryNumber: e.target.value }, ['registro'])}
-              />
-              {errors.registro && <FieldError id="trab-registro-erro">{errors.registro}</FieldError>}
-            </div>
-            <div id={FIELD_ID.estado}>
-              <Select
-                label={t.registroEstado}
-                options={STATES}
-                value={draft.registryUf || null}
-                error={errors.estado}
-                onChange={uf => update({ registryUf: uf }, ['estado'])}
-              />
-            </div>
-          </div>
-        )}
-
-        <WhereYouWorkField
-          id={FIELD_ID.onde}
-          districts={districts.data}
-          failed={!!districts.error}
-          first={pilot.length > 0 ? pilot : LAUNCH_CELL.districts}
-          value={draft.neighborhoodId}
-          coverage={draft.coverage}
-          error={errors.onde}
-          onChange={neighborhoodId => update({ neighborhoodId }, ['onde'])}
-          onCoverage={coverage => update({ coverage })}
-        />
-        <ErrorAlert error={districts.error} withAction onRetry={districts.reload} />
-
-        <div>
-          <label htmlFor={FIELD_ID.celular} className={simpleLabel}>{t.celular}</label>
-          <input
-            id={FIELD_ID.celular}
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel-national"
-            className={simpleInput}
-            placeholder={t.celularExemplo}
-            value={phone}
-            aria-invalid={errors.celular ? true : undefined}
-            aria-describedby={`trab-celular-dica${errors.celular ? ' trab-celular-erro' : ''}`}
-            onChange={e => update({ phone: e.target.value }, ['celular'])}
-          />
-          <p id="trab-celular-dica" className="mt-1 text-base text-gray-600">{t.celularAjuda}</p>
-          {errors.celular && <FieldError id="trab-celular-erro">{errors.celular}</FieldError>}
-        </div>
-
-        <div role="status">
-          {!open && occupation && home && (
-            <div className="space-y-2 rounded-xl bg-amber-50 p-4 text-base text-amber-900">
-              <p className="font-semibold">{t.esperaTitulo}</p>
-              <p>{t.esperaTexto(occupation.name, home.name)}</p>
-              <p>{t.esperaSemDocumento}</p>
-            </div>
-          )}
-        </div>
-        {!userId && <p className="text-base text-gray-700">{t.entrarAviso}</p>}
-        <ErrorAlert error={error} />
-        <ActionBar>
-          <Button type="submit" variant="simple" disabled={busy || loading}>
-            {!userId ? t.entrar : open ? (busy ? t.criando : t.criar) : busy ? t.entrando : t.entrarNaLista}
-          </Button>
-        </ActionBar>
-      </form>
+      </>
     );
   }
 
   return (
-    <div className="mx-auto max-w-xl space-y-5 px-4 py-6">
-      <h1 className="text-2xl font-bold text-gray-800">{t.titulo}</h1>
+    <div ref={page} className={`mx-auto max-w-xl space-y-4 px-4 py-6 ${simpleScope}`}>
+      <h1 className="text-base font-semibold text-primary">{t.titulo}</h1>
       {userId ? <TermsGate userId={userId}>{body}</TermsGate> : body}
     </div>
   );

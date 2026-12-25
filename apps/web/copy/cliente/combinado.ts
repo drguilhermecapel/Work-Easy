@@ -28,11 +28,12 @@ export const combinado = {
   numero: 'Número',
   complemento: 'Complemento (opcional)',
   referencia: 'Ponto de referência (opcional)',
+  faltaRua: 'Escreva o nome da rua.',
+  faltaNumero: 'Escreva o número. Se não tem, escreva 0.',
   salvar: 'Salvar endereço',
   salvando: 'Salvando…',
   salvo: 'Endereço salvo.',
   mudar: 'Mudar endereço',
-  travado: 'O serviço já começou. O endereço não muda mais por aqui.',
   depois: 'Informar depois',
 
   // After the accept
@@ -46,6 +47,9 @@ export const combinado = {
   onde: 'Onde',
   quanto: 'Quanto',
   semEndereco: 'Endereço ainda não informado.',
+  semEnderecoCliente: 'O cliente ainda não informou o endereço.',
+  enderecoFalhou: 'Não deu para carregar o endereço.',
+  tentar: 'Tentar de novo',
   enderecoComplemento: (complemento: string) => `Complemento: ${complemento}`,
   enderecoReferencia: (referencia: string) => `Referência: ${referencia}`,
 
@@ -55,6 +59,7 @@ export const combinado = {
   whatsapp: 'Conversar no WhatsApp',
   ligar: 'Ligar',
   semTelefone: 'O profissional vai entrar em contato com você.',
+  telefoneFalhou: 'Não deu para carregar o telefone.',
   semTelefoneCliente: 'O cliente ainda não informou um celular.',
   mensagem: (servico: string, quando: string) => `Olá! Sobre o serviço de ${servico} marcado para ${quando}, pelo WorkEasy.`,
 } as const;

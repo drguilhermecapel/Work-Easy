@@ -1,8 +1,10 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { leitura } from '../../copy/corrida/leitura';
 import { motorista as t } from '../../copy/corrida/motorista';
 import { simpleButton } from '../../components/ui/classes';
+import { WAIT_MS } from '../../lib/useRideNetwork';
 import type { RideDashboard } from '../../services/rides';
 import type { NavigationContext } from '../../services/driverJourney';
 import { expectAccessibleScreen } from '../a11y/contract';
@@ -12,23 +14,17 @@ import { leg, offer, panel, ride } from './fixtures';
 const world = vi.hoisted(() => ({
   answers: {} as Record<string, unknown>,
   calls: [] as { name: string; args?: Record<string, unknown> }[],
-  mode: 'on',
   /** The passenger asked to change the ride and waits for the driver. */
   change: false,
-  auth: { authUser: { id: 'driver-a' } as { id: string } | null, isAuthenticated: true, loading: false, mode: 'backend' },
 }));
-vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => world.auth }));
+vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ authUser: { id: 'driver-a' }, isAuthenticated: true, loading: false, mode: 'backend' }) }));
 vi.mock('../../lib/supabase', () => ({ supabase: null, backendEnabled: true }));
-vi.mock('../../config/features', async importOriginal => {
-  const original = await importOriginal<typeof import('../../config/features')>();
-  return { ...original, loadPublicSettings: async () => ({ ...original.DEFAULT_SETTINGS, uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, motorista: world.mode } }) };
-});
 vi.mock('../../services/client', async importOriginal => ({
   ...(await importOriginal<typeof import('../../services/client')>()),
   db: () => ({
     rpc: async (name: string, args?: Record<string, unknown>) => {
       world.calls.push({ name, args });
-      const answer = name in world.answers ? world.answers[name] : {};
+      const answer = name in world.answers ? await world.answers[name] : {};
       return answer instanceof Error ? { data: null, error: { message: answer.message } } : { data: answer, error: null };
     },
   }),
@@ -49,13 +45,10 @@ const nav = (extra: Partial<NavigationContext> = {}): NavigationContext => ({
 });
 const called = (name: string) => world.calls.filter(call => call.name === name).map(call => call.args);
 const button = (name: string) => screen.findByRole('button', { name });
-const Where = () => <p>{'em ' + useLocation().pathname + useLocation().search}</p>;
 const open = (dashboard?: RideDashboard, point?: NavigationContext) => {
   if (dashboard) world.answers.ride_dashboard = dashboard;
   world.answers.driver_navigation = point ?? null;
-  return render(<MemoryRouter initialEntries={['/motorista']}><Routes>
-    <Route path="/motorista" element={<DriveMode />} /><Route path="*" element={<Where />} />
-  </Routes></MemoryRouter>);
+  return render(<MemoryRouter initialEntries={['/motorista']}><DriveMode /></MemoryRouter>);
 };
 /** The full-width main buttons of the screen, by the look of the kit. */
 const mains = () => [...screen.queryAllByRole('button'), ...screen.queryAllByRole('link')].filter(item => simpleButton.split(' ').every(name => item.classList.contains(name))).map(item => item.textContent?.trim());
@@ -64,9 +57,7 @@ const online = { online: true };
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('we-ui-journeys', JSON.stringify({ motorista: 'on' }));
-  Object.assign(world, { answers: { ride_offer_assistance: null }, calls: [], mode: 'on', change: false });
-  Object.assign(world.auth, { authUser: { id: 'driver-a' }, isAuthenticated: true, mode: 'backend' });
+  Object.assign(world, { answers: { ride_offer_assistance: null }, calls: [], change: false });
   vi.spyOn(window, 'open').mockReturnValue(null);
 });
 
@@ -245,7 +236,8 @@ describe('proteções', () => {
     fireEvent.click(screen.getByText(t.mais.titulo));
     fireEvent.click(await button(t.parar.cancelar));
     const sheet = within(screen.getByRole('dialog'));
-    expect(sheet.getByRole('button', { name: t.parar.confirmarCancelar })).toBeDisabled();
+    fireEvent.click(sheet.getByRole('button', { name: t.parar.confirmarCancelar }));
+    expect(sheet.getByText(t.parar.faltaMotivo)).toBeVisible();
     expect(called('driver_stop_leg')).toHaveLength(0);
     fireEvent.click(sheet.getByLabelText(t.parar.motivos.passenger_absent));
     world.answers.ride_dashboard = panel({ rides: [ride(leg('cancelled'))] }, online);
@@ -337,18 +329,30 @@ describe('proteções', () => {
   });
 });
 
-describe('a chave ui_journeys.motorista', () => {
-  it('desligada, abre o painel de antes', async () => {
-    world.mode = 'off';
-    localStorage.clear();
-    open(panel());
-    expect(await screen.findByText('em /corridas/motorista')).toBeVisible();
-    expect(world.calls).toEqual([]);
+describe('a primeira leitura', () => {
+  it('que falha é dita, e "Tentar de novo" abre a tela', async () => {
+    world.answers.ride_dashboard = new Error('network');
+    open();
+    expect(await screen.findByRole('alert')).toHaveTextContent(leitura.falhou);
+    expect(mains()).toEqual([leitura.tentar]);
+    expectAccessibleScreen();
+    world.answers.ride_dashboard = panel();
+    fireEvent.click(await button(leitura.tentar));
+    expect(await screen.findByRole('heading', { level: 1, name: t.offline.titulo })).toBeVisible();
   });
 
-  it('sem entrar, pede o acesso e volta para cá', async () => {
-    Object.assign(world.auth, { authUser: null, isAuthenticated: false });
-    open(panel());
-    expect(await screen.findByText('em /entrar?next=%2Fmotorista')).toBeVisible();
+  it('espera no máximo 8 segundos', async () => {
+    world.answers.ride_dashboard = new Promise(() => undefined);
+    vi.useFakeTimers();
+    try {
+      open();
+      await act(() => vi.advanceTimersByTimeAsync(WAIT_MS - 100));
+      expect(screen.queryByRole('alert')).toBeNull();
+      await act(() => vi.advanceTimersByTimeAsync(200));
+      expect(screen.getByRole('alert')).toHaveTextContent(leitura.falhou);
+      expect(screen.getByRole('button', { name: leitura.tentar })).toBeEnabled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

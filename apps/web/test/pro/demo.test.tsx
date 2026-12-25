@@ -24,6 +24,6 @@ describe('Pro area in the demo mode', () => {
     renderPro(path);
     expect(await screen.findByRole('heading', { name: 'Ferramenta do profissional ainda não disponível' })).toBeInTheDocument();
     expect(screen.getByText(/nesta versão de demonstração nada é guardado/i)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Ver categorias' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver todos os serviços' })).toBeInTheDocument();
   });
 });

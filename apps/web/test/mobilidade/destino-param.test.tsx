@@ -1,7 +1,9 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { tela } from '../../copy/corrida/tela';
 import { readRideDraft } from '../../lib/rideDraft';
+import { onOldScreens } from '../fixtures/telasAntigas';
 
 // The "destino" query parameter the Home's ride entry sends to /corridas: a search text for the destination
 // point of a signed-in passenger's planner, never coordinates, used once and then dropped from the address.
@@ -81,6 +83,8 @@ beforeEach(() => {
   };
 });
 
+onOldScreens();
+
 describe('/corridas?destino=', () => {
   it('abre o planejador do passageiro com o texto na busca do destino, sem coordenadas', async () => {
     open('/corridas?destino=' + encodeURIComponent('  Avenida Paulista, 1000  '));
@@ -126,7 +130,7 @@ describe('/corridas?destino=', () => {
   it('com a cotação fechada para a conta, o parâmetro não abre nada', async () => {
     world.answers.ride_dashboard = { ...dashboard, enabled: false, quote_enabled: false };
     open('/corridas?destino=Jabaquara');
-    expect(await screen.findByRole('heading', { name: 'Ainda não temos motoristas aqui' })).toBeVisible();
+    expect(await screen.findByRole('heading', { name: tela.semRedeTitulo })).toBeVisible();
     expect(document.getElementById('planejar-corrida')).toBeNull();
     expect(screen.queryByDisplayValue('Jabaquara')).toBeNull();
     expect(called('ride_search_places')).toEqual([]);

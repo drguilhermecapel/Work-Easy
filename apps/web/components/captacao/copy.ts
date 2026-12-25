@@ -23,6 +23,6 @@ export const proRows = (facts: PlatformFacts, loading: boolean): Array<{ term: s
   { term: 'Comissão sobre serviços e plantões', value: loading ? PENDING : commissionText(facts.commissionEnabled) },
   {
     term: 'Clientes próprios e escalas internas',
-    value: 'Contratações feitas fora do Work Easy ficam sem comissão. Você pode cobrar clientes próprios por Pix, boleto ou cartão após ativar o recebimento. Aplicam-se as tarifas do Asaas.',
+    value: 'Contratações feitas fora do WorkEasy ficam sem comissão. Você pode cobrar clientes próprios por Pix, boleto ou cartão após ativar o recebimento. Aplicam-se as tarifas do Asaas.',
   },
 ];

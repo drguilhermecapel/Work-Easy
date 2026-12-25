@@ -388,7 +388,7 @@ export const uploadProviderDocument = (input: { step: VerificationStep; file: Fi
     if (!DOCUMENT_TYPES[file.type]) {
       throw new AppError('invalid_input', { message: 'Envie uma foto (JPG, PNG, WebP ou HEIC) ou um PDF.' });
     }
-    if (file.size === 0 || file.size > DOCUMENT_MAX_BYTES) throw new AppError('invalid_input', { message: TOO_LARGE });
+    if (file.size === 0 || (file.size > DOCUMENT_MAX_BYTES && !file.type.startsWith('image/'))) throw new AppError('invalid_input', { message: TOO_LARGE });
     // undefined selects the browser codec; the limit lets lossy output shrink until it fits.
     const prepared = await stripImageMetadata(file, undefined, DOCUMENT_MAX_BYTES);
     // The stripper already keeps the copy within the limit; this check is a guard.

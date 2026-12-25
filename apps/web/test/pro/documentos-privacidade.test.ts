@@ -159,8 +159,15 @@ describe('uploadProviderDocument and photo metadata', () => {
     expect(fake.tableCalls).toEqual([]);
   });
 
-  it('refuses an original over the limit before it is prepared', async () => {
-    const huge = new File([new Uint8Array(DOCUMENT_MAX_BYTES + 1)], 'grande.jpg', { type: 'image/jpeg' });
+  it('takes a photo over the limit, which the preparation makes fit', async () => {
+    await upload(new File([JPEG_BYTES, new Uint8Array(DOCUMENT_MAX_BYTES)], 'grande.jpg', { type: 'image/jpeg' }));
+
+    expect(calls).toEqual(['strip', 'invoke']);
+    expect(await sentFile().text()).toBe('sem metadados');
+  });
+
+  it('refuses a PDF over the limit, which cannot be made smaller', async () => {
+    const huge = new File([new Uint8Array(DOCUMENT_MAX_BYTES + 1)], 'grande.pdf', { type: 'application/pdf' });
 
     await expect(upload(huge)).rejects.toMatchObject({ code: 'invalid_input', message: 'O arquivo precisa ter até 10 MB.' });
     expect(calls).toEqual([]);

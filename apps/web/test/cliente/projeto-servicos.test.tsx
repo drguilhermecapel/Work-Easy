@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { isEq, profileRow, type FakeSupabase } from '../web/fakeSupabase';
 import { projectDraftKey } from '../../lib/requestDraft';
+import { onOldScreens } from '../fixtures/telasAntigas';
 
 vi.mock('../../lib/supabase', async () => {
   const { createFakeSupabase } = await import('../web/fakeSupabase');
@@ -65,6 +66,8 @@ describe('/pedidos/projeto', () => {
       care_access: () => ({ data: false, error: null }),
     };
   });
+  // The way in is a link of the old list; "Meus serviços" does not offer it
+  onOldScreens();
 
   it('starts from Meus pedidos, keeps dependency order and restores the plan on return', async () => {
     const user = userEvent.setup();
@@ -115,7 +118,7 @@ describe('/pedidos/projeto', () => {
     expect(await within(first).findByRole('option', { name: 'Pedido indisponível' })).toHaveProperty('selected', true);
     expect(screen.queryByRole('link', { name: /Ver pedido/ })).not.toBeInTheDocument();
     expect(fake.tableCalls.filter(call => call.table === 'requests').every(call =>
-      call.op === 'select' && call.columns === 'id, occupation_slug, status, created_at' && isEq(call, 'client_id', clientId),
+      call.op === 'select' && call.columns === 'id, occupation_slug, status, created_at, wanted_day, wanted_period' && isEq(call, 'client_id', clientId),
     )).toBe(true);
   });
 

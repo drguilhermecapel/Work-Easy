@@ -1,5 +1,9 @@
 import { useEffect } from 'react';
-import { linkOf, prefetchRoute } from './routePrefetch';
+
+/** The table of pages stays out of the first load: it comes when the device is free, or with the first link touched. */
+const ahead = (target?: EventTarget | null): void => {
+  import('./routePrefetch').then(({ linkOf, prefetchRoute }) => prefetchRoute(linkOf(target ?? null))).catch(() => {});
+};
 
 /**
  * Loads the chunk of a page when the pointer or the keyboard reaches a link to it, so the click
@@ -8,10 +12,14 @@ import { linkOf, prefetchRoute } from './routePrefetch';
  */
 const RoutePrefetcher = () => {
   useEffect(() => {
-    const onIntent = (event: Event) => prefetchRoute(linkOf(event.target));
+    const warm = window.setTimeout(ahead, 3000);
+    const onIntent = (event: Event) => ahead(event.target);
     const events = ['pointerover', 'focusin', 'touchstart'] as const;
     events.forEach(name => document.addEventListener(name, onIntent, { passive: true }));
-    return () => events.forEach(name => document.removeEventListener(name, onIntent));
+    return () => {
+      window.clearTimeout(warm);
+      events.forEach(name => document.removeEventListener(name, onIntent));
+    };
   }, []);
   return null;
 };

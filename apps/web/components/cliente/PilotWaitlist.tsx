@@ -2,8 +2,10 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BellPlus } from 'lucide-react';
 import ErrorAlert from '../ErrorAlert';
+import { pedido as t } from '../../copy/cliente/pedido';
 import { joinWaitlist } from '../../services/requests';
-import { secondaryButton } from '../ui/classes';
+import Button from '../ui/Button';
+import { secondaryButton, simpleButton } from '../ui/classes';
 
 interface Option {
   value: string;
@@ -12,7 +14,9 @@ interface Option {
 
 interface Props {
   /** Neighborhoods the pilot does not serve yet. */
-  options: Option[];
+  options?: Option[];
+  /** The simple screen already knows the neighborhood: nothing to choose, only the answer. */
+  district?: Option;
   occupationSlug: string | null;
   /** Null when nobody is signed in: the list needs an account to know who to tell. */
   userId: string | null;
@@ -23,14 +27,14 @@ interface Props {
  * It records the account, the neighborhood and the service wanted, so the owner sees where the
  * demand is before opening a district. Nothing is promised: no date and no notice by itself.
  */
-const PilotWaitlist: React.FC<Props> = ({ options, occupationSlug, userId }) => {
+const PilotWaitlist: React.FC<Props> = ({ options = [], district, occupationSlug, userId }) => {
   const [chosen, setChosen] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
 
   const join = async () => {
-    const option = options.find(o => o.value === chosen);
+    const option = district ?? options.find(o => o.value === chosen);
     if (!option || !userId) return;
     setBusy(true);
     setError(null);
@@ -43,6 +47,27 @@ const PilotWaitlist: React.FC<Props> = ({ options, occupationSlug, userId }) => 
       setBusy(false);
     }
   };
+
+  if (district) {
+    return (
+      <div className="space-y-3 rounded-2xl border border-amber-100 bg-amber-50 p-5 text-base text-gray-800">
+        <p role="status" className="font-semibold">
+          {done === district.name ? t.anotado(done) : t.foraDaLista(district.name)}
+        </p>
+        <p>{t.foraDaListaAjuda}</p>
+        <ErrorAlert error={error} />
+        {done === district.name ? null : userId ? (
+          <Button variant="simple" disabled={busy} onClick={() => void join()}>
+            {busy ? t.anotando : t.anotarBairro}
+          </Button>
+        ) : (
+          <Link to={`/entrar?next=${encodeURIComponent('/pedido')}`} className={simpleButton}>
+            {t.entrarAnotar}
+          </Link>
+        )}
+      </div>
+    );
+  }
 
   return (
     <details className="bg-gray-50 border border-gray-100 rounded-xl p-3">

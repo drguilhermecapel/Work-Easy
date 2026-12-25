@@ -4,6 +4,7 @@ import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CONSENT_VERSIONS } from '../../config/legal';
 import { acceptedConsents, aiConsent, baseTables, functionData, functionError, ok, providerRow, signInProvider, type ProFake, type TableCall } from './fake';
+import { onOldScreens } from '../fixtures/telasAntigas';
 
 vi.mock('../../lib/supabase', async () => {
   const { createProFake } = await import('./fake');
@@ -104,6 +105,8 @@ const ask = async (user: ReturnType<typeof userEvent.setup>) => {
 };
 
 const savedWrites = () => fake.tableCalls.filter(call => call.table === 'quotes' && call.op !== 'select');
+
+onOldScreens();
 
 describe('/pro/orcamentos: consent before the AI', () => {
   it('asks for the agreement on first use, records it with the version of the text, and only then shows the assistant', async () => {

@@ -1,4 +1,5 @@
 import { useId, useRef, useState } from 'react';
+import { documento } from '../../copy/corrida/fim';
 import { formatCents } from '../../lib/money';
 import { APP_TIME_ZONE } from '../../lib/timezone';
 import { getRideAftercare, rateRide, type AftercareResult, type RideReceipt } from '../../services/rideAftercare';
@@ -38,12 +39,23 @@ function RouteMap({ points }: { points: [number, number][] }) {
   </figure>;
 }
 
-function ReceiptBody({ receipt }: { receipt: RideReceipt }) {
+type Words = Record<keyof typeof documento, string>;
+/** The full page counts the legs of a journey; the simple screen speaks of the ride (copy/corrida/fim.ts). */
+const BY_LEG: Words = {
+  recibo: 'Recibo do trecho',
+  valores: 'Demonstrativo financeiro do trecho',
+  semCaminho: 'Os detalhes de trajeto deste trecho estão indisponíveis.',
+  total: 'Valor final do trecho',
+  outraPessoa: 'Outra pessoa paga este trecho: os valores e o recibo de pagamento ficam com ela.',
+  conferencia: 'Valores em conciliação.',
+};
+
+function ReceiptBody({ receipt, words }: { receipt: RideReceipt; words: Words }) {
   const j = receipt.journey;
   const m = receipt.money;
   const duration = j?.boarded_at ? Math.max(0, Math.round((Date.parse(j.ended_at) - Date.parse(j.boarded_at)) / 60000)) : null;
   return <article className="space-y-2 rounded-lg border p-3" aria-label="Documento da viagem">
-    <h3 className="font-semibold">{receipt.role === 'passenger' ? 'Recibo do trecho' : 'Demonstrativo financeiro do trecho'}</h3>
+    <h3 className="font-semibold">{receipt.role === 'passenger' ? words.recibo : words.valores}</h3>
     {receipt.simulation && <p><strong>Simulação · sem valor fiscal ou pagamento real</strong></p>}
     <p>WorkEasy · {receipt.id}<br />Emissão em {stamp.format(new Date(receipt.issued_at))} (São Paulo)</p>
     {j ? <>
@@ -57,24 +69,24 @@ function ReceiptBody({ receipt }: { receipt: RideReceipt }) {
         Duração observada: {duration === null ? 'não aferida' : duration + ' min'}<br />
         Distância entre posições observadas: {j.meters === null ? 'não aferida' : km.format(j.meters / 1000) + ' km'}</p>
       <RouteMap points={j.points} />
-    </> : receipt.role === 'passenger' && <p>Os detalhes de trajeto deste trecho estão indisponíveis.</p>}
+    </> : receipt.role === 'passenger' && <p>{words.semCaminho}</p>}
     {m ? <dl className="grid grid-cols-2 gap-x-2">
       <dt>Transporte</dt><dd>{formatCents(m.fare_cents - m.extras_cents)}</dd>
       <dt>Adicionais</dt><dd>{formatCents(m.extras_cents)}</dd>
       <dt>Estornos e reversões</dt><dd>{formatCents(m.reversed_cents)}</dd>
-      <dt>Valor final do trecho</dt><dd>{formatCents(m.final_cents)}</dd>
+      <dt>{words.total}</dt><dd>{formatCents(m.final_cents)}</dd>
       <dt>Pagamento confirmado líquido</dt><dd>{formatCents(m.paid_cents)}</dd>
       {m.due_cents !== undefined && <><dt>Saldo a receber</dt><dd>{formatCents(m.due_cents)}</dd></>}
       {m.disputed_cents !== undefined && m.disputed_cents > 0 && <><dt>Em disputa</dt><dd>{formatCents(m.disputed_cents)}</dd></>}
       {m.commission_cents !== undefined && <><dt>Comissão do transporte</dt><dd>{formatCents(m.commission_cents)}</dd></>}
       {m.driver_cents !== undefined && <><dt>Remuneração líquida do motorista</dt><dd>{formatCents(m.driver_cents)}</dd></>}
-    </dl> : receipt.paid_by_other ? <p>Outra pessoa paga este trecho: os valores e o recibo de pagamento ficam com ela.</p> : <p>Valores em conciliação.</p>}
+    </dl> : receipt.paid_by_other ? <p>{words.outraPessoa}</p> : <p>{words.conferencia}</p>}
     {m?.pending && <p>Há uma operação de pagamento aguardando confirmação.</p>}
   </article>;
 }
 
 /** The whole document of one leg, ready to print; also behind "Ver detalhes" of the new screen (plan CP-11). */
-export function RideReceiptDetails({ receipt }: { receipt: RideReceipt }) {
+export function RideReceiptDetails({ receipt, words = documento }: { receipt: RideReceipt; words?: Words }) {
   const body = useRef<HTMLDivElement>(null);
   const [notice, setNotice] = useState('');
   function print() {
@@ -89,7 +101,7 @@ export function RideReceiptDetails({ receipt }: { receipt: RideReceipt }) {
     sheet.focus(); sheet.print();
   }
   return <>
-    <div ref={body}><ReceiptBody receipt={receipt} /></div>
+    <div ref={body}><ReceiptBody receipt={receipt} words={words} /></div>
     <button type="button" className={action} onClick={print}>Imprimir este documento</button>
     {notice && <p role="status">{notice}</p>}
   </>;
@@ -122,7 +134,7 @@ function LegAftercare({ legId, completed }: { legId: string; completed: boolean 
       setData(next); setStars(next.stars ?? 0);
     })}>{data ? 'Atualizar documento do trecho' : 'Consultar recibo e avaliação'}</button>}{' '}
     <RideHelp legId={legId} />
-    {data?.document && <RideReceiptDetails receipt={data.document} />}
+    {data?.document && <RideReceiptDetails receipt={data.document} words={BY_LEG} />}
     {data && !data.document && <p>Nenhum documento disponível para este perfil.</p>}
     {data?.can_rate && data.stars != null && <p>Sua avaliação definitiva: {data.stars}/5.</p>}
     {data?.can_rate && data.stars == null && <div><RatingInput value={stars} onChange={setStars} name={id + '-stars'} disabled={busy} />

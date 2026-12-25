@@ -14,7 +14,7 @@ export const tarifas = {
   exemplo: 'Corrida de 5 km e 15 minutos',
   campos: {
     base_cents: 'Valor inicial', km_cents: 'Por quilômetro', minute_cents: 'Por minuto', minimum_cents: 'Valor mínimo da corrida',
-    commission_bps: 'Comissão do Work Easy', example_cents: 'Corrida de 5 km e 15 minutos', surcharge_cents: 'Adicional do tipo de carro', reason: 'Motivo', code: 'Código', no_show_minutes: 'Espera no embarque (minutos)',
+    commission_bps: 'Comissão do WorkEasy', example_cents: 'Corrida de 5 km e 15 minutos', surcharge_cents: 'Adicional do tipo de carro', reason: 'Motivo', code: 'Código', no_show_minutes: 'Espera no embarque (minutos)',
   },
   comissao: { sim: '10%', nao: 'Sem comissão' },
   marcados: 'Preços marcados',

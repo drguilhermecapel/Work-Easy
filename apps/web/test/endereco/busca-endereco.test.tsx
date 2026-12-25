@@ -100,7 +100,12 @@ describe('single address field (plan CP-02)', () => {
     await userEvent.type(field(), 'Sena');
     await userEvent.click(await screen.findByRole('option', { name: /Rua Sena Madureira/ }));
     const number = screen.getByLabelText(t.qualNumero);
+    // Without a number, the button says what is missing instead of being off
+    await userEvent.click(screen.getByRole('button', { name: t.usarNumero }));
+    expect(screen.getByRole('alert')).toHaveTextContent(t.faltaNumero);
+    expect(number).toHaveFocus();
     await userEvent.type(number, '1500');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     mocks.search.mockResolvedValue({ places: [rua('Rua Sena Madureira, 1500')], capped: false });
     await userEvent.click(screen.getByRole('button', { name: t.usarNumero }));
     await waitFor(() => expect(seen).toHaveBeenLastCalledWith(expect.objectContaining({ label: 'Rua Sena Madureira, 1500' })));

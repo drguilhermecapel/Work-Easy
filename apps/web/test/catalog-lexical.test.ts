@@ -4,13 +4,15 @@ import intents from '../catalog/intents.json';
 import { LAUNCH_AREA_SLUGS } from '../catalog/prose.mjs';
 import { createLexicalEngine, editDistance, foldText, queryTokens, stem } from '../catalog/lexicalSearch';
 import { loadLexicalEngine } from '../catalog/lexicalLoader';
-import { searchCatalog } from '../catalog/search';
+import { searchCatalog, searchServices } from '../catalog/search';
 import type { Occupation } from '../catalog/types';
 import { searchOccupations } from '../utils/search';
 import {
   contextCases, initialCases, intentCases, lessonCases, qaCases, validationCases,
 } from '../scripts/occupation-search-validation';
-import { FRASES_LEIGAS } from './fixtures/frases-leigas';
+import {
+  FRASES_DE_CORRIDA, FRASES_DE_QUEM_PRECISA, FRASES_DE_QUEM_TRABALHA, FRASES_LEIGAS, FRASES_QUE_NAO_SAO_CORRIDA,
+} from './fixtures/frases-leigas';
 
 // Plan SC-02: the search understands lay phrases on the device, without a server and without AI.
 
@@ -32,6 +34,20 @@ describe('catalog/intents.json', () => {
   it('lists the transport words of the ride shortcut', () => {
     expect(intents.transport).toEqual(expect.arrayContaining(['taxi', 'uber', 'corrida', 'carona', 'motorista']));
   });
+
+  it('is written folded, and no word is there twice', () => {
+    const lists = [...Object.values(intents.problems), intents.transport, intents.rideWords, Object.keys(intents.spellings), Object.values(intents.spellings)];
+    expect(lists.flat().filter(term => term !== foldText(term))).toEqual([]);
+    const repeated = lists.slice(0, -1).flatMap(list => list.filter((term, index) => list.indexOf(term) !== index));
+    expect(repeated).toEqual([]);
+  });
+
+  it('brings, for each everyday word, every service that word is about before any partial name', () => {
+    const owners = new Map<string, string[]>();
+    for (const [slug, terms] of Object.entries(intents.problems)) for (const term of terms) owners.set(term, [...(owners.get(term) ?? []), slug]);
+    const lost = [...owners].filter(([term, slugs]) => !slugs.every(slug => top(term).includes(slug))).map(([term]) => term);
+    expect(lost).toEqual([]);
+  });
 });
 
 describe('lexical search engine', () => {
@@ -48,11 +64,20 @@ describe('lexical search engine', () => {
     }
   });
 
-  it('hits at least 18 of the 20 frozen lay phrases in the top 3', () => {
+  it('hits the 20 frozen lay phrases in the top 3', () => {
     expect(FRASES_LEIGAS).toHaveLength(20);
     for (const frase of FRASES_LEIGAS) for (const slug of frase.expected) expect(findOccupation(slug), slug).toBeDefined();
     const misses = FRASES_LEIGAS.filter(frase => !frase.expected.some(slug => top(frase.text).includes(slug)));
-    expect(FRASES_LEIGAS.length - misses.length).toBeGreaterThanOrEqual(18);
+    expect(misses.map(frase => frase.text)).toEqual([]);
+  });
+
+  it.each([
+    ['who needs a service', FRASES_DE_QUEM_PRECISA],
+    ['who works', FRASES_DE_QUEM_TRABALHA],
+  ])('answers first what %s means', (_, frases) => {
+    for (const frase of frases) for (const slug of frase.expected) expect(findOccupation(slug), slug).toBeDefined();
+    const misses = frases.filter(frase => !frase.expected.includes(top(frase.text, 1)[0]));
+    expect(misses.map(frase => `${frase.text} -> ${top(frase.text).join(', ')}`)).toEqual([]);
   });
 
   it('hits at least 90% of the annotated cases in the top 3, with no case lost against the old engine', () => {
@@ -79,12 +104,23 @@ describe('lexical search engine', () => {
     expect(top('encanadô')).toContain('encanador');
   });
 
-  it('tolerates one typo in a word of 4 to 7 letters and two from 8 letters', () => {
+  it('tolerates one typo in a word of 5 to 7 letters, two from 8, and guesses nothing for a shorter word', () => {
     expect(editDistance('eletrecista', 'eletricista', 2)).toBe(1);
     expect(editDistance('pnue', 'pneu', 1)).toBe(1); // a swap counts as one
     expect(editDistance('abcd', 'wxyz', 1)).toBe(2); // gives up past the limit
     expect(top('manicuri')).toContain('manicure-e-pedicure');
     expect(top('eletrisista')).toContain('eletricista-residencial-e-comercial');
+    expect(top('pintr', 1)).toEqual(['pintor']);
+    // "moda" and "doca" are one letter away
+    expect(top('moça')).toEqual([]);
+    expect(top('dona')).toEqual([]);
+  });
+
+  it('knows the spellings too far from the right word for that', () => {
+    expect(editDistance('fachina', 'faxina', 1)).toBe(2);
+    expect(top('fachina')).toEqual(top('faxina'));
+    // Not only the word alone: "limpesa" and "limpeza" lead to the same place in a phrase too
+    expect(top('limpesa de sofá', 1)).toEqual(top('limpeza de sofá', 1));
   });
 
   it('folds accents, drops stopwords and keeps "casa" only when the phrase is about cleaning', () => {
@@ -92,14 +128,69 @@ describe('lexical search engine', () => {
     expect(queryTokens('minha pia está vazando')).toEqual(['pia', 'vazando']);
     expect(queryTokens('pintar a casa')).toEqual(['pintar']);
     expect(queryTokens('limpar a casa')).toEqual(['limpar', 'casa']);
+    expect(queryTokens('moça pra ajudar em casa')).toEqual(['casa']); // nothing else was said
     expect(stem('pintar')).toBe(stem('pintor'));
+  });
+
+  it('ignores who does the work, never who it is for', () => {
+    expect(queryTokens('moça da limpeza')).toEqual(['limpeza']);
+    expect(queryTokens('uma pessoa pra pintar')).toEqual(['pintar']);
+    expect(queryTokens('alguém, senhora ou rapaz')).toEqual([]);
+    expect(queryTokens('saúde da mulher')).toEqual(['saude', 'mulher']);
+    expect(queryTokens('corte para homem')).toEqual(['corte', 'homem']);
+  });
+
+  it('understands how a person who works opens the phrase', () => {
+    expect(queryTokens('eu trabalho com elétrica')).toEqual(['eletrica']);
+    expect(queryTokens('mexo com elétrica')).toEqual(['eletrica']);
+    expect(queryTokens('sou pedreiro')).toEqual(['pedreiro']);
+  });
+
+  it('reads a word from its second letter, even one that is also a stopword', () => {
+    expect(top('ele')).toContain('eletricista-residencial-e-comercial');
+    expect(top('di')).toContain('diarista');
+    expect(top('a')).toEqual([]);
+  });
+
+  it('keeps an everyday word whole, and guesses only the nearest spelling', () => {
+    const none = (text: string, slug: string) => expect(engine.rank(text).map(occupation => occupation.slug), text).not.toContain(slug);
+    none('bolo', 'impermeabilizador'); // "bolor"
+    none('pneu careca', 'pneumologista');
+    none('minha pia está vazando', 'aulas-de-piano-e-teclado');
+    none('dormir com minha mãe', 'maestro-regente-e-coral');
+    none('dearista', 'dentista');
+    // A word still being typed goes on being the start of others
+    expect(top('eletric')).toContain('eletricista-residencial-e-comercial');
+  });
+
+  it('answers without a service of intents.json that the catalogue it was given lacks', () => {
+    const other = createLexicalEngine(OCCUPATIONS.filter(({ slug }) => slug === 'pintor'), intents);
+    expect(other.rank('fachina')).toEqual([]);
+    expect(other.rank('pintor').map(({ slug }) => slug)).toEqual(['pintor']);
+  });
+
+  it('knows that a day of the week says when, not what', () => {
+    expect(top('faxineira pra sexta feira')).toEqual(['diarista']);
+    expect(top('babá no sábado')).toContain('baba');
+    expect(top('segunda opinião médica', 1)).toEqual(['segunda-opiniao-medica']);
+    expect(top('estande pra feira')).toContain('montagem-de-estandes-e-cenografia');
+  });
+
+  it('tells half a phrase from a phrase it does not know', () => {
+    for (const text of ['preciso de uma', 'quero', 'alguém pra']) expect(engine.saysWhat(text), text).toBe(false);
+    for (const text of ['xyzzy', 'preciso de uma faxina', 'casa']) expect(engine.saysWhat(text), text).toBe(true);
+  });
+
+  it('finds a service by its slug, for the Home that does not import the catalogue', () => {
+    expect(engine.find('encanador')?.name).toBe('Encanador');
+    expect(engine.find('nao-existe')).toBeUndefined();
   });
 
   it('never breaks a tie by the alphabet: launch areas first, then the catalog order', () => {
     const item = (slug: string, name: string, areaSlug: string): Occupation =>
       ({ slug, name, areaSlug, family: 'Grupo comum', synonyms: [] });
     const catalog = [item('zeta', 'Zeta', 'outra'), item('alfa', 'Alfa', 'outra'), item('lancamento', 'Omega', 'limpeza')];
-    const ties = createLexicalEngine(catalog, { problems: {}, transport: [], rideWords: [], featured: [] });
+    const ties = createLexicalEngine(catalog, { problems: {}, spellings: {}, transport: [], rideWords: [], featured: [] });
     expect(ties.rank('grupo comum').map(occupation => occupation.slug)).toEqual(['lancamento', 'zeta', 'alfa']);
   });
 
@@ -108,14 +199,45 @@ describe('lexical search engine', () => {
     expect(engine.rank('')).toEqual([]);
   });
 
-  it('answers a transport word with the ride shortcut, without hiding the services', () => {
-    for (const text of ['táxi', 'uber', 'corrida', 'carona', 'motorista', 'chamar um uber agora']) {
-      expect(engine.isRide(text), text).toBe(true);
-    }
-    for (const text of ['táxi dog', 'motorista particular', 'aula de corrida', 'minha pia está vazando', 'carro']) {
-      expect(engine.isRide(text), text).toBe(false);
-    }
-    expect(top('motorista', 8)).toContain('motorista-particular');
+  it('knows who asks for a ride, and who asks for or offers something else about cars', () => {
+    expect(FRASES_DE_CORRIDA.filter(text => !engine.isRide(text))).toEqual([]);
+    expect(FRASES_QUE_NAO_SAO_CORRIDA.filter(text => engine.isRide(text))).toEqual([]);
+  });
+
+  it('knows who looks for work, and shows no service to hire then', () => {
+    const work = ['emprego', 'procuro emprego', 'estou desempregada', 'renda extra', 'quero trabalhar', 'preciso trabalhar', 'trabalhar como diarista',
+      'quero trabalhar no uber', 'procuro trabalho', 'quero um bico', 'vaga', 'procuro vaga de diarista', 'tem vaga para pedreiro?', 'quero dirigir',
+      'quero ser motorista', 'sou diarista', 'eu sou pintor', 'eu trabalho de pedreiro', 'trabalho com pintura', 'mexo com elétrica'];
+    expect(work.filter(text => !engine.isWork(text))).toEqual([]);
+    expect(work.filter(text => engine.services(text).length > 0)).toEqual([]);
+    const hire = ['diarista', 'empregada doméstica', 'alguém para trabalhar em casa', 'moça para trabalhar na minha casa', 'trabalho de escola',
+      'preciso trabalhar e não tenho com quem deixar meu filho', 'vaga de garagem', 'bico do fogão entupido', 'sou idosa e moro só', 'sou cadeirante',
+      'quero ser atendida em casa', 'quero aprender a dirigir', 'medicina do trabalho', 'motorista', 'minha pia está vazando'];
+    expect(hire.filter(text => engine.isWork(text))).toEqual([]);
+  });
+
+  it('leaves to the ride screens the drivers they call, and only when a ride is asked for', () => {
+    const drivers = ['motorista-de-aplicativo', 'taxista', 'mototaxista'];
+    const services = (text: string) => engine.services(text).map(occupation => occupation.slug);
+    for (const text of FRASES_DE_CORRIDA) expect(services(text).filter(slug => drivers.includes(slug)), text).toEqual([]);
+    // The other drivers are still a service, and so is everything else the words mean
+    expect(services('motorista')).toContain('motorista-particular');
+    expect(services('me leva no hospital')).toContain('acompanhante-hospitalar-idosos');
+    // Who works as one still finds the trade
+    expect(top('sou taxista', 1)).toEqual(['taxista']);
+    expect(engine.rank('uber').map(occupation => occupation.slug)).toContain('motorista-de-aplicativo');
+  });
+
+  it('adds to the way to the rides at most two services, the ones the phrase is about', () => {
+    const services = (text: string) => engine.services(text).map(occupation => occupation.slug);
+    for (const text of FRASES_DE_CORRIDA) expect(services(text).length, text).toBeLessThanOrEqual(2);
+    expect(services('preciso ir no hospital')).toEqual(['acompanhante-hospitalar-idosos', 'motorista-particular-e-motorista-da-vez']);
+    expect(services('preciso de um carro para me levar')).toEqual(['motorista-particular-e-motorista-da-vez']);
+    expect(services('ir para o aeroporto')).toEqual(['transfer-de-aeroporto']);
+    // Not the mechanic, for the "motor" in it
+    expect(services('motorista')).toEqual(['motorista-particular', 'motorista-particular-e-motorista-da-vez']);
+    // "trabalho" and "centro" alone would bring occupational medicine and a day centre
+    for (const text of ['me busca no trabalho', 'preciso ir ao centro', 'carona']) expect(services(text), text).toEqual([]);
   });
 });
 
@@ -128,9 +250,26 @@ describe('searchCatalog with the lexical engine', () => {
     expect(searchCatalog('faxina', 1, loaded)[0].items[0].slug).toBe('diarista');
   });
 
-  it('falls back to the old search for what the engine cannot read yet (two letters, a stopword being typed)', async () => {
+  it('takes the answer of the engine as final, even when it is nothing', async () => {
     const loaded = await loadLexicalEngine();
-    expect(searchCatalog('ele', 6, loaded)).toEqual(searchCatalog('ele', 6));
+    // The old search finds "moça" inside "remoção"
+    expect(searchCatalog('moca', 6).length).toBeGreaterThan(0);
+    expect(searchCatalog('moca', 6, loaded)).toEqual([]);
     expect(searchCatalog('a', 6, loaded)).toEqual([]);
+  });
+});
+
+describe('searchServices', () => {
+  it('answers services one by one, best first, never groups', async () => {
+    const loaded = await loadLexicalEngine();
+    for (const text of ['faxina', 'faxinera', 'fachina', 'limpeza']) expect(searchServices(text, loaded)[0].slug, text).toBe('diarista');
+    expect(searchServices('fachina', loaded)[0]).not.toHaveProperty('items');
+    expect(searchServices('uber', loaded).map(service => service.slug)).not.toContain('motorista-de-aplicativo');
+  });
+
+  it('answers by name while the engine is not there', () => {
+    expect(searchServices('encanador')[0].slug).toBe('encanador');
+    expect(searchServices('minha pia está vazando')).toEqual([]);
+    expect(searchServices('a')).toEqual([]);
   });
 });

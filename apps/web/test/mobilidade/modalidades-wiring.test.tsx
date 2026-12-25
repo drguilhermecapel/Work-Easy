@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DATABASE_ERROR_CODES, ERROR_MESSAGES, toAppError } from '../../lib/errors';
+import { onOldScreens } from '../fixtures/telasAntigas';
 
 // How stage 6 (modalities) is wired into the pages that already existed: the routes, the admin
 // menu, the quote form, the ride page and the driver page. The services are the real ones; only the
@@ -117,11 +118,6 @@ describe('rotas e menus das modalidades', () => {
     const links = menu.getAllByRole('link').map((link) => link.getAttribute('href'));
     expect(links.indexOf('/admin/corridas/modalidades')).toBe(links.indexOf('/admin/corridas/contas') + 1);
     expect(menu.getByRole('link', { name: 'Modalidades de corrida' })).toHaveAttribute('aria-current', 'page');
-  });
-
-  it('Corridas leva ao catálogo de modalidades', async () => {
-    at('/corridas', <Route path="/corridas" element={<Corridas />} />);
-    expect(await screen.findByRole('link', { name: 'Modalidades e disponibilidade' })).toHaveAttribute('href', '/corridas/modalidades');
   });
 });
 
@@ -265,6 +261,8 @@ describe('formulário de cotação · assistência pela porta do servidor', () =
 });
 
 describe('Corridas · reserva, bloco por hora e entre municípios', () => {
+  onOldScreens();
+
   const leg = {
     id: 'trecho',
     seq: 1,
@@ -282,6 +280,11 @@ describe('Corridas · reserva, bloco por hora e entre municípios', () => {
     limit_cents: 3000,
   };
   const ride = (scheduled: string | null) => ({ id: 'viagem', passenger_id: 'pessoa', in_my_journeys: true, kind: 'standalone', status: 'requested', scheduled_at: scheduled, booking_id: null, legs: [leg] });
+
+  it('Corridas leva ao catálogo de modalidades', async () => {
+    at('/corridas', <Route path="/corridas" element={<Corridas />} />);
+    expect(await screen.findByRole('link', { name: 'Modalidades e disponibilidade' })).toHaveAttribute('href', '/corridas/modalidades');
+  });
 
   it('um trecho agendado com termos de reserva mostra o prazo de confirmação; um imediato não lê a reserva', async () => {
     world.answers.ride_dashboard = { ...dashboard, rides: [ride('2090-12-01T15:00:00Z')] };

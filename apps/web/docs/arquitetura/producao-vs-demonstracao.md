@@ -36,7 +36,7 @@ As páginas "Funcionalidade futura" (`components/FutureFeature.tsx`, textos em `
 ## 4. Rodapé e identificação da empresa
 
 - Demonstração: o rodapé de antes ("© 2026 WorkEasy. Protótipo de demonstração."), agora com links para `/termos` e `/privacidade`.
-- Backend: links Termos de Uso, Privacidade, SAC (todos vindos de `LEGAL_DOCS`) e "Trabalhe conosco" (`/pro/cadastro`), mais a identificação da empresa (`components/CompanyDetails.tsx`) e "© ano nome-da-empresa".
+- Backend: links Ajuda (SAC), Privacidade e Termos de Uso (todos vindos de `LEGAL_DOCS`), "Letras e botões maiores", a identificação da empresa (`components/CompanyDetails.tsx`) e "© ano WorkEasy". No meio de uma tarefa (pedir, esperar, entrar, trabalhar, dirigir, Minha conta) ficam só a Ajuda e a identificação da empresa, com os canais do SAC (DD237): o Decreto 7.962/2013 pede a identificação em toda página, e o resto distrai.
 - `company()` em `config/legal.ts` lê `VITE_COMPANY_NAME`, `VITE_COMPANY_CNPJ`, `VITE_COMPANY_ADDRESS`, `VITE_SAC_EMAIL` e `VITE_SAC_WHATSAPP`. Valor vazio é omitido; e-mail mal formado e WhatsApp fora de 12 a 15 dígitos também (para não gerar link quebrado). O WhatsApp é guardado só com dígitos e DDI e vira `https://wa.me/<dígitos>`.
 - **Antes de publicar, preencher as cinco variáveis.** Sem elas o rodapé fica sem identificação e nada avisa; o workflow de deploy (frente E9) usa os mesmos nomes.
 
@@ -98,7 +98,7 @@ Todas vazias em `.env.example`. São informação pública (vão para o JavaScri
 - `pages/AreaPage.tsx` (E4): com backend ainda imprime "Ver profissionais de demonstração" e "Buscar profissionais de saúde". Esconder os dois quando `features.backendEnabled`. A rota `/search?category=` já redireciona para a área. **Feito em 24/11/2026**; o teste `prod-vs-demo-backend` passou a varrer a página de área. As três metas de `index.html` também deixaram de dizer "Protótipo de demonstração".
 - `pages/OccupationPage.tsx` (E4): `PolicyDetails` imprime "Nesta demonstração, nada é coletado ou conferido." também com backend, e "Procurar profissionais" leva a uma lista de serviços (a página já mostra os profissionais abaixo).
 - `pages/cliente/Pedido.tsx`: o link para `/search?q=` leva agora à busca do catálogo; conferir o texto.
-- `components/TermsGate.tsx` e `pages/conta/Entrar.tsx`: "Termos de Uso" e "Política de Privacidade" apontam os dois para `/legal`; trocar por `/termos` e `/privacidade`. **Feito em 24/11/2026.**
+- `components/TermsGate.tsx` e `pages/conta/Entrar.tsx` (hoje `EntrarAntiga.tsx`): "Termos de Uso" e "Política de Privacidade" apontam os dois para `/legal`; trocar por `/termos` e `/privacidade`. **Feito em 24/11/2026.**
 - `scripts/prerender.mjs` (E4): o build já gera as páginas jurídicas em `dist/legal/<doc>/index.html` a partir de `content/legal/*.md`, com `noindex` enquanto `VITE_LEGAL_STATUS` não for `vigente`. O conversor do script aceita tachado (`~~texto~~`), que o renderizador do app não suporta; os dois devem usar o mesmo subconjunto de Markdown.
 - Links das páginas de captação (E7) no rodapé: acrescentar em `components/SiteFooter.tsx`.
 - Tabela de variáveis do `README.md`: acrescentar as seis variáveis acima.

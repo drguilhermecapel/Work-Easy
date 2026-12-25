@@ -56,25 +56,34 @@ describe('providers section of /servicos/:slug with a backend', () => {
 
   it('lists real providers instead of the demonstration ones', async () => {
     await renderPage();
-    const section = (await screen.findByRole('heading', { name: 'Profissionais' }, { timeout: 5000 })).closest('section') as HTMLElement;
+    const section = (await screen.findByRole('heading', { name: 'Quem faz este serviço' }, { timeout: 5000 })).closest('section') as HTMLElement;
     expect(await within(section).findByText('Ana Diarista', {}, { timeout: 5000 })).toBeInTheDocument();
     expect(searchCalls()[0].args).toEqual({ p_occupation: 'diarista', p_neighborhood: null, p_limit: 20, p_offset: 0 });
     expect(within(section).getByText('4,5 (8 avaliações)')).toBeInTheDocument();
     expect(within(section).getByText('R$ 180,00 a R$ 250,00 por dia')).toBeInTheDocument();
     expect(within(section).getByRole('link', { name: 'Ver página' })).toHaveAttribute('href', '/p/ana-diarista');
     expect(within(section).getByRole('link', { name: 'Agendar' })).toHaveAttribute('href', '/agendar/ana-diarista');
-    expect(within(section).getByRole('link', { name: 'Pedir este serviço' })).toHaveAttribute('href', '/pedido?servico=diarista');
     expect(screen.queryByText('Profissionais de demonstração')).not.toBeInTheDocument();
+    // One request button on the page, above the list
+    expect(screen.getByRole('link', { name: 'Pedir este serviço' })).toHaveAttribute('href', '/pedido?servico=diarista');
+    // One person: nothing to filter
+    expect(screen.queryByLabelText('Bairro')).not.toBeInTheDocument();
   });
 
-  it('filters by neighborhood with the id from the database', async () => {
+  it('filters by neighborhood with the id from the database, once the list is long', async () => {
+    const people = Array.from({ length: 6 }, (_, i) => provider({ provider_id: `p-${i}`, display_name: `Profissional ${i}`, slug: `p-${i}` }));
+    fake.rpcs.search_providers = args => ({ data: args?.p_neighborhood ? [] : people, error: null });
     const user = userEvent.setup();
     await renderPage();
-    await screen.findByText('Ana Diarista');
+    await screen.findByText('Profissional 0');
     const select = await screen.findByLabelText('Bairro');
     await screen.findByRole('option', { name: 'Moema' });
     await user.selectOptions(select, 'Moema');
     await vi.waitFor(() => expect(searchCalls().at(-1)?.args).toMatchObject({ p_neighborhood: 'nb-moema' }));
+    // Nobody there: the filter stays, to choose another one
+    expect(await screen.findByText(/Ninguém neste bairro ainda/)).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Bairro'), 'Todos os bairros');
+    expect(await screen.findByText('Profissional 0')).toBeInTheDocument();
   });
 
   it('shows no rating when the occupation does not rank by rating (the database returns null)', async () => {
@@ -95,17 +104,28 @@ describe('providers section of /servicos/:slug with a backend', () => {
     expect(screen.getByText('Registro profissional: confirmado pelo WorkEasy')).toBeInTheDocument();
   });
 
-  it('explains the empty state and keeps the request button', async () => {
-    fake.rpcs.search_providers = () => ({ data: [], error: null });
+  it.each([
+    ['nobody offers it yet', () => ({ data: [], error: null })],
+    ['the list cannot be read', () => ({ data: null, error: { message: 'Failed to fetch' } })],
+  ])('is the request button alone when %s: no empty box, no error', async (_, answer) => {
+    fake.rpcs.search_providers = answer;
     await renderPage();
-    expect(await screen.findByText(/Ainda não há profissionais de Diarista com página no WorkEasy/)).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: 'Pedir este serviço' }).length).toBeGreaterThan(0);
+    await vi.waitFor(() => expect(searchCalls()).toHaveLength(1));
+    await act(async () => {});
+    expect(screen.getByRole('link', { name: 'Pedir este serviço' })).toHaveAttribute('href', '/pedido?servico=diarista');
+    expect(screen.queryByRole('heading', { name: 'Quem faz este serviço' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Bairro')).not.toBeInTheDocument();
   });
 
-  it('shows a failure in pt-BR', async () => {
-    fake.rpcs.search_providers = () => ({ data: null, error: { message: 'Failed to fetch' } });
+  it('says so when the next page cannot be read, and keeps the people already on the screen', async () => {
+    const full = Array.from({ length: 20 }, (_, i) => provider({ provider_id: `p-${i}`, display_name: `Profissional ${i}`, slug: `p-${i}` }));
+    fake.rpcs.search_providers = args => ((args?.p_limit as number) > 20 ? { data: null, error: { message: 'Failed to fetch' } } : { data: full, error: null });
+    const user = userEvent.setup();
     await renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Ver mais profissionais' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(ERROR_MESSAGES.network);
+    expect(screen.getByText('Profissional 0')).toBeInTheDocument();
   });
 
   it('asks for more results when a full page came back', async () => {

@@ -1,57 +1,43 @@
-import React, { Suspense, lazy, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import React, { Suspense, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, MessageCircle } from 'lucide-react';
-import { VERIFICATION_LABELS } from '../../catalog/labels';
+import { CheckCircle2 } from 'lucide-react';
+import { findOccupation } from '../../catalog';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
-import BackgroundCheckGuide from '../../components/pro/BackgroundCheckGuide';
-import DocumentCapture from '../../components/pro/DocumentCapture';
+import DocumentStep from '../../components/pro/cadastro/DocumentStep';
+import RegistrationHelp from '../../components/pro/cadastro/RegistrationHelp';
+import RegistrationList from '../../components/pro/cadastro/RegistrationList';
+import { documentWords } from '../../components/pro/cadastro/documentWords';
+import { partHref, readPlan } from '../../components/pro/cadastro/registration';
 import { documentQueue, type DocumentTarget } from '../../components/pro/documentQueue';
 import { useProvider } from '../../components/pro/proContext';
 import ReviewForecast from '../../components/pro/ReviewForecast';
 import Button from '../../components/ui/Button';
-import { cardClassRoomy } from '../../components/ui/classes';
-import { features } from '../../config/features';
+import FoldRow from '../../components/ui/FoldRow';
+import { cardClassRoomy, cardSurface, simpleButton, simpleSecondaryButton } from '../../components/ui/classes';
+import { simpleScope } from '../../components/ui/simpleScope';
 import { documentos as t } from '../../copy/trabalho/documentos';
+import { meuCadastro } from '../../copy/trabalho/meuCadastro';
 import { AppError } from '../../lib/errors';
 import { trackStep } from '../../lib/journey';
+import { lazyPiece } from '../../lib/lazyPiece';
 import { useAsync } from '../../lib/useAsync';
-import { externalLinkProps } from '../../platform/external';
 import { latestConsents, listConsents } from '../../services/account';
 import { listMyNeighborhoodIds, listMyOccupations, submitForReview, uploadProviderDocument } from '../../services/providers';
 import { getVerificationPlan, type VerificationPlan } from '../../services/verificationPlan';
-import { conciergeLink } from '../cliente/concierge';
 
-// Plan QT-04 (ui_journeys.trabalho): after the four answers, one document per screen, taken with the camera. The last
-// one needed sends the registration by itself, and the same address then shows where it stands and the next step.
+// Plan QT-04 (ui_journeys.trabalho): after the questions, one document per screen, taken with the camera. The last
+// one needed sends the registration by itself, and the same address then says where it stands, asks for what is
+// missing, and lists what the person may change (each part on its own screen, CadastroPartes).
 
-const PushOptIn = lazy(() => import('../../components/avisos/PushOptIn'));
+const PushOptIn = lazyPiece(() => import('../../components/avisos/PushOptIn'));
 
-const ALL = '/pro/cadastro?ver=tudo';
+const title = 'text-lg font-bold text-gray-800 focus:outline-hidden';
+const foldLink = 'inline-flex min-h-11 items-center text-primary underline';
 
-const readPlan = async (providerId: string): Promise<VerificationPlan> => {
-  const plan = await getVerificationPlan(providerId);
-  if (!plan) throw new AppError('server_error');
-  return plan;
-};
+const Frame: React.FC<{ children: ReactNode }> = ({ children }) => <div className={`mx-auto max-w-xl space-y-5 ${simpleScope}`}>{children}</div>;
 
-const Help: React.FC = () => {
-  const phone = features.conciergeWhatsApp;
-  const look = 'inline-flex min-h-11 items-center gap-2 text-base text-primary underline';
-  return phone ? (
-    <a {...externalLinkProps(conciergeLink(phone, t.pessoaMensagem))} className={look}>
-      <MessageCircle size={18} aria-hidden="true" /> {t.pessoa}
-    </a>
-  ) : (
-    <Link to="/sac" className={look}>{t.pessoa}</Link>
-  );
-};
-
-const CadastroDocumentos: React.FC<{
-  justCreated: boolean;
-  /** What an approved provider with nothing left to send sees: the whole registration. */
-  complete: ReactNode;
-}> = ({ justCreated, complete }) => {
+const CadastroDocumentos: React.FC<{ justCreated: boolean }> = ({ justCreated }) => {
   const { provider, refresh, userId } = useProvider();
   // The database said it is no longer a draft: the screen moves on without waiting for the account to be read again
   const [submitted, setSubmitted] = useState(false);
@@ -67,7 +53,9 @@ const CadastroDocumentos: React.FC<{
       plan,
       consent: latestConsents(consents).background_check?.granted,
       registryRejected: occupations.some(item => item.registry_status === 'rejected'),
-      noNeighborhood: neighborhoods.length === 0,
+      someApproved: occupations.some(item => item.approved),
+      neighborhoods: neighborhoods.length,
+      work: occupations.map(item => findOccupation(item.occupation_slug)?.name ?? item.occupation_slug).join(', '),
     };
   }, `${provider.id}:${status}`);
   // What an upload on this screen left, ahead of what was read when it opened
@@ -82,6 +70,11 @@ const CadastroDocumentos: React.FC<{
   const heading = useRef<HTMLHeadingElement>(null);
 
   const consent = consentHere || data.data?.consent;
+  // What only another screen solves
+  const pending = [
+    ...(data.data?.registryRejected ? [{ title: t.registroTitulo, text: t.registroRecusado, action: t.corrigirRegistro, to: partHref('registro') }] : []),
+    ...(data.data?.neighborhoods === 0 ? [{ title: t.bairrosTitulo, text: t.semBairro, action: t.escolherBairros, to: partHref('bairros') }] : []),
+  ];
   const plan = fresh?.status === status ? fresh.plan : data.data?.plan;
   const queue = plan ? documentQueue(plan, status, consent === false) : null;
   const target = queue?.targets[0];
@@ -124,8 +117,8 @@ const CadastroDocumentos: React.FC<{
     }
     setLost(null);
     setFresh({ status, plan: next });
-    // Without a neighborhood no request arrives: the person sees that before sending
-    if (status === 'draft' && !data.data?.noNeighborhood && documentQueue(next, status).targets.length === 0) await submit();
+    // Without a neighborhood no request arrives, for one: the person sees what is pending before sending
+    if (status === 'draft' && pending.length === 0 && documentQueue(next, status).targets.length === 0) await submit();
   };
 
   const accept = async (item: DocumentTarget, file: File) => {
@@ -135,138 +128,141 @@ const CadastroDocumentos: React.FC<{
     await advance();
   };
 
-  const title = 'text-lg font-bold text-gray-800';
-  const frame = (body: ReactNode) => (
-    <div className="mx-auto max-w-xl space-y-5">
-      {body}
-      <div className="flex flex-wrap gap-x-6">
-        <Link to={ALL} className="inline-flex min-h-11 items-center text-base text-primary underline">{t.verTudo}</Link>
-        <Help />
-      </div>
-    </div>
-  );
-
-  if (lost) {
-    return frame(
-      <section aria-labelledby="cad-chegou" className={`${cardClassRoomy} space-y-4`}>
-        <h2 id="cad-chegou" ref={heading} tabIndex={-1} className={title}>{t.chegou}</h2>
-        <p role="alert" className="text-base text-gray-700">{t.chegouTexto}</p>
-        <Button
-          variant="simple"
-          disabled={lost === 'reading'}
-          onClick={() => {
-            setLost('reading');
-            void advance();
-          }}
-        >
-          {lost === 'reading' ? t.carregando : t.continuar}
-        </Button>
-      </section>,
+  if (status === 'suspended') {
+    return (
+      <Frame>
+        <section aria-labelledby="cad-situacao" className={`${cardClassRoomy} space-y-3`}>
+          <h2 id="cad-situacao" className={title}>{meuCadastro.suspensoTitulo}</h2>
+          <p className="text-base text-gray-700">{meuCadastro.suspensoTexto}</p>
+          <RegistrationHelp main />
+        </section>
+      </Frame>
     );
   }
-  if (!queue) {
-    if (!data.error) return <PageStatus />;
-    return status === 'approved' ? <>{complete}</> : frame(<ErrorAlert error={data.error} withAction onRetry={data.reload} />);
+  if (lost) {
+    return (
+      <Frame>
+        <section aria-labelledby="cad-chegou" className={`${cardClassRoomy} space-y-4`}>
+          <h2 id="cad-chegou" ref={heading} tabIndex={-1} className={title}>{t.chegou}</h2>
+          <p role="alert" className="text-base text-gray-700">{t.chegouTexto}</p>
+          <Button
+            variant="simple"
+            disabled={lost === 'reading'}
+            onClick={() => {
+              setLost('reading');
+              void advance();
+            }}
+          >
+            {lost === 'reading' ? t.carregando : t.continuar}
+          </Button>
+        </section>
+        <RegistrationHelp />
+      </Frame>
+    );
   }
-  if (status === 'approved' && !target && !sentHere) return <>{complete}</>;
+  if (!plan || !queue || !data.data) {
+    if (!data.error) return <PageStatus />;
+    return (
+      <Frame>
+        <ErrorAlert error={data.error} withAction onRetry={data.reload} />
+        {status !== 'draft' && <RegistrationList />}
+        <RegistrationHelp />
+      </Frame>
+    );
+  }
 
-  const pending = [data.data?.registryRejected && t.registroRecusado, data.data?.noNeighborhood && t.semBairro].filter(Boolean);
-  const notes = pending.length > 0 && (
-    <section className={`${cardClassRoomy} space-y-2`}>
-      {pending.map(text => <p key={String(text)} className="text-base text-gray-800">{text}</p>)}
-      <Link to={ALL} className="inline-flex min-h-11 items-center text-base font-semibold text-primary underline">{t.corrigir}</Link>
+  // One blue button on the screen: the file to send or, without one, the first thing pending
+  const notes = pending.map((item, index) => (
+    <section key={item.to} aria-labelledby={`cad-falta-${index}`} className={`${cardClassRoomy} space-y-3`}>
+      <h2 id={`cad-falta-${index}`} className={title}>{item.title}</h2>
+      <p className="text-base text-gray-700">{item.text}</p>
+      <Link to={item.to} className={target || index > 0 ? simpleSecondaryButton : simpleButton}>{item.action}</Link>
     </section>
+  ));
+  const step = target && (
+    <DocumentStep key={target.id} item={target} plan={plan} userId={userId} consented={consent === true} onAccept={file => accept(target, file)} />
   );
+  const stepTitle = target && documentWords(plan, target).title;
 
-  const capture = (item: DocumentTarget) => {
-    const texts = item.part ? t.partes[item.part] : null;
-    const isGuide = item.step === 'antecedentes';
-    return {
-      title: texts?.titulo ?? (isGuide ? t.antecedentes.titulo : VERIFICATION_LABELS[item.step]),
-      body: (
-        <>
-          {item.withdrawn && <p className="rounded-xl bg-amber-50 p-4 text-base text-amber-900">{t.antecedentes.retirada}</p>}
-          {item.rejected && !item.withdrawn && (
-            <p className="rounded-xl bg-amber-50 p-4 text-base text-amber-900">{item.reason ? t.recusado(item.reason) : t.recusadoSemMotivo}</p>
-          )}
-          {isGuide ? (
-            <BackgroundCheckGuide key={item.id} userId={userId} consented={consent === true} onAccept={file => accept(item, file)} />
-          ) : (
+  if (status === 'draft') {
+    // One thing at a time: the files, then what is pending, and only then the button that sends
+    const waits = !step && notes.length > 0;
+    return (
+      <Frame>
+        {waits && notes}
+        <section aria-labelledby="cad-doc" className={`${cardClassRoomy} space-y-4`}>
+          {justCreated && queue.targets.length === queue.total && <p className="text-base text-green-800">{t.criado}</p>}
+          <div>
+            {step && queue.total > 1 && <p className="text-base text-gray-600">{t.passo(queue.total - queue.targets.length + 1, queue.total)}</p>}
+            <h2 id="cad-doc" ref={heading} tabIndex={-1} className={title}>{stepTitle ?? (waits ? t.depoisEnvie : t.tudoPronto)}</h2>
+          </div>
+          {step ?? (
             <>
-              <p className="text-base text-gray-700">{texts?.dica ?? t.outroDica}</p>
-              <DocumentCapture
-                key={item.id}
-                id={item.id}
-                facing={item.part === 'selfie' ? 'user' : 'environment'}
-                photoOnly={item.part === 'selfie'}
-                onAccept={file => accept(item, file)}
-              />
+              {!waits && <p className="text-base text-gray-700">{t.tudoProntoTexto}</p>}
+              <ErrorAlert error={error} />
+              <Button variant={waits ? 'simpleSecondary' : 'simple'} disabled={submitting} onClick={() => void submit()}>
+                {submitting ? t.enviando : t.enviar}
+              </Button>
             </>
           )}
-        </>
-      ),
-    };
-  };
-
-  let body: ReactNode;
-  if (status === 'draft') {
-    const step = target ? capture(target) : null;
-    body = (
-      <section aria-labelledby="cad-doc" className={`${cardClassRoomy} space-y-4`}>
-        {justCreated && !sentHere && <p className="text-base text-green-800">{t.criado}</p>}
-        <div>
-          {step && queue.total > 1 && <p className="text-base text-gray-600">{t.passo(queue.total - queue.targets.length + 1, queue.total)}</p>}
-          <h2 id="cad-doc" ref={heading} tabIndex={-1} className={title}>{step ? step.title : t.tudoPronto}</h2>
-        </div>
-        {step?.body ?? (
-          <>
-            <p className="text-base text-gray-700">{t.tudoProntoTexto}</p>
-            <ErrorAlert error={error} />
-            <Button variant="simple" disabled={submitting} onClick={() => void submit()}>{submitting ? t.enviando : t.enviar}</Button>
-          </>
-        )}
-      </section>
-    );
-  } else {
-    const step = target ? capture(target) : null;
-    const [head, text] =
-      status === 'pending_review'
-        ? [t.enviadoTitulo, t.enviadoTexto]
-        : step
-          ? [t.aprovadoTitulo, t.aprovadoTexto]
-          : [t.recebidoTitulo, t.recebidoTexto];
-    body = (
-      <>
-        <section aria-labelledby="cad-situacao" className={`${cardClassRoomy} space-y-2`}>
-          <h2 id="cad-situacao" ref={heading} tabIndex={-1} className={`flex items-center gap-2 ${title}`}>
-            <CheckCircle2 size={22} className="shrink-0 text-green-700" aria-hidden="true" /> {head}
-          </h2>
-          <p className="text-base text-gray-700">{text}</p>
-          <ReviewForecast providerId={provider.id} status={status} version={place} className="text-base font-semibold text-gray-800" />
-          {!step && !notes && <p className="text-base text-gray-700">{t.nadaAgora}</p>}
         </section>
-        {status === 'pending_review' && (
-          <Suspense fallback={null}>
-            <PushOptIn userId={provider.id} moment="cadastro" />
-          </Suspense>
-        )}
-        {step && (
-          <section aria-labelledby="cad-proximo" className={`${cardClassRoomy} space-y-4`}>
-            <div>
-              <p className="text-base text-gray-600">{t.proximo}</p>
-              <h2 id="cad-proximo" className={title}>{step.title}</h2>
+        {/* Out of the way of the file that is being asked for: only who made a mistake opens it */}
+        <div className={cardSurface}>
+          <FoldRow title={meuCadastro.mudar}>
+            <div className="flex flex-col items-start px-4 pb-3 text-base">
+              {data.data.work && <p className="mb-2 text-gray-700">{meuCadastro.oQueFaz(data.data.work)}</p>}
+              <Link to={partHref('nome')} className={foldLink}>{meuCadastro.partes.nome}</Link>
+              <Link to={partHref('bairros')} className={foldLink}>{meuCadastro.partes.bairros}</Link>
+              {/* Only a draft can take a file back, and the consent of the certificate says so */}
+              {queue.targets.length < queue.total && <Link to={partHref('documentos')} className={foldLink}>{t.verEnviados}</Link>}
             </div>
-            {step.body}
-          </section>
-        )}
-      </>
+          </FoldRow>
+        </div>
+        <RegistrationHelp />
+      </Frame>
     );
   }
-  return frame(
-    <>
-      {body}
+
+  // Where the registration stands. With a file still to send, it says so instead of telling the person to wait
+  let head: string = status === 'pending_review' ? t.enviadoTitulo : t.aprovadoTitulo;
+  let text: string | null = null;
+  if (step) text = t.faltaAbaixo;
+  else if (status === 'pending_review') text = t.enviadoTexto;
+  else if (sentHere) {
+    head = t.recebidoTitulo;
+    text = t.recebidoTexto;
+  } else if (!notes.length) {
+    if (!provider.accepts_platform_requests) text = meuCadastro.semPedidos;
+    else text = data.data.someApproved ? meuCadastro.aprovadoTexto : meuCadastro.faltaProfissao;
+  }
+  return (
+    <Frame>
+      <section aria-labelledby="cad-situacao" className={`${cardClassRoomy} space-y-2`}>
+        <h2 id="cad-situacao" ref={heading} tabIndex={-1} className={`flex items-center gap-2 ${title}`}>
+          <CheckCircle2 size={22} className="shrink-0 text-green-700" aria-hidden="true" /> {head}
+        </h2>
+        {text && <p className="text-base text-gray-700">{text}</p>}
+        <ReviewForecast providerId={provider.id} status={status} version={place} className="text-base font-semibold text-gray-800" />
+        {!step && notes.length === 0 && (status === 'pending_review' || sentHere) && <p className="text-base text-gray-700">{t.nadaAgora}</p>}
+      </section>
+      {status === 'pending_review' && (
+        <Suspense fallback={null}>
+          <PushOptIn userId={provider.id} moment="cadastro" />
+        </Suspense>
+      )}
+      {step && (
+        <section aria-labelledby="cad-proximo" className={`${cardClassRoomy} space-y-4`}>
+          <div>
+            <p className="text-base text-gray-600">{t.proximo}</p>
+            <h2 id="cad-proximo" className={title}>{stepTitle}</h2>
+          </div>
+          {step}
+        </section>
+      )}
       {notes}
-    </>,
+      <RegistrationList neighborhoods={data.data.neighborhoods} allSent={queue.targets.length === 0} work={data.data.work} />
+      <RegistrationHelp />
+    </Frame>
   );
 };
 

@@ -10,6 +10,7 @@ export const busca = {
   alterar: 'Alterar',
   qualNumero: 'Qual o número?',
   usarNumero: 'Usar este número',
+  faltaNumero: 'Escreva só o número. Se não sabe, toque em "Seguir sem número".',
   semNumero: 'Seguir sem número',
   minhaPosicao: 'Minha posição',
   usarPosicao: 'Usar minha posição',

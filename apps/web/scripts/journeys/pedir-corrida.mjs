@@ -1,6 +1,7 @@
 // Journey "pedir a corrida" (plan CP-05): with an account and the position already allowed, from the destination to
 // the request in three taps on the new screen (--ui nova). First ride of the account, so the notice shows. In --mock
 // the search that follows is answered by this file (plan CP-06). The first answer says that the price went up, to picture that step, and the second one that the ride exists.
+// The network closes right after the request: the ride stays on the screen to its end, and only then the closed answer shows.
 export const journey = {
   title: 'Pedir a corrida em um toque',
   session: 'cliente',
@@ -10,6 +11,11 @@ export const journey = {
     const { page } = j;
     if (j.ui !== 'nova') return j.stop('o pedido em um toque existe só na tela nova (--ui nova)');
     if (!j.mock) return j.stop('em endereço real, criaria uma corrida');
+    const answer = (name, body) => page.route(`**/rest/v1/rpc/${name}`, route => route.fulfill({
+      status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, contentType: 'application/json', body: JSON.stringify(body()),
+    }));
+    let open = true;
+    await answer('ride_network_open', () => open);
     await j.goto('/corridas');
     await page.getByText('Minha posição').first().waitFor();
     await j.step('embarque-ja-preenchido');
@@ -33,9 +39,6 @@ export const journey = {
     await j.step('preco-mudou');
     // From here on the server says that a ride looks for a driver (plan CP-06)
     let seconds = 12;
-    const answer = (name, body) => page.route(`**/rest/v1/rpc/${name}`, route => route.fulfill({
-      status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, contentType: 'application/json', body: JSON.stringify(body()),
-    }));
     let status = 'requested';
     let unpaid = null;
     await answer('ride_dashboard', () => ({
@@ -53,6 +56,9 @@ export const journey = {
     await j.step('procurando');
     await cancel.click();
     await j.step('cancelar-pedido');
+    await page.getByRole('button', { name: 'Continuar procurando' }).click();
+    await cancel.waitFor();
+    open = false;
     seconds = 92;
     await page.reload();
     await page.getByRole('button', { name: 'Tentar de novo' }).waitFor();
@@ -177,6 +183,10 @@ export const journey = {
     await page.getByRole('article', { name: 'Documento da viagem' }).waitFor();
     await j.step('recibo-completo');
     await page.getByRole('button', { name: 'Pedir outra corrida' }).click();
+    await page.getByRole('heading', { name: 'Ainda não temos corridas' }).waitFor();
+    await j.step('corridas-fechadas');
+    open = true;
+    await page.reload();
     await page.getByRole('button', { name: 'Suas viagens' }).click();
     await page.getByRole('heading', { name: 'Suas viagens' }).waitFor();
     await j.step('suas-viagens');

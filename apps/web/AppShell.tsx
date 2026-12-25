@@ -6,6 +6,7 @@ import PreviewBanner from './components/PreviewBanner';
 import SiteFooter from './components/SiteFooter';
 import BottomNav from './components/BottomNav';
 import PageStatus from './components/PageStatus';
+import PwaUpdateNotice from './components/PwaUpdateNotice';
 import { features } from './config/features';
 import { backendRoutes, demoRoutes, futureRoutes } from './pages/prototype/routes';
 import { legalRoutes } from './pages/legal/routes';
@@ -13,7 +14,6 @@ import { contaRoutes } from './pages/conta/routes';
 import { clienteRoutes } from './pages/cliente/routes';
 import { proRoutes } from './pages/pro/routes';
 import { publicoRoutes } from './pages/publico/routes';
-import { adminRoutes } from './pages/admin/routes';
 import { cuidadoRoutes } from './pages/cuidado/routes';
 import { captacaoRoutes } from './pages/captacao/routes';
 import { plantoesRoutes } from './pages/pro/plantoes/routes';
@@ -24,6 +24,7 @@ import ToastProvider from './components/ui/ToastProvider';
 
 // Each page is a separate chunk, so the first load only ships what it shows
 const TeamShifts = lazy(() => import('./pages/plantoes/Plantoes'));
+const AdminArea = lazy(() => import('./pages/admin/AdminArea'));
 const Home = lazy(() => import('./pages/Home'));
 // The kit showcase (plan FD-06) exists only in the preview and journey builds: the constant drops it from the site
 const Vitrine =
@@ -36,7 +37,7 @@ const OccupationNeighborhoodPage = lazy(() => import('./pages/OccupationNeighbor
 const PageFallback: React.FC = () => <PageStatus variant="skeleton" />;
 
 // Every screen under /corridas (the order, the driver panel, groups, company, fleet, modes, invitations), the driver's own
-// screen and the trip of a booking get the compact header with the "Mobilidade" mark
+// screen and the trip of a booking get the compact header, which leaves more room for the map
 const mobilityScreens = ['/corridas/*', '/motorista/*', '/atendimentos/:id/mobilidade'];
 
 /** Layout and routes, independent of the router flavour (browser, hash or memory). */
@@ -54,7 +55,7 @@ const AppShell: React.FC = () => {
     <Navbar compact={inMobility} key={inMobility ? pathname : 'site'} />
     <main id={MAIN_ID} tabIndex={-1} className="outline-hidden">
       <Suspense fallback={<PageFallback />}>
-        <Routes>
+        {matchPath('/admin/*', pathname) ? <AdminArea /> : <Routes>
           <Route path="/" element={<Home />} />
           {Vitrine && <Route path="/vitrine" element={<Vitrine />} />}
           <Route path="/categorias" element={<Categories />} />
@@ -74,13 +75,12 @@ const AppShell: React.FC = () => {
           <Route path="/plantoes" element={<TeamShifts />} />
           <Route path="/plantoes/gestao" element={<TeamShifts manager />} />
           {publicoRoutes}
-          {adminRoutes}
           {/* The care line is not part of a store build (docs/DECISOES.md, D12): its addresses fall to the catch-all */}
           {features.careLineInBuild && cuidadoRoutes}
           {features.careLineInBuild && plantoesRoutes}
           {captacaoRoutes}
           <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        </Routes>}
         {/* Tells index.tsx that the page of the route is in, so the static HTML can give way to it (lib/staticHandoff.tsx) */}
         <HandoffReady />
       </Suspense>
@@ -88,6 +88,7 @@ const AppShell: React.FC = () => {
 
     <SiteFooter />
     <BottomNav />
+    <PwaUpdateNotice />
   </div></ToastProvider>;
 };
 

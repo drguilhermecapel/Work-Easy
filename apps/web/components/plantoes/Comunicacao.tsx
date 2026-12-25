@@ -75,7 +75,7 @@ function TeamBoard({ dashboard, refresh, team }: Props & { team: ShiftTeam }) {
       <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm my-2">
         <input type="checkbox" checked={team.alerts} disabled={busy} className="size-5 accent-primary"
           onChange={e => void save(e.target.checked)} />
-        Receber avisos desta escala no Work Easy
+        Receber avisos desta escala no WorkEasy
       </label>
       {alerts.length === 0 ? <p className="text-sm text-gray-600">Ainda não há avisos para você nesta equipe.</p> :
         <ol className="divide-y divide-gray-100">

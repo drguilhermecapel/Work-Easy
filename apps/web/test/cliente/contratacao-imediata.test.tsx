@@ -79,15 +79,13 @@ const renderAt = (path: string) =>
   );
 
 type User = ReturnType<typeof userEvent.setup>;
-const next = (user: User) => user.click(screen.getByRole('button', { name: 'Continuar' }));
 
 /** Where and when by touch only: Pinheiros, tomorrow afternoon. */
 const answerWhereAndWhen = async (user: User) => {
-  await user.click(await screen.findByRole('radio', { name: 'Pinheiros' }));
-  await next(user);
-  await user.click(await screen.findByRole('radio', { name: t.dias.tomorrow }));
-  await user.click(screen.getByRole('radio', { name: t.periodos.tarde }));
-  await next(user);
+  await user.type(await screen.findByRole('textbox', { name: t.onde }), 'pinheiros');
+  await user.click(await screen.findByRole('button', { name: 'Pinheiros' }));
+  await user.click(await screen.findByRole('button', { name: /^Amanhã/ }));
+  await user.click(screen.getByRole('button', { name: t.periodos.tarde }));
 };
 
 const signIn = () => {
@@ -106,8 +104,8 @@ const slotButton = () => screen.findByRole('button', { name: /^Ana Souza, .*às 
 beforeEach(() => {
   sessionStorage.clear();
   localStorage.clear();
-  localStorage.setItem('we-ui', 'nova');
-  localStorage.setItem('we-ui-journeys', JSON.stringify({ cliente: 'opt_in' }));
+  localStorage.setItem('we-ui-2', 'nova');
+  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ cliente: 'opt_in' }));
   state.journey = 'opt_in';
   state.pilot = [];
   state.instant = true;

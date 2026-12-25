@@ -3,9 +3,9 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import type { Session } from '@supabase/supabase-js';
 import type { AuthContextType, BackendAuth } from '../../contexts/AuthContext';
-import { bottomNavFor, navModelFor } from '../../components/navItems';
+import { WORK_MENU, WORK_NAV, bottomNavFor, isNavActive, isWorking, navModelFor } from '../../components/navItems';
 import { DEFAULT_SETTINGS } from '../../config/features';
-import { roleModeFor } from '../../lib/roleMode';
+import type { NavMode } from '../../lib/useSimpleNav';
 import { buildServiceList } from '../../pages/cliente/meusServicosList';
 import { UserType } from '../../types';
 import { isPrototypePath } from '../../pages/prototype/paths';
@@ -22,45 +22,94 @@ const provider = { id: 'p' } as BackendAuth['provider'];
 const everything = { ...DEFAULT_SETTINGS.surfaces, staffing: true, ensaio: true };
 const HIDDEN = ['/plantoes', '/cuidado', '/pro/plantoes', '/admin', '/pedidos/projeto', '/dashboard', '/search', '/register-provider', '/corridas/ensaio'];
 
-const bottom = (auth: AuthContextType, role: 'cliente' | 'profissional' | null = null) => bottomNavFor(auth, true, role).map(item => [item.label, item.to]);
-const top = (auth: AuthContextType, role: 'cliente' | 'profissional' | null = null) => {
-  const nav = navModelFor(auth, everything, true, role);
+/** The simple menus as the server and the device ask for them; rides closed unless the test opens them. */
+const SIMPLE: NavMode = { simple: true, work: true, role: null, rides: false };
+const OPEN: NavMode = { ...SIMPLE, rides: true };
+const bottom = (auth: AuthContextType, mode = SIMPLE) => bottomNavFor(auth, mode).map(item => [item.label, item.to]);
+const top = (auth: AuthContextType, mode = SIMPLE) => {
+  const nav = navModelFor(auth, everything, mode);
   return [...nav.items, ...(nav.cta ? [nav.cta] : [])].map(item => item.to);
 };
 
 describe('simple menu (plan SC-01, ui_journeys.cliente)', () => {
-  it('gives a visitor 3 destinations at the bottom', () => {
-    expect(bottom(backend())).toEqual([['Início', '/'], ['Corrida', '/corridas'], ['Entrar', '/entrar']]);
-    expect(top(backend())).toEqual(['/pedido', '/corridas', '/para-profissionais']);
+  it('gives a visitor the request, and the ride only while rides are being taken (DD237)', () => {
+    expect(bottom(backend())).toEqual([['Início', '/'], ['Pedir', '/pedido'], ['Entrar', '/entrar']]);
+    expect(top(backend())).toEqual(['/pedido', '/para-profissionais']);
+    expect(bottom(backend(), OPEN)).toEqual([['Início', '/'], ['Pedir', '/pedido'], ['Corrida', '/corridas'], ['Entrar', '/entrar']]);
+    expect(top(backend(), OPEN)).toEqual(['/pedido', '/corridas', '/para-profissionais']);
   });
 
   it('gives a signed-in client 4, with Meus serviços', () => {
-    expect(bottom(backend({ session }))).toEqual([['Início', '/'], ['Corrida', '/corridas'], ['Meus serviços', '/meus-servicos'], ['Conta', '/conta']]);
-    expect(top(backend({ session }))).toEqual(['/pedido', '/meus-servicos', '/corridas', '/conta', '/para-profissionais']);
+    expect(bottom(backend({ session }))).toEqual([['Início', '/'], ['Pedir', '/pedido'], ['Meus serviços', '/meus-servicos'], ['Minha conta', '/conta']]);
+    expect(top(backend({ session }))).toEqual(['/pedido', '/meus-servicos', '/conta', '/para-profissionais']);
+    expect(bottom(backend({ session }), OPEN).map(([, to]) => to)).toEqual(['/', '/corridas', '/meus-servicos', '/conta']);
+    expect(top(backend({ session }), OPEN)).toEqual(['/pedido', '/meus-servicos', '/corridas', '/conta', '/para-profissionais']);
   });
 
-  it('follows the role a professional chose on the device', () => {
+  it('gives whoever has a registration the way to the work area instead of the invitation to work', () => {
     const pro = backend({ session, provider });
-    expect(bottom(pro).map(([, to]) => to)).toEqual(['/', '/pro', '/pro/pedidos', '/conta']);
-    expect(bottom(pro, 'cliente').map(([, to]) => to)).toEqual(['/', '/corridas', '/meus-servicos', '/conta']);
-    expect(top(pro, 'cliente')).not.toContain('/para-profissionais');
-    expect(roleModeFor(false, 'profissional')).toBe('cliente');
+    expect(bottom(pro)).toEqual([['Início', '/'], ['Trabalho', '/pro'], ['Meus serviços', '/meus-servicos'], ['Minha conta', '/conta']]);
+    expect(bottom(pro, OPEN)).toEqual(bottom(pro));
+    expect(top(pro)).toEqual(['/pedido', '/meus-servicos', '/conta', '/pro']);
   });
 
   it('never lists staff shifts, care, administration, prototypes or the rehearsal, whatever the access', () => {
     const accounts = [backend(), backend({ session, isAdmin: true, careAccess: true }), backend({ session, provider, isAdmin: true, careAccess: true })];
     for (const auth of accounts) {
-      for (const role of ['cliente', 'profissional', null] as const) {
-        expect(bottomNavFor(auth, true, role).length).toBeLessThanOrEqual(4);
-        expect(navModelFor(auth, everything, true, role).items.length).toBeLessThanOrEqual(4);
-        expect(top(auth, role).filter(to => HIDDEN.includes(to) || isPrototypePath(to))).toEqual([]);
+      for (const mode of [SIMPLE, OPEN]) {
+        expect(bottomNavFor(auth, mode).length).toBeLessThanOrEqual(4);
+        expect(navModelFor(auth, everything, mode).items.length).toBeLessThanOrEqual(4);
+        expect(top(auth, mode).filter(to => HIDDEN.includes(to) || isPrototypePath(to))).toEqual([]);
       }
     }
   });
 
   it('leaves the demo and the switch off exactly as before', () => {
-    expect(bottomNavFor(demo, true)).toEqual(bottomNavFor(demo));
-    expect(navModelFor(backend({ session }), everything, false)).toEqual(navModelFor(backend({ session }), everything));
+    expect(bottomNavFor(demo, SIMPLE)).toEqual(bottomNavFor(demo));
+    expect(navModelFor(backend({ session }), everything, { ...OPEN, simple: false })).toEqual(navModelFor(backend({ session }), everything));
+  });
+});
+
+describe('menus of who works (plan QT-08 and DD237)', () => {
+  const pro = backend({ session, provider });
+  const working = (path: string, mode: Partial<NavMode> = {}, auth: AuthContextType = pro) => isWorking(auth, { ...SIMPLE, ...mode }, path);
+
+  it('are the ones of the side the page belongs to, whatever was used last', () => {
+    for (const role of [null, 'cliente', 'profissional'] as const) {
+      for (const path of ['/pro', '/pro/agenda', '/pro/mais']) expect(working(path, { role }), path).toBe(true);
+      for (const path of ['/', '/pedido', '/pedidos/42', '/meus-servicos', '/search', '/categorias/limpeza', '/servicos/diarista', '/corridas']) {
+        expect(working(path, { role }), path).toBe(false);
+      }
+    }
+  });
+
+  it('stay on the pages both sides share for whoever came from the work area', () => {
+    for (const path of ['/conta', '/atendimentos/42', '/motorista', '/corridas/motorista', '/corridas/frota', '/sac', '/profissoes']) {
+      expect(working(path), path).toBe(true);
+      expect(working(path, { role: 'profissional' }), path).toBe(true);
+      expect(working(path, { role: 'cliente' }), path).toBe(false);
+    }
+  });
+
+  it('are never shown without a registration, nor with the journey of who works off', () => {
+    expect(working('/pro', {}, backend({ session }))).toBe(false);
+    expect(working('/pro', {}, demo)).toBe(false);
+    expect(working('/pro', { work: false })).toBe(false);
+    // With the old menus, only inside the work area, as before
+    expect([working('/pro', { simple: false }), working('/conta', { simple: false })]).toEqual([true, false]);
+  });
+
+  it('have one "Início", which is only its own page, and the account at the top', () => {
+    expect(WORK_MENU.map(item => [item.label, item.to])).toEqual([
+      ['Início', '/pro'], ['Pedidos', '/pro/pedidos'], ['Agenda', '/pro/agenda'], ['Ganhos', '/pro/ganhos'], ['Minha conta', '/conta'],
+    ]);
+    const current = (path: string) => WORK_NAV.filter(item => isNavActive(path, item.to, item.exact)).map(item => item.label);
+    expect([current('/pro'), current('/pro/agenda'), current('/atendimentos/42'), current('/pro/mais')]).toEqual([['Início'], ['Agenda'], ['Agenda'], []]);
+  });
+
+  it('mark Meus serviços on the screen of one request or one booking', () => {
+    const current = (path: string) => bottomNavFor(backend({ session }), SIMPLE).filter(item => isNavActive(path, item.to, item.exact)).map(item => item.label);
+    expect([current('/pedidos/42'), current('/atendimentos/42'), current('/pedido')]).toEqual([['Meus serviços'], ['Meus serviços'], ['Pedir']]);
   });
 });
 

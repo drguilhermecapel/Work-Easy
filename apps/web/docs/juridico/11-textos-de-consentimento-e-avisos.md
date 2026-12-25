@@ -33,13 +33,19 @@
 
 ## 2. Mapa: onde cada aviso aparece hoje
 
+**Atualização de 25/12/2026 (DD237).** As telas de entrar e de "Minha conta" foram refeitas para quem tem pouca prática com site. As frases que a pessoa aceita não mudaram, nem as versões delas. Mudou o lugar e o que está em volta:
+
+- **Aceite.** `/entrar` pede só o e-mail e o código. As duas caixas (termos com privacidade, e 18 anos) vêm depois do código, só para quem ainda não aceitou a versão atual, na mesma tela de sempre (`components/TermsGate.tsx`). Os dois textos abrem inteiros ali mesmo, sem perder o que foi digitado.
+- **`/conta`.** Cada assunto é uma linha que abre. O que a pessoa autorizou está em "Privacidade e excluir conta" > "O que eu aceitei", com a data e o botão "Retirar" nas autorizações que se pode retirar. Só aparece o que a pessoa já respondeu; o histórico inteiro, com hora e versão, fica em "Ver o histórico completo". As palavras de cada finalidade estão em `copy/cliente/conta.ts`.
+- **Consequência para `marketing`.** Como não há envio e ninguém é perguntado, a opção deixa de aparecer para quem nunca respondeu (era a sugestão G5).
+
 | Tela (rota) | Arquivo e linhas | Aviso hoje | Status | Ação |
 |---|---|---|---|---|
 | `/entrar` | `pages/conta/Entrar.tsx`, linhas 209 a 227 | Um checkbox: "Li e aceito os Termos de Uso e a Política de Privacidade." Os dois links vão para `/legal`. Mais uma caixa, "Declaro que tenho 18 anos completos." (`age_declaration`, linha 231). | ajuste | Dois checkboxes (`consent.terms` e `consent.privacy`) e links para os documentos publicados. Hoje `acceptCurrentTerms` grava os dois de uma vez (`services/account.ts`, linhas 100 a 104). |
 | Barreira de aceite em `/conta`, `/pedido`, `/agendar/:slug`, `/cuidado/*`, `/pro/*` | `components/TermsGate.tsx`, linhas 46 a 65 | "Para continuar, aceite a versão atual dos termos" e o mesmo checkbox, mais "Declaro que tenho 18 anos completos." quando essa declaração falta. | ajuste | Os mesmos dois checkboxes, e a declaração de 18 anos (seção 3.6). |
-| `/conta`, Consentimentos | `pages/conta/Conta.tsx`, linhas 117 a 149 | Descrições das cinco finalidades. O título de `background_check` é "Consulta de antecedentes" (linha 138). | ajuste | Trocar as descrições da seção 3. O WorkEasy não consulta antecedentes: a pessoa envia a certidão. |
-| `/conta`, Consentimentos | `pages/conta/Conta.tsx`, linha 424 | "Cada decisão fica registrada com data e versão do texto. Revogar não apaga o histórico." | ativo | Manter. |
-| `/conta`, Excluir minha conta | `pages/conta/Conta.tsx`, linhas 303 a 325 | "Seus dados pessoais são apagados e você sai do app..." | ajuste | Seção 4.5. |
+| `/conta`, "O que eu aceitei" | `pages/conta/Conta.tsx` e `copy/cliente/conta.ts` | Uma frase por finalidade respondida. O título de `background_check` é "Certidão de antecedentes". | ativo | Manter alinhado à seção 3. |
+| `/conta`, "Ver o histórico completo" | `pages/conta/Conta.tsx` | Cada decisão, com dia, hora e versão do texto. A frase que explicava o registro saiu: a própria lista mostra. | ativo | Manter. |
+| `/conta`, "Privacidade e excluir conta" > "Excluir minha conta" | `pages/conta/Conta.tsx` | Duas frases (o que é apagado, o que fica) e o caminho para o texto inteiro em `/excluir-conta`. | ajuste | Seção 4.5. |
 | `/pro/cadastro`, passo 3 | `pages/pro/Cadastro.tsx`, linha 405 | "Envie uma foto ou um PDF de até 10 MB para cada item. Os arquivos ficam em um espaço privado..." | ajuste | Manter e acrescentar o aviso do item de documento com selfie (seção 4.1). |
 | `/pro/cadastro`, passo 3, item Certidão de antecedentes | `pages/pro/Cadastro.tsx`, linhas 428 a 436 | Checkbox "Autorizo o WorkEasy a usar a certidão de antecedentes para analisar o meu cadastro. Posso retirar a autorização em Minha conta." | ajuste | Seção 3 (`consent.background_check`) e a explicação da seção 4.2, acima do checkbox. A frase do bloco em `Cadastro.tsx` (linhas 452 a 455) que diz que a retirada não apaga a certidão deve sair. |
 | `/cuidado` | `components/cuidado/HealthDataNotice.tsx`, linhas 9 a 11, e `services/care.ts`, linha 158 | "O WorkEasy não pede dados de saúde." (a frase "não guarda" não existe no código; o teste `test/cuidado/health-data-notice.test.tsx` a veta) | ajuste | Seção 4.8. Acrescentar o aviso do resumo semanal, que envia textos à IA (4.11). |
@@ -101,7 +107,7 @@ Resumo:
 
 ### 3.3 `consent.marketing` [PLANEJADO]
 
-- **Tela:** `/conta`, Consentimentos.
+- **Tela:** `/conta`, "O que eu aceitei", só para quem já respondeu (DD237). Hoje nenhuma tela faz a pergunta.
 - **Finalidade:** `marketing`. Não há envio de marketing no código hoje (busca em `supabase/functions`, `services` e `pages`). Esta escolha não tem efeito até existir o envio.
 - **Base legal:** consentimento (LGPD, art. 7º, I). Deve ser específico (art. 8º, §4º) e pode ser revogado a qualquer momento (art. 8º, §5º). Condições do canal (WhatsApp, e-mail) não verificadas. [incerto]
 - **Versão:** `2026-11-rascunho` (hoje `2026-10`). **Status:** planejado. **Lido em:** `pages/conta/Conta.tsx` (CONSENTS, `purpose: 'marketing'`).
@@ -127,7 +133,7 @@ Resumo:
 
   > Você pode retirar esta autorização em Minha conta. Ao retirar, a certidão é marcada para remoção e, depois de 30 dias da retirada, é apagada do armazenamento. Enquanto o cadastro estiver em rascunho e a certidão ainda não tiver sido analisada, você pode removê-la no próprio cadastro. Se houve análise ou registro de auditoria do arquivo, o cadastro mantém só a linha do registro, marcada como removida, sem o arquivo.
 
-- **Nota para a Conta:** trocar o título "Consulta de antecedentes" por "Certidão de antecedentes" e a descrição por "Uso da certidão que você enviou para analisar o seu cadastro, quando a sua ocupação exige."
+- **Nota para a Conta (feita em 25/12/2026, DD237):** o título é "Certidão de antecedentes". A descrição diz para que a certidão é usada, que ela é apagada depois de 30 dias da retirada, que até lá quem já podia ver continua podendo, e que excluir a conta também a apaga.
 
 ### 3.5 `consent.location`
 
@@ -202,7 +208,7 @@ Resumo:
 
 ### 4.5 Confirmação de exclusão da conta · `notice.account.delete`
 
-- **Tela:** `/conta`, seção Excluir minha conta (`Conta.tsx`, linhas 303 a 325). A confirmação continua sendo digitar `EXCLUIR`.
+- **Tela:** `/conta`, em "Privacidade e excluir conta" > "Excluir minha conta". A confirmação continua sendo digitar `EXCLUIR` (maiúsculas ou minúsculas). **Desde 25/12/2026 (DD237)** a tela mostra o resumo abaixo, e o texto inteiro fica em `/excluir-conta`, a um toque: "Seu nome, telefone, e-mail e documentos são apagados. Não dá para desfazer. Pagamentos e atendimentos já feitos ficam guardados sem o seu nome, porque a lei fiscal obriga." Quem usa a linha de cuidado lê também: "Na linha de cuidado, os plantões marcados são cancelados. As suas casas e as pessoas cuidadas são apagadas." O advogado confirma se o resumo basta.
 - **Fatos do código:** `account-delete` apaga a pasta de documentos, cancela a assinatura Pro e as cobranças em aberto, chama `anonymize_user` e apaga o usuário do Auth. Recusa com 409 `active_bookings` se há atendimento `paid`, `in_progress` ou `disputed` (`BLOCKING_BOOKING_STATUSES`). Atendimento `accepted` sem pagamento é cancelado e a outra parte recebe aviso (`20261110600007_deletion_counterpart_notices.sql`). Pelo cascade do banco (`on delete cascade` a partir de `profiles`, que cai com `auth.users`), também saem consentimentos, casas, pessoas cuidadas, plantões, check-ins e relatórios da família (ARQUITETURA.md, seção 'LGPD e auditoria'). `anonymize_user` anonimiza essas casas e pessoas, e limpa as notas dos plantões e os textos dos relatórios diários delas (`20261118600002`); a remoção vem do cascade. Na exclusão, uma cópia pseudonimizada das decisões de consentimento ainda dentro de 5 anos vai para `consent_proofs`, sem o identificador da conta (`20261110500001`). Há exportação em 'Cópia dos seus dados' (`account-export`, `Conta.tsx`, linha 431). Conflito com `docs/DECISOES.md`, D7: ver Q18. Pagamentos e atendimentos ficam anonimizados.
 - **Base legal:** eliminação, art. 18, VI. Conservação permitida, art. 16, I e IV. Guarda fiscal: CTN, art. 195, parágrafo único, sujeita a parecer (Q7 e I3). Cadastro no Asaas por 5 anos: CTN, art. 173, decisão do assistente sob delegação, não parecer do contador. Prova pseudonimizada por 5 anos: decisão do assistente sob delegação (documento 12, T5), a validar. [CONDICIONAL: depende de parecer]
 - **Versão:** `2026-11-rascunho`. **Status:** ajuste. **Lido em:** `pages/conta/Conta.tsx`, e a mensagem de 409 em `supabase/functions/account-delete/handler.ts`.
@@ -215,11 +221,11 @@ Resumo:
 > - se você é cuidador, os plantões futuros atribuídos a você são cancelados. Um plantão com entrada registrada e horário ainda não encerrado também é cancelado. A família recebe o mesmo aviso de cancelamento dos demais. Plantão já encerrado fica no histórico;
 > - mantém pagamentos e atendimentos já feitos, sem nome nem contatos, para registro fiscal. O cadastro de cobrança no Asaas fica guardado por 5 anos depois da exclusão, pelo mesmo motivo.
 >
-> Você não consegue excluir a conta enquanto houver atendimento pago, em andamento ou em disputa. Conclua ou cancele esses atendimentos antes. Atendimento aceito e ainda não pago é cancelado, e a outra parte recebe aviso. Antes de excluir, você pode baixar seus dados em Cópia dos seus dados.
+> Você não consegue excluir a conta enquanto houver atendimento pago, em andamento ou em disputa. Conclua ou cancele esses atendimentos antes. Atendimento aceito e ainda não pago é cancelado, e a outra parte recebe aviso. Antes de excluir, você pode baixar seus dados em Baixar meus dados.
 
 ### 4.6 Armazenamento no aparelho e cookies · `notice.storage`
 
-- **Tela:** `/conta`, seção Seus dados, e `/legal` (seção de cookies e armazenamento da Política, documento 03, seção 11).
+- **Tela:** `/conta`, em Baixar meus dados, e `/legal` (seção de cookies e armazenamento da Política, documento 03, seção 11).
 - **Fatos do código:** o Supabase guarda a sessão em `localStorage` (`lib/supabase.ts`, `persistSession: true`). O rascunho do pedido fica em `sessionStorage` e é apagado ao enviar, ao sair da conta e ao excluir a conta (`lib/requestDraft.ts`, `contexts/AuthContext.tsx`). O PWA guarda em cache só arquivos do build; respostas da API e do Supabase não são guardadas (`pwa.config.ts`, linhas 55 a 84). Não há pixel, script de publicidade nem ferramenta de análise de uso de terceiros em `index.html` ou no código. Há relato de erros com Sentry, que só roda se o build tiver `VITE_SENTRY_DSN` (`lib/observability.ts`); antes de sair do navegador, o texto passa por limpeza de e-mail, CPF, CNPJ e telefone, e de parâmetros de URL. Há ainda eventos de funil internos, guardados no banco por até 400 dias, sem nome nem texto livre (`product_events`).
 - **Base legal:** armazenamento necessário para o serviço pedido pelo titular (art. 7º, V). [CONDICIONAL: depende de parecer] Guia orientativo da ANPD sobre cookies: conteúdo não lido nesta entrega. [incerto]
 - **Versão:** `2026-11-rascunho`. **Status:** novo.
@@ -498,7 +504,7 @@ Esta tarefa é de texto. As lacunas abaixo estão listadas e não foram corrigid
 | G2 | `pages/conta/Entrar.tsx`, linhas 209 a 227; `components/TermsGate.tsx`; `services/account.ts`, linhas 100 a 104 | Um checkbox grava `terms` e `privacy` juntos. | Não há ciência separada da Política. | Dois checkboxes, dois registros. |
 | G3 | `pages/pro/Cadastro.tsx`, linhas 369 e 428 a 436; `pages/conta/Conta.tsx` | Revogar marca o arquivo para remoção, e depois de 30 dias ele é apagado (`20261118400002`), mas a remoção depende da função `background-check-purge` agendada em produção (ação do dono). Arquivo já analisado fica como linha `purged`, sem arquivo. | Promessa do texto antigo não se cumpre (B2). | Trocar o texto de `Cadastro.tsx` (linhas 452 a 455) e de `Conta.tsx` (linha 140) pelo da seção 3.4. O efeito no servidor já existe; falta agendar a função. |
 | G4 | `components/cuidado/CheckinPanel.tsx`, linha 44 e linhas 74 e 81; migration `20261019000009_care.sql` | A caixa vem marcada depois de um consentimento anterior (`useLocation = locationGranted`). `check_in` consulta a última decisão de localização (migração `20261118300001`). | Caixa pré-marcada por consentimento antigo. Sem consentimento vigente, o servidor não grava coordenadas (B3). | Caixa começar desmarcada a cada registro. O servidor já cobre a retirada. |
-| G5 | `pages/conta/Conta.tsx`, linha 131 | Marketing grava consentimento sem envio. | Consentimento sem uso. | Esconder até haver envio ou marcar [PLANEJADO]. |
+| G5 | `pages/conta/Conta.tsx`, linha 131 | Marketing grava consentimento sem envio. | Consentimento sem uso. | Esconder até haver envio ou marcar [PLANEJADO]. **Feito em 25/12/2026 (DD237).** |
 | G6 | `config/legal.ts` | `marketing`, `background_check` e `location` com versão `2026-10`, e `age_declaration` com `2026-11`, sem `-rascunho`. Não há TODO no arquivo. | Versão parece publicada (B4). | Versão `2026-11-rascunho` até o parecer. |
 | G7 | `components/cuidado/HealthDataNotice.tsx`, linha 9; `services/care.ts`, linha 158 | "O WorkEasy não pede dados de saúde." (o código não diz "não guarda") | O aviso não diz que o resumo semanal vai à IA, nem que o servidor também deixa de fora relatórios com termos de saúde. | Acrescentar as frases das seções 4.8 e 4.11. |
 | G8 | `pages/cliente/Pedido.tsx`, linha 454 | "fica guardado neste navegador" | O rascunho fica na aba (`sessionStorage`). | Texto da seção 4.7. |
@@ -508,7 +514,7 @@ Esta tarefa é de texto. As lacunas abaixo estão listadas e não foram corrigid
 | G12 | `android/app/src/main/AndroidManifest.xml`, linha 36; `ios/App/App/Info.plist`, linhas 11 e 12 | Câmera declarada para uma simulação. | Permissão sem uso real na versão de loja. | Retirar se a simulação não vai à loja. |
 | G13 | `ACCESS_COARSE_LOCATION` no manifesto | O app pede alta precisão. | Permissão redundante. | Avaliar remover. |
 | G14 | `AppShell.tsx`, linha 50 (`prototypeRoutes`) | Rotas de prontuário e teleconsulta ficam acessíveis na demo, com dados de demonstração. | Pode parecer funcionalidade de saúde. | Mostrar o aviso da seção 4.9 e 4.10 ou esconder na build de loja. |
-| G15 | `pages/conta/Conta.tsx`, linha 138 | "Consulta de antecedentes" sugere consulta a órgãos. | Engano sobre o que o WorkEasy faz. | Título da seção 3.4. |
+| G15 | `pages/conta/Conta.tsx`, linha 138 | "Consulta de antecedentes" sugere consulta a órgãos. | Engano sobre o que o WorkEasy faz. | Título da seção 3.4. **Feito.** |
 | G16 | Assistente (`supabase/functions/request-assist`) | Função existe, sem tela. Não há aviso de IA na interface. | Nada a expor hoje; quando a tela existir, o aviso da seção 4.3 é obrigatório. | Ligar o aviso junto com a tela. |
 
 ## Aceites na rede direta — minutas de D14

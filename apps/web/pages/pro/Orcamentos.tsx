@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ExternalLink, MessageCircle, Plus, Printer, Trash2 } from 'lucide-react';
 import { simples } from '../../copy/trabalho/simples';
@@ -7,7 +7,9 @@ import { currencySymbol, formatCents } from '../../lib/money';
 import { formatPhoneBR } from '../../lib/phone';
 import { formatDateBR, todayInSaoPaulo } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
+import { clearDraft, readDraft, writeDraft } from '../../lib/useDraft';
 import { useJourney } from '../../lib/useJourney';
+import { useOpenForm } from '../../lib/useOpenForm';
 import { openExternalLink } from '../../platform/external';
 import { quoteSuggestionNotes, suggestionDrafts, trackSuggestion, withIntro, type QuoteSuggestion } from '../../services/aiAssist';
 import { listClients, type ClientRow } from '../../services/proClients';
@@ -40,7 +42,7 @@ import { Badge, Card, ConfirmButton, CopyButton, EmptyState, Field, SectionTitle
 import { inputClass, linkClass, primaryButton, secondaryButton } from '../../components/pro/styles';
 import Button from '../../components/ui/Button';
 import LinkButton from '../../components/ui/LinkButton';
-import { cardClassRoomy, simpleButton, simpleInput } from '../../components/ui/classes';
+import { cardClassRoomy, simpleButton, simpleInput, simpleSecondaryButton } from '../../components/ui/classes';
 import { simpleScope } from '../../components/ui/simpleScope';
 
 const t = simples.orcamento;
@@ -64,6 +66,22 @@ const itemsOf = (quote: QuoteRow | null): ItemDraft[] =>
         price: centsToInput(item.unit_price_cents),
       }))
     : [newItem()];
+
+/** The address of an empty quote: /pro/orcamentos#novo. A quote opens by its id. */
+const NEW = 'novo';
+
+/** A new quote as it was typed, for who leaves the screen before saving it (lib/useDraft.ts). */
+const QUOTE_DRAFT = 'orcamento';
+interface QuoteTyped {
+  title: string;
+  clientId: string;
+  clientName: string;
+  clientPhone: string;
+  items: ItemDraft[];
+  short: boolean;
+  validUntil: string;
+  notes: string;
+}
 
 /** Items typed as text → items for the server; null fields are reported to the user, never guessed. */
 const parseItems = (drafts: ItemDraft[]): QuoteItem[] =>
@@ -113,10 +131,11 @@ const SharePanel: React.FC<{ quote: QuoteRow }> = ({ quote }) => {
   );
 };
 
+const schedulingMessage = (quote: QuoteRow): string =>
+  `Olá${quote.client_name ? `, ${quote.client_name}` : ''}! Podemos combinar o horário para o serviço do orçamento "${quote.title}"? Quais dias e horários funcionam para você?`;
+
 const QuoteScheduling: React.FC<{ quote: QuoteRow; clientId: string }> = ({ quote, clientId }) => {
-  const [message, setMessage] = useState(
-    `Olá${quote.client_name ? `, ${quote.client_name}` : ''}! Podemos combinar o horário para o serviço do orçamento "${quote.title}"? Quais dias e horários funcionam para você?`,
-  );
+  const [message, setMessage] = useState(schedulingMessage(quote));
   return (
     <Card as="section">
       <SectionTitle id="orc-agendar">Combinar o atendimento</SectionTitle>
@@ -157,18 +176,30 @@ const Editor: React.FC<{
   onClose: () => void;
   /** The short mode of plan QT-10 (ui_journeys.trabalho): name, what and how much. */
   simple: boolean;
-}> = ({ providerId, providerName, clients, initial, defaultClient, today, onChanged, onClose, simple }) => {
+  /** Forgets what was typed before and starts again. */
+  onRestart: () => void;
+}> = ({ providerId, providerName, clients, initial, defaultClient, today, onChanged, onClose, simple, onRestart }) => {
   const preset = !initial ? clients.find(client => client.id === defaultClient) : undefined;
+  // What was typed before leaving goes on, unless this quote is for another client
+  const [kept] = useState(() => {
+    const typed = simple && !initial ? readDraft<QuoteTyped>(QUOTE_DRAFT) : null;
+    return typed && (!preset || typed.clientId === preset.id) ? typed : null;
+  });
   const [saved, setSaved] = useState<QuoteRow | null>(initial);
-  const [title, setTitle] = useState(initial?.title ?? '');
-  const [clientId, setClientId] = useState(initial?.provider_client_id ?? preset?.id ?? '');
-  const [clientName, setClientName] = useState(initial?.client_name ?? preset?.name ?? '');
-  const [clientPhone, setClientPhone] = useState(formatPhoneBR(initial?.client_phone ?? preset?.phone));
-  const [items, setItems] = useState<ItemDraft[]>(() => itemsOf(initial));
+  const [title, setTitle] = useState(initial?.title ?? kept?.title ?? '');
+  const [clientId, setClientId] = useState(initial?.provider_client_id ?? preset?.id ?? kept?.clientId ?? '');
+  const [clientName, setClientName] = useState(initial?.client_name ?? kept?.clientName ?? preset?.name ?? '');
+  const [clientPhone, setClientPhone] = useState(kept?.clientPhone ?? formatPhoneBR(initial?.client_phone ?? preset?.phone));
+  const [items, setItems] = useState<ItemDraft[]>(() => kept?.items.map(item => ({ ...item, key: nextKey++ })) ?? itemsOf(initial));
   // One item that is the service itself: the short mode asks only its price
-  const [short, setShort] = useState(simple && (!initial || (initial.items.length === 1 && initial.items[0].quantity === 1 && initial.items[0].description === initial.title)));
-  const [validUntil, setValidUntil] = useState(initial?.valid_until ?? '');
-  const [notes, setNotes] = useState(initial?.notes ?? '');
+  const [short, setShort] = useState(kept?.short ?? (simple && (!initial || (initial.items.length === 1 && initial.items[0].quantity === 1 && initial.items[0].description === initial.title))));
+  const [validUntil, setValidUntil] = useState(initial?.valid_until ?? kept?.validUntil ?? '');
+  const [notes, setNotes] = useState(initial?.notes ?? kept?.notes ?? '');
+  const typed = title || clientName !== (preset?.name ?? '') || notes || items.some(item => item.description || item.price);
+  useEffect(() => {
+    if (!simple || saved) return;
+    if (typed) writeDraft<QuoteTyped>(QUOTE_DRAFT, { title, clientId, clientName, clientPhone, items, short, validUntil, notes });
+  }, [simple, saved, typed, title, clientId, clientName, clientPhone, items, short, validUntil, notes]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState<unknown>(null);
@@ -180,7 +211,8 @@ const Editor: React.FC<{
 
   const shown = (quote: QuoteRow) => effectiveQuoteStatus(quote, today);
   const locked = saved !== null && saved.status !== 'draft' && saved.status !== 'sent';
-  const ownClient = clients.find(client => client.origin === 'own' && client.id === saved?.provider_client_id);
+  const knownClient = clients.find(client => client.id === saved?.provider_client_id);
+  const ownClient = knownClient?.origin === 'own' ? knownClient : undefined;
 
   const pickClient = (id: string) => {
     setClientId(id);
@@ -237,6 +269,7 @@ const Editor: React.FC<{
       });
       // The draft exists now: remember it before trying to send, so a failed send and a new click update it instead of inserting another
       setSaved(quote);
+      if (simple && !saved) clearDraft(QUOTE_DRAFT);
       onChanged();
       if (send && quote.status === 'draft') {
         quote = await setQuoteStatus(quote.id, 'sent');
@@ -326,7 +359,7 @@ const Editor: React.FC<{
         <Plus size={16} aria-hidden="true" /> Adicionar item
       </button>
       <p className="text-sm text-gray-700" aria-live="polite">
-        Total estimado: <strong>{formatCents(previewTotal(items))}</strong>. O valor final é calculado pelo servidor ao salvar.
+        Total estimado: <strong>{formatCents(previewTotal(items))}</strong>. O valor final aparece depois de salvar.
       </p>
     </fieldset>
   );
@@ -346,9 +379,11 @@ const Editor: React.FC<{
       <SharePanel quote={saved} />
       {saved.status === 'accepted' && (
         <div className="mt-3 space-y-1">
-          <p className="text-sm">
-            O cliente aceitou. <Link to={`/pro/cobrancas?orcamento=${saved.id}`} className={linkClass}>Cobrar este orçamento</Link>
-          </p>
+          {!simple && (
+            <p className="text-sm">
+              O cliente aceitou. <Link to={`/pro/cobrancas?orcamento=${saved.id}`} className={linkClass}>Cobrar este orçamento</Link>
+            </p>
+          )}
           <p>
             <NfseLink />
           </p>
@@ -398,6 +433,12 @@ const Editor: React.FC<{
       <div className="mx-auto max-w-xl space-y-5">
         <form onSubmit={e => { e.preventDefault(); void send(); }} onChange={() => setMessage('')} className={`${cardClassRoomy} space-y-5 ${simpleScope}`} noValidate aria-label="Dados do orçamento">
           <SectionTitle id="orc-editor">{saved ? 'Orçamento' : 'Novo orçamento'}</SectionTitle>
+          {kept && !saved && (
+            <div className="text-base text-gray-700">
+              <p>{t.guardado}</p>
+              <LinkButton onClick={onRestart}>{t.doZero}</LinkButton>
+            </div>
+          )}
           <Field id="orc-nome" label={t.cliente}>
             <input id="orc-nome" className={simpleInput} autoComplete="off" value={clientName} onChange={e => setClientName(e.target.value)} />
           </Field>
@@ -438,6 +479,47 @@ const Editor: React.FC<{
             {printing}
           </MoreOptions>
         )}
+      </div>
+    );
+  }
+
+  // Answered: what it was, what comes next, and the rest closed
+  if (simple && saved) {
+    const accepted = saved.status === 'accepted';
+    return (
+      <div className="mx-auto max-w-xl space-y-5">
+        <section aria-labelledby="orc-editor" className={`${cardClassRoomy} space-y-5 ${simpleScope}`}>
+          <div className="space-y-1">
+            <Badge className={QUOTE_STATUS_STYLES[saved.status]}>{QUOTE_STATUS_LABELS[saved.status]}</Badge>
+            <SectionTitle id="orc-editor">{saved.title}</SectionTitle>
+            <p className="text-base text-gray-700">{saved.client_name ?? 'Sem cliente'} · {formatCents(saved.total_cents)}</p>
+          </div>
+          {accepted ? (
+            <>
+              <Link to={`/pro/cobrancas?orcamento=${saved.id}`} className={simpleButton}>{t.cobrar}</Link>
+              {!saved.completed_at && (
+                <a href={quoteWhatsAppUrl(saved, schedulingMessage(saved))} target="_blank" rel="noopener noreferrer" className={simpleSecondaryButton}>
+                  <MessageCircle size={18} aria-hidden="true" /> {t.combinar}
+                </a>
+              )}
+            </>
+          ) : (
+            <>
+              <p className="text-base text-gray-700">{t.naoMuda}</p>
+              <Link to={`/pro/orcamentos${knownClient ? `?cliente=${knownClient.id}` : ''}#${NEW}`} className={simpleButton}>{t.outro}</Link>
+            </>
+          )}
+          <div className="flex flex-wrap gap-x-6">
+            {accepted && !saved.completed_at && ownClient && (
+              <Link to={`/pro/agenda?cliente=${ownClient.id}`} className={`${linkClass} inline-flex min-h-11 items-center text-base`}>{t.marcar}</Link>
+            )}
+            <LinkButton onClick={onClose}>{t.voltar}</LinkButton>
+          </div>
+        </section>
+        <MoreOptions label={accepted ? t.outrasAceito : t.outrasFechado}>
+          {sharing}
+          {printing}
+        </MoreOptions>
       </div>
     );
   }
@@ -523,16 +605,16 @@ const Quotes: React.FC = () => {
   const [params] = useSearchParams();
   const data = useAsync(async () => ({ quotes: await listQuotes(provider.id), clients: await listClients(provider.id), today: todayInSaoPaulo() }), provider.id);
   const presetClient = params.get('cliente') ?? '';
-  // "new" opens an empty editor; a quote id opens that quote
-  const [selected, setSelected] = useState<string | null>(presetClient ? 'new' : null);
+  const form = useOpenForm();
+  const [round, setRound] = useState(0);
 
-  if ((data.loading && !data.data) || !journey.ready) return <PageStatus />;
-  const open = selected && selected !== 'new' ? data.data?.quotes.find(item => item.id === selected) ?? null : null;
+  if (data.loading && !data.data) return <PageStatus />;
+  const open = data.data?.quotes.find(item => item.id === form.open) ?? null;
 
-  if (data.data && selected) {
+  if (data.data && (open || form.open === NEW || (presetClient && !form.open))) {
     return (
       <Editor
-        key={selected}
+        key={`${open?.id}:${round}`}
         providerId={provider.id}
         providerName={provider.display_name}
         clients={data.data.clients}
@@ -540,16 +622,17 @@ const Quotes: React.FC = () => {
         defaultClient={presetClient}
         today={data.data.today}
         onChanged={data.reload}
-        onClose={() => setSelected(null)}
+        onClose={form.close}
         simple={journey.isNew}
+        onRestart={() => { clearDraft(QUOTE_DRAFT); setRound(count => count + 1); }}
       />
     );
   }
 
   return (
     <div className={`space-y-5 ${journey.isNew ? `mx-auto max-w-xl ${simpleScope}` : ''}`}>
-      <ErrorAlert error={data.error} />
-      <button type="button" className={primaryButton} onClick={() => setSelected('new')}>
+      <ErrorAlert error={data.error} withAction onRetry={data.reload} />
+      <button type="button" className={primaryButton} onClick={() => form.show(NEW)}>
         <Plus size={16} aria-hidden="true" /> Novo orçamento
       </button>
       {data.data && data.data.quotes.length === 0 && (
@@ -571,7 +654,7 @@ const Quotes: React.FC = () => {
               {quote.valid_until ? ` · válido até ${formatDateBR(quote.valid_until)}` : ''}
             </p>
             <div className="flex flex-wrap items-center gap-3 mt-3">
-              <button type="button" className={secondaryButton} onClick={() => setSelected(quote.id)} aria-label={`Abrir ${quote.title}`}>
+              <button type="button" className={secondaryButton} onClick={() => form.show(quote.id)} aria-label={`Abrir ${quote.title}`}>
                 Abrir
               </button>
               {effectiveQuoteStatus(quote, data.data?.today ?? '') === 'sent' && (

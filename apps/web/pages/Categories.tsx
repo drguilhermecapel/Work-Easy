@@ -1,83 +1,129 @@
-import React, { useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { Search, ChevronRight, ChevronDown } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Search } from 'lucide-react';
 import { CATEGORIES } from '../catalog';
-import { categoriesLead, categoriesMeta } from '../catalog/prose.mjs';
-import { searchCatalog } from '../catalog/search';
+import { CATEGORIES_LEAD, CATEGORIES_TITLE, categoriesMeta } from '../catalog/prose.mjs';
+import { searchCatalog, searchServices } from '../catalog/search';
+import { useLexicalEngine } from '../catalog/useLexicalEngine';
 import CatalogResults from '../components/catalog/CatalogResults';
-import { Notice } from '../components/seo/Prose';
+import ServiceAnswers from '../components/catalog/ServiceAnswers';
+import { HEADING, PAGE, Paragraph, rowCard, rowItem } from '../components/seo/Prose';
+import FoldRow from '../components/ui/FoldRow';
+import RowLink from '../components/ui/RowLink';
+import { simpleInput } from '../components/ui/classes';
+import { phraseState, useTypedPhrase } from '../lib/requestEntry';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 
 const TITLE = categoriesMeta(CATEGORIES.map(category => category.name)).title;
 
+/** The old journey (?ui=antiga): names and synonyms, in groups that open the page about each service. */
+const GroupedResults: React.FC<{ filter: string }> = ({ filter }) => {
+  const matches = useMemo(() => searchCatalog(filter, 30), [filter]);
+  return (
+    <section aria-label="Resultados">
+      <p role="status" className="sr-only">
+        {matches.length === 0 ? 'Nenhum serviço encontrado.' : `${matches.length} ${matches.length === 1 ? 'resultado encontrado' : 'resultados encontrados'}.`}
+      </p>
+      {matches.length > 0 ? (
+        <CatalogResults key={filter} matches={matches} />
+      ) : (
+        <Paragraph text={`Nada encontrado para "${filter}". Tente outra palavra.`} />
+      )}
+    </section>
+  );
+};
+
+/** Every service: the same search as the Home, then the list in groups (DD237). */
 const Categories: React.FC = () => {
   useDocumentTitle(TITLE);
   const [params] = useSearchParams();
-  const [filter, setFilter] = useState('');
-  const matches = useMemo(() => searchCatalog(filter, 30), [filter]);
+  const brought = useTypedPhrase();
+  // Only what was typed here: a phrase brought from the Home goes on to the request, it does not search again
+  const { state, search } = useLocation();
+  const here = (state as { busca?: unknown } | null)?.busca;
+  const [filter, setFilter] = useState(typeof here === 'string' ? here : '');
+  const navigate = useNavigate();
+  /** Left in the history of this screen: "Voltar" on the next one finds here what was typed. */
+  const keepTyped = (event: React.MouseEvent) => {
+    if (filter && (event.target as HTMLElement).closest('a')) navigate(`.${search}`, { replace: true, state: { busca: filter, ...phraseState(brought) } });
+  };
+  const title = useRef<HTMLHeadingElement>(null);
+  const answers = useRef<HTMLDivElement>(null);
+  const lexical = useLexicalEngine('cliente');
+  const { engine, prime, waiting } = lexical;
+  const services = useMemo(() => (waiting ? [] : searchServices(filter, engine)), [filter, engine, waiting]);
   const filtering = filter.trim().length >= 2;
+  // Words that were already in the field when the page opened are a first use of the search too
+  useEffect(() => {
+    if (filtering) prime();
+  }, [filtering, prime]);
+  const answered = filtering && (!lexical.on || services.length > 0);
   const selected = CATEGORIES.find(category => category.slug === params.get('categoria'));
   const categories = selected ? [selected, ...CATEGORIES.filter(category => category !== selected)] : CATEGORIES;
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8 min-h-screen">
-      <h1 className="text-2xl md:text-3xl font-bold text-gray-800 mb-2">Todas as categorias</h1>
-      <p className="text-sm text-gray-600 mb-6">{categoriesLead(CATEGORIES.length)}</p>
-      <div className="relative max-w-xl mb-8">
-        <Search size={18} aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" />
+    <div className={`${PAGE} min-h-screen`}>
+      <header>
+        <h1 ref={title} tabIndex={-1} className={`${HEADING} outline-hidden`}>{CATEGORIES_TITLE}</h1>
+        <Paragraph text={CATEGORIES_LEAD} />
+      </header>
+      {/* The key of the phone's keyboard that searches closes it, so that the answers are seen */}
+      <form
+        role="search"
+        className="relative"
+        onSubmit={event => {
+          event.preventDefault();
+          answers.current?.focus();
+        }}
+      >
+        <Search size={20} aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" />
         <input
           type="search"
           value={filter}
+          onFocus={prime}
           onChange={e => setFilter(e.target.value)}
-          placeholder="Procure um serviço ou profissão"
+          placeholder="Ex.: minha pia está vazando"
           aria-label="Procure um serviço ou profissão"
-          className="w-full min-w-0 pl-11 pr-4 py-3 bg-white border border-field rounded-xl outline-hidden focus:ring-2 focus:ring-primary/40 focus:border-primary"
+          className={`${simpleInput} pl-11`}
         />
-      </div>
-      <p role="status" className="sr-only">
-        {filtering ? (matches.length === 0 ? 'Nenhum serviço encontrado.' : `${matches.length} ${matches.length === 1 ? 'resultado encontrado' : 'resultados encontrados'}.`) : ''}
-      </p>
-      {filtering ? (
-        <section aria-label="Resultados">
-          {matches.length === 0 ? (
-            <p className="text-gray-500">Nada encontrado para "{filter}". Tente outra palavra.</p>
-          ) : <CatalogResults key={filter} matches={matches} />}
-        </section>
-      ) : (
-        <div className="grid sm:grid-cols-2 items-start gap-4">
+      </form>
+      {filtering && (
+        <div ref={answers} tabIndex={-1} className="outline-hidden" onClickCapture={keepTyped}>
+          {lexical.on ? (
+            <ServiceAnswers
+              query={filter}
+              services={services}
+              lexical={lexical}
+              onAll={() => {
+                setFilter('');
+                title.current?.focus();
+              }}
+            />
+          ) : (
+            <GroupedResults filter={filter} />
+          )}
+        </div>
+      )}
+      {!answered && (
+        <ul className="space-y-2" onClickCapture={keepTyped}>
           {categories.map(category => {
             const Icon = category.areas[0].icon;
             return (
-              <details key={category.slug} open={category === selected} className="group bg-white rounded-2xl border border-gray-200 shadow-xs">
-                <summary className="cursor-pointer list-none flex items-center gap-3 p-4">
-                  <span className="w-11 h-11 shrink-0 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-                    <Icon aria-hidden="true" size={22} strokeWidth={1.75} />
-                  </span>
-                  <span className="flex-1">
-                    <span className="block font-bold text-gray-800">{category.name}</span>
-                    <span className="text-xs text-gray-500">{category.areas.length} áreas</span>
-                  </span>
-                  <ChevronDown size={18} aria-hidden="true" className="text-secondary group-open:rotate-180" />
-                </summary>
-                <ul>
-                  {category.areas.map(area => (
-                    <li key={area.slug} className="border-t border-gray-100">
-                      <Link to={`/categorias/${area.slug}`} className="flex items-center gap-3 px-4 py-3 hover:bg-gray-50">
-                        <span className="flex-1">
-                          <span className="block font-semibold text-secondary">{area.name}</span>
-                          <span className="block text-sm text-gray-600">{area.description}</span>
-                        </span>
-                        <ChevronRight size={16} className="shrink-0 text-gray-500" aria-hidden="true" />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </details>
+              <li key={category.slug} className={rowCard}>
+                <FoldRow title={category.name} open={category === selected} icon={<Icon aria-hidden="true" size={24} strokeWidth={1.75} className="shrink-0 text-primary" />}>
+                  <ul>
+                    {category.areas.map(area => (
+                      <li key={area.slug} className={rowItem}>
+                        <RowLink to={`/categorias/${area.slug}`} state={phraseState(filter || brought)} label={area.name} />
+                      </li>
+                    ))}
+                  </ul>
+                </FoldRow>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
-      <div className="mt-8"><Notice /></div>
     </div>
   );
 };

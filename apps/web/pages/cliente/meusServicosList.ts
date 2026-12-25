@@ -1,4 +1,5 @@
-import type { RequestRow, RequestStatus } from '../../services/types';
+import type { ProposalRow, RequestRow, RequestStatus } from '../../services/types';
+import { isExpired } from './labels';
 import type { BookingStatus, BookingView } from '../../services/bookings';
 
 // One list for "Meus serviços" (plan SC-01): the client's requests and services together, what needs the person
@@ -16,6 +17,12 @@ export interface ServiceItem {
   to: string;
   /** The booking needs the person: what they do next. */
   next: 'accepted' | 'completed' | 'disputed' | null;
+  /** The day a request asks for (a plain date), or the instant a booking starts. */
+  day: string | Date | null;
+  /** The request asks for the soonest day. */
+  asap: boolean;
+  /** Answers to the request; undefined when they were not counted. */
+  answers?: number;
 }
 
 const BOOKING_GROUP: Record<BookingStatus, ServiceGroup> = {
@@ -38,23 +45,36 @@ const REQUEST_GROUP: Record<RequestStatus, ServiceGroup> = {
 
 const ORDER: ServiceGroup[] = ['voce', 'andamento', 'encerrado'];
 
+type WantedDay = Partial<Pick<RequestRow, 'wanted_day' | 'wanted_period'>>;
+
+/** "O quanto antes" keeps the day it was asked on, without a period: that day was not a choice. */
+export const chosenDay = (request: WantedDay): string | null => (request.wanted_period && request.wanted_day) || null;
+
+/** `answers`: how many each request has, by its id. */
 export const buildServiceList = (
-  requests: ReadonlyArray<Pick<RequestRow, 'id' | 'occupation_slug' | 'status' | 'created_at'>>,
-  bookings: ReadonlyArray<Pick<BookingView, 'id' | 'occupation_slug' | 'status' | 'created_at' | 'role'>>,
+  requests: ReadonlyArray<Pick<RequestRow, 'id' | 'occupation_slug' | 'status' | 'created_at'> & WantedDay>,
+  bookings: ReadonlyArray<Pick<BookingView, 'id' | 'occupation_slug' | 'status' | 'created_at' | 'role'> & Partial<Pick<BookingView, 'when'>>>,
+  answers?: ReadonlyMap<string, number>,
 ): ServiceItem[] => {
   const items: ServiceItem[] = [
-    ...requests.map(
-      (request): ServiceItem => ({
+    // A chosen request goes on as its service, the row below: one job, one row
+    ...requests.filter(request => request.status !== 'matched').map((request): ServiceItem => {
+      const received = answers?.get(request.id);
+      return {
         kind: 'pedido',
         id: request.id,
         occupationSlug: request.occupation_slug,
         status: request.status,
-        group: REQUEST_GROUP[request.status] ?? 'encerrado',
+        // An answer waits for the person to choose
+        group: request.status === 'open' && received ? 'voce' : (REQUEST_GROUP[request.status] ?? 'encerrado'),
         createdAt: request.created_at,
         to: `/pedidos/${request.id}`,
         next: null,
-      }),
-    ),
+        day: chosenDay(request),
+        asap: Boolean(request.wanted_day && !request.wanted_period),
+        answers: received,
+      };
+    }),
     // Services this person gives as a professional belong to the professional area, not here
     ...bookings
       .filter(booking => booking.role === 'client')
@@ -69,8 +89,21 @@ export const buildServiceList = (
           createdAt: booking.created_at,
           to: `/atendimentos/${booking.id}`,
           next: group === 'voce' ? (booking.status as 'accepted' | 'completed' | 'disputed') : null,
+          day: booking.when?.start ?? null,
+          asap: false,
         };
       }),
   ];
   return items.sort((a, b) => ORDER.indexOf(a.group) - ORDER.indexOf(b.group) || b.createdAt.localeCompare(a.createdAt));
+};
+
+/** How many answers each request has. While it is open, one whose time is over does not count: it cannot be chosen. */
+export const countAnswers = (
+  requests: ReadonlyArray<Pick<RequestRow, 'id' | 'status'>>,
+  answers: ReadonlyArray<Pick<ProposalRow, 'request_id' | 'valid_until'>>,
+  now: number,
+): Map<string, number> => {
+  const counts = ({ id, status }: Pick<RequestRow, 'id' | 'status'>) =>
+    answers.filter(answer => answer.request_id === id && (status !== 'open' || !isExpired(answer.valid_until, now))).length;
+  return new Map(requests.map(request => [request.id, counts(request)]));
 };

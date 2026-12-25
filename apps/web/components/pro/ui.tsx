@@ -64,7 +64,7 @@ export const CopyButton: React.FC<{ text: string; label: string }> = ({ text, la
   };
 
   return (
-    <span className="inline-flex items-center gap-2">
+    <span className="inline-flex flex-wrap items-center gap-2">
       <button type="button" className={secondaryButton} onClick={copy}>
         {state === 'copied' ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />} {label}
       </button>

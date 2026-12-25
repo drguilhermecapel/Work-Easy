@@ -12,12 +12,12 @@ export const online = {
   comAviso: 'Este celular avisa quando chegar uma corrida.',
   semAviso: 'Deixe o aplicativo aberto para ver as corridas. O aviso com a tela bloqueada ainda não está ligado.',
   reconectando: 'Sem internet agora. Estamos tentando de novo.',
-  noSite: 'Para ficar online, use o aplicativo do Work Easy no celular.',
+  noSite: 'Para ficar online, use o aplicativo do WorkEasy no celular.',
   noSiteMotivo: 'Ele acompanha sua posição mesmo com a tela bloqueada. O site não consegue.',
 
   autorizacao: 'Sua localização enquanto você estiver online',
   autorizacaoTexto: [
-    'O Work Easy coleta sua localização para chamar você para corridas perto.',
+    'O WorkEasy coleta sua localização para chamar você para corridas perto.',
     'Isso continua com a tela bloqueada ou com outro aplicativo aberto.',
     'Durante uma corrida, o passageiro pode ver o carro no mapa.',
     'Ao ficar offline, a coleta para e apagamos sua última posição.',
@@ -28,7 +28,7 @@ export const online = {
   retirar: 'Retirar a autorização de localização',
 
   notificacao: {
-    titulo: 'Work Easy: você está online',
+    titulo: 'WorkEasy: você está online',
     texto: 'Sua localização está em uso para receber corridas. Abra o aplicativo para parar.',
   },
 
@@ -44,7 +44,7 @@ export const online = {
     permissao: 'Permita a localização deste aplicativo nas configurações do celular.',
     notificacao: 'Permita as notificações. Elas mostram quando sua localização está em uso.',
     gps: 'Não achamos sua posição. Ligue o GPS e vá para um lugar aberto.',
-    area: 'O Work Easy ainda não atende corridas neste lugar.',
+    area: 'O WorkEasy ainda não atende corridas neste lugar.',
     cadastro: 'Seu cadastro de motorista não está liberado. Confira os documentos.',
     desligado: 'As corridas não estão abertas agora.',
     rede: 'Sem conexão. Confira a internet e toque de novo.',

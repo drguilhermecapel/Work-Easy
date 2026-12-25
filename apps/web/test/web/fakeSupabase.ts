@@ -59,6 +59,11 @@ export interface FakeSupabase {
   /** What each `functions.invoke` call passed besides the body (method, headers), in the same order as `functionCalls`. */
   functionOptions: Array<{ method?: string; headers?: Record<string, string> }>;
   authCalls: Array<{ method: string; args: unknown }>;
+  /** Answers of the sign-in service in place of the ones below (e.g. a code it refuses). */
+  authHandlers: {
+    signInWithOtp?: (args: unknown) => { data: object; error: unknown };
+    verifyOtp?: (args: unknown) => { data: { user: FakeUser | null; session: FakeSession | null }; error: unknown };
+  };
   reset: () => void;
   signIn: (user: FakeUser) => void;
   // Client surface
@@ -93,6 +98,7 @@ export const createFakeSupabase = (): FakeSupabase => {
     functionCalls: [],
     functionOptions: [],
     authCalls: [],
+    authHandlers: {},
     channels: [],
 
     reset() {
@@ -106,6 +112,7 @@ export const createFakeSupabase = (): FakeSupabase => {
       fake.functionCalls = [];
       fake.functionOptions = [];
       fake.authCalls = [];
+      fake.authHandlers = {};
       listeners = [];
     },
 
@@ -231,10 +238,11 @@ export const createFakeSupabase = (): FakeSupabase => {
       },
       async signInWithOtp(args) {
         fake.authCalls.push({ method: 'signInWithOtp', args });
-        return { data: {}, error: null };
+        return fake.authHandlers.signInWithOtp?.(args) ?? { data: {}, error: null };
       },
       async verifyOtp(args) {
         fake.authCalls.push({ method: 'verifyOtp', args });
+        if (fake.authHandlers.verifyOtp) return fake.authHandlers.verifyOtp(args);
         const user = { id: 'user-otp', email: (args as { email?: string }).email };
         fake.signIn(user);
         return { data: { user, session: fake.session }, error: null };

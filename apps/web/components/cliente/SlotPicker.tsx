@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { ReactNode, useState } from 'react';
 import { combinado as t } from '../../copy/cliente/combinado';
+import { focusOnMount } from '../../lib/focusOnMount';
 import { saoPauloDateTime, todayInSaoPaulo } from '../../lib/timezone';
 import type { Period } from '../../lib/tstzrange';
 import { useAsync } from '../../lib/useAsync';
@@ -27,17 +28,27 @@ const SlotPicker: React.FC<{
   fromDay: string;
   disabled?: boolean;
   onPick: (period: Period) => void;
-}> = ({ providerId, fromDay, disabled = false, onPick }) => {
-  const first = useAsync(
-    () => firstSlots(day => availableSlots(providerId, day, SLOT_MINUTES), fromDay),
-    `horarios:${providerId}:${fromDay}`,
-  );
+  /** Length of the service, when it is known. */
+  minutes?: number;
+  /** Hours that start sooner than this from now are not offered. */
+  leadMs?: number;
+  /** Shown in place of the day and the period where only a free hour of the agenda will do. */
+  whenFull?: ReactNode;
+  /** Goes up when an hour was refused: the hours are read again, on the day already chosen. */
+  round?: number;
+}> = ({ providerId, fromDay, disabled = false, onPick, minutes = SLOT_MINUTES, leadMs = 0, whenFull, round = 0 }) => {
+  const slotsOf = async (day: string): Promise<Period[]> => {
+    const free = await availableSlots(providerId, day, minutes);
+    return leadMs > 0 ? free.filter(slot => slot.start.getTime() >= Date.now() + leadMs) : free;
+  };
+  const wanted = `${providerId}:${minutes}:${leadMs}:${round}`;
+  const first = useAsync(() => firstSlots(slotsOf, fromDay), `horarios:${wanted}:${fromDay}`);
   const [otherDay, setOtherDay] = useState<string | null>(null);
   const hasAgenda = (first.data?.length ?? 0) > 0;
   const day = otherDay ?? fromDay;
   const ofDay = useAsync(
-    () => (otherDay && hasAgenda ? availableSlots(providerId, otherDay, SLOT_MINUTES) : Promise.resolve([] as Period[])),
-    `horarios-dia:${providerId}:${otherDay ?? ''}:${hasAgenda}`,
+    () => (otherDay && hasAgenda ? slotsOf(otherDay) : Promise.resolve([] as Period[])),
+    `horarios-dia:${wanted}:${otherDay ?? ''}:${hasAgenda}`,
   );
 
   if (first.loading && !first.data) return <PageStatus text={t.buscando} />;
@@ -55,6 +66,7 @@ const SlotPicker: React.FC<{
     </li>
   );
 
+  if (!hasAgenda && whenFull) return <>{whenFull}</>;
   if (!hasAgenda) {
     const periods = DAY_PERIODS.flatMap(period => {
       const slot = periodOf(day, period);
@@ -93,13 +105,16 @@ const SlotPicker: React.FC<{
         </>
       ) : (
         <>
-          {daySelect}
+          {/* It took the place of the button that was tapped */}
+          <div ref={focusOnMount} tabIndex={-1} className="outline-hidden">{daySelect}</div>
           {ofDay.loading && !ofDay.data ? (
             <PageStatus text={t.buscando} />
+          ) : ofDay.error && !ofDay.data ? (
+            <ErrorAlert error={ofDay.error} withAction onRetry={ofDay.reload} />
           ) : (ofDay.data ?? []).length === 0 ? (
             <p className="text-base text-gray-700" role="status">{t.nenhumNoDia}</p>
           ) : (
-            <ul className="space-y-2">{distinctSlots(ofDay.data ?? [], 6).map(slotButton)}</ul>
+            <ul className="space-y-2">{distinctSlots(ofDay.data ?? []).map(slotButton)}</ul>
           )}
         </>
       )}

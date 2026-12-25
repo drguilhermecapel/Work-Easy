@@ -43,7 +43,7 @@ describe('acquisition pages in demo mode', () => {
 
   it('says a request has a limit of proposals, without saying which', async () => {
     renderCaptacao('/como-funciona');
-    expect(await screen.findByText(/Cada pedido recebe um número limitado de propostas/)).toBeInTheDocument();
+    expect(await screen.findByText(/Cada pedido recebe um número limitado de respostas/)).toBeInTheDocument();
   });
 
   it('tells how the request works in the demo, with and without the concierge number', async () => {

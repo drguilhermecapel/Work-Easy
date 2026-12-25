@@ -1,6 +1,6 @@
 # Plano Work Easy: simples para o leigo, corrida no padrão Uber, base para o mundo
 
-> **Mudança de 24/12/2026 (DD235):** a corrida é só pela rede WorkEasy. Onde este plano fala em oferecer ou abrir outros apps, vale a tela "Ainda não temos motoristas aqui", com "Avise-me" e "Quero dirigir".
+> **Mudança de 24/12/2026 (DD235):** a corrida é só pela rede WorkEasy. Onde este plano fala em oferecer ou abrir outros apps, vale a tela "Ainda não temos corridas", com "Voltar ao início".
 
 Aprovado pelo dono em 21/12/2026. Caminhos de arquivo são relativos a `apps/web/`, salvo `.github/`. Fichas por pacote em [`plano/`](plano/README.md). Prazos são estimativas (±30%). Semana 1 = semana de 21/12/2026.
 
@@ -87,7 +87,7 @@ numéricos, do primeiro serviço pago até outra cidade e outro país.
 2. **Tela ao vivo no lugar de formulário e espera.** Toda espera diz o que está acontecendo, quando muda e como falar com uma pessoa.
 3. **Subtrair antes de somar.** O que não é caminho principal sai do menu; nada é apagado do banco.
 4. **Motor intacto.** As funções de pedido, proposta, pagamento e despacho não são reescritas. Regra nova entra em migração nova, por função nova ou versão nova. Migração já publicada nunca é editada.
-5. **Tela nova ao lado da antiga, atrás de uma chave por jornada.** A fase avança quando 4 de 5 leigos da rodada mais recente concluem a tarefa sem ajuda. A jornada vira padrão (`on`), com a sua aprovação, quando 8 de 10, somados em duas rodadas seguidas, concluem sem ajuda. A tela antiga sai 2 semanas depois, sem regressão, com a tabela "teste antigo, teste novo ou aposentado". A nota SUS acompanha a tendência (alvo de 68 nas primeiras rodadas, 75 a partir da terceira) e, sozinha, não trava portão.
+5. **Tela nova ao lado da antiga, atrás de uma chave por jornada.** A fase avança quando 4 de 5 leigos da rodada mais recente concluem a tarefa sem ajuda. A jornada vira padrão (`on`), com a sua aprovação, quando 8 de 10, somados em duas rodadas seguidas, concluem sem ajuda. **Mudou em 25/12/2026 (DD237):** o dono mandou ligar as quatro jornadas para todos sem esperar as rodadas, que continuam para corrigir. A tela antiga sai 2 semanas depois, sem regressão, com a tabela "teste antigo, teste novo ou aposentado". A nota SUS acompanha a tendência (alvo de 68 nas primeiras rodadas, 75 a partir da terceira) e, sozinha, não trava portão.
 6. **Um mecanismo de chaves, não uma chave por pacote.** Uma chave de interface por jornada (cliente, trabalho, corrida, motorista) e poucas chaves de regra no servidor. Tudo aparece na tela "O que está ligado", inclusive os sinais da corrida (`location_enabled`, `push_enabled`), que ganham função administrativa auditada.
 7. **Honestidade.** Sem promessa que o sistema não cumpre (`test/claims-guard.test.ts` continua valendo). Sem rede, a tela diz e oferece saída.
 8. **Pronto para o mundo sem lançar fora.** Moeda, fuso, praça e provedor de pagamento viram parâmetro com padrão São Paulo; idioma fica preparado só nas telas novas (textos em módulo por tela), sem tradução.
@@ -132,6 +132,7 @@ A faixa B usa no máximo metade da capacidade até a Fase 2 fechar. São 88 paco
 protótipos somem do menu de todos) e as páginas públicas mudam (QT-01, SC-03b). Cada jornada nova fica em `opt_in` (só
 quem abre o link com `?ui=nova`: você, os testadores e quem recebe o kit de campo) até cumprir a regra 5; aí vai a `on`,
 com a sua aprovação. A tela antiga só é retirada (SC-14, QT-14, CP-13) depois de 2 semanas em `on` sem regressão.
+**Desde 25/12/2026 (DD237)** as quatro jornadas vão a `on` de uma vez, por decisão do dono.
 
 **Ponto de controle (semana 10, depois a cada 4 semanas).** Você decide por escrito: segue, reduz ou pausa a faixa B.
 Recomendo pausar se faltar qualquer um destes: CNPJ, pedido de credenciamento aceito para análise, cotação de seguro com

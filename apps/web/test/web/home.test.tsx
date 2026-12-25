@@ -10,7 +10,7 @@ vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ mode: auth.mode
 const network = vi.hoisted(() => ({ open: vi.fn<() => Promise<boolean>>() }));
 vi.mock('../../services/rideInterest', () => ({ rideNetworkOpen: network.open }));
 
-const { default: Home } = await import('../../pages/Home');
+const { default: Home } = await import('../../pages/HomeAntiga');
 
 const Where = () => {
   const location = useLocation();

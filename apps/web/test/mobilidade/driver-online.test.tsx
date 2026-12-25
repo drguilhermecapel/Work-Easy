@@ -68,7 +68,7 @@ describe('botão Ficar online', () => {
   it('no site explica que é pelo aplicativo e mantém o botão antigo', async () => {
     phone.native = false;
     await open({ available: true, consented: false, online: false, shift_until: null });
-    expect(screen.getByText(/use o aplicativo do Work Easy no celular/)).toBeInTheDocument();
+    expect(screen.getByText(/use o aplicativo do WorkEasy no celular/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Botão antigo' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Ficar online' })).toBeNull();
     expect(phone.resume).not.toHaveBeenCalled();

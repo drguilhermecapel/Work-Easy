@@ -6,7 +6,7 @@ export interface ChipOption {
 }
 
 const chipClass = (checked: boolean) =>
-  `inline-flex min-h-12 items-center rounded-full border px-4 text-base font-medium focus-within:ring-2 focus-within:ring-primary/40 ${
+  `inline-flex min-h-12 items-center rounded-3xl border px-4 py-2 text-base font-medium focus-within:ring-2 focus-within:ring-primary/40 ${
     checked ? 'border-primary bg-primary text-white' : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
   }`;
 

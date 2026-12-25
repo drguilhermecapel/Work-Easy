@@ -30,8 +30,25 @@ if (keyRefused) {
 
 export const backendEnabled: boolean = configured && !keyRefused;
 
+/** A server that does not answer counts as a failure after this long, so no screen waits for ever. */
+const WAIT_MS = 20_000;
+
+/** Only until the answer starts to arrive: a long one on a weak network still comes to its end. */
+const fetchWithLimit: typeof fetch = (input, init) => {
+  const address = input instanceof Request ? input.url : String(input);
+  // The files a person sends and the server functions take the time they need
+  if (!/\/(auth|rest)\/v1\//.test(address)) return fetch(input, init);
+  const limit = new AbortController();
+  const stop = () => limit.abort();
+  const timer = setTimeout(stop, WAIT_MS);
+  init?.signal?.addEventListener('abort', stop, { once: true });
+  if (init?.signal?.aborted) stop();
+  return fetch(input, { ...init, signal: limit.signal }).finally(() => clearTimeout(timer));
+};
+
 export const supabase: AppSupabaseClient | null = backendEnabled
   ? createClient<Database>(url, publishableKey, {
+      global: { fetch: fetchWithLimit },
       auth: {
         persistSession: true,
         autoRefreshToken: true,

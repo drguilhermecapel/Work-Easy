@@ -12,6 +12,7 @@ const KIT = ['ActionBar', 'BottomSheet', 'Chips', 'EmptyState', 'LargeChoice', '
 );
 const NEW_CLASSES: Record<string, string> = {
   'rounded-t-2xl': 'BottomSheet: only the top corners are round, the sheet sits on the bottom edge',
+  'focus-within:ring-primary/40': 'Chips: the radio inside is hidden, so the focus shows around the chip',
 };
 const MAX_NEW = 12;
 const SOURCES = ['App.tsx', 'AppShell.tsx', 'components', 'pages', 'copy', 'lib', 'platform', 'contexts'];

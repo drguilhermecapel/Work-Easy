@@ -2,22 +2,20 @@
 export const tela = {
   titulo: 'Sua corrida',
   carregando: 'Carregando corridas…',
-  tentarDeNovo: 'Tentar de novo',
-  semRedeTitulo: 'Ainda não temos motoristas aqui',
-  semRedeTexto: 'Por enquanto, a WorkEasy não faz corridas na sua região.',
-  semRedeDepois: 'Quando houver motoristas perto de você, esta tela vai mostrar o preço antes de pedir.',
+  semRedeTitulo: 'Ainda não temos corridas',
+  semRedeTexto: 'O WorkEasy ainda não tem motoristas. Por enquanto, não dá para pedir corrida aqui.',
   voltarInicio: 'Voltar ao início',
   maisOpcoes: 'Mais opções',
   queroDirigir: 'Quero dirigir',
-  queroDirigirDetalhe: 'Levar passageiros de carro pela WorkEasy',
+  queroDirigirDetalhe: 'Levar passageiros de carro pelo WorkEasy',
   privacidade: 'Endereços e mapa usam serviços de outras empresas.',
   saibaMais: 'Saiba mais',
   privacidadeItens: [
     'Ao abrir, o mapa do WorkEasy ou do OpenFreeMap recebe seu IP e a região vista.',
     'A busca de endereços fora da lista local é feita pela Geoapify, só com conta.',
-    'Para mostrar o preço, a WorkEasy recebe os dois pontos. Um serviço de rotas calcula o caminho entre eles.',
+    'Para mostrar o preço, o WorkEasy recebe os dois pontos. Um serviço de rotas calcula o caminho entre eles.',
     'Se você já permitiu a localização, o embarque começa na sua posição.',
-    'A WorkEasy registra qual opção de corrida você escolheu.',
+    'O WorkEasy registra qual opção de corrida você escolheu.',
   ],
   creditos: 'Créditos do mapa',
   creditoOsm: '© Colaboradores do OpenStreetMap',
@@ -52,7 +50,7 @@ export const preco = {
   limite: 'Você já viu muitos preços hoje. Tente de novo amanhã.',
   falhou: 'Não deu para calcular o preço agora.',
   tentarDeNovo: 'Tentar de novo',
-  semMotoristasAqui: 'Ainda não temos motoristas da WorkEasy para este trajeto.',
+  semMotoristasAqui: 'Ainda não temos motoristas do WorkEasy para este trajeto.',
   ninguemLivre: 'Nenhum motorista livre perto do embarque agora.',
   minhasCorridas: 'Suas viagens',
   voltarAoPreco: 'Voltar ao preço',
@@ -108,24 +106,14 @@ export const avisoCorrida = {
   versao: '2026-12',
   titulo: 'Antes da sua primeira corrida',
   itens: [
-    'A WorkEasy usa os dois endereços para calcular o preço e achar um motorista.',
+    'O WorkEasy usa os dois endereços para calcular o preço e achar um motorista.',
     'O motorista que aceitar recebe o embarque e o destino.',
     'O preço é fechado e o pagamento é por Pix.',
   ],
 } as const;
 
-/** Plan CP-03: "Avise-me quando chegar". The point is rounded to about 1 km. */
+/** Plan CP-03: nobody sends this notice yet, so no screen offers it. Who asked for it before can still leave. */
 export const aviseMe = {
-  titulo: 'Avise-me quando chegar',
-  texto: 'Mandamos um aviso quando houver motoristas da WorkEasy perto de você.',
-  acao: 'Avise-me quando chegar',
-  entrar: 'Entrar para ser avisado',
-  posicao: 'Para saber a região, pedimos sua posição uma vez. Guardamos só a região, com cerca de 1 km de precisão.',
-  buscando: 'Pegando a região…',
-  pronto: 'Pronto. Vamos avisar quando houver motoristas na sua região.',
-  jaEstava: 'Você já pediu aviso para esta região.',
-  semPosicao: 'Sem a sua posição não dá para saber a região. Permita a localização e tente de novo.',
   cancelar: 'Não quero mais ser avisado',
   cancelado: 'Pronto. Você não vai mais receber este aviso.',
-  limite: 'Você já pediu aviso para 5 regiões. Cancele os avisos para pedir outra.',
 } as const;

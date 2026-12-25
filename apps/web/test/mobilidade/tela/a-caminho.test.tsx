@@ -8,6 +8,7 @@ import { viagem } from '../../../copy/corrida/tela';
 import { cancelar } from '../../../copy/corrida/mudar';
 import { fim } from '../../../copy/corrida/fim';
 import { expectAccessibleScreen } from '../../a11y/contract';
+import { openNetwork } from './network';
 
 // Plan CP-07: who comes, in which car and the code to say, with nothing to tap.
 type Rpc = { name: string; args?: Record<string, unknown> };
@@ -80,7 +81,7 @@ const tap = async (name: string) => { fireEvent.click(screen.getByRole('button',
 let leg = '';
 let count = 0;
 const open = async () => {
-  const view = render(<MemoryRouter><RideScreen guest={false} offlineDemo={false} userId="eu" destination="" legacy={() => <p>Página completa</p>} /></MemoryRouter>);
+  const view = render(<MemoryRouter><RideScreen guest={false} offlineDemo={false} userId="eu" network={openNetwork} destination="" legacy={() => <p>Página completa</p>} /></MemoryRouter>);
   await act(async () => { await vi.dynamicImportSettled(); });
   await pass(0);
   return view;

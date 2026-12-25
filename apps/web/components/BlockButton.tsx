@@ -55,7 +55,7 @@ const BlockButton: React.FC<Props> = ({ onBlock, label, consequence, onBlocked, 
           onClick={() => setConfirming(true)}
           className="inline-flex items-center gap-1 min-h-11 sm:min-h-0 text-xs text-gray-500 underline hover:text-gray-700"
         >
-          <Ban size={12} aria-hidden="true" /> {label}
+          <Ban size={16} aria-hidden="true" /> {label}
         </button>
       ) : (
         <div className="bg-gray-50 border border-gray-100 rounded-xl p-3 space-y-2">

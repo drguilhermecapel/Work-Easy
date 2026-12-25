@@ -13,6 +13,7 @@ import Chips from '../ui/Chips';
 import { cardClassRoomy, simpleInput, simpleSecondaryButton } from '../ui/classes';
 import Field from '../ui/Field';
 import LinkButton from '../ui/LinkButton';
+import { useFormFocus } from '../ui/useFormFocus';
 
 const INPUT: Record<PixKeyType, React.ComponentProps<'input'>> = {
   cpf: { inputMode: 'numeric' },
@@ -28,10 +29,15 @@ const KeyForm: React.FC<{ onSaved: (next: PayoutSummary) => void; onExit: () => 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const invalid = (error as { code?: string } | null)?.code === 'invalid_input';
+  // Taps on the button with something missing: it never goes pale, it says what is missing and takes the person there
+  const [attempts, setAttempts] = useState(0);
+  const root = useRef<HTMLFormElement>(null);
+  useFormFocus(root, false, attempts);
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!type || busy) return;
+    if (busy) return;
+    if (!type || !value.trim()) return setAttempts(count => count + 1);
     setBusy(true);
     setError(null);
     try {
@@ -42,22 +48,23 @@ const KeyForm: React.FC<{ onSaved: (next: PayoutSummary) => void; onExit: () => 
     }
   };
   return (
-    <form onSubmit={event => void save(event)} className="space-y-4">
+    <form ref={root} onSubmit={event => void save(event)} className="space-y-4">
       <h3 className="text-lg font-bold text-gray-800">{t.chave.titulo}</h3>
       <Chips
         legend={t.chave.tipo}
         value={type}
+        error={attempts > 0 && !type ? t.chave.faltaTipo : null}
         options={PIX_KEY_TYPES.map(item => ({ value: item, label: t.chave.tipos[item] }))}
-        onChange={next => { setType(next as PixKeyType); setValue(''); setError(null); }}
+        onChange={next => { setType(next as PixKeyType); setValue(''); setError(null); setAttempts(0); }}
       />
       {type && (
-        <Field id="chave-pix" label={t.chave.campo} error={invalid ? t.chave.invalida : null}>
+        <Field id="chave-pix" label={t.chave.campo} error={invalid ? t.chave.invalida : attempts > 0 && !value.trim() ? t.chave.falta : null}>
           <input key={type} id="chave-pix" className={simpleInput} autoComplete="off" value={value} onChange={e => setValue(e.target.value)} {...INPUT[type]} />
         </Field>
       )}
       <p className="text-base text-gray-600">{t.chave.aviso}</p>
       {!invalid && <ErrorAlert error={error} />}
-      <Button type="submit" variant="simple" disabled={!type || !value.trim() || busy}>{t.chave.guardar}</Button>
+      <Button type="submit" variant="simple" disabled={busy}>{t.chave.guardar}</Button>
       <Button variant="simpleSecondary" disabled={busy} onClick={onExit}>{t.voltar}</Button>
     </form>
   );
@@ -66,15 +73,16 @@ const KeyForm: React.FC<{ onSaved: (next: PayoutSummary) => void; onExit: () => 
 /** Plan QT-12: what is free in the receiving account and one button that sends it to the person's Pix key. */
 const PayoutCard: React.FC = () => {
   const loaded = useAsync(getPayoutSummary, 'saldo');
-  const [answered, setAnswered] = useState<PayoutSummary | null>(null);
+  // What a tap brought holds until a newer read arrives
+  const [answered, setAnswered] = useState<{ summary: PayoutSummary; after: PayoutSummary | undefined } | null>(null);
   const [step, setStep] = useState<'closed' | 'key' | 'confirm'>('closed');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   // One request per confirmation, kept until the server answers: a tap that got no answer repeats the same one
   const requestId = useRef<string | null>(null);
   const sending = useRef(false);
-  const data = answered ?? loaded.data;
-  usePolling(() => { setAnswered(null); loaded.reload(); }, { enabled: isOpen(data?.last ?? null) && !busy, intervalMs: 10_000, slowIntervalMs: 60_000 });
+  const data = answered && answered.after === loaded.data ? answered.summary : loaded.data;
+  usePolling(loaded.reload, { enabled: isOpen(data?.last ?? null) && !busy, intervalMs: 10_000, slowIntervalMs: 60_000 });
 
   if (!data) return loaded.error ? <ErrorAlert error={loaded.error} withAction onRetry={loaded.reload} /> : <PageStatus />;
   const { last, key } = data;
@@ -89,7 +97,7 @@ const PayoutCard: React.FC = () => {
     setError(null);
     requestId.current ??= crypto.randomUUID();
     try {
-      setAnswered(await requestPayout(requestId.current));
+      setAnswered({ summary: await requestPayout(requestId.current), after: loaded.data });
       requestId.current = null;
       setStep('closed');
     } catch (err) {
@@ -125,7 +133,7 @@ const PayoutCard: React.FC = () => {
         <KeyForm
           onExit={() => setStep('closed')}
           onSaved={next => {
-            setAnswered(next);
+            setAnswered({ summary: next, after: loaded.data });
             setStep(next.key?.ready && next.available_cents >= MINIMUM_CENTS && !isOpen(next.last) ? 'confirm' : 'closed');
           }}
         />

@@ -3,6 +3,8 @@ import { ERROR_MESSAGES } from '../../lib/errors';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { onOldScreens } from '../fixtures/telasAntigas';
+import { setDeviceChoice } from '../../lib/uiMode';
 import { isEq, profileRow, type FakeSupabase, type Result, type TableCall } from './fakeSupabase';
 
 vi.mock('../../lib/supabase', async () => {
@@ -112,6 +114,7 @@ describe('/pedido with a backend (simulated Supabase client)', () => {
     fake.tables = tables();
     fake.rpcs = { is_admin: () => ({ data: false, error: null }), accept_proposal: () => ({ data: 'booking-1', error: null }) };
   });
+  onOldScreens();
 
   it('asks to sign in before sending, keeping the draft', async () => {
     const user = userEvent.setup();
@@ -362,7 +365,8 @@ describe('/pedido with a backend (simulated Supabase client)', () => {
     await user.click(screen.getByRole('button', { name: /Enviar pedido/ }));
     await screen.findByRole('alert');
     first.unmount();
-    sessionStorage.clear();
+    sessionStorage.clear(); // the tab was closed; the person opens the same screens again
+    setDeviceChoice('antiga');
 
     renderAt('/pedido?servico=diarista');
     await fillRequest(user);
@@ -406,12 +410,13 @@ describe('/pedido with a backend (simulated Supabase client)', () => {
     renderAt('/pedido?servico=diarista');
     await fillRequest(user);
 
-    expect(await screen.findByText(/aceite a versão atual dos termos/)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Antes de continuar' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Enviar pedido/ })).not.toBeInTheDocument();
     const accept = screen.getByRole('button', { name: 'Aceitar e continuar' });
-    expect(accept).toBeDisabled();
     await user.click(screen.getByRole('checkbox', { name: /Li e aceito/ }));
-    expect(accept).toBeDisabled(); // the declaration of 18 years is missing too
+    await user.click(accept); // the declaration of 18 years is missing too
+    expect(screen.getByRole('checkbox', { name: /18 anos/ })).toHaveAccessibleDescription('Marque esta caixa para continuar.');
+    expect(fake.tableCalls.some(c => c.table === 'consents' && c.op === 'insert')).toBe(false);
     await user.click(screen.getByRole('checkbox', { name: /18 anos/ }));
     await user.click(accept);
 

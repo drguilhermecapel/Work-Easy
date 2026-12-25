@@ -31,10 +31,11 @@ describe('/servicos/:slug/:bairro', () => {
     renderAt('/servicos/diarista/moema');
     expect(await screen.findByRole('heading', { level: 1, name: 'Diarista em Moema' })).toBeInTheDocument();
     expect(screen.getByText('Zona Sul, São Paulo')).toBeInTheDocument();
-    expect(await screen.findByText('O que será exigido do profissional')).toBeInTheDocument();
+    // The rules are in the page, behind one tap (DD237)
+    expect((await screen.findByText('O que será exigido do profissional')).closest('details')).not.toHaveAttribute('open');
     expect(screen.getByText('Certidão de antecedentes criminais')).toBeInTheDocument();
     expect(screen.getByText(/não exige registro em conselho profissional/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Ver Diarista' })).toHaveAttribute('href', '/servicos/diarista');
+    expect(screen.getByRole('link', { name: 'Diarista' })).toHaveAttribute('href', '/servicos/diarista');
     expect(document.title).toBe('Diarista em Moema, São Paulo | WorkEasy');
     // Same rule as the occupation page: no request button while /pedido has nothing to offer
     expect(screen.queryByRole('link', { name: 'Pedir este serviço' })).not.toBeInTheDocument();
@@ -46,7 +47,7 @@ describe('/servicos/:slug/:bairro', () => {
     renderAt('/servicos/encanador/vila-mariana');
     expect(await screen.findByRole('heading', { level: 1, name: 'Encanador em Vila Mariana' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Pedir este serviço' })).toHaveAttribute('href', '/pedido?servico=encanador&bairro=vila-mariana');
-    expect(screen.getByRole('link', { name: 'Ver Encanador' })).toHaveAttribute('href', '/servicos/encanador');
+    expect(screen.getByRole('link', { name: 'Encanador' })).toHaveAttribute('href', '/servicos/encanador');
     expect(screen.getByRole('heading', { name: 'Atendimento no bairro' })).toBeInTheDocument();
     expect(screen.getByText('Texto de teste sobre os pedidos no bairro.')).toBeInTheDocument();
     expect(screen.getByText('Texto revisado em 01/11/2026.')).toBeInTheDocument();
@@ -65,6 +66,6 @@ describe('/servicos/:slug/:bairro', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Diarista' })).toBeInTheDocument();
     unmount();
     renderAt('/servicos/nao-existe/moema');
-    expect(await screen.findByText(/Todas as categorias/)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Todos os serviços' })).toBeInTheDocument();
   });
 });

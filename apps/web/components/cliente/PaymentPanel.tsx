@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, Copy, ExternalLink, QrCode, RefreshCw } from 'lucide-react';
 import { AppError } from '../../lib/errors';
@@ -10,10 +10,6 @@ import { PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS } from '../../pages/client
 import ErrorAlert from '../ErrorAlert';
 import { inputClass, primaryButton, secondaryButton } from './styles';
 import { cardClassRoomy } from '../ui/classes';
-import { pagamento } from '../../copy/cliente/pagamento';
-
-// Plan SC-09: Pix in one tap, loaded only for ui_journeys.cliente
-const PixPayNow = lazy(() => import('./PixPayNow'));
 
 /** A charge to show, whether it just came from payments-create or from the payments table. */
 interface ChargeView {
@@ -135,11 +131,9 @@ interface Props {
   /** São Paulo calendar day when the data was read ("YYYY-MM-DD"). */
   today: string;
   onChanged: () => void;
-  /** The new journey (plan SC-09): Pix in one tap and the screen moves on by itself when it is paid. */
-  simple?: boolean;
 }
 
-const PaymentPanel: React.FC<Props> = ({ booking, payments, escrowEnabled, today, onChanged, simple = false }) => {
+const PaymentPanel: React.FC<Props> = ({ booking, payments, escrowEnabled, today, onChanged }) => {
   const [method, setMethod] = useState<PaymentMethod>('pix');
   const [cpfCnpj, setCpfCnpj] = useState('');
   const [askDocument, setAskDocument] = useState(false);
@@ -172,15 +166,6 @@ const PaymentPanel: React.FC<Props> = ({ booking, payments, escrowEnabled, today
   let body: React.ReactNode;
   if (booking.origin !== 'platform') {
     body = <p className="text-sm text-gray-600">Este atendimento é combinado e cobrado diretamente com o profissional.</p>;
-  } else if (paid && simple && isClient) {
-    body = (
-      <div role="status" className="bg-green-50 border border-green-100 rounded-xl p-4 space-y-1">
-        <p className="text-lg font-semibold text-green-800">{pagamento.recebidoTitulo}</p>
-        <p className="text-base text-green-900">
-          {formatCents(paid.amount_cents)} · {PAYMENT_METHOD_LABELS[paid.method]}. {pagamento.recebidoTexto}
-        </p>
-      </div>
-    );
   } else if (paid) {
     const label = paid.status === 'held' && !escrowEnabled ? 'Pagamento recebido' : PAYMENT_STATUS_LABELS[paid.status];
     body = (
@@ -193,12 +178,6 @@ const PaymentPanel: React.FC<Props> = ({ booking, payments, escrowEnabled, today
       <p className="text-sm text-gray-600">
         O pagamento pelo app fica disponível depois que o profissional aceitar o atendimento.
       </p>
-    );
-  } else if (canPay && simple) {
-    body = (
-      <Suspense fallback={null}>
-        <PixPayNow booking={booking} pending={pending ?? null} today={today} onPaid={onChanged} />
-      </Suspense>
     );
   } else if (canPay) {
     body = (

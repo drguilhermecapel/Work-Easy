@@ -126,7 +126,7 @@ Coberturas, capitais e custos não constam do repositório. A seguradora informa
 | Termos e política de privacidade publicados | Representante legal | Versão publicada |
 | Tabela de temporalidade aprovada | Encarregado e Jurídico | Até a revisão seguinte |
 
-**O que conferir no produto.** Em `/corridas/motorista`, o painel de ofertas mostra o repasse, a distância e a duração antes do aceite ([ensaio do motorista](17-ensaio-motorista.md#oferta-reserva-e-substituição)). Conferir que o valor bate com a tarifa menos os 10% do termo. O recibo do passageiro separa tarifa, adicionais e pagamento confirmado ([evidência do recibo](../juridico/13-rede-direta-de-motoristas.md#evidência-técnica-do-recibo)).
+**O que conferir no produto.** Em `/corridas/motorista?completo=1`, o painel de ofertas mostra o repasse, a distância e a duração antes do aceite ([ensaio do motorista](17-ensaio-motorista.md#oferta-reserva-e-substituição)). Conferir que o valor bate com a tarifa menos os 10% do termo. O recibo do passageiro separa tarifa, adicionais e pagamento confirmado ([evidência do recibo](../juridico/13-rede-direta-de-motoristas.md#evidência-técnica-do-recibo)).
 
 **Regra de parada.** Sem termo assinado, o motorista não recebe oferta paga. Sem contrato do PSP, A4 não começa.
 

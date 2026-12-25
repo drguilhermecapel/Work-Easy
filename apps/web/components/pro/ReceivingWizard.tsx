@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { recebimento as t } from '../../copy/trabalho/ganhos';
@@ -9,10 +9,11 @@ import { activateReceiving, type ReceivingAccountInput } from '../../services/pr
 import { onlyDigits, parseCpfCnpj, parseReaisToCents } from '../../services/proFormat';
 import ErrorAlert from '../ErrorAlert';
 import Chips from '../ui/Chips';
-import { simpleInput } from '../ui/classes';
 import Field from '../ui/Field';
 import { simpleScope } from '../ui/simpleScope';
 import StepFlow from '../ui/StepFlow';
+import { fieldLook } from './fieldLook';
+import { useFormFocus } from '../ui/useFormFocus';
 
 /** Who opens the receiving account; the screens name it only here. */
 const PROCESSOR = 'Asaas';
@@ -27,6 +28,18 @@ const BANDS = [
   { value: 'mais', label: t.mais(money(10_000)), cents: null },
 ];
 const COMPANY_TYPES = (['MEI', 'INDIVIDUAL', 'LIMITED', 'ASSOCIATION'] as const).map(value => ({ value, label: t.tipos[value] }));
+
+/**
+ * The fields of one screen. "Continuar" too early: each empty answer says so under itself and the first one takes the
+ * focus, besides the sentence that StepFlow shows above the button. `sent` counts the taps on "Continuar".
+ */
+const Answers: React.FC<{ sent: number; children: (tried: boolean) => React.ReactNode }> = ({ sent, children }) => {
+  const root = useRef<HTMLDivElement>(null);
+  // Every screen is drawn anew: the taps from before it were on another one
+  const [before] = useState(sent);
+  useFormFocus(root, false, sent - before);
+  return <div ref={root} className="space-y-5">{children(sent > before)}</div>;
+};
 
 /**
  * Plan QT-11: the same data asaas-onboard always asked for, in three steps and only when there is money to come. Name,
@@ -44,6 +57,10 @@ const ReceivingWizard: React.FC<{ onDone: () => void; onExit: () => void }> = ({
     postalCode: '', address: '', addressNumber: '', complement: '', province: '', band: '', income: '',
   });
   const [error, setError] = useState<unknown>(null);
+  const [sent, setSent] = useState(0);
+  const root = useRef<HTMLDivElement>(null);
+  // The questions take the place of the page of the earnings: the first one is read right away
+  useEffect(() => root.current?.querySelector('h2')?.focus(), []);
   const set = (key: keyof typeof form) => (value: string) => setForm(current => ({ ...current, [key]: value }));
 
   const digits = onlyDigits(form.cpfCnpj);
@@ -55,9 +72,31 @@ const ReceivingWizard: React.FC<{ onDone: () => void; onExit: () => void }> = ({
   const band = BANDS.find(item => item.value === form.band);
   const incomeCents = band ? band.cents ?? parseReaisToCents(form.income) : null;
 
-  const input = (id: string, key: keyof typeof form, label: string, props: React.ComponentProps<'input'> = {}, fieldError?: string | null) => (
-    <Field id={`rec-${id}`} label={label} error={fieldError}>
-      <input id={`rec-${id}`} className={simpleInput} value={form[key]} onChange={e => set(key)(e.target.value)} {...props} />
+  /** What is missing or wrong in each answer, by the id of its field; the ones not asked are never missing. */
+  const wrong = {
+    documento: document ? null : digits ? t.documentoInvalido : t.faltas.documento,
+    tipo: !isCompany || form.companyType ? null : t.faltaOpcao,
+    razao: !isCompany || name.length >= 3 ? null : t.faltas.razao,
+    nascimento: isCompany || form.birthDate ? null : t.faltas.nascimento,
+    nome: isCompany || name.length >= 3 ? null : t.faltas.nome,
+    email: email.includes('@') ? null : t.faltas.email,
+    celular: toE164BR(phone) ? null : t.faltas.celular,
+    cep: onlyDigits(form.postalCode).length === 8 ? null : t.faltas.cep,
+    endereco: form.address.trim().length >= 2 ? null : t.faltas.rua,
+    numero: form.addressNumber.trim() ? null : t.faltas.numero,
+    complemento: null,
+    bairro: form.province.trim().length >= 2 ? null : t.faltas.bairro,
+    faixa: band ? null : t.faltaOpcao,
+    renda: !band || incomeCents ? null : t.faltas.valor,
+  };
+  /** The answers of one screen, in the order they are read: the first one missing is said above "Continuar". */
+  const answers = (...ids: (keyof typeof wrong)[]) => {
+    const missing = ids.map(id => wrong[id]).find(text => text !== null);
+    return { canContinue: missing === undefined, missing };
+  };
+  const input = (tried: boolean, id: keyof typeof wrong, key: keyof typeof form, label: string, props: React.ComponentProps<'input'> = {}) => (
+    <Field id={`rec-${id}`} label={label} error={tried ? wrong[id] : null}>
+      <input id={`rec-${id}`} className={fieldLook(tried ? wrong[id] : null)} value={form[key]} onChange={e => set(key)(e.target.value)} {...props} />
     </Field>
   );
 
@@ -87,7 +126,7 @@ const ReceivingWizard: React.FC<{ onDone: () => void; onExit: () => void }> = ({
 
   const known = [account.name && !isCompany ? account.name : '', account.email, account.phone ? formatPhoneBR(account.phone) : ''].filter(Boolean);
   return (
-    <div className={simpleScope}>
+    <div ref={root} className={simpleScope} onSubmit={() => setSent(count => count + 1)}>
       <StepFlow
         onExit={onExit}
         onFinish={finish}
@@ -96,59 +135,78 @@ const ReceivingWizard: React.FC<{ onDone: () => void; onExit: () => void }> = ({
           {
             id: 'voce',
             title: t.passos.voce,
-            canContinue: document !== null && name.length >= 3 && email.includes('@') && toE164BR(phone) !== null && (isCompany ? form.companyType !== '' : form.birthDate !== ''),
+            ...answers('documento', 'tipo', 'razao', 'nascimento', 'nome', 'email', 'celular'),
             content: (
-              <div className="space-y-5">
-                <p className="text-base text-gray-700">{t.uso} {t.empresa(PROCESSOR)}</p>
-                {input('documento', 'cpfCnpj', t.documento, { inputMode: 'numeric', autoComplete: 'off' }, !document && (digits.length === 11 || digits.length >= 14) ? t.documentoInvalido : null)}
-                {isCompany ? (
+              <Answers sent={sent}>
+                {tried => (
                   <>
-                    <Chips legend={t.tipo} options={COMPANY_TYPES} value={form.companyType || null} onChange={set('companyType')} />
-                    {input('razao', 'companyName', t.razao, { autoComplete: 'organization', maxLength: 120 })}
-                  </>
-                ) : (
-                  <>
-                    {input('nascimento', 'birthDate', t.nascimento, { type: 'date', autoComplete: 'bday', max: todayInSaoPaulo() })}
-                    {!account.name && input('nome', 'name', t.nome, { autoComplete: 'name', maxLength: 120 })}
+                    <p className="text-base text-gray-700">{t.uso} {t.empresa(PROCESSOR)}</p>
+                    {/* A complete number that is wrong is said while it is typed */}
+                    {input(tried || digits.length === 11 || digits.length >= 14, 'documento', 'cpfCnpj', t.documento, { inputMode: 'numeric', autoComplete: 'off' })}
+                    {isCompany ? (
+                      <>
+                        <Chips
+                          legend={t.tipo}
+                          options={COMPANY_TYPES}
+                          value={form.companyType || null}
+                          onChange={set('companyType')}
+                          error={tried ? wrong.tipo : null}
+                        />
+                        {input(tried, 'razao', 'companyName', t.razao, { autoComplete: 'organization', maxLength: 120 })}
+                      </>
+                    ) : (
+                      <>
+                        {input(tried, 'nascimento', 'birthDate', t.nascimento, { type: 'date', autoComplete: 'bday', max: todayInSaoPaulo() })}
+                        {!account.name && input(tried, 'nome', 'name', t.nome, { autoComplete: 'name', maxLength: 120 })}
+                      </>
+                    )}
+                    {!account.email && input(tried, 'email', 'email', t.email, { type: 'email', autoComplete: 'email' })}
+                    {!account.phone && input(tried, 'celular', 'phone', t.celular, { type: 'tel', autoComplete: 'tel' })}
+                    {known.length > 0 && (
+                      <div className="rounded-xl bg-gray-50 p-4 text-base text-gray-700">
+                        <p className="font-semibold">{t.daConta}</p>
+                        <ul className="break-words">{known.map(item => <li key={item}>{item}</li>)}</ul>
+                        <Link to="/conta" className="inline-flex min-h-11 items-center text-primary underline">{t.corrigir}</Link>
+                      </div>
+                    )}
                   </>
                 )}
-                {!account.email && input('email', 'email', t.email, { type: 'email', autoComplete: 'email' })}
-                {!account.phone && input('celular', 'phone', t.celular, { type: 'tel', autoComplete: 'tel' })}
-                {known.length > 0 && (
-                  <div className="rounded-xl bg-gray-50 p-4 text-base text-gray-700">
-                    <p className="font-semibold">{t.daConta}</p>
-                    <ul className="break-words">{known.map(item => <li key={item}>{item}</li>)}</ul>
-                    <Link to="/conta" className="inline-flex min-h-11 items-center text-primary underline">{t.corrigir}</Link>
-                  </div>
-                )}
-              </div>
+              </Answers>
             ),
           },
           {
             id: 'endereco',
             title: t.passos.endereco,
-            canContinue: onlyDigits(form.postalCode).length === 8 && form.address.trim().length >= 2 && form.addressNumber.trim() !== '' && form.province.trim().length >= 2,
+            ...answers('cep', 'endereco', 'numero', 'bairro'),
             content: (
-              <div className="space-y-4">
-                {input('cep', 'postalCode', t.cep, { inputMode: 'numeric', autoComplete: 'postal-code' })}
-                {input('endereco', 'address', t.rua, { autoComplete: 'address-line1', maxLength: 200 })}
-                {input('numero', 'addressNumber', t.numero, { maxLength: 20 })}
-                {input('complemento', 'complement', t.complemento, { autoComplete: 'address-line2', maxLength: 100 })}
-                {input('bairro', 'province', t.bairro, { autoComplete: 'address-level3', maxLength: 100 })}
-              </div>
+              <Answers sent={sent}>
+                {tried => (
+                  <>
+                    {input(tried, 'cep', 'postalCode', t.cep, { inputMode: 'numeric', autoComplete: 'postal-code' })}
+                    {input(tried, 'endereco', 'address', t.rua, { autoComplete: 'address-line1', maxLength: 200 })}
+                    {input(tried, 'numero', 'addressNumber', t.numero, { maxLength: 20 })}
+                    {input(tried, 'complemento', 'complement', t.complemento, { autoComplete: 'address-line2', maxLength: 100 })}
+                    {input(tried, 'bairro', 'province', t.bairro, { autoComplete: 'address-level3', maxLength: 100 })}
+                  </>
+                )}
+              </Answers>
             ),
           },
           {
             id: 'renda',
             title: t.passos.renda,
-            canContinue: incomeCents !== null && incomeCents > 0,
+            ...answers('faixa', 'renda'),
             content: (
-              <div className="space-y-4">
-                <Chips legend={t.faixas} options={BANDS} value={form.band || null} onChange={set('band')} />
-                {band && band.cents === null && input('renda', 'income', t.valor(currencySymbol()), { inputMode: 'decimal' })}
-                {incomeCents !== null && <p role="status" className="text-base text-gray-700">{t.informar(formatCents(incomeCents))}</p>}
-                <ErrorAlert error={error} />
-              </div>
+              <Answers sent={sent}>
+                {tried => (
+                  <>
+                    <Chips legend={t.faixas} options={BANDS} value={form.band || null} onChange={set('band')} />
+                    {band && band.cents === null && input(tried, 'renda', 'income', t.valor(currencySymbol()), { inputMode: 'decimal' })}
+                    {incomeCents !== null && <p role="status" className="text-base text-gray-700">{t.informar(formatCents(incomeCents))}</p>}
+                    <ErrorAlert error={error} />
+                  </>
+                )}
+              </Answers>
             ),
           },
         ]}

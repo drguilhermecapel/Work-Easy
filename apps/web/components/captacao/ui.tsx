@@ -1,6 +1,8 @@
 import React, { ReactNode } from 'react';
 import { Info } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import FoldRow from '../ui/FoldRow';
+import { cardSurface } from '../ui/classes';
 import { card } from './styles';
 
 // Building blocks of the acquisition pages. Heading levels are fixed here so the
@@ -104,10 +106,11 @@ export const Notice: React.FC<{ children: ReactNode; tone?: 'info' | 'alert' }> 
 export const Faq: React.FC<{ items: Array<{ question: string; answer: ReactNode }> }> = ({ items }) => (
   <div className="space-y-2">
     {items.map(item => (
-      <details key={item.question} className={card}>
-        <summary className="cursor-pointer font-semibold text-gray-800">{item.question}</summary>
-        <div className="mt-3 text-sm text-gray-700 space-y-2">{item.answer}</div>
-      </details>
+      <div key={item.question} className={cardSurface}>
+        <FoldRow title={item.question}>
+          <div className="px-4 pb-4 text-sm text-gray-700 space-y-3">{item.answer}</div>
+        </FoldRow>
+      </div>
     ))}
   </div>
 );

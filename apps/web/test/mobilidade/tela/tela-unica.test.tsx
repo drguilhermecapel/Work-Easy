@@ -5,6 +5,7 @@ import { caminho } from '../../../copy/corrida/caminho';
 import userEvent from '@testing-library/user-event';
 import { busca } from '../../../copy/endereco/busca';
 import { tela as t, trajeto } from '../../../copy/corrida/tela';
+import { forgetRideNetwork } from '../../../lib/useRideNetwork';
 import { expectAccessibleScreen } from '../../a11y/contract';
 
 // The single ride screen (plan CP-01): ui_journeys.corrida in opt_in and this device asked for the new screens.
@@ -13,6 +14,7 @@ const state = vi.hoisted(() => ({
   journey: 'opt_in' as 'off' | 'opt_in' | 'on',
   auth: { mode: 'backend', loading: false, isAuthenticated: true, authUser: { id: 'eu' } as { id: string } | null },
   dashboard: {} as Record<string, unknown>,
+  network: false,
   calls: [] as string[],
 }));
 
@@ -36,6 +38,7 @@ vi.mock('../../../services/client', async importOriginal => ({
   db: () => ({
     rpc: async (name: string) => {
       state.calls.push(name);
+      if (name === 'ride_network_open') return { data: state.network, error: null };
       return { data: name === 'ride_dashboard' ? state.dashboard : name in ANSWERS ? ANSWERS[name] : [], error: null };
     },
   }),
@@ -77,12 +80,14 @@ const noOldLinks = () => {
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
-  localStorage.setItem('we-ui', 'nova');
-  localStorage.setItem('we-ui-journeys', JSON.stringify({ corrida: 'opt_in' }));
+  localStorage.setItem('we-ui-2', 'nova');
+  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ corrida: 'opt_in' }));
   state.journey = 'opt_in';
   state.auth = { mode: 'backend', loading: false, isAuthenticated: true, authUser: { id: 'eu' } };
   state.dashboard = closed;
+  state.network = false;
   state.calls = [];
+  forgetRideNetwork();
 });
 
 describe('single ride screen (plan CP-01)', () => {
@@ -96,14 +101,16 @@ describe('single ride screen (plan CP-01)', () => {
     noOldLinks();
   });
 
-  it('without a network says so plainly, with one way out and driving under "Mais opções"', async () => {
+  it('without a network says so plainly, with one way out and no other choice', async () => {
     open();
     expect(await screen.findByRole('heading', { level: 2, name: t.semRedeTitulo })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: t.titulo })).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent(t.semRedeTexto);
     expect(screen.getByRole('link', { name: t.voltarInicio })).toHaveAttribute('href', '/');
-    expect(screen.getByRole('link', { name: new RegExp(t.queroDirigir) })).toHaveAttribute('href', '/motorista');
-    expect(screen.getByText(t.maisOpcoes).closest('details')).not.toHaveAttribute('open');
+    expect(screen.queryByRole('link', { name: new RegExp(t.queroDirigir) })).not.toBeInTheDocument();
+    expect(screen.queryByText(t.maisOpcoes)).not.toBeInTheDocument();
+    // The switch of the big letters is in the footer of the site; this page has no second one
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
     noOldLinks();
     expect(screen.queryByText(/cotação|trecho|plantão/i)).not.toBeInTheDocument();
     expectAccessibleScreen();
@@ -112,6 +119,7 @@ describe('single ride screen (plan CP-01)', () => {
   it('asks for the destination first, then the pickup, with the helpers of one field at a time (DD235)', async () => {
     const user = userEvent.setup();
     state.dashboard = { ...closed, enabled: true, quote_enabled: true };
+    state.network = true;
     const { container } = open();
     expect(await screen.findByRole('heading', { level: 2, name: trajeto.paraOnde })).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Embarque' })).not.toBeInTheDocument();
@@ -119,6 +127,12 @@ describe('single ride screen (plan CP-01)', () => {
     expect(screen.queryByRole('button', { name: busca.usarPosicao })).not.toBeInTheDocument();
     expect(container.querySelector('.journey-map')).toBeNull();
     expect(container.querySelectorAll('#journey-map-info')).toHaveLength(1);
+    // Driving is one tap away, folded, with an arrow that says it opens
+    const more = screen.getByText(t.maisOpcoes).closest('details')!;
+    expect(more).not.toHaveAttribute('open');
+    expect(more.querySelector('summary svg')).not.toBeNull();
+    expect(within(more).getByRole('link', { name: new RegExp(t.queroDirigir) })).toHaveAttribute('href', '/motorista');
+    expect(screen.queryByRole('button', { name: /Modo simplificado/ })).not.toBeInTheDocument();
     const note = screen.getByText(t.privacidade).closest('details')!;
     expect(within(note).getByRole('link', { name: t.creditoOsm })).toBeInTheDocument();
     noOldLinks();
@@ -135,6 +149,7 @@ describe('single ride screen (plan CP-01)', () => {
 
   it('lets a visitor choose the points first, without reading the dashboard', async () => {
     state.auth = { mode: 'backend', loading: false, isAuthenticated: false, authUser: null };
+    state.network = true;
     open();
     expect(await screen.findByRole('heading', { level: 2, name: trajeto.paraOnde })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Entrar/ })).not.toBeInTheDocument();

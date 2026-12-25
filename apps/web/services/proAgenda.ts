@@ -139,6 +139,7 @@ export const listTimeOff = (providerId: string): Promise<TimeOffEntry[]> =>
 /** Whole days off, from the first day to the last (both included), in São Paulo time. */
 export const addTimeOff = (input: { providerId: string; fromDay: string; toDay: string }): Promise<void> =>
   guard(async () => {
+    if (!input.fromDay) throw new AppError('invalid_input', { message: 'Escolha o primeiro dia da folga.' });
     const start = saoPauloDateTime(input.fromDay, '00:00');
     const end = saoPauloDateTime(addDays(input.toDay, 1), '00:00');
     if (!start || !end) throw new AppError('invalid_input', { message: 'Informe o primeiro e o último dia da folga.' });

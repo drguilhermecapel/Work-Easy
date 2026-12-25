@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { CalendarClock, CalendarPlus, Clock, MapPin, Star } from 'lucide-react';
+import { CalendarClock, CalendarPlus, Flag, MapPin } from 'lucide-react';
 import { findOccupation } from '../../catalog';
 import { backendEnabled } from '../../lib/supabase';
 import { formatDateBR } from '../../lib/timezone';
@@ -16,7 +16,10 @@ import PageStatus from '../../components/PageStatus';
 import RegistryNote from '../../components/cliente/RegistryNote';
 import { Stars } from '../../components/cliente/Stars';
 import { WEEKDAYS, formatDuration, formatPriceRange, shortTime } from '../../components/cliente/format';
-import { cardClass, primaryButton, secondaryButton } from '../../components/cliente/styles';
+import FoldRow from '../../components/ui/FoldRow';
+import { cardClassCompact, cardClassRoomy, cardSurface, simpleButton } from '../../components/ui/classes';
+import { simpleScope } from '../../components/ui/simpleScope';
+import { paginaProfissional as t } from '../../copy/cliente/paginaProfissional';
 
 /** "Segunda-feira: 08:00 às 12:00, 14:00 às 18:00", in weekday order. */
 const scheduleByDay = (availability: PageAvailability[]): Array<{ weekday: number; slots: string[] }> => {
@@ -29,12 +32,19 @@ const scheduleByDay = (availability: PageAvailability[]): Array<{ weekday: numbe
 
 const average = (ratings: number[]): number => ratings.reduce((sum, r) => sum + r, 0) / ratings.length;
 
+const foldBody = 'space-y-3 border-t border-gray-100 p-4';
+
+/**
+ * Who the person is, how much it costs and one button (DD237); what only some people look for (week, districts,
+ * reporting) opens in place at the end.
+ */
 const Page: React.FC<{ page: ProviderPage }> = ({ page }) => {
   const { provider, occupations, neighborhoods, services, availability, reviews } = page;
   const primary = occupations[0];
   const canBook = services.length > 0 && availability.length > 0;
   const schedule = scheduleByDay(availability);
   const publicRatings = occupations.some(o => o.rating_ranking);
+  const rating = publicRatings && reviews.length > 0 ? average(reviews.map(r => r.rating)) : null;
 
   useEffect(() => {
     const previous = document.title;
@@ -45,67 +55,95 @@ const Page: React.FC<{ page: ProviderPage }> = ({ page }) => {
   }, [provider.display_name]);
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-8 space-y-5">
-      <header className={`${cardClass} flex flex-col sm:flex-row gap-4 sm:items-start`}>
-        <Avatar name={provider.display_name} className="w-16 h-16 text-xl shrink-0" />
-        <div className="min-w-0 flex-1 space-y-2">
-          <h1 className="text-2xl font-bold text-gray-800 break-words">{provider.display_name}</h1>
-          {occupations.length > 0 && (
-            <p className="text-sm text-gray-600">{occupations.map(o => o.name).join(' · ')}</p>
-          )}
-          {provider.base_neighborhood && (
-            <p className="text-sm text-gray-500 flex items-center gap-1.5">
-              <MapPin size={14} className="shrink-0" aria-hidden="true" /> {provider.base_neighborhood.name}, São Paulo
-            </p>
-          )}
-          {provider.bio && <p className="text-sm text-gray-700 whitespace-pre-line break-words">{provider.bio}</p>}
-          <div className="flex flex-wrap gap-3 pt-1">
-            {canBook && (
-              <Link to={`/agendar/${encodeURIComponent(provider.slug)}`} className={`${primaryButton} no-underline`}>
-                <CalendarPlus size={16} aria-hidden="true" /> Agendar
-              </Link>
+    <div className={`${simpleScope} mx-auto max-w-xl space-y-6 px-4 py-6 text-base text-gray-700`}>
+      <header className="space-y-4">
+        <div className="flex items-start gap-4">
+          <Avatar name={provider.display_name} className="h-16 w-16 shrink-0 text-xl" />
+          <div className="min-w-0 flex-1 space-y-1">
+            <h1 className="text-2xl font-bold text-gray-800 break-words">{provider.display_name}</h1>
+            <ul>
+              {occupations.map(o => (
+                <li key={o.slug}>
+                  <p className="font-semibold text-gray-800">{findOccupation(o.slug)?.name ?? o.name}</p>
+                  <RegistryNote status={o.registry_status} registryName={o.registry_name} number={o.registry_number} uf={o.registry_uf} />
+                </li>
+              ))}
+            </ul>
+            {provider.base_neighborhood && (
+              <p className="flex items-center gap-2">
+                <MapPin size={20} className="shrink-0 text-gray-500" aria-hidden="true" /> {t.bairro(provider.base_neighborhood.name)}
+              </p>
             )}
-            {primary && (
-              <Link to={`/pedido?servico=${encodeURIComponent(primary.slug)}`} className={`${canBook ? secondaryButton : primaryButton} no-underline`}>
-                Pedir este serviço
-              </Link>
+            {rating !== null && (
+              <p className="flex flex-wrap items-center gap-2">
+                <Stars value={rating} />
+                {t.nota(rating.toFixed(1).replace('.', ','), reviews.length)}
+              </p>
             )}
           </div>
         </div>
+        {occupations.some(o => o.registry_status !== 'not_required') && <p className="text-gray-600">{t.registroAjuda}</p>}
+        {provider.bio && <p className="whitespace-pre-line break-words">{provider.bio}</p>}
+        {canBook ? (
+          <div className="space-y-1 text-center">
+            <Link to={`/agendar/${encodeURIComponent(provider.slug)}`} className={`${simpleButton} no-underline`}>
+              <CalendarPlus size={20} aria-hidden="true" /> {t.agendar}
+            </Link>
+            {primary && (
+              <Link to={`/pedido?servico=${encodeURIComponent(primary.slug)}`} className="inline-flex min-h-11 items-center text-primary underline">
+                {t.outros}
+              </Link>
+            )}
+          </div>
+        ) : (
+          primary && (
+            <div className="space-y-2">
+              <Link to={`/pedido?servico=${encodeURIComponent(primary.slug)}`} className={`${simpleButton} no-underline`}>
+                {t.pedir}
+              </Link>
+              <p>{t.pedirAjuda}</p>
+            </div>
+          )
+        )}
       </header>
 
-      <section aria-labelledby="prestador-profissao" className={`${cardClass} space-y-3`}>
-        <h2 id="prestador-profissao" className="font-bold text-gray-800">Profissão e registro</h2>
-        <ul className="space-y-2">
-          {occupations.map(o => (
-            <li key={o.slug} className="text-sm">
-              <p className="font-medium text-gray-800">{findOccupation(o.slug)?.name ?? o.name}</p>
-              <RegistryNote status={o.registry_status} registryName={o.registry_name} number={o.registry_number} uf={o.registry_uf} />
-            </li>
-          ))}
-        </ul>
-        <p className="text-xs text-gray-500">
-          “Informado” é o que o próprio profissional declarou. “Confirmado pelo WorkEasy” aparece só depois que a equipe conferiu o registro.
-        </p>
+      <section aria-labelledby="prestador-servicos" className="space-y-3">
+        <h2 id="prestador-servicos" className="text-lg font-bold text-gray-800">{t.servicos}</h2>
+        {services.length === 0 ? (
+          <p>{t.semServicos}</p>
+        ) : (
+          <ul className="space-y-3">
+            {services.map(service => (
+              <li key={service.id} className={cardClassCompact}>
+                <p className="font-semibold text-gray-900 break-words">{service.title}</p>
+                <p className="font-semibold text-gray-900">{formatPriceRange(service.price_min_cents, service.price_max_cents, service.unit)}</p>
+                {service.duration_minutes && <p className="text-gray-600">{t.duracao(formatDuration(service.duration_minutes))}</p>}
+                {service.description && <p className="mt-1 whitespace-pre-line break-words">{service.description}</p>}
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
-      <section aria-labelledby="prestador-servicos" className={`${cardClass} space-y-3`}>
-        <h2 id="prestador-servicos" className="font-bold text-gray-800">Serviços</h2>
-        {services.length === 0 ? (
-          <p className="text-sm text-gray-500">Este profissional ainda não cadastrou serviços com preço.</p>
+      <section aria-labelledby="prestador-avaliacoes" className="space-y-3">
+        <h2 id="prestador-avaliacoes" className="text-lg font-bold text-gray-800">{t.avaliacoes}</h2>
+        {!publicRatings ? (
+          <p>{t.semNotaPublica}</p>
+        ) : reviews.length === 0 ? (
+          <p>{t.semAvaliacoes}</p>
         ) : (
-          <ul className="divide-y divide-gray-100">
-            {services.map(service => (
-              <li key={service.id} className="py-3 first:pt-0 last:pb-0">
-                <p className="font-medium text-gray-900 break-words">{service.title}</p>
-                {service.description && <p className="text-sm text-gray-600 mt-0.5 whitespace-pre-line break-words">{service.description}</p>}
-                <p className="text-sm text-gray-800 mt-1 font-semibold">
-                  {formatPriceRange(service.price_min_cents, service.price_max_cents, service.unit)}
+          <ul className={`${cardClassRoomy} divide-y divide-gray-100`}>
+            {reviews.map((review, index) => (
+              <li key={`${review.created_at}-${index}`} className="space-y-1 py-3 first:pt-0 last:pb-0">
+                <p className="flex flex-wrap items-center gap-2 text-gray-600">
+                  <Stars value={review.rating} />
+                  {findOccupation(review.occupation_slug)?.name ?? review.occupation_slug} · {formatDateBR(review.created_at)}
                 </p>
-                {service.duration_minutes && (
-                  <p className="text-xs text-gray-500 flex items-center gap-1 mt-0.5">
-                    <Clock size={12} aria-hidden="true" /> Duração estimada: {formatDuration(service.duration_minutes)}
-                  </p>
+                {review.comment && (
+                  <>
+                    <p className="whitespace-pre-line break-words">{review.comment}</p>
+                    <ReportButton target={{ type: 'review', providerId: provider.id, createdAt: review.created_at }} label={t.denunciarAvaliacao} />
+                  </>
                 )}
               </li>
             ))}
@@ -113,75 +151,34 @@ const Page: React.FC<{ page: ProviderPage }> = ({ page }) => {
         )}
       </section>
 
-      <section aria-labelledby="prestador-agenda" className={`${cardClass} space-y-3`}>
-        <h2 id="prestador-agenda" className="font-bold text-gray-800 flex items-center gap-2">
-          <CalendarClock size={18} className="text-primary" aria-hidden="true" /> Disponibilidade semanal
-        </h2>
-        {schedule.length === 0 ? (
-          <p className="text-sm text-gray-500">Este profissional ainda não informou os horários de atendimento.</p>
-        ) : (
-          <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
-            {schedule.map(day => (
-              <div key={day.weekday}>
-                <dt className="text-gray-500">{WEEKDAYS[day.weekday]}</dt>
-                <dd className="text-gray-800">{day.slots.join(', ')}</dd>
-              </div>
-            ))}
-          </dl>
+      <div className={`${cardSurface} divide-y divide-gray-100`}>
+        {schedule.length > 0 && (
+          <FoldRow title={t.horarios} icon={<CalendarClock size={20} aria-hidden="true" className="shrink-0 text-gray-500" />}>
+            <div className={foldBody}>
+              <dl className="space-y-2">
+                {schedule.map(day => (
+                  <div key={day.weekday}>
+                    <dt className="text-gray-600">{WEEKDAYS[day.weekday]}</dt>
+                    <dd className="text-gray-800">{day.slots.join(', ')}</dd>
+                  </div>
+                ))}
+              </dl>
+              {canBook && <p>{t.horariosAjuda}</p>}
+            </div>
+          </FoldRow>
         )}
-        <p className="text-xs text-gray-500">Horário de Brasília. Os horários livres de cada dia aparecem ao agendar.</p>
-      </section>
-
-      {neighborhoods.length > 0 && (
-        <section aria-labelledby="prestador-bairros" className={`${cardClass} space-y-2`}>
-          <h2 id="prestador-bairros" className="font-bold text-gray-800">Bairros atendidos</h2>
-          <p className="text-sm text-gray-700">{neighborhoods.map(n => n.name).join(', ')}</p>
-        </section>
-      )}
-
-      <section aria-labelledby="prestador-avaliacoes" className={`${cardClass} space-y-3`}>
-        <h2 id="prestador-avaliacoes" className="font-bold text-gray-800 flex items-center gap-2">
-          <Star size={18} className="text-amber-500" aria-hidden="true" /> Avaliações
-        </h2>
-        {!publicRatings ? (
-          <p className="text-sm text-gray-500">Nesta profissão, as avaliações de clientes não são exibidas publicamente.</p>
-        ) : reviews.length === 0 ? (
-          <p className="text-sm text-gray-500">Ainda não há avaliações publicadas.</p>
-        ) : (
-          <>
-            <p className="text-sm text-gray-700 flex flex-wrap items-center gap-2">
-              <Stars value={average(reviews.map(r => r.rating))} />
-              <span>
-                {average(reviews.map(r => r.rating)).toFixed(1).replace('.', ',')} em {reviews.length}{' '}
-                {reviews.length === 1 ? 'avaliação' : 'avaliações'}
-              </span>
-            </p>
-            <ul className="divide-y divide-gray-100">
-              {reviews.map((review, index) => (
-                <li key={`${review.created_at}-${index}`} className="py-3 first:pt-0 last:pb-0 space-y-1">
-                  <p className="flex flex-wrap items-center gap-2 text-xs text-gray-500">
-                    <Stars value={review.rating} />
-                    <span>{findOccupation(review.occupation_slug)?.name ?? review.occupation_slug} · {formatDateBR(review.created_at)}</span>
-                  </p>
-                  {review.comment && <p className="text-sm text-gray-700 whitespace-pre-line break-words">{review.comment}</p>}
-                  {review.comment && (
-                    <ReportButton target={{ type: 'review', providerId: provider.id, createdAt: review.created_at }} label="Denunciar esta avaliação" />
-                  )}
-                </li>
-              ))}
-            </ul>
-          </>
+        {neighborhoods.length > 0 && (
+          <FoldRow title={t.bairros} icon={<MapPin size={20} aria-hidden="true" className="shrink-0 text-gray-500" />}>
+            <p className={foldBody}>{neighborhoods.map(n => n.name).join(', ')}</p>
+          </FoldRow>
         )}
-      </section>
-
-      <section aria-label="Denunciar ou bloquear" className="flex flex-wrap gap-x-6 gap-y-2 px-1">
-        <ReportButton target={{ type: 'provider', providerId: provider.id }} label="Denunciar este perfil" />
-        <BlockButton
-          onBlock={() => blockProvider(provider.id)}
-          label="Bloquear este profissional"
-          consequence={`${provider.display_name} deixa de aparecer nas suas buscas e não recebe nem responde os seus pedidos. Atendimentos já combinados não mudam.`}
-        />
-      </section>
+        <FoldRow title={t.denuncia} icon={<Flag size={20} aria-hidden="true" className="shrink-0 text-gray-500" />}>
+          <div className={foldBody}>
+            <ReportButton target={{ type: 'provider', providerId: provider.id }} label={t.denunciarPerfil} />
+            <BlockButton onBlock={() => blockProvider(provider.id)} label={t.bloquear} consequence={t.bloquearConsequencia(provider.display_name)} />
+          </div>
+        </FoldRow>
+      </div>
     </div>
   );
 };
@@ -192,24 +189,23 @@ const PaginaPrestador: React.FC = () => {
 
   if (!backendEnabled) {
     return (
-      <BackendNotice title="Páginas de profissionais ainda não disponíveis">
-        <p>Nesta versão de demonstração, os profissionais mostrados são fictícios e não têm página própria.</p>
+      <BackendNotice title={t.demoTitulo}>
+        <p>{t.demoTexto}</p>
       </BackendNotice>
     );
   }
   if (result.loading && !result.data && !result.error) return <PageStatus />;
   if (result.error) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-8 space-y-4">
-        <ErrorAlert error={result.error} />
-        <Link to="/categorias" className="text-sm text-primary underline">Ver categorias</Link>
+      <div className={`${simpleScope} mx-auto max-w-xl px-4 py-6`}>
+        <ErrorAlert error={result.error} withAction onRetry={result.reload} />
       </div>
     );
   }
   if (!result.data) {
     return (
-      <BackendNotice title="Página não encontrada">
-        <p>Não encontramos um profissional com este endereço. Ele pode ter mudado o link ou ainda não estar disponível.</p>
+      <BackendNotice title={t.naoEncontrado}>
+        <p>{t.naoEncontradoAjuda}</p>
       </BackendNotice>
     );
   }

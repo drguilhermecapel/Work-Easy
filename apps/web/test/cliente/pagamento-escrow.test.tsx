@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { CLIENT_ID, bookingRow, newWorld, noAdmin, paymentRow, worldTables, type FakeSupabase } from './fake';
+import { onOldScreens } from '../fixtures/telasAntigas';
 
 vi.mock('../../lib/supabase', async () => {
   const { createFakeSupabase } = await import('../web/fakeSupabase');
@@ -14,6 +15,8 @@ const { default: AtendimentoDetalhe } = await import('../../pages/cliente/Atendi
 const fake = supabase as unknown as FakeSupabase;
 
 // Own file: loadPublicSettings caches the first answer for the whole session
+onOldScreens();
+
 describe('held payment wording needs platform_settings.escrow_enabled', () => {
   beforeEach(() => {
     fake.reset();

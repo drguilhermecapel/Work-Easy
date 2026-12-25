@@ -3,6 +3,7 @@ import { ERROR_MESSAGES } from '../../lib/errors';
 import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { baseTables, isEq, ok, providerRow, ruleError, signInProvider, type ProFake, type TableCall } from './fake';
+import { onOldScreens } from '../fixtures/telasAntigas';
 
 vi.mock('../../lib/supabase', async () => {
   const { createProFake } = await import('./fake');
@@ -84,6 +85,8 @@ const fillFirstItem = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.type(screen.getByLabelText('Item 1: quantidade'), '2');
   await user.type(screen.getByLabelText('Item 1: preço unitário (R$)'), '150,00');
 };
+
+onOldScreens();
 
 describe('/pro/orcamentos', () => {
   it('explains the empty state', async () => {

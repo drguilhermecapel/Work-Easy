@@ -20,11 +20,14 @@ import { readRideDraft, releaseRideDraft, type RideDraft } from '../../lib/rideD
 import type { PlannedRide } from '../../components/mobility/DirectRideRequest';
 import { backendEnabled } from '../../lib/supabase';
 import { useAsync } from '../../lib/useAsync';
+import { pageTitle, useDocumentTitle } from '../../lib/useDocumentTitle';
 import { useJourney } from '../../lib/useJourney';
+import { useRideNetwork } from '../../lib/useRideNetwork';
 import { getBooking, listMyBookings } from '../../services/bookings';
 import { parties } from '../../services/rideParties';
 import { rideNetworkOpen } from '../../services/rideInterest';
 import { getRideDashboard } from '../../services/rides';
+import RideLoading from '../../components/mobility/screen/RideLoading';
 import RideNoNetwork from '../../components/mobility/screen/RideNoNetwork';
 import JourneyLeg from './JourneyLeg';
 import RideMapOnDemand from '../../components/mobility/RideMapOnDemand';
@@ -270,8 +273,44 @@ function PassengerArea({ id, userId, destination = '', resumed, planned }: {
   </>;
 }
 
-function RideEntry({ guest = false, offlineDemo = false, id, userId }: {
-  guest?: boolean; offlineDemo?: boolean; id: string | null; userId: string;
+interface EntryProps { guest: boolean; offlineDemo: boolean; userId: string; destination: string; draft?: RideDraft }
+
+/**
+ * The single ride screen behind one reading of the network (DD235): a visitor learns that it is closed before any address
+ * is asked, and a server that does not answer is said to be so, never shown as an open form.
+ */
+function SimpleRide({ guest, offlineDemo, userId, destination, draft }: EntryProps) {
+  const network = useRideNetwork();
+  if (guest && !network.open) return <>
+    <h1 className="sr-only">Sua corrida</h1>
+    {network.loading || network.failed
+      ? <div className="mx-auto max-w-xl px-4 py-8"><RideLoading failed={network.failed} onRetry={network.retry} /></div>
+      : <RideNoNetwork guest />}
+  </>;
+  const screen = <Suspense fallback={<div className="mx-auto max-w-xl px-4 py-8"><Loading lines={2} /></div>}>
+    <RideScreen guest={guest} offlineDemo={offlineDemo} userId={userId} network={network} destination={destination} resumed={draft}
+      legacy={trip => <PassengerArea id={null} userId={userId} destination={trip ? '' : destination} resumed={trip ?? draft}
+        planned={trip?.origin && trip.destination ? { origin: trip.origin, destination: trip.destination, instruction: trip.instruction } : undefined} />} />
+  </Suspense>;
+  return guest || offlineDemo ? screen : <RequireSession>{screen}</RequireSession>;
+}
+
+/** The visitor's page of before (`?ui=antiga`). There a failed reading keeps the form open: the answer comes after signing in. */
+function OldVisitorRide({ guest, offlineDemo, destination, draft }: Omit<EntryProps, 'userId'>) {
+  const network = useAsync(() => guest ? rideNetworkOpen().catch(() => true) : Promise.resolve(true), 'rede' + guest);
+  if (guest && network.data === undefined && !network.error) return <PageStatus />;
+  if (guest && network.data === false) return <>
+    <h1 className="sr-only">Sua corrida</h1>
+    <RideNoNetwork guest />
+  </>;
+  return <Suspense fallback={<PageStatus />}>
+    <h1 className="sr-only">Sua corrida</h1>
+    <DirectRideRequest guest={guest} offlineDemo={offlineDemo} initial={draft} destination={destination} />
+  </Suspense>;
+}
+
+function RideEntry({ guest, offlineDemo, id, userId }: {
+  guest: boolean; offlineDemo: boolean; id: string | null; userId: string;
 }) {
   const [query, setQuery] = useSearchParams();
   const journey = useJourney('corrida');
@@ -288,27 +327,9 @@ function RideEntry({ guest = false, offlineDemo = false, id, userId }: {
       return next;
     }, { replace: true });
   }, [id, query, handle, setQuery]);
-  // DD235: a visitor learns at once that there is no network, before filling in an address. A failed read keeps the
-  // way open: the points can be chosen, and the answer comes after signing in.
-  const network = useAsync(() => guest ? rideNetworkOpen().catch(() => true) : Promise.resolve(true), 'rede' + guest);
-  if ((!journey.ready && !id) || (guest && network.data === undefined && !network.error)) return <PageStatus />;
-  if (guest && network.data === false) return <>
-    <h1 className="sr-only">Sua corrida</h1>
-    <RideNoNetwork guest />
-  </>;
   // A professional's transport to a booking (with `id`) keeps the current page.
-  if (journey.isNew && !id) {
-    const screen = <Suspense fallback={<div className="mx-auto max-w-xl px-4 py-8"><Loading lines={2} /></div>}>
-      <RideScreen guest={guest} offlineDemo={offlineDemo} userId={userId} destination={destination} resumed={draft}
-        legacy={trip => <PassengerArea id={null} userId={userId} destination={trip ? '' : destination} resumed={trip ?? draft}
-          planned={trip?.origin && trip.destination ? { origin: trip.origin, destination: trip.destination, instruction: trip.instruction } : undefined} />} />
-    </Suspense>;
-    return guest || offlineDemo ? screen : <RequireSession>{screen}<RideDisplayMode /></RequireSession>;
-  }
-  if (guest || offlineDemo) return <Suspense fallback={<PageStatus />}>
-    <h1 className="sr-only">Sua corrida</h1>
-    <DirectRideRequest guest={guest} offlineDemo={offlineDemo} initial={draft} destination={destination} />
-  </Suspense>;
+  if (journey.isNew && !id) return <SimpleRide guest={guest} offlineDemo={offlineDemo} userId={userId} destination={destination} draft={draft} />;
+  if (guest || offlineDemo) return <OldVisitorRide guest={guest} offlineDemo={offlineDemo} destination={destination} draft={draft} />;
   return <RequireSession>
     <PassengerArea id={id} userId={userId} destination={destination} resumed={draft} />
     <RideDisplayMode />
@@ -316,6 +337,7 @@ function RideEntry({ guest = false, offlineDemo = false, id, userId }: {
 }
 
 export default function Corridas() {
+  useDocumentTitle(pageTitle('Corrida'));
   const auth = useAuth();
   const { id } = useParams();
   const [query] = useSearchParams();

@@ -57,9 +57,10 @@
       env(safe-area-inset-left);
   }
 
-  /* The sticky navbar (4rem) must not cover the element that just received the focus */
+  /* Neither the sticky navbar (4rem) nor the bottom menu with a main button above it (8rem) may cover what has the focus */
   html {
     scroll-padding-top: 5rem;
+    scroll-padding-bottom: 9rem;
   }
 
   /*
@@ -71,6 +72,11 @@
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
     box-shadow: 0 0 0 2px #fff;
+  }
+
+  /* A title that only receives the focus so screen readers announce the new step is not a control: no black frame */
+  :is(h1, h2, h3, p)[tabindex='-1']:focus {
+    outline: none;
   }
 
   /* Phones: controls reach the 44 px touch target (WCAG 2.5.5); links inside a sentence are left alone */

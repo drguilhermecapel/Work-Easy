@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { AuthProvider } from '../../contexts/AuthContext';
 import AppShell from '../../AppShell';
@@ -65,6 +66,13 @@ describe('/legal index', () => {
     for (const version of new Set(LEGAL_DOCS.map(doc => doc.version))) {
       expect(screen.getAllByText('Versão ' + version)).toHaveLength(LEGAL_DOCS.filter(doc => doc.version === version).length);
     }
+    expect(document.title).toBe('Documentos legais | WorkEasy');
+  });
+
+  it('goes to the Home with "Voltar" when it was the first page opened', async () => {
+    renderAt('/legal');
+    await userEvent.click(await screen.findByRole('button', { name: 'Voltar' }));
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Documentos legais' })).not.toBeInTheDocument());
   });
 });
 
@@ -78,6 +86,12 @@ describe('legal text pages', () => {
     expect(screen.getByText(DRAFT_NOTICE)).toBeInTheDocument();
     // the title of the file is not repeated: one h1 per page
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(document.title).toBe(`${title} | WorkEasy`);
+  });
+
+  it.each(LEGAL_DOCS.map(doc => [`/legal/${doc.id}`, doc.title] as const))('%s, the address search engines know, opens the same page', async (address, title) => {
+    renderAt(address);
+    expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument();
   });
 
   it('renders the Markdown of the text: headings one level down, lists, tables and in-app links', async () => {
@@ -153,11 +167,22 @@ describe('legal text pages', () => {
     expect(whatsapp).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
+  it('opens the help page with the way to a person, and nothing to print (DD237)', async () => {
+    vi.stubEnv('VITE_SAC_WHATSAPP', '5511999999999');
+    renderAt('/sac');
+    const person = await screen.findByRole('link', { name: 'Falar com uma pessoa no WhatsApp' });
+    expect(person).toHaveAttribute('href', expect.stringMatching(/^https:\/\/wa\.me\/5511999999999\?text=/));
+    expect(person).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(person.compareDocumentPosition(screen.getByText(DRAFT_NOTICE)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Imprimir' })).toBeNull();
+  });
+
   it('shows no channels section when none is configured', async () => {
     vi.stubEnv('VITE_SAC_EMAIL', '');
     vi.stubEnv('VITE_SAC_WHATSAPP', '');
     renderAt('/sac');
     await screen.findByRole('heading', { level: 1, name: /SAC/ });
     expect(screen.queryByRole('heading', { name: 'Canais de atendimento' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Falar com uma pessoa/ })).toBeNull();
   });
 });

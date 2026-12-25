@@ -17,10 +17,10 @@ export const CITY = DEFAULT_MARKET.city;
 export const LAUNCH_AREA_SLUGS = ['cuidados', 'limpeza', 'reformas', 'eletricista', 'beleza', 'aulas', 'pets', 'autos'];
 /** Zones of data/neighborhoods.json covered at launch. */
 export const LAUNCH_ZONES = ['Sul', 'Centro'];
-export const ZONE_LABELS = { Sul: 'Zona Sul', Norte: 'Zona Norte', Leste: 'Zona Leste', Oeste: 'Zona Oeste', Centro: 'Centro' };
+const ZONE_LABELS = { Sul: 'Zona Sul', Norte: 'Zona Norte', Leste: 'Zona Leste', Oeste: 'Zona Oeste', Centro: 'Centro' };
 export const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export const DESCRIPTION_MAX = 160;
-export const RELATED_LIMIT = 8;
+const RELATED_LIMIT = 8;
 
 // Prose forms of the policy enums. test/seo/prerender.test.ts keeps the keys
 // in sync with catalog/labels.ts.
@@ -77,13 +77,18 @@ export const BILLING_TEXT = {
 };
 
 /**
- * Shown at the end of every static page and of the four hydrated routes. It says nothing about demo profiles:
+ * Closes every static page and the folded text of the service routes. It says nothing about demo profiles:
  * the demo mode says so in its own banner (components/DemoBanner.tsx), and a build with a backend shows none.
  */
-export const NOTICE =
-  'O WorkEasy está em fase inicial: o pedido online depende de o serviço estar configurado. O WorkEasy não tabela preços; cada profissional informa o seu.';
+export const NOTICE = 'O WorkEasy está começando. O WorkEasy não tabela preços; cada profissional informa o seu.';
 
-/** Small print under the heading of the requirements section. */
+/** The one sentence above the button of a service page (DD237): what to do and what it costs to ask. */
+export const SERVICE_LEAD = 'Diga onde e quando. Você vê o preço antes de contratar.';
+
+/** In place of it, and of the buttons, for who drives (catalog/rideDrivers.mjs) while the network takes no rides. */
+export const RIDES_CLOSED = 'As corridas do WorkEasy ainda não abriram.';
+
+/** Under the heading of the requirements section. */
 export const RULE_NOTE = 'Regra prevista. Vale a lista mostrada no cadastro de quem presta o serviço.';
 
 /** Headings of the sections that static pages and hydrated routes share. */
@@ -98,7 +103,9 @@ export const SECTION = {
   related: areaName => `Outros serviços de ${areaName}`,
   otherNeighborhoods: name => `${name} em outros bairros`,
   seeAlso: 'Veja também',
-  areaServices: 'Serviços desta área',
+  areaServices: 'Toque no que você precisa',
+  /** Title of the folded text (DD237): the long part of a page opens only for who wants it. */
+  serviceDetails: 'Ver detalhes deste serviço',
 };
 
 // ---------------------------------------------------------------- helpers
@@ -160,16 +167,24 @@ const byName = (a, b) => a.name.localeCompare(b.name, DEFAULT_MARKET.locale);
 // ------------------------------------------------------ occupation sentences
 
 /** Documents the policy asks for, as list items (same wording as VERIFICATION_LABELS). */
-export const verificationItems = policy => policy.verification.map(v => VERIFICATION_TEXT[v]).filter(Boolean).map(capitalize);
+const verificationItems = policy => policy.verification.map(v => VERIFICATION_TEXT[v]).filter(Boolean).map(capitalize);
 
-export const verificationLead = name => `Quem quiser oferecer ${name} no WorkEasy terá de apresentar no cadastro:`;
+const verificationLead = name => `Quem quiser oferecer ${name} no WorkEasy terá de apresentar no cadastro:`;
+
+/** Ride companies people type when they want a car. The search keeps knowing them; no page of ours names them (DD235). */
+const RIDE_BRANDS = /\b(?:uber|99|indriver|cabify)\b/i;
+
+/** The other names of an occupation, as a page and its data for search engines may show them. */
+export const otherNames = occupation => (occupation.synonyms ?? []).filter(name => !RIDE_BRANDS.test(name));
 
 /** The part of the opening that needs no policy: the area and the other names. The page header can show it before the policies load. */
-export const introSentences = (occupation, area) =>
-  [
+export const introSentences = (occupation, area) => {
+  const names = joinPt(otherNames(occupation));
+  return [
     area && `${occupation.name} faz parte da área ${area.name} do WorkEasy. ${area.description}`,
-    occupation.synonyms?.length > 0 && `Também procurado como ${joinPt(occupation.synonyms)}.`,
+    names && `Também procurado como ${names}.`,
   ].filter(Boolean);
+};
 
 /** What the occupation is, in the words of its policy (written by hand for it); '' when there is none. */
 export const scopeNote = policy => (typeof policy.notes === 'string' ? policy.notes.trim() : '');
@@ -225,7 +240,7 @@ export const occupationSentences = (occupation, area, policy) => {
 };
 
 /** Sentence on where the service happens, from the neighborhood's point of view. */
-export const neighborhoodPlaceSentence = (name, policy, bairro) => {
+const neighborhoodPlaceSentence = (name, policy, bairro) => {
   const clauses = [
     policy.locations.includes('domicilio') && 'o profissional vai até o seu endereço no bairro',
     policy.locations.includes('empresa_cliente') && 'o atendimento pode ser na sua empresa',
@@ -244,34 +259,11 @@ export const neighborhoodIntro = ({ name, policy, bairro, zone, city = CITY }) =
     `Os profissionais de ${name} aparecem na busca do app quando há cadastros aprovados que atendem ${bairro}; nesta fase, a lista pode estar vazia.`,
   ].filter(Boolean);
 
-// ------------------------------------------------------- area and category
+// -------------------------------------------------------------- categories
 
-/** What the area page adds to its description: how many services, how many regulated, and the launch note. */
-export const areaFacts = ({ area, count, regulated, launch }) =>
-  [
-    `${area.name} tem ${count} ${count === 1 ? 'serviço' : 'serviços'} no WorkEasy${
-      regulated > 0
-        ? `; ${regulated === 1 ? 'um é profissão regulamentada' : `${regulated} são profissões regulamentadas`}, com registro exigido no cadastro`
-        : ', nenhum deles com registro em conselho profissional'
-    }.`,
-    launch && `Esta é uma das áreas de lançamento em ${CITY}, com páginas por bairro ${joinPt(LAUNCH_ZONES.map(inZone))}.`,
-  ].filter(Boolean);
-
-/** Opening paragraphs of /categorias/<area>; `regulated` is how many of its occupations are regulated. */
-export const areaIntro = options => [options.area.description, ...areaFacts(options)].filter(Boolean);
-
-/** Lead of /categorias. */
-export const categoriesLead = count =>
-  `Explore ${count} ${count === 1 ? 'categoria' : 'categorias'} ou busque pelo nome do serviço. Escolha uma área e abra o grupo que corresponde ao que você precisa.`;
-
-/** Badges shown beside an occupation in lists; empty when the policy has nothing to flag. */
-export const policyBadges = policy => {
-  if (!policy) return [];
-  const badges = [];
-  if (policy.regulated) badges.push(`Regulamentada · ${policy.registryName || policy.regulatorBody}`);
-  if (policy.providerType === 'somente_empresa_licenciada') badges.push('Só empresas licenciadas');
-  return badges;
-};
+/** Heading and lead of /categorias. */
+export const CATEGORIES_TITLE = 'Todos os serviços';
+export const CATEGORIES_LEAD = 'Toque em um grupo para ver os serviços.';
 
 // ------------------------------------------------------------------- links
 

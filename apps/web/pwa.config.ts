@@ -17,7 +17,7 @@ export const MANIFEST: Partial<ManifestOptions> = {
   id: '/',
   name: 'WorkEasy',
   short_name: 'WorkEasy',
-  description: 'Encontre profissionais e serviços de todas as áreas perto de você.',
+  description: 'Diga o que precisa e o seu bairro em São Paulo. Os profissionais podem responder com o preço, e você escolhe.',
   lang: 'pt-BR',
   dir: 'ltr',
   start_url: '/',
@@ -35,7 +35,7 @@ export const MANIFEST: Partial<ManifestOptions> = {
   // Long-press the installed icon: the screens a visitor goes back to most
   shortcuts: [
     { name: 'Procurar profissionais', short_name: 'Procurar', description: 'Buscar um serviço ou uma profissão', url: '/search', icons: [icon('/icons/icon-192.png', '192x192')] },
-    { name: 'Planejar uma corrida', short_name: 'Corridas', description: 'Abrir a área de corridas', url: '/corridas', icons: [icon('/icons/icon-192.png', '192x192')] },
+    { name: 'Meus serviços', short_name: 'Serviços', description: 'Ver o que você pediu', url: '/meus-servicos', icons: [icon('/icons/icon-192.png', '192x192')] },
     { name: 'Pedir um serviço', short_name: 'Pedir', description: 'Descrever o que você precisa', url: '/pedido', icons: [icon('/icons/icon-192.png', '192x192')] },
     { name: 'Minha conta', short_name: 'Conta', description: 'Dados e pedidos da sua conta', url: '/conta', icons: [icon('/icons/icon-192.png', '192x192')] },
   ],

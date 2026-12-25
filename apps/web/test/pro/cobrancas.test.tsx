@@ -4,6 +4,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS } from '../../components/pro/labels';
 import { blobHead, blobText, captureDownloads } from './download';
+import { onOldScreens } from '../fixtures/telasAntigas';
 import { baseTables, functionData, functionError, ok, providerRow, signInProvider, type ProFake, type Result, type TableCall } from './fake';
 
 vi.mock('../../lib/supabase', async () => {
@@ -108,6 +109,8 @@ beforeEach(() => {
 const VALID_CPF = '529.982.247-25';
 
 describe('/pro/cobrancas: who can charge', () => {
+  onOldScreens();
+
   it('explains to a provider in draft or under review that charging is not available yet', async () => {
     setup(providerRow({ status: 'pending_review', plan: 'free' }));
     renderPro('/pro/cobrancas');
@@ -137,6 +140,8 @@ describe('/pro/cobrancas: who can charge', () => {
 });
 
 describe('/pro/cobrancas: charging', () => {
+  onOldScreens();
+
   beforeEach(() => setup(providerRow({ plan: 'free' })));
 
   it('offers own bookings that can be charged and accepted quotes, nothing else', async () => {
@@ -429,7 +434,7 @@ describe('/pro/cobrancas: charging', () => {
   it.each<[label: string, answer: Result, message: RegExp | string]>([
     ['pro_required', functionError(403, 'pro_required'), /Esta operação está indisponível/],
     ['payments_not_configured', functionError(503, 'payments_not_configured'), ERROR_MESSAGES.not_configured],
-    ['provider_payment_account_missing', functionError(409, 'provider_payment_account_missing'), /Ative o recebimento em Recebimentos e comissões/],
+    ['provider_payment_account_missing', functionError(409, 'provider_payment_account_missing'), /Antes de cobrar, diga onde você quer receber/],
     ['booking_not_chargeable', functionError(409, 'booking_not_chargeable'), /não pode ser cobrado na situação atual/],
     ['already_paid', functionError(409, 'already_paid'), /Este item já foi pago/],
     ['customer_document_missing', functionError(409, 'customer_document_missing'), ERROR_MESSAGES.customer_document_missing],
@@ -474,6 +479,8 @@ describe('/pro/cobrancas: charging', () => {
 });
 
 describe('/pro/cobrancas: invoice shortcut and CSV export', () => {
+  onOldScreens();
+
   it('links a received payment to the national NFS-e issuer and says the app does not issue invoices', async () => {
     setup(providerRow({ plan: 'free' }));
     renderPro('/pro/cobrancas');

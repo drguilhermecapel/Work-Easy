@@ -7,7 +7,7 @@ export const compartilhar = {
   preparando: 'Preparando o link…',
   explica: 'Quem abrir o link vê o motorista, o carro e a região. Não precisa de conta.',
   titulo: 'Minha viagem',
-  texto: 'Acompanhe minha viagem na WorkEasy. O link vale por até 1 hora.',
+  texto: 'Acompanhe minha viagem no WorkEasy. O link vale por até 1 hora.',
   enviado: 'Pronto. Quem abrir o link acompanha a viagem.',
   copiado: 'Link copiado. Cole na conversa com quem vai acompanhar.',
   cancelado: 'O link está pronto. Toque de novo para enviar.',

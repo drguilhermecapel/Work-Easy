@@ -6,9 +6,11 @@ import { canStillDispute, transitionBooking, type BookingView } from '../../serv
 import type { PaymentRow } from '../../services/payments';
 import { COMMENT_MAX, createReview, type ReviewRow } from '../../services/reviews';
 import ErrorAlert from '../ErrorAlert';
+import FieldError from '../FieldError';
 import Button from '../ui/Button';
 import LinkButton from '../ui/LinkButton';
 import { simpleInput, simpleLabel, simpleSecondaryButton } from '../ui/classes';
+import { useFormFocus } from '../ui/useFormFocus';
 import HumanHelpLink from './HumanHelpLink';
 import { RatingInput, Stars } from './Stars';
 import { REASON_MAX, bookingNumber, canReview } from './clientBookingModel';
@@ -43,6 +45,10 @@ const FinishAndReview: React.FC<Props> = ({ booking, payments, review, publicRat
   const [reason, setReason] = useState('');
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
+  // Taps on the button with something missing: it never goes pale, it says what is missing and takes her there
+  const [attempts, setAttempts] = useState(0);
+  const form = useRef<HTMLFormElement>(null);
+  useFormFocus(form, false, attempts);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
@@ -58,6 +64,7 @@ const FinishAndReview: React.FC<Props> = ({ booking, payments, review, publicRat
   const run = async (action: () => Promise<unknown>, message: string, step?: 'confirmado' | 'avaliado') => {
     setBusy(true);
     setError(null);
+    setAttempts(0);
     try {
       await action();
       if (step) trackStep('contratar', step, 'done', { hasAccount: true, uiVersion: 'nova' });
@@ -84,16 +91,19 @@ const FinishAndReview: React.FC<Props> = ({ booking, payments, review, publicRat
         );
       }
       const short = reason.trim().length < MIN_REASON;
+      const wrong = attempts > 0 && short;
       return (
         <section aria-labelledby="servico-problema" className="space-y-3">
           <h2 id="servico-problema" ref={headingRef} tabIndex={-1} className="text-lg font-bold text-gray-800">{t.problema}</h2>
           <p className="text-base text-gray-700">{t.problemaTexto}</p>
           <form
+            ref={form}
             className="space-y-3"
             noValidate
             onSubmit={event => {
               event.preventDefault();
-              if (short || busy) return;
+              if (busy) return;
+              if (short) return setAttempts(count => count + 1);
               void run(() => transitionBooking(booking.id, 'disputed', reason, 'completed'), t.problemaFeito);
             }}
           >
@@ -104,16 +114,19 @@ const FinishAndReview: React.FC<Props> = ({ booking, payments, review, publicRat
                 rows={4}
                 maxLength={REASON_MAX}
                 className={simpleInput}
+                aria-invalid={wrong ? true : undefined}
+                aria-describedby={wrong ? 'problema-motivo-erro' : undefined}
                 value={reason}
                 onChange={e => setReason(e.target.value)}
               />
+              {wrong && <FieldError id="problema-motivo-erro">{t.problemaFalta}</FieldError>}
             </div>
             <ErrorAlert error={error} />
-            <Button type="submit" variant="danger" className="w-full min-h-12! text-base" disabled={busy || short}>
+            <Button type="submit" variant="danger" className="w-full min-h-12! text-base" disabled={busy}>
               {busy ? t.problemaEnviando : t.problemaEnviar}
             </Button>
           </form>
-          <LinkButton onClick={() => { setError(null); setMode('ask'); }} disabled={busy}>{t.voltar}</LinkButton>
+          <LinkButton onClick={() => { setError(null); setAttempts(0); setMode('ask'); }} disabled={busy}>{t.voltar}</LinkButton>
         </section>
       );
     }
@@ -155,7 +168,7 @@ const FinishAndReview: React.FC<Props> = ({ booking, payments, review, publicRat
   if (!canReview(booking, payments)) {
     return (
       <section aria-labelledby="servico-concluido" className="space-y-3">
-        <h2 id="servico-concluido" className="text-lg font-bold text-gray-800">{t.avaliarTitulo}</h2>
+        <h2 id="servico-concluido" className="text-lg font-bold text-gray-800">{t.concluidoTitulo}</h2>
         <p className="text-base text-gray-700">{t.semAvaliar}</p>
         {again}
       </section>
@@ -166,15 +179,17 @@ const FinishAndReview: React.FC<Props> = ({ booking, payments, review, publicRat
     <section aria-labelledby="servico-avaliar" className="space-y-3">
       <h2 id="servico-avaliar" className="text-lg font-bold text-gray-800">{t.avaliarTitulo}</h2>
       <form
+        ref={form}
         className="space-y-3"
         noValidate
         onSubmit={event => {
           event.preventDefault();
-          if (rating < 1 || busy) return;
-          void run(() => createReview({ bookingId: booking.id, clientId: userId, rating, comment }), t.obrigado, 'avaliado');
+          if (busy) return;
+          if (rating < 1) return setAttempts(count => count + 1);
+          void run(() => createReview({ bookingId: booking.id, clientId: userId, rating, comment }), t.notaEnviada, 'avaliado');
         }}
       >
-        <RatingInput name="nota-servico" value={rating} onChange={setRating} disabled={busy} />
+        <RatingInput name="nota-servico" value={rating} onChange={setRating} disabled={busy} error={attempts > 0 && rating < 1 ? t.notaFalta : null} />
         <div>
           <label htmlFor="nota-comentario" className={simpleLabel}>{t.comentario}</label>
           <textarea
@@ -188,7 +203,7 @@ const FinishAndReview: React.FC<Props> = ({ booking, payments, review, publicRat
         </div>
         {publicRatings === false && <p className="text-base text-gray-600">{t.notaPrivada}</p>}
         <ErrorAlert error={error} />
-        <Button type="submit" variant="simple" disabled={busy || rating < 1}>{busy ? t.enviando : t.enviar}</Button>
+        <Button type="submit" variant="simple" disabled={busy}>{busy ? t.enviando : t.enviar}</Button>
       </form>
       {again}
     </section>

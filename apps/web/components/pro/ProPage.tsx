@@ -1,4 +1,4 @@
-import React, { ReactNode } from 'react';
+import React, { lazy, ReactNode, Suspense, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Briefcase, Ellipsis } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
@@ -6,6 +6,8 @@ import { maisTrabalho } from '../../copy/trabalho/mais';
 import { useJourney } from '../../lib/useJourney';
 import { backendEnabled } from '../../lib/supabase';
 import BackendNotice from '../BackendNotice';
+import ErrorAlert from '../ErrorAlert';
+import PageStatus from '../PageStatus';
 import RequireSession from '../RequireSession';
 import TermsGate from '../TermsGate';
 import { ProContext } from './proContext';
@@ -13,6 +15,9 @@ import ProNav from './ProNav';
 import { PROVIDER_STATUS_HELP, PROVIDER_STATUS_LABELS, PROVIDER_STATUS_STYLES } from './labels';
 import { Badge } from './ui';
 import { card, primaryButton } from './styles';
+
+// Without a registration every tab shows the home, which says what to do. Apart, because it brings the whole catalog
+const Inicio = lazy(() => import('../../pages/pro/Inicio'));
 
 interface Props {
   title: string;
@@ -31,6 +36,9 @@ const Inner: React.FC<Props & { userId: string }> = ({ title, children, needsPro
   // In the new journey the home says what is missing (plan QT-07) and what is not of every day is in "Mais" (QT-08)
   const { isNew } = useJourney('trabalho');
   const refresh = auth.mode === 'backend' ? auth.refreshProfile : () => undefined;
+  // Not read is not the same as not registered: whoever works here is never sent to register again
+  const unread = auth.mode === 'backend' && !provider ? auth.providerError : null;
+  const [asked, setAsked] = useState<unknown>(null);
 
   return (
     <ProContext.Provider value={{ userId, provider, refresh }}>
@@ -61,7 +69,13 @@ const Inner: React.FC<Props & { userId: string }> = ({ title, children, needsPro
               </Link>
             </div>
           )}
-          {!provider && needsProvider ? (
+          {unread ? (
+            asked === unread ? <PageStatus /> : <ErrorAlert error={unread} withAction onRetry={() => { setAsked(unread); refresh(); }} />
+          ) : provider || !needsProvider ? (
+            children
+          ) : isNew ? (
+            <Suspense fallback={<PageStatus />}><Inicio /></Suspense>
+          ) : (
             <section className={`${card} space-y-3`} aria-labelledby="pro-sem-cadastro">
               <h2 id="pro-sem-cadastro" className="text-lg font-bold text-gray-800 flex items-center gap-2">
                 <Briefcase size={18} className="text-primary" aria-hidden="true" /> Você ainda não é profissional no WorkEasy
@@ -73,8 +87,6 @@ const Inner: React.FC<Props & { userId: string }> = ({ title, children, needsPro
                 Começar o cadastro
               </Link>
             </section>
-          ) : (
-            children
           )}
         </TermsGate>
       </div>

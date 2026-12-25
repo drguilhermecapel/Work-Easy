@@ -96,7 +96,7 @@ const session = async (browser, origin, user, { channel }) => {
   const own = { ...fixtures, routes: [{ method: 'GET', path: '/auth/v1/user', body: user }, ...fixtures.routes] };
   await context.addInitScript(
     ([auth]) => {
-      localStorage.setItem('we-ui', 'nova');
+      localStorage.setItem('we-ui-2', 'nova');
       localStorage.setItem('sb-journeys-mock-auth-token', auth);
     },
     [JSON.stringify({ access_token: token, token_type: 'bearer', expires_in: 86400, expires_at: exp, refresh_token: 'renovacao-falsa', user })],
@@ -143,7 +143,7 @@ const measure = async (client, professional, limit) => {
   await professional.page.getByText('Amanhã', { exact: true }).click();
   const shown = client.page.getByRole('heading', { name: new RegExp(`\\(${before + 1}\\)`) });
   const from = Date.now();
-  await professional.page.getByRole('button', { name: 'Enviar proposta' }).click();
+  await professional.page.getByRole('button', { name: 'Enviar o meu preço' }).click();
   await shown.waitFor({ timeout: limit + 5_000 });
   return Date.now() - from;
 };

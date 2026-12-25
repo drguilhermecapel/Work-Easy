@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { ganhos as g, recebimento as r } from '../../copy/trabalho/ganhos';
 import { expectAccessibleScreen } from '../a11y/contract';
 import { baseTables, functionData, functionError, ok, profileRow, providerRow, signInProvider, USER_ID, type ProFake } from './fake';
 
@@ -33,8 +34,8 @@ let account: Row | null;
 beforeEach(() => {
   journey = 'opt_in';
   localStorage.clear();
-  localStorage.setItem('we-ui', 'nova');
-  localStorage.setItem('we-ui-journeys', JSON.stringify({ trabalho: 'opt_in' }));
+  localStorage.setItem('we-ui-2', 'nova');
+  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ trabalho: 'opt_in' }));
   fake.reset();
   signInProvider(fake);
   provider = providerRow();
@@ -57,6 +58,7 @@ beforeEach(() => {
 
 const heading = () => screen.findByRole('heading', { level: 1, name: 'Ganhos' });
 const offer = () => screen.queryByRole('heading', { name: 'Diga onde você quer receber' });
+const jobLine = async (name: RegExp) => within((await screen.findByRole('heading', { level: 3, name })).closest('li') as HTMLElement);
 
 describe('earnings', () => {
   it('shows for each job what was charged and what is left for the person', async () => {
@@ -65,14 +67,57 @@ describe('earnings', () => {
     payments = [{ id: 'p1', booking_id: 'b1', quote_id: null, amount_cents: 18000, platform_fee_cents: 1800, status: 'received', received_at: new Date().toISOString(), created_at: '2030-01-02T12:00:00Z' }];
     renderPro('/pro/ganhos');
     await heading();
-    const line = within((await screen.findByRole('heading', { level: 3, name: /Diarista/ })).closest('li') as HTMLElement);
+    const line = await jobLine(/Diarista/);
     expect(line.getByText(/Você recebe R\$\s162,00/)).toBeInTheDocument();
     expect(line.getByText(/Cobrado do cliente: R\$\s180,00/)).toBeInTheDocument();
     expect(line.getByText(/Comissão do WorkEasy: R\$\s18,00/)).toBeInTheDocument();
     expect(within(screen.getByRole('region', { name: 'Ganhos' })).getByText(/^R\$\s162,00$/)).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/retenç|Liberado/i);
     expect(offer()).toBeNull();
+    expect(screen.queryByText(g.tarifa)).not.toBeInTheDocument();
     expectAccessibleScreen();
+  });
+
+  it('says what the client pays, never "você recebe", while only the fee of the payment comes out of it', async () => {
+    account = { status: 'active', created_at: '2030-01-01T12:00:00Z' };
+    bookings = [job(), job({ id: 'b2', occupation_slug: 'pintor', status: 'completed' })];
+    payments = [{ id: 'p2', booking_id: 'b2', quote_id: null, amount_cents: 20000, platform_fee_cents: 0, status: 'received', received_at: new Date().toISOString(), created_at: '2030-01-02T12:00:00Z' }];
+    renderPro('/pro/ganhos');
+    const waiting = await jobLine(/Diarista/);
+    expect(waiting.getByText(/^O cliente paga R\$\s180,00$/)).toBeInTheDocument();
+    expect(waiting.getByText('A tarifa do pagamento é descontada.')).toBeInTheDocument();
+    expect(waiting.getByText(g.situacao.esperando)).toBeInTheDocument();
+    expect((await jobLine(/Pintor/)).getByText(/^O cliente pagou R\$\s200,00$/)).toBeInTheDocument();
+    expect(screen.getByText(g.tarifa)).toBeInTheDocument();
+    // Neither on the page nor in "Como funciona o pagamento": there is no commission to explain
+    expect(screen.getByText(g.como.nada)).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/comissão|você recebe |cobrado do cliente/i);
+    expectAccessibleScreen();
+  });
+
+  it('tells apart the jobs with and without commission when the person has both', async () => {
+    account = { status: 'active', created_at: '2030-01-01T12:00:00Z' };
+    bookings = [job(), job({ id: 'b2', occupation_slug: 'pintor', platform_fee_cents: 1800 })];
+    fake.rpcs.service_commission_options = () => ok([{ occupation_slug: 'pintor', version: 'r1', charging_enabled: true, terms_reference: 'https://terms.example.test/r1', accepted_at: '2030-01-01T12:00:00Z', applies_from: '2030-01-01T12:00:00Z' }]);
+    renderPro('/pro/ganhos');
+    expect((await jobLine(/Diarista/)).getByText(/^O cliente paga R\$\s180,00$/)).toBeInTheDocument();
+    const charged = await jobLine(/Pintor ·/);
+    expect(charged.getByText(/^Você recebe R\$\s162,00$/)).toBeInTheDocument();
+    expect(charged.getByText(/Comissão do WorkEasy: R\$\s18,00/)).toBeInTheDocument();
+    expect(screen.getByText(g.tarifaEmParte)).toBeInTheDocument();
+    // Its rules stay one tap away
+    for (const line of [g.como.comissao, g.como.recorrente, g.como.tarifa, g.como.proprios]) expect(screen.getByText(line)).toBeInTheDocument();
+    expect(screen.queryByText(g.como.nada)).not.toBeInTheDocument();
+  });
+
+  it('shows what went back to the client, without a promise of money', async () => {
+    bookings = [job({ status: 'canceled' })];
+    payments = [{ id: 'p1', booking_id: 'b1', quote_id: null, amount_cents: 18000, platform_fee_cents: 0, status: 'refunded', received_at: null, created_at: '2030-01-02T12:00:00Z' }];
+    renderPro('/pro/ganhos');
+    const line = await jobLine(/Diarista/);
+    expect(line.getByText(/^Cobrado do cliente: R\$\s180,00\.$/)).toBeInTheDocument();
+    expect(line.getByText('Devolvido ao cliente')).toBeInTheDocument();
+    expect(line.queryByText(/O cliente pag|Você recebe/)).not.toBeInTheDocument();
   });
 
   it('asks nothing before the approval, even on the direct link', async () => {
@@ -138,7 +183,6 @@ describe('where to receive', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('não é válido');
     await userEvent.clear(screen.getByLabelText('CPF ou CNPJ'));
     await userEvent.type(screen.getByLabelText('CPF ou CNPJ'), '529.982.247-25');
-    expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
     await userEvent.type(screen.getByLabelText('Data de nascimento'), '1980-05-10');
     // Typed answers of the whole form: these two and the five of the address
     expect(screen.getAllByRole('textbox')).toHaveLength(1);
@@ -148,7 +192,9 @@ describe('where to receive', () => {
     await userEvent.click(screen.getByRole('radio', { name: /^De R\$\s1\.500,00/ }));
     expect(screen.getByText(/Vamos informar R\$\s2\.250,00 por mês/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Concluir' }));
-    expect(await screen.findByText('Tudo certo para você receber.')).toBeInTheDocument();
+    // It is said where the person is looking, and the questions are never offered again in between
+    expect((await screen.findByText('Tudo certo para você receber.')).closest('[role="status"]')).toHaveFocus();
+    expect(offer()).toBeNull();
     expect(fake.functionCalls).toHaveLength(1);
     expect(fake.functionCalls[0]).toMatchObject({ name: 'asaas-onboard', body: {
       name: 'Ana Maria Souza', email: 'ana@example.com', cpf_cnpj: '52998224725', birth_date: '1980-05-10', mobile_phone: '+5511987654321',
@@ -172,6 +218,58 @@ describe('where to receive', () => {
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(fake.functionCalls[0]).toMatchObject({ body: { name: 'Ana Limpezas', company_type: 'MEI', income_value_cents: 1200000 } });
     expect(screen.getByLabelText(/Valor por mês/)).toHaveValue('12000');
+  });
+
+  it('answers "Continuar" with what is missing, under each answer and above the button', async () => {
+    renderPro('/pro/ganhos#recebimento');
+    const id = await screen.findByLabelText('CPF ou CNPJ');
+    expect(screen.getByRole('heading', { name: r.passos.voce })).toHaveFocus();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await next();
+    expect(id).toHaveAccessibleDescription(r.faltas.documento);
+    expect(id).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Continuar' })).toHaveAccessibleDescription(r.faltas.documento);
+    // A company is asked other things, and an option is asked for as an option
+    await userEvent.type(id, '11.222.333/0001-81');
+    expect(id).not.toHaveAttribute('aria-invalid');
+    await next();
+    expect(screen.getByRole('group', { name: r.tipo })).toHaveAccessibleDescription('Toque em uma das opções.');
+    expect(screen.getByRole('radio', { name: 'MEI' })).toHaveFocus();
+    expect(screen.getByLabelText(r.razao)).toHaveAccessibleDescription(r.faltas.razao);
+    await userEvent.clear(id);
+    await userEvent.type(id, '529.982.247-25');
+    await next();
+    const birth = screen.getByLabelText('Data de nascimento');
+    expect(birth).toHaveAccessibleDescription(r.faltas.nascimento);
+    expect(birth).toHaveFocus();
+    await userEvent.type(birth, '1980-05-10');
+    await next();
+    // The next question starts clean, and going back finds the answers without a complaint
+    expect(await screen.findByRole('heading', { name: r.passos.endereco })).toHaveFocus();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await next();
+    for (const [label, missing] of [['CEP', r.faltas.cep], ['Rua ou avenida', r.faltas.rua], ['Número', r.faltas.numero], ['Bairro', r.faltas.bairro]]) {
+      expect(screen.getByLabelText(label)).toHaveAccessibleDescription(missing);
+    }
+    expect(screen.getByLabelText(r.complemento)).not.toHaveAttribute('aria-invalid');
+    await userEvent.click(screen.getByRole('button', { name: 'Voltar' }));
+    expect(await screen.findByLabelText('CPF ou CNPJ')).toHaveValue('529.982.247-25');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await next();
+    await address();
+    await userEvent.click(screen.getByRole('button', { name: 'Concluir' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Toque em uma das opções.');
+    await userEvent.click(screen.getByRole('radio', { name: /^Mais de/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Concluir' }));
+    expect(screen.getByLabelText(/Valor por mês/)).toHaveAccessibleDescription(r.faltas.valor);
+    expect(fake.functionCalls).toEqual([]);
+  });
+
+  it('gives the offer back to who leaves the first question', async () => {
+    renderPro('/pro/ganhos#recebimento');
+    await userEvent.click(await screen.findByRole('button', { name: 'Voltar' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Começar' }));
+    expect(await screen.findByLabelText('CPF ou CNPJ')).toHaveValue('');
   });
 
   it('asks for what the account does not have', async () => {

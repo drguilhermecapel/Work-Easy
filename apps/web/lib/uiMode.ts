@@ -1,38 +1,41 @@
 import { DEFAULT_SETTINGS, JOURNEYS, refreshPublicSettings } from '../config/features';
 import type { Journey, JourneyMode, PublicSettings } from '../config/features';
 
-// Which screen a journey shows: the old one or the new, simpler one. The server decides the mode of each
-// journey (ui_journeys: off, opt_in or on); the device can opt in or out with ?ui=nova or ?ui=antiga, and
-// the choice is kept on the device, like the theme (lib/theme.ts). The last server value is also kept on
-// the device, so a journey that is on does not flash the old screen while the network answers.
+// Which screen a journey shows: the simple one, which is the site since DD237, or the old one, kept for a way
+// back. The server decides the mode of each journey (ui_journeys: off, opt_in or on). ?ui=nova asks for the simple
+// screens and is kept on the device; ?ui=antiga asks for the old ones only while the tab is open, so no phone stays
+// behind on them; ?ui=padrao forgets both. The last server value is also kept on the device, so a journey turned off
+// does not flash the simple screen on every visit.
 
 export type DeviceChoice = 'nova' | 'antiga' | null;
 
-const CHOICE_KEY = 'we-ui';
-const MODES_KEY = 'we-ui-journeys';
+// Second version of both keys: a device that kept "off", or an old choice, from before DD237 starts over
+const CHOICE_KEY = 'we-ui-2';
+const MODES_KEY = 'we-ui-journeys-2';
 /** How often the switches are read again while the app stays open. */
 export const REFRESH_MS = 5 * 60 * 1000;
-/** How long a journey that is on waits for the server before drawing. */
-export const WAIT_MS = 300;
 
-const storage = (): Storage | null => {
+const storage = (kind: 'localStorage' | 'sessionStorage' = 'localStorage'): Storage | null => {
   try {
-    return typeof window !== 'undefined' ? window.localStorage : null;
+    return typeof window !== 'undefined' ? window[kind] : null;
   } catch {
     return null;
   }
 };
 
 export const deviceChoice = (): DeviceChoice => {
-  const value = storage()?.getItem(CHOICE_KEY);
-  return value === 'nova' || value === 'antiga' ? value : null;
+  if (storage('sessionStorage')?.getItem(CHOICE_KEY) === 'antiga') return 'antiga';
+  return storage()?.getItem(CHOICE_KEY) === 'nova' ? 'nova' : null;
 };
 
 export const setDeviceChoice = (choice: DeviceChoice): void => {
-  const store = storage();
-  if (!store) return;
-  if (choice) store.setItem(CHOICE_KEY, choice);
-  else store.removeItem(CHOICE_KEY);
+  try {
+    storage()?.removeItem(CHOICE_KEY);
+    storage('sessionStorage')?.removeItem(CHOICE_KEY);
+    if (choice) storage(choice === 'antiga' ? 'sessionStorage' : 'localStorage')?.setItem(CHOICE_KEY, choice);
+  } catch {
+    // Storage full or refused: the choice is only not kept
+  }
 };
 
 /** Reads ?ui=nova, ?ui=antiga or ?ui=padrao from a query string and keeps the choice on the device. */
@@ -52,10 +55,14 @@ export const showsNewScreen = (mode: JourneyMode, choice: DeviceChoice): boolean
 
 /** Keeps the last journey modes read from the server on the device. */
 export const rememberModes = (settings: PublicSettings): void => {
-  storage()?.setItem(MODES_KEY, JSON.stringify(settings.uiJourneys));
+  try {
+    storage()?.setItem(MODES_KEY, JSON.stringify(settings.uiJourneys));
+  } catch {
+    // Storage full or refused: the next visit starts from the defaults
+  }
 };
 
-/** The last journey modes seen on this device, or the safe defaults (all off). */
+/** The last journey modes seen on this device, or the defaults (all on). */
 export const rememberedModes = (): Record<Journey, JourneyMode> => {
   const modes = { ...DEFAULT_SETTINGS.uiJourneys };
   try {

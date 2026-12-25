@@ -22,7 +22,6 @@ const world = vi.hoisted(() => ({
 }));
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ authUser: { id: 'driver-a' }, isAuthenticated: true, loading: false, mode: 'backend' }) }));
 vi.mock('../../lib/supabase', () => ({ supabase: null, backendEnabled: true }));
-vi.mock('../../lib/useJourney', () => ({ useJourney: () => ({ ready: true, isNew: true }) }));
 vi.mock('../../lib/imageMetadata', async importOriginal => ({ ...(await importOriginal<typeof import('../../lib/imageMetadata')>()), stripImageMetadata: async (file: File) => file }));
 vi.mock('../../platform/files', () => ({ pickFile: async () => world.picked, captureFile: async () => world.picked }));
 vi.mock('../../services/client', async importOriginal => ({
@@ -97,7 +96,9 @@ describe('os dados, uma pergunta por tela', () => {
     const plate = screen.getByLabelText(t.placa);
     fireEvent.change(plate, { target: { value: '1234567' } });
     expect(plate).toHaveAccessibleDescription(expect.stringContaining(t.placaErrada));
-    expect(screen.getByRole('button', { name: kit.next })).toBeDisabled();
+    // Too early: the button says what is missing and the screen stays
+    next();
+    expect(screen.getByText(t.falta.plate)).toBeVisible();
     fireEvent.change(plate, { target: { value: 'abc-1d23' } });
     expect(plate).toHaveValue('ABC1D23');
     next();
@@ -107,7 +108,9 @@ describe('os dados, uma pergunta por tela', () => {
     next();
     await question(t.uso);
     expect(called('ride_begin_dossier')).toEqual([]);
-    expect(screen.getByRole('button', { name: t.salvar })).toBeDisabled();
+    press(t.salvar);
+    expect(screen.getByText(t.falta.uso)).toBeVisible();
+    expect(called('ride_begin_dossier')).toEqual([]);
     fireEvent.click(screen.getByRole('checkbox'));
     server(dossier());
     press(t.salvar);
@@ -174,6 +177,18 @@ describe('uma foto por tela', () => {
       expect(screen.getByRole('button', { name: documentos.arquivo })).toHaveAccessibleDescription(message);
       expect(world.uploads).toEqual([]);
     });
+
+  it('uma foto grande do celular não é recusada: o envio diminui a foto', async () => {
+    const current = dossier();
+    server(current);
+    world.uploaded = kind => server({ ...current, files: files(kind as DriverFileKind) });
+    world.picked = photo('image/jpeg', 8 * 1024 * 1024 + 1);
+    open();
+    await question(t.fotos.driver_photo.nome);
+    await sendPhoto();
+    await question(t.fotos.driver_license.nome);
+    expect(world.uploads).toEqual(['driver_photo']);
+  });
 
   it('retoma na foto que falta e envia só depois da conferência', async () => {
     const current = dossier({ files: files(...PHOTOS.slice(0, 6)) });

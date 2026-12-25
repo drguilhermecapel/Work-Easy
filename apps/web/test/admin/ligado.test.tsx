@@ -65,7 +65,8 @@ describe('O que está ligado (plan FD-12)', () => {
     const dir = `${process.cwd()}/supabase/migrations`;
     const created = readdirSync(dir).flatMap(file =>
       [...readFileSync(`${dir}/${file}`, 'utf8').matchAll(/insert into public\.platform_settings[^;]*;/gi)]
-        .flatMap(([statement]) => [...statement.matchAll(/\(\s*'([a-z_]+)'/g)].map(match => match[1])));
+        // A row of the statement opens its parenthesis on its own; one stuck to a name belongs to a function, not to a key
+        .flatMap(([statement]) => [...statement.matchAll(/(?<!\w)\(\s*'([a-z_]+)'/g)].map(match => match[1])));
     expect(created.length).toBeGreaterThan(20);
     // The list of other ride apps left the product (DD235): its migration deletes the key
     const deleted = 'ride_guest_external_enabled';

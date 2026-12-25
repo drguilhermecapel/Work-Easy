@@ -87,8 +87,12 @@
 .journey-title { position: relative; }
 .journey-title > span { display: flex; align-items: center; gap: .42rem; font-size: .86rem; font-weight: 650; color: var(--accent); margin-bottom: .35rem; }
 .journey-heading { font-weight: 750; font-size: clamp(1.75rem, 5vw, 2.35rem); letter-spacing: -.05em; line-height: 1.1; padding-right: 2.75rem; }
+/* The screen gives it the focus to announce a new step: a black frame would look like a field to write in */
+.journey-heading:focus { outline: none; }
 .journey-swap { position: absolute; right: 0; bottom: .12rem; background: var(--color-gray-100); color: inherit; }
-.journey button:disabled { cursor: default; color: var(--color-gray-500); }
+.journey button:disabled { cursor: default; }
+/* Not on the blue button: grey on blue cannot be read */
+.journey button:disabled:not(.bg-primary) { color: var(--color-gray-500); }
 .journey-fields { display: grid; row-gap: .5rem; }
 .journey-end { display: contents; }
 .journey-field {

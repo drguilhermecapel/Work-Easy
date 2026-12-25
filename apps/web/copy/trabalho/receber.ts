@@ -16,6 +16,8 @@ export const receber = {
     tipo: 'Tipo da chave',
     tipos: { cpf: 'CPF', phone: 'Celular', email: 'E-mail', random: 'Chave aleatória', cnpj: 'CNPJ' },
     campo: 'Chave Pix',
+    faltaTipo: 'Toque no tipo da sua chave.',
+    falta: 'Escreva a sua chave.',
     aviso: 'Use uma chave no seu nome. Guardamos para as próximas vezes.',
     invalida: 'Confira a chave: ela não combina com o tipo escolhido.',
     guardar: 'Guardar a chave',

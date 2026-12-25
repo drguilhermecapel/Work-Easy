@@ -983,15 +983,17 @@ banco. Mudou aqui, muda `supabase/functions` no mesmo commit.
 - Textos de tela em `copy/<área>/<tela>.ts`, erros com próxima ação em
   `copy/comum/erros.ts` e `ERROR_ACTIONS`: [textos.md](arquitetura/textos.md).
 - Tela nova ao lado da antiga, por jornada: `ui_journeys` em `platform_settings`
-  (`off`, `opt_in`, `on`), escolha do aparelho com `?ui=nova`, `?ui=antiga` ou
+  (`off`, `opt_in`, `on`; desde DD237, as quatro em `on`, no banco e no padrão do
+  código), escolha do aparelho com `?ui=nova`, `?ui=antiga` (só naquela aba) ou
   `?ui=padrao` (`lib/uiMode.ts`, `lib/useJourney.ts`). Chaves `surface_*` tiram
-  partes do menu sem apagar nada (`components/navItems.ts`).
+  partes do menu sem apagar nada (`components/navItems.ts`). O lado do menu (quem
+  precisa ou quem trabalha) segue a página aberta (`sideOf`).
 
 ### Rotas novas
 
 | Rota | Quem | Tela |
 |---|---|---|
-| `/entrar` | todos | login por código (e-mail ou SMS; abas escolhidas por `VITE_LOGIN_METHODS`) |
+| `/entrar` | todos | login por código (e-mail ou SMS; abas escolhidas por `VITE_LOGIN_METHODS`); depois do código, os termos e a idade, só para quem ainda não aceitou |
 | `/conta` | logado | dados, consentimentos, bloqueios, exportar dados, excluir conta |
 | `/excluir-conta` | público | como excluir a conta e o que acontece com os dados (exigência das lojas); a exclusão em si é em `/conta` |
 | `/legal`, `/termos`, `/privacidade`, `/sac` | público | textos jurídicos (`config/legal.ts`); com aviso de rascunho enquanto `VITE_LEGAL_STATUS` não for `vigente` |

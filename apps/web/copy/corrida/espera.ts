@@ -6,6 +6,8 @@ export const espera = {
   cidade: 'Cidade',
   estado: 'Estado',
   carro: 'Você tem carro?',
+  faltaCidade: 'Escreva a cidade.',
+  faltaCarro: 'Toque em Sim ou Não.',
   sim: 'Sim',
   nao: 'Não',
   guarda: 'Guardamos estas respostas por até 12 meses. Você pode sair quando quiser. Não pedimos documento agora.',

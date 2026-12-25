@@ -9,7 +9,7 @@ import BackendNotice from './BackendNotice';
 import ErrorAlert from './ErrorAlert';
 import PageStatus from './PageStatus';
 import RequireSession from './RequireSession';
-import { cardSurface, primaryButton } from './ui/classes';
+import { cardSurface, simpleButton } from './ui/classes';
 
 const Restricted: React.FC = () => (
   <div className="max-w-xl mx-auto px-4 py-12">
@@ -17,8 +17,8 @@ const Restricted: React.FC = () => (
       <h1 className="text-xl font-bold text-gray-800 flex items-center gap-2">
         <Lock size={20} className="text-primary shrink-0" aria-hidden="true" /> Acesso restrito
       </h1>
-      <p className="text-sm text-gray-600 mt-3">Esta área é só para a administração do WorkEasy e a sua conta não tem esse acesso.</p>
-      <Link to="/" className={`${primaryButton} mt-5`}>
+      <p className="text-base text-gray-600 mt-3">Esta área é só para a administração do WorkEasy e a sua conta não tem esse acesso.</p>
+      <Link to="/" className={`${simpleButton} mt-5`}>
         Voltar ao início
       </Link>
     </div>
@@ -49,12 +49,12 @@ const AccessGate: React.FC<{ children: ReactNode; known: boolean; onAdmin: () =>
     return (
       <div className="max-w-xl mx-auto px-4 py-12 space-y-4">
         <h1 className="text-xl font-bold text-gray-800">Não foi possível confirmar o seu acesso</h1>
-        <p className="text-sm text-gray-600">Isto não quer dizer que a sua conta perdeu o acesso: a consulta falhou. Tente de novo.</p>
+        <p className="text-base text-gray-600">Isto não quer dizer que a sua conta perdeu o acesso: a consulta falhou. Tente de novo.</p>
         <ErrorAlert error={check.error} />
         <button
           type="button"
           onClick={check.reload}
-          className={primaryButton}
+          className={simpleButton}
         >
           Tentar de novo
         </button>

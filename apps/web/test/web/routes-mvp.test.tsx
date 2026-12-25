@@ -46,7 +46,8 @@ describe('MVP routes in demo mode', () => {
     renderAt('/servicos/diarista');
     const link = await screen.findByRole('link', { name: 'Pedir este serviço' }, { timeout: 5000 });
     expect(link).toHaveAttribute('href', '/pedido?servico=diarista');
-    expect(screen.getByRole('link', { name: 'Procurar profissionais' })).toHaveAttribute('href', '/search?q=Diarista');
+    // One main action per screen
+    expect(screen.queryByRole('link', { name: 'Procurar profissionais' })).not.toBeInTheDocument();
   });
 
   it('without backend and concierge, the service page keeps the demo search as its main action', async () => {

@@ -64,16 +64,16 @@ export const SITE_NAME: string;
 export const CITY: string;
 export const LAUNCH_AREA_SLUGS: string[];
 export const LAUNCH_ZONES: string[];
-export const ZONE_LABELS: Record<string, string>;
 export const SLUG: RegExp;
 export const DESCRIPTION_MAX: number;
-export const RELATED_LIMIT: number;
 export const PRICE_UNIT_TEXT: Record<string, string>;
 export const LOCATION_TEXT: Record<string, string>;
 export const VERIFICATION_TEXT: Record<string, string>;
 export const PROVIDER_KIND_TEXT: Record<string, (name: string) => string>;
 export const BILLING_TEXT: Record<string, (name: string) => string>;
 export const NOTICE: string;
+export const SERVICE_LEAD: string;
+export const RIDES_CLOSED: string;
 export const RULE_NOTE: string;
 export const SECTION: {
   hiring: string;
@@ -87,6 +87,7 @@ export const SECTION: {
   otherNeighborhoods: (name: string) => string;
   seeAlso: string;
   areaServices: string;
+  serviceDetails: string;
 };
 
 export interface LocalSeoPage {
@@ -103,12 +104,10 @@ export function truncate(text: string, max?: number): string;
 export function zoneLabel(zone: string): string;
 export function inZone(zone: string): string;
 
-export function verificationItems(policy: Pick<ProsePolicy, 'verification'>): string[];
-export function verificationLead(name: string): string;
+export function otherNames(occupation: Pick<ProseOccupation, 'synonyms'>): string[];
 export function introSentences(occupation: ProseOccupation, area: ProseArea | undefined): string[];
 export function scopeNote(policy: Pick<ProsePolicy, 'notes'>): string;
 export function occupationSentences(occupation: ProseOccupation, area: ProseArea | undefined, policy: ProsePolicy): OccupationSentences;
-export function neighborhoodPlaceSentence(name: string, policy: Pick<ProsePolicy, 'locations'>, bairro: string): string;
 export function neighborhoodIntro(options: {
   name: string;
   policy: Pick<ProsePolicy, 'locations'>;
@@ -117,12 +116,8 @@ export function neighborhoodIntro(options: {
   city?: string;
 }): string[];
 
-export function areaFacts(options: { area: ProseArea; count: number; regulated: number; launch: boolean }): string[];
-export function areaIntro(options: { area: ProseArea; count: number; regulated: number; launch: boolean }): string[];
-export function categoriesLead(count: number): string;
-export function policyBadges(
-  policy: Pick<ProsePolicy, 'regulated' | 'registryName' | 'regulatorBody' | 'providerType'> | undefined,
-): string[];
+export const CATEGORIES_TITLE: string;
+export const CATEGORIES_LEAD: string;
 
 export function relatedWindow<T extends { family?: string }>(list: readonly T[], index: number, limit?: number): T[];
 export function launchNeighborhoods<T extends ProseNeighborhood>(neighborhoods: readonly T[] | null | undefined): T[];

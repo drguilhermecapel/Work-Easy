@@ -10,7 +10,6 @@ import { acceptServiceCommission, serviceCommissionOptions, type ServiceCommissi
 import { onlyDigits, parseReaisToCents } from '../../services/proFormat';
 import ErrorAlert from '../../components/ErrorAlert';
 import LegacyRenewal from '../../components/pro/LegacyRenewal';
-import PageStatus from '../../components/PageStatus';
 import ProPage from '../../components/pro/ProPage';
 import { useProvider } from '../../components/pro/proContext';
 import { PROVIDER_STATUS_LABELS } from '../../components/pro/labels';
@@ -39,13 +38,13 @@ const ServiceCommissionSection: React.FC<{ providerId: string; version: number }
       <SectionTitle id="politica-comissao">Como funciona o repasse</SectionTitle>
       <p>
         A área profissional é gratuita e você pode enviar propostas sem limite mensal.
-        O Work Easy desconta <strong>10% por serviço ou plantão</strong> contratado e pago pela plataforma
+        O WorkEasy desconta <strong>10% por serviço ou plantão</strong> contratado e pago pela plataforma
         quando a cobrança está liberada e você aceitou as condições da ocupação. A regra vale a cada contratação,
         inclusive as recorrentes, sem teto.
       </p>
       <p className="rounded-xl bg-gray-50 p-3">
         Se o cliente pagar <strong>R$ 100,00</strong>, você recebe <strong>R$ 90,00</strong>.
-        O Work Easy fica com R$ 10,00 e cobre as tarifas do pagamento.
+        O WorkEasy fica com R$ 10,00 e cobre as tarifas do pagamento.
       </p>
       <p>
         Não há comissão sobre clientes próprios, escalas combinadas fora do aplicativo ou serviços sem liberação.
@@ -163,7 +162,7 @@ const ReceivingSection: React.FC<{ version: number }> = ({ version }) => {
       {!account.loading && !account.error && (status === null || stuck) && (
         <form onSubmit={submit} className="space-y-4" noValidate aria-label="Ativar recebimento">
           <p className="text-sm text-gray-600">
-            Para receber pagamentos, o Work Easy cria a sua conta de recebimento no Asaas com os dados abaixo. Eles são usados só para abrir essa
+            Para receber pagamentos, o WorkEasy cria a sua conta de recebimento no Asaas com os dados abaixo. Eles são usados só para abrir essa
             conta.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -263,9 +262,8 @@ const Content: React.FC = () => {
 };
 
 const Recebimentos: React.FC = () => {
-  const { isNew, ready } = useJourney('trabalho');
+  const { isNew } = useJourney('trabalho');
   const { pathname, hash, search } = useLocation();
-  if (!ready) return <PageStatus />;
   // Plan QT-11: in the new journey the earnings screen answers for this one; every old link keeps working
   if (isNew) return <Navigate to={{ pathname: '/pro/ganhos', hash }} replace />;
   if (pathname === '/pro/assinatura') return <Navigate to={{ pathname: '/pro/recebimentos', hash, search }} replace />;

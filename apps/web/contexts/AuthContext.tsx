@@ -51,6 +51,8 @@ export interface BackendAuth extends AuthCommon {
   authUser: User | null;
   profile: ProfileRow | null;
   provider: ProviderRow | null;
+  /** Why the registration could not be read: then `provider: null` does not say that there is none. */
+  providerError: unknown;
   isAdmin: boolean;
   /** The care line appears in this account's menu (services/account fetchCareAccess). */
   careAccess: boolean;
@@ -114,23 +116,33 @@ const DemoAuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
 interface AccountDetails {
   profile: ProfileRow | null;
   provider: ProviderRow | null;
+  providerError: unknown;
   isAdmin: boolean;
   careAccess: boolean;
 }
 
-const NO_DETAILS: AccountDetails = { profile: null, provider: null, isAdmin: false, careAccess: false };
+const NO_DETAILS: AccountDetails = { profile: null, provider: null, providerError: null, isAdmin: false, careAccess: false };
 
 const loadDetails = async (userId: string | undefined, known: ProviderRow | null): Promise<AccountDetails> => {
   if (!userId) return NO_DETAILS;
   // Each part may fail on its own (e.g. RLS); the session stays usable
-  const [profile, provider, isAdmin] = await Promise.allSettled([getProfile(userId), getMyProvider(userId), fetchIsAdmin()]);
+  const [profile, provider, isAdmin, careAccess] = await Promise.allSettled([
+    getProfile(userId),
+    getMyProvider(userId),
+    fetchIsAdmin(),
+    // A store build leaves the care line out altogether (features.careLineInBuild)
+    features.careLineInBuild ? fetchCareAccess() : false,
+  ]);
   // A failed reading keeps the record already known: null would say that there is no registration
   const providerRow = provider.status === 'fulfilled' ? provider.value : known;
-  const admin = isAdmin.status === 'fulfilled' ? isAdmin.value : false;
-  // Hidden on any failure: the menu entry is a convenience, the link still works
-  // A store build leaves the care line out altogether (features.careLineInBuild)
-  const careAccess = features.careLineInBuild && (admin || (await fetchCareAccess().catch(() => false)));
-  return { profile: profile.status === 'fulfilled' ? profile.value : null, provider: providerRow, isAdmin: admin, careAccess };
+  return {
+    profile: profile.status === 'fulfilled' ? profile.value : null,
+    provider: providerRow,
+    providerError: provider.status === 'rejected' && !known ? provider.reason : null,
+    isAdmin: isAdmin.status === 'fulfilled' && isAdmin.value,
+    // Hidden on any failure: the menu entry is a convenience, the link still works
+    careAccess: careAccess.status === 'fulfilled' && careAccess.value,
+  };
 };
 
 /** Backend mode: real Supabase Auth session, profile, provider record and admin flag. */
@@ -178,7 +190,18 @@ const BackendAuthProvider: React.FC<{ client: AppSupabaseClient; children: React
     known.current = { userId, provider: loaded.provider };
     return loaded;
   }, userId ?? 'anonymous');
-  const { profile, provider, isAdmin, careAccess } = details.data ?? NO_DETAILS;
+  const { profile, provider, providerError, isAdmin, careAccess } = details.data ?? NO_DETAILS;
+  // Without it a professional sees the menu of a client: read again by itself, and at once when the network is back
+  const { reload } = details;
+  useEffect(() => {
+    if (!providerError) return undefined;
+    const again = setTimeout(reload, 20_000);
+    window.addEventListener('online', reload);
+    return () => {
+      clearTimeout(again);
+      window.removeEventListener('online', reload);
+    };
+  }, [providerError, reload]);
 
   const signInWithOtp = useCallback((target: OtpTarget) => sendOtp(target), []);
   const verifyOtp = useCallback((target: OtpTarget, code: string) => verifyOtpService(target, code), []);
@@ -200,6 +223,7 @@ const BackendAuthProvider: React.FC<{ client: AppSupabaseClient; children: React
       authUser,
       profile,
       provider,
+      providerError,
       isAdmin,
       careAccess,
       signInWithOtp,
@@ -207,7 +231,7 @@ const BackendAuthProvider: React.FC<{ client: AppSupabaseClient; children: React
       signOut,
       refreshProfile: details.reload,
     };
-  }, [user, switchRole, authUser, userId, profile, provider, isAdmin, careAccess, session, sessionReady, details.loading, details.data, details.reload, signInWithOtp, verifyOtp, signOut]);
+  }, [user, switchRole, authUser, userId, profile, provider, providerError, isAdmin, careAccess, session, sessionReady, details.loading, details.data, details.reload, signInWithOtp, verifyOtp, signOut]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

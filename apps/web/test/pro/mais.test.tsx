@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { forgetRideNetwork } from '../../lib/useRideNetwork';
 import { expectAccessibleScreen } from '../a11y/contract';
 import { baseTables, ok, providerRow, signInProvider, type ProFake } from './fake';
 
@@ -29,26 +30,27 @@ let teams: unknown[];
 beforeEach(() => {
   vi.restoreAllMocks();
   localStorage.clear();
-  localStorage.setItem('we-ui', 'nova');
+  localStorage.setItem('we-ui-2', 'nova');
   journey = 'opt_in';
-  localStorage.setItem('we-ui-journeys', JSON.stringify({ trabalho: 'opt_in' }));
+  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ trabalho: 'opt_in' }));
   teams = [];
   fake.reset();
   signInProvider(fake);
   fake.tables = baseTables({ provider: providerRow() });
   fake.rpcs.team_shifts_dashboard = () => ok({ teams, shifts: [] });
   fake.rpcs.has_care_access = () => ok(false);
+  forgetRideNetwork();
+  fake.rpcs.ride_network_open = () => ok(false);
 });
 
 const rows = () => {
   const main = screen.getByRole('heading', { name: 'Seu trabalho' }).closest('div') as HTMLElement;
   return within(main).getAllByRole('link').map(link => [link.textContent, link.getAttribute('href')]);
 };
-const WORK = [
-  ['Serviços e preços', '/pro/servicos'], ['Orçamentos', '/pro/orcamentos'], ['Clientes', '/pro/clientes'],
-  ['Cobranças', '/pro/cobrancas'], ['Meu perfil e documentos', '/pro/cadastro'],
-];
-const OTHER = [['Dirigir', '/motorista'], ['Preciso de um serviço', '/'], ['Conta', '/conta'], ['Ajuda', '/sac']];
+// What is used every week comes first
+const WORK = [['Quanto você cobra', '/pro/servicos'], ['Clientes', '/pro/clientes'], ['Cobranças', '/pro/cobrancas'], ['Orçamentos', '/pro/orcamentos']];
+const DRIVE = ['Dirigir', '/motorista'];
+const OTHER = [['Seu cadastro', '/pro/cadastro'], ['Minha conta', '/conta'], ['Preciso de um serviço', '/'], ['Ajuda', '/sac']];
 
 describe('/pro/mais', () => {
   it('lists what left the tabs, without team shifts nor care for who does not use them', async () => {
@@ -74,6 +76,20 @@ describe('/pro/mais', () => {
     await screen.findByRole('heading', { name: 'Seu trabalho' });
     await waitFor(() => expect(fake.rpcCalls.some(call => call.name === 'team_shifts_dashboard')).toBe(true));
     expect(rows()).toEqual([...WORK, ...OTHER]);
+  });
+
+  it('offers to drive only while rides are taken', async () => {
+    // The device remembers the last answer: a closed one takes the line away
+    localStorage.setItem('we-corrida-aberta', '1');
+    const closed = renderPro('/pro/mais');
+    await waitFor(() => expect(fake.rpcCalls.some(call => call.name === 'ride_network_open')).toBe(true));
+    await waitFor(() => expect(rows()).toEqual([...WORK, ...OTHER]));
+    closed.unmount();
+    forgetRideNetwork();
+    fake.rpcs.ride_network_open = () => ok(true);
+    renderPro('/pro/mais');
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'Dirigir' })).toBeInTheDocument());
+    expect(rows()).toEqual([...WORK, OTHER[0], OTHER[1], DRIVE, OTHER[2], OTHER[3]]);
   });
 
   it('goes back to the side of the client', async () => {
@@ -105,8 +121,8 @@ describe('tabs of the work area', () => {
     journey = 'off';
     localStorage.clear();
     renderPro('/pro/servicos');
-    const nav = await screen.findByRole('navigation', { name: 'Ferramentas do profissional' });
-    expect(within(nav).getAllByRole('link')).toHaveLength(10);
+    // The simple screens are the default: the ten tabs come when the switch has been read
+    await waitFor(() => expect(within(screen.getByRole('navigation', { name: 'Ferramentas do profissional' })).getAllByRole('link')).toHaveLength(10));
     expect(screen.queryByRole('link', { name: 'Mais' })).not.toBeInTheDocument();
   });
 });

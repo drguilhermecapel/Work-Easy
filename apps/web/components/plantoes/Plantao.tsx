@@ -96,7 +96,7 @@ export default function Plantao(props: Props) {
         </div>
         <div className="text-sm space-y-1">
           <p className="font-bold text-base">{noPayment ? 'Sem cobrança' : formatCents(shift.rate_cents)}</p>
-          <p className="text-gray-600">{shift.intermediated ? 'Pelo Work Easy' : 'Escala interna'}</p>
+          <p className="text-gray-600">{shift.intermediated ? 'Pelo WorkEasy' : 'Escala interna'}</p>
           {!manager && !noPayment && shift.intermediated && (mine || shift.status === 'open') && <p className="text-gray-600">
             Comissão prevista{shift.fee_cents > 0 && ' de 10%'} · {formatCents(shift.fee_cents)}<br />
             Líquido previsto de {formatCents(shift.rate_cents - shift.fee_cents)}

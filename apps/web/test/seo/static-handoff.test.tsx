@@ -168,6 +168,28 @@ describe('mountWithStaticHandoff', () => {
     expect(root.contains(document.activeElement)).toBe(true);
   });
 
+  it('finds the same service in the new page when only its address changed', async () => {
+    const root = rootWith('<main data-prerendered="area"><a href="/servicos/diarista">Diarista</a><a href="/servicos/passadeira">Passadeira</a></main>');
+    const { open, Suspender } = gate();
+    await mount(
+      root,
+      <Suspense fallback={null}>
+        <Suspender>
+          <main>
+            <a href="/pedido?servico=diarista">Diarista</a>
+            <a href="/pedido?servico=passadeira">Passadeira</a>
+          </main>
+        </Suspender>
+        <HandoffReady />
+      </Suspense>,
+    );
+    root.querySelector<HTMLAnchorElement>(`${STATIC} a[href="/servicos/passadeira"]`)!.focus();
+
+    await open();
+    await waitFor(() => expect(root.querySelector(STATIC)).toBeNull());
+    expect(document.activeElement?.getAttribute('href')).toBe('/pedido?servico=passadeira');
+  });
+
   it('looks for the twin of the focused link inside <main> first, not in the bar of the app that comes before it', async () => {
     const root = rootWith('<main data-prerendered="area"><a href="/categorias">Categorias</a><a href="/servicos/diarista">Diarista</a></main>');
     const { open, Suspender } = gate();
@@ -238,6 +260,30 @@ describe('mountWithStaticHandoff', () => {
     await open();
     await waitFor(() => expect(root.querySelector(STATIC)).toBeNull());
     expect(document.activeElement?.tagName).toBe('MAIN');
+  });
+
+  it('keeps open what the visitor opened in the static page', async () => {
+    const root = rootWith('<main data-prerendered="servico"><details open><summary>Ver detalhes</summary><p>Regras</p></details><details><summary>Dúvidas</summary></details></main>');
+    let enter!: () => void;
+    const chunk = new Promise<{ default: React.FC }>(resolve => {
+      enter = () =>
+        resolve({
+          default: () => (
+            <main>
+              <details><summary>Dúvidas</summary></details>
+              <details><summary>Ver detalhes</summary><p>Regras</p></details>
+            </main>
+          ),
+        });
+    });
+    const Page = React.lazy(() => chunk);
+    await mount(root, <Suspense fallback={null}><Page /><HandoffReady /></Suspense>);
+    // The row she opened is where the focus is
+    root.querySelector('summary')!.focus();
+    await act(async () => enter());
+    expect(root.querySelector('[data-prerendered]')).toBeNull();
+    expect([...root.querySelectorAll('details')].map(row => row.open)).toEqual([false, true]);
+    expect(document.activeElement).toBe(root.querySelectorAll('summary')[1]);
   });
 
   it('does not move the focus that was somewhere else', async () => {
@@ -371,7 +417,7 @@ describe('mountWithStaticHandoff when React fails before the swap', () => {
     expect(notice.getAttribute('role')).toBe('status');
     expect(notice.closest('[hidden]')).toBeNull();
     expect(notice.textContent).toContain('Parte do site não carregou');
-    expect(notice.querySelector('button')?.textContent).toBe('Recarregar');
+    expect(notice.querySelector('button')?.textContent).toBe('Recarregar página');
 
     // The timeout no longer swaps: the static page is what the visitor keeps
     await act(async () => {
@@ -400,13 +446,13 @@ describe('mountWithStaticHandoff when React fails before the swap', () => {
     }
   });
 
-  it('native shells (hash router, no handoff): the error screen shows as before, with no notice', async () => {
+  it('native shells (hash router, no handoff): the error screen shows, with no notice', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const root = rootWith('');
     const { fail, Page } = brokenChunk();
     await mount(root, app(Page), { enabled: false });
     await fail();
-    expect(root.querySelector('[role="alert"]')?.textContent).toContain('Algo não funcionou como esperado');
+    expect(root.querySelector('[role="alert"]')?.textContent).toContain('Não deu para carregar');
     expect(root.querySelector('[role="alert"]')?.closest('[hidden]')).toBeNull();
     expect(root.querySelector('[data-handoff-notice]')).toBeNull();
     expect(observability.captureError).toHaveBeenCalledTimes(1);
@@ -483,8 +529,8 @@ describe('the app behind the static pages of the build', () => {
     return { before: staticText ?? '' };
   };
 
-  it('/categorias/limpeza: the static page leaves only when the list and the rules sentence are in React', async () => {
-    await swapAt('/categorias/limpeza', host => !!host.querySelector('h1') && /tem \d+ serviços? no WorkEasy/.test(host.textContent ?? ''));
+  it('/categorias/limpeza: the static page leaves only when the list is in React', async () => {
+    await swapAt('/categorias/limpeza', host => !!host.querySelector('h1') && !!host.querySelector('a[href="/servicos/diarista"]'));
   }, 30_000);
 
   it('/servicos/diarista: it leaves only when the rules sections are in React', async () => {

@@ -1,41 +1,106 @@
-import React, { ReactNode, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { FileCheck2 } from 'lucide-react';
+import React, { ReactNode, Ref, Suspense, useEffect, useId, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import type { LegalDocId } from '../config/legal';
+import { aceite as t } from '../copy/conta/aceite';
+import { lazyPiece } from '../lib/lazyPiece';
 import { useAsync } from '../lib/useAsync';
-import { acceptCurrentTerms, fetchMissingRequiredConsents } from '../services/account';
+import { acceptCurrentTerms, fetchConsentGaps } from '../services/account';
 import ErrorAlert from './ErrorAlert';
-import { primaryButton } from './ui/classes';
+import FieldError from './FieldError';
+import Button from './ui/Button';
+import LinkButton from './ui/LinkButton';
+import { cardClassRoomy } from './ui/classes';
+import { simpleScope } from './ui/simpleScope';
+
+// Read over this screen, so nothing typed below is lost: loaded on the first tap
+const LegalSheet = lazyPiece(() => import('./conta/LegalSheet'), <p role="alert" className="text-base text-red-700">{t.semTexto}</p>);
+
+/** A sentence to accept: the whole row ticks the box, and its words lead nowhere (the texts open from links of their own). */
+const Box: React.FC<{ label: string; checked: boolean; missing: boolean; inputRef: Ref<HTMLInputElement>; onChange: (checked: boolean) => void }> = ({
+  label,
+  checked,
+  missing,
+  inputRef,
+  onChange,
+}) => {
+  const errorId = useId();
+  return (
+    <div>
+      <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-gray-200 bg-white p-3 text-base text-gray-800">
+        <input
+          ref={inputRef}
+          type="checkbox"
+          className="h-6 w-6 shrink-0"
+          checked={checked}
+          onChange={e => onChange(e.target.checked)}
+          aria-invalid={missing ? true : undefined}
+          aria-describedby={missing ? errorId : undefined}
+        />
+        <span>{label}</span>
+      </label>
+      {missing && <FieldError id={errorId}>{t.missing}</FieldError>}
+    </div>
+  );
+};
 
 /**
  * Renders its children only after the signed-in user has accepted the current Terms of Use and
  * Privacy Policy and made the declaration of 18 years or more; otherwise asks for them and records
- * them in `consents`. Covers whoever signed in without passing through /entrar (e.g. the link in the
- * login e-mail), accounts made before the declaration existed, and a recording that failed there.
+ * them in `consents`. It is the last step of the sign-in for whoever never accepted (`page`: the question
+ * is the whole screen), and covers whoever came in another way (e.g. the link in the login e-mail),
+ * a new edition of the texts, and accounts made before the declaration existed.
  */
-const TermsGate: React.FC<{ userId: string; children?: ReactNode; onAccepted?: () => void }> = ({ userId, children, onAccepted }) => {
-  const missing = useAsync(() => fetchMissingRequiredConsents(userId), userId);
+const TermsGate: React.FC<{ userId: string; children?: ReactNode; onAccepted?: () => void; page?: boolean }> = ({ userId, children, onAccepted, page = false }) => {
+  const gaps = useAsync(() => fetchConsentGaps(userId), userId);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [declaredAge, setDeclaredAge] = useState(false);
+  const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const [legal, setLegal] = useState<LegalDocId | null>(null);
+  const termsRef = useRef<HTMLInputElement>(null);
+  const ageRef = useRef<HTMLInputElement>(null);
+  const titleId = useId();
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const asking = page && !(gaps.loading && !gaps.data) && gaps.data?.missing.length !== 0;
+  // The code field left the screen: who listens to it goes on from the question that took its place
+  useEffect(() => {
+    if (asking) titleRef.current?.focus();
+  }, [asking]);
 
-  if (missing.loading && !missing.data) {
-    return <p role="status" className="text-sm text-gray-500">Conferindo seus consentimentos…</p>;
+  if (gaps.loading && !gaps.data) {
+    return <p role="status" className="text-base text-gray-600">{t.checking}</p>;
   }
-  if (missing.data && missing.data.length === 0) return <>{children}</>;
+  if (!gaps.data) {
+    // Without the answer nobody goes through on a guess, and nobody is asked again for what may be accepted already
+    return (
+      <div className={`${simpleScope} space-y-4`}>
+        {page && <h1 ref={titleRef} tabIndex={-1} className="text-2xl font-bold text-gray-800 outline-hidden">{t.titleOffline}</h1>}
+        <ErrorAlert error={gaps.error} withAction onRetry={gaps.reload} />
+      </div>
+    );
+  }
+  const { missing, renewed } = gaps.data;
+  if (missing.length === 0) return <>{children}</>;
 
-  // Without the answer, both boxes are asked: nothing is let through on a guess
-  const needsTerms = !missing.data || missing.data.includes('terms') || missing.data.includes('privacy');
-  const needsAge = !missing.data || missing.data.includes('age_declaration');
-  const ready = (!needsTerms || acceptedTerms) && (!needsAge || declaredAge);
+  const needsTerms = missing.includes('terms') || missing.includes('privacy');
+  const needsAge = missing.includes('age_declaration');
+  const Title = page ? 'h1' : 'h2';
 
   const accept = async (event: React.FormEvent) => {
     event.preventDefault();
+    setTried(true);
+    // The button never goes mute: what is missing is said next to its box, and the focus goes there
+    const first = needsTerms && !acceptedTerms ? termsRef : needsAge && !declaredAge ? ageRef : null;
+    if (first) {
+      first.current?.focus();
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
       await acceptCurrentTerms(userId, { ageDeclared: declaredAge });
-      missing.reload();
+      gaps.reload();
       onAccepted?.();
     } catch (err) {
       setError(err);
@@ -44,44 +109,38 @@ const TermsGate: React.FC<{ userId: string; children?: ReactNode; onAccepted?: (
     }
   };
 
+  /** Closed first: after a file that did not arrive, the same tap asks for it again (lib/lazyPiece.ts). */
+  const read = (id: LegalDocId) => {
+    flushSync(() => setLegal(null));
+    setLegal(id);
+  };
+
   return (
-    <form onSubmit={accept} className="space-y-3 bg-amber-50 border border-amber-100 rounded-2xl p-4" aria-labelledby={`termos-${userId}`}>
-      <p id={`termos-${userId}`} className="text-sm font-semibold text-gray-800 flex items-center gap-2">
-        <FileCheck2 size={16} className="text-primary shrink-0" aria-hidden="true" />
-        {needsTerms ? 'Para continuar, aceite a versão atual dos termos' : 'Para continuar, confirme a declaração abaixo'}
-      </p>
-      {/* Without the answer we do not know: ask again instead of letting the user through */}
-      <ErrorAlert error={missing.data ? null : missing.error} />
+    <form onSubmit={accept} noValidate className={`${simpleScope} space-y-4${page ? '' : ` ${cardClassRoomy}`}`} aria-labelledby={titleId}>
+      <Title id={titleId} ref={titleRef} tabIndex={-1} className={`outline-hidden ${page ? 'text-2xl' : 'text-lg'} font-bold text-gray-800`}>
+        {renewed ? t.titleRenewed : page ? t.titleSignedIn : t.title}
+      </Title>
+      {renewed && <p className="text-base text-gray-600">{t.renewed}</p>}
       {needsTerms && (
-        <label className="flex items-start gap-2 text-sm text-gray-700">
-          <input type="checkbox" className="mt-1" checked={acceptedTerms} onChange={e => setAcceptedTerms(e.target.checked)} />
-          <span>
-            Li e aceito os{' '}
-            <Link to="/termos" className="text-primary underline">
-              Termos de Uso
-            </Link>{' '}
-            e a{' '}
-            <Link to="/privacidade" className="text-primary underline">
-              Política de Privacidade
-            </Link>
-            .
-          </span>
-        </label>
+        <div>
+          <Box label={t.terms} checked={acceptedTerms} missing={tried && !acceptedTerms} inputRef={termsRef} onChange={setAcceptedTerms} />
+          <div className="flex flex-wrap gap-x-4 text-base">
+            <LinkButton onClick={() => read('termos')}>{t.readTerms}</LinkButton>
+            <LinkButton onClick={() => read('privacidade')}>{t.readPrivacy}</LinkButton>
+          </div>
+        </div>
       )}
-      {needsAge && (
-        <label className="flex items-start gap-2 text-sm text-gray-700">
-          <input type="checkbox" className="mt-1" checked={declaredAge} onChange={e => setDeclaredAge(e.target.checked)} />
-          <span>Declaro que tenho 18 anos completos.</span>
-        </label>
+      {needsAge && <Box label={t.age} checked={declaredAge} missing={tried && !declaredAge} inputRef={ageRef} onChange={setDeclaredAge} />}
+      {/* Recorded, but what came back could not be read: the same button tries again */}
+      <ErrorAlert error={error ?? gaps.error} />
+      <Button type="submit" variant="simple" disabled={busy || gaps.loading}>
+        {busy || gaps.loading ? t.accepting : t.accept}
+      </Button>
+      {legal && (
+        <Suspense fallback={null}>
+          <LegalSheet id={legal} onClose={() => setLegal(null)} />
+        </Suspense>
       )}
-      <ErrorAlert error={error} />
-      <button
-        type="submit"
-        disabled={!ready || busy}
-        className={primaryButton}
-      >
-        {busy ? 'Registrando…' : 'Aceitar e continuar'}
-      </button>
     </form>
   );
 };

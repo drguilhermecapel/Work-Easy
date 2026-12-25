@@ -503,7 +503,7 @@ O Google exige as duas coisas: um **caminho no app** e um **link web** no formul
 
 ### 10.1 Caminho no app (conferido no código)
 
-Entrar (código por e-mail ou SMS) > no celular, menu de três linhas no topo > "Minha conta" (em tela larga, o avatar no topo) > `/conta` > seção **Excluir minha conta** > digitar `EXCLUIR` > botão "Excluir minha conta". Arquivos: `pages/conta/Conta.tsx` (`DeleteSection`), `services/account.ts` (`deleteMyAccount`, `DELETE_CONFIRMATION`), Edge Function `account-delete`. A mesma tela tem "Baixar meus dados" (função `account-export`).
+Entrar (código por e-mail ou SMS) > "Minha conta", na barra de baixo (quem está na área de trabalho acha no topo da tela) > `/conta` > **Privacidade e excluir conta** > **Excluir minha conta** > digitar `EXCLUIR` > botão "Excluir minha conta". Arquivos: `pages/conta/Conta.tsx` (`DeleteSection`), `services/account.ts` (`deleteMyAccount`, `DELETE_CONFIRMATION`), Edge Function `account-delete`. A mesma tela tem "Baixar meus dados" (função `account-export`).
 
 ### 10.2 Regras da função `account-delete`
 
@@ -536,9 +536,9 @@ Esta página explica como excluir a sua conta no WorkEasy e os dados ligados a e
 
 Como excluir
 1. Entre em https://[DOMÍNIO]/entrar com o e-mail ou o celular da conta. Você recebe um código de 6 dígitos.
-2. Abra Minha conta e vá até a seção "Excluir minha conta".
+2. Abra Minha conta, toque em "Privacidade e excluir conta" e depois em "Excluir minha conta".
 3. Digite EXCLUIR e toque em "Excluir minha conta".
-[Botão: Entrar e excluir minha conta]  (leva a /entrar?next=/conta)
+[Botão: Entrar e excluir a conta]  (leva a /entrar?next=/conta#excluir, que já abre essa parte)
 Você também pode fazer o mesmo no aplicativo, em Minha conta.
 
 Antes de excluir
@@ -673,7 +673,7 @@ Account 2 - Professional (registration already approved, Pro plan already active
 Same steps with [CELULAR-2] and the code [CODIGO-2].
 
 Account 3 - Disposable client, only to test account deletion
-Same steps with [CELULAR-3] and the code [CODIGO-3]. Deletion path: menu (top right) > "Minha conta" > "Excluir minha conta" > type EXCLUIR. If this account is deleted we recreate it.
+Same steps with [CELULAR-3] and the code [CODIGO-3]. Deletion path: "Minha conta" (bottom bar) > "Privacidade e excluir conta" > "Excluir minha conta" > type EXCLUIR. If this account is deleted we recreate it.
 
 Notes
 - No payment is required to review any screen. Card and boleto payments use a third-party hosted page; please do not enter real payment data.
@@ -925,7 +925,7 @@ Obrigado por testar o WorkEasy. Instale pelo link de teste e use uma conta Googl
 2. Peça um serviço: escolha o serviço, o bairro e descreva o que precisa.
 3. Se for profissional: faça o cadastro, envie os documentos pedidos e responda a um pedido com uma proposta.
 4. Agende um horário na página de um profissional.
-5. Abra Minha conta, baixe a cópia dos seus dados e teste Excluir minha conta com uma conta de teste.
+5. Abra Minha conta, toque em Privacidade e excluir conta, baixe os seus dados e teste Excluir minha conta com uma conta de teste.
 Não envie documentos nem dados pessoais reais além dos necessários ao seu papel. Conte o que travou, confundiu ou parecia faltar: [E-MAIL OU URL DE FEEDBACK].
 ```
 

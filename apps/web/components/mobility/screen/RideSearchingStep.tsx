@@ -10,7 +10,6 @@ import { rideSearchView, stopRideSearch } from '../../../services/rideSearch';
 import { consentToRide } from '../../../services/rides';
 import Button from '../../ui/Button';
 import RideNoticeChoice from './RideNoticeChoice';
-import RideNotifyMe from './RideNotifyMe';
 import RidePrivacyNote from './RidePrivacyNote';
 import '../journey.css';
 
@@ -167,14 +166,11 @@ export default function RideSearchingStep({ userId, leg, noDriver, ended, loadin
       {problem && <p role="alert">{problem}</p>}
       {!ended && (asking ? <div role="group" aria-label={t.certeza} className="space-y-3 rounded-xl border border-gray-200 bg-gray-50 p-3">
         <p><strong>{t.certeza}</strong> {t.semCusto}</p>
-        <Button type="button" variant="simple" autoFocus disabled={!!busy} onClick={() => void cancel()}>{busy === 'stop' ? t.cancelando : t.simCancelar}</Button>
-        <Button type="button" variant="simpleSecondary" disabled={!!busy} onClick={() => setAsking(false)}>{t.continuar}</Button>
+        <Button type="button" variant="simple" autoFocus disabled={!!busy} onClick={() => setAsking(false)}>{t.continuar}</Button>
+        <Button type="button" variant="simpleSecondary" disabled={!!busy} onClick={() => void cancel()}>{busy === 'stop' ? t.cancelando : t.simCancelar}</Button>
       </div> : <Button type="button" variant="simpleSecondary" disabled={!!busy} onClick={() => setAsking(true)}>{t.cancelar}</Button>)}
       {!late && !asking && <RideNoticeChoice />}
-      {late && !asking && <>
-        <Button type="button" variant="simple" disabled={!!busy} onClick={() => void retry()}>{busy === 'retry' ? t.pedindo : t.deNovo}</Button>
-        <RideNotifyMe guest={false} />
-      </>}
+      {late && !asking && <Button type="button" variant="simple" disabled={!!busy} onClick={() => void retry()}>{busy === 'retry' ? t.pedindo : t.deNovo}</Button>}
       {ended && <Button type="button" variant="simpleSecondary" disabled={!!busy} onClick={() => leave(false)}>{t.trocar}</Button>}
     </div><RidePrivacyNote withSearch /></div>
   </section>;

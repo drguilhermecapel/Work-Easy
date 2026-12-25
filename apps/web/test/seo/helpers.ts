@@ -30,6 +30,8 @@ export interface StaticEntry {
   title: string;
   description: string;
   h1: string;
+  lead?: string;
+  main?: { to: string; label: string };
   paragraphs: string[];
   links?: Array<{ to: string; label: string }>;
 }
@@ -73,6 +75,8 @@ export interface PrerenderModule {
   LAUNCH_ZONES: string[];
   NOTICE: string;
   RULE_NOTE: string;
+  SERVICE_LEAD: string;
+  RIDES_CLOSED: string;
   THEME_COLOR: string;
   OG_IMAGE_PATH: string;
   MIN_OWN_SENTENCES: number;

@@ -16,10 +16,6 @@ import { leg, offer, panel, ride } from './fixtures';
 const world = vi.hoisted(() => ({ answers: {} as Record<string, unknown>, calls: [] as { name: string; args?: Record<string, unknown> }[] }));
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ authUser: { id: 'driver-a' }, isAuthenticated: true, loading: false, mode: 'backend' }) }));
 vi.mock('../../lib/supabase', () => ({ supabase: null, backendEnabled: true }));
-vi.mock('../../config/features', async importOriginal => {
-  const original = await importOriginal<typeof import('../../config/features')>();
-  return { ...original, loadPublicSettings: async () => ({ ...original.DEFAULT_SETTINGS, uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, motorista: 'on' } }) };
-});
 vi.mock('../../services/client', async importOriginal => ({
   ...(await importOriginal<typeof import('../../services/client')>()),
   db: () => ({
@@ -127,7 +123,6 @@ const near = (label: string) => screen.getAllByText(label).find(item => item.tag
 describe('meus ganhos', () => {
   beforeEach(() => {
     localStorage.clear();
-    localStorage.setItem('we-ui-journeys', JSON.stringify({ motorista: 'on' }));
     const now = new Date().toISOString();
     Object.assign(world, { calls: [], answers: { driver_navigation: null, ride_offer_assistance: null, ride_driver_statement: thisWeek(statement([
       entry('leg-1', 'earned', now, { income: 1800 }), entry('leg-2', 'cancel_pending', now, { gross: null }),
@@ -186,7 +181,6 @@ describe('ao finalizar a corrida', () => {
     expect(await heading(t.resumo.titulo)).toBeVisible();
   };
   beforeEach(() => {
-    localStorage.setItem('we-ui-journeys', JSON.stringify({ motorista: 'on' }));
     Object.assign(world, { calls: [], answers: { driver_navigation: null } });
   });
 

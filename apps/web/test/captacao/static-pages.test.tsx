@@ -35,7 +35,7 @@ describe('data/static-pages.json', () => {
   });
 
   it.each(STATIC_PAGES.map(page => [page.path, page] as const))('%s has the documented shape', (_path, page) => {
-    expect(Object.keys(page).sort()).toEqual(['description', 'h1', 'links', 'paragraphs', 'path', 'title']);
+    expect(Object.keys(page).filter(key => key !== 'lead' && key !== 'main').sort()).toEqual(['description', 'h1', 'links', 'paragraphs', 'path', 'title']);
     for (const key of ['path', 'title', 'description', 'h1'] as const) {
       expect(typeof page[key]).toBe('string');
       expect(page[key].trim()).not.toBe('');

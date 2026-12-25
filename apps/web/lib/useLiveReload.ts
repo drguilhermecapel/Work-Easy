@@ -23,7 +23,7 @@ const SAFETY_MS = 60_000;
 
 export function useLiveReload(
   topics: readonly InboxTopic[],
-  reload: () => void,
+  reload: (byClock?: true) => void,
   { userId, enabled = true, fallbackMs = 20_000, intervalMs }: LiveReloadOptions,
 ): void {
   const [on, setOn] = useState(false);

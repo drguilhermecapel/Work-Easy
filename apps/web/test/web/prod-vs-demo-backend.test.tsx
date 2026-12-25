@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { busca } from '../../copy/cliente/busca';
+import { onOldScreens } from '../fixtures/telasAntigas';
 import { profileRow, type FakeSupabase } from './fakeSupabase';
 
 // A build with a backend (VITE_SUPABASE_URL set): the simulated Supabase client stands in for it
@@ -35,6 +37,9 @@ const renderApp = (path: string) =>
   );
 
 const where = () => screen.getByTestId('where').textContent;
+
+/** The one question of the Home. */
+const HOME = 'O que você precisa?';
 
 /** Waits until every lazy screen and status line on the page has finished loading. */
 const settled = () => waitFor(() => expect(screen.queryByText('Carregando…')).toBeNull());
@@ -92,20 +97,24 @@ describe('a build with a backend, as a visitor', () => {
   beforeEach(() => {
     fake.reset();
   });
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    sessionStorage.clear();
+  });
 
   // path, heading shown (if the page is one of ours), where the visitor ends up
   const ROUTES: Array<{ path: string; heading?: string; end: string; scan?: boolean }> = [
-    { path: '/', heading: 'Contrate serviços sem complicação', end: '/' },
+    { path: '/', heading: HOME, end: '/' },
     { path: '/search', heading: 'Buscar serviço', end: '/search' },
     { path: '/search?q=diarista', heading: 'Resultados para "diarista"', end: '/search?q=diarista' },
-    { path: '/profile/1', heading: 'Todas as categorias', end: '/categorias' },
+    { path: '/profile/1', heading: 'Todos os serviços', end: '/categorias' },
     { path: '/profile/me', end: '/entrar?next=%2Fconta' },
-    { path: '/dashboard', end: '/entrar?next=%2Fpedidos' },
+    { path: '/dashboard', end: '/entrar?next=%2Fmeus-servicos' },
     { path: '/verification', heading: 'Verificação de identidade', end: '/verification' },
-    { path: '/register-provider', end: '/entrar?next=%2Fpro%2Fcadastro' },
-    { path: '/register-provider?ocupacao=diarista', end: '/entrar?next=%2Fpro%2Fcadastro%3Focupacao%3Ddiarista' },
-    { path: '/register-provider?ocupacao=nao-existe', end: '/entrar?next=%2Fpro%2Fcadastro' },
+    // The registration begins without an account: the sign-in comes at the end, with what was filled in kept (plan QT-02)
+    { path: '/register-provider', end: '/pro/cadastro' },
+    { path: '/register-provider?ocupacao=diarista', end: '/pro/cadastro?ocupacao=diarista' },
+    { path: '/register-provider?ocupacao=nao-existe', end: '/pro/cadastro' },
     { path: '/health', heading: 'Busca de médicos e consultas', end: '/health' },
     { path: '/doctor/doc-1', heading: 'Perfil de médico', end: '/doctor/doc-1' },
     { path: '/teleconsultation/mock-session-id', heading: 'Teleconsulta', end: '/teleconsultation/mock-session-id' },
@@ -114,7 +123,7 @@ describe('a build with a backend, as a visitor', () => {
     { path: '/termos', heading: 'Termos de Uso', end: '/termos' },
     { path: '/privacidade', heading: 'Política de Privacidade', end: '/privacidade' },
     { path: '/sac', heading: 'Atendimento ao Consumidor (SAC)', end: '/sac' },
-    { path: '/categorias', heading: 'Todas as categorias', end: '/categorias' },
+    { path: '/categorias', heading: 'Todos os serviços', end: '/categorias' },
     { path: '/search?category=health', end: '/categorias/health' },
     { path: '/categorias/limpeza', end: '/categorias/limpeza' },
   ];
@@ -131,29 +140,21 @@ describe('a build with a backend, as a visitor', () => {
 
   it('has no demo banner and says nothing about a prototype in the footer', async () => {
     renderApp('/');
-    await screen.findByRole('heading', { name: 'Contrate serviços sem complicação' });
+    await screen.findByRole('heading', { name: HOME });
     expect(screen.queryByRole('note')).toBeNull();
     const footer = screen.getByRole('contentinfo');
     expect(footer).not.toHaveTextContent(/Protótipo|demonstração/);
-    expect(footer).toHaveTextContent(`© ${new Date().getFullYear()} WorkEasy. Todos os direitos reservados.`);
+    expect(footer).toHaveTextContent(`© ${new Date().getFullYear()} WorkEasy`);
   });
 
-  it('writes one period after a company name that already ends in one', async () => {
-    vi.stubEnv('VITE_COMPANY_NAME', 'Empresa de Teste Ltda.');
+  it('links help and the legal texts from the footer, and nothing else', async () => {
     renderApp('/');
-    await screen.findByRole('heading', { name: 'Contrate serviços sem complicação' });
-    expect(screen.getByRole('contentinfo')).toHaveTextContent(`© ${new Date().getFullYear()} Empresa de Teste Ltda. Todos os direitos reservados.`);
-    vi.unstubAllEnvs();
-  });
-
-  it('links the legal texts, the SAC and the way to join as a professional from the footer', async () => {
-    renderApp('/');
-    await screen.findByRole('heading', { name: 'Contrate serviços sem complicação' });
+    await screen.findByRole('heading', { name: HOME });
     const footer = within(screen.getByRole('navigation', { name: 'Rodapé' }));
     expect(footer.getByRole('link', { name: 'Termos de Uso' })).toHaveAttribute('href', '/termos');
     expect(footer.getByRole('link', { name: 'Privacidade' })).toHaveAttribute('href', '/privacidade');
-    expect(footer.getByRole('link', { name: 'SAC' })).toHaveAttribute('href', '/sac');
-    expect(footer.getByRole('link', { name: 'Trabalhe conosco' })).toHaveAttribute('href', '/para-profissionais');
+    expect(footer.getByRole('link', { name: 'Ajuda (SAC)' })).toHaveAttribute('href', '/sac');
+    expect(footer.getAllByRole('link')).toHaveLength(3);
   });
 
   it('identifies the company in the footer from the build variables', async () => {
@@ -163,20 +164,31 @@ describe('a build with a backend, as a visitor', () => {
     vi.stubEnv('VITE_SAC_EMAIL', 'sac@example.com');
     vi.stubEnv('VITE_SAC_WHATSAPP', '5511999999999');
     renderApp('/');
-    await screen.findByRole('heading', { name: 'Contrate serviços sem complicação' });
+    await screen.findByRole('heading', { name: HOME });
     const footer = within(screen.getByRole('contentinfo'));
     expect(footer.getByText('Acme Serviços Ltda · CNPJ 12.345.678/0001-95')).toBeInTheDocument();
     expect(footer.getByText('Rua Exemplo, 100, São Paulo, SP')).toBeInTheDocument();
     expect(footer.getByRole('link', { name: 'sac@example.com' })).toHaveAttribute('href', 'mailto:sac@example.com');
     expect(footer.getByRole('link', { name: 'WhatsApp (11) 99999-9999' })).toHaveAttribute('href', 'https://wa.me/5511999999999');
-    expect(footer.getByText(new RegExp(`© ${new Date().getFullYear()} Acme Serviços Ltda\\. Todos`))).toBeInTheDocument();
+  });
+
+  it('keeps only the help and the name of the company in the footer of a screen where somebody is in the middle of something (DD237)', async () => {
+    vi.stubEnv('VITE_COMPANY_NAME', 'Acme Serviços Ltda');
+    vi.stubEnv('VITE_SAC_EMAIL', 'sac@example.com');
+    vi.stubEnv('VITE_SAC_WHATSAPP', '5511999999999');
+    renderApp('/entrar');
+    await screen.findByLabelText('Qual é o seu e-mail?');
+    const footer = within(screen.getByRole('contentinfo'));
+    expect(footer.getAllByRole('link').map(link => link.textContent)).toEqual(['Ajuda (SAC)']);
+    expect(footer.getByText('Acme Serviços Ltda')).toBeInTheDocument();
+    expect(footer.queryByRole('switch')).not.toBeInTheDocument();
   });
 
   it('leaves out what is not configured instead of printing placeholders', async () => {
     for (const name of ['VITE_COMPANY_NAME', 'VITE_COMPANY_CNPJ', 'VITE_COMPANY_ADDRESS', 'VITE_SAC_EMAIL', 'VITE_SAC_WHATSAPP']) vi.stubEnv(name, '');
     vi.stubEnv('VITE_COMPANY_NAME', 'Acme Serviços Ltda');
     renderApp('/');
-    await screen.findByRole('heading', { name: 'Contrate serviços sem complicação' });
+    await screen.findByRole('heading', { name: HOME });
     const footer = screen.getByRole('contentinfo');
     expect(within(footer).getByText('Acme Serviços Ltda')).toBeInTheDocument();
     expect(footer).not.toHaveTextContent(/CNPJ|SAC:/);
@@ -185,30 +197,30 @@ describe('a build with a backend, as a visitor', () => {
 
   it('shows the home page with real actions and catalog content only', async () => {
     renderApp('/');
-    await screen.findByRole('heading', { name: 'Contrate serviços sem complicação' });
-    expect(screen.getByRole('link', { name: 'Pedir um serviço' })).toHaveAttribute('href', '/pedido');
-    for (const link of screen.getAllByRole('link', { name: 'Quero trabalhar' })) expect(link).toHaveAttribute('href', '/para-profissionais');
-    expect(screen.getByRole('heading', { name: 'Receba propostas' })).toBeInTheDocument();
-    expect(screen.queryByText(/Compare avaliações, preços e distância/)).toBeNull();
+    await screen.findByRole('heading', { name: HOME });
+    expect(screen.getByRole('link', { name: 'Pedir serviço' })).toHaveAttribute('href', '/pedido');
+    const work = screen.getAllByRole('link', { name: 'Quero trabalhar' });
+    expect(work.length).toBeGreaterThan(1);
+    for (const link of work) expect(link).toHaveAttribute('href', '/para-profissionais');
+    expect(screen.getByRole('link', { name: 'Ver todos os serviços' })).toHaveAttribute('href', '/categorias');
+    await settled();
     expectNothingFictitious();
   });
 
   it('sends the health category to its catalog page, not to the health search', async () => {
-    renderApp('/');
-    (await screen.findByRole('link', { name: 'Saúde' })).click();
-    await waitFor(() => expect(where()).toBe('/categorias?categoria=saude'));
+    renderApp('/categorias?categoria=saude');
     const area = await screen.findByText(findArea('health')!.name);
     expect(area.closest('details')).toHaveAttribute('open');
     area.click();
     await waitFor(() => expect(where()).toBe('/categorias/health'));
   });
 
-  it('lists catalog services on /search and links each one to its page', async () => {
+  it('answers a search with services that open their request (DD237)', async () => {
     renderApp('/search?q=faxina');
-    const list = await screen.findByRole('list', { name: 'Serviços encontrados' });
+    const list = await screen.findByRole('list', { name: busca.found });
     const links = within(list).getAllByRole('link');
     expect(links.length).toBeGreaterThan(0);
-    for (const link of links) expect(link.getAttribute('href')).toMatch(/^\/servicos\/[a-z0-9-]+$/);
+    for (const link of links) expect(link.getAttribute('href')).toMatch(/^\/pedido\?servico=[a-z0-9-]+$/);
     expect(links.map(link => link.textContent)).toEqual(expect.arrayContaining([expect.stringMatching(/Diarista/)]));
   });
 
@@ -217,8 +229,27 @@ describe('a build with a backend, as a visitor', () => {
     expect(await screen.findByText(/Digite pelo menos duas letras/)).toBeInTheDocument();
     unmount();
     renderApp('/search?q=zzzzqqqq');
-    expect(await screen.findByText(/Nenhum serviço encontrado/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'descreva o que você precisa' })).toHaveAttribute('href', '/pedido');
+    expect(await screen.findByText(busca.empty.title('zzzzqqqq'))).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: busca.all })).toHaveAttribute('href', '/categorias');
+  });
+
+  describe('on the screens from before DD237', () => {
+    onOldScreens();
+
+    it('lists catalog services on /search and links each one to its page', async () => {
+      renderApp('/search?q=faxina');
+      const list = await screen.findByRole('list', { name: 'Serviços encontrados' });
+      const links = within(list).getAllByRole('link');
+      expect(links.length).toBeGreaterThan(0);
+      for (const link of links) expect(link.getAttribute('href')).toMatch(/^\/servicos\/[a-z0-9-]+$/);
+      expect(links.map(link => link.textContent)).toEqual(expect.arrayContaining([expect.stringMatching(/Diarista/)]));
+    });
+
+    it('offers the description of what is needed when nothing matches', async () => {
+      renderApp('/search?q=zzzzqqqq');
+      expect(await screen.findByText(/Nenhum serviço encontrado/)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'descreva o que você precisa' })).toHaveAttribute('href', '/pedido');
+    });
   });
 
   it('searches again from the page', async () => {
@@ -228,8 +259,9 @@ describe('a build with a backend, as a visitor', () => {
     const { default: userEvent } = await import('@testing-library/user-event');
     const user = userEvent.setup();
     await user.type(box, 'encanador{enter}');
-    await waitFor(() => expect(where()).toBe('/search?q=encanador'));
     expect(await screen.findByRole('heading', { name: 'Resultados para "encanador"' })).toBeInTheDocument();
+    // What the person typed never goes to the address (lib/requestEntry.ts)
+    expect(where()).toBe('/search');
   });
 
   it('explains each future feature and links back', async () => {

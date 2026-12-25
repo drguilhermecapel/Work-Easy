@@ -7,8 +7,8 @@
 //   node scripts/journeys/run.mjs --base https://<preview>    (a preview address; the network is used)
 //
 // Options:
-//   --ui nova|atual        which screen of each journey to ask for (?ui=nova / ?ui=antiga on the device).
-//                          Default atual. With nova, body text under 16 px also fails (new screens only).
+//   --ui nova|atual        nova (the default) is a first visit to the simple screens, the site since DD237; atual asks
+//                          for the old ones (?ui=antiga). With nova, body text under 16 px also fails.
 //   --size large           "Letras e botões maiores" on (lib/uiSize.ts); a build without that switch gets the
 //                          root font at 130%, like the system font of the phone. Pictures in a folder of their own.
 //   --viewport 390x844     only this size (default: 390x844 and 360x640).
@@ -72,7 +72,7 @@ const base = value('base', '')?.replace(/\/$/, '');
 const selfTest = flag('self-test');
 if (!selfTest && mock === Boolean(base)) fail('use --mock ou --base <url> (um dos dois)');
 if (base && !/^https?:\/\//.test(base)) fail('--base precisa de um endereço http(s)');
-const ui = value('ui', 'atual');
+const ui = value('ui', 'nova');
 if (!['nova', 'atual'].includes(ui)) fail('--ui aceita nova ou atual');
 const size = value('size', 'normal');
 if (!['normal', 'large'].includes(size)) fail('--size aceita large');
@@ -102,7 +102,7 @@ const SELF_TEST_HTML = `<!doctype html><html lang="pt-BR"><meta name="viewport" 
 <a href="#" style="display:inline-block;padding:16px">Alvo grande o bastante</a></main></body></html>`;
 
 const runSelfTest = async browser => {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await page.setContent(SELF_TEST_HTML);
   const found = await page.evaluate(measureInPage, { ...LIMITS, checkBodyText: true });
   await page.close();
@@ -195,19 +195,16 @@ const runJourney = async ({ browser, origin, name, viewport, folder }) => {
       { method: 'POST', path: '/auth/v1/logout', status: 204 },
     );
     if (user) fixtures.seed.consents = [...(fixtures.seed.consents ?? []), ...consentRows(user.id)];
-    // With --ui nova the server's switches say opt_in, as on the rehearsal: without this row the app reads the
-    // defaults (every journey off) and draws the old screens whatever the device asked for.
-    if (ui === 'nova' && !fixtures.seed.platform_settings) {
-      fixtures.seed.platform_settings = [
-        { key: 'ui_journeys', value: { cliente: 'opt_in', trabalho: 'opt_in', corrida: 'opt_in', motorista: 'opt_in' } },
-      ];
+    // The switches as migration 20261225100001 leaves them in production
+    if (!fixtures.seed.platform_settings) {
+      fixtures.seed.platform_settings = [{ key: 'ui_journeys', value: { cliente: 'on', trabalho: 'on', corrida: 'on', motorista: 'on' } }];
     }
   }
   await context.addInitScript(
     ({ choice, large, sessionKey, sessionValue }) => {
       try {
-        localStorage.setItem('we-ui', choice);
-        if (choice === 'nova') localStorage.setItem('we-ui-journeys', JSON.stringify({ cliente: 'on', trabalho: 'on', corrida: 'on', motorista: 'on' }));
+        // Nothing kept with nova: each picture is a first visit (lib/uiMode.ts)
+        if (choice === 'antiga') sessionStorage.setItem('we-ui-2', choice);
         if (sessionValue && !localStorage.getItem(sessionKey)) localStorage.setItem(sessionKey, sessionValue);
       } catch {
         // storage refused: the run goes on with the defaults

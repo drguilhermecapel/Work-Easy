@@ -7,6 +7,13 @@ export const motorista = {
   semInternet: 'Sem internet. Confira a conexão: a tela volta sozinha.',
   desligado: 'As corridas não estão abertas agora.',
   tentar: 'Tentar de novo',
+  /** The rides closed, for who does not drive here yet. */
+  fechado: {
+    texto: 'Ainda não abrimos para motoristas.',
+    servicos: 'Prestar outros serviços',
+    inicio: 'Voltar ao início',
+    jaSou: 'Já sou motorista',
+  },
   teste: 'Corridas de teste: nada aqui é cobrado.',
   passageiroCancelou: 'O passageiro cancelou a corrida.',
   emAnalise: 'Nossa equipe vai analisar a corrida que você interrompeu.',
@@ -125,6 +132,7 @@ export const motorista = {
     problemaTitulo: 'Interromper esta corrida?',
     problemaTexto: 'A corrida para aqui e nossa equipe analisa o que aconteceu.',
     motivo: 'O que aconteceu?',
+    faltaMotivo: 'Toque no motivo.',
     confirmarCancelar: 'Confirmar cancelamento',
     confirmarProblema: 'Interromper corrida',
     motivos: {

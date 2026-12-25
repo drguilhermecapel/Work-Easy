@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { blobHead, blobText, captureDownloads } from './download';
+import { onOldScreens } from '../fixtures/telasAntigas';
 import { baseTables, isEq, ok, providerRow, ruleError, signInProvider, type ProFake, type TableCall } from './fake';
 
 vi.mock('../../lib/supabase', async () => {
@@ -54,6 +55,8 @@ beforeEach(() => {
 });
 
 describe('/pro/clientes (CRM)', () => {
+  onOldScreens();
+
   it('explains the empty state', async () => {
     renderPro('/pro/clientes');
     expect(await screen.findByText(/Você ainda não tem clientes cadastrados/)).toBeInTheDocument();
@@ -180,6 +183,8 @@ describe('/pro/clientes (CRM)', () => {
 });
 
 describe('/pro/clientes: CSV export', () => {
+  onOldScreens();
+
   it('exports the contacts for Excel, without the private notes', async () => {
     const downloads = captureDownloads();
     const user = userEvent.setup();
@@ -210,6 +215,8 @@ describe('/pro/clientes: CSV export', () => {
 });
 
 describe('/pro/clientes: history', () => {
+  onOldScreens();
+
   const booking = (id: string, overrides: Record<string, unknown> = {}) => ({
     id,
     client_id: null,
@@ -281,6 +288,8 @@ describe('/pro/clientes: history', () => {
 });
 
 describe('/pro/clientes: CPF or CNPJ for charges', () => {
+  onOldScreens();
+
   const CPF = '52998224725';
   const CNPJ = '11222333000181';
   const updates = () => fake.tableCalls.filter(call => call.table === 'provider_clients' && call.op === 'update').map(call => call.payload);

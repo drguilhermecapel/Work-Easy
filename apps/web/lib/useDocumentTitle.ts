@@ -1,5 +1,10 @@
 import { useEffect } from 'react';
-import { SITE_NAME } from '../catalog/prose.mjs';
+
+// Not the one of catalog/prose.mjs: the pages that use this must not bring the texts of the catalog with them
+const SITE_NAME = 'WorkEasy';
+
+/** The name of the page comes first: it is what the phone shows in the list of open pages. */
+export const pageTitle = (name: string): string => `${name} | ${SITE_NAME}`;
 
 /**
  * Sets the tab title while a page is shown and puts the site name back when it

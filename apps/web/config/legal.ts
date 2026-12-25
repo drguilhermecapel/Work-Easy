@@ -60,7 +60,7 @@ const privacidade = legalDoc(
 const sac = legalDoc(
   'sac',
   'Atendimento ao Consumidor (SAC)',
-  'SAC',
+  'Ajuda (SAC)',
   '/sac',
   '2026-11',
   'Como falar com a empresa para tirar dúvidas, reclamar ou cancelar.',

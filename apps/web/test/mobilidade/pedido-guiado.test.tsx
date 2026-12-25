@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { holdRideDraft } from '../../lib/rideDraft';
 import { expectAccessibleScreen } from '../a11y/contract';
+import { onOldScreens } from '../fixtures/telasAntigas';
 
 // The passenger's ride request as one guided card on /corridas: 1. Trajeto, 2. Quando e como, 3. Preço.
 // The services are the real ones; only the transport is replaced by a fake that records each database
@@ -140,6 +141,8 @@ async function chooseBothPoints(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await from.findByRole('button', { name: 'Praça de Ensaio · Saúde' }));
   return { from, to };
 }
+
+onOldScreens();
 
 describe('pedido de corrida em um fluxo só', () => {
   it('só envia a busca à Geoapify após Enter e aproveita a área devolvida para o pedido', async () => {

@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { inicio } from '../../copy/trabalho/inicio';
 import {
   CAREGIVER_ID,
   OTHER_CAREGIVER_ID,
@@ -98,7 +99,8 @@ describe('/pro/plantoes (caregiver)', () => {
     it('asks a user without a provider record to sign up first', async () => {
       world.provider = null;
       renderCare('/pro/plantoes');
-      expect(await screen.findByText(/Você ainda não é profissional no WorkEasy/)).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { name: inicio.passos.comecar.titulo })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: inicio.passos.comecar.botao })).toHaveAttribute('href', '/pro/cadastro');
     });
   });
 

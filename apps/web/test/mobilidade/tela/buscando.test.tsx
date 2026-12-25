@@ -5,6 +5,8 @@ import { busca as t } from '../../../copy/corrida/busca';
 import { caminho } from '../../../copy/corrida/caminho';
 import { preco, viagem } from '../../../copy/corrida/tela';
 import { expectAccessibleScreen } from '../../a11y/contract';
+import { simpleButton, simpleSecondaryButton } from '../../../components/ui/classes';
+import { openNetwork } from './network';
 
 // Plan CP-06: the wait for a driver never leaves the person without an answer or a way out.
 type Rpc = { name: string; args?: Record<string, unknown> };
@@ -63,7 +65,7 @@ const calls = (name: string) => (state.rpcs as Rpc[]).filter(call => call.name =
 const pass = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 const tap = async (name: string) => { fireEvent.click(screen.getByRole('button', { name })); await pass(0); };
 const open = async () => {
-  render(<MemoryRouter><RideScreen guest={false} offlineDemo={false} userId="eu" destination="" legacy={() => <p>Acompanhar motorista</p>} /></MemoryRouter>);
+  render(<MemoryRouter><RideScreen guest={false} offlineDemo={false} userId="eu" network={openNetwork} destination="" legacy={() => <p>Acompanhar motorista</p>} /></MemoryRouter>);
   await act(async () => { await vi.dynamicImportSettled(); });
   await pass(0);
 };
@@ -142,6 +144,19 @@ describe('looking for a driver (plan CP-06)', () => {
     expect(screen.getByText(preco.calculando)).toBeInTheDocument();
   });
 
+  it('asks before cancelling, with the blue button and the focus on going on', async () => {
+    await open();
+    await tap(t.cancelar);
+    const stay = screen.getByRole('button', { name: t.continuar });
+    expect(stay).toHaveClass(...simpleButton.split(' '));
+    expect(stay).toHaveFocus();
+    expect(screen.getByRole('button', { name: t.simCancelar })).toHaveClass(...simpleSecondaryButton.split(' '));
+    await tap(t.continuar);
+    expect(calls('ride_search_stop')).toHaveLength(0);
+    expect(screen.getByRole('heading', { name: t.titulo })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t.cancelar })).toBeInTheDocument();
+  });
+
   it('when a driver accepted just before, the cancel leaves the ride and the screen follows it', async () => {
     await open();
     await tap(t.cancelar);
@@ -157,7 +172,8 @@ describe('looking for a driver (plan CP-06)', () => {
     await pass(89_000);
     expect(screen.queryByRole('button', { name: t.deNovo })).not.toBeInTheDocument();
     await pass(1_000);
-    for (const name of [t.deNovo, 'Avise-me quando chegar', t.cancelar]) expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    for (const name of [t.deNovo, t.cancelar]) expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/avise-me/i);
     expect(calls('ride_search_stop')).toHaveLength(0);
     expect(document.body).not.toHaveTextContent('plantão');
     expect(document.body).not.toHaveTextContent(/outro app|Uber|inDrive/i);

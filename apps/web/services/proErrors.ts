@@ -7,7 +7,7 @@ const PRO_MESSAGES: Record<string, string> = {
   cancel_pro_renewal_first: 'Cancele a renovação anterior em Recebimentos e comissões antes de aceitar estas condições.',
   service_policy_unavailable: 'A versão desta política mudou ou está indisponível. Atualize a página para conferir as condições.',
   service_commission_only: 'A área profissional é gratuita. Confira as condições em Recebimentos e comissões.',
-  provider_payment_account_missing: 'Ative o recebimento em Recebimentos e comissões antes de cobrar clientes.',
+  provider_payment_account_missing: 'Antes de cobrar, diga onde você quer receber.',
 };
 
 const asRecord = (value: unknown): Record<string, unknown> | null =>

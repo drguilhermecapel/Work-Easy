@@ -73,10 +73,10 @@ export const joinWaitlist = async (input: { userId: string; neighborhoodId: stri
 export const listMyRequests = async (): Promise<RequestRow[]> =>
   unwrap<RequestRow[]>(await db().from('requests').select(REQUEST_COLUMNS).order('created_at', { ascending: false }));
 
-/** A selection list for the account's project, without descriptions or contact details. */
+/** The account's requests for a list: the service, the day wanted and the status, without descriptions or contact details. */
 export const listMyRequestSummaries = async (clientId: string) =>
-  unwrap<Array<Pick<RequestRow, 'id' | 'occupation_slug' | 'status' | 'created_at'>>>(
-    await db().from('requests').select('id, occupation_slug, status, created_at')
+  unwrap<Array<Pick<RequestRow, 'id' | 'occupation_slug' | 'status' | 'created_at' | 'wanted_day' | 'wanted_period'>>>(
+    await db().from('requests').select('id, occupation_slug, status, created_at, wanted_day, wanted_period')
       .eq('client_id', clientId).order('created_at', { ascending: false }),
   );
 
@@ -110,6 +110,14 @@ export const listProposals = async (requestId: string): Promise<ProposalWithProv
     provider_slug: names.get(p.provider_id)?.slug ?? null,
   }));
 };
+
+/** The answers to several requests at once, only to count them; one the professional took back is not an answer. */
+export const listAnswers = async (requestIds: string[]) =>
+  requestIds.length === 0
+    ? []
+    : unwrap<Array<Pick<ProposalRow, 'request_id' | 'valid_until'>>>(
+        await db().from('proposals').select('request_id, valid_until').in('request_id', requestIds).in('status', ['sent', 'accepted']),
+      );
 
 /**
  * Accepts a proposal for the chosen period: the database declines the others,

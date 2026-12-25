@@ -9,7 +9,7 @@ export const proposta = {
   validade: 'Proposta válida até (opcional)',
   disponivel: 'Posso ir a partir de (opcional)',
   comissao: (comissao: string, recebe: string) =>
-    `Comissão prevista de ${comissao}. Você recebe ${recebe}. O Work Easy cobre as tarifas do pagamento.`,
+    `Comissão prevista de ${comissao}. Você recebe ${recebe}. O WorkEasy cobre as tarifas do pagamento.`,
   mensagem: 'Mensagem para o cliente (opcional)',
   mensagemDica: 'Diga o que está incluso e quando você pode ir. Não coloque telefone ou e-mail.',
 

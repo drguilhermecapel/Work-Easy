@@ -78,7 +78,7 @@ Se uma faltar, as corridas esperam e o esforço vai para os serviços.
 
 ### Etapa 4. Abrir pequeno
 
-A chave fica em `/admin/corridas/liberacao`. Uma pessoa propõe e a outra aprova. Desligar vale na hora. A primeira corrida segue o [roteiro do O18](18-pacote-de-ativacao.md#4-runbook-da-primeira-corrida-real).
+A chave fica em `/admin/corridas/liberacao`. Uma pessoa propõe e a outra aprova. Desligar vale na hora. O botão de corrida da página inicial, do menu e da barra de baixo aparece sozinho, até 5 minutos depois de abrir. Ao fechar, ele some no mesmo prazo. A primeira corrida segue o [roteiro do O18](18-pacote-de-ativacao.md#4-runbook-da-primeira-corrida-real).
 
 Pare novas corridas se faltar plantão, vencer a apólice, houver diferença de dinheiro ou ocorrer incidente grave.
 
@@ -171,7 +171,7 @@ Só depois do portão 1 e com a lista de espera ligada. Entregue pessoalmente ou
 ```text
 O Work Easy está formando uma lista de motoristas interessados em São Paulo. As corridas ainda não abriram e não há data nem promessa de ganhos. A comissão prevista é de 10% por corrida.
 
-Para entrar na lista, acesse workeasy.ia.br/corridas/motorista e diga sua cidade e se tem carro. Não envie documentos agora.
+Para entrar na lista, acesse workeasy.ia.br/motorista, toque em "Já sou motorista" e entre com o seu e-mail. Depois, diga sua cidade e se tem carro. Não envie documentos agora.
 ```
 
 ## Fontes

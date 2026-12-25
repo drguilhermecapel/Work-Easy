@@ -4,13 +4,15 @@ import { Filter, ChevronDown } from 'lucide-react';
 import ProviderCard from '../components/ProviderCard';
 import { MOCK_PROVIDERS } from '../constants';
 import { findArea } from '../catalog';
+import { useTypedPhrase } from '../lib/requestEntry';
 import { filterProviders } from '../utils/search';
 import { searchCatalog } from '../catalog/search';
 import CatalogResults from '../components/catalog/CatalogResults';
 
 const SearchPage: React.FC = () => {
   const [searchParams] = useSearchParams();
-  const query = searchParams.get('q') || '';
+  const typed = useTypedPhrase();
+  const query = searchParams.get('q') || typed;
   const categorySlug = searchParams.get('category');
 
   const providers = useMemo(() => filterProviders(MOCK_PROVIDERS, { query, categorySlug }), [query, categorySlug]);

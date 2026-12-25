@@ -1,4 +1,4 @@
-// Optional dark theme: off unless the person turns it on in the footer. The choice stays in this
+// Optional dark theme: off unless the person turns it on in Minha conta. The choice stays in this
 // browser (localStorage). The page asks for the stylesheet (theme-dark.css) only when the theme is on.
 
 export type Theme = 'light' | 'dark';
