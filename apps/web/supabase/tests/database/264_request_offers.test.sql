@@ -128,7 +128,10 @@ select is(pg_temp.states('many'), 'declined:1,offered:5,waiting:4', 'and five mo
 update public.requests set status = 'canceled' where id = pg_temp.id('many');
 select is(pg_temp.states('many'), 'declined:1,expired:9', 'canceling the request ends the call');
 
--- Who cannot be called
+-- Who cannot be called. The job of provider_c ends two hours after this minute; when a slot starts at that very minute
+-- (:00 and :30), it would count as free "within two hours", so the hour after the job is taken too.
+insert into public.time_off (provider_id, period)
+select tests.uid('provider_c'), tstzrange(upper(period), upper(period) + interval '1 hour') from public.bookings where id = pg_temp.id('booking');
 insert into public.time_off (provider_id, period) values (tests.uid('provider_d'), tstzrange(now() - interval '1 hour', now() + interval '5 hours'));
 select is_empty($$select * from public.call_now_range('t-reparo', pg_temp.bairro())$$,
                 'who is on time off or busy in the next two hours is not called');
