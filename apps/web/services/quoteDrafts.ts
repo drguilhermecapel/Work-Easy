@@ -18,6 +18,8 @@ export interface QuoteClient {
   id: string;
   name: string;
   phone: string;
+  /** Taken from the saved quote, or picked for one: the name may be corrected or made shorter there. */
+  settled?: boolean;
 }
 export interface QuoteTyped {
   title: string;
@@ -30,6 +32,8 @@ export interface QuoteTyped {
   short: boolean;
   validUntil: string;
   notes: string;
+  /** Sent at least once: the server may have it although no answer came, so it keeps its id and is never a new one. */
+  tried?: boolean;
 }
 
 /** The quotes on their way to the server, by id. One that did not get there stays, for the list to tell it. */

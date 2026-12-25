@@ -71,7 +71,7 @@ const given = new Map<string, string>();
 
 const typedOf = (quote: QuoteRow | null, preset: ClientRow | undefined, simple: boolean): QuoteTyped => {
   const client = quote
-    ? { id: quote.provider_client_id ?? '', name: quote.client_name ?? '', phone: formatPhoneBR(quote.client_phone) }
+    ? { id: quote.provider_client_id ?? '', name: quote.client_name ?? '', phone: formatPhoneBR(quote.client_phone), settled: true }
     : preset ? { id: preset.id, name: preset.name, phone: formatPhoneBR(preset.phone) } : null;
   return {
     title: quote?.title ?? '',
@@ -91,17 +91,17 @@ const wordsOf = (name: string): string[] => {
   const own = words.filter(word => !TITLES.has(word));
   return own.length > 0 ? own : words;
 };
-const hasAll = (name: string, other: string) => wordsOf(other).every(word => wordsOf(name).includes(word));
 /**
  * The link and the phone of a client go with the name: under another one they stay out, or the quote of one client
- * would go to the WhatsApp of another. The same name written better ("João Silva", "Dona Maria Lima") is the same
- * person; in a saved quote, so are a shorter one and a corrected surname. The name typed back brings them back.
+ * would go to the WhatsApp of another. The same first name with the rest of the name ("João Silva", "Dona Maria Lima"
+ * for "Maria", and not "Ana Maria") is the same person; in a saved quote, so is a corrected surname. The name typed
+ * back brings them back. The rule goes with the client: a quote tried and opened again still speaks of the same person.
  */
-const clientOf = ({ client, clientName }: QuoteTyped, saved = false): QuoteClient | null =>
-  client && (!client.name || hasAll(clientName, client.name) ||
-    (saved && clientName.trim() !== '' && (hasAll(client.name, clientName) || wordsOf(clientName)[0] === wordsOf(client.name)[0])))
-    ? client
-    : null;
+const clientOf = ({ client, clientName }: QuoteTyped): QuoteClient | null => {
+  if (!client?.name) return client;
+  const [typed, own] = [wordsOf(clientName), wordsOf(client.name)];
+  return typed[0] === own[0] && (client.settled || own.every(word => typed.includes(word))) ? client : null;
+};
 
 /** Items typed as text → items for the server; null fields are reported to the user, never guessed. */
 const parseItems = (drafts: ItemDraft[]): QuoteItem[] =>
@@ -206,11 +206,14 @@ const Editor: React.FC<{
   const [{ first, preset, mine, kept }] = useState(() => {
     const sent = onTheirWay.get(id);
     const mine = isAnswered(initial) || sent?.providerId !== providerId ? undefined : sent;
+    const kept = isAnswered(initial) ? null : ((simple && readDraft<QuoteTyped>(QUOTE_DRAFT + id)) || mine?.values) ?? null;
+    // Written before the quote was saved: the client the server has is settled from here on
+    const settled = Boolean(kept?.client?.id && kept.client.id === initial?.provider_client_id);
     return {
       first: initial,
       preset: initial ? undefined : clients.find(client => client.id === defaultClient),
       mine,
-      kept: isAnswered(initial) ? null : ((simple && readDraft<QuoteTyped>(QUOTE_DRAFT + id)) || mine?.values) ?? null,
+      kept: kept?.client && settled ? { ...kept, client: { ...kept.client, settled } } : kept,
     };
   });
   const [saved, setSaved] = useState<QuoteRow | null>(first);
@@ -219,9 +222,9 @@ const Editor: React.FC<{
   // The client already has it: what is saved goes to them as well, also when only half of it arrived the last time
   const [theirs, setTheirs] = useState(Boolean(mine?.theirs) || first?.status === 'sent');
   const { title, clientName, items, short, validUntil, notes } = values;
-  const client = clientOf(values, saved !== null);
+  const client = clientOf(values);
   // A number brought back that was typed for somebody else does not go with the name of the client of the card
-  const [others] = useState(kept?.clientPhone && !clientOf(kept) ? kept.clientPhone : null);
+  const [others, setOthers] = useState(kept?.clientPhone && !clientOf(kept) ? kept.clientPhone : null);
   const clientPhone = (client && values.clientPhone === others ? null : values.clientPhone) ?? client?.phone ?? '';
   const [unfolded] = useState(Boolean((kept && ((!preset && (client?.id || clientPhone)) || notes || validUntil)) || (validUntil && validUntil < today)));
   const [busy, setBusy] = useState(mine !== undefined && !mine.failed);
@@ -249,9 +252,14 @@ const Editor: React.FC<{
   const knownClient = clients.find(client => client.id === saved?.provider_client_id);
   const ownClient = knownClient?.origin === 'own' ? knownClient : undefined;
 
+  const typePhone = (clientPhone: string) => {
+    setOthers(null);
+    update({ clientPhone });
+  };
+
   const pickClient = (clientId: string) => {
     const { client, clientName } = typedOf(null, clients.find(item => item.id === clientId), simple);
-    update({ client, clientName, clientPhone: null });
+    update({ client: client && { ...client, settled: saved !== null }, clientName, clientPhone: null });
   };
 
   const setItem = (key: number, patch: Partial<ItemDraft>) => {
@@ -288,7 +296,7 @@ const Editor: React.FC<{
     setBusy(false);
     if (quote) {
       setSaved(quote);
-      setValues(current => (current.clientName === (quote.client_name ?? '') ? { ...current, client: typedOf(quote, undefined, simple).client, clientPhone: null } : current));
+      setValues(current => (current.clientName.trim() === (quote.client_name ?? '') ? { ...current, client: typedOf(quote, undefined, simple).client, clientPhone: null } : current));
     }
     if (quote?.status === 'sent') setTheirs(true);
     if (failed) setError(failed);
@@ -307,8 +315,12 @@ const Editor: React.FC<{
     try {
       const input = { id, exists: saved !== null, providerId, providerClientId: client?.id || null, clientName, clientPhone, title, items: itemsToSave(), validUntil, notes };
       if (validUntil && validUntil < today) throw new AppError('invalid_input', { message: t.vencido });
+      // On the phone before it goes: a page closed now finds it again under the same id
+      const tried = { ...values, tried: true };
+      setValues(tried);
+      if (simple && (!saved || readDraft(QUOTE_DRAFT + id))) writeDraft(QUOTE_DRAFT + id, tried);
       const answer = saveAndSendQuote(input, send || theirs).then(result => settle(id, result));
-      onTheirWay.set(id, { providerId, values, send, theirs, answer });
+      onTheirWay.set(id, { providerId, values: tried, send, theirs, answer });
       outcome = await answer;
       onChanged();
     } catch (err) {
@@ -365,7 +377,7 @@ const Editor: React.FC<{
   );
   const phoneField = (
     <Field id="orc-telefone" label="Celular do cliente (opcional)">
-      <input id="orc-telefone" className={inputClass} type="tel" value={clientPhone} onChange={e => update({ clientPhone: e.target.value })} />
+      <input id="orc-telefone" className={inputClass} type="tel" value={clientPhone} onChange={event => typePhone(event.target.value)} />
     </Field>
   );
   const itemFields = (
@@ -672,7 +684,7 @@ const Quotes: React.FC = () => {
       const id = key.slice(QUOTE_DRAFT.length);
       const draft = readDraft<QuoteTyped>(key);
       // One that is on the server, or that was tried and may have got there, is opened from the list
-      if (!draft || onTheirWay.has(id) || known(id) || (clientId && draft.client?.id !== clientId)) continue;
+      if (!draft || draft.tried || onTheirWay.has(id) || known(id) || (clientId && draft.client?.id !== clientId)) continue;
       // A new id: another tab may still be writing under the old one, and the last to be saved would take its place
       const next = freshId();
       clearDraft(key);
@@ -697,8 +709,14 @@ const Quotes: React.FC = () => {
   }, [unnamed]);
 
   if ((data.loading && !data.data) || unnamed) return <PageStatus />;
+  // Tried before this page was opened, and not in the list: whether it got there is found out by trying again
+  const lost = (journey.isNew && data.data ? draftKeys(QUOTE_DRAFT) : []).flatMap(key => {
+    const other = key.slice(QUOTE_DRAFT.length);
+    const values = readDraft<QuoteTyped>(key);
+    return values?.tried && !onTheirWay.has(other) && !known(other) ? [[other, { values, failed: true }] as const] : [];
+  });
   // What else is on its way, or did not get there: said in the list, and above a new quote
-  const lines = waiting.filter(([other]) => other !== id).map(([other, { values, failed }]) => (
+  const lines = [...waiting, ...lost].filter(([other]) => other !== id).map(([other, { values, failed }]) => (
     <div key={other} role="status" className="text-base text-gray-700">
       {(failed ? t.falhou : t.salvando)(values.title, values.clientName)}
       {failed && <LinkButton onClick={() => form.show(known(other) ? other : `${NEW}-${other}`)}>{t.tentar}</LinkButton>}
