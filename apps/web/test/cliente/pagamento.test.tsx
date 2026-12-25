@@ -4,6 +4,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { CLIENT_ID, PROVIDER_ID, bookingRow, newWorld, noAdmin, paymentRow, worldTables, type FakeSupabase, type World } from './fake';
+import { onOldScreens } from '../fixtures/telasAntigas';
 
 vi.mock('../../lib/supabase', async () => {
   const { createFakeSupabase } = await import('../web/fakeSupabase');
@@ -50,6 +51,7 @@ describe('payment of a booking (payments-create)', () => {
     fake.rpcs = { ...noAdmin };
     fake.session = { access_token: 't', user: { id: CLIENT_ID, email: 'maria@example.com' } };
   });
+  onOldScreens();
 
   it('creates a Pix charge and shows the copy-and-paste code, the QR code and the invoice link', async () => {
     fake.functionsHandlers['payments-create'] = () => ({ data: { ok: true, data: CHARGE }, error: null });

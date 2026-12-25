@@ -5,7 +5,7 @@ export const fim = {
   regiao: 'Fim da viagem',
   titulo: 'Como foi a viagem?',
   carregando: 'Abrindo o resumo da viagem…',
-  confirmado: 'Pagamento confirmado. Obrigado por viajar com a WorkEasy.',
+  confirmado: 'Pagamento confirmado. Obrigado por viajar com o WorkEasy.',
   toque: 'Toque em uma estrela. A nota não muda depois.',
   estrelas: (n: number) => (n === 1 ? '1 estrela' : `${n} estrelas`),
   obrigado: 'Obrigado pela sua nota.',
@@ -29,6 +29,16 @@ export const fim = {
   outra: 'Pedir outra corrida',
   voltarLista: 'Voltar às viagens',
   denovo: 'Tentar de novo',
+} as const;
+
+/** The whole document behind "Ver detalhes". The full page of the rides keeps its own words, by leg. */
+export const documento = {
+  recibo: 'Recibo da corrida',
+  valores: 'Valores da corrida',
+  semCaminho: 'Os detalhes do caminho não estão disponíveis.',
+  total: 'Valor final da corrida',
+  outraPessoa: 'Outra pessoa paga esta corrida. Os valores e o recibo do pagamento ficam com ela.',
+  conferencia: 'Valores em conferência.',
 } as const;
 
 export const gorjeta = {

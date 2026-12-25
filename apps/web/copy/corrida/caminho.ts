@@ -41,7 +41,7 @@ export const caminho = {
   mensagemFalhou: 'A mensagem não foi enviada. Toque de novo em Enviar.',
   detalhes: 'Ajuda, segurança e cancelamento',
   nota: (media: string) => `Nota ${media} de 5`,
-  novo: 'Novo na WorkEasy',
+  novo: 'Novo no WorkEasy',
   emViagem: 'Em viagem',
   boaViagem: 'Boa viagem! Esta tela avisa quando a viagem terminar.',
   chegaAoDestino: (minutos: number) => `Você chega em cerca de ${minutos} min.`,

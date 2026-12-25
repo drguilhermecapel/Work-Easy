@@ -5,11 +5,34 @@ export const porta = {
   servicosDetalhe: 'Diarista, eletricista, aulas e outros serviços',
   dirigir: 'Dirigir',
   dirigirDetalhe: 'Levar passageiros de carro em São Paulo',
+  /** Second line of "Dirigir" while the network takes no rides (DD235), and until the server answers. */
+  dirigirFechado: 'Ainda não abriu',
+  /** The way back in for who registered before and has no session on this phone. */
+  jaTenho: 'Já tenho cadastro',
   fatosTitulo: 'Antes de começar',
   fatos: [
     'Cadastro e pedidos sem mensalidade.',
-    'Você precisa de um celular e de um documento com foto.',
+    'Separe o RG ou a CNH, o CPF e a certidão de antecedentes.',
+    'A certidão é grátis e mostramos como tirar.',
     'A equipe confere o seu cadastro antes de você receber pedidos.',
   ],
   saibaMais: 'Saiba mais sobre ferramentas, comissão e cadastro',
+  /** The registration as it is today, in the order it happens. */
+  passos: [
+    { titulo: 'Responda 4 perguntas', texto: 'O que você faz, o seu bairro, o seu nome e o seu celular. Depois você entra com o seu e-mail.' },
+    { titulo: 'Envie as fotos dos seus documentos', texto: 'Uma de cada vez, com a câmera do celular. Só você e a equipe que analisa o cadastro veem os arquivos.' },
+    { titulo: 'Espere a análise da equipe', texto: 'Volte ao seu cadastro para ver a resposta. Se um documento for recusado, você vê o motivo e envia outro.' },
+    {
+      titulo: 'Receba pedidos no seu bairro',
+      texto:
+        'Só depois da aprovação você aparece nas buscas e vê pedidos. A quantidade depende da procura em cada bairro. Se a equipe recusar um documento depois, você sai das buscas até a nova aprovação.',
+    },
+  ],
+  documentosTitulo: 'Documentos que podem ser pedidos',
+  documentosTexto: 'Depende do que você faz. A equipe pode pedir:',
+  registroTitulo: 'Se a sua profissão tem registro',
+  registroTexto: [
+    'Na sua página, o número aparece como informado por você. Depois que a equipe confere o documento, ele aparece como confirmado.',
+    'As regras de cada profissão ficam na página do serviço. Quando uma regra ainda está a confirmar, a página avisa.',
+  ],
 } as const;

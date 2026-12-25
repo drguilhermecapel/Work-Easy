@@ -39,7 +39,7 @@
 | Gerar cobrança do atendimento (Trilha A) | Cliente do atendimento, em `/atendimentos/:id` (PaymentPanel) | Orienta | `payments-create`: só o cliente do atendimento e só com status `accepted`; senão 403 ou 409 `booking_not_payable` |
 | Gerar cobrança de orçamento aceito ou de cliente próprio (Trilha B) | Profissional com plano Pro, em `/pro/cobrancas` | Orienta | `charges-create`: exige `plan = 'pro'` (403 `pro_required`) e orçamento `accepted` |
 | Iniciar, concluir, cancelar atendimento | Profissional, em `/pro/agenda`; cliente, em `/atendimentos/:id` | Orienta | `transition_booking` (matriz na seção 2) |
-| Contestar atendimento | Cliente, até 7 dias depois do fim do horário | Não | `completed → disputed` (`BookingActions.tsx`) |
+| Dizer que teve um problema (contestar) | Cliente, até 7 dias depois do fim do horário | Não | `completed → disputed` (`BookingActions.tsx`) |
 | Decidir contestação | Você, em `/admin/disputas` | Sim | `admin_resolve_dispute`: só de `disputed` para `released` ou `canceled`, com motivo. A tela diz que não move dinheiro |
 | Aprovar prestador e ocupação | Você, em `/admin/prestadores/:id` | Sim | `admin_review_document`, `admin_set_registry_status`, `admin_set_occupation_approval`, `admin_set_provider_status` |
 | Marcar pagamento como tratado | Você, em `/admin/pagamentos`, seção "Exigem atenção" | Sim, com motivo | `admin_review_payment`: só para pagamento que está na lista `admin_payments_attention` |
@@ -62,7 +62,7 @@ Estas lacunas são do produto. Não foram corrigidas aqui. Cada uma tem o contor
 | L8 | Fora da contestação, não há cancelamento administrativo de atendimento pela tela. Resolver contestação para `canceled` não cancela cobrança em aberto nem devolve dinheiro (`admin_resolve_dispute` só move `status`) | Cobrança pode continuar aberta ou paga depois do cancelamento | Peça ao cliente ou ao profissional que cancele pelo app (remove a cobrança aberta). Ver SOP-10 |
 | L9 | Não existe marca de "não compareceu" para atendimento. `no_show` existe só em `shifts` (plantão de Cuidado) | Falta do profissional não tem estado próprio | SOP-12 (6.3) |
 | L10 | Não há expiração automática de atendimento `accepted` sem pagamento. `PAYMENT_OVERDUE` não muda o atendimento (`asaas-events.ts`) | Atendimento aceito pode ficar parado para sempre | SOP-07 e 6.2 |
-| L11 | O profissional pode iniciar a partir de `accepted`, antes do pagamento (`Agenda.tsx` mostra "Iniciar" para `accepted` e `paid`) | Serviço pode começar sem cobrança paga | Regra desta SOP: decida caso a caso e registre (SOP-07) |
+| L11 | O profissional pode iniciar a partir de `accepted`, antes do pagamento (`Agenda.tsx` mostra "Começar" para `accepted` e `paid`) | Serviço pode começar sem cobrança paga | Regra desta SOP: decida caso a caso e registre (SOP-07) |
 | L12 | Estorno do Asaas com atendimento já `disputed` ou `canceled`: `bookingTransition` (`asaas-events.ts`, linhas 158 a 165) só leva a `canceled` a partir de `paid`, então o webhook (`PAYMENT_REFUNDED`) não pede a transição. A matriz do banco também recusa `disputed → canceled` para o serviço (`private.booking_transition_allowed`, conferido por consulta de leitura em transação revertida). Não testado com webhook real | Pagamento devolvido pode deixar o atendimento em contestação, sem aviso na tela | Não devolva no painel do Asaas sem conferir o status do atendimento e registrar. Ver 6.6 |
 | L13 | Admin pode aplicar qualquer transição com motivo (ramo `v_admin` de `transition_booking`), inclusive `accepted → paid`, sem pagamento | Marcar pago sem dinheiro é possível por SQL | Proibido nesta SOP: ninguém muda `status` fora do app. `[DECISÃO DO DONO]` restringir no banco |
 | L14 | Lembretes automáticos de 24 h e de 2 h, com varredura a cada 15 min (`private.enqueue_booking_reminders`, migration `20261023100000`). Saem só com contato confirmado e credenciais de WhatsApp ou Resend; sem credencial, a linha fica `skipped`. Cliente sem login (CRM do prestador) não recebe | Você não sabe se o aviso saiu sem olhar a tabela `notifications` | Conferir o status em `notifications`; se não saiu, MS-07 manual, uma vez (SOP-08) |
@@ -239,15 +239,15 @@ Copie esta lista para a planilha `pedidos` de cada pedido. Marque a data e a hor
 
 ### SOP-08. Lembrete e início
 
-- **Quem:** você (lembrete) e o profissional (início). **Onde:** WhatsApp Business (MS-07); `/pro/agenda` (botão "Iniciar").
+- **Quem:** você (lembrete) e o profissional (início). **Onde:** WhatsApp Business (MS-07); `/pro/agenda` (botão "Começar").
 - **Lembrete:** o app agenda lembretes automáticos de 24 h e de 2 h (L14). Eles só saem com contato confirmado e credenciais de WhatsApp ou Resend. Confira o status em `notifications`. Se não saiu, envie MS-07 manualmente, uma vez, no dia anterior, até o fim da janela `[proposta]`.
-- **Início:** o profissional toca em "Iniciar" (`accepted` ou `paid` vira `in_progress`). Não há estado de "chegou".
+- **Início:** o profissional toca em "Começar" (`accepted` ou `paid` vira `in_progress`). Não há estado de "chegou".
 - **Prazo de cancelamento:** se alguém precisar cancelar, quem cancela é quem tem o botão no app (SOP-10).
 
 ### SOP-09. Conclusão, liberação e pergunta única
 
-- **Quem:** o profissional marca "Concluir" (`in_progress → completed`). O cliente pode "Liberar atendimento" (`completed → released`, motivo opcional) ou "Contestar atendimento" (até 7 dias depois do fim).
-- **Você:** 24 h depois do fim do horário sem "Concluir", envie MS-08 ao profissional `[proposta]`. Não há liberação automática: o atendimento fica `completed` sem prazo, e isso não impede a avaliação.
+- **Quem:** o profissional toca em "Terminar" (`in_progress → completed`). O cliente toca em "Confirmar que foi feito" (`completed → released`) ou em "Tive um problema" (`completed → disputed`, até 7 dias depois do fim).
+- **Você:** 24 h depois do fim do horário sem "Terminar", envie MS-08 ao profissional `[proposta]`. Não há liberação automática: o atendimento fica `completed` sem prazo, e isso não impede a avaliação.
 - **Pergunta única:** no dia útil seguinte ao serviço, roteiro S9 do O03, por WhatsApp. Registre `voltaria` (s, n ou vazio) e a frase, sem nome nem telefone (O01, §11.2) `[proposta]`.
 - **Avaliação:** só o cliente, pelo app, na Trilha A, depois de concluído e pago (ARQUITETURA). Não a empurre. Não peça nota por WhatsApp.
 - **Registro:** `resultado` (pago, aceito, perdido, cancelado, ensaio) e `valor_reais`.
@@ -316,12 +316,12 @@ Cada ramo tem: o sinal, o que conferir, o que fazer, o prazo, quem decide e o qu
 
 - **Antes do aceite:** uma mensagem de acompanhamento em 24 h, escrita por você (o O03 não tem roteiro para isso; o S12 é para profissional que não respondeu) `[proposta]`. Sem resposta em 48 h, marque o pedido como `perdido: sem resposta`. O pedido fecha sozinho em 7 dias (`closed`).
 - **Depois do aceite, sem pagamento:** o atendimento fica `accepted` sem prazo, porque nenhum processo automático o fecha (L10). Sinal: sem cobrança em 24 h. Você pergunta ao cliente com MS-05. Sem resposta em 48 h, peça que o cliente cancele pelo app (SOP-10). Se o início já passou e não há cancelamento, escale (seção 10).
-- **Depois do pagamento e sem início:** o profissional marca "Iniciar" ou "Cancelar". Sem nenhum dos dois em 24 h do horário, envie MS-08 ao profissional.
+- **Depois do pagamento e sem início:** o profissional toca em "Começar". Depois de pago, só a equipe cancela: o app não deixa o profissional cancelar. Sem início em 24 h do horário, envie MS-08 ao profissional.
 - **Registro:** o motivo na planilha, sem o nome do cliente.
 
 ### 6.3 Profissional não comparece (falta)
 
-- **Sinal:** o cliente relata que o profissional não foi, ou o profissional não marca "Iniciar" perto do horário.
+- **Sinal:** o cliente relata que o profissional não foi, ou o profissional não toca em "Começar" perto do horário.
 - **Conferir:** estado do atendimento em `/atendimentos` (cliente) e `/pro/agenda` (profissional); se houve pagamento, pela cobrança (SOP-07). Não existe marca de "não compareceu" (L9).
 - **Fazer no mesmo dia:** ouvir o profissional por escrito. Se a falta for confirmada:
   - atendimento `accepted` (sem pagamento): peça ao profissional que cancele pelo app (SOP-10);
@@ -577,10 +577,10 @@ Lembrete: {ocupação} com {nome do outro}, amanhã, das {início} às {fim}.
 Se precisar mudar, combinem entre vocês. Se for cancelar, faça pelo app, em Atendimentos, com o motivo.
 ```
 
-**MS-08. Marcar como concluído (profissional).** Quando: 24 h depois do fim, sem "Concluir".
+**MS-08. Marcar como concluído (profissional).** Quando: 24 h depois do fim, sem "Terminar".
 
 ```text
-Oi, {nome}. O atendimento de {dia} ainda aparece como em andamento no app. Quando terminar, toque em Concluir na sua Agenda, em /pro/agenda.
+Oi, {nome}. O atendimento de {dia} ainda aparece como em andamento no app. Quando terminar, toque em Terminar na sua Agenda, em /pro/agenda.
 ```
 
 **MS-09. Cancelamento pedido por WhatsApp.** Quando: alguém pede cancelamento por aqui.

@@ -5,7 +5,7 @@ import { profileRow, type FakeSupabase, type TableCall } from './fakeSupabase';
 
 // FD-09: a notice link opened without a session (e-mail, WhatsApp button) lands on the item right after the
 // sign-in. The item screens are wrapped in RequireSession, which sends the visitor to /entrar?next=<path>, and
-// Entrar honours `next` through safeNext; nothing in Entrar changes for this.
+// Entrar honours `next` through safeNext.
 vi.mock('../../lib/supabase', async () => {
   const { createFakeSupabase } = await import('./fakeSupabase');
   return { supabase: createFakeSupabase(), backendEnabled: true };
@@ -16,6 +16,8 @@ const { AuthProvider } = await import('../../contexts/AuthContext');
 const { default: Entrar } = await import('../../pages/conta/Entrar');
 const { default: RequireSession } = await import('../../components/RequireSession');
 const { refreshPublicSettings } = await import('../../config/features');
+const { CONSENT_VERSIONS } = await import('../../config/legal');
+const { REQUIRED_CONSENTS } = await import('../../services/account');
 const { routeFor } = await import('../../supabase/functions/_shared/notifications');
 const fake = supabase as unknown as FakeSupabase;
 
@@ -36,7 +38,7 @@ const renderAt = (path: string) =>
           <Route path="/atendimentos/:id" element={<RequireSession><p>Tela do atendimento</p></RequireSession>} />
           <Route path="/pedidos/:id" element={<RequireSession><p>Tela do pedido</p></RequireSession>} />
           <Route path="/pro/cadastro" element={<RequireSession><p>Tela do cadastro</p></RequireSession>} />
-          <Route path="/conta" element={<p>Sua conta</p>} />
+          <Route path="/" element={<p>Página inicial</p>} />
         </Routes>
       </MemoryRouter>
     </AuthProvider>,
@@ -52,7 +54,11 @@ describe('a notice link opened without a session (plan FD-09)', () => {
       platform_settings: () => ({ data: [], error: null }),
       profiles: (call: TableCall) => ({ data: call.op === 'select' ? profileRow('user-1') : null, error: null }),
       providers: () => ({ data: null, error: null }),
-      consents: () => ({ data: [], error: null }),
+      // Who already accepted the current texts: the sign-in has nothing more to ask
+      consents: () => ({
+        data: REQUIRED_CONSENTS.map(purpose => ({ id: purpose, user_id: 'user-1', purpose, version: CONSENT_VERSIONS[purpose], granted: true, at: '2030-01-01T10:00:00Z' })),
+        error: null,
+      }),
     };
     fake.rpcs = { is_admin: () => ({ data: false, error: null }) };
   });
@@ -72,10 +78,10 @@ describe('a notice link opened without a session (plan FD-09)', () => {
     expect(await screen.findByText(screenText)).toBeInTheDocument();
   });
 
-  it('refuses a return address on another site and goes to the account instead', async () => {
+  it('refuses a return address on another site and goes to the start instead', async () => {
     renderAt(`/entrar?next=${encodeURIComponent('//evil.example/pedidos')}`);
     await screen.findByTestId('where');
     act(() => fake.signIn({ id: 'user-1', email: 'pessoa@exemplo.invalid' }));
-    expect(await screen.findByText('Sua conta')).toBeInTheDocument();
+    expect(await screen.findByText('Página inicial')).toBeInTheDocument();
   });
 });

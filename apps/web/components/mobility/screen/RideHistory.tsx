@@ -37,7 +37,7 @@ export default function RideHistory({ rides, onOpen, onOthers, onBack }: {
         </li>)}
       </ul>}
       {trips.length > shown && <Button type="button" variant="simpleSecondary" onClick={() => setShown(shown + PAGE)}>{t.maisViagens}</Button>}
-      <Button type="button" variant="simple" onClick={onBack}>{t.voltar}</Button>
+      <Button type="button" variant="simpleSecondary" onClick={onBack}>{t.voltar}</Button>
       <Button type="button" variant="simpleSecondary" onClick={onOthers}>{t.outras}</Button>
     </div>
   </section>;

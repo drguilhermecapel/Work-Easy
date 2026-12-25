@@ -93,7 +93,7 @@ export default function Publicar({ dashboard, refresh, now }: ShiftPanelProps & 
           <div className="flex flex-wrap gap-x-5 gap-y-1">
             <label className="flex gap-2 items-center">
               <input type="radio" name="pagamento" checked={intermediated} onChange={() => setIntermediated(true)} />
-              Pelo Work Easy
+              Pelo WorkEasy
             </label>
             <label className="flex gap-2 items-center">
               <input type="radio" name="pagamento" checked={!intermediated} onChange={() => setIntermediated(false)} />
@@ -101,8 +101,8 @@ export default function Publicar({ dashboard, refresh, now }: ShiftPanelProps & 
             </label>
           </div>
           <p className="text-gray-600">{intermediated
-            ? 'O contratante paga o valor anunciado. Em serviços liberados e com termos aceitos, o Work Easy desconta 10% do repasse. Nos demais, a comissão é zero.'
-            : 'A equipe acerta os valores diretamente, sem cobrança nem comissão pelo Work Easy.'}</p>
+            ? 'O contratante paga o valor anunciado. Em serviços liberados e com termos aceitos, o WorkEasy desconta 10% do repasse. Nos demais, a comissão é zero.'
+            : 'A equipe acerta os valores diretamente, sem cobrança nem comissão pelo WorkEasy.'}</p>
         </fieldset>
         {validSeries && period && !started && !tooLong && validPrice &&
           <p className="text-sm rounded-xl p-3 bg-gray-50" role="status">

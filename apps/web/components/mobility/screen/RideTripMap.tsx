@@ -1,11 +1,13 @@
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
 import { CarFront, Compass } from 'lucide-react';
 import { caminho as t } from '../../../copy/corrida/caminho';
+import { lazyPiece } from '../../../lib/lazyPiece';
 import { useNow } from '../../../lib/useNow';
 import type { RideTrip } from '../../../services/rideTrip';
 import Button from '../../ui/Button';
 
-const RideCityMap = lazy(() => import('../RideCityMap'));
+// The biggest file of the ride: without it the driver, the plate and the code stay on the screen
+const RideCityMap = lazyPiece(() => import('../RideCityMap'));
 /** From this age on, the screen says how old the position is. */
 const OLD_MS = 30_000;
 

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   DATE,
+  ROOT,
   SITE,
   TEMPLATE,
   ldBlocks,
@@ -70,6 +71,44 @@ describe('static pages (data/static-pages.json)', () => {
     expect(result.sitemapPaths).toContain('/como-funciona');
   });
 
+  it('start with what to do, and keep the whole text closed under it (DD237)', () => {
+    const links = [
+      { to: '/pedido', label: 'Fazer um pedido' },
+      { to: '/categorias', label: 'Ver as categorias' },
+    ];
+    const body = mod.buildPages({ ...smallInputs(), staticPages: [entry({ links })], warn: () => {} }).find(page => page.path === '/como-funciona')!.body;
+    const at = (text: string) => body.indexOf(text);
+    expect(body).toMatch(/<a href="\/pedido" class="[^"]*w-full min-h-12[^"]*">Fazer um pedido<\/a>/);
+    const order = ['</h1>', 'Fazer um pedido</a>', 'Ver as categorias</a>', '<details>', 'Ver detalhes</summary>', ...entry().paragraphs, '</details>'].map(at);
+    expect(order.every(position => position >= 0)).toBe(true);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    // One button: the other links are in the list
+    expect(body.match(/w-full min-h-12/g)).toHaveLength(1);
+  });
+
+  it('say what the page is about and offer its own main button, unless this build takes no request', () => {
+    const staticPages = [entry({ lead: 'Diga o que precisa e o seu bairro.', main: { to: '/pedido?servico=pintor', label: 'Pedir um pintor' } })];
+    const bodyOf = (canRequest: boolean) =>
+      mod.buildPages({ ...smallInputs(), staticPages, canRequest, warn: () => {} }).find(page => page.path === '/como-funciona')!.body;
+    const body = bodyOf(true);
+    const order = ['</h1>', 'Diga o que precisa e o seu bairro.', 'Pedir um pintor</a>', 'Ver as categorias</a>', '<details>'].map(text => body.indexOf(text));
+    expect(order.every(position => position >= 0)).toBe(true);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(body.match(/w-full min-h-12/g)).toHaveLength(1);
+    const without = bodyOf(false);
+    expect(without).not.toContain('Pedir um pintor');
+    expect(without).toMatch(/<a href="\/categorias" class="[^"]*w-full min-h-12[^"]*">Ver as categorias<\/a>/);
+  });
+
+  it('never offer the care line, since only the server knows whether it is open', () => {
+    const pages = mod.buildPages({ ...mod.loadInputs(ROOT, () => {}), warn: () => {} }).filter(({ kind }) => kind === 'estatica');
+    expect(pages.map(({ path }) => path)).toContain('/para-familias');
+    for (const page of pages) {
+      expect(page.body).not.toMatch(/href="\/(cuidado|para-familias)"/);
+      expect(page.body.match(/w-full min-h-12/g)).toHaveLength(1);
+    }
+  });
+
   it('keep the title as given when it already names the site', async () => {
     const { root, dist } = project({ staticPages: [entry({ title: 'Sobre o WorkEasy' })] });
     await mod.prerender({ root, distDir: dist, siteUrl: SITE, buildDate: DATE, ...quiet });
@@ -99,6 +138,8 @@ describe('static pages (data/static-pages.json)', () => {
     ['a link to another site', { links: [{ to: 'https://example.com', label: 'Fora' }] }, /"to" deve ser um caminho interno/],
     ['a protocol-relative link', { links: [{ to: '//example.com', label: 'Fora' }] }, /"to" deve ser um caminho interno/],
     ['a link without a label', { links: [{ to: '/categorias', label: '' }] }, /link sem "label"/],
+    ['an empty opening sentence', { lead: ' ' }, /"lead" vazio/],
+    ['a main button to another site', { main: { to: 'https://example.com', label: 'Fora' } }, /"to" deve ser um caminho interno/],
   ] as Array<[string, Partial<StaticEntry>, RegExp]>)('fail the build, writing nothing, with %s', async (_, overrides, message) => {
     const { root, dist } = project({ staticPages: [entry(overrides)] });
     await expect(mod.prerender({ root, distDir: dist, siteUrl: SITE, ...quiet })).rejects.toThrow(message);

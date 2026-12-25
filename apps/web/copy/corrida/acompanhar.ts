@@ -17,5 +17,5 @@ export const acompanhar = {
   fim: 'Este link não mostra mais a viagem',
   fimMotivo: 'A viagem acabou, o tempo do link terminou ou a pessoa parou de compartilhar.',
   fimAjuda: 'Quer saber como a pessoa está? Fale direto com ela.',
-  conhecer: 'Conhecer a WorkEasy',
+  conhecer: 'Conhecer o WorkEasy',
 } as const;

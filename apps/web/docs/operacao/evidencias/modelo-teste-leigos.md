@@ -5,7 +5,7 @@ Copie este arquivo para `AAAA-MM-DD-teste-leigos-rodada-N.md`. Protocolo em
 
 - **Condutor:** dono / segunda pessoa
 - **Ambiente:** prévia do ensaio, versão (marcador de versão da prévia):
-- **Telas testadas:** atual / nova (`?ui=nova`), quais jornadas:
+- **Telas testadas:** nova (padrão) / antiga (`?ui=antiga`), quais jornadas:
 - **Perfil:** _ de 5 com 55+; _ de 5 sem médio completo; _ Android, _ iPhone; _ com letra aumentada
 
 ## Resultado por tarefa

@@ -42,6 +42,19 @@ export const clearDraft = (key: string): void => {
   }
 };
 
+/** The kept drafts whose key begins with `prefix`, the last written first. */
+export const draftKeys = (prefix: string): string[] => {
+  try {
+    return Object.keys(window.localStorage)
+      .filter(key => key.startsWith(PREFIX + prefix))
+      .map(key => ({ key: key.slice(PREFIX.length), savedAt: (JSON.parse(window.localStorage.getItem(key) ?? '{}') as Partial<Stored<unknown>>).savedAt ?? 0 }))
+      .sort((a, b) => b.savedAt - a.savedAt)
+      .map(({ key }) => key);
+  } catch {
+    return [];
+  }
+};
+
 /** Clears every draft of this browser (sign-out and account deletion: the next person must not see them). */
 export const clearAllDrafts = (): void => {
   try {

@@ -1,11 +1,13 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fim as t, gorjeta, historico } from '../../../copy/corrida/fim';
+import { documento, fim as t, gorjeta, historico } from '../../../copy/corrida/fim';
 import { pagar } from '../../../copy/corrida/pagar';
 import { pix } from '../../../copy/corrida/pix';
 import { preco, viagem } from '../../../copy/corrida/tela';
 import { expectAccessibleScreen } from '../../a11y/contract';
+import { simpleSecondaryButton } from '../../../components/ui/classes';
+import { openNetwork } from './network';
 
 // Plan CP-11: stars, tip, receipt and list of trips on the ride screen, with nothing to open first.
 const state = vi.hoisted(() => ({
@@ -64,7 +66,7 @@ const tap = async (name: string | RegExp) => {
 };
 const plain = (text: string) => text.replace(/\u00a0/g, ' ');
 const open = async () => {
-  const view = render(<MemoryRouter><RideScreen guest={false} offlineDemo={false} userId="eu" destination="" legacy={() => <p>Página completa</p>} /></MemoryRouter>);
+  const view = render(<MemoryRouter><RideScreen guest={false} offlineDemo={false} userId="eu" network={openNetwork} destination="" legacy={() => <p>Página completa</p>} /></MemoryRouter>);
   await act(async () => { await vi.dynamicImportSettled(); });
   await pass(0);
   return view;
@@ -114,7 +116,10 @@ describe('stars and receipt', () => {
     for (const part of ['R$ 23,50', '20/12/2026 12:25', 'Rua A, 10', 'Rua B, 20', 'Bruna', t.pago]) expect(text).toContain(part);
     expect(text).not.toMatch(/Exemplo|-23[.,]6|°|Estornos|comissão|Consultar recibo/i);
     await tap(t.detalhes);
-    expect(screen.getByRole('article', { name: 'Documento da viagem' })).toHaveTextContent('Estornos e reversões');
+    const document = screen.getByRole('article', { name: 'Documento da viagem' });
+    expect(document).toHaveTextContent('Estornos e reversões');
+    expect(within(document).getByRole('heading', { name: documento.recibo })).toBeInTheDocument();
+    expect(document).not.toHaveTextContent(/trecho|conciliação/i);
     await tap(t.esconder);
     expect(screen.queryByRole('article')).toBeNull();
   });
@@ -271,6 +276,8 @@ describe('list of trips', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(20);
     await tap(historico.maisViagens);
     expect(screen.getAllByRole('listitem')).toHaveLength(25);
+    // Leaving the list is not the main thing to do on it
+    expect(screen.getByRole('button', { name: historico.voltar })).toHaveClass(...simpleSecondaryButton.split(' '));
     await tap(historico.voltar);
     expect(screen.queryByRole('heading', { name: historico.titulo })).toBeNull();
   });

@@ -1,7 +1,7 @@
 -- Quote integrity: only an approved provider with an approved occupation sends a quote, and a sent
 -- quote keeps its offer until it goes back to draft.
 begin;
-select plan(9);
+select plan(10);
 select has_function('tests', 'setup_fixture', 'test helpers are installed (run 00_helpers first)');
 select tests.setup_fixture();
 
@@ -45,6 +45,10 @@ select lives_ok($$update public.quotes set items = '[{"description":"Torneira","
                 'and is sent again with the new items');
 select is((select total_cents from public.quotes where id = (select id from ids where name = 'q1')), 15000,
           'the total is recomputed from the items sent');
+-- What the form of the quote does (services/quotes.ts): the new offer and the draft in one change.
+select lives_ok($$update public.quotes set items = '[{"description":"Torneira","quantity":4,"unit_price_cents":5000}]', status = 'draft'
+                   where id = (select id from ids where name = 'q1')$$,
+                'a sent quote takes the new items on its way back to draft');
 
 select * from finish();
 rollback;

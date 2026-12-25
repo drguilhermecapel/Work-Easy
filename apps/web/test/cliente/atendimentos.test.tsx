@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { CLIENT_ID, OLD_PERIOD, PROVIDER_ID, bookingRow, newWorld, noAdmin, worldTables, type FakeSupabase, type World } from './fake';
+import { onOldScreens } from '../fixtures/telasAntigas';
 
 vi.mock('../../lib/supabase', async () => {
   const { createFakeSupabase } = await import('../web/fakeSupabase');
@@ -61,6 +62,7 @@ describe('/atendimentos and /atendimentos/:id with a backend', () => {
     fake.rpcs = { ...noAdmin, transition_booking: () => ({ data: 'canceled', error: null }) };
     signInAs(CLIENT_ID);
   });
+  onOldScreens();
 
   describe('list', () => {
     it('sends visitors to /entrar', async () => {

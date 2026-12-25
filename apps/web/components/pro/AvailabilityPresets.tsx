@@ -1,11 +1,12 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { simples } from '../../copy/trabalho/simples';
 import { setWeeklyHours, type AvailabilityRow } from '../../services/proAgenda';
 import ErrorAlert from '../ErrorAlert';
 import Button from '../ui/Button';
-import { cardClassRoomy } from '../ui/classes';
-import { simpleScope } from '../ui/simpleScope';
+import { cardClassRoomy, simpleButton } from '../ui/classes';
 import ConfirmDialog from '../ui/ConfirmDialog';
+import FocusedStatus from '../ui/FocusedStatus';
 import { weekSummary } from './weekSummary';
 
 const t = simples.horarios;
@@ -15,13 +16,20 @@ const PRESETS = [
 ] as const;
 type Preset = (typeof PRESETS)[number];
 
-/** Plan QT-10: the working hours in one line and one tap. `children` is the day-by-day editor, behind "Escolher". */
-const AvailabilityPresets: React.FC<{ availability: AvailabilityRow[]; onChanged: () => void; children: React.ReactNode }> = ({
-  availability,
-  onChanged,
-  children,
-}) => {
+interface Props {
+  availability: AvailabilityRow[];
+  /** Nothing else on the screen asks for the first tap: the first preset is the main button. */
+  main: boolean;
+  onChanged: () => void;
+  /** The day-by-day editor, behind "Escolher". */
+  children: React.ReactNode;
+}
+
+/** Plan QT-10: the working hours in one line and one tap. */
+const AvailabilityPresets: React.FC<Props> = ({ availability, main, onChanged, children }) => {
   const empty = availability.length === 0;
+  // Who came to say the hours for the first time goes on to the next step of the home; who only changes them stays
+  const [first] = useState(empty);
   const [changing, setChanging] = useState(false);
   const [picking, setPicking] = useState(false);
   const [asking, setAsking] = useState<Preset | null>(null);
@@ -29,6 +37,21 @@ const AvailabilityPresets: React.FC<{ availability: AvailabilityRow[]; onChanged
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const saving = useRef(false);
+  // The hours just saved are read again a moment later: the questions leave the screen at once
+  const asks = changing || (empty && !saved);
+
+  // "Escolher os horários" of the home comes with #horarios: straight here, after the page itself took the focus
+  // (components/AccessibilityLayer.tsx)
+  const title = useRef<HTMLHeadingElement>(null);
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash !== '#horarios') return;
+    const timer = setTimeout(() => {
+      title.current?.scrollIntoView?.({ block: 'start' });
+      title.current?.focus({ preventScroll: true });
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [hash]);
 
   const save = async (preset: Preset) => {
     if (saving.current) return;
@@ -53,21 +76,25 @@ const AvailabilityPresets: React.FC<{ availability: AvailabilityRow[]; onChanged
 
   return (
     <section aria-labelledby="agenda-horarios" className={`${cardClassRoomy} space-y-3`}>
-      <h2 id="agenda-horarios" className="text-lg font-bold text-gray-800">{t.titulo}</h2>
-      {empty ? (
-        <p className="text-base text-gray-700">{t.nenhum}</p>
-      ) : (
+      <h2 id="agenda-horarios" ref={title} tabIndex={-1} className="scroll-mt-20 text-lg font-bold text-gray-800 focus:outline-hidden">{t.titulo}</h2>
+      {empty && asks && <p className="text-base text-gray-700">{t.nenhum}</p>}
+      {!empty && (
         <ul className="text-base font-semibold text-gray-800">
           {weekSummary(availability).map(line => <li key={line}>{line}</li>)}
         </ul>
       )}
-      <p role="status" className={saved ? 'text-base text-green-700' : 'sr-only'}>{saved ? t.salvo : ''}</p>
-      {empty || changing ? (
+      {saved && (
+        <FocusedStatus>
+          <p>{t.salvo}</p>
+          {first && <Link to="/pro" className={simpleButton}>{t.proximoPasso}</Link>}
+        </FocusedStatus>
+      )}
+      {asks ? (
         <>
           {PRESETS.map((preset, index) => (
             <Button
               key={preset.label}
-              variant={index === 0 && empty ? 'simple' : 'simpleSecondary'}
+              variant={index === 0 && empty && main ? 'simple' : 'simpleSecondary'}
               disabled={busy}
               onClick={() => (empty ? void save(preset) : setAsking(preset))}
             >
@@ -75,10 +102,14 @@ const AvailabilityPresets: React.FC<{ availability: AvailabilityRow[]; onChanged
             </Button>
           ))}
           <Button variant="simpleSecondary" aria-expanded={picking} onClick={() => { setChanging(true); setPicking(!picking); }}>{t.escolher}</Button>
-          {picking && <div className={simpleScope}>{children}</div>}
+          {picking && children}
+          {/* Hours picked by hand are saved one by one: this says that they are all there */}
+          {changing && !empty && (
+            <Button variant="simpleSecondary" onClick={() => { setChanging(false); setPicking(false); setSaved(true); }}>{t.pronto}</Button>
+          )}
         </>
       ) : (
-        <Button variant="simpleSecondary" onClick={() => setChanging(true)}>{t.mudar}</Button>
+        <Button variant="simpleSecondary" onClick={() => { setChanging(true); setSaved(false); }}>{t.mudar}</Button>
       )}
       <ErrorAlert error={error} />
       <ConfirmDialog

@@ -1,10 +1,11 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { ChevronRight, Plus } from 'lucide-react';
 import { findOccupation } from '../../catalog';
 import { useAuth } from '../../contexts/AuthContext';
 import { backendEnabled } from '../../lib/supabase';
 import { useAsync } from '../../lib/useAsync';
+import { useJourney } from '../../lib/useJourney';
 import { listMyRequests } from '../../services/requests';
 import BackendNotice from '../../components/BackendNotice';
 import ErrorAlert from '../../components/ErrorAlert';
@@ -62,8 +63,10 @@ const RequestList: React.FC<{ userId: string }> = ({ userId }) => {
   );
 };
 
+/** The old list. On the simple screens, "Meus serviços" shows the requests and the services together (plan SC-01). */
 const Pedidos: React.FC = () => {
   const auth = useAuth();
+  const { isNew } = useJourney('cliente');
   if (!backendEnabled || auth.mode !== 'backend') {
     return (
       <BackendNotice title="Pedidos online ainda não disponíveis">
@@ -75,6 +78,7 @@ const Pedidos: React.FC = () => {
       </BackendNotice>
     );
   }
+  if (isNew) return <Navigate to="/meus-servicos" replace />;
   return (
     <RequireSession>
       <RequestList userId={auth.authUser?.id ?? ''} />

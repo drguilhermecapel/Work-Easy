@@ -19,9 +19,10 @@ interface ConsoleProps {
 function SessionConsole({ title, content: Content, userId, driverView }: ConsoleProps & { userId: string }) {
   const { data, loading, loadError, error, offline, refreshDisabled, busy, run, reload } = useDriverConsole(userId);
 
+  // The operator reads which switch is off, and a driver what it means for the day
   const closed = (
     <p role="status" className="text-sm text-gray-700">
-      O módulo de corridas está desativado neste ambiente.
+      {driverView ? 'As corridas não estão abertas agora.' : 'O módulo de corridas está desativado neste ambiente.'}
     </p>
   );
   return (

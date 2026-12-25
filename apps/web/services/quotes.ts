@@ -1,5 +1,5 @@
 import { features } from '../config/features';
-import { AppError } from '../lib/errors';
+import { AppError, toAppError } from '../lib/errors';
 import { formatCents } from '../lib/money';
 import { toE164BR } from '../lib/phone';
 import type { Tables } from '../lib/database.types';
@@ -56,7 +56,10 @@ export const effectiveQuoteStatus = (quote: Pick<QuoteRow, 'status' | 'valid_unt
   quote.status === 'sent' && quote.valid_until !== null && quote.valid_until < today ? 'expired' : quote.status;
 
 export interface QuoteInput {
-  id?: string;
+  /** Chosen here before the first save, so that a try whose answer was lost never makes a second quote. */
+  id: string;
+  /** Whether the server is known to have it. */
+  exists: boolean;
   providerId: string;
   providerClientId: string | null;
   clientName: string;
@@ -102,37 +105,67 @@ export const listQuotes = (providerId: string): Promise<QuoteRow[]> =>
     ),
   );
 
-/** Saves a draft (or edits one that was sent). The total is computed by the server. */
-export const saveQuote = (input: QuoteInput): Promise<QuoteRow> =>
-  guard(async () => {
-    validate(input);
-    const typedPhone = input.clientPhone.trim();
-    const phone = typedPhone ? toE164BR(typedPhone) : null;
-    if (typedPhone && !phone) throw new AppError('invalid_phone');
-    const row = {
-      provider_client_id: input.providerClientId,
-      client_name: input.clientName.trim() || null,
-      client_phone: phone,
-      title: input.title.trim(),
-      items: input.items.map(item => ({
-        description: item.description.trim(),
-        quantity: item.quantity,
-        unit_price_cents: item.unit_price_cents,
-      })),
-      valid_until: input.validUntil || null,
-      notes: input.notes.trim() || null,
-    };
-    if (input.id) {
-      return unwrap<QuoteRow>(await db().from('quotes').update(row).eq('id', input.id).select(QUOTE_COLUMNS).single());
-    }
-    return unwrap<QuoteRow>(
-      await db().from('quotes').insert({ ...row, provider_id: input.providerId, status: 'draft' }).select(QUOTE_COLUMNS).single(),
-    );
-  });
+/** The columns to write; throws what the person has to correct first. The total is computed by the server. */
+const rowOf = (input: QuoteInput) => {
+  validate(input);
+  const typedPhone = input.clientPhone.trim();
+  const phone = typedPhone ? toE164BR(typedPhone) : null;
+  if (typedPhone && !phone) throw new AppError('invalid_phone');
+  return {
+    provider_client_id: input.providerClientId,
+    client_name: input.clientName.trim() || null,
+    client_phone: phone,
+    title: input.title.trim(),
+    items: input.items.map(item => ({
+      description: item.description.trim(),
+      quantity: item.quantity,
+      unit_price_cents: item.unit_price_cents,
+    })),
+    valid_until: input.validUntil || null,
+    notes: input.notes.trim() || null,
+  };
+};
+
+const change = (id: string, columns: Partial<ReturnType<typeof rowOf>> & { status: 'draft' | 'sent' }): Promise<QuoteRow> =>
+  guard(async () => unwrap<QuoteRow>(await db().from('quotes').update(columns).eq('id', id).select(QUOTE_COLUMNS).single()));
 
 /** The provider moves a quote between draft and sent; accepted/declined come from the client's link. */
-export const setQuoteStatus = (id: string, status: 'draft' | 'sent'): Promise<QuoteRow> =>
-  guard(async () => unwrap<QuoteRow>(await db().from('quotes').update({ status }).eq('id', id).select(QUOTE_COLUMNS).single()));
+export const setQuoteStatus = (id: string, status: 'draft' | 'sent'): Promise<QuoteRow> => change(id, { status });
+
+export interface QuoteOutcome {
+  quote: QuoteRow | null;
+  error: unknown;
+}
+
+/** Saves a quote and, when asked, sends it. What was saved counts even if the sending fails: the next tap goes on with it. */
+export const saveAndSendQuote = (input: QuoteInput, send: boolean): Promise<QuoteOutcome> => {
+  const row = rowOf(input);
+  const save = async (status: 'draft' | 'sent'): Promise<QuoteRow> => {
+    if (!input.exists) {
+      const added = await db().from('quotes').insert({ ...row, id: input.id, provider_id: input.providerId, status }).select(QUOTE_COLUMNS).single();
+      // Already there: the first try arrived, and only its answer was lost
+      if (toAppError(added.error).code !== 'duplicate') return unwrap<QuoteRow>(added);
+    }
+    return change(input.id, { ...row, status });
+  };
+  return (async () => {
+    let quote: QuoteRow | null = null;
+    try {
+      try {
+        quote = await guard(() => save(send ? 'sent' : 'draft'));
+      } catch (error) {
+        // The offer of a sent quote only changes back as a draft (guard_quote, 20261109000002); and who may not send
+        // still keeps what was written
+        if (!send || !['invalid_transition', 'not_allowed'].includes(toAppError(error).code)) throw error;
+        quote = await guard(() => save('draft'));
+        quote = await setQuoteStatus(quote.id, 'sent');
+      }
+      return { quote, error: null };
+    } catch (error) {
+      return { quote, error };
+    }
+  })();
+};
 
 /** Only drafts can be deleted. */
 export const deleteQuote = (id: string): Promise<void> =>

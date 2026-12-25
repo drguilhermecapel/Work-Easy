@@ -1,14 +1,19 @@
-import React, { Suspense, lazy, useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { Ban, CheckCircle2, Download, FileCheck2, LogOut, Trash2, UserRound } from 'lucide-react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { CheckCircle2, ChevronRight, CircleHelp, Download, LogOut, ShieldCheck, Trash2, UserRound, type LucideIcon } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { backendEnabled } from '../../lib/supabase';
+import { lazyPiece } from '../../lib/lazyPiece';
 import { useAsync } from '../../lib/useAsync';
+import { pageTitle, useDocumentTitle } from '../../lib/useDocumentTitle';
 import { downloadJson } from '../../lib/download';
 import { clearPendingRequestId, clearRequestDraft } from '../../lib/requestDraft';
 import { formatPhoneBR } from '../../lib/phone';
 import { APP_TIME_ZONE, formatDateBR, todayInSaoPaulo } from '../../lib/timezone';
-import { CONSENT_VERSIONS } from '../../config/legal';
+import { features } from '../../config/features';
+import { legalDocById } from '../../config/legal';
+import { externalLinkProps } from '../../platform/external';
+import { conciergeLink } from '../cliente/concierge';
 import {
   DELETE_CONFIRMATION,
   deleteMyAccount,
@@ -23,17 +28,23 @@ import { listMyBlocks, unblockUser } from '../../services/safety';
 import type { ConsentPurpose, ConsentRow, ProfileRow } from '../../services/types';
 import BackendNotice from '../../components/BackendNotice';
 import ErrorAlert from '../../components/ErrorAlert';
+import FieldError from '../../components/FieldError';
 import PageStatus from '../../components/PageStatus';
 import TermsGate from '../../components/TermsGate';
+import ThemeToggle from '../../components/ThemeToggle';
 import UiSizeToggle from '../../components/UiSizeToggle';
 import RoleAndMore from '../../components/conta/RoleAndMore';
-import { useSimpleNav } from '../../lib/useSimpleNav';
+import Button from '../../components/ui/Button';
+import ConfirmDialog from '../../components/ui/ConfirmDialog';
+import FoldRow from '../../components/ui/FoldRow';
 import { simpleScope } from '../../components/ui/simpleScope';
-import { cardClassRoomy, inputClass, primaryButton, secondaryButton } from '../../components/ui/classes';
+import { cardClassRoomy, cardRowLink, cardSurface, simpleButton, simpleInput, simpleLabel } from '../../components/ui/classes';
+import { aceites, bloqueios, conta as t, copiaDosDados, demonstracao, exclusao, meusDados, sairDaConta } from '../../copy/cliente/conta';
 
-const DeviceNotices = lazy(() => import('../../components/avisos/DeviceNotices'));
+const DeviceNotices = lazyPiece(() => import('../../components/avisos/DeviceNotices'));
 
-const card = cardClassRoomy;
+/** Address that opens the deletion, for whoever comes from /excluir-conta. */
+const DELETE_HASH = '#excluir';
 
 const formatDateTime = (iso: string) =>
   new Date(iso).toLocaleString('pt-BR', {
@@ -45,7 +56,23 @@ const formatDateTime = (iso: string) =>
     minute: '2-digit',
   });
 
-const ROLE_LABELS: Record<ProfileRow['role'], string> = { client: 'Cliente', provider: 'Prestador de serviço' };
+/** One subject of the account: a row that opens in place, two taps at most from any right of the person. */
+const Row: React.FC<{ title: string; icon: LucideIcon; open?: boolean; children: React.ReactNode }> = ({ title, icon: Icon, open, children }) => (
+  <section aria-label={title} className={cardSurface}>
+    <FoldRow title={<h2>{title}</h2>} icon={<Icon size={20} aria-hidden="true" className="shrink-0 text-primary" />} open={open}>
+      {children}
+    </FoldRow>
+  </section>
+);
+
+/** One of the rows inside "Privacidade e excluir conta". */
+const Right: React.FC<{ title: string; open?: boolean; children: React.ReactNode }> = ({ title, open, children }) => (
+  <div className="border-t border-gray-100">
+    <FoldRow title={<h3>{title}</h3>} open={open}>
+      <div className="space-y-4 px-4 pb-4">{children}</div>
+    </FoldRow>
+  </div>
+);
 
 // ---- Profile ---------------------------------------------------------------
 
@@ -76,93 +103,52 @@ const ProfileForm: React.FC<{ profile: ProfileRow; onSaved: () => void }> = ({ p
   return (
     <form onSubmit={save} className="space-y-4">
       <div>
-        <label htmlFor="conta-nome" className="block text-sm font-medium text-gray-700 mb-1">Nome completo</label>
-        <input id="conta-nome" className={inputClass} autoComplete="name" value={fullName} onChange={e => setFullName(e.target.value)} />
-      </div>
-      <div className="grid sm:grid-cols-2 gap-4">
-        <div>
-          <label htmlFor="conta-telefone" className="block text-sm font-medium text-gray-700 mb-1">Telefone com DDD</label>
-          <input
-            id="conta-telefone"
-            className={inputClass}
-            type="tel"
-            autoComplete="tel"
-            placeholder="(11) 98765-4321"
-            value={phone}
-            onChange={e => setPhone(e.target.value)}
-          />
-        </div>
-        <div>
-          <label htmlFor="conta-cidade" className="block text-sm font-medium text-gray-700 mb-1">Cidade</label>
-          <input id="conta-cidade" className={inputClass} autoComplete="address-level2" value={city} onChange={e => setCity(e.target.value)} />
-        </div>
+        <label htmlFor="conta-nome" className={simpleLabel}>{meusDados.nome}</label>
+        <input id="conta-nome" className={simpleInput} autoComplete="name" value={fullName} onChange={e => setFullName(e.target.value)} />
       </div>
       <div>
-        <span className="block text-sm font-medium text-gray-700 mb-1">Tipo de conta</span>
-        <p className="text-sm text-gray-800">{ROLE_LABELS[profile.role]}</p>
-        <p className="text-xs text-gray-500 mt-1">
-          Não é editável aqui. Para oferecer serviços, faça o{' '}
-          <Link to="/register-provider" className="text-primary underline">cadastro de profissional</Link>.
-        </p>
+        <label htmlFor="conta-telefone" className={simpleLabel}>{meusDados.telefone}</label>
+        <input
+          id="conta-telefone"
+          className={simpleInput}
+          type="tel"
+          autoComplete="tel"
+          placeholder={meusDados.telefoneExemplo}
+          value={phone}
+          onChange={e => setPhone(e.target.value)}
+        />
+      </div>
+      <div>
+        <label htmlFor="conta-cidade" className={simpleLabel}>{meusDados.cidade}</label>
+        <input id="conta-cidade" className={simpleInput} autoComplete="address-level2" value={city} onChange={e => setCity(e.target.value)} />
       </div>
       <ErrorAlert error={error} />
-      {saved && <p role="status" className="text-sm text-green-700">Dados salvos.</p>}
-      <button type="submit" className={primaryButton} disabled={busy}>
-        {busy ? 'Salvando…' : 'Salvar dados'}
-      </button>
+      {saved && <p role="status" className="text-green-700">{meusDados.salvo}</p>}
+      <Button type="submit" variant="simple" disabled={busy}>
+        {busy ? meusDados.salvando : meusDados.salvar}
+      </Button>
     </form>
   );
 };
 
-// ---- Consents --------------------------------------------------------------
+// ---- What the person accepted -----------------------------------------------
 
-const CONSENTS: Array<{ purpose: ConsentPurpose; title: string; description: string; revocable: boolean }> = [
-  {
-    purpose: 'terms',
-    title: 'Termos de Uso',
-    description: 'Regras de uso da plataforma para clientes e profissionais.',
-    revocable: false,
-  },
-  {
-    purpose: 'privacy',
-    title: 'Política de Privacidade',
-    description: 'Como seus dados pessoais são tratados e como exercer seus direitos (LGPD).',
-    revocable: false,
-  },
-  {
-    purpose: 'marketing',
-    title: 'Comunicações de novidades',
-    description: 'Receber novidades e ofertas por WhatsApp ou e-mail. Mensagens sobre seus pedidos não dependem disto.',
-    revocable: true,
-  },
-  {
-    purpose: 'background_check',
-    title: 'Consulta de antecedentes',
-    description:
-      'Para profissionais cuja ocupação exige certidão de antecedentes criminais no cadastro. Ao retirar o consentimento, a certidão já enviada é removida depois de 30 dias da retirada, na rotina diária. A retirada fica registrada e não muda quem pode vê-la até a remoção. Você remove a certidão no cadastro só enquanto ele está em rascunho e a certidão ainda não foi analisada. Depois do envio para análise, você não consegue removê-la; a exclusão da sua conta também apaga a certidão.',
-    revocable: true,
-  },
-  {
-    purpose: 'location',
-    title: 'Localização',
-    description: 'Usar a localização do aparelho, por exemplo no registro de entrada e saída de plantões.',
-    revocable: true,
-  },
-  {
-    purpose: 'ai_assist',
-    title: 'Ajuda com inteligência artificial',
-    description:
-      'Enviar o texto que você escreve nos assistentes (sugestão de orçamento, resumo da semana) a um serviço de inteligência artificial de terceiros. Sem este consentimento os assistentes ficam desligados para você; o resto do app funciona igual.',
-    revocable: true,
-  },
+const ITEMS: Array<{ purpose: ConsentPurpose; titulo: string; sentido?: string; deNovo?: string; read?: string }> = [
+  { purpose: 'terms', ...aceites.itens.terms, read: legalDocById('termos').route },
+  { purpose: 'privacy', ...aceites.itens.privacy, read: legalDocById('privacidade').route },
+  { purpose: 'age_declaration', ...aceites.itens.age_declaration },
+  { purpose: 'background_check', ...aceites.itens.background_check },
+  { purpose: 'location', ...aceites.itens.location },
+  { purpose: 'ai_assist', ...aceites.itens.ai_assist },
+  { purpose: 'marketing', ...aceites.itens.marketing },
 ];
+const TITLES = new Map(ITEMS.map(item => [item.purpose, item.titulo]));
 
-// The declaration of 18 years is made once, at sign-up, and has no row of its own above; the history still names it
-const PURPOSE_TITLES: Record<string, string> = {
-  ...Object.fromEntries(CONSENTS.map(c => [c.purpose, c.title])),
-  age_declaration: 'Declaração de 18 anos completos',
-};
-
+/**
+ * Only what has an answer: each permission is asked where it is needed, and a new edition of the terms, at the top
+ * of this page (TermsGate). What has a `sentido` is optional and can be taken back here; `deNovo` says what is being
+ * allowed when it is given again.
+ */
 const ConsentsSection: React.FC<{ userId: string }> = ({ userId }) => {
   const history = useAsync(() => listConsents(userId), userId);
   const [busyPurpose, setBusyPurpose] = useState<ConsentPurpose | null>(null);
@@ -183,66 +169,52 @@ const ConsentsSection: React.FC<{ userId: string }> = ({ userId }) => {
     }
   };
 
-  if (history.loading && !history.data) return <p role="status" className="text-sm text-gray-500">Carregando consentimentos…</p>;
-  if (history.error && !history.data) return <ErrorAlert error={history.error} />;
+  if (history.loading && !history.data) return <p role="status" className="text-gray-600">{aceites.carregando}</p>;
+  if (history.error && !history.data) return <ErrorAlert error={history.error} withAction onRetry={history.reload} />;
 
   const rows: ConsentRow[] = history.data ?? [];
+  if (rows.length === 0) return <p className="text-gray-600">{aceites.vazio}</p>;
   const latest = latestConsents(rows);
 
   return (
-    <div className="space-y-4">
-      <ul className="divide-y divide-gray-100">
-        {CONSENTS.map(({ purpose, title, description, revocable }) => {
+    <>
+      <ul className="space-y-4">
+        {ITEMS.map(({ purpose, titulo, sentido, deNovo, read }) => {
           const current = latest[purpose];
-          const outdated = current?.granted && current.version !== CONSENT_VERSIONS[purpose];
-          const status = !current
-            ? 'Sem registro'
-            : current.granted
-              ? `Aceito em ${formatDateTime(current.at)} (versão ${current.version})`
-              : `Recusado em ${formatDateTime(current.at)}`;
+          if (!current) return null;
+          const { granted } = current;
           return (
-            <li key={purpose} className="py-3 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
-              <div className="min-w-0">
-                <p className="font-medium text-gray-800">{title}</p>
-                <p className="text-xs text-gray-500">{description}</p>
-                <p className="text-xs text-gray-700 mt-1">
-                  {status}
-                  {outdated && ' · há uma versão nova'}
-                </p>
-              </div>
-              <div className="flex gap-2 shrink-0">
-                {(!current?.granted || outdated) && (
-                  <button type="button" className={secondaryButton} disabled={busyPurpose !== null} onClick={() => decide(purpose, true)}>
-                    {outdated ? 'Aceitar versão nova' : 'Aceitar'}
-                  </button>
-                )}
-                {revocable && current?.granted && (
-                  <button type="button" className={secondaryButton} disabled={busyPurpose !== null} onClick={() => decide(purpose, false)}>
-                    Revogar
-                  </button>
-                )}
-              </div>
+            <li key={purpose} className="space-y-2">
+              <p className="font-semibold text-gray-800">{titulo}</p>
+              <p className="text-gray-600">{(granted ? aceites.aceito : aceites.retirado)(formatDateBR(current.at))}</p>
+              {read && <Link to={read} className="inline-flex min-h-11 items-center text-primary underline">{aceites.ler}</Link>}
+              {sentido && (
+                <>
+                  <p className="text-gray-600">{granted ? sentido : deNovo}</p>
+                  <Button
+                    variant="simpleSecondary"
+                    disabled={busyPurpose !== null}
+                    aria-label={(granted ? aceites.retirarQual : aceites.voltarQual)(titulo)}
+                    onClick={() => decide(purpose, !granted)}
+                  >
+                    {granted ? aceites.retirar : aceites.voltar}
+                  </Button>
+                </>
+              )}
             </li>
           );
         })}
       </ul>
       <ErrorAlert error={error} />
-      <details className="text-sm">
-        <summary className="cursor-pointer text-primary">Histórico de consentimentos ({rows.length})</summary>
-        {rows.length === 0 ? (
-          <p className="text-gray-500 mt-2">Nenhum registro ainda.</p>
-        ) : (
-          <ul className="mt-2 space-y-1 text-gray-700">
-            {rows.map(row => (
-              <li key={row.id} className="text-xs">
-                {formatDateTime(row.at)}: {PURPOSE_TITLES[row.purpose] ?? row.purpose}, {row.granted ? 'aceito' : 'recusado'} (versão{' '}
-                {row.version})
-              </li>
-            ))}
-          </ul>
-        )}
+      <details>
+        <summary className="min-h-11 cursor-pointer py-2 text-primary">{aceites.historico(rows.length)}</summary>
+        <ul className="space-y-2 text-gray-700">
+          {rows.map(row => (
+            <li key={row.id}>{aceites.linha(formatDateTime(row.at), TITLES.get(row.purpose) ?? row.purpose, row.granted, row.version)}</li>
+          ))}
+        </ul>
       </details>
-    </div>
+    </>
   );
 };
 
@@ -272,37 +244,44 @@ const ExportSection: React.FC = () => {
   };
 
   return (
-    <div className="space-y-3">
-      <p className="text-sm text-gray-600">
-        Um arquivo JSON com os dados pessoais que a plataforma guarda sobre você, para guardar ou levar a outro serviço.
-      </p>
+    <>
+      <p className="text-gray-600">{copiaDosDados.texto}</p>
       <ErrorAlert error={error} />
-      {done && <p role="status" className="text-sm text-green-700">Arquivo gerado. Confira seus downloads.</p>}
-      {incomplete && (
-        <p role="alert" className="text-sm text-amber-700">
-          Parte dos seus dados não pôde ser incluída no arquivo. Tente gerar de novo mais tarde.
-        </p>
-      )}
-      <button type="button" className={secondaryButton} onClick={run} disabled={busy}>
-        <Download size={16} aria-hidden="true" /> {busy ? 'Gerando arquivo…' : 'Baixar meus dados'}
-      </button>
-    </div>
+      {done && <p role="status" className="text-green-700">{copiaDosDados.pronto}</p>}
+      {incomplete && <p role="alert" className="text-amber-700">{copiaDosDados.incompleto}</p>}
+      <Button variant="simpleSecondary" onClick={run} disabled={busy}>
+        <Download size={18} aria-hidden="true" /> {busy ? copiaDosDados.baixando : copiaDosDados.baixar}
+      </Button>
+    </>
   );
 };
 
-const DeleteSection: React.FC<{ onDeleted: () => void }> = ({ onDeleted }) => {
+const DeleteSection: React.FC<{ asked: boolean; onDeleted: () => void }> = ({ asked, onDeleted }) => {
   const [confirmation, setConfirmation] = useState('');
+  const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const confirmed = confirmation === DELETE_CONFIRMATION;
+  const { careAccess } = useAuth();
+  const formRef = useRef<HTMLFormElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (asked) formRef.current?.scrollIntoView?.({ block: 'center' });
+  }, [asked]);
 
   const run = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!confirmed) return;
+    // The word is a safety catch, not a typing test: capitals and spaces of the phone's keyboard do not matter
+    if (confirmation.trim().toUpperCase() !== DELETE_CONFIRMATION) {
+      setMissing(true);
+      inputRef.current?.focus();
+      return;
+    }
+    setMissing(false);
     setBusy(true);
     setError(null);
     try {
-      await deleteMyAccount(confirmation);
+      await deleteMyAccount(DELETE_CONFIRMATION);
       onDeleted();
     } catch (err) {
       setError(err);
@@ -311,32 +290,31 @@ const DeleteSection: React.FC<{ onDeleted: () => void }> = ({ onDeleted }) => {
   };
 
   return (
-    <form onSubmit={run} className="space-y-3">
-      <p className="text-sm text-gray-600">
-        Seus dados pessoais são apagados e você sai do app. As notas dos plantões das suas casas e os textos do relatório diário
-        (refeições, atividades, humor e observações) também são apagados. Pagamentos e atendimentos já realizados continuam
-        guardados sem identificação, porque a lei fiscal obriga a guardar esses registros.
-      </p>
+    <form ref={formRef} onSubmit={run} noValidate className="space-y-4">
+      {[...exclusao.texto, ...(careAccess ? [exclusao.cuidado] : [])].map(line => <p key={line} className="text-gray-600">{line}</p>)}
+      <Link to="/excluir-conta" className="inline-flex min-h-11 items-center text-primary underline">{exclusao.tudo}</Link>
       <div>
-        <label htmlFor="conta-excluir" className="block text-sm font-medium text-gray-700 mb-1">
-          Para confirmar, digite {DELETE_CONFIRMATION}
-        </label>
+        <label htmlFor="conta-excluir" className={simpleLabel}>{exclusao.confirmar(DELETE_CONFIRMATION)}</label>
         <input
+          ref={inputRef}
           id="conta-excluir"
-          className={inputClass}
+          className={simpleInput}
           autoComplete="off"
           autoCapitalize="characters"
           value={confirmation}
           onChange={e => setConfirmation(e.target.value)}
+          aria-invalid={missing ? true : undefined}
+          aria-describedby={missing ? 'conta-excluir-erro' : undefined}
         />
+        {missing && <FieldError id="conta-excluir-erro">{exclusao.falta(DELETE_CONFIRMATION)}</FieldError>}
       </div>
       <ErrorAlert error={error} />
       <button
         type="submit"
-        className="inline-flex items-center gap-2 bg-red-600 text-white text-sm font-semibold rounded-xl px-4 py-2.5 hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
-        disabled={!confirmed || busy}
+        className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-3 font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+        disabled={busy}
       >
-        <Trash2 size={16} aria-hidden="true" /> {busy ? 'Excluindo…' : 'Excluir minha conta'}
+        <Trash2 size={18} aria-hidden="true" /> {busy ? exclusao.excluindo : t.excluir}
       </button>
     </form>
   );
@@ -360,71 +338,77 @@ const BlocksSection: React.FC = () => {
     }
   };
 
+  if (!blocks.error && !error && !blocks.data?.length) return null;
+
   return (
-    <div className="space-y-3">
-      <p className="text-sm text-gray-600">
-        Quem você bloqueou não aparece nas suas buscas e não troca pedidos nem propostas com você. A pessoa não é avisada.
-      </p>
-      <ErrorAlert error={blocks.error ?? error} />
-      {blocks.data && blocks.data.length === 0 && <p className="text-sm text-gray-500">Você não bloqueou ninguém.</p>}
-      {blocks.data && blocks.data.length > 0 && (
-        <ul className="divide-y divide-gray-100">
-          {blocks.data.map(block => {
-            const name = block.label ?? (block.origin === 'request' ? 'Cliente de um pedido' : 'Profissional');
-            return (
-              <li key={block.ref} className="py-2 flex flex-wrap items-center justify-between gap-3">
-                <span className="text-sm text-gray-800">
-                  {name} <span className="text-gray-500">· desde {formatDateBR(block.created_at)}</span>
-                </span>
-                <button
-                  type="button"
-                  className={secondaryButton}
-                  disabled={busy === block.ref}
-                  onClick={() => remove(block.ref)}
-                  aria-label={`Desbloquear ${name}`}
-                >
-                  Desbloquear
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </div>
+    <Right title={t.bloqueados}>
+      <p className="text-gray-600">{bloqueios.texto}</p>
+      <ErrorAlert error={blocks.error ?? error} withAction={!!blocks.error} onRetry={blocks.reload} />
+      <ul className="space-y-4">
+        {blocks.data?.map(block => {
+          const name = block.label ?? (block.origin === 'request' ? bloqueios.cliente : bloqueios.profissional);
+          return (
+            <li key={block.ref} className="space-y-2">
+              <p className="text-gray-800">{name}, {bloqueios.desde(formatDateBR(block.created_at))}</p>
+              <Button variant="simpleSecondary" disabled={busy === block.ref} onClick={() => remove(block.ref)} aria-label={bloqueios.desbloquearQuem(name)}>
+                {bloqueios.desbloquear}
+              </Button>
+            </li>
+          );
+        })}
+      </ul>
+    </Right>
   );
 };
 
 // ---- Page ------------------------------------------------------------------
 
+/** Help on WhatsApp; without a number, the help page. */
+const HelpRow: React.FC = () => {
+  const phone = features.conciergeWhatsApp;
+  const inside = (
+    <>
+      <CircleHelp size={20} className="shrink-0 text-primary" aria-hidden="true" />
+      <span className="flex-1 text-base font-semibold text-gray-800">{t.ajuda}</span>
+      <ChevronRight size={20} className="text-gray-500" aria-hidden="true" />
+    </>
+  );
+  return phone ? (
+    <a {...externalLinkProps(conciergeLink(phone, t.ajudaMensagem))} className={cardRowLink}>{inside}</a>
+  ) : (
+    <Link to="/sac" className={cardRowLink}>{inside}</Link>
+  );
+};
+
 const Conta: React.FC = () => {
+  useDocumentTitle(pageTitle(t.titulo));
   const auth = useAuth();
   const navigate = useNavigate();
+  const { hash } = useLocation();
   const [deleted, setDeleted] = useState(false);
+  const [asking, setAsking] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [signOutError, setSignOutError] = useState<unknown>(null);
   const [consentsVersion, setConsentsVersion] = useState(0);
-  const { simple: simpleNav } = useSimpleNav();
+  const asked = hash === DELETE_HASH;
 
   if (!backendEnabled || auth.mode !== 'backend') {
     return (
-      <BackendNotice title="Conta ainda não disponível">
-        <p>Esta versão é uma demonstração: não há contas reais e nenhum dado pessoal é guardado.</p>
-        <p>Dados do perfil, consentimentos, cópia dos dados e exclusão da conta ficam aqui quando o app estiver ligado ao servidor.</p>
+      <BackendNotice title={demonstracao.titulo}>
+        {demonstracao.linhas.map(line => <p key={line}>{line}</p>)}
       </BackendNotice>
     );
   }
 
   if (deleted) {
     return (
-      <div className="max-w-xl mx-auto px-4 py-12">
-        <div role="status" className={card}>
-          <h1 className="text-xl font-bold text-gray-800 flex items-center gap-2">
-            <CheckCircle2 size={20} className="text-green-600" aria-hidden="true" /> Conta excluída
+      <div className="mx-auto max-w-xl px-4 py-12">
+        <div role="status" className={`${cardClassRoomy} space-y-4`}>
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-gray-800">
+            <CheckCircle2 size={24} className="shrink-0 text-green-600" aria-hidden="true" /> {exclusao.prontoTitulo}
           </h1>
-          <p className="text-sm text-gray-600 mt-3">
-            Seus dados pessoais foram apagados. Registros fiscais de pagamentos e atendimentos ficam guardados sem identificar você.
-          </p>
-          <Link to="/" className={`${primaryButton} mt-5`}>Voltar ao início</Link>
+          <p className="text-base text-gray-600">{exclusao.pronto}</p>
+          <Link to="/" className={simpleButton}>{exclusao.inicio}</Link>
         </div>
       </div>
     );
@@ -433,7 +417,7 @@ const Conta: React.FC = () => {
   if (auth.loading) return <PageStatus />;
   if (!auth.isAuthenticated || !auth.authUser) {
     // Whoever pressed "Sair" goes to the start, not to the sign-in screen
-    return <Navigate to={leaving ? '/' : `/entrar?next=${encodeURIComponent('/conta')}`} replace />;
+    return <Navigate to={leaving ? '/' : `/entrar?next=${encodeURIComponent(`/conta${asked ? hash : ''}`)}`} replace />;
   }
 
   const { authUser, profile } = auth;
@@ -445,6 +429,7 @@ const Conta: React.FC = () => {
       await auth.signOut();
       navigate('/', { replace: true });
     } catch (err) {
+      setAsking(false);
       setLeaving(false);
       setSignOutError(err);
     }
@@ -462,71 +447,63 @@ const Conta: React.FC = () => {
   };
 
   return (
-    <div className={`max-w-3xl mx-auto px-4 py-8 space-y-6${simpleNav ? ` ${simpleScope}` : ''}`}>
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold text-gray-800">Minha conta</h1>
-          <p className="text-sm text-gray-500 break-all">{authUser.email || formatPhoneBR(authUser.phone)}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link to="/pedidos" className={secondaryButton}>Meus pedidos</Link>
-          <button type="button" className={secondaryButton} disabled={leaving} onClick={signOut}>
-            <LogOut size={16} aria-hidden="true" /> Sair
-          </button>
-        </div>
+    <div className={`mx-auto w-full max-w-xl space-y-4 px-4 py-6 ${simpleScope}`}>
+      <header>
+        <h1 className="text-2xl md:text-3xl font-bold text-gray-800">{t.titulo}</h1>
+        <p className="break-all text-gray-600">{authUser.email || formatPhoneBR(authUser.phone)}</p>
       </header>
-      <ErrorAlert error={signOutError} />
       {/* Whoever came in by the e-mail link (or whose acceptance failed in /entrar) accepts here */}
       <TermsGate userId={authUser.id} onAccepted={() => setConsentsVersion(v => v + 1)} />
-      {simpleNav && <RoleAndMore />}
+      <RoleAndMore />
 
-      <section className={card} aria-labelledby="conta-dados">
-        <h2 id="conta-dados" className="font-bold text-gray-800 flex items-center gap-2 mb-4">
-          <UserRound size={18} className="text-primary" aria-hidden="true" /> Seus dados
-        </h2>
-        {profile ? (
-          <ProfileForm key={profile.id} profile={profile} onSaved={auth.refreshProfile} />
-        ) : (
-          <p className="text-sm text-gray-500">Não foi possível carregar seu perfil. Atualize a página.</p>
-        )}
-        {/* "Letras e botões maiores" also lives in the footer; here it is found by whoever looks in the account */}
-        <UiSizeToggle className="mt-4" />
-      </section>
-
+      <Row title={t.dados} icon={UserRound}>
+        <div className="px-4 pb-4">
+          {profile ? (
+            <ProfileForm key={profile.id} profile={profile} onSaved={auth.refreshProfile} />
+          ) : (
+            <div className="space-y-3">
+              <p className="text-gray-600">{t.semPerfil}</p>
+              <Button variant="simpleSecondary" onClick={() => void auth.refreshProfile()}>{t.tentar}</Button>
+            </div>
+          )}
+        </div>
+      </Row>
+      <div className={cardSurface}>
+        <UiSizeToggle className="w-full" />
+        <ThemeToggle className="w-full border-t border-gray-100" />
+      </div>
       <Suspense fallback={null}>
         <DeviceNotices userId={authUser.id} />
       </Suspense>
-
-      <section className={card} aria-labelledby="conta-consentimentos">
-        <h2 id="conta-consentimentos" className="font-bold text-gray-800 flex items-center gap-2 mb-2">
-          <FileCheck2 size={18} className="text-primary" aria-hidden="true" /> Consentimentos
-        </h2>
-        <p className="text-xs text-gray-500 mb-2">
-          Cada decisão fica registrada com data e versão do texto. Revogar não apaga o histórico.
-        </p>
-        <ConsentsSection key={consentsVersion} userId={authUser.id} />
-      </section>
-
-      <section className={card} aria-labelledby="conta-bloqueios">
-        <h2 id="conta-bloqueios" className="font-bold text-gray-800 flex items-center gap-2 mb-2">
-          <Ban size={18} className="text-primary" aria-hidden="true" /> Bloqueios
-        </h2>
+      <HelpRow />
+      <Row title={t.privacidade} icon={ShieldCheck} open={asked}>
+        <Right title={t.aceites}>
+          <ConsentsSection key={consentsVersion} userId={authUser.id} />
+        </Right>
+        <Right title={t.copia}>
+          <ExportSection />
+        </Right>
         <BlocksSection />
-      </section>
+        <Right title={t.excluir} open={asked}>
+          <DeleteSection asked={asked} onDeleted={onDeleted} />
+        </Right>
+      </Row>
 
-      <section className={card} aria-labelledby="conta-exportar">
-        <h2 id="conta-exportar" className="font-bold text-gray-800 flex items-center gap-2 mb-2">
-          <Download size={18} className="text-primary" aria-hidden="true" /> Cópia dos seus dados
-        </h2>
-        <ExportSection />
-      </section>
-
-      <section className={`${card} border-red-100`} aria-labelledby="conta-excluir-titulo">
-        <h2 id="conta-excluir-titulo" className="font-bold text-red-700 flex items-center gap-2 mb-2">
-          <Trash2 size={18} aria-hidden="true" /> Excluir minha conta
-        </h2>
-        <DeleteSection onDeleted={onDeleted} />
-      </section>
+      <ErrorAlert error={signOutError} />
+      <Button variant="simpleSecondary" onClick={() => setAsking(true)}>
+        <LogOut size={18} aria-hidden="true" /> {sairDaConta.botao}
+      </Button>
+      <ConfirmDialog
+        open={asking}
+        title={sairDaConta.titulo}
+        confirmLabel={sairDaConta.sim}
+        cancelLabel={sairDaConta.nao}
+        busy={leaving}
+        onConfirm={signOut}
+        onCancel={() => setAsking(false)}
+      >
+        {sairDaConta.texto}
+      </ConfirmDialog>
     </div>
   );
 };

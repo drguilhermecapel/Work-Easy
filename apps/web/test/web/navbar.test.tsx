@@ -32,35 +32,39 @@ const backend = (patch: Partial<BackendAuth>): AuthContextType =>
   }) as BackendAuth;
 
 const session = {} as Session;
-const labels = (auth: AuthContextType) => navModelFor(auth).items.map(i => i.label);
+/** The old menus with everything the server can list (surface_*); what is off since DD237 is in the first test. */
+const SHOWN = { staffing: true, rideExtras: true, ensaio: true, prototypes: true };
+const menuOf = (auth: AuthContextType) => navModelFor(auth, SHOWN);
+const labels = (auth: AuthContextType) => menuOf(auth).items.map(i => i.label);
 
-describe('navModelFor', () => {
-  it('takes Plantões and the demo ride rehearsal out of the menu when their surfaces are off', () => {
-    const off = { staffing: false, rideExtras: true, ensaio: false, prototypes: true };
-    expect(navModelFor(backend({ session }), off).items.map(i => i.label)).not.toContain('Plantões');
-    expect(labels(backend({ session }))).toContain('Plantões');
+describe('navModelFor, the old menus (ui_journeys.cliente off)', () => {
+  it('takes Plantões and the demo ride rehearsal out of the menu when their surfaces are off, which is the default', () => {
     const demo = { mode: 'demo', user: persona, switchRole: () => {}, isAuthenticated: true, loading: false } as AuthContextType;
-    expect(navModelFor(demo, off).items.map(i => i.label)).not.toContain('Ensaio de corrida');
-    expect(navModelFor(demo).items.map(i => i.label)).toContain('Ensaio de corrida');
+    for (const surfaces of [{ ...SHOWN, staffing: false, ensaio: false }, undefined]) {
+      expect(navModelFor(backend({ session }), surfaces).items.map(i => i.label)).not.toContain('Plantões');
+      expect(navModelFor(demo, surfaces).items.map(i => i.label)).not.toContain('Ensaio de corrida');
+    }
+    expect(labels(backend({ session }))).toContain('Plantões');
+    expect(labels(demo)).toContain('Ensaio de corrida');
   });
 
   it('keeps the demo menu for each demo persona', () => {
     const demo = (type: UserType) =>
       ({ mode: 'demo', user: { ...persona, type }, switchRole: () => {}, isAuthenticated: true, loading: false }) as AuthContextType;
     expect(labels(demo(UserType.CLIENT))).toEqual(['Categorias', 'Buscar', 'Meus Pedidos', 'Ensaio de corrida']);
-    expect(navModelFor(demo(UserType.CLIENT)).cta?.to).toBe('/register-provider');
+    expect(menuOf(demo(UserType.CLIENT)).cta?.to).toBe('/register-provider');
     expect(labels(demo(UserType.PROVIDER))).toEqual(['Meu Painel']);
-    expect(navModelFor(demo(UserType.PROVIDER)).cta).toBeNull();
+    expect(menuOf(demo(UserType.PROVIDER)).cta).toBeNull();
   });
 
   it('shows a visitor only what works without an account', () => {
-    const model = navModelFor(backend({}));
+    const model = menuOf(backend({}));
     expect(model.items.map(i => i.to)).toEqual(['/categorias', '/pedido', '/corridas']);
     expect(model.cta?.to).toBe('/para-profissionais');
   });
 
   it('shows a signed-in client the client areas and the way to become a provider', () => {
-    const model = navModelFor(backend({ session }));
+    const model = menuOf(backend({ session }));
     expect(model.items.map(i => i.to)).toEqual(['/categorias', '/pedido', '/pedidos', '/atendimentos', '/plantoes', '/corridas']);
     expect(model.cta?.to).toBe('/para-profissionais');
   });
@@ -71,18 +75,18 @@ describe('navModelFor', () => {
     const caregiver = { session, provider: { id: 'p' } as BackendAuth['provider'] };
     expect(labels(backend(caregiver))).toContain('Plantões');
     expect(labels(backend(caregiver))).not.toContain('Cuidado');
-    expect(navModelFor(backend({ ...caregiver, careAccess: true })).items.map(i => i.to)).toContain('/pro/plantoes');
+    expect(menuOf(backend({ ...caregiver, careAccess: true })).items.map(i => i.to)).toContain('/pro/plantoes');
   });
 
   it('shows a provider the professional tools and no more call to action', () => {
-    const model = navModelFor(backend({ session, provider: { id: 'p' } as BackendAuth['provider'] }));
+    const model = menuOf(backend({ session, provider: { id: 'p' } as BackendAuth['provider'] }));
     expect(model.items.map(i => i.to)).toEqual(['/pro', '/pro/pedidos', '/pro/agenda', '/atendimentos', '/pedido', '/plantoes', '/corridas']);
     expect(model.cta).toBeNull();
   });
 
   it('adds the admin area only for admins', () => {
     expect(labels(backend({ session }))).not.toContain('Administração');
-    const admin = navModelFor(backend({ session, isAdmin: true }));
+    const admin = menuOf(backend({ session, isAdmin: true }));
     expect(admin.items.at(-1)).toEqual({ label: 'Administração', to: '/admin' });
   });
 
@@ -91,7 +95,7 @@ describe('navModelFor', () => {
       backend({}),
       backend({ session }),
       backend({ session, provider: { id: 'p' } as BackendAuth['provider'], isAdmin: true }),
-    ].flatMap(a => [...navModelFor(a).items, ...(navModelFor(a).cta ? [navModelFor(a).cta!] : [])]);
+    ].flatMap(a => [...menuOf(a).items, ...(menuOf(a).cta ? [menuOf(a).cta!] : [])]);
     for (const { to } of every) expect(to).toMatch(/^\/[a-z-/]*$/);
   });
 });
@@ -103,14 +107,14 @@ describe('prototype routes', () => {
       backend({ session }),
       backend({ session, provider: { id: 'p' } as BackendAuth['provider'] }),
       backend({ session, provider: { id: 'p' } as BackendAuth['provider'], isAdmin: true }),
-    ].flatMap(a => [...navModelFor(a).items, ...(navModelFor(a).cta ? [navModelFor(a).cta!] : [])]);
+    ].flatMap(a => [...menuOf(a).items, ...(menuOf(a).cta ? [menuOf(a).cta!] : [])]);
     expect(every.length).toBeGreaterThan(0);
     for (const { to } of every) expect(isPrototypePath(to), to).toBe(false);
   });
 
   it('are what the demo menu links to (self-check of the list)', () => {
     const demo = { mode: 'demo', user: persona, switchRole: () => {}, isAuthenticated: true, loading: false } as AuthContextType;
-    const links = [...navModelFor(demo).items, navModelFor(demo).cta!];
+    const links = [...menuOf(demo).items, menuOf(demo).cta!];
     expect(links.filter(({ to }) => isPrototypePath(to)).map(({ to }) => to)).toEqual(['/search', '/dashboard', '/register-provider']);
   });
 

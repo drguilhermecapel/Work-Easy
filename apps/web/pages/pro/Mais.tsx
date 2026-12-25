@@ -8,11 +8,13 @@ import { useAuth } from '../../contexts/AuthContext';
 import { maisTrabalho as t } from '../../copy/trabalho/mais';
 import { setRoleMode } from '../../lib/roleMode';
 import { useAsync } from '../../lib/useAsync';
+import { useRideNetwork } from '../../lib/useRideNetwork';
 import { externalLinkProps } from '../../platform/external';
 import { teamDashboard } from '../../services/teamShifts';
 import { conciergeLink } from '../cliente/concierge';
 
-// Plan QT-08: the four tabs hold the day to day; everything else of the work area is here, one tap away.
+// Plan QT-08: the four tabs hold the day to day; everything else of the work area is here, one tap away. What is used
+// every week comes first.
 
 interface Row {
   label: string;
@@ -50,6 +52,7 @@ const Content: React.FC = () => {
     const { teams, shifts } = await teamDashboard();
     return teams.length + shifts.length > 0;
   }, 'pro-mais-equipe').data;
+  const rides = useRideNetwork();
   const phone = features.conciergeWhatsApp;
   return (
     <div className="mx-auto max-w-xl space-y-6">
@@ -57,11 +60,10 @@ const Content: React.FC = () => {
         id="mais-trabalho"
         title={t.trabalho}
         rows={[
-          { label: t.servicos, to: '/pro/servicos' },
-          { label: t.orcamentos, to: '/pro/orcamentos' },
+          { label: t.preco, to: '/pro/servicos' },
           { label: t.clientes, to: '/pro/clientes' },
           { label: t.cobrancas, to: '/pro/cobrancas' },
-          { label: t.cadastro, to: '/pro/cadastro' },
+          { label: t.orcamentos, to: '/pro/orcamentos' },
           ...(team ? [{ label: t.plantoes, to: '/plantoes' }] : []),
           // careAccess is already false in the store builds, which have no care line
           ...(auth.careAccess ? [{ label: t.cuidado, to: '/pro/plantoes' }] : []),
@@ -71,9 +73,11 @@ const Content: React.FC = () => {
         id="mais-outras"
         title={t.outras}
         rows={[
-          { label: t.dirigir, to: '/motorista' },
-          { label: t.preciso, to: '/', onClick: () => setRoleMode('cliente') },
+          { label: t.cadastro, to: '/pro/cadastro' },
           { label: t.conta, to: '/conta' },
+          // While no ride is taken this door only says "not yet"; it comes by itself when they open
+          ...(rides.open ? [{ label: t.dirigir, to: '/motorista' }] : []),
+          { label: t.preciso, to: '/', onClick: () => setRoleMode('cliente') },
           phone ? { label: t.ajuda, to: conciergeLink(phone, t.ajudaMensagem), external: true } : { label: t.ajuda, to: '/sac' },
         ]}
       />

@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { falha } from '../copy/comum/falha';
 
 // The content pages (areas, services, neighborhoods, /categorias) reach the browser as static HTML that
 // scripts/prerender.mjs wrote into <div id="root">. The React app is not hydrated over it (the markup of the
@@ -93,12 +94,12 @@ const failureNotice = (): HTMLElement => {
   const box = document.createElement('div');
   box.className = 'pointer-events-auto mx-auto max-w-md rounded-2xl bg-gray-900 text-white shadow-xl px-4 py-3 flex flex-wrap items-center gap-3';
   const text = document.createElement('p');
-  text.className = 'flex-1 min-w-48 text-sm';
-  text.textContent = 'Parte do site não carregou. Você pode continuar lendo ou recarregar a página.';
+  text.className = 'flex-1 min-w-48 text-base';
+  text.textContent = falha.parte;
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'text-sm font-semibold bg-white text-gray-900 px-4 py-2 rounded-xl hover:bg-gray-100';
-  button.textContent = 'Recarregar';
+  button.className = 'min-h-12 text-base font-semibold bg-white text-gray-900 px-4 py-2 rounded-xl hover:bg-gray-100';
+  button.textContent = falha.recarregar;
   button.addEventListener('click', () => window.location.reload());
   box.append(text, button);
   notice.append(box);
@@ -107,14 +108,20 @@ const failureNotice = (): HTMLElement => {
 
 /** The element of the new tree that stands for the one the visitor had focused in the static page. */
 const equivalentOf = (focused: HTMLElement, host: HTMLElement): HTMLElement | null => {
+  // The title of a section: who has just opened it goes on from there
+  if (focused.tagName === 'SUMMARY') {
+    return [...host.querySelectorAll<HTMLElement>('details > summary')].find(row => row.textContent?.trim() === focused.textContent?.trim()) ?? null;
+  }
   if (focused instanceof HTMLAnchorElement) {
     const href = focused.getAttribute('href');
     const text = focused.textContent?.trim();
     // The static page is only the <main>: the twin is looked for there first. The bar of the app comes before
     // <main> in the document and often has a link to the same place ("Categorias"), which is not where the visitor was.
     for (const scope of [host.querySelector('main'), host]) {
-      const same = [...(scope?.querySelectorAll('a') ?? [])].filter(a => a.getAttribute('href') === href);
-      const twin = same.find(a => a.textContent?.trim() === text) ?? same[0];
+      const links = [...(scope?.querySelectorAll('a') ?? [])];
+      const named = links.filter(a => a.textContent?.trim() === text);
+      // The name alone last: in the lists, a service opens its request in the app and its page in the static HTML
+      const twin = named.find(a => a.getAttribute('href') === href) ?? links.find(a => a.getAttribute('href') === href) ?? named[0];
       if (twin) return twin;
     }
     return null;
@@ -157,9 +164,14 @@ export const mountWithStaticHandoff = (
     const hadFocus = focused instanceof HTMLElement && staticPage.contains(focused);
     const target = hadFocus ? (equivalentOf(focused, host) ?? host.querySelector<HTMLElement>('main')) : null;
     const scrollY = window.scrollY;
+    // and so must what was opened there
+    const opened = new Set([...staticPage.querySelectorAll('details[open] > summary')].map(row => row.textContent?.trim()));
 
     staticPage.remove();
     host.hidden = false;
+    host.querySelectorAll<HTMLElement>('details > summary').forEach(row => {
+      if (opened.has(row.textContent?.trim())) (row.parentElement as HTMLDetailsElement).open = true;
+    });
 
     target?.focus({ preventScroll: true });
     if (scrollY > 0) window.scrollTo(0, scrollY);

@@ -128,7 +128,7 @@ describe('rede de motoristas', () => {
   it('mostra o estado desativado e mantém ações de cadastro ocultas', async () => {
     dashboard.enabled = false;
     renderDriver();
-    expect(await screen.findByText(/módulo de corridas está desativado/)).toBeInTheDocument();
+    expect(await screen.findByText('As corridas não estão abertas agora.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Enviar para revisão' })).not.toBeInTheDocument();
     expect(rides.applyDriver).not.toHaveBeenCalled();
   });

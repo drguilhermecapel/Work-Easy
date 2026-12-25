@@ -52,7 +52,10 @@ describe('ReportButton', () => {
     show(<ReportButton target={{ type: 'provider', providerId: PROVIDER_ID }} label="Denunciar este perfil" />);
     await user.click(await screen.findByRole('button', { name: 'Denunciar este perfil' }));
     const send = await screen.findByRole('button', { name: 'Enviar denúncia' });
-    expect(send).toBeDisabled();
+    // Without the reason, the browser points to the field and nothing leaves
+    await user.click(send);
+    expect(screen.getByLabelText('Motivo')).toBeInvalid();
+    expect(fake.rpcCalls.some(call => call.name === 'report_content')).toBe(false);
     await user.selectOptions(screen.getByLabelText('Motivo'), 'fraude');
     await user.type(screen.getByLabelText(/O que aconteceu/), '  Pediu pagamento por fora.  ');
     await user.click(send);
@@ -183,7 +186,7 @@ describe('/excluir-conta', () => {
     for (const name of ['Como excluir', 'O que é apagado', 'O que continua guardado', 'Não consegue entrar na conta?']) {
       expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
     }
-    expect(screen.getByRole('link', { name: 'Entrar e abrir Minha conta' })).toHaveAttribute('href', '/entrar?next=%2Fconta');
+    expect(screen.getByRole('link', { name: 'Entrar e excluir a conta' })).toHaveAttribute('href', '/entrar?next=%2Fconta%23excluir');
     expect(screen.getByRole('link', { name: 'Política de Privacidade' })).toHaveAttribute('href', '/privacidade');
     // nothing was read from the database to show it
     expect(fake.tableCalls).toEqual([]);

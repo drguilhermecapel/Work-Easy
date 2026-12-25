@@ -2,21 +2,24 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
-import BookingList from '../../components/pro/BookingList';
+import JobSummary from '../../components/pro/JobSummary';
+import { isDue, isOpen } from '../../components/pro/jobs';
 import NextStepCard from '../../components/pro/NextStepCard';
 import { nextStep, startStep } from '../../components/pro/nextStep';
 import { usePro } from '../../components/pro/proContext';
+import { canReceive } from '../../components/pro/receivingAccount';
 import ReviewForecast from '../../components/pro/ReviewForecast';
 import { cardClassRoomy } from '../../components/ui/classes';
+import { loadPublicSettings } from '../../config/features';
 import { inicio as t } from '../../copy/trabalho/inicio';
 import { AppError } from '../../lib/errors';
 import { todayInSaoPaulo } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
 import { usePolling } from '../../lib/usePolling';
 import { latestConsents, listConsents } from '../../services/account';
+import { AGREED_STATUSES } from '../../services/bookings';
 import { listAvailability, listMyBookings } from '../../services/proAgenda';
 import { getMyPaymentAccount } from '../../services/proBilling';
-import { dayRange, overlaps } from '../../services/proFormat';
 import { listOpenRequests } from '../../services/proMarketplace';
 import { listMyServices } from '../../services/proServices';
 import { listMyNeighborhoodIds, listMyOccupations } from '../../services/providers';
@@ -28,7 +31,7 @@ import { getVerificationPlan } from '../../services/verificationPlan';
 /** One failed read stops the card: guessing the step would send the person to redo something already done. */
 const load = async (provider: ProviderRow, userId: string) => {
   const approved = provider.status === 'approved';
-  const [plan, consents, occupations, neighborhoods, availability, services, bookings, account, requests] = await Promise.all([
+  const [plan, consents, occupations, neighborhoods, availability, services, bookings, account, requests, settings] = await Promise.all([
     getVerificationPlan(provider.id),
     listConsents(userId),
     listMyOccupations(provider.id),
@@ -39,12 +42,18 @@ const load = async (provider: ProviderRow, userId: string) => {
     approved ? getMyPaymentAccount(provider.id) : Promise.resolve(null),
     // Only an approved provider receives requests
     approved ? listOpenRequests() : Promise.resolve([]),
+    loadPublicSettings(),
   ]);
   if (!plan) throw new AppError('server_error');
-  const openRequests = requests.filter(item => item.my_proposal_id === null).length;
-  const today = dayRange(todayInSaoPaulo());
+  // A request that already has the maximum of prices waits for nobody
+  const openRequests = requests.filter(item => item.my_proposal_id === null && item.proposal_count < settings.proposalLimit).length;
+  const today = todayInSaoPaulo();
+  const agreed = bookings.filter(item => AGREED_STATUSES.includes(item.status) && isOpen(item, Date.now(), today));
+  const due = agreed.filter(item => isDue(item.period, today));
   return {
-    today: bookings.filter(item => item.status !== 'canceled' && overlaps(item.period, today)),
+    today,
+    // The jobs of today, or the next one when today is free
+    jobs: due.length > 0 ? due : agreed.slice(0, 1),
     openRequests,
     step: nextStep({
       provider,
@@ -55,8 +64,8 @@ const load = async (provider: ProviderRow, userId: string) => {
       availabilityCount: availability.length,
       services,
       bookings,
-      // Any other state already has the wallet that receives the payment of the client (payments-create)
-      canReceive: account !== null && account.status !== 'creating',
+      canReceive: canReceive(account),
+      acceptsRequests: provider.accepts_platform_requests,
       openRequests,
     }),
   };
@@ -65,41 +74,47 @@ const load = async (provider: ProviderRow, userId: string) => {
 const title = 'text-lg font-bold text-gray-800';
 const link = 'inline-flex min-h-11 items-center text-base font-semibold text-primary underline';
 
-const WithProvider: React.FC<{ provider: ProviderRow; userId: string }> = ({ provider, userId }) => {
+const WithProvider: React.FC<{ provider: ProviderRow; userId: string; refresh: () => void }> = ({ provider, userId, refresh }) => {
   const { data, error, reload } = useAsync(() => load(provider, userId), `${provider.id}:${provider.status}`);
   const approved = provider.status === 'approved';
-  // Plan QT-09: a new request shows up here too, without a touch
-  usePolling(reload, { enabled: approved, intervalMs: 30_000, slowIntervalMs: 60_000 });
+  // A new request shows up here too, without a touch (plan QT-09). Before the approval what changes is the registration
+  // itself, and the card asks the person to come back for the answer: coming back to the tab reads it again
+  usePolling(approved ? reload : refresh, { enabled: Boolean(data) && provider.status !== 'draft', intervalMs: 30_000, slowIntervalMs: 60_000 });
   if (!data) return error ? <ErrorAlert error={error} withAction onRetry={reload} /> : <PageStatus />;
+  // When the card itself is about the requests, it already says how many there are
+  const requests = data.openRequests > 0 && data.step.id !== 'pedidos';
   return (
     <>
       <NextStepCard step={data.step}>
         <ReviewForecast providerId={provider.id} status={provider.status} className="text-base font-semibold text-gray-800" />
       </NextStepCard>
-      {(approved || data.today.length > 0) && (
-        <section aria-labelledby="pro-hoje" className={`${cardClassRoomy} space-y-2`}>
-          <h2 id="pro-hoje" className={title}>{t.hoje}</h2>
-          <BookingList items={data.today} empty={t.nadaHoje} className="text-base" />
+      {data.jobs.length > 0 && (
+        <section aria-labelledby="pro-atendimentos" className={`${cardClassRoomy} space-y-3`}>
+          <h2 id="pro-atendimentos" className={title}>{t.atendimentos(data.jobs.length)}</h2>
+          <ul className="space-y-4">
+            {data.jobs.map(job => (
+              <li key={job.id} className="border-b border-gray-100 pb-4"><JobSummary job={job} today={data.today} /></li>
+            ))}
+          </ul>
           <Link to="/pro/agenda" className={link}>{t.verAgenda}</Link>
         </section>
       )}
-      {/* When everything is ready, the card itself already tells about the requests */}
-      {approved && data.step.id !== 'pronto' && (
+      {requests && (
         <section aria-labelledby="pro-pedidos" className={`${cardClassRoomy} space-y-2`}>
           <h2 id="pro-pedidos" className={title}>{t.pedidos}</h2>
-          <p className="text-base text-gray-700">{data.openRequests === 0 ? t.semPedidos : t.esperam(data.openRequests)}</p>
+          <p className="text-base text-gray-700">{t.esperam(data.openRequests)}.</p>
           <Link to="/pro/pedidos" className={link}>{t.verPedidos}</Link>
         </section>
       )}
-      {approved && <Link to={`/p/${provider.slug}`} className={link}>{t.verPagina}</Link>}
+      {approved && !requests && <Link to={`/p/${provider.slug}`} className={link}>{t.verPagina}</Link>}
     </>
   );
 };
 
-/** Goes inside ProPage with needsProvider={false}: without a registration the step is to create one. */
+/** Goes inside ProPage. Without a registration the step is to create one, on this tab and on all the others. */
 const Inicio: React.FC = () => {
-  const { provider, userId } = usePro();
-  return <div className="mx-auto max-w-xl space-y-5">{provider ? <WithProvider provider={provider} userId={userId} /> : <NextStepCard step={startStep} />}</div>;
+  const { provider, ...rest } = usePro();
+  return <div className="mx-auto max-w-xl space-y-5">{provider ? <WithProvider provider={provider} {...rest} /> : <NextStepCard step={startStep} />}</div>;
 };
 
 export default Inicio;

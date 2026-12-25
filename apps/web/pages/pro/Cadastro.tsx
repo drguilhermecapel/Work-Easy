@@ -1,18 +1,23 @@
-import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { trackStep } from '../../lib/journey';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Camera, CheckCircle2, FileUp } from 'lucide-react';
 import { findOccupation } from '../../catalog';
+import { RIDE_DRIVERS } from '../../catalog/rideDrivers.mjs';
 import OccupationPicker from '../../components/catalog/OccupationPicker';
 import { DOCUMENT_PART_LABELS, VERIFICATION_LABELS } from '../../catalog/labels';
 import type { VerificationStep } from '../../catalog/types';
 import { DEFAULT_CITY } from '../../config/neighborhoods';
 import { formatDateBR } from '../../lib/timezone';
+import { AppError } from '../../lib/errors';
 import { useAsync } from '../../lib/useAsync';
+import { clearDraft, readDraft } from '../../lib/useDraft';
 import { useJourney } from '../../lib/useJourney';
+import { useRideNetwork } from '../../lib/useRideNetwork';
 import { backendEnabled } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { cadastroRapido } from '../../copy/trabalho/cadastro';
+import { meuCadastro } from '../../copy/trabalho/meuCadastro';
 import { verificacao } from '../../copy/trabalho/verificacao';
 import { getVerificationPlan, type DocumentPart, type PlanState } from '../../services/verificationPlan';
 import { latestConsents, listConsents, recordConsent } from '../../services/account';
@@ -42,7 +47,9 @@ import PageStatus from '../../components/PageStatus';
 import { Badge, Card, ConfirmButton, Field, SectionTitle } from '../../components/pro/ui';
 import ProPage from '../../components/pro/ProPage';
 import { useProvider, usePro } from '../../components/pro/proContext';
+import { WORKER_DRAFT, partOf, type RegistrationPart } from '../../components/pro/cadastro/registration';
 import ReviewForecast from '../../components/pro/ReviewForecast';
+import FocusedStatus from '../../components/ui/FocusedStatus';
 import {
   DOCUMENT_STATUS_LABELS,
   DOCUMENT_STATUS_STYLES,
@@ -58,6 +65,8 @@ import { inputClass, primaryButton, secondaryButton } from '../../components/pro
 const CadastroRapido = lazy(() => import('./CadastroRapido'));
 // Plan QT-04: the documents one by one, with the camera, in the same journey
 const CadastroDocumentos = lazy(() => import('./CadastroDocumentos'));
+// What was already told, one part per screen
+const CadastroPartes = lazy(() => import('./CadastroPartes'));
 
 const UFS = [
   'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO',
@@ -101,8 +110,10 @@ const BecomeProviderForm: React.FC<{ onCreated: () => void }> = ({ onCreated }) 
     }
   };
 
+  const rides = useRideNetwork();
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (RIDE_DRIVERS.has(occupation) && !rides.open) return setError(new AppError('invalid_input', { message: cadastroRapido.semCorridas }));
     setBusy(true);
     setError(null);
     try {
@@ -708,17 +719,24 @@ const Steps: React.FC = () => {
   );
 };
 
-const Content: React.FC<{ justCreated: boolean; stepByStep: boolean }> = ({ justCreated, stepByStep }) => {
+const Content: React.FC<{ justCreated: boolean; simple: boolean; part: RegistrationPart | null }> = ({ justCreated, simple, part }) => {
   const { provider, refresh } = usePro();
   // FD-01: the sign-up journey starts when the screen opens for someone whose profile is a draft or not created yet
   const measuring = !provider || provider.status === 'draft';
   useEffect(() => {
     if (measuring) trackStep('cadastro', 'jornada', 'start', { hasAccount: true });
   }, [measuring]);
-  if (provider && stepByStep && provider.status !== 'suspended') {
+  // The questions were answered again, signed out, and the account that signed in was already registered: the
+  // answers are not used, and saying nothing would look like they were
+  const [answeredAgain] = useState(() => Boolean(provider) && !justCreated && readDraft<{ signingIn?: boolean }>(WORKER_DRAFT)?.signingIn === true);
+  useEffect(() => {
+    if (answeredAgain) [WORKER_DRAFT, `${WORKER_DRAFT}:onde`, `${WORKER_DRAFT}:passo`].forEach(clearDraft);
+  }, [answeredAgain]);
+  if (provider && simple) {
     return (
       <Suspense fallback={<PageStatus />}>
-        <CadastroDocumentos justCreated={justCreated} complete={<Steps />} />
+        {answeredAgain && <FocusedStatus className="mb-5">{meuCadastro.jaTinha}</FocusedStatus>}
+        {part ? <CadastroPartes part={part} /> : <CadastroDocumentos justCreated={justCreated} />}
       </Suspense>
     );
   }
@@ -740,10 +758,26 @@ const Cadastro: React.FC = () => {
   const journey = useJourney('trabalho');
   const [justCreated, setJustCreated] = useState(false);
   const [params] = useSearchParams();
+  // The whole registration on one page is still at ?ver=tudo
+  const simple = journey.isNew && params.get('ver') !== 'tudo';
+  const part = simple ? partOf(params.get('parte')) : null;
+  const page = useRef<HTMLDivElement>(null);
+  const shown = useRef(part);
+  useEffect(() => {
+    if (shown.current === part) return;
+    shown.current = part;
+    // Only the search of the address changed, which the app does not take for a new page (AccessibilityLayer)
+    document.documentElement.scrollTop = 0;
+    // A part puts the focus on its own title (CadastroPartes)
+    const title = part ? null : page.current?.querySelector('h1');
+    title?.setAttribute('tabindex', '-1');
+    title?.focus({ preventScroll: true });
+  }, [part]);
   // A visitor fills the new screen before signing in, so it stands outside ProPage, which asks for a session
   if (backendEnabled && auth.mode === 'backend' && journey.isNew) {
-    if (!journey.ready || (auth.loading && !auth.provider)) return <PageStatus />;
-    if (!auth.provider) {
+    if (auth.loading && !auth.provider) return <PageStatus />;
+    // When the registration could not be read, ProPage says so; who has just created it reads here that it exists
+    if (!auth.provider && (justCreated || !auth.providerError)) {
       return (
         <Suspense fallback={<PageStatus />}>
           <CadastroRapido onCreated={() => setJustCreated(true)} />
@@ -752,9 +786,11 @@ const Cadastro: React.FC = () => {
     }
   }
   return (
-    <ProPage title="Cadastro de profissional" needsProvider={false} banner={false}>
-      <Content justCreated={justCreated} stepByStep={journey.isNew && params.get('ver') !== 'tudo'} />
-    </ProPage>
+    <div ref={page}>
+      <ProPage title={simple ? meuCadastro.titulo : 'Cadastro de profissional'} needsProvider={false} banner={false}>
+        <Content justCreated={justCreated} simple={simple} part={part} />
+      </ProPage>
+    </div>
   );
 };
 

@@ -2,8 +2,9 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { aviseMe, preco as p, tela as t } from '../../../copy/corrida/tela';
+import { preco as p, tela as t } from '../../../copy/corrida/tela';
 import { holdRideDraft } from '../../../lib/rideDraft';
+import { forgetRideNetwork } from '../../../lib/useRideNetwork';
 import { expectAccessibleScreen } from '../../a11y/contract';
 
 // Plan CP-04: with the two points chosen, the price shows without a tap, also for a visitor where the switch allows.
@@ -62,7 +63,7 @@ const open = (points = true) => render(
 );
 const visitor = (priceOpen: boolean) => {
   state.auth = { mode: 'backend', loading: false, isAuthenticated: false, authUser: null };
-  state.answers = { ride_guest_price_open: priceOpen };
+  state.answers = { ride_network_open: true, ride_guest_price_open: priceOpen };
 };
 const settle = async (call: Call, data: unknown) => act(async () => call.answer(data));
 const price = /R\$\s23,50/;
@@ -70,12 +71,13 @@ const price = /R\$\s23,50/;
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
-  localStorage.setItem('we-ui', 'nova');
-  localStorage.setItem('we-ui-journeys', JSON.stringify({ corrida: 'opt_in' }));
+  localStorage.setItem('we-ui-2', 'nova');
+  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ corrida: 'opt_in' }));
   state.auth = { mode: 'backend', loading: false, isAuthenticated: true, authUser: { id: 'eu' } };
-  state.answers = { ride_dashboard: network, ride_passenger_updates: { external_available: false, forward: false, items: [] } };
+  state.answers = { ride_network_open: true, ride_dashboard: network, ride_passenger_updates: { external_available: false, forward: false, items: [] } };
   state.rpcs = [];
   state.calls = [];
+  forgetRideNetwork();
 });
 
 describe('price before the request (plan CP-04)', () => {
@@ -135,7 +137,6 @@ describe('price before the request (plan CP-04)', () => {
     await waitFor(() => expect(estimates()).toHaveLength(1));
     await settle(estimates()[0], estimate());
     expect(screen.getByText(price)).toBeInTheDocument();
-    expect(screen.queryByText(aviseMe.texto)).not.toBeInTheDocument();
     expect(state.rpcs).not.toContain('ride_dashboard');
     expectAccessibleScreen();
     await userEvent.click(screen.getByRole('button', { name: p.entrar }));
@@ -167,7 +168,8 @@ describe('price before the request (plan CP-04)', () => {
     await waitFor(() => expect(estimates()).toHaveLength(1));
     await settle(estimates()[0], { network: false });
     expect(screen.getByText(p.semMotoristasAqui)).toBeInTheDocument();
-    expect(screen.getByText(aviseMe.texto)).toBeInTheDocument();
+    // Nobody sends a notice when drivers arrive: the screen offers none
+    expect(document.body).not.toHaveTextContent(/avis/i);
     const swap = () => userEvent.click(screen.getByRole('button', { name: 'Inverter embarque e destino' }));
     await swap();
     await settle(estimates()[1], estimate([option({ available: false, approach_minutes: null })]));

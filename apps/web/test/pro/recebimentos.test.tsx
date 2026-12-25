@@ -3,6 +3,7 @@ import { ERROR_MESSAGES } from '../../lib/errors';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { baseTables, functionData, functionError, ok, providerRow, signInProvider, type ProFake } from './fake';
+import { onOldScreens } from '../fixtures/telasAntigas';
 
 vi.mock('../../lib/supabase', async () => {
   const { createProFake } = await import('./fake');
@@ -35,6 +36,8 @@ beforeEach(() => {
 });
 
 const VALID_CPF = '529.982.247-25';
+
+onOldScreens();
 
 describe('/pro/recebimentos: conditions', () => {
   it('requires explicit acceptance of a version without enabling sales', async () => {

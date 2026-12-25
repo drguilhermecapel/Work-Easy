@@ -115,6 +115,13 @@ export const missingRequiredConsents = (
 /** Reads the history and tells which required consents are missing. */
 export const fetchMissingRequiredConsents = async (userId: string) => missingRequiredConsents(latestConsents(await listConsents(userId)));
 
+/** The same, and whether the person had already accepted an earlier edition of the terms or of the policy. */
+export const fetchConsentGaps = async (userId: string) => {
+  const latest = latestConsents(await listConsents(userId));
+  const missing = missingRequiredConsents(latest);
+  return { missing, renewed: missing.some(purpose => purpose !== 'age_declaration' && latest[purpose]?.granted) };
+};
+
 /**
  * Records acceptance of the current texts of the missing required consents. The age declaration is recorded only
  * when the person makes it (`ageDeclared`): it is never assumed for them.

@@ -3,6 +3,8 @@ import { ERROR_MESSAGES } from '../../lib/errors';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { orcamento as t } from '../../copy/cliente/orcamento';
+import { formatCents } from '../../lib/money';
 import type { FakeSupabase } from './fake';
 
 vi.mock('../../lib/supabase', async () => {
@@ -76,36 +78,38 @@ describe('/orcamento/:token (public)', () => {
   it('accepts after a confirmation step', async () => {
     const user = userEvent.setup();
     renderAt();
-    await user.click(await screen.findByRole('button', { name: 'Aceitar orçamento' }));
-    expect(screen.getByText(/Confirmar que você aceita este orçamento de R\$ 600,00/)).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: t.aceitar }));
+    expect(screen.getByRole('dialog', { name: t.aceitarPergunta(formatCents(60000)) })).toBeInTheDocument();
     expect(fake.rpcCalls.some(c => c.name === 'respond_quote')).toBe(false);
 
     // After the answer the quote is read again
     fake.rpcs.get_quote_by_token = () => ({ data: quote({ status: 'accepted' }), error: null });
-    await user.click(screen.getByRole('button', { name: 'Sim, aceitar' }));
+    await user.click(screen.getByRole('button', { name: t.simAceitar }));
 
     await waitFor(() => expect(fake.rpcCalls.find(c => c.name === 'respond_quote')?.args).toEqual({ p_token: TOKEN, p_accept: true, p_expected_total_cents: 60000 }));
-    expect(await screen.findByText(/Orçamento aceito/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Aceitar orçamento' })).not.toBeInTheDocument();
+    expect(await screen.findByText(t.situacao.accepted)).toBeInTheDocument();
+    // The buttons left with the answer: the focus is on the sentence that took their place
+    expect(screen.getByRole('status')).toHaveFocus();
+    expect(screen.queryByRole('button', { name: t.aceitar })).not.toBeInTheDocument();
   });
 
   it('declines', async () => {
     const user = userEvent.setup();
     fake.rpcs.respond_quote = () => ({ data: 'declined', error: null });
     renderAt();
-    await user.click(await screen.findByRole('button', { name: 'Recusar orçamento' }));
+    await user.click(await screen.findByRole('button', { name: t.recusar }));
     fake.rpcs.get_quote_by_token = () => ({ data: quote({ status: 'declined' }), error: null });
-    await user.click(screen.getByRole('button', { name: 'Sim, recusar' }));
+    await user.click(screen.getByRole('button', { name: t.simRecusar }));
     await waitFor(() => expect(fake.rpcCalls.find(c => c.name === 'respond_quote')?.args).toEqual({ p_token: TOKEN, p_accept: false, p_expected_total_cents: null }));
-    expect(await screen.findByText(/Orçamento recusado/)).toBeInTheDocument();
+    expect(await screen.findByText(t.situacao.declined)).toBeInTheDocument();
   });
 
   it('lets the user go back from the confirmation', async () => {
     const user = userEvent.setup();
     renderAt();
-    await user.click(await screen.findByRole('button', { name: 'Aceitar orçamento' }));
-    await user.click(screen.getByRole('button', { name: 'Voltar' }));
-    expect(screen.getByRole('button', { name: 'Aceitar orçamento' })).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: t.aceitar }));
+    await user.click(screen.getByRole('button', { name: t.voltar }));
+    expect(screen.getByRole('button', { name: t.aceitar })).toBeInTheDocument();
     expect(fake.rpcCalls.some(c => c.name === 'respond_quote')).toBe(false);
   });
 
@@ -113,28 +117,28 @@ describe('/orcamento/:token (public)', () => {
     const user = userEvent.setup();
     fake.rpcs.respond_quote = () => ({ data: null, error: { code: 'P0001', message: 'quote_expired' } });
     renderAt();
-    await user.click(await screen.findByRole('button', { name: 'Aceitar orçamento' }));
+    await user.click(await screen.findByRole('button', { name: t.aceitar }));
     fake.rpcs.get_quote_by_token = () => ({ data: quote({ status: 'expired' }), error: null });
-    await user.click(screen.getByRole('button', { name: 'Sim, aceitar' }));
+    await user.click(screen.getByRole('button', { name: t.simAceitar }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Este orçamento passou da validade ou já foi respondido.');
-    expect(await screen.findByText('Este orçamento passou da validade e não pode mais ser respondido.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Aceitar orçamento' })).not.toBeInTheDocument();
+    expect(await screen.findByText('Este orçamento passou da validade. Peça um novo ao profissional.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.aceitar })).not.toBeInTheDocument();
   });
 
   it('opens an already expired quote without answer buttons', async () => {
     fake.rpcs.get_quote_by_token = () => ({ data: quote({ status: 'expired' }), error: null });
     renderAt();
-    expect(await screen.findByText('Este orçamento passou da validade e não pode mais ser respondido.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Aceitar orçamento' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Recusar orçamento' })).not.toBeInTheDocument();
+    expect(await screen.findByText('Este orçamento passou da validade. Peça um novo ao profissional.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.aceitar })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.recusar })).not.toBeInTheDocument();
   });
 
   it('says an answered quote was already answered', async () => {
     const user = userEvent.setup();
     fake.rpcs.respond_quote = () => ({ data: null, error: { code: 'P0001', message: 'invalid_transition' } });
     renderAt();
-    await user.click(await screen.findByRole('button', { name: 'Recusar orçamento' }));
-    await user.click(screen.getByRole('button', { name: 'Sim, recusar' }));
+    await user.click(await screen.findByRole('button', { name: t.recusar }));
+    await user.click(screen.getByRole('button', { name: t.simRecusar }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Este orçamento já foi respondido.');
   });
 
@@ -165,7 +169,7 @@ describe('/orcamento/:token (public)', () => {
     expect(document.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
     expect(document.querySelector('style')?.textContent).toContain('@media print');
     // Answer buttons are hidden when printing
-    const actions = screen.getByRole('button', { name: 'Aceitar orçamento' }).parentElement as HTMLElement;
+    const actions = screen.getByRole('button', { name: t.aceitar }).parentElement as HTMLElement;
     expect(actions.className).toContain('print:hidden');
     expect(within(actions).getByRole('button', { name: /Imprimir/ })).toBeInTheDocument();
     unmount();

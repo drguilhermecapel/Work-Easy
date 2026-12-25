@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { receber as t } from '../../copy/trabalho/receber';
 import { expectAccessibleScreen } from '../a11y/contract';
@@ -20,6 +20,7 @@ vi.mock('../../config/features', async importOriginal => {
   };
 });
 const { supabase } = await import('../../lib/supabase');
+const { features } = await import('../../config/features');
 const { renderPro } = await import('./render');
 const fake = supabase as unknown as ProFake;
 
@@ -35,8 +36,8 @@ let onRequest: () => unknown;
 beforeEach(() => {
   state.on = true;
   localStorage.clear();
-  localStorage.setItem('we-ui', 'nova');
-  localStorage.setItem('we-ui-journeys', JSON.stringify({ trabalho: 'opt_in' }));
+  localStorage.setItem('we-ui-2', 'nova');
+  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ trabalho: 'opt_in' }));
   fake.reset();
   signInProvider(fake);
   fake.tables = {
@@ -54,6 +55,11 @@ beforeEach(() => {
   }) as never;
 });
 
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
+
 const card = async () => within((await screen.findByRole('region', { name: t.titulo })) as HTMLElement);
 const money = (value: string) => new RegExp(`R\\$\\s${value}`);
 
@@ -64,7 +70,13 @@ describe('Receber no meu Pix', () => {
     const inside = await card();
     expect(inside.getByText(money('90,00'))).toBeInTheDocument();
     await user.click(inside.getByRole('button', { name: t.botao }));
+    // With something missing, the button says what and takes the person there
+    await user.click(inside.getByRole('button', { name: t.chave.guardar }));
+    expect(inside.getByText(t.chave.faltaTipo)).toBeInTheDocument();
     await user.click(inside.getByRole('radio', { name: 'CPF' }));
+    await user.click(inside.getByRole('button', { name: t.chave.guardar }));
+    expect(inside.getByText(t.chave.falta)).toBeInTheDocument();
+    expect(inside.getByLabelText(/^Chave Pix/)).toHaveFocus();
     await user.type(inside.getByLabelText(t.chave.campo), '529.982.247-25');
     expectAccessibleScreen();
     await user.click(inside.getByRole('button', { name: t.chave.guardar }));
@@ -94,6 +106,29 @@ describe('Receber no meu Pix', () => {
     expect(new Set(ids).size).toBe(1);
   });
 
+  it('on a slow network, the clock never brings back what was there before the money left', async () => {
+    summary.key = KEY;
+    renderPro('/pro/ganhos');
+    const inside = await card();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    fireEvent.click(inside.getByRole('button', { name: t.botao }));
+    fireEvent.click(inside.getByRole('button', { name: /^Enviar R/ }));
+    await act(async () => {});
+    expect(inside.getByText(/Você não precisa pedir de novo/)).toBeInTheDocument();
+    expect(inside.getByText(money('0,00'))).toBeInTheDocument();
+
+    // The next read is asked for and takes long
+    let arrive!: (value: unknown) => void;
+    fake.functionsHandlers['provider-payout'] = (() => new Promise(resolve => { arrive = resolve; })) as never;
+    await act(() => vi.advanceTimersByTimeAsync(15_000));
+    expect(inside.getByText(money('0,00'))).toBeInTheDocument();
+    expect(inside.queryByText(money('90,00'), { selector: 'p.text-2xl' })).not.toBeInTheDocument();
+    expect(inside.queryByRole('button', { name: t.botao })).not.toBeInTheDocument();
+    await act(async () => arrive(functionData({ ...summary, last: last('paid', { fee_cents: 0, finished_at: '2030-01-02T12:00:00Z' }) })));
+    vi.useRealTimers();
+    await waitFor(() => expect(inside.queryByText(/Você não precisa pedir de novo/)).not.toBeInTheDocument());
+  });
+
   it('explains a wrong key, and says where the held part is', async () => {
     summary = { available_cents: 9000, held_cents: 5000, key: KEY, last: last('failed', { failure_reason: 'key', finished_at: '2030-01-01T12:00:00Z' }) };
     renderPro('/pro/ganhos');
@@ -110,6 +145,29 @@ describe('Receber no meu Pix', () => {
     const inside = await card();
     expect(inside.getByText(/a chave nova vale a partir de 01\/01\/2030/)).toBeInTheDocument();
     expect(inside.queryByRole('button', { name: t.botao })).not.toBeInTheDocument();
+  });
+
+  it('with the switch off, says where the money is and who passes it to the bank; with it on, the person does it alone', async () => {
+    const where = 'O dinheiro que os clientes pagam fica na sua conta de recebimento. Para passar para o seu banco, fale com a gente.';
+    state.on = false;
+    const off = renderPro('/pro/ganhos');
+    expect(await screen.findByText(where)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Falar com uma pessoa' })).toHaveAttribute('href', '/sac');
+    off.unmount();
+
+    // On WhatsApp the first message already says what it is about
+    vi.spyOn(features, 'conciergeWhatsApp', 'get').mockReturnValue('5511900000000');
+    const chat = renderPro('/pro/ganhos');
+    await screen.findByText(where);
+    const link = screen.getByRole('link', { name: /^Falar com uma pessoa/ }).getAttribute('href') ?? '';
+    expect(link).toMatch(/^https:\/\/wa\.me\/5511900000000/);
+    expect(new URL(link).searchParams.get('text')).toBe('Olá! Quero passar para o meu banco o dinheiro que recebi no WorkEasy.');
+    chat.unmount();
+
+    state.on = true;
+    renderPro('/pro/ganhos');
+    await card();
+    expect(screen.queryByText(where)).not.toBeInTheDocument();
   });
 
   it('shows and asks nothing with the switch off', async () => {

@@ -1,50 +1,53 @@
-import React, { Suspense, lazy, useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BadgeCheck, BellPlus, CheckCircle2, ChevronDown, Circle, MessageCircle, Star } from 'lucide-react';
-import Avatar from '../Avatar';
+import { CheckCircle2, Circle, MessageCircle } from 'lucide-react';
 import ErrorAlert from '../ErrorAlert';
 import Button from '../ui/Button';
-import Chips from '../ui/Chips';
 import ConfirmDialog from '../ui/ConfirmDialog';
+import FoldRow from '../ui/FoldRow';
 import LiveStatus from '../ui/LiveStatus';
 import CallNowStatus from './CallNowStatus';
-import { simpleInput, simpleLabel } from '../ui/classes';
+import { cardClassRoomy, panelFlat, simpleButton, simpleSecondaryButton } from '../ui/classes';
 import { features } from '../../config/features';
+import { combinado } from '../../copy/cliente/combinado';
 import { pedidoVivo as t } from '../../copy/cliente/pedidoVivo';
-import { pedido } from '../../copy/cliente/pedido';
-import { todayInSaoPaulo } from '../../lib/timezone';
+import { focusOnMount } from '../../lib/focusOnMount';
+import { lazyPiece } from '../../lib/lazyPiece';
 import { externalLinkProps } from '../../platform/external';
 import { conciergeLink } from '../../pages/cliente/concierge';
-import { formatDate } from '../../pages/cliente/labels';
-import { EMPTY_GUIDED, whenText } from '../../pages/cliente/pedidoGuiadoModel';
-import {
-  WANTED_PERIODS,
-  cancelRequest,
-  joinWaitlist,
-  renotifyRequest,
-  updateRequest,
-  type RequestLiveStatus as LiveAnswer,
-  type Responder,
-  type WantedPeriod,
-} from '../../services/requests';
+import { shortDate } from '../../pages/cliente/labels';
+import type { Moment } from '../../pages/cliente/pedidoVivoModel';
+import { cancelRequest, renotifyRequest, type RequestLiveStatus as LiveAnswer } from '../../services/requests';
 import type { RequestRow } from '../../services/types';
 
-// Plan SC-06: what the client sees while waiting, behind ui_journeys.cliente. The screen rereads itself
-// (lib/useLiveReload.ts); this block only draws the answer of request_live_status and the actions on the request.
+// Plan SC-06: what is going on with the request, in one card with one title and at most one blue button, and the actions
+// on it. The page rereads itself (pages/cliente/PedidoAoVivo.tsx); this block only draws what was read.
 
-const PushOptIn = lazy(() => import('../avisos/PushOptIn'));
+const PushOptIn = lazyPiece(() => import('../avisos/PushOptIn'));
 
 interface Props {
   request: RequestRow;
   live: LiveAnswer | null;
+  moment: Moment;
+  /** Someone answered, even if that answer can no longer be chosen. */
+  answered: boolean;
+  /** First name of who was chosen and the booking it became; empty and null while unknown. */
+  chosenName: string;
+  bookingId: string | null;
   occupationName: string;
   neighborhoodName: string;
   userId: string | null;
   /** When the data was read: the reference for "a day without an answer". */
   loadedAt: number;
+  /** The day she asked for is gone, and the request is still open. */
+  dayPassed: boolean;
   /** Plan SC-12: the request was made to call now and the call did not go out. */
-  callMissed?: boolean;
-  onChanged: () => void;
+  callMissed: boolean;
+  onEdit: () => void;
+  /** How the edit form this block comes back from ended. */
+  edited: 'saved' | 'left' | null;
+  /** With the request as this block left it, when it knows it. */
+  onChanged: (request?: RequestRow) => void;
 }
 
 /** After this wait without an answer, the way to a person shows up. */
@@ -61,175 +64,73 @@ const Step: React.FC<{ done: boolean; children: React.ReactNode }> = ({ done, ch
   </li>
 );
 
-const HumanHelp: React.FC<{ occupationName: string; neighborhoodName: string }> = ({ occupationName, neighborhoodName }) => {
+/** WhatsApp with the request already told; without a number, the help page. */
+const HumanHelp: React.FC<{ occupationName: string; neighborhoodName: string; main?: boolean }> = ({ occupationName, neighborhoodName, main = false }) => {
   const number = features.conciergeWhatsApp;
-  if (!number) return null;
-  return (
-    <a
-      {...externalLinkProps(conciergeLink(number, t.pessoaMensagem(occupationName, neighborhoodName)))}
-      className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3 text-base font-semibold text-gray-700 hover:bg-gray-50"
-    >
+  const look = main ? simpleButton : simpleSecondaryButton;
+  const label = (
+    <>
       <MessageCircle size={18} aria-hidden="true" /> {t.pessoa}
+    </>
+  );
+  return number ? (
+    <a {...externalLinkProps(conciergeLink(number, t.pessoaMensagem(occupationName, neighborhoodName)))} className={look}>
+      {label}
     </a>
+  ) : (
+    <Link to="/sac" className={look}>
+      {label}
+    </Link>
   );
 };
 
-const EditForm: React.FC<{ request: RequestRow; locked: boolean; onDone: (saved: boolean) => void }> = ({ request, locked, onDone }) => {
-  const today = todayInSaoPaulo();
-  const [description, setDescription] = useState(request.description);
-  const [day, setDay] = useState(request.wanted_day && request.wanted_day >= today ? request.wanted_day : '');
-  const [period, setPeriod] = useState<WantedPeriod>(
-    (WANTED_PERIODS as readonly string[]).includes(request.wanted_period ?? '') ? (request.wanted_period as WantedPeriod) : 'qualquer',
-  );
-  const [urgent, setUrgent] = useState(request.urgent);
+const RequestLiveStatus: React.FC<Props> = ({
+  request,
+  live,
+  moment,
+  answered,
+  chosenName,
+  bookingId,
+  occupationName,
+  neighborhoodName,
+  userId,
+  loadedAt,
+  dayPassed,
+  callMissed,
+  onEdit,
+  edited,
+  onChanged,
+}) => {
+  const [confirming, setConfirming] = useState(false);
+  const [canceled, setCanceled] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(edited === 'saved' ? t.salvo : null);
   const [error, setError] = useState<unknown>(null);
 
-  const save = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      await updateRequest(request.id, {
-        ...(locked ? {} : { description }),
-        urgent,
-        ...(day
-          ? { wantedDay: day, wantedPeriod: period, preferredDates: whenText({ ...EMPTY_GUIDED, when: 'day', day, period }, today) }
-          : {}),
-      });
-      onDone(true);
-    } catch (err) {
-      setError(err);
-      setBusy(false);
-    }
+  const waiting = moment === 'waiting' || moment === 'quiet' || moment === 'answered';
+  const open = waiting || moment === 'nobody';
+  // With an answer to choose, the day is settled with who answered
+  const late = dayPassed && open && moment !== 'answered';
+  const call = live?.call ?? null;
+  const notified = live?.notified ?? 0;
+  const until = shortDate(request.expires_at);
+  const names = { occupationName, neighborhoodName };
+  const title: Record<Moment, string> = {
+    nobody: t.semOfertaTitulo(neighborhoodName),
+    waiting: t.linhaTitulo,
+    quiet: t.semRespostaTitulo,
+    answered: t.linhaTitulo,
+    matched: t.escolhido(chosenName),
+    closed: answered ? t.ninguemEscolhido : t.ninguemRespondeu,
+    canceled: t.voceCancelou,
   };
 
-  return (
-    <form onSubmit={save} noValidate className="space-y-4 border-t border-gray-100 pt-4">
-      <h3 className="text-lg font-bold text-gray-800">{t.editarTitulo}</h3>
-      <div>
-        <label htmlFor={`editar-${request.id}-descricao`} className={simpleLabel}>
-          {t.descricao}
-        </label>
-        <textarea
-          id={`editar-${request.id}-descricao`}
-          className={`${simpleInput} min-h-24 disabled:bg-gray-50 disabled:text-gray-500`}
-          maxLength={2000}
-          disabled={locked}
-          aria-describedby={locked ? `editar-${request.id}-travada` : undefined}
-          value={description}
-          onChange={e => setDescription(e.target.value)}
-        />
-        {locked && (
-          <p id={`editar-${request.id}-travada`} className="mt-1 text-sm text-gray-600">
-            {t.descricaoTravada}
-          </p>
-        )}
-      </div>
-      <div>
-        <label htmlFor={`editar-${request.id}-dia`} className={simpleLabel}>
-          {t.dia}
-        </label>
-        <input id={`editar-${request.id}-dia`} type="date" min={today} className={simpleInput} value={day} onChange={e => setDay(e.target.value)} />
-      </div>
-      {day && (
-        <Chips
-          legend={t.periodo}
-          options={WANTED_PERIODS.map(value => ({ value, label: pedido.periodos[value] }))}
-          value={period}
-          onChange={value => setPeriod(value as WantedPeriod)}
-        />
-      )}
-      <label className="flex min-h-12 items-center gap-3 text-base text-gray-800">
-        <input type="checkbox" className="h-5 w-5" checked={urgent} onChange={e => setUrgent(e.target.checked)} />
-        {t.urgente}
-      </label>
-      <ErrorAlert error={error} />
-      <div className="grid gap-2 sm:grid-cols-2">
-        <Button type="submit" variant="simple" disabled={busy}>
-          {busy ? t.salvando : t.salvar}
-        </Button>
-        <Button variant="simpleSecondary" disabled={busy} onClick={() => onDone(false)}>
-          {t.voltar}
-        </Button>
-      </div>
-    </form>
-  );
-};
-
-/** What the card of someone who answered adds: first name, neighborhood, what the team checked and the rating. */
-export const ResponderInfo: React.FC<{ responder: Responder | undefined; fallbackName: string; slug: string | null }> = ({
-  responder,
-  fallbackName,
-  slug,
-}) => {
-  const name = responder?.first_name || fallbackName;
-  return (
-    <div className="flex items-start gap-3">
-      <Avatar name={name} className="h-12 w-12 shrink-0 text-base" />
-      <div className="min-w-0 space-y-1">
-        <p className="text-base font-bold text-gray-900">
-          {name}
-          {responder?.neighborhood && <span className="font-normal text-gray-600"> · {responder.neighborhood}</span>}
-        </p>
-        {responder?.approved_at && (
-          <p className="flex items-center gap-1 text-sm text-gray-700">
-            <BadgeCheck size={16} className="shrink-0 text-green-600" aria-hidden="true" /> {t.cartao.conferido(formatDate(responder.approved_at))}
-          </p>
-        )}
-        {responder?.background_checked_at && (
-          <p className="flex items-center gap-1 text-sm text-gray-700">
-            <BadgeCheck size={16} className="shrink-0 text-green-600" aria-hidden="true" />{' '}
-            {t.cartao.antecedentes(formatDate(responder.background_checked_at))}
-          </p>
-        )}
-        {responder?.registry_confirmed && (
-          <p className="flex items-center gap-1 text-sm text-gray-700">
-            <BadgeCheck size={16} className="shrink-0 text-green-600" aria-hidden="true" /> {t.cartao.registro}
-          </p>
-        )}
-        {responder && (
-          <p className="flex items-center gap-1 text-sm text-gray-700">
-            <Star size={16} className="shrink-0 text-amber-500" aria-hidden="true" />{' '}
-            {responder.rating_count > 0 && responder.rating_avg !== null
-              ? t.cartao.nota(String(responder.rating_avg).replace('.', ','), responder.rating_count)
-              : t.cartao.semNota}
-          </p>
-        )}
-        {slug && (
-          <Link to={`/p/${slug}`} className="inline-block text-sm text-primary underline">
-            {t.cartao.pagina}
-          </Link>
-        )}
-      </div>
-    </div>
-  );
-};
-
-const RequestLiveStatus: React.FC<Props> = ({ request, live, occupationName, neighborhoodName, userId, loadedAt, callMissed = false, onChanged }) => {
-  const [editing, setEditing] = useState(false);
-  const [confirming, setConfirming] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [error, setError] = useState<unknown>(null);
-  const [waitlisted, setWaitlisted] = useState(false);
-
-  const open = request.status === 'open';
-  const call = live?.call ?? null;
-  const calling = open && !!call?.live;
-  const notified = live?.notified ?? 0;
-  const proposals = live?.proposals ?? 0;
-  const noOffer = open && live !== null && live.eligible === 'none' && notified === 0;
-  const renotifyAfter = live ? Date.parse(live.renotify_after) : Number.NaN;
-  const quiet = open && live !== null && proposals === 0 && !noOffer && Number.isFinite(renotifyAfter) && loadedAt >= renotifyAfter;
-
-  const run = async (action: () => Promise<string | null>) => {
+  const run = async (action: () => Promise<void>) => {
     setBusy(true);
     setError(null);
     setNotice(null);
     try {
-      setNotice(await action());
-      onChanged();
+      await action();
     } catch (err) {
       setError(err);
     } finally {
@@ -239,115 +140,136 @@ const RequestLiveStatus: React.FC<Props> = ({ request, live, occupationName, nei
 
   return (
     <section aria-label={t.linhaTitulo} className="space-y-4">
-      <CallNowStatus call={call} open={open} missed={callMissed} loadedAt={loadedAt} />
-      {!calling && !call?.booking && <div className="rounded-2xl border border-gray-100 bg-white p-5">
-        <h2 className="text-lg font-bold text-gray-800">
-          {t.linhaTitulo}
-        </h2>
-        <ol className="mt-3 space-y-3">
-          <Step done>{t.enviado}</Step>
-          <Step done={notified > 0}>{notified > 0 ? t.avisados(notified) : t.avisando}</Step>
-          <Step done={proposals > 0}>{proposals > 0 ? t.primeira : t.esperando}</Step>
-        </ol>
-        {open && (
-          <div className="mt-3 space-y-3">
-            <p className="text-sm text-gray-600">{t.abertoAte(formatDate(request.expires_at))}</p>
-            <LiveStatus
-              updatedAt={loadedAt}
-              next={proposals > 0 ? undefined : t.aparece}
-              // The two blocks below already offer a person when there is nobody around or a whole day went by
-              help={
-                proposals === 0 && !noOffer && !quiet && loadedAt - Date.parse(request.created_at) >= HELP_AFTER_MS ? (
-                  <HumanHelp occupationName={occupationName} neighborhoodName={neighborhoodName} />
-                ) : undefined
-              }
-            />
-          </div>
-        )}
-      </div>}
-
       {notice && (
-        <p role="status" className="rounded-2xl border border-green-100 bg-green-50 p-4 text-base text-green-800">
+        <p
+          ref={focusOnMount}
+          tabIndex={-1}
+          role="status"
+          className="scroll-mt-32 rounded-2xl border border-green-100 bg-green-50 p-4 text-base text-green-800 focus:outline-hidden"
+        >
           {notice}
         </p>
       )}
-      <ErrorAlert error={error} />
+      {!confirming && <ErrorAlert error={error} />}
 
-      {open && userId && !noOffer && proposals === 0 && (
-        <Suspense fallback={null}>
-          <PushOptIn userId={userId} moment="pedido" />
-        </Suspense>
-      )}
+      <CallNowStatus call={call} open={open} missed={callMissed} loadedAt={loadedAt} />
 
-      {noOffer && (
-        <div className="space-y-3 rounded-2xl border border-gray-100 bg-white p-5">
-          <h2 className="text-lg font-bold text-gray-800">{t.semOfertaTitulo(occupationName, neighborhoodName)}</h2>
-          <p className="text-base text-gray-700">{t.semOfertaTexto}</p>
-          {waitlisted ? (
-            <p role="status" className="text-base text-green-800">
-              {t.avisarMeFeito}
-            </p>
-          ) : (
-            userId && (
+      {!(open && call?.live) && !call?.booking && (
+        <div className={`${cardClassRoomy} space-y-3`}>
+          {/* Always the same element, so that a new title is announced when the screen changes by itself */}
+          <div role="status">
+            <h2
+              // The button that canceled is gone: the focus goes to the answer
+              ref={canceled ? focusOnMount : undefined}
+              tabIndex={-1}
+              className="text-lg font-bold text-gray-800 focus:outline-hidden"
+            >
+              {title[moment]}
+            </h2>
+          </div>
+
+          {moment === 'nobody' && (
+            <>
+              <p className="text-base text-gray-700">{t.semOfertaTexto(until)}</p>
+              {!late && <HumanHelp {...names} main />}
+            </>
+          )}
+
+          {waiting && (
+            <ol className="space-y-3">
+              <Step done>{t.enviado}</Step>
+              {live && <Step done>{notified > 0 ? t.avisados(notified) : t.jaAparece}</Step>}
+              {moment !== 'quiet' && (
+                <Step done={moment === 'answered'}>
+                  <span role="status">{moment === 'answered' ? t.primeira : t.esperando}</span>
+                </Step>
+              )}
+            </ol>
+          )}
+          {late && (
+            <>
+              <p className="text-base font-medium text-gray-800">{t.diaJaFoi}</p>
+              {/* Back from the form without saving: the focus returns to the button that opened it */}
+              <Button variant="simple" autoFocus={edited === 'left'} onClick={onEdit}>
+                {t.outroDia}
+              </Button>
+              <HumanHelp {...names} />
+            </>
+          )}
+          {/* Nobody is told again about a day that is gone */}
+          {moment === 'quiet' && !late && (
+            <>
               <Button
                 variant="simple"
                 disabled={busy}
                 onClick={() =>
                   run(async () => {
-                    await joinWaitlist({ userId, neighborhoodId: request.neighborhood_id, occupationSlug: request.occupation_slug });
-                    setWaitlisted(true);
-                    return null;
+                    setNotice(t.reavisados(await renotifyRequest(request.id)));
+                    onChanged();
                   })
                 }
               >
-                <BellPlus size={18} aria-hidden="true" /> {t.avisarMe}
+                {busy ? t.reavisando : t.reavisar}
               </Button>
-            )
+              <HumanHelp {...names} />
+            </>
           )}
-          <HumanHelp occupationName={occupationName} neighborhoodName={neighborhoodName} />
+          {waiting && (
+            <>
+              <p className="text-base text-gray-600">{t.abertoAte(until)}</p>
+              <LiveStatus
+                updatedAt={loadedAt}
+                next={moment === 'answered' ? undefined : t.aparece}
+                help={moment === 'waiting' && !late && loadedAt - Date.parse(request.created_at) >= HELP_AFTER_MS ? <HumanHelp {...names} /> : undefined}
+              />
+            </>
+          )}
+
+          {moment === 'matched' && (
+            <Link to={bookingId ? `/atendimentos/${bookingId}` : '/meus-servicos'} className={simpleButton}>
+              {combinado.verAtendimento}
+            </Link>
+          )}
+          {moment === 'closed' && (
+            <Link to={`/pedido?servico=${request.occupation_slug}`} className={simpleButton}>
+              {t.pedirDeNovo}
+            </Link>
+          )}
+          {moment === 'canceled' && (
+            <Link to="/pedido" className={simpleButton}>
+              {t.outroPedido}
+            </Link>
+          )}
         </div>
       )}
 
-      {quiet && !editing && (
-        <div className="space-y-3 rounded-2xl border border-amber-100 bg-amber-50 p-5">
-          <h2 className="text-lg font-bold text-gray-800">{t.semRespostaTitulo}</h2>
-          <p className="text-base text-gray-700">{t.semRespostaTexto}</p>
-          <Button variant="simple" disabled={busy} onClick={() => run(async () => t.reavisados(await renotifyRequest(request.id)))}>
-            {busy ? t.reavisando : t.reavisar}
-          </Button>
-          <Button variant="simpleSecondary" disabled={busy} onClick={() => setEditing(true)}>
-            {t.editar}
-          </Button>
-          <HumanHelp occupationName={occupationName} neighborhoodName={neighborhoodName} />
-        </div>
+      {moment === 'waiting' && userId && (
+        <Suspense fallback={null}>
+          <PushOptIn userId={userId} moment="pedido" />
+        </Suspense>
       )}
 
       {open && (
-        <details className="rounded-2xl border border-gray-100 bg-white p-5" open={editing || undefined}>
-          <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-2 text-base font-semibold text-gray-800">{t.mais} <ChevronDown size={20} aria-hidden="true" /></summary>
-          {editing ? (
-            <EditForm
-              request={request}
-              locked={proposals > 0}
-              onDone={saved => {
-                setEditing(false);
-                if (saved) {
-                  setNotice(t.salvo);
-                  onChanged();
-                }
-              }}
-            />
-          ) : (
-            <div className="mt-3 grid gap-2 sm:grid-cols-2">
-              <Button variant="simpleSecondary" onClick={() => setEditing(true)}>
+        <div className={panelFlat}>
+          <FoldRow title={t.mais} open={edited === 'left' && !late}>
+            <div className="grid gap-2 px-4 pb-4 sm:grid-cols-2">
+              {/* Back from the form without saving: the focus returns to the button that opened it */}
+              <Button variant="simpleSecondary" autoFocus={edited === 'left' && !late} onClick={onEdit}>
                 {t.editar}
               </Button>
-              <Button variant="simpleSecondary" className="text-red-700" onClick={() => setConfirming(true)}>
+              <Button
+                variant="simpleSecondary"
+                className="text-red-700"
+                onClick={() => {
+                  setError(null);
+                  setConfirming(true);
+                }}
+              >
                 {t.cancelar}
               </Button>
             </div>
-          )}
-        </details>
+          </FoldRow>
+        </div>
       )}
 
       <ConfirmDialog
@@ -357,16 +279,21 @@ const RequestLiveStatus: React.FC<Props> = ({ request, live, occupationName, nei
         cancelLabel={t.cancelarNao}
         danger
         busy={busy}
-        onCancel={() => setConfirming(false)}
+        onCancel={() => {
+          setError(null);
+          setConfirming(false);
+        }}
         onConfirm={() =>
           run(async () => {
             await cancelRequest(request.id);
+            setCanceled(true);
             setConfirming(false);
-            return t.cancelado;
+            onChanged({ ...request, status: 'canceled' });
           })
         }
       >
-        {t.cancelarTexto}
+        <p>{t.cancelarTexto}</p>
+        <ErrorAlert error={error} className="mt-3" />
       </ConfirmDialog>
     </section>
   );

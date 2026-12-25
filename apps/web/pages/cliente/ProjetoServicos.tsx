@@ -268,7 +268,7 @@ function ProjectAccount({ accountId }: { accountId: string }) {
 export default function ProjetoServicos() {
   const auth = useAuth();
   if (!backendEnabled || auth.mode !== 'backend') {
-    return <BackendNotice title="Planejamento de serviços indisponível"><p>Entre no Work Easy para organizar os seus pedidos.</p></BackendNotice>;
+    return <BackendNotice title="Planejamento de serviços indisponível"><p>Entre no WorkEasy para organizar os seus pedidos.</p></BackendNotice>;
   }
   const accountId = auth.authUser?.id;
   return <RequireSession>{accountId && <ProjectAccount key={accountId} accountId={accountId} />}</RequireSession>;

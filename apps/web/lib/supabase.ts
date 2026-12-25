@@ -30,8 +30,32 @@ if (keyRefused) {
 
 export const backendEnabled: boolean = configured && !keyRefused;
 
+/** A server that does not answer counts as a failure after this long, so no screen waits for ever. */
+const WAIT_MS = 20_000;
+
+/**
+ * Reading and signing in. The rest takes the time it needs: a file on its way, a server function and what serves only
+ * once. A booking may be saved, or a sign-in code used, when the answer is late, and "Tente de novo" would book a
+ * second hour or say that the right code is wrong.
+ */
+const LIMITED = /^(GET|HEAD) .+\/rest\/v1\/|\/auth\/v1\/(?!verify)|\/rpc\/(?!(accept|book|create|transition)_)/;
+
+/** Only until the answer starts to arrive: a long one on a weak network still comes to its end. */
+const fetchWithLimit: typeof fetch = (input, init) => {
+  const address = `${init?.method ?? 'GET'} ${input instanceof Request ? input.url : String(input)}`;
+  // A photo or a PDF may also go inside a call to the database
+  if (!LIMITED.test(address) || String(init?.body ?? '').length > 1e5) return fetch(input, init);
+  const limit = new AbortController();
+  const stop = () => limit.abort();
+  const timer = setTimeout(stop, WAIT_MS);
+  init?.signal?.addEventListener('abort', stop, { once: true });
+  if (init?.signal?.aborted) stop();
+  return fetch(input, { ...init, signal: limit.signal }).finally(() => clearTimeout(timer));
+};
+
 export const supabase: AppSupabaseClient | null = backendEnabled
   ? createClient<Database>(url, publishableKey, {
+      global: { fetch: fetchWithLimit },
       auth: {
         persistSession: true,
         autoRefreshToken: true,

@@ -45,7 +45,8 @@ describe('web manifest', () => {
     const shortcuts = MANIFEST.shortcuts!;
     expect(shortcuts.length).toBeGreaterThanOrEqual(3);
     expect(shortcuts.length).toBeLessThanOrEqual(4);
-    expect(shortcuts.map(s => s.url)).toContain('/corridas');
+    // Not to /corridas: it would show "Ainda não abrimos corridas" while the ride network is closed
+    expect(shortcuts.map(s => s.url)).toEqual(['/search', '/meus-servicos', '/pedido', '/conta']);
     expect(new Set(shortcuts.map(s => s.url)).size).toBe(shortcuts.length);
     // The prototype screens (/search, /dashboard...) moved from AppShell.tsx to pages/prototype/routes.tsx (demo and backend tables)
     const routes = ['AppShell.tsx', 'pages/prototype/routes.tsx', 'pages/cliente/routes.tsx', 'pages/conta/routes.tsx'].map(file => read(file)).join('\n');
@@ -66,7 +67,7 @@ describe('web manifest', () => {
     expect(pwaOptions('production').disable).toBe(false);
     // The app registers the worker itself (components/PwaUpdateNotice.tsx): no blocking script in <head>
     expect(pwaOptions('production').injectRegister).toBe(false);
-    expect(read('index.tsx')).toContain('<PwaUpdateNotice />');
+    expect(read('AppShell.tsx')).toContain('<PwaUpdateNotice />');
   });
 });
 
@@ -212,7 +213,7 @@ describe('offline page', () => {
     expect(html).toContain('<meta name="robots" content="noindex" />');
     expect(html).toMatch(/<h1>Sem conexão<\/h1>/);
     expect(html).toMatch(/<a class="button" href="">Tentar de novo<\/a>/);
-    expect(html).toMatch(/<a class="link" href="\/categorias">Ver as categorias<\/a>/);
+    expect(html).toMatch(/<a class="link" href="\/categorias">Ver todos os serviços<\/a>/);
     expect(html).toContain(`<meta name="theme-color" content="${THEME_COLOR}" />`);
   });
 

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS, parseSettings } from '../../config/features';
 import {
   applyChoiceFromQuery,
@@ -9,24 +9,27 @@ import {
   showsNewScreen,
 } from '../../lib/uiMode';
 
-afterEach(() => localStorage.clear());
+afterEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+});
 
 describe('ui_journeys and surface_* settings', () => {
-  it('starts with every journey off and every surface shown', () => {
+  it('starts with the simple screens on and no side product in the menu (DD237)', () => {
     const settings = parseSettings([]);
-    expect(settings.uiJourneys).toEqual({ cliente: 'off', trabalho: 'off', corrida: 'off', motorista: 'off' });
-    expect(settings.surfaces).toEqual({ staffing: true, rideExtras: true, ensaio: true, prototypes: true });
+    expect(settings.uiJourneys).toEqual({ cliente: 'on', trabalho: 'on', corrida: 'on', motorista: 'on' });
+    expect(settings.surfaces).toEqual({ staffing: false, rideExtras: false, ensaio: false, prototypes: false });
     expect(settings.minClientBuild).toBe(0);
   });
 
   it('reads the journey map and ignores unknown journeys and modes', () => {
     const settings = parseSettings([
-      { key: 'ui_journeys', value: { cliente: 'opt_in', corrida: 'on', trabalho: 'sim', extra: 'on' } },
+      { key: 'ui_journeys', value: { cliente: 'opt_in', corrida: 'off', trabalho: 'sim', extra: 'on' } },
     ]);
-    expect(settings.uiJourneys).toEqual({ cliente: 'opt_in', trabalho: 'off', corrida: 'on', motorista: 'off' });
+    expect(settings.uiJourneys).toEqual({ cliente: 'opt_in', trabalho: 'on', corrida: 'off', motorista: 'on' });
   });
 
-  it('falls back to all off when the map has the wrong shape', () => {
+  it('falls back to the defaults when the map has the wrong shape', () => {
     for (const value of ['on', ['on'], null, 3]) {
       expect(parseSettings([{ key: 'ui_journeys', value }]).uiJourneys).toEqual(DEFAULT_SETTINGS.uiJourneys);
     }
@@ -34,13 +37,13 @@ describe('ui_journeys and surface_* settings', () => {
 
   it('reads surfaces and the minimum build, ignoring wrong types', () => {
     const settings = parseSettings([
-      { key: 'surface_staffing', value: false },
-      { key: 'surface_ensaio', value: 'false' },
+      { key: 'surface_staffing', value: true },
+      { key: 'surface_ensaio', value: 'true' },
       { key: 'min_client_build', value: 42 },
     ]);
-    expect(settings.surfaces).toEqual({ staffing: false, rideExtras: true, ensaio: true, prototypes: true });
+    expect(settings.surfaces).toEqual({ staffing: true, rideExtras: false, ensaio: false, prototypes: false });
     expect(settings.minClientBuild).toBe(42);
-    expect(DEFAULT_SETTINGS.surfaces.staffing).toBe(true); // the defaults are not changed by parsing
+    expect(DEFAULT_SETTINGS.surfaces.staffing).toBe(false); // the defaults are not changed by parsing
   });
 });
 
@@ -63,11 +66,30 @@ describe('device choice', () => {
     expect(deviceChoice()).toBe('nova');
   });
 
+  it('keeps the old screens only while the tab is open, so no phone stays behind on them', () => {
+    setDeviceChoice('nova');
+    setDeviceChoice('antiga');
+    expect(deviceChoice()).toBe('antiga');
+    expect(localStorage.getItem('we-ui-2')).toBeNull();
+    sessionStorage.clear(); // another tab, or the next visit
+    expect(deviceChoice()).toBeNull();
+  });
+
+  it('goes on when the browser refuses to keep anything', () => {
+    const refused = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    expect(() => setDeviceChoice('antiga')).not.toThrow();
+    expect(() => rememberModes(DEFAULT_SETTINGS)).not.toThrow();
+    refused.mockRestore();
+    expect(rememberedModes()).toEqual(DEFAULT_SETTINGS.uiJourneys);
+  });
+
   it('remembers the last modes and ignores a broken value', () => {
     expect(rememberedModes()).toEqual(DEFAULT_SETTINGS.uiJourneys);
-    rememberModes(parseSettings([{ key: 'ui_journeys', value: { corrida: 'on' } }]));
-    expect(rememberedModes().corrida).toBe('on');
-    localStorage.setItem('we-ui-journeys', '{broken');
+    rememberModes(parseSettings([{ key: 'ui_journeys', value: { corrida: 'off' } }]));
+    expect(rememberedModes().corrida).toBe('off');
+    localStorage.setItem('we-ui-journeys-2', '{broken');
     expect(rememberedModes()).toEqual(DEFAULT_SETTINGS.uiJourneys);
   });
 });

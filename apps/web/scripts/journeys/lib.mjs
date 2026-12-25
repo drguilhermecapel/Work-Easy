@@ -199,7 +199,8 @@ export const mockNetwork = async (context, origin, fixtures, seed = {}) => {
 export const measureInPage = ({ checkBodyText, primaryMin, targetMin, bodyMin }) => {
   const out = { horizontalScroll: null, smallPrimary: [], smallTargets: [], smallText: [] };
   const doc = document.documentElement;
-  const vw = window.innerWidth;
+  // Not window.innerWidth: on a phone it grows with what sticks out
+  const vw = document.documentElement.clientWidth;
   const scrollWidth = Math.max(doc.scrollWidth, document.body?.scrollWidth ?? 0);
   if (scrollWidth > vw + 1) {
     // Name the widest element that sticks out, so the report says where to look

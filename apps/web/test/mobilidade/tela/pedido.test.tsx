@@ -92,9 +92,9 @@ const toPickup = async () => {
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
-  localStorage.setItem('we-ui', 'nova');
-  localStorage.setItem('we-ui-journeys', JSON.stringify({ corrida: 'opt_in' }));
-  state.answers = { ride_dashboard: network, ride_passenger_updates: { external_available: false, forward: false, items: [] }, ride_my_places: [] };
+  localStorage.setItem('we-ui-2', 'nova');
+  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ corrida: 'opt_in' }));
+  state.answers = { ride_network_open: true, ride_dashboard: network, ride_passenger_updates: { external_available: false, forward: false, items: [] }, ride_my_places: [] };
   state.rpcs = [];
   state.calls = [];
   state.consents = [accepted];
@@ -123,8 +123,8 @@ describe('request in one tap (plan CP-05)', () => {
     }
   });
 
-  // "Modo simplificado" was a second name for the footer's "Letras e botões maiores", on the same page
-  it('leaves the size of the letters to the footer, under a single name', async () => {
+  // "Modo simplificado" was a second name for "Letras e botões maiores", of Minha conta
+  it('leaves the size of the letters to one place, under a single name', async () => {
     open(false);
     await screen.findByRole('combobox', { name: 'Destino' });
     expect(screen.queryByRole('button', { name: /Modo simplificado/ })).not.toBeInTheDocument();

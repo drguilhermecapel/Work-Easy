@@ -1,20 +1,21 @@
-import React, { Suspense, use } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
-import { ChevronRight } from 'lucide-react';
-import { findArea, findOccupation, loadAreaPolicies } from '../catalog';
-import type { Area, Occupation } from '../catalog/types';
+import React, { Suspense } from 'react';
+import { Navigate, useParams } from 'react-router-dom';
+import { findArea, findOccupation } from '../catalog';
+import type { Area, Occupation, OccupationPolicy } from '../catalog/types';
 import { DEFAULT_CITY, LOCAL_NEIGHBORHOODS } from '../config/neighborhoods';
 import type { LocalNeighborhood } from '../config/neighborhoods';
-import { features } from '../config/features';
 import {
-  SECTION, localSeoByPair, localSeoParagraphs, neighborhoodIntro, neighborhoodMeta, occupationSentences, requestHref, rotateNeighbors, zoneLabel,
+  SECTION, localSeoByPair, localSeoParagraphs, neighborhoodIntro, neighborhoodMeta, occupationSentences, requestHref, rotateNeighbors,
+  zoneLabel,
 } from '../catalog/prose.mjs';
 import seoLocal from '../data/seo-local.json';
-import { LinkList, Notice, Paragraphs, PolicySections, ProseSection } from '../components/seo/Prose';
+import {
+  BackLink, Fold, HEADING, LinkList, Notice, OfferLink, PAGE, Paragraph, Paragraphs, PolicySections, ProseSection, RequestButton, ServiceLead,
+} from '../components/seo/Prose';
 import { labelOf } from '../components/seo/launch';
+import PageRules from '../components/seo/PageRules';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 import { HandoffPending } from '../components/HandoffMarks';
-import { primaryButton, secondaryButton } from '../components/ui/classes';
 
 // /servicos/:slug/:bairro. The static copy of this page for the launch
 // categories is written by scripts/prerender.mjs; this one serves anyone
@@ -22,15 +23,17 @@ import { primaryButton, secondaryButton } from '../components/ui/classes';
 
 const localPages = localSeoByPair(seoLocal);
 
-const Requirements: React.FC<{ occupation: Occupation; area: Area | undefined; neighborhood: LocalNeighborhood }> = ({ occupation, area, neighborhood }) => {
-  const policy = use(loadAreaPolicies(occupation.areaSlug))[occupation.slug];
+const Requirements: React.FC<{
+  occupation: Occupation;
+  area: Area | undefined;
+  neighborhood: LocalNeighborhood;
+  policy: OccupationPolicy | undefined;
+}> = ({ occupation, area, neighborhood, policy }) => {
   if (!policy) return null;
 
   return (
     <>
-      <div className="space-y-2">
-        <Paragraphs texts={neighborhoodIntro({ name: occupation.name, policy, bairro: neighborhood.name, zone: neighborhood.zone, city: DEFAULT_CITY })} />
-      </div>
+      <Paragraphs texts={neighborhoodIntro({ name: occupation.name, policy, bairro: neighborhood.name, zone: neighborhood.zone, city: DEFAULT_CITY })} />
       <PolicySections
         sentences={occupationSentences(occupation, area, policy)}
         hiringTitle={SECTION.hiringIn(neighborhood.name)}
@@ -40,6 +43,7 @@ const Requirements: React.FC<{ occupation: Occupation; area: Area | undefined; n
   );
 };
 
+/** One service in one neighborhood: the same simple screen as the service, with the neighborhood already chosen (DD237). */
 const OccupationNeighborhoodPage: React.FC = () => {
   const { slug, bairro } = useParams();
   const occupation = findOccupation(slug);
@@ -54,99 +58,60 @@ const OccupationNeighborhoodPage: React.FC = () => {
   if (!neighborhood) return <Navigate to={`/servicos/${occupation.slug}`} replace />;
 
   const area = findArea(occupation.areaSlug);
-  const canRequest = features.backendEnabled || features.conciergeWhatsApp !== null;
   const base = `/servicos/${occupation.slug}`;
   const neighbors = rotateNeighbors(
     LOCAL_NEIGHBORHOODS.filter(n => n.zone === neighborhood.zone),
     neighborhood.slug,
   );
-  const requestTo = requestHref(occupation.slug, neighborhood.slug);
   const localPage = localPages.get(`${occupation.slug}/${neighborhood.slug}`);
-  const secondary = `${secondaryButton} min-h-11`;
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-8 min-h-screen space-y-6">
-      <nav aria-label="Caminho" className="text-sm text-gray-500 flex flex-wrap items-center gap-1">
-        <Link to="/categorias" className="inline-flex items-center max-sm:min-h-11 hover:text-primary">Categorias</Link>
-        <ChevronRight size={14} />
-        {area && (
-          <>
-            <Link to={`/categorias/${area.slug}`} className="inline-flex items-center max-sm:min-h-11 hover:text-primary">{area.name}</Link>
-            <ChevronRight size={14} />
-          </>
-        )}
-        <Link to={base} className="inline-flex items-center max-sm:min-h-11 hover:text-primary">{occupation.name}</Link>
-        <ChevronRight size={14} />
-        <span aria-current="page" className="text-gray-700">{neighborhood.name}</span>
-      </nav>
-
+    <div className={`${PAGE} min-h-screen`}>
+      <BackLink to={base} label={occupation.name} />
       <header>
-        <h1 className="text-2xl md:text-3xl font-bold text-gray-800">
+        <h1 className={HEADING}>
           {occupation.name} em {neighborhood.name}
         </h1>
-        <p className="text-sm text-gray-500 mt-2">
-          {neighborhood.zone ? `${zoneLabel(neighborhood.zone)}, ` : ''}
-          {DEFAULT_CITY}
-        </p>
-        <div className="flex flex-wrap gap-3 mt-4">
-          {/* Demo without the concierge number: /pedido has nothing to offer, so the search stays the main action */}
-          {canRequest && (
-            <Link to={requestTo} className={`${primaryButton} min-h-11`}>
-              Pedir este serviço
-            </Link>
-          )}
-          <Link
-            to={base}
-            className={canRequest ? secondary : `${primaryButton} min-h-11`}
-          >
-            Ver {occupation.name}
-          </Link>
-          <Link to={`/search?q=${encodeURIComponent(occupation.name)}`} className={secondary}>
-            Procurar profissionais
-          </Link>
-          <Link
-            to={`/register-provider?ocupacao=${encodeURIComponent(occupation.slug)}`}
-            className="text-sm font-semibold bg-white border border-primary text-primary px-4 py-2.5 rounded-xl hover:bg-primary/5"
-          >
-            Ofereço este serviço
-          </Link>
-        </div>
+        <Paragraph text={`${neighborhood.zone ? `${zoneLabel(neighborhood.zone)}, ` : ''}${DEFAULT_CITY}`} />
+        <ServiceLead slug={occupation.slug} />
       </header>
+      <RequestButton occupation={occupation} to={requestHref(occupation.slug, neighborhood.slug)} />
 
-      {/* Tall on purpose: what loads in here is long, and the sections below must not slide up the screen while it does */}
-      <Suspense
-        fallback={
-          <div role="status" className="min-h-[70vh] text-sm text-gray-500">
-            Carregando regras deste serviço…
-            <HandoffPending />
-          </div>
-        }
-      >
-        <Requirements occupation={occupation} area={area} neighborhood={neighborhood} />
-      </Suspense>
+      <Fold title={SECTION.serviceDetails}>
+        <Suspense
+          fallback={
+            <div role="status" className="text-base text-gray-600">
+              Carregando regras deste serviço…
+              <HandoffPending />
+            </div>
+          }
+        >
+          <PageRules areaSlug={occupation.areaSlug}>
+            {rules => <Requirements occupation={occupation} area={area} neighborhood={neighborhood} policy={rules[occupation.slug]} />}
+          </PageRules>
+        </Suspense>
 
-      {localPage && (
-        <ProseSection title={SECTION.localEvidence}>
-          <Paragraphs texts={localSeoParagraphs(localPage)} />
-        </ProseSection>
-      )}
+        {localPage && (
+          <ProseSection title={SECTION.localEvidence}>
+            <Paragraphs texts={localSeoParagraphs(localPage)} />
+          </ProseSection>
+        )}
 
-      {neighbors.length > 0 && (
-        <ProseSection title={SECTION.otherNeighborhoods(occupation.name)}>
-          <LinkList links={neighbors.map(n => ({ to: `${base}/${n.slug}`, label: `${occupation.name} em ${n.name}` }))} />
-        </ProseSection>
-      )}
+        {neighbors.length > 0 && (
+          <ProseSection title={SECTION.otherNeighborhoods(occupation.name)}>
+            <LinkList links={neighbors.map(n => ({ to: `${base}/${n.slug}`, label: `${occupation.name} em ${n.name}` }))} />
+          </ProseSection>
+        )}
 
-      <ProseSection title={SECTION.seeAlso}>
-        <LinkList
-          links={[
-            { to: base, label: `${occupation.name}: como contratar` },
-            ...(area ? [{ to: `/categorias/${area.slug}`, label: `Todos os serviços de ${area.name}` }] : []),
-          ]}
-        />
-      </ProseSection>
+        {area && (
+          <ProseSection title={SECTION.seeAlso}>
+            <LinkList links={[{ to: `/categorias/${area.slug}`, label: `Todos os serviços de ${area.name}` }]} />
+          </ProseSection>
+        )}
+        <Notice />
+      </Fold>
 
-      <Notice />
+      <OfferLink slug={occupation.slug} />
     </div>
   );
 };

@@ -11,6 +11,9 @@ vi.mock('../../lib/supabase', () => ({ supabase: null, backendEnabled: false }))
 
 afterEach(() => vi.unstubAllEnvs());
 
+/** The one question of the Home. */
+const HOME = 'O que você precisa?';
+
 const renderAt = (path: string) =>
   render(
     <AuthProvider>
@@ -36,7 +39,7 @@ describe('care routes by build', () => {
   ])('%s build: %s falls through to the home page', async (store, path) => {
     vi.stubEnv('VITE_STORE_BUILD', store);
     renderAt(path);
-    expect(await screen.findByText(/Contrate serviços/, {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByText(HOME, {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.queryByText(/ainda não disponível/)).not.toBeInTheDocument();
   });
 });
@@ -47,12 +50,12 @@ describe('initial iOS release routes', () => {
   ])('takes %s to the home page', async path => {
     vi.stubEnv('VITE_STORE_BUILD', 'ios');
     renderAt(path);
-    expect(await screen.findByText(/Contrate serviços/, {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByText(HOME, {}, { timeout: 5000 })).toBeInTheDocument();
   });
 
   it('keeps the live public catalog routes', async () => {
     vi.stubEnv('VITE_STORE_BUILD', 'ios');
     renderAt('/categorias');
-    expect(await screen.findByRole('heading', { name: 'Todas as categorias' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Todos os serviços' })).toBeInTheDocument();
   });
 });

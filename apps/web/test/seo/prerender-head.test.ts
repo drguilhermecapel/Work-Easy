@@ -96,17 +96,17 @@ describe('head tags of a page', () => {
 });
 
 describe('structured data of the pages', () => {
-  /** The visible breadcrumb: the link texts and the current page. */
-  const visibleCrumbs = (body: string): string[] => {
-    const nav = /<nav aria-label="Caminho"[^>]*>([\s\S]*?)<\/nav>/.exec(body)![1];
-    return [...nav.matchAll(/<a [^>]*>([^<]*)<\/a>|<span class="text-gray-700">([^<]*)<\/span>/g)].map(m => decode(m[1] ?? m[2]));
+  /** The links of the visible way back: where each one goes and what it says. */
+  const wayBack = (body: string): Array<[string, string]> => {
+    const nav = /<nav aria-label="Voltar">([\s\S]*?)<\/nav>/.exec(body)![1];
+    return [...nav.matchAll(/<a href="([^"]*)"[^>]*>([^<]*)<\/a>/g)].map(m => [m[1], decode(m[2])]);
   };
 
   it.each([
-    ['/categorias/reformas', ['Categorias', 'Reformas']],
-    ['/servicos/encanador', ['Categorias', 'Reformas', 'Encanador']],
-    ['/servicos/encanador/moema', ['Categorias', 'Reformas', 'Encanador', 'Moema']],
-  ])('%s has a BreadcrumbList that says what the visible breadcrumb says', (path, names) => {
+    ['/categorias/reformas', ['Categorias', 'Reformas'], 'Todos os serviços'],
+    ['/servicos/encanador', ['Categorias', 'Reformas', 'Encanador'], 'Reformas'],
+    ['/servicos/encanador/moema', ['Categorias', 'Reformas', 'Encanador', 'Moema'], 'Encanador'],
+  ])('%s has the whole trail in its BreadcrumbList, and on the screen one way back to the level above (DD237)', (path, names, above) => {
     const page = pageAt(path);
     const [service, crumbs] = ldBlocks(mod.renderPage(TEMPLATE, page, SITE)) as [Record<string, unknown>, { itemListElement: Array<Record<string, unknown>> } & Record<string, unknown>];
     expect(service['@type']).toBe('Service');
@@ -114,7 +114,7 @@ describe('structured data of the pages', () => {
     expect(crumbs['@type']).toBe('BreadcrumbList');
     expect(crumbs.itemListElement.map(item => item.position)).toEqual(names.map((_, i) => i + 1));
     expect(crumbs.itemListElement.map(item => item.name)).toEqual(names);
-    expect(visibleCrumbs(page.body)).toEqual(names);
+    expect(wayBack(page.body).map(([href, text]) => [`${SITE}${href}`, text])).toEqual([[crumbs.itemListElement.at(-2)!.item, above]]);
     for (const item of crumbs.itemListElement) {
       expect(item['@type']).toBe('ListItem');
       expect(String(item.item)).toMatch(new RegExp(`^${SITE}/`));

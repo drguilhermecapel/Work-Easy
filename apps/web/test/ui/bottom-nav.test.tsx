@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { Link, MemoryRouter } from 'react-router-dom';
 import type { Session } from '@supabase/supabase-js';
 import type { AuthContextType, BackendAuth } from '../../contexts/AuthContext';
 import { bottomNavFor } from '../../components/navItems';
@@ -23,12 +23,13 @@ vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => account.current })
 vi.mock('../../lib/supabase', () => ({ supabase: null, backendEnabled: false }));
 
 const { default: BottomNav } = await import('../../components/BottomNav');
+const { default: Navbar } = await import('../../components/Navbar');
 const { default: PageStatus } = await import('../../components/PageStatus');
 const { default: AppShell } = await import('../../AppShell');
 
 const pairs = (auth: AuthContextType) => bottomNavFor(auth).map(item => [item.label, item.to, item.icon]);
 
-describe('bottomNavFor', () => {
+describe('bottomNavFor, the old bar (ui_journeys.cliente off)', () => {
   it('gives the demo client the home, the rides and the fictitious requests', () => {
     expect(pairs(demo())).toEqual([['Início', '/', 'home'], ['Corridas', '/corridas', 'rides'], ['Pedidos', '/dashboard', 'orders']]);
     expect(pairs(demo(UserType.PROVIDER)).at(-1)).toEqual(['Painel', '/dashboard', 'orders']);
@@ -68,11 +69,13 @@ const bar = () => screen.getByRole('navigation', { name: 'Navegação principal 
 const links = () => within(bar()).getAllByRole('link').map(link => [link.textContent, link.getAttribute('href')]);
 
 describe('BottomNav', () => {
+  beforeEach(() => localStorage.clear());
+
   it.each([
     ['demo client', demo(), [['Início', '/'], ['Corridas', '/corridas'], ['Pedidos', '/dashboard']]],
-    ['visitor', backend(), [['Início', '/'], ['Corridas', '/corridas'], ['Pedir', '/pedido'], ['Entrar', '/entrar']]],
-    ['client', backend({ session }), [['Início', '/'], ['Corridas', '/corridas'], ['Pedidos', '/pedidos'], ['Conta', '/conta']]],
-    ['provider', backend({ session, provider }), [['Início', '/'], ['Corridas', '/corridas'], ['Painel', '/pro'], ['Conta', '/conta']]],
+    ['visitor', backend(), [['Início', '/'], ['Pedir', '/pedido'], ['Entrar', '/entrar']]],
+    ['client', backend({ session }), [['Início', '/'], ['Pedir', '/pedido'], ['Meus serviços', '/meus-servicos'], ['Minha conta', '/conta']]],
+    ['provider', backend({ session, provider }), [['Início', '/'], ['Trabalho', '/pro'], ['Meus serviços', '/meus-servicos'], ['Minha conta', '/conta']]],
   ])('shows the items of the %s and keeps the accessibility contract', (_name, auth, expected) => {
     renderNav(auth);
     expect(links()).toEqual(expected);
@@ -82,13 +85,32 @@ describe('BottomNav', () => {
   it('marks only the section of the current page', () => {
     renderNav(backend({ session }), '/pedidos/42');
     const current = within(bar()).getAllByRole('link').filter(link => link.getAttribute('aria-current') === 'page');
-    expect(current.map(link => link.textContent)).toEqual(['Pedidos']);
+    expect(current.map(link => link.textContent)).toEqual(['Meus serviços']);
   });
 
   it('marks the home only on the home', () => {
     renderNav(backend(), '/');
     expect(within(bar()).getByRole('link', { name: 'Início' })).toHaveAttribute('aria-current', 'page');
-    expect(within(bar()).getByRole('link', { name: 'Corridas' })).not.toHaveAttribute('aria-current');
+    expect(within(bar()).getByRole('link', { name: 'Pedir' })).not.toHaveAttribute('aria-current');
+  });
+
+  it('keeps the bar of the side the person came from on the pages both sides share (DD237)', () => {
+    account.current = backend({ session, provider });
+    render(
+      <MemoryRouter initialEntries={['/pro']}>
+        <BottomNav />
+        <Link to="/conta">Abrir a conta</Link>
+        <Link to="/">Abrir o site</Link>
+      </MemoryRouter>,
+    );
+    const names = () => links().map(([label]) => label);
+    expect(names()).toEqual(['Início', 'Pedidos', 'Agenda', 'Ganhos']);
+    fireEvent.click(screen.getByRole('link', { name: 'Abrir a conta' }));
+    expect(names()).toEqual(['Início', 'Pedidos', 'Agenda', 'Ganhos']);
+    fireEvent.click(screen.getByRole('link', { name: 'Abrir o site' }));
+    expect(names()).toEqual(['Início', 'Trabalho', 'Meus serviços', 'Minha conta']);
+    fireEvent.click(screen.getByRole('link', { name: 'Abrir a conta' }));
+    expect(names()).toEqual(['Início', 'Trabalho', 'Meus serviços', 'Minha conta']);
   });
 
   it('is a phone-only bar, fixed to the bottom, clear of the home indicator, with 44px targets', () => {
@@ -97,16 +119,59 @@ describe('BottomNav', () => {
     for (const link of within(bar()).getAllByRole('link')) expect(link).toHaveClass('min-h-14');
   });
 
+  it('gives each name the width it needs, not equal columns: "Meus serviços" fits one line on a small phone', () => {
+    renderNav(backend({ session }));
+    for (const place of within(bar()).getAllByRole('listitem')) expect(place).toHaveClass('flex-auto');
+  });
+
   it('stays out of the demo profile, which has its own action bar at the bottom', () => {
     renderNav(demo(), '/profile/1');
     expect(screen.queryByRole('navigation', { name: 'Navegação principal no celular' })).toBeNull();
   });
 });
 
+describe('one menu on a phone (DD237)', () => {
+  beforeEach(() => localStorage.clear());
+  const top = (auth: AuthContextType, path = '/') => {
+    account.current = auth;
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <Navbar />
+      </MemoryRouter>,
+    );
+    return screen.getByRole('button', { name: 'Abrir menu' }).parentElement!;
+  };
+
+  it('leaves the menu to the bar at the bottom: the button at the top is only for wider screens', () => {
+    for (const auth of [backend(), backend({ session }), backend({ session, provider })]) {
+      expect(top(auth)).toHaveClass('max-md:hidden');
+      cleanup();
+    }
+    expect(top(demo())).not.toHaveClass('max-md:hidden');
+  });
+
+  it('gives who works the account at the top, the only place of theirs without room in the bar', () => {
+    const phoneLink = () => screen.getAllByRole('link', { name: 'Minha conta' }).filter(link => link.classList.contains('md:hidden'));
+    top(backend({ session, provider }), '/pro/agenda');
+    expect(phoneLink().map(link => link.getAttribute('href'))).toEqual(['/conta']);
+    cleanup();
+    top(backend({ session, provider }), '/');
+    expect(phoneLink()).toEqual([]);
+  });
+
+  it('gives every place at the top 44 px to tap, also in the list that opens on a tablet', () => {
+    for (const auth of [backend(), backend({ session }), backend({ session, provider })]) {
+      fireEvent.click(within(top(auth)).getByRole('button', { name: 'Abrir menu' }));
+      for (const place of screen.getAllByRole('link')) expect(place).toHaveClass('min-h-11');
+      cleanup();
+    }
+  });
+});
+
 describe('PageStatus', () => {
   it('keeps the plain line by default', () => {
     const { container } = render(<PageStatus />);
-    expect(container.innerHTML).toBe('<div role="status" class="py-24 text-center text-gray-500 text-sm">Carregando…</div>');
+    expect(container.innerHTML).toBe('<div role="status" class="py-24 text-center text-base text-gray-600">Carregando…</div>');
   });
 
   it('draws a page outline that only says "Carregando…" to screen readers', () => {
@@ -145,7 +210,7 @@ describe('AppShell on a phone', () => {
 });
 
 describe('AppShell header', () => {
-  const mark = () => screen.queryByText('Mobilidade', { selector: 'span' });
+  const header = () => screen.getByRole('navigation', { name: 'Principal' }).querySelector('.h-14');
   const at = (path: string) => {
     account.current = demo();
     return render(
@@ -155,18 +220,18 @@ describe('AppShell header', () => {
     );
   };
 
-  it('shows the Mobilidade mark on every rides screen and on the trip of a booking', () => {
+  it('is the compact one on every rides screen and on the trip of a booking', () => {
     for (const path of ['/corridas', '/motorista', '/corridas/motorista', '/corridas/grupos', '/corridas/empresa', '/corridas/frota', '/corridas/modalidades', '/corridas/convite', '/atendimentos/abc/mobilidade']) {
       const { unmount } = at(path);
-      expect(mark(), path).not.toBeNull();
+      expect(header(), path).not.toBeNull();
       unmount();
     }
   });
 
-  it('keeps the site header elsewhere', () => {
+  it('is the one of the site elsewhere', () => {
     for (const path of ['/', '/pedidos', '/corridasx', '/atendimentos/abc']) {
       const { unmount } = at(path);
-      expect(mark(), path).toBeNull();
+      expect(header(), path).toBeNull();
       unmount();
     }
   });

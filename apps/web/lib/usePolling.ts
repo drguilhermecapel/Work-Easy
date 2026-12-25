@@ -14,8 +14,9 @@ export interface PollingOptions {
 
 const visible = () => typeof document === 'undefined' || document.visibilityState !== 'hidden';
 
+/** `callback` gets `true` when only the clock asked: `reload` of lib/useAsync.ts then leaves alone the answer on its way. */
 export function usePolling(
-  callback: () => void,
+  callback: (byClock?: true) => void,
   { enabled = true, intervalMs = 10_000, slowAfterMs = 5 * 60_000, slowIntervalMs = 30_000 }: PollingOptions = {},
 ): void {
   const callbackRef = useRef(callback);
@@ -36,7 +37,7 @@ export function usePolling(
       timer = setTimeout(() => {
         timer = null;
         if (!visible()) return;
-        callbackRef.current();
+        callbackRef.current(true);
         schedule();
       }, delay);
     };

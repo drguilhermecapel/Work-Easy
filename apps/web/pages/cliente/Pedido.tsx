@@ -1,7 +1,8 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { ChevronLeft, MessageCircle, Send } from 'lucide-react';
 import { findOccupation } from '../../catalog';
+import { RIDE_DRIVERS } from '../../catalog/rideDrivers.mjs';
 import OccupationPicker from '../../components/catalog/OccupationPicker';
 import { useAuth } from '../../contexts/AuthContext';
 import { trackStep } from '../../lib/journey';
@@ -11,6 +12,7 @@ import { backendEnabled } from '../../lib/supabase';
 import { AppError } from '../../lib/errors';
 import { toE164BR } from '../../lib/phone';
 import { useAsync } from '../../lib/useAsync';
+import { pageTitle, useDocumentTitle } from '../../lib/useDocumentTitle';
 import { clearPendingRequestId, clearRequestDraft, pendingRequestId, readRequestDraft, saveRequestDraft } from '../../lib/requestDraft';
 import { DESCRIPTION_MAX, DESCRIPTION_MIN, createRequest } from '../../services/requests';
 import { listNeighborhoods } from '../../services/neighborhoods';
@@ -27,6 +29,7 @@ import { buildConciergeMessage, conciergeLink } from './concierge';
 import { cardClassRoomy, inputClass } from '../../components/ui/classes';
 import Loading from '../../components/ui/Loading';
 import { useJourney } from '../../lib/useJourney';
+import { pedido } from '../../copy/cliente/pedido';
 
 // Plan SC-05: with ui_journeys.cliente on for this device, the request is 3 decisions (pages/cliente/PedidoGuiado.tsx).
 const PedidoGuiado = lazy(() => import('./PedidoGuiado'));
@@ -541,18 +544,20 @@ const PedidoAntigo: React.FC = () => {
 };
 
 const Pedido: React.FC = () => {
+  useDocumentTitle(pageTitle(pedido.titulo));
   const auth = useAuth();
   const [params] = useSearchParams();
-  const { isNew, ready } = useJourney('cliente');
+  const { isNew } = useJourney('cliente');
   // The guided screen needs the backend; the concierge (WhatsApp) version keeps the old form
   const online = backendEnabled && auth.mode === 'backend';
-  if (online && !ready) return <Loading />;
-  return online && isNew ? (
+  const servico = params.get('servico');
+  if (!online || !isNew) return <PedidoAntigo />;
+  // Nobody answers a request for a driver: that is a ride
+  if (RIDE_DRIVERS.has(servico ?? '')) return <Navigate to="/corridas" replace />;
+  return (
     <Suspense fallback={<Loading />}>
-      <PedidoGuiado servico={params.get('servico')} />
+      <PedidoGuiado servico={servico} />
     </Suspense>
-  ) : (
-    <PedidoAntigo />
   );
 };
 

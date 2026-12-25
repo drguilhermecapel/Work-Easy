@@ -17,6 +17,7 @@ import {
   type Result,
   type TableCall,
 } from './fake';
+import { onOldScreens } from '../fixtures/telasAntigas';
 
 vi.mock('../../lib/supabase', async () => {
   const { createProFake } = await import('./fake');
@@ -116,6 +117,8 @@ beforeEach(() => {
   };
 });
 
+onOldScreens();
+
 describe('/pro/cadastro: becoming a provider', () => {
   const becomeAs = (registry = true) => {
     fake.rpcs.become_provider = args => {
@@ -213,6 +216,15 @@ describe('/pro/cadastro: becoming a provider', () => {
     await user.click(screen.getByRole('button', { name: 'Diarista' }));
     expect(await screen.findByText('Esta ocupação não pede número de registro profissional.')).toBeInTheDocument();
     expect(screen.queryByLabelText('Número do registro')).not.toBeInTheDocument();
+  });
+
+  it('does not register a driver while no ride is taken', async () => {
+    becomeAs(false);
+    renderPro('/pro/cadastro?ocupacao=motorista-de-aplicativo');
+    await userEvent.type(await screen.findByLabelText('Nome de exibição'), 'Ana Souza');
+    await userEvent.click(screen.getByRole('button', { name: 'Criar cadastro' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ainda não abrimos para motoristas');
+    expect(fake.rpcCalls.filter(call => call.name === 'become_provider')).toEqual([]);
   });
 });
 

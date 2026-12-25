@@ -9,7 +9,6 @@ import { leg, offer, panel, ride } from './fixtures';
 // Plan DM-05: the offer takes the whole screen, rings until it is answered and is counted by the clock of the server.
 const world = vi.hoisted(() => ({ answers: {} as Record<string, unknown>, calls: [] as { name: string; args?: Record<string, unknown> }[], stop: vi.fn(), ring: vi.fn(), cue: vi.fn() }));
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ authUser: { id: 'driver-a' }, isAuthenticated: true, loading: false, mode: 'backend' }) }));
-vi.mock('../../lib/useJourney', () => ({ useJourney: () => ({ ready: true, isNew: true }) }));
 vi.mock('../../lib/supabase', () => ({ supabase: null, backendEnabled: true }));
 vi.mock('../../platform/offerSound', () => ({ ringOffer: world.ring }));
 vi.mock('../../platform/newOrderCue', () => ({ newOrderCue: world.cue }));

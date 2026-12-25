@@ -1,5 +1,7 @@
 # O18 · Pacote de ativação do primeiro turno
 
+**Comece pelo [O34](34-abrir-as-corridas.md),** a versão curta, com a conta, os portões e os textos prontos. Este documento guarda o detalhe de cada ato.
+
 **Acompanhamento de 29/11/2026:** [O19](19-fechamento-de-engenharia.md) registra a entrega de engenharia e a distinção entre código publicado, aceite técnico e ativação comercial. As referências de versão e placar do parágrafo seguinte são a linha de base desta v1; os atos externos abaixo continuam exigindo evidência própria.
 
 **Versão 1 de 28/11/2026.** Este pacote reúne os atos externos que faltam para o primeiro turno autorizado da rede direta de motoristas do WorkEasy. O código está na `main` (`8982a87`). Tudo continua desligado no ambiente `live`. O placar O17 está em **0/47** critérios técnicos e em **0/25** critérios locais por jornada. O orçamento autorizado é R$ 0. Nenhum item deste pacote autoriza viagem, cobrança ou despesa. [O17 · Piloto em São Paulo](17-paridade-funcional-de-mobilidade.md#piloto-em-são-paulo-e-abertura-de-outra-praça) · [D14](../DECISOES.md#d14-rede-direta-de-motoristas-e-comissão-recorrente-de-10) · [Próximos atos externos de O16](16-rede-propria-de-motoristas.md#próximos-atos-externos)
@@ -124,7 +126,7 @@ Coberturas, capitais e custos não constam do repositório. A seguradora informa
 | Termos e política de privacidade publicados | Representante legal | Versão publicada |
 | Tabela de temporalidade aprovada | Encarregado e Jurídico | Até a revisão seguinte |
 
-**O que conferir no produto.** Em `/corridas/motorista`, o painel de ofertas mostra o repasse, a distância e a duração antes do aceite ([ensaio do motorista](17-ensaio-motorista.md#oferta-reserva-e-substituição)). Conferir que o valor bate com a tarifa menos os 10% do termo. O recibo do passageiro separa tarifa, adicionais e pagamento confirmado ([evidência do recibo](../juridico/13-rede-direta-de-motoristas.md#evidência-técnica-do-recibo)).
+**O que conferir no produto.** Em `/corridas/motorista?completo=1`, o painel de ofertas mostra o repasse, a distância e a duração antes do aceite ([ensaio do motorista](17-ensaio-motorista.md#oferta-reserva-e-substituição)). Conferir que o valor bate com a tarifa menos os 10% do termo. O recibo do passageiro separa tarifa, adicionais e pagamento confirmado ([evidência do recibo](../juridico/13-rede-direta-de-motoristas.md#evidência-técnica-do-recibo)).
 
 **Regra de parada.** Sem termo assinado, o motorista não recebe oferta paga. Sem contrato do PSP, A4 não começa.
 

@@ -43,7 +43,7 @@ export default function SignupDetails({ reading, onSaved, onExit }: { reading: S
     content: <Select label={t.carro} hideLabel options={vehicles} value={answers.vehicle} onChange={vehicle => set({ vehicle })} />,
   };
   const text = (id: 'name' | 'number' | 'model', title: string, hint: string, min: number, max: number, autoComplete = 'off'): FlowStep => ({
-    id, title, canContinue: answers[id].trim().length >= min,
+    id, title, canContinue: answers[id].trim().length >= min, missing: t.falta[id],
     content: <Question id={`cadastro-${id}`} title={title} hint={hint}>{props =>
       <input {...props} value={answers[id]} maxLength={max} autoComplete={autoComplete} onChange={event => set({ [id]: event.target.value })} />}</Question>,
   });
@@ -53,16 +53,16 @@ export default function SignupDetails({ reading, onSaved, onExit }: { reading: S
     text('number', t.numero, t.numeroDica, 1, 80),
     text('model', t.modelo, t.modeloDica, 2, 100),
     {
-      id: 'plate', title: t.placa, canContinue: PLATE.test(answers.plate),
+      id: 'plate', title: t.placa, canContinue: PLATE.test(answers.plate), missing: t.falta.plate,
       content: <Question id="cadastro-plate" title={t.placa} hint={t.placaDica} error={badPlate}>{props =>
         <input {...props} value={answers.plate} autoComplete="off" autoCapitalize="characters" onChange={event => set({ plate: cleanPlate(event.target.value) })} />}</Question>,
     },
     {
-      id: 'color', title: t.cor, canContinue: !!answers.color,
+      id: 'color', title: t.cor, canContinue: !!answers.color, missing: t.falta.color,
       content: <Select label={t.cor} hideLabel options={colors} value={answers.color} onChange={color => set({ color })} />,
     },
     {
-      id: 'uso', title: t.uso, canContinue: agreed,
+      id: 'uso', title: t.uso, canContinue: agreed, missing: t.falta.uso,
       content: <div className="space-y-3 text-base text-gray-700">
         {t.usoTexto.map(line => <p key={line}>{line}</p>)}
         {retentionDays != null && <p>{t.guarda(retentionDays)}</p>}

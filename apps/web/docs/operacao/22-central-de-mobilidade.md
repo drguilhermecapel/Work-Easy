@@ -211,13 +211,15 @@ A política pública passa à edição `2026-12`, mantendo o aviso de revisão j
 
 ## Tela única sem motoristas: "Avise-me" e outros apps sem conta (21/12/2026, plano CP-01 e CP-03)
 
+> **Mudança de 25/12/2026:** o "Avise-me" saiu da tela, porque ninguém envia esse aviso.
+
 Com `ui_journeys.corrida` mostrando a tela nova, `/corridas` termina em algo útil mesmo sem motoristas da WorkEasy:
 
-- **Sem rede e sem outros apps:** "Ainda não temos motoristas aqui", com "Avise-me quando chegar" como ação principal e "Voltar ao início".
-- **Outros apps ligados:** embarque e destino, a lista de outros aplicativos (mesmo aviso, sem preço, sem comparação, sem logotipo, sem a palavra "parceiro") e "Avise-me" abaixo.
-- **"Avise-me":** pede conta. A posição é pedida só no toque e guardada só como região (2 casas decimais, cerca de 1 km), em `private.ride_area_interest`: 1 linha por pessoa e região, até 5 regiões por pessoa. Repetir não duplica. Cada pessoa lê e cancela só as próprias regiões (`ride_notify_me_status`, `ride_notify_me_cancel`). A administração lê só a contagem por região (`admin_ride_area_interest`), nunca quem. Conta apagada não deixa região guardada.
+- **Sem rede:** "Ainda não temos corridas", com "Voltar ao início" como única ação. É a mesma tela para quem entrou e para quem não entrou. Quem já tinha pedido o aviso vê também "Não quero mais ser avisado".
+- **Outros apps ligados:** embarque e destino, a lista de outros aplicativos (mesmo aviso, sem preço, sem comparação, sem logotipo, sem a palavra "parceiro").
+- **"Avise-me", o que ficou guardado:** só a região de quem pediu (2 casas decimais, cerca de 1 km), em `private.ride_area_interest`: 1 linha por pessoa e região, até 5 regiões por pessoa. Nenhuma tela pede mais a posição para isso. Cada pessoa lê e cancela só as próprias regiões (`ride_notify_me_status`, `ride_notify_me_cancel`). A administração lê só a contagem por região (`admin_ride_area_interest`), nunca quem. Conta apagada não deixa região guardada.
 - **Outros apps sem conta:** `ride_external_direct_public()` devolve a mesma lista de `ride_external_direct_options` para quem não entrou, só com a entrada direta ligada **e** a chave interna `ride_guest_external_enabled` ligada. A chave começa desligada; ligar em produção depende da resposta escrita do advogado (decisão 18 do plano). Para o visitante nada é registrado: nem escolha, nem ponto. O link é montado no navegador, como para quem tem conta.
 
-O aviso efetivo de "chegamos à sua região" ainda não é enviado: a lista serve para medir a demanda e abrir a próxima região. O envio entra quando houver a primeira região com motoristas.
+O aviso de "chegamos à sua região" não é enviado. A função `ride_notify_me` continua no servidor, sem tela que a chame. O pedido só volta à tela junto com o envio.
 
-Código: [migração](../../supabase/migrations/20261221130001_ride_area_interest.sql) · [tela](../../pages/mobilidade/RideScreen.tsx) · [Avise-me](../../components/mobility/screen/RideNotifyMe.tsx)
+Código: [migração](../../supabase/migrations/20261221130001_ride_area_interest.sql) · [tela](../../pages/mobilidade/RideScreen.tsx) · [tela sem rede](../../components/mobility/screen/RideNoNetwork.tsx)

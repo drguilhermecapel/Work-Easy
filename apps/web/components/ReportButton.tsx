@@ -62,12 +62,12 @@ const ReportButton: React.FC<Props> = ({ target, label, className = '' }) => {
         onClick={() => setOpen(value => !value)}
         className="inline-flex items-center gap-1 min-h-11 sm:min-h-0 text-xs text-gray-500 underline hover:text-gray-700"
       >
-        <Flag size={12} aria-hidden="true" /> {label}
+        <Flag size={16} aria-hidden="true" /> {label}
       </button>
       {open && (
         <div id={`${id}-form`} className="mt-2 bg-gray-50 border border-gray-100 rounded-xl p-3">
           {!auth.isAuthenticated ? (
-            <Link to={`/entrar?next=${encodeURIComponent(`${location.pathname}${location.search}`)}`} className="text-sm text-primary underline">
+            <Link to={`/entrar?next=${encodeURIComponent(`${location.pathname}${location.search}`)}`} className="inline-flex min-h-11 items-center text-sm text-primary underline">
               Entre na sua conta para denunciar
             </Link>
           ) : (
@@ -107,7 +107,7 @@ const ReportButton: React.FC<Props> = ({ target, label, className = '' }) => {
               <ErrorAlert error={error} />
               <button
                 type="submit"
-                disabled={!reason || busy}
+                disabled={busy}
                 className={`${secondaryButton} min-h-11`}
               >
                 {busy ? 'Enviando…' : 'Enviar denúncia'}

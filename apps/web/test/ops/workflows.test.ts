@@ -20,6 +20,7 @@ interface Step {
   uses?: string;
   run?: string;
   with?: Record<string, unknown>;
+  env?: Record<string, string>;
 }
 interface Workflow {
   // A job that calls another workflow has no steps
@@ -135,6 +136,17 @@ describe('web-ci.yml, job web: o que roda depois do build', () => {
     expect(at('npm run check:app-links')).toBeGreaterThan(-1);
     // Sem --strict: as pendências do dono (domínio, fingerprint, Team ID) não derrubam o CI.
     expect(runs.join('\n')).not.toMatch(/check-app-links[^\n]*--strict|check:app-links[^\n]*--strict/);
+  });
+
+  // O site de produção leva os dados da empresa: sem eles o CI media 0,6 kB a menos, e a publicação pararia no limite
+  // de tamanho depois de o banco já estar atualizado.
+  it('mede o site com dados de empresa do tamanho dos de produção', () => {
+    const { env } = workflow('web-ci.yml').jobs.web.steps![at('npm run build')];
+    expect(at('npm run check:size')).toBeGreaterThan(at('npm run build'));
+    expect(env?.VITE_COMPANY_NAME?.length).toBeGreaterThan(30);
+    expect(env?.VITE_COMPANY_CNPJ).toHaveLength(18);
+    expect(env?.VITE_COMPANY_ADDRESS?.length).toBeGreaterThan(90);
+    expect(env?.VITE_SAC_WHATSAPP).toHaveLength(13);
   });
 
   it('os scripts npm apontam para os verificadores', () => {

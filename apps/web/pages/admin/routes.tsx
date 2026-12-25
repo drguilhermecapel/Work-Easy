@@ -23,7 +23,7 @@ const Auditoria = lazy(() => import('./Auditoria'));
 const Lgpd = lazy(() => import('./Lgpd'));
 const Denuncias = lazy(() => import('./Denuncias'));
 
-/** Administration routes, placed inside <Routes> in AppShell.tsx. */
+/** Administration routes, placed inside <Routes> in AdminArea.tsx. */
 export const adminRoutes = (
   <Route path="/admin" element={<AdminLayout />}>
     <Route index element={<Hoje />} />

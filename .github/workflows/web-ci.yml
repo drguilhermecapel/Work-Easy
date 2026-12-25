@@ -54,6 +54,13 @@ jobs:
           VITE_SITE_URL: https://workeasy.ia.br
           VITE_LOGIN_METHODS: email
           VITE_APP_VERSION: ${{ github.sha }}
+          # Production embeds the data of the company too, 0.6 kB of the first load. Without values of that length
+          # the budgets below would pass here and stop the publication, after the database is already updated.
+          VITE_COMPANY_NAME: Nome Fictício Serviços Digitais Ltda.
+          VITE_COMPANY_CNPJ: 00.000.000/0001-91
+          VITE_COMPANY_ADDRESS: Avenida Inventada, 1234, Sala 56, Edif. Qualquer Um, Jardim Modelo, São Paulo/SP, CEP 01234-567
+          VITE_CONCIERGE_WHATSAPP: '5511900000000'
+          VITE_SAC_WHATSAPP: '5511900000000'
         run: npm run build
       # Budgets of the initial load (scripts/check-bundle-size.mjs): a regression fails here, not in production
       - run: npm run check:size

@@ -3,6 +3,8 @@ import { configure, render, screen, waitFor, within, type RenderResult } from '@
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { expect } from 'vitest';
 import { documentTitle, type StaticPage } from '../../components/captacao/content';
+import { AuthProvider } from '../../contexts/AuthContext';
+import { familias } from '../../copy/cliente/captacao';
 import { captacaoRoutes } from '../../pages/captacao/routes';
 
 // The page chunks are lazy and the settings are read after the first paint: give slow machines room
@@ -11,14 +13,16 @@ configure({ asyncUtilTimeout: 5000 });
 /** Renders the real acquisition route table, without the app shell. The test file must mock lib/supabase. */
 export const renderCaptacao = (path: string) =>
   render(
-    <MemoryRouter initialEntries={[path]}>
-      <Suspense fallback={<p role="status">Carregando…</p>}>
-        <Routes>
-          {captacaoRoutes}
-          <Route path="*" element={<p>Fora das páginas de captação</p>} />
-        </Routes>
-      </Suspense>
-    </MemoryRouter>,
+    <AuthProvider>
+      <MemoryRouter initialEntries={[path]}>
+        <Suspense fallback={<p role="status">Carregando…</p>}>
+          <Routes>
+            {captacaoRoutes}
+            <Route path="*" element={<p>Fora das páginas de captação</p>} />
+          </Routes>
+        </Suspense>
+      </MemoryRouter>
+    </AuthProvider>,
   );
 
 /** Headings in document order, with their level. */
@@ -67,18 +71,22 @@ export const CTAS: Record<string, { name: string; to: string; message: string }>
     to: '/pro/cadastro',
     message: 'Olá! Quero saber como me cadastrar como profissional no WorkEasy.',
   },
+  // What a family can do while the care line is closed to her (D12); care-line.test.tsx has the page of who may use it
   '/para-familias': {
-    name: 'Pedir pela linha de cuidado',
-    to: '/cuidado',
+    name: familias.pedirCuidador,
+    to: '/pedido?servico=cuidador-de-idosos',
     message: 'Olá! Quero conversar sobre a linha de cuidado do WorkEasy.',
   },
   '/como-funciona': { name: 'Fazer um pedido', to: '/pedido', message: 'Olá! Quero fazer um pedido pelo WorkEasy.' },
 };
 
+/** Where the care line is offered: only to who can use it. */
+export const CARE_LINE = ['/cuidado', '/para-familias'];
+
 /**
  * What every page must show in every mode: its heading and its four paragraphs from data/static-pages.json
  * (so the prerendered text is still there after React mounts), the tab title, an ordered outline, named
- * links, the main call to action and the "Veja também" links.
+ * links, the main call to action and the "Veja também" links, those of the care line left out while it is closed.
  */
 export const expectPageBasics = async (page: StaticPage, view: RenderResult): Promise<void> => {
   await screen.findByRole('heading', { level: 1, name: page.h1 });
@@ -89,6 +97,11 @@ export const expectPageBasics = async (page: StaticPage, view: RenderResult): Pr
   expectNamedLinks();
   const cta = CTAS[page.path];
   for (const link of screen.getAllByRole('link', { name: cta.name })) expect(link).toHaveAttribute('href', cta.to);
-  const seeAlso = within(screen.getByRole('navigation', { name: 'Veja também' }));
-  for (const item of page.links) expect(seeAlso.getByRole('link', { name: item.label })).toHaveAttribute('href', item.to);
+  const offered = page.links.filter(item => !CARE_LINE.includes(item.to));
+  expect(seeAlsoLinks()).toEqual(offered.map(item => [item.label, item.to]));
 };
+
+export const seeAlsoLinks = (): Array<[label: string | null, to: string | null]> =>
+  within(screen.getByRole('navigation', { name: 'Veja também' }))
+    .getAllByRole('link')
+    .map(link => [link.textContent, link.getAttribute('href')]);

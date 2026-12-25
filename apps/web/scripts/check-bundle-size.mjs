@@ -101,7 +101,7 @@
 // the optional group is not a claim that only visitors opening those pages download their bytes.
 //
 // Revision of 2026-12-15 (optional dark theme, DD149). theme-dark.css is a stylesheet of its own, asked for by
-// lib/theme.ts only when a visitor turned the dark theme on in the footer; index.html does not load it.
+// lib/theme.ts only when a visitor turned the dark theme on in "Minha conta"; index.html does not load it.
 // It measures 1.9 kB gzip. `css` was at 15.7 kB of 16 before it and stays at 15.7 kB: the theme is
 // measured apart, like the map stylesheet, with a ceiling of 3 kB (1.9 kB plus headroom for the screens it
 // does not cover yet, rounded up). If it is ever imported on first load it is charged to `initial` and to
@@ -269,6 +269,15 @@
 // DD231 (24/12/2026): the corrections of the review added 0.9 kB, which left no room for what changes between builds of the
 // same code. The commit is part of the build, so the names of the files and the total move by up to 0.4 kB: 732.9 to 733.2 kB
 // with the values of the CI, 733.1 to 733.5 kB with values like the ones of production. 733 to 735 kB, same exit.
+//
+// DD237 (25/12/2026): the simple screens become what everybody sees. The ones that were still the old page with a few
+// blocks changed (the client's booking, the job page, the registration in parts, clients, price and charges of who
+// works, the account and the driver's door) are now lazy pages of their own next to the old ones, which stay until
+// SC-14, QT-14 and CP-13: 808.0 kB with the values of the CI, 808.4 kB with values like the ones of production. The
+// ceiling of the total goes from 735 to 812 kB, with room for what moves between builds of the same code, same exit.
+// Nobody downloads both versions of a page. The first load keeps its 194 kB and measures 192.7: with the data of the
+// company it would be 194.6 and stop the publication, so what no screen uses left it (lib/noIceberg.ts, the environment
+// written twice), and the CI now builds with values as long as the ones of production.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -287,7 +296,7 @@ export const BUDGETS_KB = {
   mobility: 374,
   shifts: 105,
   busca: 10,
-  total: 735,
+  total: 812,
 };
 
 const LABELS = {
@@ -393,7 +402,7 @@ export const summarize = ({ files, initial }) => {
     'DriverArea', 'RideExtras', 'ridePanels', 'driverPanels', 'RideAmendmentPanel', 'RideOrderPayments',
     'rideLocalMap', 'DriveMode', 'DriverDossier', 'DriverEconomics', 'DriverPresenceKeeper',
     'DriverShifts', 'DriverWorkspace', 'DriverSignals', 'RideChat', 'driverDossier',
-    'driverNav', 'useDriverConsole', 'useDriverPresence', 'driverJourney',
+    'driverNav', 'useDriverConsole', 'useDriverPresence', 'driverJourney', 'RideLoading',
     // Plan DM-05: the notices of the driver, and the point field of the ride forms
     'rideLiveSupabase', 'driverPush', 'rideSignals', 'RidePointInput',
     // Plan CP-08: the ride followed on the map, and the colours of the cars
@@ -409,7 +418,9 @@ export const summarize = ({ files, initial }) => {
     // Plan DM-10: the driver's earnings of today and of the week
     'Earnings', 'driverEconomics',
     // Plan DM-11: the driver's registration in steps
-    'Signup']);
+    'Signup',
+    // DD237: pieces of the ride screens that the bundler cut out of them once the simple driver area shared them
+    'RideSafety', 'RideSupport', 'RideOptionCard', 'rideLabels', 'useRideLive', 'rideOrders', 'rideDraft', 'rideAftercare']);
   // Include styles shipped only with lazy ride screens in the same 300 kB envelope.
   // Styles linked by index.html remain in the shell and CSS budgets.
   const mobilityAssets = new Set([...files.keys()].filter(file =>

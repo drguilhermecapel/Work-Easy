@@ -2,9 +2,11 @@ import type { OtpTarget } from '../contexts/AuthContext';
 
 // Where the person was on the sign-in screen (plan SC-04): on the code step, with which e-mail or phone, going
 // where. Kept for this tab only (sessionStorage), so a reload or a trip to the mail app does not lose the step.
-// Cleared when the person signs in or goes back to type another contact.
+// Cleared when the person signs in, and forgotten once the code cannot serve any more.
 
 const KEY = 'workeasy:entrar';
+/** The life of a code (otp_expiry in supabase/config.toml). */
+const CODE_LIFE_MS = 60 * 60 * 1000;
 
 export interface LoginDraft {
   target: OtpTarget;
@@ -23,7 +25,7 @@ const valid = (value: unknown): value is LoginDraft => {
 export const readLoginDraft = (): LoginDraft | null => {
   try {
     const parsed: unknown = JSON.parse(sessionStorage.getItem(KEY) ?? 'null');
-    return valid(parsed) ? parsed : null;
+    return valid(parsed) && Date.now() - parsed.sentAt < CODE_LIFE_MS ? parsed : null;
   } catch {
     return null;
   }

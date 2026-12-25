@@ -474,9 +474,14 @@ const codeOf = (err: unknown): ErrorCode => {
     if (isErrorCode(e.code)) return e.code;
   }
 
+  // The sign-in service answered, and the answer is a failure of ours: not the internet of the person
+  if (name === 'AuthRetryableFetchError' && typeof e.status === 'number' && e.status >= 500) return statusCode(e.status);
+  // It puts its own name on a request cut short too, and only the text says so ("signal is aborted…", lib/supabase.ts)
+  if (name === 'AuthRetryableFetchError' && /\babort/i.test(String(e.message ?? ''))) return 'timeout';
   if (name === 'FunctionsFetchError' || name === 'AuthRetryableFetchError') return isOffline() ? 'offline' : 'network';
   if (name === 'FunctionsRelayError') return 'function_unavailable';
-  if (name === 'AbortError' || name === 'TimeoutError') return 'timeout';
+  // supabase-js hands over a request that was cut short as text ("AbortError: signal is aborted…")
+  if (/^(AbortError|TimeoutError)\b/.test(name || String(e.message ?? ''))) return 'timeout';
   if (typeof e.message === 'string' && NETWORK_MESSAGE.test(e.message)) return isOffline() ? 'offline' : 'network';
   if (name === 'AuthSessionMissingError') return 'not_authenticated';
 

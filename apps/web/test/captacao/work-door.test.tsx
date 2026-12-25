@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import { renderCaptacao } from './render';
+import { documentos } from '../../copy/trabalho/documentos';
 import { porta } from '../../copy/trabalho/porta';
 import { WORK_DOOR_TARGETS } from '../../components/captacao/workDoorTargets';
 
@@ -16,6 +17,8 @@ describe('the "Quero trabalhar" door of /para-profissionais (plan QT-01)', () =>
     expect(choices[0]).toHaveAccessibleName(new RegExp(porta.servicos));
     expect(choices[0]).toHaveAttribute('href', WORK_DOOR_TARGETS.servicos);
     expect(choices[1]).toHaveAccessibleName(new RegExp(porta.dirigir));
+    // Closed is said before the tap, not after an account is created (backend.test.tsx has it open)
+    expect(choices[1]).toHaveTextContent(porta.dirigirFechado);
     expect(choices[1]).toHaveAttribute('href', WORK_DOOR_TARGETS.dirigir);
     for (const link of choices) expect(link.getAttribute('href')).not.toMatch(/^\/entrar/);
   });
@@ -34,10 +37,13 @@ describe('the "Quero trabalhar" door of /para-profissionais (plan QT-01)', () =>
     for (const link of links) expect(link).toHaveClass('min-h-11');
   });
 
-  it('says the three facts in plain words', async () => {
+  it('says the facts in plain words, with every document to have at hand', async () => {
     renderCaptacao('/para-profissionais');
     const facts = within(await screen.findByRole('region', { name: porta.fatosTitulo })).getAllByRole('listitem');
     expect(facts.map(item => item.textContent)).toEqual([...porta.fatos]);
+    for (const needed of ['RG', 'CNH', 'CPF', 'certidão de antecedentes']) expect(porta.fatos.join(' ')).toContain(needed);
+    // The number changes with the profession, so no number is promised
+    expect(porta.fatos.join(' ')).not.toMatch(/\d|\b(?:uma|duas|três|quatro) fotos?\b/);
   });
 
   it('keeps the long page, folded under "Saiba mais", in the document', async () => {
@@ -50,5 +56,11 @@ describe('the "Quero trabalhar" door of /para-profissionais (plan QT-01)', () =>
     for (const title of ['Ferramentas sem mensalidade', 'Recebimentos e comissões', 'O que o WorkEasy não promete']) {
       expect(within(details!).getByRole('heading', { name: title })).toBeInTheDocument();
     }
+    // The registration as it is today, and the documents by the names its steps use
+    for (const { titulo, texto } of porta.passos) {
+      expect(within(details!).getByRole('heading', { name: titulo })).toBeInTheDocument();
+      expect(within(details!).getByText(texto)).toBeInTheDocument();
+    }
+    for (const name of Object.values(documentos.nomes)) expect(within(details!).getByText(name)).toBeInTheDocument();
   });
 });

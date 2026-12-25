@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi, afterEach } from 'vitest';
 import { setUiSize } from '../../lib/uiSize';
+import { onOldScreens } from '../fixtures/telasAntigas';
 import { expectAccessibleScreen } from './contract';
 
 // The accessibility contract of the ride screens (O17 PAR-501..508). Every service is the real one:
@@ -144,6 +145,7 @@ beforeEach(() => {
 });
 
 describe('Corridas in the simplified mode keeps the accessibility contract', () => {
+  onOldScreens();
   beforeEach(() => setUiSize('large'));
   afterEach(() => setUiSize('normal'));
 
@@ -241,6 +243,30 @@ describe('Corridas in the simplified mode keeps the accessibility contract', () 
     fireEvent.click(screen.getByRole('button', { name: 'Gerar convite de viagem' }));
     expect(((await screen.findByLabelText('Link do convite')) as HTMLInputElement).value).toContain('/corridas/convite#viagem=' + TOKEN);
     expect(called('ride_invite_rider')[0][1]).toMatchObject({ p_quote: 'cotacao', p_email: 'ana@exemplo.test', p_minutes: 30 });
+    expectAccessibleScreen();
+  });
+
+  it('a scheduled leg in Corridas: the reserve without a confirmed driver, its choices and the hourly block label', async () => {
+    world.answers.ride_dashboard = {
+      ...dashboard,
+      rides: [{ id: 'viagem', passenger_id: 'pessoa', in_my_journeys: true, kind: 'standalone', status: 'requested', scheduled_at: '2090-12-01T15:00:00Z', booking_id: null, legs: [{ ...leg, payer: 'passenger', funding: undefined, fare_cents: 24000, extras_cents: 0, limit_cents: 24000 }] }],
+    };
+    world.answers.ride_reserve_state = {
+      state: 'contingency', confirm_by: '2090-12-01T13:00:00Z', pickup_at: '2090-12-01T15:00:00Z', original_pickup: '2090-12-01T15:00:00Z',
+      airport: 'GRU', terminal: 'Terminal 2', flight_ref: 'WE1234', max_shift_minutes: 180, can_shift: false, can_decide: true, shift: null,
+    };
+    world.answers.ride_block_state = {
+      code: '3h', minutes: 180, included_km: 60, extra_15min_cents: 1500, extra_km_cents: 200, extended_minutes: 0, extended_km: 0, extension_cents: 0,
+      ends_at: '2090-12-01T18:00:00Z', can_propose: false, extensions: [],
+    };
+    open('/corridas', '/corridas', <Corridas />);
+    const reserve = await screen.findByRole('region', { name: 'Reserva agendada' });
+    expect(within(reserve).getByRole('button', { name: 'Continuar buscando motorista' })).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Bloco por hora' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Modalidades e disponibilidade' })).toHaveAttribute('href', '/corridas/modalidades');
+    expectAccessibleScreen();
+    fireEvent.click(within(reserve).getByRole('button', { name: 'Remarcar para outro horário' }));
+    expect(within(reserve).getByLabelText('Novo horário de embarque (São Paulo)')).toBeInTheDocument();
     expectAccessibleScreen();
   });
 });
@@ -616,30 +642,6 @@ describe('the stage 6 modalities keep the accessibility contract', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Consultar preço da viagem' }));
     expect(await screen.findByRole('heading', { level: 3, name: /Viagem entre municípios/ })).toBeInTheDocument();
     expect(called('ride_quote_intercity')[0][1]).toMatchObject({ p_legs: [{ origin: 'Saúde', destination: 'Município vizinho (ensaio)', payer: 'passenger', pickup_at: '2090-12-01T15:00:00.000Z', route_id: 'trajeto-corredor' }] });
-    expectAccessibleScreen();
-  });
-
-  it('a scheduled leg in Corridas: the reserve without a confirmed driver, its choices and the hourly block label', async () => {
-    world.answers.ride_dashboard = {
-      ...dashboard,
-      rides: [{ id: 'viagem', passenger_id: 'pessoa', in_my_journeys: true, kind: 'standalone', status: 'requested', scheduled_at: '2090-12-01T15:00:00Z', booking_id: null, legs: [{ ...leg, payer: 'passenger', funding: undefined, fare_cents: 24000, extras_cents: 0, limit_cents: 24000 }] }],
-    };
-    world.answers.ride_reserve_state = {
-      state: 'contingency', confirm_by: '2090-12-01T13:00:00Z', pickup_at: '2090-12-01T15:00:00Z', original_pickup: '2090-12-01T15:00:00Z',
-      airport: 'GRU', terminal: 'Terminal 2', flight_ref: 'WE1234', max_shift_minutes: 180, can_shift: false, can_decide: true, shift: null,
-    };
-    world.answers.ride_block_state = {
-      code: '3h', minutes: 180, included_km: 60, extra_15min_cents: 1500, extra_km_cents: 200, extended_minutes: 0, extended_km: 0, extension_cents: 0,
-      ends_at: '2090-12-01T18:00:00Z', can_propose: false, extensions: [],
-    };
-    open('/corridas', '/corridas', <Corridas />);
-    const reserve = await screen.findByRole('region', { name: 'Reserva agendada' });
-    expect(within(reserve).getByRole('button', { name: 'Continuar buscando motorista' })).toBeInTheDocument();
-    expect(await screen.findByRole('region', { name: 'Bloco por hora' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Modalidades e disponibilidade' })).toHaveAttribute('href', '/corridas/modalidades');
-    expectAccessibleScreen();
-    fireEvent.click(within(reserve).getByRole('button', { name: 'Remarcar para outro horário' }));
-    expect(within(reserve).getByLabelText('Novo horário de embarque (São Paulo)')).toBeInTheDocument();
     expectAccessibleScreen();
   });
 

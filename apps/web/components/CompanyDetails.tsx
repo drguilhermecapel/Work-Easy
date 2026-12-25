@@ -2,6 +2,9 @@ import React, { Fragment, type ReactNode } from 'react';
 import { company } from '../config/legal';
 import { formatPhoneBR } from '../lib/phone';
 
+// min-h-11: each contact is a 44 px tall target on a phone
+const CONTACT = 'inline-flex min-h-11 items-center underline hover:text-primary';
+
 /**
  * Identification of the supplier (corporate name, CNPJ, address) and, unless
  * `channels` is false, the SAC channels, as configured in the build variables
@@ -15,14 +18,14 @@ const CompanyDetails: React.FC<{ className?: string; channels?: boolean }> = ({ 
   const contacts: ReactNode[] = [];
   if (channels && info.sacEmail) {
     contacts.push(
-      <a href={`mailto:${info.sacEmail}`} className="underline hover:text-primary">
+      <a href={`mailto:${info.sacEmail}`} className={CONTACT}>
         {info.sacEmail}
       </a>,
     );
   }
   if (channels && info.sacWhatsapp) {
     contacts.push(
-      <a href={`https://wa.me/${info.sacWhatsapp}`} target="_blank" rel="noopener noreferrer" className="underline hover:text-primary">
+      <a href={`https://wa.me/${info.sacWhatsapp}`} target="_blank" rel="noopener noreferrer" className={CONTACT}>
         WhatsApp {formatPhoneBR(info.sacWhatsapp)}
       </a>,
     );

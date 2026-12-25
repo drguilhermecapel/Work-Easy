@@ -1,19 +1,15 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Download } from 'lucide-react';
 import { findOccupation } from '../../catalog';
 import { AppError, errorMessage } from '../../lib/errors';
 import { formatCents } from '../../lib/money';
-import { formatDateBR, todayInSaoPaulo } from '../../lib/timezone';
+import { formatDateBR } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
-import { createCharge, listMyPayments, type ChargeResult, type PaymentMethod, type PaymentRow } from '../../services/charges';
-import { getMyPaymentAccount } from '../../services/proBilling';
-import { listMyBookings, type BookingView } from '../../services/proAgenda';
-import { listClients, saveClient, saveClientDocument, type ClientRow } from '../../services/proClients';
+import { useJourney } from '../../lib/useJourney';
+import type { ChargeResult, PaymentMethod, PaymentRow } from '../../services/charges';
 import { formatPeriodBR } from '../../services/proFormat';
-import { listQuotes, type QuoteRow } from '../../services/quotes';
-import { formatPhoneBR } from '../../lib/phone';
-import { csvFileName, downloadCsv, paymentsCsv } from '../../services/proExport';
+import type { QuoteRow } from '../../services/quotes';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import { NfseLink, NfseNote } from '../../components/pro/Nfse';
@@ -23,41 +19,10 @@ import { useProvider } from '../../components/pro/proContext';
 import { PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS, PAYMENT_STATUS_STYLES, PROVIDER_STATUS_HELP } from '../../components/pro/labels';
 import { Badge, Card, EmptyState, Field, SectionTitle } from '../../components/pro/ui';
 import { inputClass, linkClass, primaryButton, secondaryButton } from '../../components/pro/styles';
+import { exportPayments, INVOICEABLE, loadCharges, METHODS, NEW_CLIENT, PAID, useCharge, type ChargesData } from '../../components/pro/useCharge';
 
-const CHARGEABLE: BookingView['status'][] = ['accepted', 'in_progress', 'completed'];
-/** Payments where the money came in: the item must not be charged again (charges-create refuses it too). */
-const PAID: PaymentRow['status'][] = ['confirmed', 'received', 'held', 'released'];
-const METHODS: PaymentMethod[] = ['pix', 'boleto', 'credit_card', 'undefined'];
-/** Payments the provider received: the service can be invoiced (the app only links to the issuer, it never issues). */
-const INVOICEABLE: PaymentRow['status'][] = ['confirmed', 'received', 'released'];
-
-const exportPayments = (payments: PaymentRow[]) =>
-  downloadCsv(
-    csvFileName('cobrancas', todayInSaoPaulo()),
-    paymentsCsv(payments, { method: PAYMENT_METHOD_LABELS, status: PAYMENT_STATUS_LABELS }),
-  );
-
-const load = async (providerId: string) => {
-  const [payments, account, bookings, quotes, clients] = await Promise.all([
-    listMyPayments(providerId),
-    getMyPaymentAccount(providerId),
-    listMyBookings(providerId),
-    listQuotes(providerId),
-    listClients(providerId),
-  ]);
-  const paid = payments.filter(item => PAID.includes(item.status));
-  const isPaid = (kind: 'booking_id' | 'quote_id', id: string) => paid.some(item => item[kind] === id);
-  return {
-    payments,
-    accountActive: account?.status === 'active',
-    bookings: bookings.filter(item => item.origin === 'own' && CHARGEABLE.includes(item.status) && !isPaid('booking_id', item.id)),
-    quotes: quotes.filter(item => item.status === 'accepted' && !isPaid('quote_id', item.id)),
-    clients,
-    today: todayInSaoPaulo(),
-  };
-};
-
-type Data = Awaited<ReturnType<typeof load>>;
+// The same page in everyday words, on the simple screens
+const SimpleCharges = lazy(() => import('./CobrancasSimples'));
 
 const ChargeResultCard: React.FC<{ result: ChargeResult }> = ({ result }) => (
   <Card as="section" className="space-y-3">
@@ -75,137 +40,22 @@ const ChargeResultCard: React.FC<{ result: ChargeResult }> = ({ result }) => (
   </Card>
 );
 
-const NEW_CLIENT = 'new';
+const PROBLEMS = {
+  target: 'Escolha o atendimento ou o orçamento a cobrar.',
+  payer: 'Escolha o cliente que paga.',
+  document: errorMessage(new AppError('cpf_cnpj_required')),
+};
 
-type FieldId = 'cob-alvo' | 'cob-cliente' | 'cob-documento';
-/** A problem with one field of the form: shown next to it, tied to it (aria-describedby, aria-invalid), and the field gets the focus. */
-interface Problem {
-  field: FieldId;
-  message: string;
-}
-
-const ChargeForm: React.FC<{ data: Data; initialTarget: string; onCreated: () => void }> = ({ data, initialTarget, onCreated }) => {
-  const { provider } = useProvider();
-  const [target, setTarget] = useState(initialTarget);
-  const [method, setMethod] = useState<PaymentMethod>('pix');
-  const [dueDate, setDueDate] = useState('');
-  const [description, setDescription] = useState('');
-  const [pickedClient, setPickedClient] = useState('');
-  // The CRM entry made for this quote by a try that failed later: the next try uses it instead of registering the client again
-  // The CRM client registered for a quote by an attempt that failed later, kept with the target it belongs to
-  const [createdClient, setCreatedClient] = useState<{ target: string; id: string } | null>(null);
-  const [cpfCnpj, setCpfCnpj] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<unknown>(null);
-  const [problem, setProblem] = useState<Problem | null>(null);
-  const [result, setResult] = useState<ChargeResult | null>(null);
-  // The CRM list read again after a try that changed it (a client registered, a document saved) and then failed:
-  // without it the form keeps the list of the page load and asks again for a document that is already saved
-  const [freshClients, setFreshClients] = useState<ClientRow[] | null>(null);
-  const clients = freshClients ?? data.clients;
-
-  const [kind, targetId] = target.split(':');
-  const booking = kind === 'booking' ? data.bookings.find(item => item.id === targetId) : undefined;
-  const quote = kind === 'quote' ? data.quotes.find(item => item.id === targetId) : undefined;
-  // A booking or a quote linked to a CRM client keeps that client: the function refuses any other one
-  const linkedId = booking?.provider_client_id ?? quote?.provider_client_id ?? null;
-  const chosenId = linkedId ?? pickedClient;
-  const client = clients.find(item => item.id === chosenId) ?? null;
-  // An unlinked quote can register its own client in the CRM from the name and the phone it carries
-  const canCreate = Boolean(quote && !linkedId && quote.client_name?.trim());
-  const creating = chosenId === NEW_CLIENT;
-  const needsDocument = creating || !client?.cpf_cnpj;
-  // Only the client made for the quote now on screen can be reused: a late answer for another target never counts
-  const createdClientId = createdClient?.target === target ? createdClient.id : null;
-
-  const pick = (value: string) => {
-    setTarget(value);
-    setPickedClient('');
-    setCreatedClient(null);
-    setCpfCnpj('');
-    setProblem(null);
-  };
-  const problemOf = (field: FieldId): string | null => (problem?.field === field ? problem.message : null);
-  /** Puts the problem next to its field and moves the focus there, instead of leaving it in a line below the button. */
-  const reject = (field: FieldId, message: string) => {
-    setProblem({ field, message });
-    document.getElementById(field)?.focus();
-  };
-
-  /**
-   * Reads the CRM list again after a failed try that registered `clientId` or saved its document. A client registered
-   * for the quote becomes the picked one, and a document now on file is not asked for again. If the list cannot be
-   * read, the form stays as it was (the document is asked again, and saving it again is harmless).
-   */
-  const refreshClients = async (clientId: string) => {
-    let fresh: ClientRow[];
-    try {
-      fresh = await listClients(provider.id);
-    } catch {
-      return;
-    }
-    setFreshClients(fresh);
-    const saved = fresh.find(item => item.id === clientId);
-    if (!saved) return;
-    if (!linkedId) setPickedClient(saved.id);
-    if (saved.cpf_cnpj) setCpfCnpj('');
-  };
-
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setError(null);
-    setProblem(null);
-    setResult(null);
-    if (!targetId || (kind !== 'booking' && kind !== 'quote')) return reject('cob-alvo', 'Escolha o atendimento ou o orçamento a cobrar.');
-    if (!chosenId) return reject('cob-cliente', 'Escolha o cliente que paga.');
-    if (needsDocument && !cpfCnpj.trim()) return reject('cob-documento', errorMessage(new AppError('cpf_cnpj_required')));
-    setBusy(true);
-    // Whether this try wrote to the CRM: then a failure further on reads the client list again
-    let changedClient: string | null = null;
-    try {
-      // The payer's name and document come from the CRM record: save the document there first
-      let clientId = chosenId;
-      if (creating && createdClientId) {
-        clientId = createdClientId;
-        if (cpfCnpj.trim()) {
-          await saveClientDocument(createdClientId, cpfCnpj);
-          changedClient = createdClientId;
-        }
-      } else if (creating) {
-        const created = await saveClient({
-          providerId: provider.id,
-          name: quote?.client_name ?? '',
-          phone: formatPhoneBR(quote?.client_phone),
-          cpfCnpj,
-        });
-        clientId = created.id;
-        changedClient = created.id;
-        setCreatedClient({ target, id: created.id });
-      } else if (cpfCnpj.trim()) {
-        await saveClientDocument(chosenId, cpfCnpj);
-        changedClient = chosenId;
-      }
-      setResult(
-        await createCharge({
-          target: { kind, id: targetId },
-          method,
-          dueDate,
-          description,
-          providerClientId: linkedId ? undefined : clientId,
-        }),
-      );
-      setCpfCnpj('');
-      setFreshClients(null);
-      onCreated();
-    } catch (err) {
-      // The document that the CRM or the function refuses belongs to its field; anything else goes below the form
-      if (err instanceof AppError && err.code === 'cpf_cnpj_required') reject('cob-documento', errorMessage(err));
-      else setError(err);
-      if (changedClient) await refreshClients(changedClient);
-    } finally {
-      setBusy(false);
-    }
-  };
+const ChargeForm: React.FC<{ data: ChargesData; initialTarget: string; onCreated: () => void }> = ({ data, initialTarget, onCreated }) => {
+  const {
+    target, pick, method, setMethod, dueDate, setDueDate, description, setDescription,
+    clients, client, linkedId, newName, payerId, pickPayer, chosenId, needsDocument, cpfCnpj, writeDocument,
+    problemOf, attempts, busy, error, submit, result,
+  } = useCharge({ data, initialTarget, problems: PROBLEMS, onCreated });
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (attempts > 0) form.current?.querySelector<HTMLElement>('[aria-invalid]')?.focus();
+  }, [attempts]);
 
   if (data.bookings.length + data.quotes.length === 0) {
     return (
@@ -218,7 +68,7 @@ const ChargeForm: React.FC<{ data: Data; initialTarget: string; onCreated: () =>
 
   return (
     <div className="space-y-4">
-      <form onSubmit={submit} className="space-y-4" noValidate aria-label="Nova cobrança">
+      <form ref={form} onSubmit={submit} className="space-y-4" noValidate aria-label="Nova cobrança">
         <Field id="cob-alvo" label="O que cobrar" error={problemOf('cob-alvo')}>
           <select id="cob-alvo" className={inputClass} value={target} disabled={busy} onChange={e => pick(e.target.value)}>
             <option value="">Escolha…</option>
@@ -272,15 +122,12 @@ const ChargeForm: React.FC<{ data: Data; initialTarget: string; onCreated: () =>
               <select
                 id="cob-cliente"
                 className={inputClass}
-                value={pickedClient}
+                value={payerId}
                 disabled={busy}
-                onChange={e => {
-                  setPickedClient(e.target.value);
-                  setProblem(null);
-                }}
+                onChange={e => pickPayer(e.target.value)}
               >
                 <option value="">Escolha…</option>
-                {canCreate && <option value={NEW_CLIENT}>{`Cadastrar ${quote?.client_name?.trim()} no CRM`}</option>}
+                {newName !== null && <option value={NEW_CLIENT}>{`Cadastrar ${newName} no CRM`}</option>}
                 {clients.map(item => (
                   <option key={item.id} value={item.id}>
                     {item.name}
@@ -306,10 +153,7 @@ const ChargeForm: React.FC<{ data: Data; initialTarget: string; onCreated: () =>
                 inputMode="numeric"
                 autoComplete="off"
                 value={cpfCnpj}
-                onChange={e => {
-                  setCpfCnpj(e.target.value);
-                  if (problem?.field === 'cob-documento') setProblem(null);
-                }}
+                onChange={e => writeDocument(e.target.value)}
               />
             </Field>
           )}
@@ -373,7 +217,7 @@ const Charges: React.FC = () => {
   const [params] = useSearchParams();
   const approved = provider.status === 'approved';
   // A provider that is not approved never reads payments: the database refuses and the screen only explains
-  const data = useAsync(() => (approved ? load(provider.id) : Promise.resolve(null)), `${provider.id}:${approved}`);
+  const data = useAsync(() => (approved ? loadCharges(provider.id) : Promise.resolve(null)), `${provider.id}:${approved}`);
 
   const queryTarget = params.get('atendimento') ? `booking:${params.get('atendimento')}` : params.get('orcamento') ? `quote:${params.get('orcamento')}` : '';
 
@@ -397,7 +241,7 @@ const Charges: React.FC = () => {
         <>
           <section aria-labelledby="cob-nova" className="space-y-3">
             <SectionTitle id="cob-nova">Nova cobrança</SectionTitle>
-            {!data.data.accountActive ? (
+            {data.data.account !== 'active' ? (
               <Card>
                 <p className="text-sm text-gray-700">
                   Para cobrar, ative o recebimento: o WorkEasy cria a sua conta de recebimento no Asaas com os seus dados fiscais.
@@ -417,7 +261,7 @@ const Charges: React.FC = () => {
               id="cob-lista"
               action={
                 data.data.payments.length > 0 ? (
-                  <button type="button" className={secondaryButton} onClick={() => exportPayments(data.data?.payments ?? [])}>
+                  <button type="button" className={secondaryButton} onClick={() => exportPayments(data.data?.payments ?? [], { method: PAYMENT_METHOD_LABELS, status: PAYMENT_STATUS_LABELS })}>
                     <Download size={16} aria-hidden="true" /> Exportar CSV
                   </button>
                 ) : undefined
@@ -442,10 +286,13 @@ const Charges: React.FC = () => {
   );
 };
 
-const Cobrancas: React.FC = () => (
-  <ProPage title="Cobranças" banner={false}>
-    <Charges />
-  </ProPage>
-);
+const Cobrancas: React.FC = () => {
+  const { isNew } = useJourney('trabalho');
+  return (
+    <ProPage title="Cobranças" banner={false}>
+      {isNew ? <Suspense fallback={<PageStatus />}><SimpleCharges /></Suspense> : <Charges />}
+    </ProPage>
+  );
+};
 
 export default Cobrancas;

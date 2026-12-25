@@ -15,17 +15,21 @@ const serviceRules: Loader = path =>
     return occupation ? catalog.loadAreaPolicies(occupation.areaSlug) : undefined;
   });
 
+// Three addresses open the simple screen from inside the old page's chunk (DD237): both are fetched together, so a tap
+// does not wait for one and then for the other.
 export const ROUTE_LOADERS: Array<[pattern: RegExp, load: Loader]> = [
   [/^\/$/, () => import('../pages/Home')],
   [/^\/categorias$/, () => import('../pages/Categories')],
   [/^\/categorias\/[^/]+$/, path => Promise.all([import('../pages/AreaPage'), areaRules(path)])],
   [/^\/servicos\/[^/]+$/, path => Promise.all([import('../pages/OccupationPage'), serviceRules(path)])],
   [/^\/servicos\/[^/]+\/[^/]+$/, () => import('../pages/OccupationNeighborhoodPage')],
-  [/^\/pedido$/, () => import('../pages/cliente/Pedido')],
-  [/^\/corridas$/, () => import('../pages/mobilidade/Corridas')],
+  [/^\/pedido$/, () => Promise.all([import('../pages/cliente/Pedido'), import('../pages/cliente/PedidoGuiado')])],
+  [/^\/meus-servicos$/, () => import('../pages/cliente/MeusServicos')],
+  [/^\/corridas$/, () => Promise.all([import('../pages/mobilidade/Corridas'), import('../pages/mobilidade/RideScreen')])],
+  [/^\/para-profissionais$/, () => import('../pages/captacao/ParaProfissionais')],
   [/^\/entrar$/, () => import('../pages/conta/Entrar')],
   [/^\/conta$/, () => import('../pages/conta/Conta')],
-  [/^\/pro\/cadastro$/, () => import('../pages/pro/Cadastro')],
+  [/^\/pro\/cadastro$/, () => Promise.all([import('../pages/pro/Cadastro'), import('../pages/pro/CadastroRapido')])],
 ];
 
 /** The route path a link points to, or null for anything that is not an in-app link. */

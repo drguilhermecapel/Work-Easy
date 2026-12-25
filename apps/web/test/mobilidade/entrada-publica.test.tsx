@@ -1,7 +1,10 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { tela } from '../../copy/corrida/tela';
+import { forgetRideNetwork } from '../../lib/useRideNetwork';
 import Corridas from '../../pages/mobilidade/Corridas';
+import { onOldScreens } from '../fixtures/telasAntigas';
 
 const { readDashboard, rpc, session } = vi.hoisted(() => ({
   readDashboard: vi.fn(), rpc: vi.fn(), session: { isAuthenticated: false },
@@ -31,11 +34,16 @@ function open(path: string) {
   </MemoryRouter>);
 }
 
-describe('entrada de mobilidade', () => {
-  beforeEach(() => {
-    vi.resetAllMocks();
-    session.isAuthenticated = false;
-  });
+beforeEach(() => {
+  vi.resetAllMocks();
+  localStorage.clear();
+  sessionStorage.clear();
+  forgetRideNetwork();
+  session.isAuthenticated = false;
+});
+
+describe('entrada de mobilidade, na página de antes (?ui=antiga)', () => {
+  onOldScreens();
 
   it('deixa o visitante escolher um trajeto, cotar e alterar o exemplo sem mandar nada dele ao servidor', async () => {
     open('/corridas');
@@ -73,15 +81,19 @@ describe('entrada de mobilidade', () => {
     expect(readDashboard).not.toHaveBeenCalled();
     expect(rpc.mock.calls.every(call => call[0] === 'ride_network_open' && call.length === 1)).toBe(true);
   });
+});
 
-  it('diz que ainda não há motoristas e mantém o caminho de quem quer dirigir quando a rede está fechada', async () => {
+describe('entrada de mobilidade', () => {
+  it('diz que ainda não há corridas e só oferece voltar ao início quando a rede está fechada', async () => {
     session.isAuthenticated = true;
     readDashboard.mockResolvedValue({ enabled: false, quote_enabled: false, quotes: [], rides: [] });
+    rpc.mockResolvedValue({ data: null, error: null });
     open('/corridas');
-    expect(await screen.findByRole('heading', { name: 'Ainda não temos motoristas aqui' })).toBeVisible();
-    expect(screen.getByRole('link', { name: /Quero dirigir/ })).toHaveAttribute('href', '/motorista');
+    expect(await screen.findByRole('heading', { name: tela.semRedeTitulo })).toBeVisible();
+    expect(screen.getAllByRole('link').map(link => link.getAttribute('href'))).toEqual(['/']);
     expect(readDashboard).toHaveBeenCalledTimes(1);
-    expect(rpc).not.toHaveBeenCalled();
+    // Only whether the network is open, and whether this person once asked to be told of it
+    await waitFor(() => expect(rpc.mock.calls).toEqual([['ride_network_open'], ['ride_notify_me_status']]));
   });
 
   it('mantém a autenticação para o transporte de um atendimento', async () => {

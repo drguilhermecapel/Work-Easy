@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { naHora } from '../../copy/cliente/naHora';
+import { onOldScreens } from '../fixtures/telasAntigas';
 import { baseTables, isEq, occupationRow, ok, policyRow, providerRow, ruleError, signInProvider, type ProFake, type TableCall } from './fake';
 
 vi.mock('../../lib/supabase', async () => {
@@ -60,6 +61,9 @@ beforeEach(() => {
   };
 });
 
+onOldScreens();
+
+// The form of before; "Quanto você cobra?", which took its place, is in preco.test.tsx
 describe('/pro/servicos', () => {
   it('explains the empty state', async () => {
     renderPro('/pro/servicos');

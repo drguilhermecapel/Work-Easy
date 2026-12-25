@@ -93,7 +93,7 @@ export const attendanceCsv = (shifts: AttendanceShift[]) => {
       s.team_name, s.unit, s.sector, s.provider_name, occupationLabel(s.occupation_slug),
       formatMoment(s.starts_at), formatMoment(s.ends_at), hours(elapsedMinutes(s.starts_at, s.ends_at)),
       s.marks[0] ? formatMoment(s.marks[0].worked_at) : '', s.marks[1] ? formatMoment(s.marks[1].worked_at) : '',
-      hours(workedMinutes(s)), attendanceStatus(s), s.intermediated ? 'Work Easy' : 'Interna', s.rate_cents,
+      hours(workedMinutes(s)), attendanceStatus(s), s.intermediated ? 'WorkEasy' : 'Interna', s.rate_cents,
       s.closed_at ? s.rate_cents : 0, s.closed_at ? s.fee_cents : 0, s.closed_at ? s.rate_cents - s.fee_cents : 0,
     ]),
   ];

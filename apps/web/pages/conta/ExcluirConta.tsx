@@ -1,15 +1,20 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import { Trash2 } from 'lucide-react';
 import { company } from '../../config/legal';
 import { useAuth } from '../../contexts/AuthContext';
+import { lazyPiece } from '../../lib/lazyPiece';
 import { backendEnabled } from '../../lib/supabase';
 import { formatPhoneBR } from '../../lib/phone';
 import { useDocumentTitle } from '../../lib/useDocumentTitle';
-import { primaryButton } from '../../components/ui/classes';
+import { simpleScope } from '../../components/ui/simpleScope';
+import { simpleButton } from '../../components/ui/classes';
 
 // Read only with a session: what happens to the family, company or fleet accounts the person holds.
-const ErasureGroups = lazy(() => import('../../components/mobility/parties/ErasureGroups'));
+const ErasureGroups = lazyPiece(() => import('../../components/mobility/parties/ErasureGroups'));
+
+// min-h-11: each contact is a 44 px tall target on a phone
+const CONTACT = 'inline-flex min-h-11 items-center text-primary underline';
 
 /**
  * Public page that explains how to delete the account and what happens to the data.
@@ -24,27 +29,22 @@ const ExcluirConta: React.FC = () => {
   const userId = backendEnabled && auth.mode === 'backend' ? auth.authUser?.id : undefined;
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-10">
+    <div className={`max-w-2xl mx-auto px-4 py-6 ${simpleScope}`}>
       <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
         <Trash2 size={22} className="text-red-600 shrink-0" aria-hidden="true" /> Excluir a conta do WorkEasy
       </h1>
-      <p className="text-gray-600 mt-3">
-        Você pode solicitar a exclusão pela página Minha conta, observadas as restrições descritas abaixo.
-      </p>
+      <p className="text-gray-600 mt-3">Dá para excluir a conta direto no WorkEasy, em Minha conta. Veja como e o que acontece.</p>
 
       <section aria-labelledby="excluir-como" className="mt-8">
         <h2 id="excluir-como" className="font-bold text-gray-800 mb-2">Como excluir</h2>
         <ol className="list-decimal pl-5 space-y-1 text-sm text-gray-700">
-          <li>Entre na sua conta com o código enviado pelo canal disponível na tela de entrada.</li>
-          <li>Abra a página “Minha conta”.</li>
-          <li>Na seção “Excluir minha conta”, digite a palavra de confirmação e toque em “Excluir minha conta”.</li>
+          <li>Entre na sua conta com o código que chega para você.</li>
+          <li>Em “Minha conta”, toque em “Privacidade e excluir conta” e depois em “Excluir minha conta”. O botão abaixo já abre essa parte.</li>
+          <li>Digite EXCLUIR e toque em “Excluir minha conta”.</li>
         </ol>
         {backendEnabled ? (
-          <Link
-            to="/entrar?next=%2Fconta"
-            className={`${primaryButton} min-h-11 mt-4`}
-          >
-            Entrar e abrir Minha conta
+          <Link to="/entrar?next=%2Fconta%23excluir" className={`${simpleButton} mt-4`}>
+            Entrar e excluir a conta
           </Link>
         ) : (
           <p role="note" className="mt-4 text-sm text-gray-600 bg-amber-50 border border-amber-100 rounded-xl p-3">
@@ -112,13 +112,13 @@ const ExcluirConta: React.FC = () => {
       <section aria-labelledby="excluir-ajuda" className="mt-8">
         <h2 id="excluir-ajuda" className="font-bold text-gray-800 mb-2">Não consegue entrar na conta?</h2>
         <p className="text-sm text-gray-700">
-          Peça ajuda pelo atendimento ao consumidor. A confirmação da identidade ou da representação pode ser necessária antes de fornecer dados ou realizar alterações.
+          Fale com a gente. A confirmação da identidade ou da representação pode ser necessária antes de fornecer dados ou realizar alterações.
         </p>
         <ul className="mt-2 space-y-1 text-sm text-gray-700">
           {sacEmail && (
             <li>
               E-mail:{' '}
-              <a href={`mailto:${sacEmail}`} className="text-primary underline">
+              <a href={`mailto:${sacEmail}`} className={CONTACT}>
                 {sacEmail}
               </a>
             </li>
@@ -126,13 +126,13 @@ const ExcluirConta: React.FC = () => {
           {sacWhatsapp && (
             <li>
               WhatsApp:{' '}
-              <a href={`https://wa.me/${sacWhatsapp}`} className="text-primary underline" target="_blank" rel="noopener noreferrer">
+              <a href={`https://wa.me/${sacWhatsapp}`} className={CONTACT} target="_blank" rel="noopener noreferrer">
                 {formatPhoneBR(sacWhatsapp)}
               </a>
             </li>
           )}
           <li>
-            <Link to="/sac" className="text-primary underline">
+            <Link to="/sac" className={CONTACT}>
               Página de atendimento ao consumidor (SAC)
             </Link>
           </li>

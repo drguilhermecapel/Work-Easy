@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { CLIENT_ID, bookingRow, newWorld, noAdmin, paymentRow, worldTables, type FakeSupabase, type World } from './fake';
 import { atendimento as t, situacaoCliente } from '../../copy/cliente/atendimento';
 import { bookingNumber, bookingSteps } from '../../components/cliente/clientBookingModel';
+import { forgetRideNetwork } from '../../lib/useRideNetwork';
 import type { PaymentRow } from '../../services/payments';
 
 // Finish, review, problem and cancel in one screen (plan SC-10), behind ui_journeys.cliente.
@@ -45,14 +46,15 @@ const transitions = () => fake.rpcCalls.filter(c => c.name === 'transition_booki
 
 const start = (now: string, journey: 'off' | 'opt_in' = 'opt_in') => {
   vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date(now) });
-  localStorage.setItem('we-ui-journeys', JSON.stringify({ cliente: journey }));
+  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ cliente: journey }));
   state.journey = journey;
 };
 
 beforeEach(() => {
   sessionStorage.clear();
   localStorage.clear();
-  localStorage.setItem('we-ui', 'nova');
+  forgetRideNetwork();
+  localStorage.setItem('we-ui-2', 'nova');
   fake.reset();
   world = newWorld();
   fake.tables = worldTables(world);
@@ -83,7 +85,13 @@ describe('finishing and reviewing in one screen (plan SC-10)', () => {
     expect(await screen.findByRole('heading', { name: t.avaliarTitulo })).toBeInTheDocument();
     expect(screen.getByText(situacaoCliente.released)).toBeInTheDocument();
 
+    // Sent without stars: it says what to touch, and nothing leaves
+    await userEvent.click(screen.getByRole('button', { name: t.enviar }));
+    expect(screen.getByRole('alert')).toHaveTextContent(t.notaFalta);
+    expect(screen.getByLabelText('1 estrela')).toHaveFocus();
+    expect(world.reviews).toEqual([]);
     await userEvent.click(screen.getByLabelText(/4/));
+    expect(screen.queryByText(t.notaFalta)).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: t.enviar }));
     expect(await screen.findByRole('heading', { name: t.obrigado })).toBeInTheDocument();
     expect(world.reviews[0]).toMatchObject({ booking_id: 'book-1', client_id: CLIENT_ID, rating: 4 });
@@ -100,7 +108,11 @@ describe('finishing and reviewing in one screen (plan SC-10)', () => {
     await userEvent.click(await screen.findByRole('button', { name: t.problema }));
     expect(screen.getByRole('heading', { name: t.problema })).toHaveFocus();
     const send = screen.getByRole('button', { name: t.problemaEnviar });
-    expect(send).toBeDisabled();
+    // Sent empty: it says what is missing and goes to the box, and nothing leaves
+    await userEvent.click(send);
+    expect(screen.getByRole('alert')).toHaveTextContent(t.problemaFalta);
+    expect(screen.getByLabelText(t.problemaRotulo)).toHaveFocus();
+    expect(transitions()).toEqual([]);
     // transition_booking refuses more than 500 characters
     expect(screen.getByLabelText(t.problemaRotulo)).toHaveAttribute('maxlength', '500');
     await userEvent.type(screen.getByLabelText(t.problemaRotulo), 'Faltou limpar a cozinha');
@@ -130,24 +142,46 @@ describe('finishing and reviewing in one screen (plan SC-10)', () => {
     expect(screen.getByRole('link', { name: t.chamarDeNovo })).toBeInTheDocument();
   });
 
+  it('asks nothing in the title of a finished service that cannot be rated', async () => {
+    start('2030-01-16T12:00:00Z');
+    world.bookings = [bookingRow({ status: 'released' })];
+    renderDetail();
+    expect(await screen.findByRole('heading', { name: t.concluidoTitulo })).toBeInTheDocument();
+    expect(screen.queryByText(t.avaliarTitulo)).not.toBeInTheDocument();
+  });
+
+  it('says that the rating was sent, and thanks only once', async () => {
+    start('2030-01-16T12:00:00Z');
+    world.bookings = [bookingRow({ status: 'released' })];
+    world.payments = [paymentRow()];
+    renderDetail();
+    await userEvent.click(await screen.findByLabelText(/5/));
+    await userEvent.click(screen.getByRole('button', { name: t.enviar }));
+    expect(await screen.findByText(t.notaEnviada)).toHaveFocus();
+    expect(await screen.findAllByText(t.obrigado)).toHaveLength(1);
+  });
+
   it('between payment and the end, "Tive um problema" opens human help', async () => {
     start('2030-01-11T12:00:00Z');
     world.bookings = [bookingRow({ status: 'paid' })];
     world.payments = [paymentRow()];
     renderDetail();
     expect(await screen.findByText(t.pago)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: t.problema }));
-    expect(screen.getByText(new RegExp('BOOK-1'))).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: t.sac })).toHaveAttribute('href', '/sac');
-    expect(screen.queryByRole('button', { name: t.maisOpcoes })).not.toBeInTheDocument();
+    const row = screen.getByText(t.problema).closest('details')!;
+    expect(row.open).toBe(false);
+    await userEvent.click(screen.getByText(t.problema));
+    expect(row.open).toBe(true);
+    expect(within(row).getByText(new RegExp('BOOK-1'))).toBeInTheDocument();
+    expect(within(row).getByRole('link', { name: t.sac })).toHaveAttribute('href', '/sac');
+    // Paid: the database no longer lets the client cancel alone
+    expect(screen.queryByRole('button', { name: t.cancelar })).not.toBeInTheDocument();
   });
 
-  it('cancelling sits under "Mais opções" and says what happens', async () => {
+  it('cancelling sits at the end and says what happens before it is done', async () => {
     start('2030-01-11T12:00:00Z');
     world.bookings = [bookingRow({ status: 'accepted' })];
     renderDetail();
-    await userEvent.click(await screen.findByRole('button', { name: t.maisOpcoes }));
-    await userEvent.click(screen.getByRole('button', { name: t.cancelar }));
+    await userEvent.click(await screen.findByRole('button', { name: t.cancelar }));
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByText(t.cancelarConsequencia.accepted!)).toBeInTheDocument();
     await userEvent.type(within(dialog).getByLabelText(t.cancelarMotivo), 'Viajei');
@@ -158,15 +192,39 @@ describe('finishing and reviewing in one screen (plan SC-10)', () => {
     expect(await screen.findByText(t.cancelado)).toBeInTheDocument();
   });
 
-  it('the history is behind "Mais detalhes"', async () => {
+  it('the steps, each with its date, stay closed until they are asked for', async () => {
     start('2030-01-11T12:00:00Z');
-    world.bookings = [bookingRow({ status: 'requested' })];
+    world.bookings = [bookingRow({ status: 'paid' })];
+    world.payments = [paymentRow()];
+    world.events = [
+      { id: 'ev-1', booking_id: 'book-1', from_status: null, to_status: 'requested', actor_id: CLIENT_ID, reason: null, at: '2030-01-10T12:00:00Z' },
+      { id: 'ev-2', booking_id: 'book-1', from_status: 'requested', to_status: 'accepted', actor_id: 'prov-1', reason: null, at: '2030-01-10T13:00:00Z' },
+    ];
     renderDetail();
-    expect(await screen.findByText(t.esperando)).toBeInTheDocument();
-    const toggle = screen.getByRole('button', { name: t.maisDetalhes });
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await userEvent.click(toggle);
-    expect(screen.getByRole('button', { name: t.menosDetalhes })).toHaveAttribute('aria-expanded', 'true');
+    const row = (await screen.findByText(t.etapasTitulo)).closest('details')!;
+    expect(row.open).toBe(false);
+    await userEvent.click(screen.getByText(t.etapasTitulo));
+    const steps = within(row).getAllByRole('listitem').map(item => item.textContent);
+    expect(steps).toEqual(['Combinado (feita)10/01/2030 10:00', 'Pago (feita)', 'Em andamento', 'Feito', 'Avaliado']);
+  });
+
+  it('a canceled booking says why, and lists only what happened', async () => {
+    start('2030-01-11T12:00:00Z');
+    world.bookings = [bookingRow({ status: 'canceled', canceled_reason: 'Viajei' })];
+    world.events = [{ id: 'ev-1', booking_id: 'book-1', from_status: 'accepted', to_status: 'canceled', actor_id: CLIENT_ID, reason: null, at: '2030-01-10T13:00:00Z' }];
+    renderDetail();
+    expect(await screen.findByText(t.cancelado)).toBeInTheDocument();
+    expect(screen.getByText('Viajei')).toBeInTheDocument();
+    const row = screen.getByText(t.etapasTitulo).closest('details')!;
+    expect(within(row).getAllByRole('listitem', { hidden: true })).toHaveLength(1);
+    expect(screen.queryByRole('heading', { name: 'Falar com o profissional' })).not.toBeInTheDocument();
+  });
+
+  it('a canceled booking leads to a new request for the same service', async () => {
+    start('2030-01-11T12:00:00Z');
+    world.bookings = [bookingRow({ status: 'canceled' })];
+    renderDetail();
+    expect(await screen.findByRole('link', { name: t.pedirDeNovo })).toHaveAttribute('href', '/pedido?servico=diarista');
   });
 
   it('shows by itself that the provider accepted', async () => {
@@ -190,13 +248,37 @@ describe('finishing and reviewing in one screen (plan SC-10)', () => {
     expect(screen.getByRole('button', { name: t.sim })).toBeInTheDocument();
   });
 
-  it('with the switch off, the old actions and review panel stay', async () => {
+  /** The simple screen and the old one name it differently. */
+  const ride = { name: /^Transporte (opcional )?do profissional$/ };
+
+  it('offers a ride for the professional only while the rides are open', async () => {
+    start('2030-01-11T12:00:00Z');
+    world.bookings = [bookingRow({ status: 'paid' })];
+    fake.rpcs.ride_network_open = () => ({ data: false, error: null });
+    const closed = renderDetail();
+    expect(await screen.findByText(t.pago)).toBeInTheDocument();
+    await waitFor(() => expect(fake.rpcCalls.some(call => call.name === 'ride_network_open')).toBe(true));
+    expect(screen.queryByRole('link', ride)).not.toBeInTheDocument();
+    closed.unmount();
+    forgetRideNetwork();
+    fake.rpcs.ride_network_open = () => ({ data: true, error: null });
+    renderDetail();
+    expect(await screen.findByRole('link', ride)).toHaveAttribute('href', '/atendimentos/book-1/mobilidade');
+  });
+
+  it('with the switch off, the old actions, review panel and ride link stay', async () => {
     start('2030-01-16T12:00:00Z', 'off');
     world.bookings = [bookingRow({ status: 'completed' })];
     world.payments = [paymentRow()];
-    renderDetail();
+    const finished = renderDetail();
     expect(await screen.findByText('O que você pode fazer')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: t.sim })).not.toBeInTheDocument();
+    finished.unmount();
+    world.bookings = [bookingRow({ status: 'paid' })];
+    renderDetail();
+    expect(await screen.findByRole('link', ride)).toBeInTheDocument();
+    // The old page does not ask whether the rides are open
+    expect(fake.rpcCalls.some(call => call.name === 'ride_network_open')).toBe(false);
   });
 });
 

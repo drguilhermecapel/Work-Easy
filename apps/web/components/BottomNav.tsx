@@ -1,11 +1,12 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { CalendarDays, ClipboardList, House, Route, User, Wallet } from 'lucide-react';
+import { Briefcase, CalendarDays, CirclePlus, ClipboardList, House, Route, User, Wallet } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { WORK_NAV, bottomNavFor, isNavActive } from './navItems';
+import { WORK_NAV, bottomNavFor, isNavActive, isWorking, sideOf } from './navItems';
+import { setRoleMode } from '../lib/roleMode';
 import { useSimpleNav } from '../lib/useSimpleNav';
 
-const icons = { home: House, rides: Route, orders: ClipboardList, account: User, agenda: CalendarDays, money: Wallet };
+const icons = { home: House, ask: CirclePlus, rides: Route, work: Briefcase, orders: ClipboardList, account: User, agenda: CalendarDays, money: Wallet };
 
 /**
  * Bar with the main destinations at the bottom of a phone screen (below md, where the Navbar
@@ -15,11 +16,12 @@ const icons = { home: House, rides: Route, orders: ClipboardList, account: User,
 const BottomNav: React.FC = () => {
   const { pathname } = useLocation();
   const auth = useAuth();
-  const { simple, work, role } = useSimpleNav();
+  const mode = useSimpleNav();
+  const side = auth.mode === 'backend' && auth.provider ? sideOf(pathname) : null;
+  useEffect(() => {
+    if (side) setRoleMode(side);
+  }, [side]);
   if (pathname.startsWith('/profile/')) return null;
-
-  // Inside the work area the bar is the one of who works (plan QT-08)
-  const working = work && auth.mode === 'backend' && Boolean(auth.provider) && isNavActive(pathname, '/pro');
 
   return (
     <nav
@@ -27,15 +29,16 @@ const BottomNav: React.FC = () => {
       className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden print:hidden"
     >
       <ul className="mx-auto flex max-w-md">
-        {(working ? WORK_NAV : bottomNavFor(auth, simple, role, work)).map(item => {
-          const active = working && item.to === '/pro' ? pathname === '/pro' : isNavActive(pathname, item.to);
+        {(isWorking(auth, mode, pathname) ? WORK_NAV : bottomNavFor(auth, mode)).map(item => {
+          const active = isNavActive(pathname, item.to, item.exact);
           const Icon = icons[item.icon];
           return (
-            <li key={item.to} className="flex-1">
+            // Not equal columns: "Meus serviços" needs more than a quarter of a small screen to stay on one line
+            <li key={item.to} className="flex-auto">
               <Link
                 to={item.to}
                 aria-current={active ? 'page' : undefined}
-                className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs ${active ? 'font-bold text-primary' : 'font-medium text-gray-600'}`}
+                className={`flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-center text-sm leading-tight ${active ? 'font-bold text-primary' : 'font-medium text-gray-600'}`}
               >
                 <Icon size={22} aria-hidden="true" />
                 {item.label}

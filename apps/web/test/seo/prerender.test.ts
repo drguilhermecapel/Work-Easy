@@ -77,6 +77,22 @@ describe('prerender: pages of the real catalog', () => {
     }
   });
 
+  it('names no ride company, in the text or in the data for search engines (DD235)', () => {
+    const written = (page: Page) => `${textOf(page.body)} ${JSON.stringify([page.title, page.description, page.jsonLd])}`;
+    expect(pages.filter(page => /\b(?:uber|indriver|cabify)\b/i.test(written(page))).map(page => page.path)).toEqual([]);
+    const driver = pages.find(page => page.path === '/servicos/motorista-de-aplicativo')!;
+    expect(written(driver)).not.toMatch(/\b99\b/);
+    expect(textOf(driver.body)).toContain('Também procurado como motorista de app, transporte por aplicativo, corrida por aplicativo e carro por aplicativo.');
+    // Closed until the running app asks the server: the sentence, and no button that could only say no
+    const open = driver.body.replace(/<details>[\s\S]*<\/details>/, '');
+    expect(open).toContain(mod.RIDES_CLOSED);
+    expect(open).not.toContain(mod.SERVICE_LEAD);
+    expect([...open.matchAll(/<a /g)]).toHaveLength(1);
+    // The search still knows what people type
+    const names = inputs.areas.flatMap(area => area.occupations).find(occupation => occupation.slug === 'motorista-de-aplicativo')!.synonyms;
+    expect(names).toEqual(expect.arrayContaining(['uber', 'motorista 99']));
+  });
+
   it('has valid JSON-LD of type Service, with no price, rating or review', () => {
     for (const page of pages) {
       const html = mod.renderPage(TEMPLATE, page, SITE);
@@ -113,11 +129,28 @@ describe('prerender: pages of the real catalog', () => {
 });
 
 describe('prerender: content of a page', () => {
-  it('underlines the area links of the /categorias list, where each one sits inside a sentence (axe link-in-text-block)', () => {
-    const index = mod.buildPages({ ...smallInputs(), warn: () => {} }).find(p => p.path === '/categorias')!;
-    const links = [...index.body.matchAll(/<li><a [^>]*class="([^"]*)"/g)];
-    expect(links.length).toBeGreaterThan(0);
-    for (const match of links) expect(match[1].split(' ')).toContain('underline');
+  it('lists the areas and the services as rows of 48 px, each one a link and nothing else', () => {
+    const pages = mod.buildPages({ ...smallInputs(), warn: () => {} });
+    for (const path of ['/categorias', '/categorias/reformas']) {
+      const { body } = pages.find(p => p.path === path)!;
+      const rows = [...body.matchAll(/<li[^>]*><a href="[^"]*" class="([^"]*)">[^<]+<svg[\s\S]*?<\/svg><\/a><\/li>/g)];
+      expect(rows.length, path).toBeGreaterThan(0);
+      for (const row of rows) expect(row[1].split(' ')).toEqual(expect.arrayContaining(['min-h-12', 'text-base']));
+    }
+  });
+
+  it('opens a service page with its name, one sentence and one button, and folds everything else (DD237)', () => {
+    const pages = mod.buildPages({ ...smallInputs(), warn: () => {} });
+    for (const path of ['/servicos/encanador', '/servicos/encanador/moema']) {
+      const { body } = pages.find(p => p.path === path)!;
+      const open = body.replace(/<details>[\s\S]*<\/details>/, '');
+      expect(open).toContain(mod.SERVICE_LEAD);
+      // The way back, the button and the way in for who offers the service
+      expect([...open.matchAll(/<a /g)], path).toHaveLength(3);
+      expect(open).toMatch(/<a href="\/pedido\?servico=encanador[^"]*" class="[^"]*w-full min-h-12[^"]*">Pedir este serviço<\/a>/);
+      expect(textOf(open).split(/\s+/).length, textOf(open)).toBeLessThan(35);
+      expect(textOf(body)).toContain('Documento com foto e selfie');
+    }
   });
 
   it('writes real HTML into #root, with h1, area link, related links and the policy text', () => {
@@ -152,7 +185,7 @@ describe('prerender: content of a page', () => {
     const seen = new Map<string, string>();
     for (const page of pages) {
       for (const [, paragraph] of page.body.matchAll(/<p [^>]*>([^<]*)<\/p>/g)) {
-        if (paragraph === mod.NOTICE || paragraph === mod.RULE_NOTE) continue;
+        if ([mod.NOTICE, mod.RULE_NOTE, mod.SERVICE_LEAD].includes(paragraph)) continue;
         expect(seen.get(paragraph), `${page.path}: ${paragraph}`).toBeUndefined();
         seen.set(paragraph, page.path);
       }

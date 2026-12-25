@@ -1,21 +1,22 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Navigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import ErrorAlert from '../../components/ErrorAlert';
-import RequireSession from '../../components/RequireSession';
+import RideLoading from '../../components/mobility/screen/RideLoading';
 import Button from '../../components/ui/Button';
 import Loading from '../../components/ui/Loading';
+import { simpleScope } from '../../components/ui/simpleScope';
 import { useAuth } from '../../contexts/AuthContext';
 import { ganhos } from '../../copy/corrida/ganhos';
 import { motorista as t } from '../../copy/corrida/motorista';
 import { todayInSaoPaulo } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
 import { useFocusTrap } from '../../lib/useFocusTrap';
-import { useJourney } from '../../lib/useJourney';
 import { usePolling } from '../../lib/usePolling';
 import { readNavigation } from '../../services/driverJourney';
 import { useDriverConsole, type ConsoleActions } from '../mobilidade/useDriverConsole';
 import { DriveSignup, DriveWaiting } from './DriveHome';
 import DriveOffer from './DriveOffer';
+import { DriverClosed } from './DriverDoor';
 import DriveTrip from './DriveTrip';
 import { currentLeg, driverLegs, driveView, type DriveState } from './driveState';
 import MoreOptions from './MoreOptions';
@@ -106,17 +107,17 @@ function Drive({ userId }: { userId: string }) {
   </>;
   if (!dashboard) return <div className={page}>
     <h1 className="text-2xl font-bold">{t.titulo}</h1>
-    {alert}
-    {panel.loadError ? <Button variant="simple" onClick={reload}>{t.tentar}</Button> : <Loading label={t.carregando} lines={2} />}
+    <RideLoading label={t.carregando} failed={!!panel.loadError} onRetry={reload} />
   </div>;
-  const closed = <>
-    <p role="status">{t.desligado}</p>
-    <Button variant="simple" disabled={panel.refreshDisabled} onClick={reload}>{t.tentar}</Button>
-  </>;
   if (!view) return <div className={page}>
     <h1 className="text-2xl font-bold">{t.titulo}</h1>
-    {/* Who already drives waits for the rides to come back; anyone else can wait for the opening */}
-    {dashboard.driver ? closed : <Suspense fallback={<Loading lines={2} />}><DriverWaitlist closed={closed} /></Suspense>}
+    {/* Who already drives waits for the rides to come back; anyone else can wait for the opening, while the list takes names */}
+    {dashboard.driver ? <>
+      <p role="status">{t.desligado}</p>
+      <Button variant="simple" disabled={panel.refreshDisabled} onClick={reload}>{t.tentar}</Button>
+    </> : <div className={`space-y-4 ${simpleScope}`}>
+      <Suspense fallback={<Loading lines={2} />}><DriverWaitlist closed={<DriverClosed />} /></Suspense>
+    </div>}
   </div>;
 
   const track: ConsoleActions['run'] = (intent, action) => run(intent, async key => {
@@ -135,7 +136,7 @@ function Drive({ userId }: { userId: string }) {
   return <div ref={dialog} {...(offer ? { role: 'dialog', 'aria-modal': true, 'aria-labelledby': 'motorista-titulo' } : {})}
     className={offer ? 'fixed inset-0 z-50 overflow-y-auto bg-white pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-base text-gray-900' : ''}>
   <div className={offer ? `${column} flex min-h-full flex-col gap-4` : page}>
-    <h1 ref={title} id="motorista-titulo" tabIndex={-1} className="scroll-mt-20 text-2xl font-bold">{earnings ? ganhos.titulo : leg?.status === 'accepted' ? t.caminho.confirmada : TITLES[view.state]}</h1>
+    <h1 ref={title} id="motorista-titulo" tabIndex={-1} className="scroll-mt-20 text-2xl font-bold focus:outline-hidden">{earnings ? ganhos.titulo : leg?.status === 'accepted' ? t.caminho.confirmada : TITLES[view.state]}</h1>
     {dashboard.simulation && <p>{t.teste}</p>}
     {told && <Notice key={told} className="rounded-xl bg-amber-50 p-3 text-amber-950">{told}</Notice>}
     {waiting && tapped && tap.offer === tapped && tap.before !== dashboard && <p role="status" className="rounded-xl bg-gray-100 p-3">{t.oferta.encerrada}</p>}
@@ -161,16 +162,8 @@ function Drive({ userId }: { userId: string }) {
   </div>;
 }
 
-/**
- * The driver's own screen (plan DM-04), behind `ui_journeys.motorista`: one question and one main button per state. With
- * the switch off, or without a real account, the address opens the current panel.
- */
+/** The driver's own screen (plan DM-04): one question and one main button per state. DriverArea decides who comes in. */
 export default function DriveMode() {
-  const { mode, authUser } = useAuth();
-  const journey = useJourney('motorista');
-  if (!journey.ready) return <div className="mx-auto max-w-xl px-4 py-8"><Loading label={t.carregando} lines={2} /></div>;
-  if (mode === 'demo' || !journey.isNew) return <Navigate to="/corridas/motorista" replace />;
-  return <RequireSession>
-    {authUser && <Drive key={authUser.id} userId={authUser.id} />}
-  </RequireSession>;
+  const { authUser } = useAuth();
+  return authUser && <Drive key={authUser.id} userId={authUser.id} />;
 }

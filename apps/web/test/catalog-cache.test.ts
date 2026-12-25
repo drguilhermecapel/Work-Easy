@@ -1,9 +1,18 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // A rules chunk that fails to load (the network drops, a deploy replaces the files) must not stay failed
-// for the whole session: the next ask tries again.
+// for the whole session: an ask a moment later tries again. Not at once: the page that waits for it with React's `use`
+// asks on every try to draw itself, and asked for the same file 2,215 times in 8.5 s.
+
+/** The failure is forgotten after this long (catalog/index.ts). */
+const LATER = 2_000;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.resetModules();
   vi.doUnmock('virtual:policies-by-area');
 });
@@ -21,6 +30,10 @@ describe('catalog rules loading', () => {
     }));
     const { loadAreaPolicies } = await import('../catalog');
     await expect(loadAreaPolicies('limpeza')).rejects.toThrow('Failed to fetch');
+    // At once the answer is the same one, and nothing is asked for again
+    for (let ask = 0; ask < 5; ask += 1) await expect(loadAreaPolicies('limpeza')).rejects.toThrow('Failed to fetch');
+    expect(attempts).toBe(1);
+    vi.advanceTimersByTime(LATER);
     await expect(loadAreaPolicies('limpeza')).resolves.toEqual({ diarista: { regulated: false } });
     expect(attempts).toBe(2);
   });
@@ -34,6 +47,7 @@ describe('catalog rules loading', () => {
     });
     const { loadAreaPolicies } = await import('../catalog');
     await expect(loadAreaPolicies('limpeza')).rejects.toThrow();
+    vi.advanceTimersByTime(LATER);
     await expect(loadAreaPolicies('limpeza')).resolves.toEqual({ diarista: {} });
   });
 
@@ -60,6 +74,7 @@ describe('catalog rules loading', () => {
     const { loadPolicies } = await import('../catalog');
     await expect(loadPolicies()).rejects.toThrow('offline');
     fail = false;
+    vi.advanceTimersByTime(LATER);
     await expect(loadPolicies()).resolves.toEqual({ servico_a: { a: 1 }, servico_b: { b: 2 } });
   });
 });

@@ -41,7 +41,7 @@ describe('check-bundle-size', () => {
     expect(result.stdout).toContain('inventário: todos os scripts');
     const { results } = JSON.parse(runGate(makeDist(Buffer.from('0')), true).stdout);
     expect(Object.fromEntries(results.map(({ key, budget }: { key: string; budget: number }) => [key, budget / 1024])))
-      .toEqual({ initial: 194, home: 325, route: 15, catalog: 135, policies: 10, css: 16, theme: 3, maps: 470, mobility: 374, shifts: 105, busca: 10, total: 735 });
+      .toEqual({ initial: 194, home: 325, route: 15, catalog: 135, policies: 10, css: 16, theme: 3, maps: 470, mobility: 374, shifts: 105, busca: 10, total: 812 });
   });
 
   it('fails when the first load grows past its budget, and names the line that is over', () => {
@@ -196,6 +196,16 @@ describe('check-bundle-size', () => {
     const eager = JSON.parse(runGate(dist, true).stdout).summary;
     expect(eager.busca).toBeLessThan(5_000);
     expect(eager.initial).toBeGreaterThan(9_000);
+  });
+
+  // Taken as one object, the environment goes whole into the script, with the data of the company, once per use
+  it('is not spent on the variables of the build: each one is read by its name', () => {
+    const sources = import.meta.glob<string>(
+      ['../{components,config,contexts,copy,catalog,lib,pages,platform,services,utils}/**/*.{ts,tsx}', '../*.tsx'],
+      { query: '?raw', import: 'default', eager: true },
+    );
+    expect(Object.keys(sources).length).toBeGreaterThan(300);
+    expect(Object.keys(sources).filter(path => /import\.meta\.env(?!\.)/.test(sources[path]))).toEqual([]);
   });
 
   it('exits with 2 when there is no build to read', () => {

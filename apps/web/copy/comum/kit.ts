@@ -12,10 +12,10 @@ export const kit = {
   progress: (step: number, total: number) => `Passo ${step} de ${total}`,
   selectPlaceholder: 'Escolher',
   selectChosen: 'Escolhido',
-  uiSize: {
-    label: 'Letras e botões maiores',
-    on: 'ligado',
-    off: 'desligado',
+  uiSize: 'Letras e botões maiores',
+  theme: {
+    label: 'Tela escura (em teste)',
+    failed: 'Não foi possível ligar a tela escura agora. Tente de novo.',
   },
 } as const;
 

@@ -163,6 +163,7 @@ export const instantOptions = async (input: { occupation: string; neighborhoodId
 };
 
 export interface DirectBooking {
+  clientId: string;
   providerId: string;
   serviceId: string;
   period: Period;
@@ -196,6 +197,21 @@ export const bookDirect = async (input: DirectBooking & { instantPriceCents?: nu
     return data;
   } catch (err) {
     // booking_limit (too many open requests) and slot_unavailable come translated by lib/errors
-    throw toAppError(err);
+    const error = toAppError(err);
+    if (error.code === 'slot_unavailable' || error.code === 'booking_limit') {
+      // The answer to the first tap may have been lost: whoever took the hour is then this same person
+      const { data, error: unread } = await db().from('bookings').select('id, notes')
+        .eq('client_id', input.clientId).eq('provider_id', input.providerId).eq('service_id', input.serviceId).eq('period', range)
+        .in('status', ['requested', 'accepted', 'paid']).maybeSingle();
+      if (data) {
+        // The note may have been written after that tap
+        const { error: unsaved } = notes && notes !== data.notes ? await db().from('bookings').update({ notes }).eq('id', data.id) : { error: null };
+        if (unsaved) throw toAppError(unsaved);
+        return data.id;
+      }
+      // Not known yet: the same tap finds out, and another hour would be a second booking
+      if (unread) throw toAppError(unread);
+    }
+    throw error;
   }
 };

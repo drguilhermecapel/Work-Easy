@@ -40,15 +40,15 @@ it('never paints the browser bar dark when the stylesheet does not arrive', asyn
   }
 });
 
-it('the button says the theme is off and that it could not be loaded; another click tries again', async () => {
+it('the switch says the theme is off and that it could not be loaded; another click tries again', async () => {
   render(<ThemeToggle />);
-  const button = screen.getByRole('button', { name: 'Tema escuro (experimental)' });
+  const button = screen.getByRole('switch', { name: 'Tela escura (em teste)' });
   fireEvent.click(button);
-  expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar o tema escuro agora. Tente de novo.');
-  expect(button).toHaveAttribute('aria-pressed', 'false');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível ligar a tela escura agora. Tente de novo.');
+  expect(button).toHaveAttribute('aria-checked', 'false');
   expect(document.documentElement.dataset.theme).toBeUndefined();
   fireEvent.click(button);
   expect(screen.queryByRole('alert')).toBeNull();
   expect(await screen.findByRole('alert')).toBeVisible();
-  expect(button).toHaveAttribute('aria-pressed', 'false');
+  expect(button).toHaveAttribute('aria-checked', 'false');
 });

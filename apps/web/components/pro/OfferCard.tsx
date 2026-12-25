@@ -9,12 +9,16 @@ import { cardClassRoomy, simpleButton } from '../ui/classes';
 import ConfirmDialog from '../ui/ConfirmDialog';
 import AcceptBooking from './AcceptBooking';
 
-/** A client asked for this time (plan QT-09): what, when and how much the person receives, and one tap to accept. */
-const OfferCard: React.FC<{ booking: BookingView; fresh: boolean; onAnswered: (message: string, accepted: boolean) => void }> = ({
-  booking,
-  fresh,
-  onAnswered,
-}) => {
+interface Props {
+  booking: BookingView;
+  fresh: boolean;
+  /** The person has not said where to receive: until then the client has no way to pay in the app. */
+  needsAccount: boolean;
+  onAnswered: (message: string, accepted: boolean, needsAccount?: boolean) => void;
+}
+
+/** A client asked for this time (plan QT-09): what, when and how much, and one tap to accept. */
+const OfferCard: React.FC<Props> = ({ booking, fresh, needsAccount, onAnswered }) => {
   const [busy, setBusy] = useState(false);
   const [refusing, setRefusing] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -28,7 +32,9 @@ const OfferCard: React.FC<{ booking: BookingView; fresh: boolean; onAnswered: (m
     setError(null);
     try {
       await transitionBooking(booking.id, to, undefined, 'requested');
-      onAnswered(to === 'canceled' ? t.recusado : booking.price_cents > 0 ? t.aceitoPagar : t.aceito, to === 'accepted');
+      const missing = needsAccount && booking.price_cents > 0;
+      if (to === 'canceled') onAnswered(t.recusado, false);
+      else onAnswered(missing ? t.aceitoConta : booking.price_cents > 0 ? t.aceitoPagar : t.aceito, true, missing);
     } catch (err) {
       setError(err);
       sending.current = false;

@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { CarFront } from 'lucide-react';
 import { preco as t } from '../../../copy/corrida/tela';
 import { formatMoney } from '../../../lib/money';
@@ -11,8 +10,6 @@ interface Props {
   guest: boolean;
   /** Goes on with the ride: to the request, or to signing in for a visitor. */
   onContinue: (option?: string) => void;
-  /** Shown under "no drivers here". */
-  notifyMe?: ReactNode;
 }
 
 const minutes = (value: number) => t.minutos(Math.max(1, value));
@@ -22,7 +19,7 @@ const minutes = (value: number) => t.minutos(Math.max(1, value));
  * The server sends every option of the market; the first one available is shown, and the others wait for the
  * launch of more than one kind of ride.
  */
-export default function RideOptionsStep({ estimate, guest, onContinue, notifyMe }: Props) {
+export default function RideOptionsStep({ estimate, guest, onContinue }: Props) {
   const { data, error, retry } = estimate;
   if (error) {
     const signIn = guest && (error.code === 'rate_limited' || error.code === 'not_authenticated');
@@ -33,10 +30,7 @@ export default function RideOptionsStep({ estimate, guest, onContinue, notifyMe 
     </div>;
   }
   if (!data) return <p role="status">{t.calculando}</p>;
-  if (!data.network) return <div className="space-y-3">
-    <p role="status">{t.semMotoristasAqui}</p>
-    {notifyMe}
-  </div>;
+  if (!data.network) return <p role="status">{t.semMotoristasAqui}</p>;
   const option = data.options.find(o => o.available);
   if (!option) return <div className="space-y-3">
     <p role="status">{t.ninguemLivre}</p>

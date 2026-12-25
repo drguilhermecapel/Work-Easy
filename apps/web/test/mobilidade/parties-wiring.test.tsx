@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DATABASE_ERROR_CODES, ERROR_MESSAGES, toAppError } from '../../lib/errors';
 import { expectAccessibleScreen } from '../a11y/contract';
+import { onOldScreens } from '../fixtures/telasAntigas';
 
 // How stage 5 (who rides and who pays) is wired into the pages that already existed: the quote
 // form, the ride page and the invite page. The services are the real ones; only the transport is
@@ -237,6 +238,8 @@ describe('formulário de cotação · quem viaja e quem paga', () => {
 });
 
 describe('página de corridas · quem viaja e quem paga', () => {
+  onOldScreens();
+
   it('prioriza o trecho embarcado do passageiro e só consulta a sua geometria', async () => {
     world.answers.ride_dashboard = {
       ...dashboard,

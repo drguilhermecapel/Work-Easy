@@ -11,17 +11,17 @@ vi.mock('../lib/supabase', () => ({ supabase: null, backendEnabled: false }));
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const healthArea = findArea('health')?.name ?? 'Saúde';
 
-const renderAt = (path: string) =>
+const renderAt = (entry: string | { pathname: string; state: unknown }) =>
   render(
     <AuthProvider>
-      <MemoryRouter initialEntries={[path]}>
+      <MemoryRouter initialEntries={[entry]}>
         <AppShell />
       </MemoryRouter>
     </AuthProvider>,
   );
 
 const ROUTES: Array<[path: string, expected: RegExp]> = [
-  ['/', /Contrate serviços/],
+  ['/', /O que você precisa\?/],
   ['/search', /Todos os profissionais/],
   ['/search?category=health', new RegExp(`Profissionais de ${escape(healthArea)}`)],
   ['/health', /Encontre o especialista certo/],
@@ -36,8 +36,8 @@ const ROUTES: Array<[path: string, expected: RegExp]> = [
   ['/register-provider', /Cadastro de Profissional/],
   ['/teleconsultation/demo', /Funcionalidade futura/],
   ['/medical-records', /Área restrita/],
-  ['/categorias', /Todas as categorias/],
-  ['/categorias/limpeza', /serviços e profissões/],
+  ['/categorias', /Todos os serviços/],
+  ['/categorias/limpeza', /Toque no que você precisa/],
   ['/servicos/diarista', /O que o WorkEasy vai pedir de quem presta este serviço/],
 ];
 
@@ -55,7 +55,6 @@ describe('routes', () => {
     const links = within(within(footer).getByRole('navigation', { name: 'Rodapé' }));
     expect(links.getByRole('link', { name: 'Termos de Uso' })).toHaveAttribute('href', '/termos');
     expect(links.getByRole('link', { name: 'Privacidade' })).toHaveAttribute('href', '/privacidade');
-    expect(links.getByRole('link', { name: 'Trabalhe Conosco' })).toHaveAttribute('href', '/register-provider');
     expect(screen.queryByRole('link', { name: 'Pedir um serviço' })).not.toBeInTheDocument();
   });
 
@@ -71,9 +70,9 @@ describe('routes', () => {
     expect(await shown('/motorista/cadastro')).toBe(await shown('/corridas/motorista'));
   });
 
-  it('keeps the demo health search behind the health category of the home page', async () => {
+  it('keeps the demo health search behind the health category of the list of services', async () => {
     renderAt('/');
-    (await screen.findByRole('link', { name: 'Saúde' })).click();
+    (await screen.findByRole('link', { name: 'Ver todos os serviços' })).click();
     (await screen.findByText(healthArea)).click();
     (await screen.findByRole('link', { name: 'Buscar profissionais de saúde' })).click();
     expect(await screen.findByText(/Encontre o especialista certo/)).toBeInTheDocument();
@@ -85,9 +84,15 @@ describe('routes', () => {
     expect(screen.getByText(/profissionais de demonstração encontrados/)).toBeInTheDocument();
   });
 
+  it('searches the demo for the words that came from the Home, which are not in the address', async () => {
+    renderAt({ pathname: '/search', state: { frase: 'pintor' } });
+    expect(await screen.findByText('João Santos')).toBeInTheDocument();
+    expect(screen.queryByText('Todos os profissionais')).not.toBeInTheDocument();
+  });
+
   it('redirects unknown paths to the home page', async () => {
     renderAt('/does-not-exist');
-    expect(await screen.findByText(/Contrate serviços/)).toBeInTheDocument();
+    expect(await screen.findByText(/O que você precisa\?/)).toBeInTheDocument();
   });
 
   it('lists health professionals in the health category search', async () => {
@@ -103,7 +108,7 @@ describe('routes', () => {
 
   it('redirects unknown services and areas to the category list', async () => {
     renderAt('/servicos/nao-existe');
-    expect(await screen.findByText('Todas as categorias')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Todos os serviços' })).toBeInTheDocument();
   });
 
   it('preselects the occupation when a provider signs up from a service page', async () => {

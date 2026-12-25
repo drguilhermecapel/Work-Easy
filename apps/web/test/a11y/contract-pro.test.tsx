@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
+import { cadastroRapido } from '../../copy/trabalho/cadastro';
+import { preco } from '../../copy/trabalho/preco';
+import { onOldScreens } from '../fixtures/telasAntigas';
 import { baseTables, occupationRow, ok, policyRow, providerRow, signInProvider, type ProFake } from '../pro/fake';
 import { expectAccessibleScreen } from './contract';
 
@@ -17,7 +20,33 @@ beforeEach(() => {
   signInProvider(fake);
 });
 
+const withPrices = () => ({
+  ...baseTables({ provider: providerRow() }),
+  provider_occupations: () => ok([occupationRow('diarista')]),
+  occupation_policies: () => ok([policyRow('diarista', { price_units: ['dia'] })]),
+});
+
 describe('Pro screens keep the accessibility contract', () => {
+  it('/pro/cadastro for someone who is not a provider yet: the first question is named', async () => {
+    fake.tables = baseTables({ provider: null });
+    renderPro('/pro/cadastro');
+    expect(await screen.findByLabelText(cadastroRapido.oQue)).toBeInTheDocument();
+    expectAccessibleScreen();
+  });
+
+  it('/pro/servicos: the form of the price and how it is charged', async () => {
+    fake.tables = withPrices();
+    renderPro('/pro/servicos');
+    expect(await screen.findByRole('heading', { level: 1, name: preco.titulo })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: preco.salvar })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Ferramentas do profissional' })).toBeInTheDocument();
+    expectAccessibleScreen();
+  });
+});
+
+describe('Pro screens from before DD237 keep the accessibility contract', () => {
+  onOldScreens();
+
   it('/pro/cadastro for someone who is not a provider yet: every field is named and the tabs are labelled', async () => {
     fake.tables = baseTables({ provider: null });
     renderPro('/pro/cadastro');
@@ -29,11 +58,7 @@ describe('Pro screens keep the accessibility contract', () => {
   });
 
   it('/pro/servicos: tabs, form and list', async () => {
-    fake.tables = {
-      ...baseTables({ provider: providerRow() }),
-      provider_occupations: () => ok([occupationRow('diarista')]),
-      occupation_policies: () => ok([policyRow('diarista', { price_units: ['dia'] })]),
-    };
+    fake.tables = withPrices();
     renderPro('/pro/servicos');
     expect(await screen.findByRole('heading', { level: 1, name: 'Serviços e preços' })).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Ferramentas do profissional' })).toBeInTheDocument();

@@ -49,6 +49,12 @@ describe('lib/errors', () => {
     expect(toAppError({ name: 'AuthRetryableFetchError', message: 'Failed to fetch', status: 0 }).code).toBe('network');
   });
 
+  it('does not blame the internet when the sign-in service answers that it failed', () => {
+    const answered = (status: number) => toAppError({ name: 'AuthRetryableFetchError', message: 'Database error finding user', status }).code;
+    expect(answered(500)).toBe('server_error');
+    expect(answered(503)).toBe('function_unavailable');
+  });
+
   it('maps network failures and keeps AppError as is', () => {
     expect(toAppError(new TypeError('Failed to fetch')).code).toBe('network');
     expect(toAppError({ name: 'FunctionsFetchError', message: 'Failed to send a request' }).code).toBe('network');

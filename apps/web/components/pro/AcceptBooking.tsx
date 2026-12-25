@@ -10,7 +10,7 @@ interface Props {
   disabled?: boolean;
   onAccept: () => void;
   children: React.ReactNode;
-  /** The new screen (plan QT-09): what the person receives comes first, in large text. */
+  /** The new screen (plan QT-09): the money comes first, in large text and everyday words. */
   simple?: boolean;
 }
 
@@ -22,12 +22,14 @@ const AcceptBooking: React.FC<Props> = ({ booking, className, disabled, onAccept
     { keepDataOnError: false },
   );
   const size = simple ? 'text-base' : 'text-sm';
-  if (loading) return <p role="status" className={`${size} text-gray-600`}>Consultando a comissão…</p>;
+  if (loading) return <p role="status" className={`${size} text-gray-600`}>{simple ? t.vendoValor : 'Consultando a comissão…'}</p>;
   if (fee === undefined || !Number.isSafeInteger(fee) || fee < 0 || fee > booking.price_cents) {
     return (
       <div role="alert" className={`${size} text-gray-700`}>
-        Não foi possível verificar a comissão.{' '}
-        <button type="button" className="font-semibold text-primary underline" onClick={reload}>Consultar novamente</button>
+        {simple ? t.semValor : 'Não foi possível verificar a comissão.'}{' '}
+        <button type="button" className={`font-semibold text-primary underline ${simple ? 'min-h-11' : ''}`.trim()} onClick={reload}>
+          {simple ? t.verValor : 'Consultar novamente'}
+        </button>
       </div>
     );
   }
@@ -35,12 +37,12 @@ const AcceptBooking: React.FC<Props> = ({ booking, className, disabled, onAccept
     <>
       {simple ? (
         <div>
-          <p className="text-xl font-bold text-gray-900">{t.recebe(formatCents(booking.price_cents - fee))}</p>
-          {fee > 0 && <p className="text-base text-gray-600">{t.comissao(formatCents(fee))}</p>}
+          <p className="text-xl font-bold text-gray-900">{fee > 0 ? t.recebe(formatCents(booking.price_cents - fee)) : t.clientePaga(formatCents(booking.price_cents))}</p>
+          {booking.price_cents > 0 && <p className="text-base text-gray-600">{fee > 0 ? t.comissao(formatCents(fee)) : t.tarifa}</p>}
         </div>
       ) : (
         <p className="w-full text-sm text-gray-700">
-          {fee === 0 ? 'Sem comissão do Work Easy.' : (
+          {fee === 0 ? 'Sem comissão do WorkEasy.' : (
             <>Comissão de {formatCents(fee)} · Repasse de <strong>{formatCents(booking.price_cents - fee)}</strong>.</>
           )}
         </p>

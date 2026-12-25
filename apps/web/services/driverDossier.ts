@@ -97,7 +97,7 @@ export const DRIVER_FILE_TYPES = ['image/jpeg', 'image/png'];
 export const DRIVER_FILE_MAX_BYTES = 8 * 1024 * 1024;
 export async function uploadDriverFile(kind: DriverFileKind, file: File) {
   const limit = DRIVER_FILE_MAX_BYTES;
-  if (!DRIVER_FILE_TYPES.includes(file.type) || !file.size || file.size > limit) {
+  if (!DRIVER_FILE_TYPES.includes(file.type) || !file.size || (file.size > limit && file.type === 'image/png')) {
     throw new AppError('invalid_input', { message: 'Escolha uma imagem JPEG ou PNG de até 8 MB.' });
   }
   const clean = await stripImageMetadata(file, undefined, limit);

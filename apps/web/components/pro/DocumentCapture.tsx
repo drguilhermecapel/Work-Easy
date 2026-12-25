@@ -39,11 +39,14 @@ const DocumentCapture: React.FC<{
   const [problem, setProblem] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [sending, setSending] = useState(false);
+  const preview = useRef<HTMLDivElement>(null);
   const question = useRef<HTMLParagraphElement>(null);
   const url = chosen?.url;
   useLayoutEffect(() => {
     if (!url) return;
-    question.current?.focus();
+    question.current?.focus({ preventScroll: true });
+    // Only from the top of the photo on does a small screen show it together with the question and both answers
+    preview.current?.scrollIntoView?.({ block: 'start' });
     return () => URL.revokeObjectURL(url);
   }, [url]);
 
@@ -59,7 +62,8 @@ const DocumentCapture: React.FC<{
       setProblem(limits?.wrongType ?? (photoOnly ? t.tipoErradoFoto : t.tipoErrado));
       return;
     }
-    if (file.size > (limits?.maxBytes ?? DOCUMENT_MAX_BYTES)) {
+    // The sending makes a photo smaller by lowering its quality, which a PNG does not have
+    if (file.size > (limits?.maxBytes ?? DOCUMENT_MAX_BYTES) && (!file.type.startsWith('image/') || file.type === 'image/png')) {
       setProblem(limits?.tooLarge ?? t.grande);
       return;
     }
@@ -90,22 +94,21 @@ const DocumentCapture: React.FC<{
   if (chosen) {
     const photo = chosen.file.type.startsWith('image/');
     return (
-      <div className="space-y-4">
+      <div ref={preview} className="space-y-4">
         {photo && !unreadable ? (
-          <img
-            src={chosen.url}
-            alt={t.previa}
-            className="mx-auto max-h-80 max-w-full rounded-xl bg-gray-50 object-contain"
-            onError={() => setUnreadable(true)}
-          />
+          // A fixed height: the buttons do not move when the photo finishes opening
+          <img src={chosen.url} alt={t.previa} className="h-80 max-h-[50dvh] w-full rounded-xl bg-gray-50 object-contain" onError={() => setUnreadable(true)} />
         ) : (
-          <p className="flex items-center gap-2 rounded-xl bg-gray-50 p-4 text-base text-gray-800 break-all">
+          <p className="flex items-center gap-2 rounded-xl bg-gray-50 p-4 text-base text-gray-800 break-words">
             <FileText size={20} className="shrink-0 text-primary" aria-hidden="true" /> {t.semPrevia(chosen.file.name)}
           </p>
         )}
-        <p ref={question} tabIndex={-1} className="text-base font-semibold text-gray-800">{photo ? t.ficouBoa : t.arquivoCerto}</p>
+        {/* What went wrong takes the place of the question, so that the button to try again stays on a small screen */}
         {message}
         <ErrorAlert error={error} />
+        {!problem && !error && (
+          <p ref={question} tabIndex={-1} className="text-base font-semibold text-gray-800">{photo ? t.ficouBoa : t.arquivoCerto}</p>
+        )}
         <div className="space-y-2">
           <Button variant="simple" disabled={sending} onClick={() => void send()}>
             {sending ? t.enviando : photo ? t.usar : t.usarArquivo}

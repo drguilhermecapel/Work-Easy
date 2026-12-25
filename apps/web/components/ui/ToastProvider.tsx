@@ -60,11 +60,11 @@ const ToastProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
         {toasts.map(toast => (
           <div
             key={toast.id}
-            className={`pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-xl border bg-white px-4 py-3 text-sm shadow-lg ${tones[toast.tone]}`}
+            className={`pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-xl border bg-white px-4 py-3 text-base shadow-lg ${tones[toast.tone]}`}
           >
             <span className="flex-1">{toast.message}</span>
-            <button type="button" aria-label="Fechar aviso" className="shrink-0 text-gray-500 hover:text-gray-700" onClick={() => dismiss(toast.id)}>
-              <X size={16} aria-hidden="true" />
+            <button type="button" aria-label="Fechar aviso" className="-m-3 flex min-h-11 min-w-11 shrink-0 items-center justify-center text-gray-500 hover:text-gray-700" onClick={() => dismiss(toast.id)}>
+              <X size={20} aria-hidden="true" />
             </button>
           </div>
         ))}

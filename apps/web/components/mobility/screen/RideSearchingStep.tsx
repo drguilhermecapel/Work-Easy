@@ -1,7 +1,8 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { CarFront, Compass } from 'lucide-react';
 import { busca as t } from '../../../copy/corrida/busca';
 import { trackStep } from '../../../lib/journey';
+import { lazyPiece } from '../../../lib/lazyPiece';
 import { rideDraftOf, type RideDraft } from '../../../lib/rideDraft';
 import { useAsync } from '../../../lib/useAsync';
 import { useLiveReload } from '../../../lib/useLiveReload';
@@ -10,11 +11,11 @@ import { rideSearchView, stopRideSearch } from '../../../services/rideSearch';
 import { consentToRide } from '../../../services/rides';
 import Button from '../../ui/Button';
 import RideNoticeChoice from './RideNoticeChoice';
-import RideNotifyMe from './RideNotifyMe';
 import RidePrivacyNote from './RidePrivacyNote';
 import '../journey.css';
 
-const RideCityMap = lazy(() => import('../RideCityMap'));
+// The biggest file of the ride: without it the search goes on, without the map
+const RideCityMap = lazyPiece(() => import('../RideCityMap'));
 
 /** After this long the other ways out show; after the second one the search ends by itself (plan, decision 7). */
 const WAYS_OUT_S = 90;
@@ -167,14 +168,11 @@ export default function RideSearchingStep({ userId, leg, noDriver, ended, loadin
       {problem && <p role="alert">{problem}</p>}
       {!ended && (asking ? <div role="group" aria-label={t.certeza} className="space-y-3 rounded-xl border border-gray-200 bg-gray-50 p-3">
         <p><strong>{t.certeza}</strong> {t.semCusto}</p>
-        <Button type="button" variant="simple" autoFocus disabled={!!busy} onClick={() => void cancel()}>{busy === 'stop' ? t.cancelando : t.simCancelar}</Button>
-        <Button type="button" variant="simpleSecondary" disabled={!!busy} onClick={() => setAsking(false)}>{t.continuar}</Button>
+        <Button type="button" variant="simple" autoFocus disabled={!!busy} onClick={() => setAsking(false)}>{t.continuar}</Button>
+        <Button type="button" variant="simpleSecondary" disabled={!!busy} onClick={() => void cancel()}>{busy === 'stop' ? t.cancelando : t.simCancelar}</Button>
       </div> : <Button type="button" variant="simpleSecondary" disabled={!!busy} onClick={() => setAsking(true)}>{t.cancelar}</Button>)}
       {!late && !asking && <RideNoticeChoice />}
-      {late && !asking && <>
-        <Button type="button" variant="simple" disabled={!!busy} onClick={() => void retry()}>{busy === 'retry' ? t.pedindo : t.deNovo}</Button>
-        <RideNotifyMe guest={false} />
-      </>}
+      {late && !asking && <Button type="button" variant="simple" disabled={!!busy} onClick={() => void retry()}>{busy === 'retry' ? t.pedindo : t.deNovo}</Button>}
       {ended && <Button type="button" variant="simpleSecondary" disabled={!!busy} onClick={() => leave(false)}>{t.trocar}</Button>}
     </div><RidePrivacyNote withSearch /></div>
   </section>;

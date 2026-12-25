@@ -86,13 +86,13 @@ export interface PublicSettings {
   escrowEnabled: boolean;
   proposalLimit: number;
   laborLockDaysPerWeek: number;
-  /** Care line shown in the menu to everyone (D12); off = only accounts already in it and admins. */
+  /** Care line shown in the menu to everyone (D12); off = only accounts already in it. */
   careLineOpen: boolean;
   /** Slugs of the neighborhoods the pilot serves; empty = every neighborhood. */
   pilotNeighborhoods: string[];
   /** Mode of each journey's new screen (ui_journeys). */
   uiJourneys: Record<Journey, JourneyMode>;
-  /** surface_* switches; true = shown, as today. */
+  /** surface_* switches; true = shown. */
   surfaces: Surfaces;
   /** Oldest native build allowed to run; 0 = no floor. */
   minClientBuild: number;
@@ -125,7 +125,11 @@ export interface RideAddressFlags {
   guest: boolean;
 }
 
-/** Only explicit server switches can enable service commissions. */
+/**
+ * What the site does when the server says nothing: no network on a first visit, a failed read, no backend. Only
+ * explicit server switches can enable service commissions. The simple screens are the site (DD237): the old ones
+ * appear only when the server (ui_journeys) or the device (?ui=antiga) asks for them.
+ */
 export const DEFAULT_SETTINGS: PublicSettings = {
   commissionEnabled: false,
   serviceRecurringCommissionEnabled: false,
@@ -134,8 +138,8 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   laborLockDaysPerWeek: 2,
   careLineOpen: false,
   pilotNeighborhoods: [],
-  uiJourneys: { cliente: 'off', trabalho: 'off', corrida: 'off', motorista: 'off' },
-  surfaces: { staffing: true, rideExtras: true, ensaio: true, prototypes: true },
+  uiJourneys: { cliente: 'on', trabalho: 'on', corrida: 'on', motorista: 'on' },
+  surfaces: { staffing: false, rideExtras: false, ensaio: false, prototypes: false },
   minClientBuild: 0,
   journeyTrackingEnabled: false,
   searchMissLogEnabled: false,

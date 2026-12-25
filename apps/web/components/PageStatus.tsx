@@ -20,7 +20,7 @@ const PageStatus: React.FC<{ text?: string; variant?: 'text' | 'skeleton' }> = (
       </Container>
     </div>
   ) : (
-    <div role="status" className="py-24 text-center text-gray-500 text-sm">{text}</div>
+    <div role="status" className="py-24 text-center text-base text-gray-600">{text}</div>
   );
 
 export default PageStatus;

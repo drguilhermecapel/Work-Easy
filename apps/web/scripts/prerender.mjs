@@ -36,6 +36,8 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   BILLING_TEXT,
+  CATEGORIES_LEAD,
+  CATEGORIES_TITLE,
   CITY,
   LAUNCH_AREA_SLUGS,
   LAUNCH_ZONES,
@@ -43,14 +45,14 @@ import {
   NOTICE,
   PRICE_UNIT_TEXT,
   PROVIDER_KIND_TEXT,
+  RIDES_CLOSED,
   RULE_NOTE,
   SECTION,
+  SERVICE_LEAD,
   SITE_NAME,
   SLUG,
   VERIFICATION_TEXT,
-  areaIntro,
   areaMeta,
-  categoriesLead,
   categoriesMeta,
   groupByZone,
   inZone,
@@ -63,13 +65,14 @@ import {
   occupationLabel,
   occupationMeta,
   occupationSentences,
-  policyBadges,
+  otherNames,
   relatedWindow,
   requestHref,
   rotateNeighbors,
   truncate,
   zoneLabel,
 } from '../catalog/prose.mjs';
+import { RIDE_DRIVERS } from '../catalog/rideDrivers.mjs';
 
 /** Language of the public pages, from the market (docs/arquitetura/pracas-e-moedas.md). */
 const LOCALE = DEFAULT_MARKET.locale;
@@ -83,7 +86,9 @@ export {
   NOTICE,
   PRICE_UNIT_TEXT,
   PROVIDER_KIND_TEXT,
+  RIDES_CLOSED,
   RULE_NOTE,
+  SERVICE_LEAD,
   SITE_NAME,
   VERIFICATION_TEXT,
   joinPt,
@@ -162,41 +167,56 @@ export const normalizeSiteUrl = (value, warn = () => {}) => {
 
 const absolute = (siteUrl, path) => (siteUrl ? `${siteUrl}${path === '/' ? '/' : path}` : path);
 
-const LINK_CLASS = 'inline-flex items-center max-sm:min-h-11 text-secondary hover:underline';
+const LINK_CLASS = 'inline-flex min-h-11 items-center text-base text-secondary hover:underline';
+/** simpleButton of components/ui/classes.ts, without the states a link does not have. */
+const BUTTON_CLASS =
+  'inline-flex items-center justify-center gap-2 w-full min-h-12 bg-primary text-white text-base font-semibold rounded-xl px-4 py-3 hover:bg-primary-strong';
 /** A link that sits inside running text needs more than colour to stand out (WCAG 1.4.1): underlined. */
 const INLINE_LINK_CLASS = `${LINK_CLASS} underline`;
 const link = (href, text, cls = LINK_CLASS) => `<a href="${escapeHtml(href)}" class="${cls}">${escapeHtml(text)}</a>`;
 
 const list = items =>
-  `<ul class="list-disc pl-5 space-y-1 text-sm text-gray-800">${items.map(item => `<li>${item}</li>`).join('')}</ul>`;
+  `<ul class="list-disc pl-5 space-y-1 text-base text-gray-800">${items.map(item => `<li>${item}</li>`).join('')}</ul>`;
 
 const section = (title, inner) =>
   `<section class="bg-white border border-gray-100 rounded-2xl p-5 shadow-xs space-y-3"><h2 class="font-bold text-gray-800">${escapeHtml(title)}</h2>${inner}</section>`;
 
-const paragraph = (text, extra = 'text-sm text-gray-700 leading-relaxed') => `<p class="${extra}">${escapeHtml(text)}</p>`;
+const paragraph = text => `<p class="text-base text-gray-700">${escapeHtml(text)}</p>`;
 
 const paragraphs = sentences => sentences.filter(Boolean).map(s => paragraph(s)).join('');
 
-const breadcrumb = crumbs =>
-  `<nav aria-label="Caminho" class="text-sm text-gray-500 flex flex-wrap items-center gap-1">${crumbs
-    .map(([href, text], i) =>
-      i === crumbs.length - 1 ? `<span class="text-gray-700">${escapeHtml(text)}</span>` : `${link(href, text)} <span aria-hidden="true">›</span>`,
-    )
-    .join(' ')}</nav>`;
+/** One way back, not a trail (DD237); the whole trail stays in the BreadcrumbList of the page. */
+const backLink = ([href, text]) => `<nav aria-label="Voltar"><span aria-hidden="true">‹</span> ${link(href, text)}</nav>`;
+
+/** Same markup as Fold in components/seo/Prose.tsx: the long text is in the page, closed until it is tapped. */
+const fold = (title, inner) =>
+  `<details><summary class="min-h-11 cursor-pointer py-2 text-base font-semibold text-primary">${escapeHtml(title)}</summary><div class="space-y-4 pt-2">${inner}</div></details>`;
 
 const H1_CLASS = 'text-2xl md:text-3xl font-bold text-gray-800';
 
-const main = (kind, inner, width = 'max-w-4xl') =>
-  `<main class="${width} mx-auto px-4 py-8 space-y-6 break-words" data-prerendered="${kind}">${inner}${paragraph(NOTICE, 'text-xs text-gray-500')}</main>`;
+const main = (kind, inner) =>
+  `<main class="max-w-4xl mx-auto px-4 py-8 space-y-6 break-words" data-prerendered="${kind}">${inner}${paragraph(NOTICE)}</main>`;
 
-// Same markup as the React cards of pages/AreaPage.tsx (lucide ChevronRight inlined).
+/** The four catalog routes: the narrow column of the simple screens, and nothing after what the route itself shows. */
+const simpleMain = (kind, inner) =>
+  `<main class="mx-auto w-full max-w-xl space-y-6 px-4 py-6 break-words" data-prerendered="${kind}">${inner}</main>`;
+
+// Same markup as the React rows of pages/AreaPage.tsx (lucide ChevronRight inlined).
 const CHEVRON =
-  '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right shrink-0 text-gray-500" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>';
+  '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right shrink-0 text-gray-500" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>';
 
-const occupationCard = (occupation, policy) =>
-  `<li><a href="/servicos/${escapeHtml(occupation.slug)}" class="flex items-center justify-between gap-3 bg-white border border-gray-100 rounded-xl px-4 py-3 h-full hover:border-primary transition-colors"><span class="min-w-0"><span class="block font-medium text-gray-800">${escapeHtml(occupation.name)}</span>${policyBadges(policy)
-    .map(badge => `<span class="inline-block mt-1 mr-1 text-xs bg-amber-50 text-amber-800 border border-amber-100 px-2 py-0.5 rounded-full">${escapeHtml(badge)}</span>`)
-    .join('')}</span>${CHEVRON}</a></li>`;
+/** The rows of ServiceRow and ServiceGroup in components/seo/Prose.tsx. */
+const serviceRow = occupation =>
+  `<a href="/servicos/${escapeHtml(occupation.slug)}" class="flex min-h-12 items-center justify-between gap-3 px-4 py-3 text-base font-medium text-gray-800 hover:bg-gray-50">${escapeHtml(occupation.name)}${CHEVRON}</a>`;
+
+const serviceGroup = group =>
+  `<li class="rounded-xl border border-gray-200 bg-white">${
+    group.items.length === 1
+      ? serviceRow(group.items[0])
+      : `<details><summary class="min-h-12 cursor-pointer px-4 py-3 text-base font-semibold text-gray-800">${escapeHtml(group.name)}</summary><ul>${group.items
+          .map(o => `<li class="border-t border-gray-100">${serviceRow(o)}</li>`)
+          .join('')}</ul></details>`
+  }</li>`;
 
 // ------------------------------------------------------------ input data
 
@@ -478,7 +498,8 @@ const checkStaticEntry = (entry, index) => {
   if (!Array.isArray(entry.paragraphs) || entry.paragraphs.length === 0 || entry.paragraphs.some(p => typeof p !== 'string' || p.trim() === '')) {
     fail('"paragraphs" deve ter ao menos um texto');
   }
-  for (const item of entry.links ?? []) {
+  if (entry.lead !== undefined && (typeof entry.lead !== 'string' || entry.lead.trim() === '')) fail('"lead" vazio');
+  for (const item of [...(entry.main === undefined ? [] : [entry.main]), ...(entry.links ?? [])]) {
     if (!item || typeof item.label !== 'string' || item.label.trim() === '') fail('link sem "label"');
     if (typeof item.to !== 'string' || !item.to.startsWith('/') || item.to.startsWith('//') || /\s/.test(item.to)) fail(`link "${item.label}": "to" deve ser um caminho interno`);
   }
@@ -552,28 +573,30 @@ export const buildPages = ({
     ...extra,
   });
 
-  /** crumbs: Array<[path, name]>, the same trail as the visible breadcrumb. */
+  /** crumbs: Array<[path, name]>, from the list of categories down to the page. */
   const breadcrumbLd = crumbs => ({
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: crumbs.map(([path, name], index) => ({ '@type': 'ListItem', position: index + 1, name, item: absolute(siteUrl, path) })),
   });
 
-  const cta = (occupation, bairro) => {
-    const request = canRequest
-      ? link(requestHref(occupation.slug, bairro?.slug), 'Pedir este serviço')
-      : link(`/search?q=${encodeURIComponent(occupation.name)}`, 'Procurar profissionais');
-    return `<div class="flex flex-wrap gap-3 text-sm font-semibold">${request} ${link(
-      `/register-provider?ocupacao=${encodeURIComponent(occupation.slug)}`,
-      'Ofereço este serviço',
-    )}</div>`;
+  // Only the server knows whether rides are taken: until React asks it, who drives is shown closed (components/seo/Prose.tsx)
+  const lead = ({ slug }) => paragraph(RIDE_DRIVERS.has(slug) ? RIDES_CLOSED : SERVICE_LEAD);
+  /** The one button of a service page. */
+  const cta = ({ slug, name }, bairro) => {
+    if (RIDE_DRIVERS.has(slug)) return '';
+    return canRequest
+      ? link(requestHref(slug, bairro?.slug), 'Pedir este serviço', BUTTON_CLASS)
+      : link(`/search?q=${encodeURIComponent(name)}`, 'Procurar profissionais', BUTTON_CLASS);
   };
+  const offerLink = ({ slug }) =>
+    RIDE_DRIVERS.has(slug) ? '' : `<div>${link(`/register-provider?ocupacao=${encodeURIComponent(slug)}`, 'Ofereço este serviço')}</div>`;
 
   const policySections = (s, { hiring, requirements }) =>
     section(hiring, paragraphs(s.hiring)) +
     section(
       requirements,
-      `${paragraph(RULE_NOTE, 'text-xs text-gray-500')}${
+      `${paragraph(RULE_NOTE)}${
         s.steps.length > 0 ? `${paragraph(s.stepsLead)}${list(s.steps.map(escapeHtml))}` : ''
       }${paragraphs(s.requirements)}`,
     ) +
@@ -610,24 +633,21 @@ export const buildPages = ({
         },
       },
     }),
-    body: main(
+    body: simpleMain(
       'categorias',
-      `<header><h1 class="${H1_CLASS}">Todas as categorias</h1>${paragraphs([categoriesLead(categories.length)])}</header>` +
-        `<div class="grid sm:grid-cols-2 items-start gap-4">${categories.map(category =>
-          `<details class="bg-white rounded-2xl border border-gray-200 p-4"><summary class="cursor-pointer font-bold text-gray-800">${escapeHtml(category.name)}</summary>` +
-          list(category.areas.map(area =>
-            `${link(`/categorias/${area.slug}`, area.name, INLINE_LINK_CLASS)} · ${escapeHtml(area.description)}`,
-          )) + '</details>',
-        ).join('')}</div>`,
-      'max-w-5xl',
+      `<header><h1 class="${H1_CLASS}">${escapeHtml(CATEGORIES_TITLE)}</h1>${paragraph(CATEGORIES_LEAD)}</header>` +
+        `<ul class="space-y-2">${categories.map(category =>
+          `<li class="rounded-xl border border-gray-200 bg-white"><details><summary class="min-h-12 cursor-pointer px-4 py-3 text-base font-semibold text-gray-800">${escapeHtml(category.name)}</summary>` +
+          `<ul>${category.areas.map(area =>
+            `<li class="border-t border-gray-100"><a href="/categorias/${escapeHtml(area.slug)}" class="flex min-h-12 items-center justify-between gap-3 px-4 py-3 text-base font-medium text-gray-800 hover:bg-gray-50">${escapeHtml(area.name)}${CHEVRON}</a></li>`,
+          ).join('')}</ul></details></li>`,
+        ).join('')}</ul>`,
     ),
   });
 
   // /categorias/<area>
   for (const area of indexAreas) {
     const occupations = pagedOccupations(area);
-    const regulated = occupations.filter(o => withPolicy.get(o.slug).policy.regulated);
-    const isLaunch = LAUNCH_AREA_SLUGS.includes(area.slug) && bairros.length > 0;
     const path = `/categorias/${area.slug}`;
     const meta = areaMeta(area, occupations.map(o => o.name));
     const sorted = [...occupations].sort((a, b) => a.name.localeCompare(b.name, LOCALE));
@@ -660,21 +680,13 @@ export const buildPages = ({
           [path, area.name],
         ]),
       ],
-      body: main(
+      body: simpleMain(
         'area',
-        `${breadcrumb([
-          ['/categorias', 'Categorias'],
-          [path, area.name],
-        ])}<header><h1 class="${H1_CLASS}">${escapeHtml(area.name)}</h1>${paragraphs(
-          areaIntro({ area, count: occupations.length, regulated: regulated.length, launch: isLaunch }),
-        )}</header><div><h2 class="font-bold text-gray-800 mb-3">${escapeHtml(SECTION.areaServices)}</h2>` +
-          `<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 items-start">${groupFamilies(sorted)
+        `${backLink(['/categorias', CATEGORIES_TITLE])}<header><h1 class="${H1_CLASS}">${escapeHtml(area.name)}</h1>${paragraph(area.description)}</header>` +
+          `<div><h2 class="mb-3 text-lg font-semibold text-gray-800">${escapeHtml(SECTION.areaServices)}</h2><ul class="space-y-2">${groupFamilies(sorted)
             .sort((a, b) => a.name.localeCompare(b.name, LOCALE))
-            .map(group =>
-              `<details class="bg-white border border-gray-200 rounded-xl"><summary class="cursor-pointer px-4 py-3 font-semibold text-gray-800">${escapeHtml(group.name)}</summary>` +
-              `<ul>${group.items.map(o => occupationCard(o, withPolicy.get(o.slug).policy)).join('')}</ul></details>`,
-            ).join('')}</div></div>`,
-        'max-w-7xl',
+            .map(serviceGroup)
+            .join('')}</ul></div>`,
       ),
     });
   }
@@ -702,7 +714,7 @@ export const buildPages = ({
               groupByZone(areaBairros)
                 .map(
                   group =>
-                    `<h3 class="text-sm font-semibold text-gray-700">${escapeHtml(group.label)}</h3>${list(
+                    `<h3 class="text-base font-semibold text-gray-700">${escapeHtml(group.label)}</h3>${list(
                       group.items.map(n => link(`${path}/${n.slug}`, `${name} em ${n.name}`)),
                     )}`,
                 )
@@ -724,14 +736,17 @@ export const buildPages = ({
         path,
         title: meta.title,
         description: meta.description,
-        jsonLd: serviceLd({ name: label, description: meta.description, path, category: area.name, alternateName: occupation.synonyms }),
+        jsonLd: serviceLd({ name: label, description: meta.description, path, category: area.name, alternateName: otherNames(occupation) }),
         extraLd: [breadcrumbLd(crumbs)],
-        body: main(
+        body: simpleMain(
           'servico',
-          `${breadcrumb(crumbs)}<header><h1 class="${H1_CLASS}">${escapeHtml(name)}</h1>${paragraphs(s.intro)}</header>${cta(occupation)}${policySections(s, {
-            hiring: SECTION.hiring,
-            requirements: SECTION.requirements,
-          })}${bairroLinks}${relatedSection}`,
+          `${backLink([`/categorias/${area.slug}`, area.name])}<header><h1 class="${H1_CLASS}">${escapeHtml(name)}</h1>${lead(occupation)}</header>${cta(occupation)}${fold(
+            SECTION.serviceDetails,
+            `${paragraphs(s.intro)}${policySections(s, {
+              hiring: SECTION.hiring,
+              requirements: SECTION.requirements,
+            })}${bairroLinks}${relatedSection}${paragraph(NOTICE)}`,
+          )}${offerLink(occupation)}`,
         ),
       });
 
@@ -760,37 +775,39 @@ export const buildPages = ({
             description: bairroMeta.description,
             path: bairroPath,
             category: area.name,
-            alternateName: occupation.synonyms,
+            alternateName: otherNames(occupation),
             areaServed: { '@type': 'Place', name: `${n.name}, ${city}`, containedInPlace: { '@type': 'City', name: city } },
             extra: { serviceType: name },
           }),
           extraLd: [breadcrumbLd(bairroCrumbs)],
-          body: main(
+          body: simpleMain(
             'bairro',
-            `${breadcrumb(bairroCrumbs)}<header><h1 class="${H1_CLASS}">${escapeHtml(`${name} em ${n.name}`)}</h1>${paragraph(
+            `${backLink([path, name])}<header><h1 class="${H1_CLASS}">${escapeHtml(`${name} em ${n.name}`)}</h1>${paragraph(
               `${zoneLabel(n.zone)}, ${city}`,
-              'text-sm text-gray-500',
-            )}${paragraphs(neighborhoodIntro({ name, policy, bairro: n.name, zone: n.zone, city }))}</header>${cta(occupation, n)}${policySections(s, {
-              hiring: SECTION.hiringIn(n.name),
-              requirements: SECTION.requirementsLocal,
-            })}${localPage ? section(SECTION.localEvidence, paragraphs(localSeoParagraphs(localPage))) : ''}${
-              neighbors.length > 0
-                ? section(SECTION.otherNeighborhoods(name), list(neighbors.map(b => link(`${path}/${b.slug}`, `${name} em ${b.name}`))))
-                : ''
-            }${section(
-              SECTION.seeAlso,
-              list([link(path, `${name}: como contratar`), link(`/categorias/${area.slug}`, `Todos os serviços de ${area.name}`)]),
-            )}`,
+            )}${lead(occupation)}</header>${cta(occupation, n)}${fold(
+              SECTION.serviceDetails,
+              `${paragraphs(neighborhoodIntro({ name, policy, bairro: n.name, zone: n.zone, city }))}${policySections(s, {
+                hiring: SECTION.hiringIn(n.name),
+                requirements: SECTION.requirementsLocal,
+              })}${localPage ? section(SECTION.localEvidence, paragraphs(localSeoParagraphs(localPage))) : ''}${
+                neighbors.length > 0
+                  ? section(SECTION.otherNeighborhoods(name), list(neighbors.map(b => link(`${path}/${b.slug}`, `${name} em ${b.name}`))))
+                  : ''
+              }${section(SECTION.seeAlso, list([link(`/categorias/${area.slug}`, `Todos os serviços de ${area.name}`)]))}${paragraph(NOTICE)}`,
+            )}${offerLink(occupation)}`,
           ),
         });
       }
     }
   }
 
-  // data/static-pages.json
+  // data/static-pages.json: what to do first; the long text is in the page, closed until it is tapped (DD237)
   staticPages.forEach((entry, index) => {
     checkStaticEntry(entry, index);
-    const links = entry.links ?? [];
+    // Only the server knows whether the care line is open: these pages offer it once React knows (components/captacao/SeeAlso.tsx)
+    const [first, ...others] = [...(entry.main && canRequest ? [entry.main] : []), ...(entry.links ?? [])].filter(
+      item => item.to !== '/cuidado' && item.to !== '/para-familias',
+    );
     pages.push({
       kind: 'estatica',
       owner: `static:${entry.path}`,
@@ -801,9 +818,9 @@ export const buildPages = ({
       jsonLd: webPageLd({ name: entry.h1.trim(), description: truncate(entry.description.trim()), path: entry.path, siteUrl }),
       body: main(
         'estatica',
-        `<header><h1 class="${H1_CLASS}">${escapeHtml(entry.h1.trim())}</h1>${paragraphs(entry.paragraphs.map(p => p.trim()))}</header>${
-          links.length > 0 ? section(SECTION.seeAlso, list(links.map(item => link(item.to, item.label.trim())))) : ''
-        }`,
+        `<header><h1 class="${H1_CLASS}">${escapeHtml(entry.h1.trim())}</h1>${entry.lead ? paragraph(entry.lead) : ''}</header>${first ? link(first.to, first.label.trim(), BUTTON_CLASS) : ''}${
+          others.length > 0 ? section(SECTION.seeAlso, list(others.map(item => link(item.to, item.label.trim())))) : ''
+        }${fold('Ver detalhes', paragraphs(entry.paragraphs.map(p => p.trim())))}`,
       ),
     });
   });
@@ -906,7 +923,7 @@ export const pageSentences = page =>
       .filter(Boolean),
   );
 
-const BOILERPLATE = new Set([NOTICE, RULE_NOTE].flatMap(text => text.split(/(?<=[.!?])\s+/)).map(normalizeSentence));
+const BOILERPLATE = new Set([NOTICE, RIDES_CLOSED, RULE_NOTE, SERVICE_LEAD].flatMap(text => text.split(/(?<=[.!?])\s+/)).map(normalizeSentence));
 const wordCount = sentence => sentence.split(/\s+/).filter(Boolean).length;
 
 /** The sentence with the names of its page and every number replaced, so that "Pintor em Moema" and "Pintor em Mooca" read the same. */

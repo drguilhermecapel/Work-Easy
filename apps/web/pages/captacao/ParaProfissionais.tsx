@@ -1,7 +1,6 @@
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Briefcase, CalendarClock, ChevronDown, ClipboardList, FileText, Send, UserRound } from 'lucide-react';
-import { VERIFICATION_LABELS } from '../../catalog/labels';
 import { features } from '../../config/features';
 import CaptacaoPage from '../../components/captacao/CaptacaoPage';
 import { ConciergeLink, CtaLink } from '../../components/captacao/Cta';
@@ -12,6 +11,7 @@ import { proRows } from '../../components/captacao/copy';
 import { linkClass } from '../../components/captacao/styles';
 import { BulletList, FactList, FeatureGrid, InfoCard, Notice, Section, Steps } from '../../components/captacao/ui';
 import WorkDoor from '../../components/captacao/WorkDoor';
+import { documentos } from '../../copy/trabalho/documentos';
 import { porta } from '../../copy/trabalho/porta';
 import { usePlatformFacts } from '../../components/captacao/usePlatformFacts';
 import { captureSignupSource } from '../../lib/signupSource';
@@ -31,46 +31,27 @@ const FREE_TOOLS = [
   {
     icon: ClipboardList,
     title: 'Serviços e preços',
-    text: 'Cadastre o que você faz, com faixa de preço e a unidade permitida para a sua ocupação, como por hora, por visita ou por serviço.',
+    text: 'Cadastre o que você faz e o seu preço: por hora, por visita ou por serviço, como a sua profissão permite.',
   },
   {
     icon: CalendarClock,
     title: 'Agenda e horários',
-    text: 'Defina os dias e horários livres. O cliente pede um horário e você aceita ou recusa antes de o atendimento ficar confirmado.',
+    text: 'Diga os dias e as horas em que você pode. O cliente pede um horário e você aceita ou recusa.',
   },
   {
     icon: Send,
     title: 'Pedidos e propostas',
-    text: 'Veja pedidos abertos da sua ocupação nos bairros que você atende e envie propostas. Quem só propõe não vê o telefone do cliente.',
+    text: 'Veja os pedidos nos bairros em que você atende e responda com o seu preço. Quem só enviou proposta não vê o telefone do cliente.',
   },
   {
     icon: FileText,
     title: 'Orçamentos',
-    text: 'Monte o orçamento com itens e quantidades e envie um link: o cliente aceita ou recusa online, e há versão para imprimir ou salvar em PDF.',
+    text: 'Monte o orçamento e mande um link. O cliente aceita ou recusa pelo celular. Também dá para imprimir ou salvar em PDF.',
   },
   {
     icon: UserRound,
     title: 'Clientes',
     text: 'Guarde nome, contato e anotações dos seus clientes, inclusive dos que vieram de fora do WorkEasy.',
-  },
-];
-
-const ONBOARDING_STEPS = [
-  {
-    title: 'Crie o cadastro',
-    text: 'Informe o nome de exibição, o endereço da sua página, a ocupação principal e, se a ocupação exigir, o número do registro profissional.',
-  },
-  {
-    title: 'Envie os documentos da sua ocupação',
-    text: 'A regra da ocupação define quais documentos entram. Os arquivos são lidos só por você e pela equipe do WorkEasy.',
-  },
-  {
-    title: 'A equipe analisa',
-    text: 'O cadastro fica em análise. Cada documento é aceito ou recusado, e uma recusa vem com o motivo.',
-  },
-  {
-    title: 'Aprovado: você aparece e vê pedidos',
-    text: 'Só depois da aprovação você aparece nas buscas e na sua página pública e vê pedidos da sua ocupação nos bairros que atende. Se um documento aceito for recusado depois, a ocupação sai das buscas até uma nova aprovação.',
   },
 ];
 
@@ -98,9 +79,10 @@ const ParaProfissionais: React.FC = () => {
       )}
 
       {/* Plan QT-01: the long page stays whole for search engines and for the caveats, folded under one summary. */}
-      <details>
-        <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3 text-base font-semibold text-primary">
-          {porta.saibaMais} <ChevronDown size={20} className="shrink-0" aria-hidden="true" />
+      <details className="[&[open]>summary>svg:last-child]:rotate-180">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-3 text-base font-semibold text-primary [&::-webkit-details-marker]:hidden">
+          <span className="flex-1">{porta.saibaMais}</span>
+          <ChevronDown size={20} aria-hidden="true" className="shrink-0" />
         </summary>
         <div className="mt-6 space-y-10">
           <p className="text-base text-gray-700 leading-relaxed max-w-3xl">{intro}</p>
@@ -118,30 +100,23 @@ const ParaProfissionais: React.FC = () => {
             <FactsNote facts={facts} loading={loading} />
           </Section>
 
-          <Section id="pro-cadastro" title="Como funcionam o cadastro e a conferência" lead={onboardingLead}>
-            <Steps items={ONBOARDING_STEPS} />
+          <Section id="pro-cadastro" title="Como funciona o cadastro" lead={onboardingLead}>
+            <Steps items={porta.passos.map(({ titulo, texto }) => ({ title: titulo, text: texto }))} />
             <div className="grid md:grid-cols-2 gap-3">
-              <InfoCard title="Documentos que podem ser pedidos">
-                <p>Conforme a ocupação, a regra pede alguns destes:</p>
-                <BulletList items={Object.values(VERIFICATION_LABELS)} />
+              <InfoCard title={porta.documentosTitulo}>
+                <p>{porta.documentosTexto}</p>
+                <BulletList items={Object.values(documentos.nomes)} />
               </InfoCard>
-              <InfoCard title="Conferido ou informado?">
-                <p>
-                  <strong>A regra da ocupação</strong> pode estar conferida, quando a base legal foi checada em fonte oficial ou confiável, ou a confirmar, quando
-                  ainda precisa de advogado. A página do serviço mostra esse aviso.
-                </p>
-                <p>
-                  <strong>O seu registro</strong> começa como “informado, não verificado”: é o que você digitou. Os clientes o veem como informado pelo
-                  profissional. Depois que a equipe confere o documento, ele aparece como confirmado pelo WorkEasy.
-                </p>
+              <InfoCard title={porta.registroTitulo}>
+                {porta.registroTexto.map(line => <p key={line}>{line}</p>)}
               </InfoCard>
             </div>
             <p className="text-sm text-gray-700">
-              Para ver a regra da sua ocupação, procure o serviço em{' '}
-              <Link to="/categorias" className={linkClass}>
-                áreas e ocupações
+              Veja um exemplo na página de{' '}
+              <Link to="/servicos/diarista" className={linkClass}>
+                Diarista
               </Link>
-              .
+              , em &quot;Ver detalhes deste serviço&quot;.
             </p>
           </Section>
 
@@ -150,7 +125,7 @@ const ParaProfissionais: React.FC = () => {
           </Section>
 
           <Section id="pro-comecar" title="Pronto para começar?">
-            <p className="text-sm text-gray-700">Crie o cadastro, envie os documentos da sua ocupação e aguarde a análise da equipe.</p>
+            <p className="text-sm text-gray-700">São 4 perguntas e, depois, as fotos dos seus documentos.</p>
             <div className="flex flex-wrap gap-3">
               <CtaLink to="/pro/cadastro">Criar meu cadastro</CtaLink>
               <ConciergeLink message={CONCIERGE_MESSAGE} />

@@ -9,16 +9,22 @@ export const meusServicos = {
     andamento: 'Em andamento',
     encerrado: 'Encerrados',
   },
-  kinds: { pedido: 'Pedido', atendimento: 'Serviço' },
-  /** What the person does next, per item that needs them. */
+  para: (dia: string) => `Para ${dia}`,
+  quantoAntes: 'O quanto antes',
+  /** Without a day for the service, the day the request was made. */
+  pedidoEm: (data: string) => `Pedido em ${data}`,
+  esperando: 'Esperando resposta',
+  respostas: (n: number) => (n === 1 ? '1 resposta' : `${n} respostas`),
+  semResposta: 'Encerrado sem resposta',
+  escolher: 'Ver e escolher',
+  /** What the person does next, per service that needs them. */
   next: {
-    accepted: 'Pagar para confirmar',
-    completed: 'Confirmar e avaliar',
+    accepted: 'Ver o combinado',
+    completed: 'Confirmar que foi feito',
     disputed: 'Ver o problema',
   },
   emptyTitle: 'Você ainda não pediu nenhum serviço',
-  emptyText: 'Conte o que precisa e profissionais do seu bairro respondem aqui.',
+  emptyText: 'Quando você pedir um, ele aparece aqui.',
   demoTitle: 'Meus serviços ainda não disponível',
   demoText: 'Nesta versão de demonstração, os pedidos não ficam guardados no app.',
-  timeZoneNote: 'Horários no fuso de Brasília.',
 } as const;

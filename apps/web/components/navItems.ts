@@ -3,11 +3,14 @@ import type { AuthContextType } from '../contexts/AuthContext';
 import { DEFAULT_SETTINGS } from '../config/features';
 import type { Surfaces } from '../config/features';
 import { roleModeFor, type RoleMode } from '../lib/roleMode';
+import type { NavMode } from '../lib/useSimpleNav';
 import { menu } from '../copy/cliente/menu';
 
 export interface NavItem {
   label: string;
   to: string;
+  /** Active only on its own page, not on the ones under it. */
+  exact?: boolean;
 }
 
 export interface NavModel {
@@ -18,6 +21,8 @@ export interface NavModel {
 }
 
 const CATEGORIES: NavItem = { label: 'Categorias', to: '/categorias' };
+const WORK_DOOR: NavItem = { label: menu.quero, to: '/para-profissionais' };
+const WORK_AREA: NavItem = { label: menu.trabalho, to: '/pro' };
 
 /**
  * Menu for the current account. Without a backend the demo persona decides
@@ -30,11 +35,9 @@ const CATEGORIES: NavItem = { label: 'Categorias', to: '/categorias' };
 export const navModelFor = (
   auth: AuthContextType,
   surfaces: Surfaces = DEFAULT_SETTINGS.surfaces,
-  simple = false,
-  role: RoleMode | null = null,
-  work = false,
+  mode: Partial<NavMode> = {},
 ): NavModel => {
-  if (simple && auth.mode !== 'demo') return simpleNavModel(auth, role, work);
+  if (mode.simple && auth.mode !== 'demo') return simpleNavModel(auth, mode.rides);
   if (auth.mode === 'demo') {
     return auth.user.type === UserType.CLIENT
       ? {
@@ -47,7 +50,7 @@ export const navModelFor = (
   if (!auth.session) {
     return {
       items: [CATEGORIES, { label: 'Pedir serviço', to: '/pedido' }, { label: 'Corridas', to: '/corridas' }],
-      cta: { label: 'Quero trabalhar', to: '/para-profissionais' },
+      cta: WORK_DOOR,
     };
   }
 
@@ -72,30 +75,25 @@ export const navModelFor = (
   items.push({ label: 'Corridas', to: '/corridas' });
   if (auth.isAdmin) items.push({ label: 'Administração', to: '/admin' });
 
-  return { items, cta: auth.provider ? null : { label: 'Quero trabalhar', to: '/para-profissionais' } };
+  return { items, cta: auth.provider ? null : WORK_DOOR };
 };
 
 /**
- * The simple menu (plan SC-01, ui_journeys.cliente): at most 4 destinations. Staff shifts, care, administration,
- * prototypes and the rehearsal leave the menu and stay in Minha conta > Mais, for whoever has access.
+ * The simple menu (plan SC-01, ui_journeys.cliente): at most 4 destinations and the way to work. Staff shifts, care,
+ * administration, prototypes and the rehearsal leave the menu and stay in Minha conta, for whoever has access.
+ * "Corrida" is listed only while rides are being taken (DD237): with the network closed, that tap could only end in "not yet".
  */
-const simpleNavModel = (auth: AuthContextType, stored: RoleMode | null, work: boolean): NavModel => {
-  if (!auth.session) {
-    return { items: [{ label: menu.pedir, to: '/pedido' }, { label: menu.corrida, to: '/corridas' }], cta: { label: menu.quero, to: '/para-profissionais' } };
-  }
-  if (roleModeFor(Boolean(auth.provider), stored) === 'profissional') {
-    return {
-      items: [{ label: work ? menu.trabalho : menu.painel, to: '/pro' }, { label: menu.pedidosRecebidos, to: '/pro/pedidos' }, { label: menu.agenda, to: '/pro/agenda' }, { label: menu.conta, to: '/conta' }],
-      cta: null,
-    };
-  }
+const simpleNavModel = (auth: AuthContextType, rides = false): NavModel => {
+  const ask: NavItem = { label: menu.pedir, to: '/pedido' };
+  const ride: NavItem[] = rides ? [{ label: menu.corrida, to: '/corridas' }] : [];
+  if (!auth.session) return { items: [ask, ...ride], cta: WORK_DOOR };
   return {
-    items: [{ label: menu.pedir, to: '/pedido' }, { label: menu.meusServicos, to: '/meus-servicos' }, { label: menu.corrida, to: '/corridas' }, { label: menu.conta, to: '/conta' }],
-    cta: auth.provider ? null : { label: menu.quero, to: '/para-profissionais' },
+    items: [ask, { label: menu.meusServicos, to: '/meus-servicos' }, ...ride, { label: menu.conta, to: '/conta' }],
+    cta: auth.provider ? WORK_AREA : WORK_DOOR,
   };
 };
 
-export type BottomNavIcon = 'home' | 'rides' | 'orders' | 'account' | 'agenda' | 'money';
+export type BottomNavIcon = 'home' | 'ask' | 'rides' | 'work' | 'orders' | 'account' | 'agenda' | 'money';
 
 export interface BottomNavItem extends NavItem {
   icon: BottomNavIcon;
@@ -107,8 +105,8 @@ export interface BottomNavItem extends NavItem {
  * is a route that exists for that mode. The demo has no account screen (/profile/me only sends to
  * /dashboard, which is already the third item), so it gets three items.
  */
-export const bottomNavFor = (auth: AuthContextType, simple = false, role: RoleMode | null = null, work = false): BottomNavItem[] => {
-  if (simple && auth.mode !== 'demo') return simpleBottomNav(auth, role, work);
+export const bottomNavFor = (auth: AuthContextType, mode: Partial<NavMode> = {}): BottomNavItem[] => {
+  if (mode.simple && auth.mode !== 'demo') return simpleBottomNav(auth, mode.rides);
   const start: BottomNavItem[] = [
     { label: 'Início', to: '/', icon: 'home' },
     { label: 'Corridas', to: '/corridas', icon: 'rides' },
@@ -121,31 +119,52 @@ export const bottomNavFor = (auth: AuthContextType, simple = false, role: RoleMo
     return [...start, { label: 'Pedir', to: '/pedido', icon: 'orders' }, { label: 'Entrar', to: '/entrar', icon: 'account' }];
   }
   const orders: BottomNavItem = auth.provider
-    ? { label: work ? menu.trabalho : menu.painel, to: '/pro', icon: 'orders' }
+    ? { label: mode.work ? menu.trabalho : menu.painel, to: '/pro', icon: 'orders' }
     : { label: 'Pedidos', to: '/pedidos', icon: 'orders' };
   return [...start, orders, { label: 'Conta', to: '/conta', icon: 'account' }];
 };
 
-/** Simple mode (plan SC-01): visitor 3 items, signed in 4. */
-const simpleBottomNav = (auth: AuthContextType, stored: RoleMode | null, work: boolean): BottomNavItem[] => {
+/** Simple mode (plan SC-01). A signed-in person has room for one place besides these three: work, else the ride, else the request. */
+const simpleBottomNav = (auth: AuthContextType, rides = false): BottomNavItem[] => {
   const home: BottomNavItem = { label: menu.inicio, to: '/', icon: 'home' };
-  const rides: BottomNavItem = { label: menu.corrida, to: '/corridas', icon: 'rides' };
-  if (!auth.session) return [home, rides, { label: menu.entrar, to: '/entrar', icon: 'account' }];
-  const account: BottomNavItem = { label: menu.conta, to: '/conta', icon: 'account' };
-  if (roleModeFor(Boolean(auth.provider), stored) === 'profissional') {
-    return [home, { label: work ? menu.trabalho : menu.painel, to: '/pro', icon: 'orders' }, { label: menu.pedidosRecebidos, to: '/pro/pedidos', icon: 'orders' }, account];
-  }
-  return [home, rides, { label: menu.meusServicos, to: '/meus-servicos', icon: 'orders' }, account];
+  const ask: BottomNavItem = { label: menu.pedirCurto, to: '/pedido', icon: 'ask' };
+  const ride: BottomNavItem = { label: menu.corrida, to: '/corridas', icon: 'rides' };
+  if (!auth.session) return [home, ask, ...(rides ? [ride] : []), { label: menu.entrar, to: '/entrar', icon: 'account' }];
+  return [
+    home,
+    auth.provider ? { ...WORK_AREA, icon: 'work' } : rides ? ride : ask,
+    { label: menu.meusServicos, to: '/meus-servicos', icon: 'orders' },
+    { label: menu.conta, to: '/conta', icon: 'account' },
+  ];
 };
 
 /** The work area (plan QT-08): what a professional opens every day. The rest is in /pro/mais. */
 export const WORK_NAV: BottomNavItem[] = [
-  { label: menu.inicio, to: '/pro', icon: 'home' },
+  { label: menu.inicio, to: '/pro', icon: 'home', exact: true },
   { label: menu.pedidosRecebidos, to: '/pro/pedidos', icon: 'orders' },
   { label: menu.agenda, to: '/pro/agenda', icon: 'agenda' },
   { label: menu.ganhos, to: '/pro/ganhos', icon: 'money' },
 ];
 
-/** The home link is exact; every other link is active for its whole section. */
-export const isNavActive = (pathname: string, to: string): boolean =>
-  to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(`${to}/`);
+/** The same four at the top, and the account, which the bar has no room for. */
+export const WORK_MENU: NavItem[] = [...WORK_NAV, { label: menu.conta, to: '/conta' }];
+
+/** The side of the app a page belongs to: who needs a service or who works. Null where both meet: the account, one booking, the legal texts. */
+export const sideOf = (pathname: string): RoleMode | null => {
+  if (isNavActive(pathname, '/pro')) return 'profissional';
+  return /^\/($|(pedidos?|meus-servicos|search|categorias|servicos|corridas(?!\/(motorista|frota)))(\/|$))/.test(pathname) ? 'cliente' : null;
+};
+
+/**
+ * Whether the menus are the ones of who works (plan QT-08): in the work area and, with the simple menus, on the pages
+ * both sides share when the person comes from it. So there is one "Início" at a time and no mode to choose (DD237).
+ */
+export const isWorking = (auth: AuthContextType, { simple, work, role }: NavMode, pathname: string): boolean =>
+  work && auth.mode === 'backend' && Boolean(auth.provider) && (sideOf(pathname) ?? (simple ? roleModeFor(true, role) : null)) === 'profissional';
+
+/** The home link is exact; every other link is active for its whole section. One request or one booking belongs to the list that leads to it. */
+export const isNavActive = (pathname: string, to: string, exact = to === '/'): boolean =>
+  pathname === to ||
+  (!exact && pathname.startsWith(`${to}/`)) ||
+  (to === '/meus-servicos' && /^\/(pedidos|atendimentos)\/./.test(pathname)) ||
+  (to === '/pro/agenda' && /^\/atendimentos\/./.test(pathname));

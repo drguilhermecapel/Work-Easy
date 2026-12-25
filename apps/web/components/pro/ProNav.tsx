@@ -24,7 +24,7 @@ const ProNav: React.FC = () => {
   const { isNew } = useJourney('trabalho');
   const links = isNew ? WORK_NAV : LINKS;
   return (
-    <nav aria-label="Ferramentas do profissional" className={isNew ? 'max-md:hidden' : '-mx-4 px-4 overflow-x-auto no-scrollbar'}>
+    <nav aria-label="Ferramentas do profissional" className={isNew ? 'max-md:hidden xl:hidden' : '-mx-4 px-4 overflow-x-auto no-scrollbar'}>
       <ul className="flex gap-1 w-max">
         {links.map(link => (
           <li key={link.to}>

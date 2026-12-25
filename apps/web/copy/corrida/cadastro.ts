@@ -9,7 +9,6 @@ const PASSAGEIRO_VE = 'O passageiro vê esta foto enquanto a corrida dele estive
 export const cadastro = {
   titulo: 'Seu cadastro de motorista',
   carregando: 'Carregando seu cadastro…',
-  tentar: 'Tentar de novo',
   voltar: 'Voltar',
   fechado: 'O cadastro de motoristas ainda não abriu.',
   teste: 'Teste: nenhuma corrida é real e nenhum documento é pedido.',
@@ -34,6 +33,15 @@ export const cadastro = {
   pausa: 'Você não recebe corridas até a nova resposta.',
   aceito: (versao: string) => `Li e aceito o uso dos meus dados (versão ${versao}).`,
   lerTudo: 'Ler os textos de privacidade',
+  /** Said when "Continuar" comes too early. */
+  falta: {
+    name: 'Escreva o seu nome.',
+    number: 'Escreva o seu número na prefeitura.',
+    model: 'Escreva a marca e o modelo do carro.',
+    plate: 'Escreva a placa do carro. Exemplo: ABC1D23.',
+    color: 'Escolha a cor do carro.',
+    uso: 'Para seguir, marque "Li e aceito".',
+  },
   salvar: 'Salvar e continuar',
   enviarCarro: 'Enviar para análise',
 

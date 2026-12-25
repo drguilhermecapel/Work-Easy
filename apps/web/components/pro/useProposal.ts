@@ -13,7 +13,7 @@ export interface ProposalProps {
   today: string;
   /** The commission of this occupation is on: the form says how much is left for the person. */
   recurring: boolean;
-  onSent: () => void;
+  onSent: (priceCents: number) => void;
   onCancel: () => void;
 }
 
@@ -66,7 +66,7 @@ export const useProposal = ({ providerId, request, recurring, onSent }: Pick<Pro
       await sendProposal({ providerId, requestId: request.id, priceCents, message, validUntilDay: validUntil, availableFromDay });
       trackStep('resposta', 'proposta_enviada', 'done', { hasAccount: true, uiVersion });
       trackStep('resposta', 'jornada', 'done', { hasAccount: true, uiVersion });
-      onSent();
+      onSent(priceCents);
     } catch (err) {
       setError(err);
       setBusy(false);

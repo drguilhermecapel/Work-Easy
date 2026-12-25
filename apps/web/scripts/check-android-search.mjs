@@ -87,7 +87,7 @@ async function waitFor(expression, failure) {
 }
 
 try {
-  const selector = 'main input#home-service-search';
+  const selector = 'main input#home-pergunta';
   await waitFor(`(() => {
     const input = document.querySelector('${selector}');
     return input?.getBoundingClientRect().height > 0 && Array.from(input.labels).some(label =>
@@ -98,7 +98,8 @@ try {
   execFileSync('adb', ['shell', 'input', 'text', 'limpeza']);
   await waitFor(`document.querySelector('${selector}').value.toLowerCase() === 'limpeza'`, 'O campo não recebeu o texto do teclado');
   await tap('form button[type="submit"]');
-  await waitFor(`location.hash.toLowerCase().includes('/search?q=limpeza') &&
+  // The words go with the navigation, not in the address (lib/requestEntry.ts): the title says them
+  await waitFor(`location.hash.startsWith('#/search') &&
     document.querySelector('main h1')?.textContent.toLowerCase().includes('limpeza')`, 'A busca não abriu os resultados');
   console.log('Busca por teclado confirmada no WebView instalado.');
 } finally {

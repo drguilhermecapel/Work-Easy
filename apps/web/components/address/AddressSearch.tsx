@@ -8,6 +8,7 @@ import { addressLine, hasNumber, searchAddresses, type AddressPoint } from '../.
 import { listMyRidePlaces, type SavedPlace } from '../../services/rideLocalMap';
 import Button from '../ui/Button';
 import { pointHere } from './pointHere';
+import FieldError from '../FieldError';
 import { simpleInput, simpleLabel } from '../ui/classes';
 
 // One field that understands an address as a lay person writes it (plan CP-02). Local suggestions come from the
@@ -60,6 +61,7 @@ export default function AddressSearch({ label, value, initialText = '', near, si
   const [message, setMessage] = useState<{ text: string; login?: boolean } | null>(null);
   const [pending, setPending] = useState<AddressPoint | null>(null);
   const [number, setNumber] = useState('');
+  const [noNumber, setNoNumber] = useState(false);
   const [searched, setSearched] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const server = signedIn || flags.guest;
@@ -140,6 +142,7 @@ export default function AddressSearch({ label, value, initialText = '', near, si
     if (point.approximate && !hasNumber(point.label) && point.label !== t.minhaPosicao && point.label !== t.pontoNoMapa) {
       setPending(point);
       setNumber('');
+      setNoNumber(false);
       return;
     }
     setSearched(0);
@@ -149,7 +152,11 @@ export default function AddressSearch({ label, value, initialText = '', near, si
   const withNumber = async () => {
     if (!pending) return;
     const typed = number.trim();
-    if (!/^\d+[A-Za-z]?$/.test(typed)) return;
+    if (!/^\d+[A-Za-z]?$/.test(typed)) {
+      setNoNumber(true);
+      document.getElementById(base + '-numero')?.focus();
+      return;
+    }
     const words = `${pending.label}, ${typed}`;
     let chosen: AddressPoint = { ...pending, label: words, approximate: true };
     if (server) {
@@ -214,8 +221,10 @@ export default function AddressSearch({ label, value, initialText = '', near, si
       <p className="text-base font-semibold text-gray-800">{pending.label}</p>
       <label htmlFor={base + '-numero'} className={simpleLabel}>{t.qualNumero}</label>
       <input id={base + '-numero'} inputMode="numeric" autoComplete="off" className={simpleInput} value={number} autoFocus
-        onChange={event => setNumber(event.target.value.slice(0, 8))} />
-      <Button type="submit" variant="simple" disabled={!/^\d+[A-Za-z]?$/.test(number.trim())}>{t.usarNumero}</Button>
+        aria-invalid={noNumber ? true : undefined} aria-describedby={noNumber ? base + '-numero-erro' : undefined}
+        onChange={event => { setNumber(event.target.value.slice(0, 8)); setNoNumber(false); }} />
+      {noNumber && <FieldError id={base + '-numero-erro'}>{t.faltaNumero}</FieldError>}
+      <Button type="submit" variant="simple">{t.usarNumero}</Button>
       <Button type="button" variant="simpleSecondary" onClick={() => { const point = pending; setPending(null); onChange(point); }}>{t.semNumero}</Button>
     </form> : <>
       <input ref={input} id={inputId} type="text" role="combobox" autoComplete="off" maxLength={120}

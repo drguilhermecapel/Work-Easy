@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { isEq, profileRow, type FakeSupabase, type TableCall } from '../web/fakeSupabase';
 import { combinado as t } from '../../copy/cliente/combinado';
+import { ERROR_MESSAGES } from '../../copy/comum/erros';
 import { pedidoVivo } from '../../copy/cliente/pedidoVivo';
 import { dayChoices, distinctSlots, firstSlots, periodOf, startDay } from '../../components/cliente/slotPickerModel';
 
@@ -137,8 +138,8 @@ beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true, now: NOW });
   localStorage.clear();
   sessionStorage.clear();
-  localStorage.setItem('we-ui', 'nova');
-  localStorage.setItem('we-ui-journeys', JSON.stringify({ cliente: 'opt_in' }));
+  localStorage.setItem('we-ui-2', 'nova');
+  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ cliente: 'opt_in' }));
   state.journey = 'opt_in';
   slotsByDay = {
     '2030-01-04': [range('2030-01-04', '11:00', '15:00'), range('2030-01-04', '15:00', '19:00')],
@@ -203,6 +204,48 @@ describe('choosing a time (plan SC-08)', () => {
     expect(await screen.findByText(t.semAgenda)).toBeInTheDocument();
   });
 
+  it('when somebody took the hour first, says so above the hours and offers the ones still free', async () => {
+    const [taken, free] = slotsByDay['2030-01-04'];
+    fake.rpcs.accept_proposal = () => {
+      slotsByDay['2030-01-04'] = [free];
+      return { data: null, error: { code: 'P0001', message: 'slot_unavailable' } };
+    };
+    const user = await openChoice();
+    const hours = () => screen.getAllByRole('button', { name: / · \d\d:\d\d – \d\d:\d\d$/ });
+    await waitFor(() => expect(hours()[0]).toHaveTextContent('08:00 – 12:00'));
+    expect(taken).toContain('11:00');
+    await user.click(hours()[0]);
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(ERROR_MESSAGES.slot_unavailable);
+    // Where she is looking, and not written under the bar of the phone
+    expect(document.activeElement).toContainElement(alert);
+    await waitFor(() => expect(hours()[0]).toHaveTextContent('12:00 – 16:00'));
+    expect(alert.compareDocumentPosition(hours()[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /08:00 – 12:00$/ })).not.toBeInTheDocument();
+
+    fake.rpcs.accept_proposal = () => ({ data: 'book-1', error: null });
+    await user.click(hours()[0]);
+    expect(await screen.findByText(t.aceitoTitulo)).toBeInTheDocument();
+  });
+
+  it('when the hours of the day chosen do not come, says so and tries again: never that there is none', async () => {
+    const user = await openChoice();
+    await user.click(await screen.findByRole('button', { name: t.outroDia }));
+    // The day takes the place of the button that was tapped, and the focus with it
+    const day = await screen.findByRole('button', { name: new RegExp(`^${t.dia} `) });
+    expect(document.activeElement).toContainElement(day);
+
+    const answer = fake.rpcs.available_slots;
+    fake.rpcs.available_slots = () => ({ data: null, error: { name: 'TypeError', message: 'Failed to fetch' } });
+    await user.click(day);
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /06\/01\/2030/ }));
+    const retry = await screen.findByRole('button', { name: 'Tentar de novo' });
+    expect(screen.queryByText(t.nenhumNoDia)).not.toBeInTheDocument();
+    fake.rpcs.available_slots = answer;
+    await user.click(retry);
+    expect(await screen.findByRole('button', { name: /09:00 – 13:00$/ })).toBeInTheDocument();
+  });
+
   it('without an agenda, offers the day and three periods', async () => {
     slotsByDay = {};
     const user = await openChoice();
@@ -230,7 +273,7 @@ describe('choosing a time (plan SC-08)', () => {
 
   it('with the switch off, keeps the old form', async () => {
     state.journey = 'off';
-    localStorage.setItem('we-ui-journeys', JSON.stringify({ cliente: 'off' }));
+    localStorage.setItem('we-ui-journeys-2', JSON.stringify({ cliente: 'off' }));
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     renderAt('/pedidos/req-1');
     await user.click(await screen.findByRole('button', { name: 'Aceitar proposta' }));
@@ -243,9 +286,9 @@ describe('the agreement and the contact (plan SC-08)', () => {
   it('shows who, when, where and how much, with WhatsApp and a call after the accept', async () => {
     address = { street: 'Rua das Flores', number: '123', complement: 'Apto 4', reference: null, editable: true };
     renderAt('/atendimentos/book-1');
-    const agreement = await screen.findByRole('region', { name: t.combinadoTitulo });
+    const agreement = (await screen.findByText(/Rua das Flores, 123/)).closest('header') as HTMLElement;
+    expect(within(agreement).getByRole('heading', { level: 1, name: /Diarista/ })).toBeInTheDocument();
     expect(within(agreement).getByText('Ana Souza Diarista')).toBeInTheDocument();
-    expect(within(agreement).getByText(/Rua das Flores, 123/)).toBeInTheDocument();
     expect(within(agreement).getByText(t.enderecoComplemento('Apto 4'))).toBeInTheDocument();
     expect(within(agreement).getByText('R$ 180,00')).toBeInTheDocument();
     const whatsapp = await screen.findByRole('link', { name: t.whatsapp });
@@ -263,10 +306,53 @@ describe('the agreement and the contact (plan SC-08)', () => {
     expect(screen.queryByRole('link', { name: t.whatsapp })).not.toBeInTheDocument();
   });
 
+  it('does not take a phone that could not be read for no phone, and tries again', async () => {
+    address = { street: 'Rua das Flores', number: '123', complement: null, reference: null, editable: true };
+    const read = fake.tables.profiles;
+    fake.tables.profiles = call => (isEq(call, 'id', PROVIDER_ID) ? { data: null, error: { message: 'Failed to fetch' } } : read(call));
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderAt('/atendimentos/book-1');
+    expect(await screen.findByText(t.telefoneFalhou)).toBeInTheDocument();
+    expect(screen.queryByText(t.semTelefone)).not.toBeInTheDocument();
+    fake.tables.profiles = read;
+    await user.click(screen.getByRole('button', { name: t.tentar }));
+    expect(await screen.findByRole('link', { name: t.whatsapp })).toBeInTheDocument();
+  });
+
   it('asks the address on the booking while it is missing', async () => {
     renderAt('/atendimentos/book-1');
     expect(await screen.findByText(t.semEndereco)).toBeInTheDocument();
     expect(screen.getByLabelText(t.rua)).toBeInTheDocument();
+  });
+
+  it('keeps the address of who left the page before saving it, and never writes it on the phone', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const { unmount } = renderAt('/atendimentos/book-1');
+    await user.type(await screen.findByLabelText(t.rua), 'Rua das Flores');
+    unmount();
+    expect(JSON.stringify([{ ...localStorage }, { ...sessionStorage }])).not.toContain('Flores');
+
+    const again = renderAt('/atendimentos/book-1');
+    expect(await screen.findByLabelText(t.rua)).toHaveValue('Rua das Flores');
+    // "120 A" and "s/n" are numbers of a house too: the keyboard is the one with letters
+    expect(screen.getByLabelText(t.numero)).not.toHaveAttribute('inputmode');
+    await user.type(screen.getByLabelText(t.numero), '120 A');
+    await user.click(screen.getByRole('button', { name: t.salvar }));
+    expect(await screen.findByText(t.salvo)).toBeInTheDocument();
+    again.unmount();
+    renderAt('/atendimentos/book-1');
+    expect(await screen.findByLabelText(t.rua)).toHaveValue('');
+  });
+
+  it('goes to the form of the address and back to what opened it', async () => {
+    address = { street: 'Rua das Flores', number: '123', complement: null, reference: null, editable: true };
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderAt('/atendimentos/book-1');
+    await user.click(await screen.findByRole('button', { name: t.mudar }));
+    expect(document.activeElement).toContainElement(screen.getByLabelText(t.rua));
+    await user.click(screen.getByRole('button', { name: 'Voltar' }));
+    expect(screen.queryByLabelText(t.rua)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t.mudar })).toHaveFocus();
   });
 
   it('shows no contact before the accept', async () => {
@@ -274,8 +360,8 @@ describe('the agreement and the contact (plan SC-08)', () => {
     renderAt('/atendimentos/book-1');
     await screen.findByRole('heading', { name: /Diarista/ });
     await waitFor(() => expect(fake.tableCalls.some(call => call.table === 'payments')).toBe(true));
-    expect(screen.queryByRole('region', { name: t.combinadoTitulo })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: t.whatsapp })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Ligar/ })).not.toBeInTheDocument();
     expect(fake.rpcCalls.some(call => call.name === 'booking_address')).toBe(false);
   });
 });

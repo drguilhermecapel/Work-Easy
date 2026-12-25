@@ -13,6 +13,8 @@ vi.mock('../../lib/supabase', () => ({ supabase: null, backendEnabled: false }))
 // The static pages written by scripts/prerender.mjs are replaced by React when the app mounts
 // (createRoot, not hydration). This checks that nothing a crawler could read in the static HTML
 // is missing from the DOM after the mount: every link, every paragraph, every heading, and the title.
+// One link changes on purpose (DD237): in the lists, a service that leads to the page about it in the static
+// HTML opens the request for it in the app. It must be there with the same name, for the same service.
 
 const ROOT = process.cwd();
 const norm = (text: string | null): string => (text ?? '').replace(/\s+/g, ' ').trim();
@@ -37,11 +39,14 @@ const factsOf = (root: ParentNode): Facts => {
   };
 };
 
+/** /servicos/<slug> -> the request for that service. */
+const requestOf = (href: string): string => href.replace(/^\/servicos\/([^/]+)$/, '/pedido?servico=$1');
+
 /** What the static page has and the rendered page has not. Empty means nothing was lost. */
 const missing = (staticFacts: Facts, rendered: Facts): string[] => {
   const lost: string[] = [];
   for (const [href, texts] of staticFacts.links) {
-    const there = rendered.links.get(href);
+    const there = rendered.links.get(href) ?? rendered.links.get(requestOf(href));
     if (!there) {
       lost.push(`link ${href}`);
       continue;
@@ -76,9 +81,9 @@ const mountAt = async (path: string): Promise<void> => {
 const settled = async (path: string): Promise<void> => {
   const parts = path.split('/').filter(Boolean);
   if (parts[0] === 'categorias' && parts.length === 1) {
-    await screen.findByRole('heading', { level: 1, name: 'Todas as categorias' });
+    await screen.findByRole('heading', { level: 1, name: 'Todos os serviços' });
   } else if (parts[0] === 'categorias') {
-    await screen.findByText(/tem \d+ serviços? no WorkEasy/, {}, { timeout: 10_000 });
+    await screen.findByRole('heading', { level: 2, name: 'Toque no que você precisa' }, { timeout: 10_000 });
   } else {
     await screen.findByRole('heading', { level: 2, name: 'Profissão regulamentada?' }, { timeout: 10_000 });
   }
@@ -109,6 +114,8 @@ const variants = (): string[] => {
     pick(everything, p => p.billing === 'sob_consulta_juridica'),
     pick(everything, p => p.legalBasis !== '' && p.regulated === false),
     'cardiologista',
+    // Its other names leave some out (DD235)
+    'motorista-de-aplicativo',
   ];
   return [...new Set(chosen.filter((slug): slug is string => Boolean(slug)))];
 };
@@ -152,8 +159,12 @@ describe('the DOM after React mounts keeps what the static page said', () => {
       await route('/categorias');
     }, 20_000);
 
-    it.each(sampleAreas)('on /%s', async area => {
+    it.each(sampleAreas)('on /%s, where a service opens its request as soon as one can be made', async area => {
       await route(`/${area}`);
+      const services = [...staticFacts(staticPages.get(`/${area}`)!).links.keys()].filter(href => href.startsWith('/servicos/'));
+      expect(services.length).toBeGreaterThan(5);
+      const rendered = factsOf(document.body).links;
+      expect(services.filter(href => !rendered.has(canRequest ? requestOf(href) : href))).toEqual([]);
     }, 20_000);
 
     it('on the occupation pages, whatever the policy says', async () => {
@@ -204,6 +215,16 @@ describe('the DOM after React mounts keeps what the static page said', () => {
     expect(missing(a, lessText)).toEqual(['paragraph "Um texto."']);
     const otherHeading = factsOf(new DOMParser().parseFromString('<p>Um texto.</p><a href="/x">Texto</a><h2>Outro</h2>', 'text/html').body);
     expect(missing(a, otherHeading)).toEqual(['heading "Título"']);
+  });
+
+  it('takes the request for a service in place of its page, never the request for another one', () => {
+    const facts = (html: string) => factsOf(new DOMParser().parseFromString(html, 'text/html').body);
+    const service = facts('<a href="/servicos/pintor">Pintor</a>');
+    expect(missing(service, facts('<a href="/pedido?servico=pintor">Pintor</a>'))).toEqual([]);
+    expect(missing(service, facts('<a href="/pedido?servico=encanador">Pintor</a>'))).toEqual(['link /servicos/pintor']);
+    expect(missing(service, facts('<a href="/pedido?servico=pintor">Pedir</a>'))).toHaveLength(1);
+    // The neighborhood pages have no twin
+    expect(missing(facts('<a href="/servicos/pintor/moema">Pintor em Moema</a>'), facts('<a href="/pedido?servico=pintor">Pintor em Moema</a>'))).toHaveLength(1);
   });
 });
 

@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '../../contexts/AuthContext';
 import BackendNotice from '../../components/BackendNotice';
+import { busca } from '../../copy/cliente/busca';
 import AreaPage from '../../pages/AreaPage';
 import Categories from '../../pages/Categories';
 import OccupationNeighborhoodPage from '../../pages/OccupationNeighborhoodPage';
@@ -56,24 +57,29 @@ const renderAt = (path: string) =>
   );
 
 describe('public catalog pages', () => {
-  it('categories: one h1, named search, and the filter says how many services it found', async () => {
+  it('categories: one h1, named search, and one status that says which services it found', async () => {
     const user = userEvent.setup();
     renderAt('/categorias');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Todas as categorias' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Todos os serviços' })).toBeInTheDocument();
     expectAccessibleScreen();
-    await user.type(screen.getByRole('searchbox', { name: 'Procure um serviço ou profissão' }), 'diarista');
-    expect(screen.getByRole('status')).toHaveTextContent(/resultados? encontrados?\./);
+    await user.type(screen.getByRole('searchbox', { name: 'Procure um serviço ou profissão' }), 'limpeza');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/^Você quis dizer: Diarista, /));
+    // Heard, and not only seen: the services in the sentence are the ones on the screen
+    const shown = within(screen.getByRole('list', { name: 'Serviços encontrados' })).getAllByRole('link').map(link => link.textContent);
+    expect(screen.getByRole('status')).toHaveTextContent(`Você quis dizer: ${shown.join(', ')}.`);
     expectAccessibleScreen();
     await user.clear(screen.getByRole('searchbox'));
     await user.type(screen.getByRole('searchbox'), 'zzzzzz');
-    expect(screen.getByRole('status')).toHaveTextContent('Nenhum serviço encontrado.');
+    expect(await screen.findByRole('status')).toHaveTextContent(busca.empty.title('zzzzzz'));
+    expectAccessibleScreen();
   });
 
-  it('area: the breadcrumb names the current page and the list is reachable', async () => {
+  it('area: one way back, the name and the list, every row 48 px tall', async () => {
     renderAt('/categorias/limpeza');
-    expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument();
-    const trail = screen.getByRole('navigation', { name: 'Caminho' });
-    expect(trail.querySelector('[aria-current="page"]')).toHaveTextContent(/Limpeza/);
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(/Limpeza/);
+    const back = screen.getByRole('navigation', { name: 'Voltar' });
+    expect(within(back).getByRole('link', { name: 'Todos os serviços' })).toHaveAttribute('href', '/categorias');
+    for (const row of document.querySelectorAll('summary')) expect(row.className).toContain('min-h-12');
     expectAccessibleScreen();
   });
 
@@ -85,6 +91,10 @@ describe('public catalog pages', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Diarista' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: /Como se contrata/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /planalto\.gov\.br/ })).toHaveAttribute('rel', 'noopener noreferrer');
+    // Read by whoever opens it: closed at first (DD237)
+    const details = screen.getByText('Ver detalhes deste serviço').closest('details')!;
+    expect(details).not.toHaveAttribute('open');
+    expect(details).toContainElement(screen.getByRole('heading', { name: /Como se contrata/ }));
     expectAccessibleScreen();
   });
 
@@ -103,7 +113,7 @@ describe('public catalog pages', () => {
       </MemoryRouter>,
     );
     expect(screen.getByRole('heading', { level: 1, name: 'Login ainda não disponível' })).toBeInTheDocument();
-    for (const link of screen.getAllByRole('link')) expect(link.className).toContain('min-h-11');
+    for (const link of screen.getAllByRole('link')) expect(link.className).toMatch(/\bmin-h-1[12]\b/);
     expectAccessibleScreen();
   });
 });

@@ -10,6 +10,7 @@ const { supabase } = await import('../../lib/supabase');
 const { allowedNext, canStillDispute } = await import('../../services/bookings');
 const { availableSlots, bookDirect, searchProviders } = await import('../../services/discovery');
 const { createCharge } = await import('../../services/payments');
+const { createRequest } = await import('../../services/requests');
 const { createReview } = await import('../../services/reviews');
 const { getQuoteByToken, isQuoteToken, lineTotalCents, respondQuote } = await import('../../services/publicQuotes');
 const fake = supabase as unknown as FakeSupabase;
@@ -56,8 +57,69 @@ describe('discovery service', () => {
 
   it('refuses an empty period before calling the database', async () => {
     const at = new Date('2030-01-15T12:00:00Z');
-    await expect(bookDirect({ providerId: 'p', serviceId: 's', period: { start: at, end: at } })).rejects.toMatchObject({ code: 'invalid_input' });
+    await expect(bookDirect({ clientId: 'c', providerId: 'p', serviceId: 's', period: { start: at, end: at } })).rejects.toMatchObject({ code: 'invalid_input' });
     expect(fake.rpcCalls).toEqual([]);
+  });
+
+  describe('an hour refused because it is taken', () => {
+    const input = { clientId: 'cli-1', providerId: 'prov-1', serviceId: 'svc-1', period: { start: new Date('2030-01-15T12:00:00Z'), end: new Date('2030-01-15T13:00:00Z') } };
+    const refuse = (code: string) => {
+      fake.rpcs.book_direct = () => ({ data: null, error: { code: 'P0001', message: code } });
+    };
+
+    it.each(['slot_unavailable', 'booking_limit'])('%s: is the booking of this person when the first answer was lost', async code => {
+      refuse(code);
+      fake.tables.bookings = () => ({ data: { id: 'book-1' }, error: null });
+      await expect(bookDirect(input)).resolves.toBe('book-1');
+      expect(fake.tableCalls).toEqual([expect.objectContaining({
+        table: 'bookings',
+        op: 'select',
+        filters: [
+          ['eq', 'client_id', 'cli-1'], ['eq', 'provider_id', 'prov-1'], ['eq', 'service_id', 'svc-1'],
+          ['eq', 'period', '[2030-01-15T12:00:00.000Z,2030-01-15T13:00:00.000Z)'], ['in', 'status', ['requested', 'accepted', 'paid']],
+        ],
+      })]);
+    });
+
+    it('is told when somebody else took it', async () => {
+      refuse('slot_unavailable');
+      fake.tables.bookings = () => ({ data: null, error: null });
+      await expect(bookDirect(input)).rejects.toMatchObject({ code: 'slot_unavailable' });
+    });
+
+    it('asks nothing more after another refusal', async () => {
+      refuse('not_allowed');
+      await expect(bookDirect(input)).rejects.toMatchObject({ code: 'not_allowed' });
+      expect(fake.tableCalls).toEqual([]);
+    });
+  });
+});
+
+describe('a request sent again after a lost answer', () => {
+  const ID = '3f1c2b64-7a8e-4d2b-9a43-0c6f1d5e8a10';
+  const input = { clientId: 'cli-1', requestId: ID, occupationSlug: 'diarista', neighborhoodId: 'nb-1', description: 'Limpar a casa toda' };
+  const stored = (status: string) => {
+    fake.tables.requests = call => {
+      if (call.op === 'select') return { data: { id: ID, status }, error: null };
+      return (call.payload as { id?: string }).id ? { data: null, error: { code: '23505', message: 'duplicate key' } } : { data: { id: 'req-2', status: 'open' }, error: null };
+    };
+  };
+  beforeEach(() => fake.reset());
+
+  it('is the one that exists, while it is open', async () => {
+    stored('open');
+    await expect(createRequest(input)).resolves.toMatchObject({ id: ID });
+    expect(fake.tableCalls.filter(call => call.op === 'insert')).toHaveLength(1);
+  });
+
+  it('is the one that exists, when it was for now and somebody already accepted it', async () => {
+    stored('matched');
+    await expect(createRequest({ ...input, urgent: true })).resolves.toMatchObject({ id: ID, status: 'matched' });
+  });
+
+  it.each(['canceled', 'closed', 'matched'])('is a new one when that one is %s', async status => {
+    stored(status);
+    await expect(createRequest(input)).resolves.toMatchObject({ id: 'req-2', status: 'open' });
   });
 });
 

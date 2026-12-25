@@ -1,8 +1,10 @@
+import { Suspense } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { documentos as t } from '../../copy/trabalho/documentos';
-import { baseTables, functionData,  occupationRow, ok, policyRow, providerRow, signInProvider, verificationPlanOf, type ProFake, type TableCall } from './fake';
+import { baseTables, functionData, occupationRow, ok, policyRow, providerRow, signInProvider, verificationPlanOf, type ProFake, type TableCall } from './fake';
 
 vi.mock('../../lib/supabase', async () => {
   const { createProFake } = await import('./fake');
@@ -23,6 +25,8 @@ vi.mock('../../config/features', async importOriginal => {
 
 const { supabase } = await import('../../lib/supabase');
 const { renderPro } = await import('./render');
+const { AuthProvider } = await import('../../contexts/AuthContext');
+const { proRoutes } = await import('../../pages/pro/routes');
 const fake = supabase as unknown as ProFake;
 
 let provider: ReturnType<typeof providerRow> | null;
@@ -57,8 +61,8 @@ const touch = (coarse: boolean) => {
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
-  localStorage.setItem('we-ui', 'nova');
-  localStorage.setItem('we-ui-journeys', JSON.stringify({ trabalho: 'opt_in' }));
+  localStorage.setItem('we-ui-2', 'nova');
+  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ trabalho: 'opt_in' }));
   URL.createObjectURL = () => 'blob:previa';
   URL.revokeObjectURL = () => undefined;
   touch(true);
@@ -108,14 +112,22 @@ describe('the background-check guide (plan QT-04)', () => {
     };
   });
 
+  /** The first question, answered by who has the certificate at hand. */
+  const haveIt = async () => userEvent.click(await screen.findByRole('button', { name: new RegExp(`^${g.jaTenho}`) }));
+
   it('is the one next step of an occupation whose policy asks for it, and records the consent before the file', async () => {
     verification = ['documento_selfie', 'cadastro_fiscal', 'antecedentes'];
     renderPro('/pro/cadastro');
-    expect(await screen.findByRole('heading', { name: g.titulo })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: t.nomes.antecedentes })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: t.enviadoTitulo })).toBeInTheDocument();
-    const site = screen.getByRole('link', { name: new RegExp(g.site) });
-    expect(site).toHaveAttribute('href', 'https://www.gov.br/pt-br/servicos/emitir-certidao-de-antecedentes-criminais');
-    expect(site).toHaveAttribute('rel', 'noopener noreferrer');
+
+    // First only the question: the authorization and the file come with the sending
+    expect(screen.getByRole('heading', { name: g.pergunta })).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.arquivo })).not.toBeInTheDocument();
+    await haveIt();
+    expect(screen.getByRole('heading', { name: g.envioTitulo })).toHaveFocus();
+    expect(screen.queryByRole('heading', { name: g.pergunta })).not.toBeInTheDocument();
 
     // Without the authorization nothing opens
     await userEvent.click(screen.getByRole('button', { name: t.arquivo }));
@@ -134,7 +146,62 @@ describe('the background-check guide (plan QT-04)', () => {
     await userEvent.click(await screen.findByRole('button', { name: t.usarArquivo }));
     await waitFor(() => expect(order).toEqual(['consent', 'upload:antecedentes']));
     expect(await screen.findByText(t.nadaAgora)).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: g.titulo })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: t.nomes.antecedentes })).not.toBeInTheDocument();
+  });
+
+  it('teaches who does not have it, with the official site, and leads to the sending', async () => {
+    verification = ['documento_selfie', 'antecedentes'];
+    renderPro('/pro/cadastro');
+    await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^${g.aindaNao}`) }));
+    expect(screen.getByRole('heading', { name: g.comoTitulo })).toHaveFocus();
+    expect(screen.getAllByRole('listitem').map(item => item.textContent)).toEqual(expect.arrayContaining([...g.como]));
+    const site = screen.getByRole('link', { name: new RegExp(g.site) });
+    expect(site).toHaveAttribute('href', 'https://www.gov.br/pt-br/servicos/emitir-certidao-de-antecedentes-criminais');
+    expect(site).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: g.baixei }));
+    expect(screen.getByRole('heading', { name: g.envioTitulo })).toHaveFocus();
+    expect(screen.getByRole('checkbox', { name: g.autorizo })).not.toBeChecked();
+    // Opened the sending too early: the instructions are one tap away
+    await userEvent.click(screen.getByRole('button', { name: g.naoTenho }));
+    expect(screen.getByRole('heading', { name: g.comoTitulo })).toBeInTheDocument();
+  });
+
+  it("the phone's Back returns one part at a time, and after the sending it leaves the registration", async () => {
+    verification = ['documento_selfie', 'antecedentes'];
+    const PhoneBack = () => {
+      const navigate = useNavigate();
+      return <button type="button" onClick={() => navigate(-1)}>voltar do aparelho</button>;
+    };
+    render(
+      <AuthProvider>
+        <MemoryRouter initialEntries={['/antes', '/pro/cadastro']} initialIndex={1}>
+          <Suspense fallback={null}>
+            <Routes>
+              {proRoutes}
+              <Route path="/antes" element={<p>tela de antes</p>} />
+            </Routes>
+          </Suspense>
+          <PhoneBack />
+        </MemoryRouter>
+      </AuthProvider>,
+    );
+    const back = () => userEvent.click(screen.getByRole('button', { name: 'voltar do aparelho' }));
+    await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^${g.aindaNao}`) }));
+    await userEvent.click(screen.getByRole('button', { name: g.baixei }));
+    await back();
+    expect(await screen.findByRole('heading', { name: g.comoTitulo })).toHaveFocus();
+    await back();
+    expect(await screen.findByRole('heading', { name: g.pergunta })).toHaveFocus();
+
+    await haveIt();
+    await userEvent.click(screen.getByRole('checkbox', { name: g.autorizo }));
+    await answer(t.arquivo, photo());
+    await userEvent.click(await screen.findByRole('button', { name: t.usar }));
+    expect(await screen.findByText(t.nadaAgora)).toBeInTheDocument();
+    await back();
+    expect(await screen.findByText('tela de antes')).toBeInTheDocument();
   });
 
   it('sends nothing when the consent could not be recorded', async () => {
@@ -142,7 +209,8 @@ describe('the background-check guide (plan QT-04)', () => {
     fake.tables.consents = (call: TableCall) =>
       call.op === 'insert' ? { data: null, error: { message: 'offline' } } : baseTables({ provider: null }).consents(call);
     renderPro('/pro/cadastro');
-    await userEvent.click(await screen.findByRole('checkbox', { name: g.autorizo }));
+    await haveIt();
+    await userEvent.click(screen.getByRole('checkbox', { name: g.autorizo }));
     await answer(t.arquivo, photo());
     await userEvent.click(await screen.findByRole('button', { name: t.usar }));
     expect(await screen.findByRole('alert')).toBeInTheDocument();
@@ -152,7 +220,8 @@ describe('the background-check guide (plan QT-04)', () => {
   it('does not appear in an occupation that does not ask for it', async () => {
     renderPro('/pro/cadastro');
     expect(await screen.findByText(t.nadaAgora)).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: g.titulo })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: t.nomes.antecedentes })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: g.pergunta })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: new RegExp(g.site) })).not.toBeInTheDocument();
   });
 
@@ -178,6 +247,7 @@ describe('the background-check guide (plan QT-04)', () => {
           ]);
     renderPro('/pro/cadastro');
     expect(await screen.findByText(g.retirada)).toBeInTheDocument();
+    await haveIt();
     expect(screen.getByText(t.privacidadeCertidao)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('checkbox', { name: g.autorizo }));
     await answer(t.arquivo, photo());

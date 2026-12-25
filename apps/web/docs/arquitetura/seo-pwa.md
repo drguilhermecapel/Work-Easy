@@ -135,12 +135,12 @@ O teste `prerender-head.test.ts` fixa as chaves permitidas.
 - `index.html` traz `og:*` e `twitter:*` genéricos, `theme-color` (`#3e5ce5`, igual ao manifesto), `lang="pt-BR"`.
 - O script **troca** as tags do molde em vez de somar (nunca há dois `og:title`), escreve canonical, `og:url`,
   `og:image` absoluta (com `VITE_SITE_URL`) e `robots` `noindex,follow` quando for o caso.
-- `public/og-image.png`: 1200x630, 56 kB (WhatsApp ignora previews acima de ~300 kB; `share-assets.test.ts`
-  confere o limite), formas chapadas nas cores da marca, logo de `assets/logo.svg` e a frase "Conectando quem
-  precisa com quem sabe fazer." Inclui "Protótipo de demonstração", como a descrição do site. Foi gerada com o
-  Chromium pré-instalado, via o módulo global do Playwright, num script descartável (não versionado: ele só
-  monta um HTML 1200x630 com o SVG, a cor `#667eea`, um círculo `#764ba2` e três textos, e tira um screenshot).
-  Para trocar a imagem no lançamento, regere com a mesma receita.
+- `public/og-image.png`: 1200x630, 77 kB (WhatsApp ignora previews acima de ~300 kB; `share-assets.test.ts`
+  confere o limite), formas chapadas nas cores da marca, logo de `assets/logo.svg`, a frase "Conectando quem
+  precisa com quem sabe fazer." e a linha "Serviços na cidade de São Paulo" (até o DD237 ela dizia "Protótipo de
+  demonstração"). Foi gerada com o Chromium pré-instalado, via o módulo global do Playwright, num script descartável
+  (não versionado: ele só monta um HTML 1200x630 com o SVG, a cor `#667eea`, um círculo `#764ba2` e três textos, e
+  tira um screenshot). Para trocar a imagem, regere com a mesma receita.
 
 ## 8. Sitemap e robots.txt
 
@@ -177,7 +177,9 @@ Regras (o build falha, dizendo qual item está errado, antes de escrever qualque
 letras, números e hífens separados por `/`, sem barra final, e que não seja uma tela do app (`/entrar`, `/conta`,
 `/pedido`, `/pedidos`, `/atendimentos`, `/dashboard`, `/pro`, `/admin`, `/cuidado`, `/orcamento`, `/agendar`, `/p`)
 nem esteja sob `/servicos/` ou `/categorias/`; `title`, `description` e `h1` não vazios; ao menos um parágrafo, sem
-vazios; `links[].to` caminho interno (`/...`), `links[].label` não vazio (`links` é opcional). O título ganha
+vazios; `links[].to` caminho interno (`/...`), `links[].label` não vazio (`links` é opcional). Também opcionais, desde a
+DD237: `lead`, a frase logo abaixo do título, e `main`, no formato de um item de `links`, que é o botão da página (só sai
+quando dá para pedir pelo site; sem ele, o botão é o primeiro de `links`). O título ganha
 ` | WorkEasy` se ainda não citar o site; a descrição é cortada em 160 caracteres. As páginas passam pelas
 mesmas verificações de frases proibidas e de preço. Saem indexáveis e no sitemap.
 
@@ -344,7 +346,7 @@ troca tardia sobre a interação (INP).
 
 `id`, `name`, `short_name`, `description`, `lang`, `dir`, `start_url`, `scope`, `display: standalone`, cores,
 `categories`, ícones (192 e 512 `any`, 512 `maskable`, SVG) e **quatro atalhos** (procurar profissionais,
-planejar uma corrida, pedir um serviço, minha conta). O teste confere que todo arquivo citado existe e que cada atalho
+meus serviços, pedir um serviço, minha conta). O teste confere que todo arquivo citado existe e que cada atalho
 aponta para uma rota que existe. O Chromium, via DevTools, não encontrou erro de manifesto nem de
 instalabilidade no build.
 
@@ -385,7 +387,7 @@ instalabilidade no build.
 Conferido no Chromium (Playwright), sobre o build de produção, servido por um servidor estático com URLs limpas:
 
 - **Manifesto**: responde 200. Tem `id`, `start_url`, `scope`, `display: standalone`, `lang: pt-BR`, `dir`, `categories`,
-  quatro ícones (192 e 512 `any`, 512 `maskable`, SVG) e quatro atalhos (`/search`, `/categorias`, `/pedido`, `/conta`).
+  quatro ícones (192 e 512 `any`, 512 `maskable`, SVG) e quatro atalhos (`/search`, `/meus-servicos`, `/pedido`, `/conta`).
 - **Service worker**: o `sw.js` gerado só tem `NetworkOnly`. Não há `CacheFirst`, `StaleWhileRevalidate`, `NetworkFirst`
   nem `CacheOnly`. Com o worker ativo, o único cache é o de pré-cache, com 155 entradas, incluindo `/offline.html`. Nenhuma
   entrada é de Supabase, de API ou de página pré-renderizada.

@@ -2,9 +2,9 @@ import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ExternalLink } from 'lucide-react';
 import { pagamento as t } from '../../copy/cliente/pagamento';
-import { AppError } from '../../lib/errors';
+import { AppError, errorAction } from '../../lib/errors';
+import { focusOnMount } from '../../lib/focusOnMount';
 import { trackStep } from '../../lib/journey';
-import { formatCents } from '../../lib/money';
 import { isDateOnly } from '../../lib/timezone';
 import { usePolling } from '../../lib/usePolling';
 import type { BookingView } from '../../services/bookings';
@@ -12,7 +12,9 @@ import { createCharge, isPaid, listBookingPayments, type PaymentMethod, type Pay
 import Button from '../ui/Button';
 import LinkButton from '../ui/LinkButton';
 import ErrorAlert from '../ErrorAlert';
+import FieldError from '../FieldError';
 import { CopyButton } from '../pro/ui';
+import { bookingNumber } from './clientBookingModel';
 import { simpleInput, simpleLabel, simpleSecondaryButton } from '../ui/classes';
 
 /** The open charge on screen, from payments-create or from the payments table. */
@@ -50,12 +52,20 @@ const PixPayNow: React.FC<{
   pending: PaymentRow | null;
   today: string;
   onPaid: () => void;
-}> = ({ booking, pending, today, onPaid }) => {
+  /** The job already started: the charge on screen can be paid, and no other can be made. */
+  onlyOpen?: boolean;
+}> = ({ booking, pending, today, onPaid, onlyOpen = false }) => {
   const id = useId();
   const usable = pending && !(pending.due_date && isDateOnly(pending.due_date) && pending.due_date < today) ? fromRow(pending) : null;
   const [charge, setCharge] = useState<OpenCharge | null>(usable);
   const [askDocument, setAskDocument] = useState(false);
   const [docNumber, setDocNumber] = useState('');
+  // Paid without the number the server asked for: the button never goes pale, it says what is missing
+  const [noNumber, setNoNumber] = useState(false);
+  const numberField = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (askDocument) numberField.current?.focus();
+  }, [askDocument]);
   const [busy, setBusy] = useState(false);
   const [checking, setChecking] = useState(false);
   const [notYet, setNotYet] = useState(false);
@@ -66,6 +76,11 @@ const PixPayNow: React.FC<{
 
   const pay = async (method: PaymentMethod) => {
     if (sending.current) return;
+    if (askDocument && !docNumber.trim()) {
+      setNoNumber(true);
+      numberField.current?.focus();
+      return;
+    }
     sending.current = true;
     tapped.current = true;
     setBusy(true);
@@ -81,8 +96,10 @@ const PixPayNow: React.FC<{
       });
       setAskDocument(false);
     } catch (err) {
-      if (err instanceof AppError && err.code === 'cpf_cnpj_required') setAskDocument(true);
-      setError(err);
+      // The first time it is a question, not a mistake: the field opens with the focus in it
+      const asking = err instanceof AppError && err.code === 'cpf_cnpj_required' && !askDocument;
+      if (asking) setAskDocument(true);
+      else setError(err);
     } finally {
       sending.current = false;
       setBusy(false);
@@ -127,13 +144,17 @@ const PixPayNow: React.FC<{
   const qr = safeQr(charge?.qrBase64 ?? null);
   const invoice = safeUrl(charge?.invoiceUrl ?? null);
 
+  // The professional has no account to receive yet: the button would only say it again
+  if (!charge && error instanceof AppError && error.detail === 'provider_payment_account_missing') {
+    return <div ref={focusOnMount} tabIndex={-1} className="focus:outline-hidden"><ErrorAlert error={error} /></div>;
+  }
+
   return (
     <div className="space-y-4">
-      <p className="text-lg font-semibold text-gray-900">{t.valor(formatCents(booking.price_cents))}</p>
       <div className="space-y-1 text-base text-gray-700">
         <p>{t.destino}</p>
         <p>
-          {t.devolucao}{' '}
+          {t.devolucao(bookingNumber(booking.id))}{' '}
           <Link to="/sac" className="text-primary underline">{t.sac}</Link>
         </p>
       </div>
@@ -148,7 +169,7 @@ const PixPayNow: React.FC<{
           {charge.pixPayload && (
             <div className="space-y-2">
               <label htmlFor={`${id}-pix`} className={simpleLabel}>{t.copiaCola}</label>
-              <textarea id={`${id}-pix`} readOnly rows={3} value={charge.pixPayload} className={`${simpleInput} font-mono text-sm`} onFocus={e => e.currentTarget.select()} />
+              <textarea id={`${id}-pix`} readOnly rows={3} value={charge.pixPayload} className={`${simpleInput} font-mono`} onFocus={e => e.currentTarget.select()} />
               <CopyButton text={charge.pixPayload} label={t.copiar} />
             </div>
           )}
@@ -169,7 +190,7 @@ const PixPayNow: React.FC<{
           <LinkButton onClick={() => void check(true)} disabled={checking}>
             {checking ? t.verificando : t.verificar}
           </LinkButton>
-          {charge.method !== 'pix' && (
+          {!onlyOpen && charge.method !== 'pix' && (
             <>
               <p className="text-base text-gray-700">{t.trocarPix}</p>
               <Button type="button" variant="simple" onClick={() => void pay('pix')} disabled={busy}>
@@ -185,34 +206,39 @@ const PixPayNow: React.FC<{
               <label htmlFor={`${id}-documento`} className={simpleLabel}>{t.documentoTitulo}</label>
               <p id={`${id}-documento-ajuda`} className="text-base text-gray-600 mb-2">{t.documentoTexto}</p>
               <input
+                ref={numberField}
                 id={`${id}-documento`}
                 inputMode="numeric"
                 autoComplete="off"
                 className={simpleInput}
                 value={docNumber}
-                aria-describedby={`${id}-documento-ajuda`}
-                onChange={e => setDocNumber(e.target.value)}
+                aria-invalid={noNumber ? true : undefined}
+                aria-describedby={`${id}-documento-ajuda${noNumber ? ` ${id}-documento-erro` : ''}`}
+                onChange={e => {
+                  setDocNumber(e.target.value);
+                  setNoNumber(false);
+                }}
               />
+              {noNumber && <FieldError id={`${id}-documento-erro`}>{t.documentoFalta}</FieldError>}
             </div>
           )}
-          <Button type="button" variant="simple" onClick={() => void pay('pix')} disabled={busy || (askDocument && !docNumber.trim())}>
+          <Button type="button" variant="simple" onClick={() => void pay('pix')} disabled={busy}>
             {busy ? t.gerando : t.pagar}
           </Button>
-          <p className="text-sm text-gray-600">{t.semSair}</p>
         </>
       )}
 
-      <ErrorAlert error={error} />
+      <ErrorAlert error={error} withAction={errorAction(error) === 'human'} />
       {error instanceof AppError && error.code === 'profile_incomplete' && (
         <Link to="/conta" className="text-base text-primary underline">{t.minhaConta}</Link>
       )}
 
-      {(!charge || charge.method === 'pix') && (
+      {!onlyOpen && (!charge || charge.method === 'pix') && (
         <div className="space-y-2">
           <LinkButton onClick={() => setMore(!more)} aria-expanded={more} aria-controls={`${id}-mais`}>{t.maisOpcoes}</LinkButton>
           {more && (
             <div id={`${id}-mais`} className="space-y-2">
-              <p className="text-sm text-gray-600">{t.outraPagina}</p>
+              <p className="text-base text-gray-600">{t.outraPagina}</p>
               <Button type="button" variant="simpleSecondary" disabled={busy} onClick={() => void pay('credit_card')}>{t.cartao}</Button>
               <Button type="button" variant="simpleSecondary" disabled={busy} onClick={() => void pay('boleto')}>{t.boleto}</Button>
             </div>

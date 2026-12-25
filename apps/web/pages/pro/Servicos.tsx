@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { Pencil, Plus } from 'lucide-react';
 import OccupationOptions from '../../components/catalog/OccupationOptions';
 import { findOccupation } from '../../catalog';
@@ -7,63 +7,24 @@ import type { PriceUnit } from '../../catalog/types';
 import { AppError } from '../../lib/errors';
 import { loadPublicSettings } from '../../config/features';
 import { naHora } from '../../copy/cliente/naHora';
-import { formatCents } from '../../lib/money';
+import { preco } from '../../copy/trabalho/preco';
 import { useAsync } from '../../lib/useAsync';
+import { useJourney } from '../../lib/useJourney';
 import { getPolicies, listMyOccupations } from '../../services/providers';
-import { centsToInput, parseReaisToCents } from '../../services/proFormat';
-import { closedPrice, deleteService, listMyServices, saveService, setServiceActive, type ServiceRow } from '../../services/proServices';
+import { parseReaisToCents } from '../../services/proFormat';
+import { closedPrice, deleteService, listMyServices, saveService, setServiceActive } from '../../services/proServices';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import ProPage from '../../components/pro/ProPage';
 import { useProvider } from '../../components/pro/proContext';
+import { draftOf, emptyDraft, priceText, type ServiceDraft } from '../../components/pro/serviceDraft';
 import { Badge, Card, ConfirmButton, EmptyState, Field, SectionTitle } from '../../components/pro/ui';
 import { inputClass, primaryButton, secondaryButton } from '../../components/pro/styles';
 
-interface Draft {
-  id?: string;
-  occupation: string;
-  title: string;
-  description: string;
-  priceMin: string;
-  priceMax: string;
-  unit: PriceUnit | '';
-  duration: string;
-  active: boolean;
-  instant: boolean;
-}
+// "Quanto você cobra?": one number on the simple screens
+const SimplePrices = lazy(() => import('./PrecoSimples'));
 
-const emptyDraft = (occupation: string): Draft => ({
-  occupation,
-  title: '',
-  description: '',
-  priceMin: '',
-  priceMax: '',
-  unit: '',
-  duration: '',
-  active: true,
-  instant: false,
-});
-
-const draftOf = (service: ServiceRow): Draft => ({
-  id: service.id,
-  occupation: service.occupation_slug,
-  title: service.title,
-  description: service.description ?? '',
-  priceMin: centsToInput(service.price_min_cents),
-  priceMax: service.price_max_cents === null ? '' : centsToInput(service.price_max_cents),
-  unit: service.unit,
-  duration: service.duration_minutes === null ? '' : String(service.duration_minutes),
-  active: service.active,
-  instant: service.instant_booking,
-});
-
-const priceText = (service: Pick<ServiceRow, 'price_min_cents' | 'price_max_cents' | 'unit'>): string => {
-  const { price_min_cents: min, price_max_cents: max } = service;
-  const range = max !== null && max !== min ? `${formatCents(min)} a ${formatCents(max)}` : formatCents(min);
-  return `${range} ${PRICE_UNIT_LABELS[service.unit]}`;
-};
-
-const toInput = (providerId: string, draft: Draft) => {
+const toInput = (providerId: string, draft: ServiceDraft) => {
   const min = parseReaisToCents(draft.priceMin);
   if (min === null) throw new AppError('invalid_input', { message: 'Informe o preço em reais, por exemplo 150,00.' });
   const max = draft.priceMax.trim() ? parseReaisToCents(draft.priceMax) : null;
@@ -85,14 +46,14 @@ const toInput = (providerId: string, draft: Draft) => {
   };
 };
 
-const ServiceForm: React.FC<{ providerId: string; initial: Draft; occupations: string[]; onDone: () => void; onCancel: () => void }> = ({
+const ServiceForm: React.FC<{ providerId: string; initial: ServiceDraft; occupations: string[]; onDone: () => void; onCancel: () => void }> = ({
   providerId,
   initial,
   occupations,
   onDone,
   onCancel,
 }) => {
-  const [draft, setDraft] = useState<Draft>(initial);
+  const [draft, setDraft] = useState<ServiceDraft>(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const policies = useAsync(() => getPolicies([draft.occupation]), draft.occupation);
@@ -106,7 +67,7 @@ const ServiceForm: React.FC<{ providerId: string; initial: Draft; occupations: s
     durationMinutes: draft.duration.trim() ? Number(draft.duration) : null,
     unit: draft.unit,
   });
-  const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft(current => ({ ...current, [key]: value }));
+  const set = <K extends keyof ServiceDraft>(key: K, value: ServiceDraft[K]) => setDraft(current => ({ ...current, [key]: value }));
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -201,7 +162,7 @@ const ServiceForm: React.FC<{ providerId: string; initial: Draft; occupations: s
 const Services: React.FC = () => {
   const { provider } = useProvider();
   const data = useAsync(async () => ({ services: await listMyServices(provider.id), occupations: await listMyOccupations(provider.id) }), provider.id);
-  const [editing, setEditing] = useState<Draft | null>(null);
+  const [editing, setEditing] = useState<ServiceDraft | null>(null);
   const [error, setError] = useState<unknown>(null);
 
   if (data.loading && !data.data) return <PageStatus />;
@@ -284,10 +245,19 @@ const Services: React.FC = () => {
   );
 };
 
-const Servicos: React.FC = () => (
-  <ProPage title="Serviços e preços">
-    <Services />
-  </ProPage>
-);
+const Servicos: React.FC = () => {
+  const { isNew } = useJourney('trabalho');
+  return isNew ? (
+    <ProPage title={preco.titulo}>
+      <Suspense fallback={<PageStatus />}>
+        <SimplePrices />
+      </Suspense>
+    </ProPage>
+  ) : (
+    <ProPage title="Serviços e preços">
+      <Services />
+    </ProPage>
+  );
+};
 
 export default Servicos;

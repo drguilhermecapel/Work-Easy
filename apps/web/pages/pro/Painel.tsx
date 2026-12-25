@@ -12,6 +12,7 @@ import { listMyServices } from '../../services/proServices';
 import type { ProviderRow } from '../../services/types';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
+import { simpleScope } from '../../components/ui/simpleScope';
 import BookingList from '../../components/pro/BookingList';
 import ProPage from '../../components/pro/ProPage';
 import { useProvider } from '../../components/pro/proContext';
@@ -162,11 +163,12 @@ const Panel: React.FC = () => {
 };
 
 const Painel: React.FC = () => {
-  const { isNew, ready } = useJourney('trabalho');
+  const { isNew } = useJourney('trabalho');
   if (isNew) {
     return (
       <ProPage title={inicio.titulo} banner={false} needsProvider={false}>
-        <Suspense fallback={<PageStatus />}>{ready ? <Inicio /> : <PageStatus />}</Suspense>
+        {/* The shared alert and the loading line read at 16 px here */}
+        <div className={simpleScope}><Suspense fallback={<PageStatus />}><Inicio /></Suspense></div>
       </ProPage>
     );
   }

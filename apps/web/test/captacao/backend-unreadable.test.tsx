@@ -40,7 +40,7 @@ describe('acquisition pages when platform_settings cannot be read', () => {
 
   it('prints no proposal limit and no weekly limit', async () => {
     renderCaptacao('/como-funciona');
-    expect(await screen.findByText(/Cada pedido recebe um número limitado de propostas/)).toBeInTheDocument();
+    expect(await screen.findByText(/Cada pedido recebe um número limitado de respostas/)).toBeInTheDocument();
     expect(screen.queryByText(/Cada pedido recebe até/)).not.toBeInTheDocument();
     renderCaptacao('/para-familias');
     expect(await screen.findByText(/é definido pela plataforma/)).toBeInTheDocument();

@@ -1,4 +1,5 @@
-// Journey "dirigir" (plan DM-04): the driver's own screen in its 8 states, a whole ride in five taps.
+// Journey "dirigir" (plan DM-04): the driver's own screen in its 8 states, a whole ride in five taps, and at the end the
+// same address with the rides closed.
 //
 // Only in --mock with --ui nova: the ride network is answered here, one step at a time, with invented figures. The old
 // panel opens for everyone else, and a real ride is driven on two phones in the rehearsal (docs/operacao/32).
@@ -23,7 +24,7 @@ export const journey = {
     // Two rides of today, one of them cancelled and still without a value, over what was left from before
     const entry = (leg_id, kind, income) => ({ operation_id: `${leg_id}${kind}`, leg_id, kind, at_time: new Date().toISOString(), gross: income || null, income,
       reward: 0, paid: 0, fee: 0, extras: 0, toll_cents: 0, status: 'completed', protocol: null });
-    const world = { driver: null, offers: [], rides: [], nav: { phase: 'arriving' } };
+    const world = { driver: null, offers: [], rides: [], nav: { phase: 'arriving' }, closed: false };
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
     const on = (name, build) => page.route(url => url.pathname.endsWith(`/rpc/${name}`), route =>
       route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify(build()) }));
@@ -39,7 +40,7 @@ export const journey = {
         entries: income && now ? [entry(LEG, 'earned', income), entry('00000000-0000-4000-8000-0000000e0003', 'cancel_pending', 0)] : [] };
     });
     await on('ride_dashboard', () => ({
-      enabled: true, quote_enabled: true, dispatch_enabled: true, dispatch_waves: false, simulation: !world.signup, areas: [], quotes: [], reviews: [],
+      enabled: !world.closed, quote_enabled: true, dispatch_enabled: true, dispatch_waves: false, simulation: !world.signup, areas: [], quotes: [], reviews: [],
       driver: world.driver, offers: world.offers, rides: world.rides,
     }));
     await on('driver_navigation', () => ({
@@ -47,6 +48,7 @@ export const journey = {
       instruction: null, geometry: null, external_allowed: true, pickup_deviation_seconds: null, arrived: false, near: null, ...world.nav,
     }));
     await on('ride_offer_assistance', () => null);
+    await on('my_driver_waitlist', () => ({ open: false, entry: null }));
     // Plan DM-13: the wait at the pickup, in a market with a rule and no amount
     let wait = 275_000;
     await on('ride_cancel_preview', () => ({ now: new Date().toISOString(), fee_cents: 0, later_cents: 0, free_until: null, no_show_at: new Date(Date.now() + wait).toISOString(), no_show_cents: 0 }));
@@ -134,6 +136,12 @@ export const journey = {
     await page.reload();
     await title('Você está offline');
     await j.step('offline');
+    // The full panel stays open: its address sends a driver to this screen only without "?completo=1"
+    await page.locator('summary').filter({ hasText: 'Mais opções' }).click();
+    await page.getByRole('link', { name: 'Abrir o painel completo' }).click();
+    await title('Painel do motorista');
+    await page.goBack();
+    await title('Você está offline');
     await tap('Ver meus ganhos');
     await page.getByText('Nenhuma corrida hoje.').waitFor();
     await j.step('ganhos-sem-corrida');
@@ -180,5 +188,14 @@ export const journey = {
     await tap('Ver meus ganhos');
     await page.getByText('Corridas de hoje').waitFor();
     await j.step('ganhos');
+    // Closed again: a driver may try later, and who never signed up reads that it is not open yet
+    Object.assign(world, { closed: true, rides: [] });
+    await j.goto('/motorista');
+    await page.getByText('As corridas não estão abertas agora.').waitFor();
+    await j.step('fechado-para-o-motorista');
+    world.driver = null;
+    await tap('Tentar de novo');
+    await page.getByText('Ainda não abrimos para motoristas.').waitFor();
+    await j.step('fechado-sem-cadastro');
   },
 };

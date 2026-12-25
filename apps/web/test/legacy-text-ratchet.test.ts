@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 // eslint.legacy-text.json lists the screens written before the text convention (plan FD-04). It only shrinks: when a
 // screen moves its words to copy/, it leaves the list and this number goes down in the same change. Raising it needs a
 // written reason in the pull request.
-const LEGACY_MAX = 266;
+const LEGACY_MAX = 255;
 
 const ROOT = process.cwd();
 const { files } = JSON.parse(readFileSync(join(ROOT, 'eslint.legacy-text.json'), 'utf8')) as { files: string[] };

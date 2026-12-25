@@ -27,7 +27,7 @@ describe('errors of the Pro area', () => {
 
   it('translates the codes Edge Functions answer', async () => {
     const answered = (code: string) => toAppError({ error: { code, message: 'x' } });
-    expect((await proError(answered('provider_payment_account_missing'))).message).toMatch(/Ative o recebimento/);
+    expect((await proError(answered('provider_payment_account_missing'))).message).toMatch(/diga onde você quer receber/);
     expect((await proError(answered('quote_not_accepted'))).message).toMatch(/aceitos/);
     expect((await proError(answered('already_subscribed'))).message).toMatch(/Já existe uma assinatura/);
     // Known to lib/errors: unchanged

@@ -15,6 +15,10 @@ export interface StaticPage {
   title: string;
   description: string;
   h1: string;
+  /** One sentence on what the page is about, shown before the program arrives (the page says it in its own way). */
+  lead?: string;
+  /** The main button before the program arrives, when it is none of the links. */
+  main?: StaticPageLink;
   paragraphs: string[];
   links: StaticPageLink[];
 }

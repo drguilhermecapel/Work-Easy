@@ -38,7 +38,7 @@ const ConfirmDialog: React.FC<{
         aria-labelledby={`${id}-titulo`}
         aria-describedby={children ? `${id}-texto` : undefined}
         tabIndex={-1}
-        className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl"
+        className="max-h-full w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl"
       >
         <h2 id={`${id}-titulo`} className="text-lg font-bold text-gray-800">
           {title}

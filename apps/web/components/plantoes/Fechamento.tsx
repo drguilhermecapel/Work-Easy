@@ -48,7 +48,7 @@ function Finalize({ shift: s, refresh }: { shift: AttendanceShift; refresh: () =
         <h3 className="font-semibold text-base text-gray-900">{s.manager ? s.provider_name : s.team_name} · {occupationLabel(s.occupation_slug)}</h3>
         <span className="rounded-full bg-gray-100 font-semibold px-3 py-1">{attendanceStatus(s)}</span>
       </div>
-      <p>{s.manager && s.team_name + ' · '}{s.unit} · {s.sector} · {s.intermediated ? 'Work Easy' : 'Escala interna'}</p>
+      <p>{s.manager && s.team_name + ' · '}{s.unit} · {s.sector} · {s.intermediated ? 'WorkEasy' : 'Escala interna'}</p>
       <p>{formatShift(s)} · {hours(elapsedMinutes(s.starts_at, s.ends_at))} previstas</p>
       {s.marks.length === 2 && <p>Registro de {formatMoment(s.marks[0].worked_at)} até {formatMoment(s.marks[1].worked_at)} · {hours(workedMinutes(s))}</p>}
       {absent ? <p>Sem cobrança por ausência.</p> : <>
@@ -62,7 +62,7 @@ function Finalize({ shift: s, refresh }: { shift: AttendanceShift; refresh: () =
         {s.booking_id ? <Link className={linkClass} to={'/atendimentos/' + s.booking_id}>
           {s.booking_status === 'accepted' && s.manager ? 'Acessar pagamento' : 'Ver atendimento'}
           {s.booking_status && ' · ' + BOOKING_STATUS_LABELS[s.booking_status]}
-        </Link> : !s.intermediated && <p>Pagamento combinado fora do Work Easy.</p>}
+        </Link> : !s.intermediated && <p>Pagamento combinado fora do WorkEasy.</p>}
         <div><Link className={linkClass} to={'?aba=ponto&turno=' + s.id}>Conferir ponto</Link></div>
       </>}
       <ConfirmDialog open={open} title="Fechar este plantão?" confirmLabel="Confirmar fechamento" busy={busy}
@@ -128,7 +128,7 @@ export default function Fechamento(props: AttendanceProps) {
           </Field>
           <Field label="Contratação" id="fechamento-tipo">
             <select id="fechamento-tipo" className={inputClass} value={type} onChange={event => setType(event.target.value)}>
-              <option value="">Todas</option><option value="app">Pelo Work Easy</option><option value="own">Escala interna</option>
+              <option value="">Todas</option><option value="app">Pelo WorkEasy</option><option value="own">Escala interna</option>
             </select>
           </Field>
         </div>}

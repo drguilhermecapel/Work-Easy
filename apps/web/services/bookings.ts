@@ -247,8 +247,8 @@ export const setBookingAddress = async (bookingId: string, input: BookingAddress
 export const getCounterpartPhone = async (booking: Pick<BookingView, 'role' | 'client_id' | 'provider_id'>): Promise<string | null> => {
   const other = booking.role === 'client' ? booking.provider_id : booking.role === 'provider' ? booking.client_id : null;
   if (!other) return null;
-  const { data } = await db().from('profiles').select('id, phone').eq('id', other).maybeSingle();
-  const phone = (data as { phone?: unknown } | null)?.phone;
+  // A failed read is an error, not "no phone": with a weak network the screen would say that the client gave none
+  const phone = unwrapMaybe<{ phone?: unknown }>(await db().from('profiles').select('id, phone').eq('id', other).maybeSingle())?.phone;
   return typeof phone === 'string' && phone ? phone : null;
 };
 

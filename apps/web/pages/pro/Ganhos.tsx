@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
-import { Link, Navigate, useLocation } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { findOccupation } from '../../catalog';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
+import AccountNotice from '../../components/pro/AccountNotice';
 import CommissionTerms from '../../components/pro/CommissionTerms';
 import { accountState, earningTotals, listEarnings, type Earning, type EarningState } from '../../components/pro/earnings';
+import FocusedStatus from '../../components/ui/FocusedStatus';
 import LegacyRenewal from '../../components/pro/LegacyRenewal';
 import MoreOptions from '../../components/pro/MoreOptions';
 import PayoutCard from '../../components/pro/PayoutCard';
@@ -12,26 +14,25 @@ import { useProvider } from '../../components/pro/proContext';
 import ProPage from '../../components/pro/ProPage';
 import ReceivingWizard from '../../components/pro/ReceivingWizard';
 import Button from '../../components/ui/Button';
-import { cardClassRoomy, simpleSecondaryButton } from '../../components/ui/classes';
+import { cardClassRoomy } from '../../components/ui/classes';
 import EmptyState from '../../components/ui/EmptyState';
 import LinkButton from '../../components/ui/LinkButton';
 import { simpleScope } from '../../components/ui/simpleScope';
-import { features, loadPublicSettings } from '../../config/features';
+import { loadPublicSettings } from '../../config/features';
 import { ganhos as t } from '../../copy/trabalho/ganhos';
 import { receber } from '../../copy/trabalho/receber';
 import { formatCents } from '../../lib/money';
 import { formatDateBR } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
 import { useJourney } from '../../lib/useJourney';
+import { useWhenHere } from '../../lib/whenHere';
 import { usePolling } from '../../lib/usePolling';
-import { externalLinkProps } from '../../platform/external';
 import { listMyEarnings } from '../../services/charges';
 import { listMyBookings } from '../../services/proAgenda';
 import { getMyPaymentAccount } from '../../services/proBilling';
 import { monthStartSaoPaulo } from '../../services/proFormat';
 import { listQuotes } from '../../services/quotes';
 import { serviceCommissionOptions } from '../../services/serviceCommission';
-import { conciergeLink } from '../cliente/concierge';
 
 // Plan QT-11 (ui_journeys.trabalho): how much the person has to receive and received, and where to receive it, asked
 // only when there is money to come.
@@ -72,12 +73,25 @@ const STATE_LOOK: Record<EarningState, string> = {
   problema: 'bg-red-100 text-red-800',
 };
 
+/** What the client paid and what comes out of it, one idea per line; with a commission, also what is left. */
+const Amounts: React.FC<{ item: Earning }> = ({ item }) => {
+  const charged = formatCents(item.chargedCents);
+  if (item.state === 'devolvido') return <p>{t.cobrado(charged)}</p>;
+  const paid = item.state === 'pago' || item.state === 'recebido';
+  const main = item.tariff ? (paid ? t.clientePagou : t.clientePaga)(charged) : t.recebe(formatCents(item.netCents));
+  return (
+    <>
+      <p className="text-xl font-bold text-gray-900">{main}</p>
+      {!item.tariff && <p>{t.cobrado(charged)}</p>}
+      <p>{item.tariff ? t.menosTarifa : t.comissao(formatCents(item.feeCents))}</p>
+    </>
+  );
+};
+
 const EarningItem: React.FC<{ item: Earning; title: string }> = ({ item, title }) => (
   <li className={`${cardClassRoomy} space-y-1 text-base text-gray-700`}>
     <h3 className="font-semibold text-gray-800 break-words">{title}</h3>
-    {item.state !== 'devolvido' && <p className="text-xl font-bold text-gray-900">{t.recebe(formatCents(item.netCents))}</p>}
-    <p>{t.cobrado(formatCents(item.chargedCents))}</p>
-    {item.state !== 'devolvido' && <p>{item.tariff ? t.menosTarifa : t.comissao(formatCents(item.feeCents))}</p>}
+    <Amounts item={item} />
     <p className="pt-1">
       <span className={`inline-block rounded-2xl px-3 py-1 font-semibold ${STATE_LOOK[item.state]}`}>
         {t.situacao[item.state]}{item.receivedAt ? ` ${t.em(formatDateBR(item.receivedAt))}` : ''}
@@ -91,44 +105,48 @@ const title = 'text-lg font-bold text-gray-800';
 
 const Content: React.FC = () => {
   const { provider } = useProvider();
+  const navigate = useNavigate();
   const { hash } = useLocation();
   const approved = provider.status === 'approved';
   const { data, error, reload } = useAsync(() => load(provider.id, approved), `${provider.id}:${provider.status}`);
-  // "Cadastrar" on the home and "Ativar recebimento" on the charges come with #recebimento: straight to the questions
-  const asked = hash === '#recebimento';
-  const [filling, setFilling] = useState(asked);
+  // The questions are an entry of the history of their own, so the phone's Back returns from the first one to this
+  // page. "Cadastrar" on the other screens comes straight to them, and who leaves them still finds the offer here
+  const filling = hash === '#recebimento';
+  const [asked] = useState(filling);
+  // The data went in, before the next read of the account says so: never offers it again in between
+  const [sent, setSent] = useState(false);
+  // The account can take seconds to be created: who went to another screen meanwhile stays there
+  const whenHere = useWhenHere();
   const [all, setAll] = useState(false);
-  const canFill = approved && data !== undefined && (data.account === 'none' || data.account === 'stuck');
+  const canFill = approved && (data?.account === 'stuck' || (data?.account === 'none' && !sent));
   usePolling(reload, { enabled: Boolean(data) && !(canFill && filling), intervalMs: 30_000, slowIntervalMs: 60_000 });
-  if (!data) return error ? <ErrorAlert error={error} withAction onRetry={reload} /> : <PageStatus />;
+  if (!data) return error ? <div className={simpleScope}><ErrorAlert error={error} withAction onRetry={reload} /></div> : <PageStatus />;
 
-  if (canFill && filling) return <ReceivingWizard onExit={() => { setFilling(false); reload(); }} onDone={() => { setFilling(false); reload(); }} />;
+  const leave = () => {
+    navigate('/pro/ganhos', { replace: true });
+    reload();
+  };
+  if (canFill && filling) return <ReceivingWizard onExit={leave} onDone={() => { setSent(true); whenHere(leave); }} />;
 
-  const phone = features.conciergeWhatsApp;
   const offer = canFill && (data.needsAccount || asked || data.account === 'stuck');
   const toAccept = data.options.filter(option => option.charging_enabled && !option.accepted_at);
   const others = data.options.filter(option => !toAccept.includes(option));
+  // Without a commission to accept or accepted, none is charged (private.service_fee_cents): its rules would only confuse
+  const rules = data.options.length === 0
+    ? [t.como.gratis, t.como.nada, t.como.soAceitando, t.como.soTarifa]
+    : [t.como.gratis, t.como.comissao, t.como.recorrente, t.como.tarifa, t.como.proprios];
   return (
     <>
-      <ErrorAlert error={error} />
+      {Boolean(error) && <div className={simpleScope}><ErrorAlert error={error} /></div>}
+      {sent && data.account === 'active' && <FocusedStatus>{t.conta.ativa}</FocusedStatus>}
       {offer && (
         <section aria-labelledby="ganhos-conta" className={`${cardClassRoomy} space-y-3`}>
           <h2 id="ganhos-conta" className={title}>{t.conta.titulo}</h2>
           <p className="text-base text-gray-700">{data.account === 'stuck' ? t.conta.retomar : t.conta.texto}</p>
-          <Button variant="simple" onClick={() => setFilling(true)}>{t.conta.botao}</Button>
+          <Button variant="simple" onClick={() => navigate('#recebimento')}>{t.conta.botao}</Button>
         </section>
       )}
-      {data.account === 'creating' && <p role="status" className="text-base text-gray-700">{t.conta.preparando}</p>}
-      {data.account === 'help' && (
-        <div className={`${cardClassRoomy} space-y-3`}>
-          <p className="text-base text-gray-700">{t.conta.ajuda}</p>
-          {phone ? (
-            <a {...externalLinkProps(conciergeLink(phone, t.conta.ajudaMensagem))} className={simpleSecondaryButton}>{t.conta.falar}</a>
-          ) : (
-            <Link to="/sac" className={simpleSecondaryButton}>{t.conta.falar}</Link>
-          )}
-        </div>
-      )}
+      {(data.account === 'creating' || data.account === 'help') && <AccountNotice state={data.account} />}
       {data.payout && data.account === 'active' && <PayoutCard />}
       <section aria-label={t.titulo} className={`${cardClassRoomy} space-y-3`}>
         <dl className="space-y-3">
@@ -139,13 +157,14 @@ const Content: React.FC = () => {
             </div>
           ))}
         </dl>
-        {data.lines.some(item => item.tariff) && <p className="text-base text-gray-600">{t.tarifa}</p>}
-        {data.account === 'active' && <p className="text-base text-green-700">{t.conta.ativa}</p>}
+        {data.lines.some(item => item.tariff) && <p className="text-base text-gray-600">{data.lines.every(item => item.tariff) ? t.tarifa : t.tarifaEmParte}</p>}
+        {data.account === 'active' && !sent && <p className="text-base text-green-700">{t.conta.ativa}</p>}
         {!approved && <p className="text-base text-gray-700">{t.conta.aguarde}</p>}
         {canFill && !offer && <p className="text-base text-gray-700">{t.conta.depois}</p>}
       </section>
+      {data.account === 'active' && !data.payout && <AccountNotice state="active" />}
       {toAccept.length > 0 && (
-        <section aria-labelledby="ganhos-condicoes" className={`${cardClassRoomy} space-y-3 ${simpleScope}`}>
+        <section aria-labelledby="ganhos-condicoes" className={`${cardClassRoomy} space-y-3`}>
           <h2 id="ganhos-condicoes" className={title}>{t.condicoes.titulo}</h2>
           <CommissionTerms options={toAccept} onAccepted={reload} />
         </section>
@@ -165,24 +184,23 @@ const Content: React.FC = () => {
       </section>
       <MoreOptions label={t.como.titulo}>
         <ul className="list-disc space-y-2 pl-5 text-base text-gray-700">
-          {[t.como.gratis, t.como.comissao, t.como.recorrente, t.como.tarifa, t.como.proprios].map(line => <li key={line}>{line}</li>)}
+          {rules.map(line => <li key={line}>{line}</li>)}
         </ul>
-        {data.options.length === 0 ? <p className="text-base text-gray-700">{t.como.nenhuma}</p> : <CommissionTerms options={others} onAccepted={reload} />}
+        {others.length > 0 && <CommissionTerms options={others} onAccepted={reload} />}
       </MoreOptions>
-      <div className={simpleScope}><LegacyRenewal providerId={provider.id} /></div>
+      <LegacyRenewal providerId={provider.id} />
     </>
   );
 };
 
 /** With the switch off the old screen answers, and the other way round (pages/pro/Recebimentos.tsx). */
 const Ganhos: React.FC = () => {
-  const { isNew, ready } = useJourney('trabalho');
+  const { isNew } = useJourney('trabalho');
   const { hash } = useLocation();
-  if (!ready) return <PageStatus />;
   if (!isNew) return <Navigate to={{ pathname: '/pro/recebimentos', hash }} replace />;
   return (
     <ProPage title={t.titulo} banner={false}>
-      <div className="mx-auto max-w-xl space-y-5"><Content /></div>
+      <div className={`mx-auto max-w-xl space-y-5 ${simpleScope}`}><Content /></div>
     </ProPage>
   );
 };

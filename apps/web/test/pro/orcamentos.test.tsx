@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ERROR_MESSAGES } from '../../lib/errors';
 import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { baseTables, isEq, ok, providerRow, ruleError, signInProvider, type ProFake, type TableCall } from './fake';
+import { baseTables, isEq, ok, providerRow, refusesQuoteChange, ruleError, signInProvider, type ProFake, type TableCall } from './fake';
+import { onOldScreens } from '../fixtures/telasAntigas';
 
 vi.mock('../../lib/supabase', async () => {
   const { createProFake } = await import('./fake');
@@ -10,6 +11,7 @@ vi.mock('../../lib/supabase', async () => {
 });
 
 const { supabase } = await import('../../lib/supabase');
+const { latest, onTheirWay } = await import('../../services/quoteDrafts');
 const { renderPro } = await import('./render');
 const fake = supabase as unknown as ProFake;
 
@@ -21,8 +23,8 @@ let quotes: Row[];
 const serverTotal = (items: Array<{ quantity: number; unit_price_cents: number }>) =>
   items.reduce((sum, item) => sum + Math.round(item.quantity * item.unit_price_cents), 0);
 
-/** The second step of "save and send" (status draft -> sent) fails this many times. */
-let sendFailures: number;
+/** The answer to this many first saves is lost, after the server did them. */
+let lostAnswers: number;
 
 const quote = (overrides: Record<string, unknown> = {}) => ({
   id: 'q-1',
@@ -45,24 +47,24 @@ const quote = (overrides: Record<string, unknown> = {}) => ({
 beforeEach(() => {
   fake.reset();
   signInProvider(fake);
+  onTheirWay.clear();
+  latest.clear();
   quotes = [];
-  sendFailures = 0;
+  lostAnswers = 0;
   fake.tables = {
     ...baseTables({ provider: providerRow() }),
     provider_clients: () => ok([{ id: 'cli-1', client_id: null, name: 'Carlos Dias', phone: '+5511987654321', email: null, notes: null, origin: 'own', created_at: '2026-10-01T00:00:00Z' }]),
     quotes: (call: TableCall) => {
       if (call.op === 'insert') {
-        const payload = call.payload as { items: Array<{ quantity: number; unit_price_cents: number }> };
-        const row = quote({ id: `q-${quotes.length + 1}`, ...payload, total_cents: serverTotal(payload.items) });
+        const payload = call.payload as { id: string; items: Array<{ quantity: number; unit_price_cents: number }> };
+        if (quotes.some(item => item.id === payload.id)) return { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint "quotes_pkey"' } };
+        const row = quote({ ...payload, total_cents: serverTotal(payload.items) });
         quotes = [row, ...quotes];
-        return ok(row);
+        return lostAnswers-- > 0 ? { data: null, error: { name: 'TypeError', message: 'Failed to fetch' } } : ok(row);
       }
       if (call.op === 'update') {
-        if ((call.payload as Row).status === 'sent' && sendFailures > 0) {
-          sendFailures -= 1;
-          return { data: null, error: { name: 'TypeError', message: 'Failed to fetch' } };
-        }
         const payload = call.payload as Row & { items?: Array<{ quantity: number; unit_price_cents: number }> };
+        if (refusesQuoteChange(quotes.find(item => isEq(call, 'id', item.id)), payload)) return ruleError('invalid_transition');
         quotes = quotes.map(item =>
           isEq(call, 'id', item.id) ? { ...item, ...payload, ...(payload.items ? { total_cents: serverTotal(payload.items) } : {}) } : item,
         );
@@ -84,6 +86,8 @@ const fillFirstItem = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.type(screen.getByLabelText('Item 1: quantidade'), '2');
   await user.type(screen.getByLabelText('Item 1: preço unitário (R$)'), '150,00');
 };
+
+onOldScreens();
 
 describe('/pro/orcamentos', () => {
   it('explains the empty state', async () => {
@@ -108,6 +112,7 @@ describe('/pro/orcamentos', () => {
     await user.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
     expect(await screen.findByText('Orçamento salvo.')).toBeInTheDocument();
     expect(fake.tableCalls.find(call => call.table === 'quotes' && call.op === 'insert')?.payload).toEqual({
+      id: expect.stringMatching(/^[\da-f-]{36}$/),
       provider_client_id: 'cli-1',
       client_name: 'Carlos Dias',
       client_phone: '+5511987654321',
@@ -152,23 +157,18 @@ describe('/pro/orcamentos', () => {
     expect(quotes).toEqual([]);
   });
 
-  it('does not insert a second draft when sending fails after the draft was saved', async () => {
-    sendFailures = 1;
+  it('makes one quote when the answer to the first try is lost and the person sends it again', async () => {
+    lostAnswers = 1;
     const user = userEvent.setup();
     renderPro('/pro/orcamentos');
     await user.click(await screen.findByRole('button', { name: /Novo orçamento/ }));
     await fillFirstItem(user);
     await user.click(screen.getByRole('button', { name: 'Salvar e enviar ao cliente' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(ERROR_MESSAGES.network);
-    expect(quotes).toHaveLength(1);
-    expect(quotes[0].status).toBe('draft');
 
-    // The next click updates the same draft and sends it
     await user.click(screen.getByRole('button', { name: 'Salvar e enviar ao cliente' }));
     expect(await screen.findByText('Orçamento enviado. Compartilhe o link com o cliente.')).toBeInTheDocument();
-    expect(quotes).toHaveLength(1);
-    expect(quotes[0].status).toBe('sent');
-    expect(fake.tableCalls.filter(call => call.table === 'quotes' && call.op === 'insert')).toHaveLength(1);
+    expect(quotes).toEqual([expect.objectContaining({ status: 'sent', title: 'Pintura da sala' })]);
   });
 
   it('limits each item description to 500 characters, the same limit the database keeps', async () => {
@@ -295,6 +295,19 @@ describe('/pro/orcamentos', () => {
     await user.click(screen.getByRole('button', { name: 'Sim, excluir' }));
     expect(await screen.findByText(/Você ainda não fez orçamentos/)).toBeInTheDocument();
     expect(quotes).toEqual([]);
+  });
+
+  it('changes the price of a quote the client already has, under the same link', async () => {
+    quotes = [quote({ status: 'sent' })];
+    const user = userEvent.setup();
+    renderPro('/pro/orcamentos');
+    await user.click(await screen.findByRole('button', { name: 'Abrir Pintura da sala' }));
+    const price = await screen.findByLabelText('Item 1: preço unitário (R$)');
+    await user.clear(price);
+    await user.type(price, '170');
+    await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+    expect(await screen.findByText('Orçamento salvo.')).toBeInTheDocument();
+    expect(quotes).toEqual([expect.objectContaining({ status: 'sent', total_cents: 34000, public_token: TOKEN })]);
   });
 
   it('locks an answered quote and links the accepted one to the charge', async () => {

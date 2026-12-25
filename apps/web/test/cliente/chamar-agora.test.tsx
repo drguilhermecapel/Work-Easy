@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { expectAccessibleScreen } from '../a11y/contract';
 import { profileRow, type FakeSupabase, type TableCall } from '../web/fakeSupabase';
 import { chamarAgora as t } from '../../copy/cliente/chamarAgora';
@@ -64,8 +64,8 @@ const renderAt = (path: string) =>
 beforeEach(() => {
   sessionStorage.clear();
   localStorage.clear();
-  localStorage.setItem('we-ui', 'nova');
-  localStorage.setItem('we-ui-journeys', JSON.stringify({ cliente: 'opt_in' }));
+  localStorage.setItem('we-ui-2', 'nova');
+  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ cliente: 'opt_in' }));
   state.on = true;
   request = REQUEST;
   call = calling;
@@ -98,9 +98,9 @@ beforeEach(() => {
 });
 
 const toWhen = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(await screen.findByRole('radio', { name: 'Lapa' }));
-  await user.click(screen.getByRole('button', { name: 'Continuar' }));
-  await screen.findByRole('radio', { name: pedido.dias.asap });
+  await user.type(await screen.findByRole('textbox', { name: pedido.onde }), 'lapa');
+  await user.click(await screen.findByRole('button', { name: 'Lapa' }));
+  await screen.findByRole('button', { name: pedido.quantoAntes });
 };
 
 describe('calling', () => {
@@ -108,8 +108,7 @@ describe('calling', () => {
     const user = userEvent.setup();
     renderAt('/pedido?servico=encanador');
     await toWhen(user);
-    await user.click(await screen.findByRole('radio', { name: t.opcao }));
-    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    await user.click(await screen.findByRole('button', { name: t.opcao }));
     expect(await screen.findByText(/custa de R\$\s90,00 a R\$\s120,00/)).toBeInTheDocument();
     expect(screen.getByText(t.comoFunciona)).toBeInTheDocument();
     expectAccessibleScreen();
@@ -120,14 +119,46 @@ describe('calling', () => {
     expect(insert?.payload).toMatchObject({ urgent: true, preferred_dates: 'Agora' });
   });
 
+  it('left while the call goes out, opened again and tapped again, is the same request', async () => {
+    const user = userEvent.setup();
+    const going: Array<() => void> = [];
+    fake.rpcs.call_now = (() => new Promise(resolve => { going.push(() => resolve(told)); })) as never;
+    window.history.replaceState(null, '', '/pedido?servico=encanador');
+    onTestFinished(() => window.history.replaceState(null, '', '/'));
+    render(
+      <AuthProvider>
+        <BrowserRouter>
+          <Link to="/outra">Outra tela</Link>
+          <Link to="/pedido?servico=encanador">De volta</Link>
+          <Routes>
+            <Route path="/pedido" element={<Pedido />} />
+            <Route path="*" element={<p>Tela do pedido</p>} />
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>,
+    );
+    await toWhen(user);
+    await user.click(await screen.findByRole('button', { name: t.opcao }));
+    await user.click(await screen.findByRole('button', { name: t.chamar }));
+    await waitFor(() => expect(going).toHaveLength(1));
+    await user.click(screen.getByRole('link', { name: 'Outra tela' }));
+    await user.click(screen.getByRole('link', { name: 'De volta' }));
+    await user.click(await screen.findByRole('button', { name: t.chamar }));
+    await waitFor(() => expect(going).toHaveLength(2));
+    await act(async () => going.forEach(answer => answer()));
+    expect(await screen.findByText('Tela do pedido')).toBeInTheDocument();
+    const sent = fake.tableCalls.filter(item => item.table === 'requests' && item.op === 'insert').map(item => (item.payload as { id: string }).id);
+    expect(sent).toHaveLength(2);
+    expect(new Set(sent).size).toBe(1);
+  });
+
   it('says so when the call does not go out, and the request goes on', async () => {
     const user = userEvent.setup();
     told = { data: null, error: { code: 'P0001', message: 'rate_limited' } };
     call = null;
     renderAt('/pedido?servico=encanador');
     await toWhen(user);
-    await user.click(await screen.findByRole('radio', { name: t.opcao }));
-    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    await user.click(await screen.findByRole('button', { name: t.opcao }));
     await user.click(await screen.findByRole('button', { name: t.chamar }));
     expect(await screen.findByText(t.naoChamou)).toBeInTheDocument();
     expect(screen.getByText(t.segueAberto)).toBeInTheDocument();
@@ -137,7 +168,7 @@ describe('calling', () => {
     state.on = false;
     renderAt('/pedido?servico=encanador');
     await toWhen(userEvent.setup());
-    expect(screen.queryByRole('radio', { name: t.opcao })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.opcao })).not.toBeInTheDocument();
     expect(calls('call_now_range')).toHaveLength(0);
   });
 
@@ -146,7 +177,7 @@ describe('calling', () => {
     renderAt('/pedido?servico=encanador');
     await toWhen(userEvent.setup());
     await waitFor(() => expect(calls('call_now_range')).toHaveLength(1));
-    expect(screen.queryByRole('radio', { name: t.opcao })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.opcao })).not.toBeInTheDocument();
   });
 });
 

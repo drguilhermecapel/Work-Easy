@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SETTING_KEYS, SURFACE_KEYS } from '../../config/features';
 import { validade } from '../../copy/admin/hoje';
@@ -65,7 +65,8 @@ describe('O que está ligado (plan FD-12)', () => {
     const dir = `${process.cwd()}/supabase/migrations`;
     const created = readdirSync(dir).flatMap(file =>
       [...readFileSync(`${dir}/${file}`, 'utf8').matchAll(/insert into public\.platform_settings[^;]*;/gi)]
-        .flatMap(([statement]) => [...statement.matchAll(/\(\s*'([a-z_]+)'/g)].map(match => match[1])));
+        // A row of the statement opens its parenthesis on its own; one stuck to a name belongs to a function, not to a key
+        .flatMap(([statement]) => [...statement.matchAll(/(?<!\w)\(\s*'([a-z_]+)'/g)].map(match => match[1])));
     expect(created.length).toBeGreaterThan(20);
     // The list of other ride apps left the product (DD235): its migration deletes the key
     const deleted = 'ride_guest_external_enabled';
@@ -146,6 +147,26 @@ describe('O que está ligado (plan FD-12)', () => {
       { p_key: 'ride_address', p_value: { autosearch: false, reverse: false, guest: false } },
       { p_key: 'provider_review_sla_days', p_value: 5 },
     ]);
+  });
+
+  it('keeps each path of the new screens when all are turned off in a row, on a slow network', async () => {
+    const setting = row('ui_journeys', { cliente: 'on', trabalho: 'on', corrida: 'on', motorista: 'on' });
+    resetWorld({ tables: { admin_switchboard: [board({ settings: [setting] })] } });
+    const { admin_switchboard: read, admin_set_setting: write } = fake.rpcs;
+    const slowly = <T,>(answer: () => T) => new Promise(done => setTimeout(() => done(structuredClone(answer())), 20)) as never;
+    fake.rpcs.admin_switchboard = args => slowly(() => read(args));
+    fake.rpcs.admin_set_setting = args => slowly(() => {
+      setting.value = args?.p_value;
+      return write(args);
+    });
+    await open();
+    for (const name of Object.values(t.caminhos)) {
+      await user.click(within(screen.getByRole('group', { name })).getByRole('radio', { name: t.modos.off }));
+    }
+    for (const button of screen.getAllByRole('button', { name: t.confirmar })) fireEvent.click(button);
+    await waitFor(() => expect(callsOf('admin_set_setting')).toHaveLength(4));
+    await waitFor(() => expect(setting.value).toEqual({ cliente: 'off', trabalho: 'off', corrida: 'off', motorista: 'off' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: t.confirmar })).not.toBeInTheDocument());
   });
 
   it('opens the assistant for part of the accounts, with the spending and the ceiling in money (plan FD-14)', async () => {

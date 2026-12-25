@@ -1,9 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { documentos as t } from '../../copy/trabalho/documentos';
-import { NEIGHBORHOODS, baseTables, functionData, functionError, occupationRow, ok, policyRow, providerRow, ruleError, signInProvider, verificationPlanOf, type ProFake } from './fake';
-import { cadastroRapido } from '../../copy/trabalho/cadastro';
+import { meuCadastro } from '../../copy/trabalho/meuCadastro';
+import { baseTables, functionData, functionError, occupationRow, ok, policyRow, providerRow, ruleError, signInProvider, verificationPlanOf, type ProFake } from './fake';
 import { DOCUMENT_MAX_BYTES } from '../../services/providers';
 
 vi.mock('../../lib/supabase', async () => {
@@ -21,6 +21,21 @@ vi.mock('../../config/features', async importOriginal => {
     loadPublicSettings: () =>
       Promise.resolve({ ...original.DEFAULT_SETTINGS, uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, trabalho: 'opt_in' } }),
   };
+});
+// The questions have their own tests (cadastro-rapido.test.tsx). Here only what follows them matters
+const QUESTIONS = 'responder as perguntas';
+vi.mock('../../pages/pro/CadastroRapido', async () => {
+  const { useAuth } = await import('../../contexts/AuthContext');
+  const Questions = ({ onCreated }: { onCreated?: () => void }) => {
+    const { refreshProfile } = useAuth();
+    const answer = () => {
+      provider = providerRow({ status: 'draft' });
+      onCreated?.();
+      refreshProfile?.();
+    };
+    return <button type="button" onClick={answer}>{QUESTIONS}</button>;
+  };
+  return { default: Questions };
 });
 
 const { supabase } = await import('../../lib/supabase');
@@ -59,8 +74,8 @@ const touch = (coarse: boolean) => {
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
-  localStorage.setItem('we-ui', 'nova');
-  localStorage.setItem('we-ui-journeys', JSON.stringify({ trabalho: 'opt_in' }));
+  localStorage.setItem('we-ui-2', 'nova');
+  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ trabalho: 'opt_in' }));
   URL.createObjectURL = () => 'blob:previa';
   URL.revokeObjectURL = () => undefined;
   touch(true);
@@ -97,28 +112,17 @@ beforeEach(() => {
 });
 
 describe('the document and the selfie with the camera (plan QT-04)', () => {
-  it('four answers and two photos send the registration by themselves', async () => {
+  it('after the questions, two photos send the registration by themselves', async () => {
     provider = null;
-    fake.tables.neighborhoods = () => ok(NEIGHBORHOODS);
-    fake.rpcs.my_worker_waitlist = () => ok(null);
-    fake.rpcs.start_provider = () => {
-      provider = providerRow({ status: 'draft' });
-      return ok({ provider_id: 'prov-1', slug: 'joana', created: true });
-    };
-    renderPro('/pro/cadastro?ocupacao=diarista');
-    const name = await screen.findByLabelText(cadastroRapido.nome);
-    await userEvent.clear(name);
-    await userEvent.type(name, 'Joana Lima');
-    await userEvent.type(screen.getByLabelText(cadastroRapido.onde), 'Lapa');
-    await userEvent.click(await screen.findByRole('radio', { name: 'Lapa' }));
-    await userEvent.clear(screen.getByLabelText(cadastroRapido.celular));
-    await userEvent.type(screen.getByLabelText(cadastroRapido.celular), '11 91234-5678');
-    await userEvent.click(screen.getByRole('button', { name: cadastroRapido.criar }));
+    renderPro('/pro/cadastro');
+    await userEvent.click(await screen.findByRole('button', { name: QUESTIONS }));
 
     expect(await screen.findByRole('heading', { name: t.partes.documento.titulo })).toHaveFocus();
     expect(screen.getByText(t.criado)).toBeInTheDocument();
     expect(screen.getByText(t.passo(1, 2))).toBeInTheDocument();
     expect(screen.getByText(t.privacidade)).toBeInTheDocument();
+    // Nothing was sent yet: there is nothing to look at
+    expect(screen.queryByRole('link', { name: t.verEnviados })).not.toBeInTheDocument();
     expect(await answer(t.camera, photo())).toMatchObject({ capture: 'environment' });
     // Nothing leaves the device before the person says the photo is good
     expect(await screen.findByRole('img', { name: t.previa })).toBeInTheDocument();
@@ -128,6 +132,8 @@ describe('the document and the selfie with the camera (plan QT-04)', () => {
 
     expect(await screen.findByRole('heading', { name: t.partes.selfie.titulo })).toHaveFocus();
     expect(screen.getByText(t.passo(2, 2))).toBeInTheDocument();
+    expect(screen.queryByText(t.criado)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: t.verEnviados })).toHaveAttribute('href', '/pro/cadastro?parte=documentos');
     expect(await answer(t.camera, photo('selfie.jpg'))).toMatchObject({ capture: 'user' });
     await userEvent.click(await screen.findByRole('button', { name: t.usar }));
 
@@ -136,6 +142,18 @@ describe('the document and the selfie with the camera (plan QT-04)', () => {
     expect(uploads.map(form => [form.get('step'), form.get('part')])).toEqual([['documento_selfie', 'documento'], ['documento_selfie', 'selfie']]);
     expect(order).toEqual(['upload:documento_selfie', 'upload:documento_selfie', 'submit']);
     expect(screen.getByText(t.nadaAgora)).toBeInTheDocument();
+  });
+
+  it('brings the photo, the question and both answers into view together', async () => {
+    const shown: Element[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) { shown.push(this); };
+    onTestFinished(() => void Reflect.deleteProperty(Element.prototype, 'scrollIntoView'));
+    renderPro('/pro/cadastro');
+    await answer(t.camera, photo());
+    expect(await screen.findByText(t.ficouBoa)).toHaveFocus();
+    expect(shown).toHaveLength(1);
+    expect(shown[0]).toContainElement(screen.getByRole('img', { name: t.previa }));
+    for (const name of [t.usar, t.tirarOutra]) expect(shown[0]).toContainElement(screen.getByRole('button', { name }));
   });
 
   it('takes another photo before sending', async () => {
@@ -157,7 +175,7 @@ describe('the document and the selfie with the camera (plan QT-04)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(t.tipoErrado);
     expect(button).toHaveAccessibleDescription(t.tipoErrado);
 
-    const big = photo('grande.jpg');
+    const big = new File(['%PDF'], 'grande.pdf', { type: 'application/pdf' });
     Object.defineProperty(big, 'size', { value: DOCUMENT_MAX_BYTES + 1 });
     await answer(t.arquivo, big);
     expect(await screen.findByRole('alert')).toHaveTextContent(t.grande);
@@ -165,6 +183,15 @@ describe('the document and the selfie with the camera (plan QT-04)', () => {
 
     await answer(t.arquivo, new File(['%PDF'], 'cnh.pdf', { type: 'application/pdf' }));
     expect(await screen.findByText(t.semPrevia('cnh.pdf'))).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('a photo over the limit is not refused here: the sending makes it smaller', async () => {
+    const big = photo('grande.jpg');
+    Object.defineProperty(big, 'size', { value: DOCUMENT_MAX_BYTES + 1 });
+    renderPro('/pro/cadastro');
+    await answer(t.camera, big);
+    expect(await screen.findByText(t.ficouBoa)).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
@@ -184,6 +211,8 @@ describe('the document and the selfie with the camera (plan QT-04)', () => {
     await answer(t.camera, photo());
     await userEvent.click(await screen.findByRole('button', { name: t.usar }));
     expect(await screen.findByRole('alert')).toBeInTheDocument();
+    // What went wrong takes the place of the question: on a small screen both would push the button out
+    expect(screen.queryByText(t.ficouBoa)).not.toBeInTheDocument();
     fake.functionsHandlers['provider-document-upload'] = works;
     await userEvent.click(screen.getByRole('button', { name: t.usar }));
     expect(await screen.findByRole('heading', { name: t.partes.selfie.titulo })).toBeInTheDocument();
@@ -213,7 +242,8 @@ describe('the document and the selfie with the camera (plan QT-04)', () => {
     progressive = false;
     documents = [stored('documento_selfie')];
     renderPro('/pro/cadastro');
-    expect(await screen.findByRole('heading', { name: /CPF ou CNPJ/ })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: t.nomes.cadastro_fiscal })).toBeInTheDocument();
+    expect(screen.getByText(t.dicas.cadastro_fiscal!)).toBeInTheDocument();
     expect(screen.getByText(t.passo(3, 3))).toBeInTheDocument();
     await answer(t.arquivo, photo('cpf.jpg'));
     await userEvent.click(await screen.findByRole('button', { name: t.usar }));
@@ -227,19 +257,48 @@ describe('the document and the selfie with the camera (plan QT-04)', () => {
     renderPro('/pro/cadastro');
     expect(await screen.findByText(t.recusado('Rosto coberto'))).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: t.partes.selfie.titulo })).toBeInTheDocument();
+    // The next step is hers, so nothing here tells her to wait for the team
+    expect(screen.getByText(t.faltaAbaixo)).toBeInTheDocument();
+    expect(screen.queryByText(t.enviadoTexto)).not.toBeInTheDocument();
   });
 
-  it('keeps the whole registration one tap away, and shows it to an approved provider', async () => {
+  it('says the name of the course when the policy asks for one we know, and only then', async () => {
+    documents = [stored('documento_selfie')];
+    const plan = (occupations: string[]) => ({
+      progressive: false,
+      steps: [{ step: 'certificado_curso', stage: 'entrada', state: 'missing', rejection_reason: null, occupations, parts: [] }],
+    });
+    fake.rpcs.provider_verification_plan = () => ok(plan(['eletricista-residencial-e-comercial']));
     const view = renderPro('/pro/cadastro');
-    expect(await screen.findByRole('link', { name: t.verTudo })).toHaveAttribute('href', '/pro/cadastro?ver=tudo');
+    expect(await screen.findByRole('heading', { name: t.nomes.certificado_curso })).toBeInTheDocument();
+    expect(screen.getByText(/NR-10/)).toBeInTheDocument();
     view.unmount();
-    const all = renderPro('/pro/cadastro?ver=tudo');
+    // Two occupations may ask for two courses: naming one of them would be wrong
+    fake.rpcs.provider_verification_plan = () => ok(plan(['eletricista-residencial-e-comercial', 'bombeiro-civil']));
+    renderPro('/pro/cadastro');
+    expect(await screen.findByText(t.dicas.certificado_curso!)).toBeInTheDocument();
+    expect(screen.queryByText(/NR-10/)).not.toBeInTheDocument();
+  });
+
+  it('shows one step at a time, and the whole registration stays at its own address', async () => {
+    const view = renderPro('/pro/cadastro');
+    expect(await screen.findByRole('heading', { name: t.partes.documento.titulo })).toBeInTheDocument();
+    expect(screen.queryByText('2. Bairros atendidos')).not.toBeInTheDocument();
+    expect(view.container.querySelector('a[href*="ver=tudo"]')).toBeNull();
+    view.unmount();
+    renderPro('/pro/cadastro?ver=tudo');
     expect(await screen.findByText('2. Bairros atendidos')).toBeInTheDocument();
-    all.unmount();
+    expect(screen.getByText('4. Enviar para análise')).toBeInTheDocument();
+  });
+
+  it('who was approved finds a short list, not the whole registration', async () => {
     provider = providerRow({ status: 'approved' });
     documents = [stored('documento_selfie', { status: 'accepted' })];
     renderPro('/pro/cadastro');
-    expect(await screen.findByText('2. Bairros atendidos')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: t.aprovadoTitulo })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: new RegExp(meuCadastro.partes.bairros) })).toHaveAttribute('href', '/pro/cadastro?parte=bairros');
+    expect(screen.queryByText('2. Bairros atendidos')).not.toBeInTheDocument();
+    expect(screen.queryByText('4. Enviar para análise')).not.toBeInTheDocument();
   });
 
   it('moves on when the registration had already been sent and the answer was lost', async () => {
@@ -259,17 +318,33 @@ describe('the document and the selfie with the camera (plan QT-04)', () => {
     expect(await screen.findByRole('heading', { name: t.enviadoTitulo })).toBeInTheDocument();
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 50)); });
     expect(screen.getByRole('heading', { name: t.enviadoTitulo })).toBeInTheDocument();
-    expect(screen.queryByLabelText(cadastroRapido.nome)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: QUESTIONS })).not.toBeInTheDocument();
   });
 
   it('does not send by itself a registration without a neighborhood', async () => {
     documents = [stored('documento_selfie', { part: 'documento' })];
     fake.tables.provider_neighborhoods = () => ok([]);
     renderPro('/pro/cadastro');
+    // One thing at a time: while a file is missing, only the file
+    expect(await screen.findByRole('heading', { name: t.partes.selfie.titulo })).toBeInTheDocument();
+    expect(screen.queryByText(t.semBairro)).not.toBeInTheDocument();
     await answer(t.camera, photo());
     await userEvent.click(await screen.findByRole('button', { name: t.usar }));
-    expect(await screen.findByRole('button', { name: t.enviar })).toBeEnabled();
-    expect(screen.getByText(t.semBairro)).toBeInTheDocument();
+    expect(await screen.findByText(t.semBairro)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: t.escolherBairros })).toHaveAttribute('href', '/pro/cadastro?parte=bairros');
+    expect(order).not.toContain('submit');
+    // The person may still send it as it is
+    await userEvent.click(screen.getByRole('button', { name: t.enviar }));
+    expect(await screen.findByRole('heading', { name: t.enviadoTitulo })).toBeInTheDocument();
+  });
+
+  it('does not send by itself a registration with a refused registry', async () => {
+    documents = [stored('documento_selfie', { part: 'documento' })];
+    fake.tables.provider_occupations = () => ok([{ ...occupationRow('diarista'), registry_status: 'rejected' }]);
+    renderPro('/pro/cadastro');
+    await answer(t.camera, photo());
+    await userEvent.click(await screen.findByRole('button', { name: t.usar }));
+    expect(await screen.findByText(t.registroRecusado)).toBeInTheDocument();
     expect(order).not.toContain('submit');
   });
 
@@ -279,14 +354,45 @@ describe('the document and the selfie with the camera (plan QT-04)', () => {
     fake.tables.provider_occupations = () => ok([{ ...occupationRow('diarista'), registry_status: 'rejected' }]);
     renderPro('/pro/cadastro');
     expect(await screen.findByText(t.registroRecusado)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: t.corrigirRegistro })).toHaveAttribute('href', '/pro/cadastro?parte=registro');
     expect(screen.queryByText(t.nadaAgora)).not.toBeInTheDocument();
   });
 
+  it('a refused file comes first: what is also pending stays below, and there is one main button', async () => {
+    provider = providerRow({ status: 'pending_review' });
+    documents = [stored('documento_selfie', { id: 'a', part: 'documento' }), stored('documento_selfie', { id: 'b', part: 'selfie', status: 'rejected', rejection_reason: 'Rosto coberto' })];
+    fake.tables.provider_occupations = () => ok([{ ...occupationRow('diarista'), registry_status: 'rejected' }]);
+    fake.tables.provider_neighborhoods = () => ok([]);
+    const mainButtons = () => [...document.querySelectorAll('.bg-primary.min-h-12')].map(button => button.textContent!.trim());
+    const view = renderPro('/pro/cadastro');
+    expect(await screen.findByRole('link', { name: t.corrigirRegistro })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: t.escolherBairros })).toBeInTheDocument();
+    expect(mainButtons()).toEqual([t.camera]);
+    view.unmount();
+
+    documents = [stored('documento_selfie')];
+    renderPro('/pro/cadastro');
+    expect(await screen.findByRole('link', { name: t.escolherBairros })).toBeInTheDocument();
+    expect(mainButtons()).toEqual([t.corrigirRegistro]);
+  });
+
   it('keeps the other ways out when the plan cannot be read', async () => {
+    const works = fake.rpcs.provider_verification_plan;
     fake.rpcs.provider_verification_plan = () => ({ data: null, error: { message: 'offline' } });
+    const view = renderPro('/pro/cadastro');
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: t.pessoa })).toBeInTheDocument();
+    view.unmount();
+
+    // Who already sent it still reaches what may be changed, and trying again brings the screen
+    provider = providerRow({ status: 'approved' });
+    documents = [stored('documento_selfie', { status: 'accepted' })];
     renderPro('/pro/cadastro');
     expect(await screen.findByRole('alert')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: t.verTudo })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: new RegExp(meuCadastro.partes.nome) })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: t.pessoa })).toBeInTheDocument();
+    fake.rpcs.provider_verification_plan = works;
+    await userEvent.click(screen.getByRole('button', { name: /Tentar de novo/ }));
+    expect(await screen.findByRole('heading', { name: t.aprovadoTitulo })).toBeInTheDocument();
   });
 });

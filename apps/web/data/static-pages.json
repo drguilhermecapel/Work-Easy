@@ -2,11 +2,11 @@
   {
     "path": "/para-profissionais",
     "title": "Para profissionais: agenda, orçamentos e clientes",
-    "description": "Organize serviços, agenda, plantões e cobranças sem mensalidade. Veja como se cadastrar e quando se aplica a comissão do Work Easy.",
+    "description": "Organize serviços, agenda, plantões e cobranças sem mensalidade. Veja como se cadastrar e quando se aplica a comissão do WorkEasy.",
     "h1": "Quero trabalhar",
     "paragraphs": [
       "O WorkEasy reúne numa ferramenta gratuita o que quem trabalha por conta própria usa no dia a dia: página própria para divulgar os serviços, agenda, lista de clientes e orçamentos que o cliente aceita ou recusa por um link. Quando houver pedidos da sua ocupação nos bairros que você atende, você pode enviar propostas.",
-      "Quando a ocupação está liberada e você aceita as condições, o Work Easy desconta 10% de cada serviço ou plantão contratado e pago pelo aplicativo, inclusive nas recorrências. Você recebe 90% e o Work Easy cobre as tarifas do pagamento. Sem liberação, o serviço fica sem comissão.",
+      "Quando a ocupação está liberada e você aceita as condições, o WorkEasy desconta 10% de cada serviço ou plantão contratado e pago pelo aplicativo, inclusive nas recorrências. Você recebe 90% e o WorkEasy cobre as tarifas do pagamento. Sem liberação, o serviço fica sem comissão.",
       "O cadastro segue a regra de cada ocupação: documento com foto, CPF ou CNPJ e, quando a profissão exige, registro no conselho, antecedentes criminais, licença ou seguro de responsabilidade civil. O registro aparece como “informado, não verificado” até a equipe do WorkEasy conferir; só depois da análise e da aprovação o profissional aparece nas buscas e recebe pedidos.",
       "O WorkEasy não promete clientes, quantidade de pedidos nem renda: os pedidos dependem da ocupação, do bairro atendido e da procura. Também não substitui o conselho profissional, o contador nem as regras da profissão, que seguem sendo responsabilidade de cada profissional."
     ],
@@ -14,14 +14,16 @@
       { "to": "/pro/cadastro", "label": "Criar meu cadastro" },
       { "to": "/como-funciona", "label": "Como funciona para quem contrata" },
       { "to": "/para-familias", "label": "Linha de cuidado para famílias" },
-      { "to": "/categorias", "label": "Áreas e ocupações" }
+      { "to": "/categorias", "label": "Todos os serviços" }
     ]
   },
   {
     "path": "/para-familias",
     "title": "Linha de cuidado para famílias",
-    "description": "Como a linha de cuidado do WorkEasy organiza plantões: cuidadores aprovados, registro de entrada e saída e relatório diário não clínico.",
+    "description": "A parte do WorkEasy para a família organizar cuidadores em casa ainda não abriu. Hoje você pode pedir um cuidador como qualquer outro serviço.",
     "h1": "Linha de cuidado do WorkEasy para famílias",
+    "lead": "É a parte do WorkEasy para a família organizar cuidadores em casa.",
+    "main": { "to": "/pedido?servico=cuidador-de-idosos", "label": "Pedir um cuidador de idosos" },
     "paragraphs": [
       "A linha de cuidado ainda não está aberta ao público em geral. Ela foi pensada para a família organizar plantões de cuidadores para uma pessoa da casa: a família cadastra a casa, informa só o primeiro nome da pessoa cuidada, cria o plantão com dia, horário e valor combinado e oferece a cuidadores aprovados que atendem o bairro. O primeiro que aceita fica com o plantão.",
       "No plantão, o cuidador registra a entrada e a saída, com a localização do aparelho se concordar em enviá-la, e escreve o relatório do dia em texto simples: refeições, atividades e humor. O relatório é não clínico, e os campos do app não são feitos para diagnósticos, remédios, doses, exames nem sintomas.",
@@ -39,6 +41,7 @@
     "title": "Como funciona: pedido, propostas e atendimento",
     "description": "Passo a passo para contratar pelo WorkEasy: descreva o pedido, receba propostas de profissionais, escolha uma e combine o atendimento.",
     "h1": "Como funciona o WorkEasy para quem contrata",
+    "lead": "Diga o que precisa e o seu bairro. Quem faz esse serviço pode responder com o preço, e você escolhe.",
     "paragraphs": [
       "Você descreve o serviço de que precisa e o bairro. O pedido chega aos profissionais aprovados naquela ocupação que atendem esse bairro, e cada um pode responder com uma proposta de preço e condições. Você compara as propostas, escolhe uma e combina o atendimento com o profissional escolhido.",
       "O pagamento pelo app e a avaliação só aparecem quando estão habilitados na plataforma. O pagamento depende de o profissional ter ativado o recebimento, e a avaliação só pode ser feita depois de um atendimento concluído e pago pelo app. Sem isso, valor e forma de pagamento são combinados direto com o profissional.",
@@ -47,7 +50,7 @@
     ],
     "links": [
       { "to": "/pedido", "label": "Fazer um pedido" },
-      { "to": "/categorias", "label": "Ver as categorias de serviço" },
+      { "to": "/categorias", "label": "Ver todos os serviços" },
       { "to": "/para-profissionais", "label": "Para profissionais" },
       { "to": "/para-familias", "label": "Linha de cuidado para famílias" }
     ]

@@ -64,6 +64,8 @@ export default defineConfig(({ mode }) => ({
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('.', import.meta.url)),
+      // 1.4 kB of the first load, for a product of Supabase that the app does not use
+      'iceberg-js': fileURLToPath(new URL('./lib/noIceberg.ts', import.meta.url)),
     },
   },
   test: {

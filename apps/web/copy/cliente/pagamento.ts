@@ -2,18 +2,17 @@
 // Convention in docs/arquitetura/textos.md. No promise of safety or of a deadline (test/claims-guard.test.ts).
 
 export const pagamento = {
-  titulo: 'Pagamento',
-  valor: (valor: string) => `Valor combinado: ${valor}`,
+  titulo: (valor: string) => `Pagamento: ${valor}`,
   // The two sentences of decision 22 of the plan: where the money goes and how to ask for it back
   destino: 'Você paga ao WorkEasy, que passa ao profissional a parte dele. A tarifa do Pix não é somada ao seu valor.',
-  devolucao: 'Se o serviço não acontecer, peça a devolução pelo atendimento ao cliente, com o número deste atendimento.',
+  devolucao: (numero: string) => `Se o serviço não acontecer, peça a devolução pelo atendimento ao cliente e diga o número ${numero}.`,
   sac: 'Atendimento ao cliente',
   pagar: 'Pagar com Pix',
   gerando: 'Gerando o Pix…',
-  semSair: 'Pague com Pix sem sair do app.',
 
   documentoTitulo: 'CPF ou CNPJ',
   documentoTexto: 'Pedido só no primeiro pagamento.',
+  documentoFalta: 'Escreva o seu CPF ou CNPJ.',
 
   qrTitulo: 'Pix para pagar',
   qrTexto: 'Abra o app do seu banco, escolha Pix e leia o código ou cole o código copiado.',
@@ -33,7 +32,4 @@ export const pagamento = {
   boleto: 'Pagar com boleto',
   outraPagina: 'Cartão e boleto abrem a página de pagamento, fora do app. Os dados do cartão nunca são digitados aqui.',
   abrirPagina: 'Abrir a página de pagamento',
-
-  recebidoTitulo: 'Pagamento recebido',
-  recebidoTexto: 'O profissional vê que o pagamento chegou.',
 } as const;

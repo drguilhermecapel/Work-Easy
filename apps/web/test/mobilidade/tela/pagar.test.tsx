@@ -7,6 +7,7 @@ import { pix } from '../../../copy/corrida/pix';
 import { embarque, viagem } from '../../../copy/corrida/tela';
 import { expectAccessibleScreen } from '../../a11y/contract';
 import { rideScreenState } from '../../../pages/mobilidade/rideScreenState';
+import { openNetwork } from './network';
 
 // Plan CP-10: the Pix of the finished ride with nothing to tap, and the screen moves on by itself when it is paid.
 const state = vi.hoisted(() => ({
@@ -52,7 +53,7 @@ const reads = () => state.rpcs.filter(name => name === 'ride_live_payment_view')
 const pass = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 const tap = async (name: string) => { fireEvent.click(screen.getByRole('button', { name })); await pass(0); };
 const open = async () => {
-  const view = render(<MemoryRouter><RideScreen guest={false} offlineDemo={false} userId="eu" destination="" legacy={() => <p>Página completa</p>} /></MemoryRouter>);
+  const view = render(<MemoryRouter><RideScreen guest={false} offlineDemo={false} userId="eu" network={openNetwork} destination="" legacy={() => <p>Página completa</p>} /></MemoryRouter>);
   await act(async () => { await vi.dynamicImportSettled(); });
   await pass(0);
   return view;

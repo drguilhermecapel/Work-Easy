@@ -17,10 +17,13 @@ const REASONS = {
 export default function StopRide({ leg, busy, run }: Pick<ConsoleActions, 'busy' | 'run'> & { leg: RideLeg }) {
   const [to, setTo] = useState<keyof typeof REASONS | null>(null);
   const [reason, setReason] = useState<StopReason | null>(null);
+  // Confirmed without a reason: the button never goes pale, a line says what is missing
+  const [early, setEarly] = useState(false);
   const cancelling = to === 'cancelled';
-  const ask = (next: keyof typeof REASONS) => { setReason(null); setTo(next); };
+  const ask = (next: keyof typeof REASONS) => { setReason(null); setEarly(false); setTo(next); };
   const confirm = () => {
-    if (!to || !reason) return;
+    if (!to) return;
+    if (!reason) return setEarly(true);
     setTo(null);
     void run(`${leg.id}:${to}`, key => stopLeg(leg.id, key, to, reason));
   };
@@ -28,10 +31,10 @@ export default function StopRide({ leg, busy, run }: Pick<ConsoleActions, 'busy'
     {leg.can_cancel && leg.status !== 'boarded' && <Button variant="simpleSecondary" disabled={busy} onClick={() => ask('cancelled')}>{t.cancelar}</Button>}
     <Button variant="simpleSecondary" disabled={busy} onClick={() => ask('unknown')}>{t.problema}</Button>
     <BottomSheet open={!!to} title={cancelling ? t.cancelarTitulo : t.problemaTitulo} onClose={() => setTo(null)}
-      footer={<Button variant="simple" disabled={busy || !reason} onClick={confirm}>{cancelling ? t.confirmarCancelar : t.confirmarProblema}</Button>}>
+      footer={<Button variant="simple" disabled={busy} onClick={confirm}>{cancelling ? t.confirmarCancelar : t.confirmarProblema}</Button>}>
       <div className="space-y-4">
         <p>{cancelling ? t.cancelarTexto : t.problemaTexto}</p>
-        <Chips legend={t.motivo} value={reason} onChange={value => setReason(value as StopReason)}
+        <Chips legend={t.motivo} value={reason} error={early && !reason ? t.faltaMotivo : null} onChange={value => setReason(value as StopReason)}
           options={REASONS[to ?? 'unknown'].map(value => ({ value, label: t.motivos[value] }))} />
       </div>
     </BottomSheet>

@@ -19,7 +19,7 @@ describe('routePathOf', () => {
 describe('route loaders', () => {
   const loaderFor = (path: string) => ROUTE_LOADERS.find(([pattern]) => pattern.test(path));
 
-  it.each(['/', '/categorias', '/categorias/limpeza', '/servicos/diarista', '/servicos/diarista/pinheiros', '/pedido', '/corridas', '/entrar', '/conta', '/pro/cadastro'])(
+  it.each(['/', '/categorias', '/categorias/limpeza', '/servicos/diarista', '/servicos/diarista/pinheiros', '/pedido', '/meus-servicos', '/corridas', '/para-profissionais', '/entrar', '/conta', '/pro/cadastro'])(
     'has a loader for %s',
     path => expect(loaderFor(path)).toBeDefined(),
   );

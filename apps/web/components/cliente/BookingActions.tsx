@@ -2,8 +2,6 @@ import React, { useState } from 'react';
 import { allowedNext, canStillDispute, transitionBooking, type BookingStatus, type BookingView } from '../../services/bookings';
 import ErrorAlert from '../ErrorAlert';
 import AcceptBooking from '../pro/AcceptBooking';
-import { waitsForPayment } from '../pro/paymentGate';
-import { pedidos as textos } from '../../copy/trabalho/pedidos';
 import { dangerButton, inputClass, primaryButton, secondaryButton } from './styles';
 import { cardClassRoomy } from '../ui/classes';
 
@@ -55,12 +53,10 @@ interface Props {
   /** Reference time taken when the data was read (keeps render pure). */
   now: number;
   onDone: (message: string) => void;
-  /** The new work journey (plan QT-09): the professional starts only after the client pays. */
-  payFirst?: boolean;
 }
 
-/** Buttons for the transitions the signed-in role may ask for; the database has the last word. */
-const BookingActions: React.FC<Props> = ({ booking, now, onDone, payFirst = false }) => {
+/** Buttons for the transitions the signed-in role may ask for on the old screens; the database has the last word. */
+const BookingActions: React.FC<Props> = ({ booking, now, onDone }) => {
   const role = booking.role;
   const [pending, setPending] = useState<BookingStatus | null>(null);
   const [reason, setReason] = useState('');
@@ -70,8 +66,7 @@ const BookingActions: React.FC<Props> = ({ booking, now, onDone, payFirst = fals
   if (!role) return null;
 
   const disputeClosed = role === 'client' && booking.status === 'completed' && !canStillDispute(booking, now);
-  const waiting = payFirst && role === 'provider' && waitsForPayment(booking);
-  const options = allowedNext(role, booking.status).filter(to => !(to === 'disputed' && disputeClosed) && !(to === 'in_progress' && waiting));
+  const options = allowedNext(role, booking.status).filter(to => !(to === 'disputed' && disputeClosed));
   if (options.length === 0 && !disputeClosed) return null;
 
   const run = async (to: BookingStatus, why?: string) => {
@@ -106,7 +101,6 @@ const BookingActions: React.FC<Props> = ({ booking, now, onDone, payFirst = fals
   return (
     <section aria-labelledby="atendimento-acoes" className={`${cardClassRoomy} space-y-3`}>
       <h2 id="atendimento-acoes" className="font-bold text-gray-800">O que você pode fazer</h2>
-      {waiting && <p className="text-base text-gray-700">{textos.esperaPagamento}</p>}
       {!pending && (
         <div className="flex flex-wrap gap-2">
           {options.map(to => {
@@ -120,7 +114,7 @@ const BookingActions: React.FC<Props> = ({ booking, now, onDone, payFirst = fals
             }
             return (
               <button key={to} type="button" className={toneClass[copy.tone]} disabled={busy} onClick={() => choose(to)}>
-                {busy && !copy.confirm ? 'Enviando…' : payFirst && to === 'in_progress' ? textos.comecar : copy.label}
+                {busy && !copy.confirm ? 'Enviando…' : copy.label}
               </button>
             );
           })}

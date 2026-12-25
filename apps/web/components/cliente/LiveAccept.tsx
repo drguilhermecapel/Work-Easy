@@ -1,6 +1,8 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { combinado as t } from '../../copy/cliente/combinado';
 import { useAuth } from '../../contexts/AuthContext';
+import { toAppError } from '../../lib/errors';
+import { focusOnMount } from '../../lib/focusOnMount';
 import { trackStep } from '../../lib/journey';
 import { toE164BR } from '../../lib/phone';
 import type { Period } from '../../lib/tstzrange';
@@ -30,6 +32,8 @@ const LiveAccept: React.FC<{
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const [round, setRound] = useState(0);
+  const phoneField = useRef<HTMLInputElement>(null);
   useEffect(() => trackStep('contratar', 'horario', 'start', { hasAccount: true, uiVersion: 'nova' }), []);
   // A second tap while the first is on its way must not accept twice
   const sending = useRef(false);
@@ -45,6 +49,7 @@ const LiveAccept: React.FC<{
       typed = toE164BR(phone);
       if (!typed) {
         setPhoneError(t.telefoneInvalido);
+        phoneField.current?.focus();
         return;
       }
     }
@@ -60,6 +65,7 @@ const LiveAccept: React.FC<{
       onAccepted(booking);
     } catch (err) {
       setError(err);
+      if (toAppError(err).code === 'slot_unavailable') setRound(count => count + 1);
       sending.current = false;
       setBusy(false);
     }
@@ -67,12 +73,15 @@ const LiveAccept: React.FC<{
 
   return (
     <div className="mt-4 space-y-4 border-t border-gray-100 pt-4">
-      <h3 className="text-lg font-bold text-gray-900">{t.quando}</h3>
+      <h3 ref={focusOnMount} tabIndex={-1} className="text-lg font-bold text-gray-900 focus:outline-hidden">
+        {t.quando}
+      </h3>
       {needsPhone && (
         <div>
           <label htmlFor={`${id}-telefone`} className={simpleLabel}>{t.telefoneTitulo}</label>
           <p id={`${id}-telefone-ajuda`} className="text-base text-gray-600 mb-2">{t.telefoneTexto}</p>
           <input
+            ref={phoneField}
             id={`${id}-telefone`}
             type="tel"
             inputMode="tel"
@@ -89,10 +98,15 @@ const LiveAccept: React.FC<{
           {phoneError && <p id={`${id}-telefone-erro`} className="text-base text-red-700 mt-1">{phoneError}</p>}
         </div>
       )}
+      {/* Above the hours and with the focus: below them it would be written under the bar of the phone */}
+      {error != null && (
+        <div ref={focusOnMount} tabIndex={-1} className="focus:outline-hidden">
+          <ErrorAlert error={error} />
+        </div>
+      )}
       <p className="text-base text-gray-600">{t.toqueAceita}</p>
-      <SlotPicker providerId={proposal.provider_id} fromDay={fromDay} disabled={busy} onPick={pick} />
+      <SlotPicker providerId={proposal.provider_id} fromDay={fromDay} disabled={busy} onPick={pick} round={round} />
       {busy && <p role="status" className="text-base text-gray-700">{t.aceitando}</p>}
-      <ErrorAlert error={error} />
       <Button type="button" variant="simpleSecondary" onClick={onCancel} disabled={busy}>
         {t.voltar}
       </Button>

@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { chaves, ligado as t, type TextoChave } from '../../copy/admin/ligado';
 import { JOURNEYS } from '../../config/features';
 import type { Json } from '../../lib/database.types';
-import { formatUsdMicros, saveSetting, type SwitchboardSetting } from '../../services/admin';
+import { formatUsdMicros, getSwitchboard, saveSetting, type SwitchboardSetting } from '../../services/admin';
 import Select from '../ui/Select';
 import { ActionButton, ConfirmForm } from './ConfirmAction';
 import { formatDateTime } from './format';
@@ -71,13 +71,24 @@ function Control({ row, text, onSaved }: { row: SwitchboardSetting; text: TextoC
     await saveSetting(row.key, value);
     onSaved();
   };
+  // One value may hold several answers. Each goes after the one before it and on top of what is stored by then: with
+  // two confirmed in a row, the second would undo the first, which this screen does not show yet
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const savePart = (part: Record<string, Json>) => {
+    const mine = queue.current.then(async () => {
+      const stored = (await getSwitchboard()).settings.find(setting => setting.key === row.key) ?? row;
+      await save({ ...objectOf(stored.value), ...part });
+    });
+    queue.current = mine.catch(() => undefined);
+    return mine;
+  };
   const now = objectOf(row.value);
   if (row.key === 'ui_journeys') {
     const options = Object.entries(t.modos).map(([value, label]) => ({ value, label }));
     return <div className="space-y-4">{JOURNEYS.map(journey => {
       const mode = typeof now[journey] === 'string' ? now[journey] as string : 'off';
       return <Choice key={`${journey}:${mode}`} title={t.caminhos[journey]} options={options} value={mode}
-        onSave={value => save({ ...now, [journey]: value })} />;
+        onSave={value => savePart({ [journey]: value })} />;
     })}</div>;
   }
   if (NUMBERS[row.key]) {
@@ -92,7 +103,7 @@ function Control({ row, text, onSaved }: { row: SwitchboardSetting; text: TextoC
       const on = now[flag] === true;
       return <li key={flag} className="space-y-2">
         <p><State on={on} /> <span className="ml-1">{t.ajudasEndereco[flag]}</span></p>
-        <Toggle title={t.ajudasEndereco[flag]} on={on} text={text} onSave={value => save({ ...now, [flag]: value })} />
+        <Toggle title={t.ajudasEndereco[flag]} on={on} text={text} onSave={value => savePart({ [flag]: value })} />
       </li>;
     })}</ul>;
   }

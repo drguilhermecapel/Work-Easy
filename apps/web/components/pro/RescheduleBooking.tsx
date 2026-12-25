@@ -1,11 +1,21 @@
 import React, { useState } from 'react';
+import { simples } from '../../copy/trabalho/simples';
 import { AppError } from '../../lib/errors';
 import type { Period } from '../../lib/tstzrange';
+import { useJourney } from '../../lib/useJourney';
 import { hasCalendarConflict, rescheduleOwnBooking, type BookingView, type TimeOffEntry } from '../../services/proAgenda';
 import { formatPeriodBR, toPeriod } from '../../services/proFormat';
 import ErrorAlert from '../ErrorAlert';
 import { CopyButton, Field } from './ui';
 import { inputClass, primaryButton, secondaryButton } from './styles';
+
+/** The words of the old agenda; the simple one has its own. */
+const OLD_WORDS = {
+  abrir: 'Preparar reagendamento',
+  fechar: 'Fechar proposta de reagendamento',
+  mensagem: 'Mensagem de reagendamento',
+  copiar: 'Copiar proposta',
+};
 
 export default function RescheduleBooking({ booking, bookings, timeOff, today, canConfirm, onSaved }: {
   booking: BookingView;
@@ -15,6 +25,7 @@ export default function RescheduleBooking({ booking, bookings, timeOff, today, c
   canConfirm: boolean;
   onSaved: () => void;
 }) {
+  const words = useJourney('trabalho').isNew ? simples.remarcar : OLD_WORDS;
   const [open, setOpen] = useState(false);
   const [day, setDay] = useState('');
   const [start, setStart] = useState('');
@@ -78,7 +89,7 @@ export default function RescheduleBooking({ booking, bookings, timeOff, today, c
   return (
     <div className="mt-3 space-y-2">
       <button type="button" className={secondaryButton} disabled={saving} aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}>
-        {open ? 'Fechar proposta de reagendamento' : 'Preparar reagendamento'}
+        {open ? words.fechar : words.abrir}
       </button>
       {open && (
         <form id={id} aria-label="Proposta de reagendamento" className="space-y-3 rounded-xl border border-gray-200 p-3" onSubmit={prepare} noValidate>
@@ -98,12 +109,12 @@ export default function RescheduleBooking({ booking, bookings, timeOff, today, c
           <ErrorAlert error={error} />
           {proposal && (
             <>
-              <Field id={`${id}-mensagem`} label="Mensagem de reagendamento">
+              <Field id={`${id}-mensagem`} label={words.mensagem}>
                 <textarea id={`${id}-mensagem`} className={inputClass} rows={3} maxLength={1000} disabled={saving} value={message} onChange={event => setMessage(event.target.value)} />
               </Field>
               {hasConflict ? (
                 <ErrorAlert error={new AppError('slot_unavailable')} />
-              ) : message.trim() && !saving && <CopyButton text={message} label="Copiar proposta" />}
+              ) : message.trim() && !saving && <CopyButton text={message} label={words.copiar} />}
               {canConfirm && !hasConflict && (
                 <div className="space-y-2">
                   <label className="flex gap-2 text-sm text-gray-700">

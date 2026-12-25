@@ -247,7 +247,7 @@ export default function Motorista() {
   if (auth.mode === 'demo') return <section className="mx-auto max-w-md space-y-4 px-5 py-10">
     <CarFront size={32} className="text-primary" aria-hidden="true"/>
     <h1 className="text-3xl font-bold tracking-tight">Painel do motorista</h1>
-    <p role="status" className="text-slate-600">O acesso do motorista requer uma conta no ambiente conectado do Work Easy.</p>
+    <p role="status" className="text-slate-600">O acesso do motorista requer uma conta no ambiente conectado do WorkEasy.</p>
     <Link className="inline-flex min-h-11 items-center gap-2 font-semibold text-primary" to="/corridas">Voltar para Corridas <ArrowUpRight size={17} aria-hidden="true"/></Link>
   </section>;
   return <RequireSession>

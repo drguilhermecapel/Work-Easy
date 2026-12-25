@@ -90,7 +90,7 @@ Cada fato abaixo foi conferido no código ou na documentação do repositório. 
 | F05 | Plano Pro: R$ 49/mês (`pro_price_cents = 4900`), cobrado via `subscriptions-manage` (Asaas). Teste de 30 dias no banco; o fallback do cliente é 0. | `services/proBilling.ts`; `config/features.ts`; `docs/DECISOES.md` |
 | F06 | Avaliação só após atendimento concluído e pago pelo app. Moderação só pelo administrador (`reviews_admin_update`, troca `published`). **Não há denúncia, bloqueio nem filtro de conteúdo.** | `supabase/migrations/20261019000007_quotes_reviews.sql`; `docs/juridico/05-politica-de-avaliacoes-e-moderacao.md` §11.3 |
 | F07 | Localização: `navigator.geolocation` via `locate()`. Usada só no check-in e check-out de plantão, com consentimento "location" e opção de não enviar. | `platform/geolocation.ts`; `components/cuidado/CheckinPanel.tsx` |
-| F08 | Câmera e fotos: `<input type="file" capture>` via `captureFile()`. No cadastro de profissional, só imagens (o botão "Fotografar"). PDF pelo seletor de arquivos. | `platform/files.ts`; `pages/pro/Cadastro.tsx` (linha 52, `CAPTURE_FILES`, e linha 502, botão "Fotografar") |
+| F08 | Câmera e fotos: `<input type="file" capture>` via `captureFile()`. No cadastro de profissional, só imagens (o botão "Abrir a câmera"). PDF pelo seletor de arquivos. | `platform/files.ts`; `pages/pro/Cadastro.tsx` (linha 52, `CAPTURE_FILES`, e linha 502, botão "Fotografar") |
 | F09 | Prévia de câmera (`getUserMedia`) só existe em `pages/Verification.tsx`, que é o fluxo de demonstração. Com backend, `/verification` mostra `FutureFeaturePage`. | `pages/Verification.tsx`; `pages/prototype/routes.tsx` (linhas 29 e 49); `docs/arquitetura/producao-vs-demonstracao.md` §3 |
 | F10 | Sem push. As notificações saem por WhatsApp (Cloud API) e e-mail (Resend). `platform/notifications.ts` responde "sem suporte" no aplicativo nativo até o DM-02; o aviso pelo navegador (FD-10) existe só no site. | `platform/notifications.ts`; `docs/ARQUITETURA.md`, "Notificações" |
 | F11 | Exclusão de conta: "Excluir minha conta" em `/conta`, com a palavra `EXCLUIR`. Recusa com 409 `active_bookings` se houver atendimento `accepted`, `paid`, `in_progress` ou `disputed`. Remove o usuário do Auth e anonimiza. Exportação em JSON em `/conta`. | `pages/conta/Conta.tsx` (linhas 313 e 426); `supabase/functions/account-delete/handler.ts`; `supabase/functions/account-export` |
@@ -296,7 +296,7 @@ Pagamento
 - O WorkEasy não recebe nem guarda número de cartão.
 
 Privacidade e conta
-- Você pode pedir a exclusão da sua conta no próprio app, em Conta, na opção Excluir minha conta.
+- Você pode excluir a sua conta no próprio app: Minha conta, Privacidade e excluir conta, Excluir minha conta.
 - Os Termos de Uso e a Política de Privacidade estão no app.
 
 Limites
@@ -496,10 +496,10 @@ CONTAS DE TESTE
 - Conta para testar exclusão: [E-MAIL DA CONTA PARA EXCLUIR]
 
 ROTEIRO SUGERIDO
-1. Cliente: em "Pedir um serviço", descreva um pedido e escolha um bairro de São Paulo. Em "Meus pedidos", veja as propostas.
-2. Profissional: em "Pedidos", veja pedidos abertos da sua região e envie uma proposta. Em "Meu perfil", veja os documentos exigidos.
-3. Documentos: em "Cadastro de profissional", o botão "Fotografar" abre a câmera do aparelho e envia a foto para análise. Nenhum documento de pessoa real deve ser usado.
-4. Exclusão: com a conta para excluir, abra Conta > Excluir minha conta e digite EXCLUIR. Ver o aviso se houver atendimento ativo.
+1. Cliente: em "Pedir", diga o serviço, o bairro de São Paulo e o dia. Em "Meus serviços", veja as respostas.
+2. Profissional: em "Trabalho", "Pedidos", veja pedidos abertos da sua região e envie um preço. Em "Mais", "Seu cadastro", veja os documentos exigidos.
+3. Documentos: em "Seu cadastro", o botão "Abrir a câmera" abre a câmera do aparelho; depois de "Usar esta", a foto vai para análise. Nenhum documento de pessoa real deve ser usado.
+4. Exclusão: com a conta para excluir, abra Minha conta > Privacidade e excluir conta > Excluir minha conta e digite EXCLUIR. Ver o aviso se houver atendimento ativo.
 
 NÃO FAZ PARTE DESTA VERSÃO
 - Venda de assinatura do plano para profissionais (não há compra, upsell nem link de pagamento de assinatura no iOS).
@@ -518,7 +518,7 @@ CONTATO: [E-MAIL DE SUPORTE] | Política de privacidade: [URL]
 
 | Recurso | Caminho | O que esperar |
 |---|---|---|
-| Câmera | Cadastro de profissional > documento > Fotografar | Abre a câmera do iPhone; a foto aparece como anexo. |
+| Câmera | Seu cadastro > Foto do seu documento > Abrir a câmera | Abre a câmera do iPhone; a foto aparece na tela antes de ser enviada. |
 | Seletor de fotos | Mesmo lugar, opção de escolher arquivo | Abre o seletor do sistema; o app não lê outras fotos. |
 | Localização | Não há na versão sem Cuidado | Se D4 for revertida, testar o registro de entrada com permissão negada: registra sem coordenadas. |
 
@@ -526,7 +526,7 @@ CONTATO: [E-MAIL DE SUPORTE] | Política de privacidade: [URL]
 
 ## 8. Exclusão de conta (5.1.1(v))
 
-**Caminho:** Conta > "Excluir minha conta" > digitar `EXCLUIR` > confirmar. A função `account-delete`:
+**Caminho:** Minha conta > "Privacidade e excluir conta" > "Excluir minha conta" > digitar `EXCLUIR` > confirmar. A função `account-delete`:
 
 1. Exige a confirmação `EXCLUIR` (400 `confirmation_required` se faltar). [F11]
 2. Recusa com 409 `active_bookings` se houver atendimento `accepted`, `paid`, `in_progress` ou `disputed`. A mensagem manda concluir ou cancelar esses atendimentos, sem listá-los. Plantões de cuidado não entram nessa checagem (o bloqueio por plantão não foi integrado `[decisão do dono]`). [F11]
@@ -539,7 +539,7 @@ CONTATO: [E-MAIL DE SUPORTE] | Política de privacidade: [URL]
 - A retenção de registros fiscais anonimizados precisa de parecer (`docs/juridico/03`, Q11 e a seção 7.5). Nas notas, explicar: "A conta é apagada do sistema de login e os dados pessoais são apagados; registros fiscais de pagamentos são mantidos sem identificação, por obrigação legal." [CONDICIONAL: depende de parecer]
 - O caminho principal é dentro do app. Pedido só por e-mail ou telefone não basta em apps fora de setor regulado [A9]. O WorkEasy trata informação sensível (seção 2): a exceção de 5.1.1(ix) permite fluxo extra de atendimento, sem substituir o caminho no app.
 
-**Texto para o revisor:** "Excluir a conta: Conta > Excluir minha conta > digite EXCLUIR. Se houver atendimento em andamento, a exclusão é recusada e o app pede para concluir ou cancelar esses atendimentos."
+**Texto para o revisor:** "Excluir a conta: Minha conta > Privacidade e excluir conta > Excluir minha conta > digite EXCLUIR. Se houver atendimento em andamento, a exclusão é recusada e o app pede para concluir ou cancelar esses atendimentos."
 
 ---
 

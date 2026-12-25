@@ -93,24 +93,24 @@ describe('optional dark theme', () => {
     expect(root().dataset.theme).toBe('dark');
   });
 
-  it('offers one labelled button that says whether the theme is on', async () => {
+  it('offers one labelled switch that says whether the theme is on', async () => {
     render(<ThemeToggle />);
-    const button = screen.getByRole('button', { name: 'Tema escuro (experimental)' });
-    expect(button).toHaveAttribute('aria-pressed', 'false');
+    const button = screen.getByRole('switch', { name: 'Tela escura (em teste)' });
+    expect(button).toHaveAttribute('aria-checked', 'false');
     fireEvent.click(button);
-    await waitFor(() => expect(button).toHaveAttribute('aria-pressed', 'true'));
+    await waitFor(() => expect(button).toHaveAttribute('aria-checked', 'true'));
     expect(root().dataset.theme).toBe('dark');
     expect(window.localStorage.getItem(KEY)).toBe('dark');
     fireEvent.click(button);
-    await waitFor(() => expect(button).toHaveAttribute('aria-pressed', 'false'));
+    await waitFor(() => expect(button).toHaveAttribute('aria-checked', 'false'));
     expect(root().dataset.theme).toBeUndefined();
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('shows the theme the page has, also when it was turned on before the button existed', async () => {
+  it('shows the theme the page has, also when it was turned on before the switch was there', async () => {
     await applyTheme('dark');
     render(<ThemeToggle />);
-    expect(screen.getByRole('button', { name: 'Tema escuro (experimental)' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('switch', { name: 'Tela escura (em teste)' })).toHaveAttribute('aria-checked', 'true');
   });
 });
 

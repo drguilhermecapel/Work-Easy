@@ -57,9 +57,10 @@
       env(safe-area-inset-left);
   }
 
-  /* The sticky navbar (4rem) must not cover the element that just received the focus */
+  /* Neither the sticky navbar (4rem) nor the bottom menu with a main button above it (8rem) may cover what has the focus */
   html {
     scroll-padding-top: 5rem;
+    scroll-padding-bottom: 9rem;
   }
 
   /*

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
-import ErrorAlert from '../../components/ErrorAlert';
 import DirectRideRequest from '../../components/mobility/DirectRideRequest';
+import RideLoading from '../../components/mobility/screen/RideLoading';
 import RideMoreOptions from '../../components/mobility/screen/RideMoreOptions';
 import RideNoNetwork from '../../components/mobility/screen/RideNoNetwork';
 import Button from '../../components/ui/Button';
@@ -9,6 +9,7 @@ import { preco, tela as t, viagem } from '../../copy/corrida/tela';
 import { trackStep } from '../../lib/journey';
 import type { RideDraft } from '../../lib/rideDraft';
 import { useAsync } from '../../lib/useAsync';
+import type { RideNetwork } from '../../lib/useRideNetwork';
 import { DEFAULT_SETTINGS, loadPublicSettings } from '../../config/features';
 import { guestPriceOpen } from '../../services/rideEstimate';
 import { rideNoticePending } from '../../services/rideRequest';
@@ -28,6 +29,8 @@ interface Props {
   guest: boolean;
   offlineDemo: boolean;
   userId: string;
+  /** Whether rides are being taken: the same reading for a visitor and for an account (DD235). */
+  network: RideNetwork;
   destination: string;
   resumed?: RideDraft;
   /** The current passenger page: a ride under way, a price waiting for an answer, and a request that needs somebody else. */
@@ -39,7 +42,7 @@ interface Props {
  * the points first, then the price (plan CP-04), or an honest "not here yet". No links to modalities, family, company, fleet,
  * rehearsal or the example; driving sits under "Mais opções".
  */
-export default function RideScreen({ guest, offlineDemo, userId, destination, resumed, legacy }: Props) {
+export default function RideScreen({ guest, offlineDemo, userId, network, destination, resumed, legacy }: Props) {
   const signedIn = !guest && !offlineDemo;
   const dashboard = useAsync(() => signedIn ? getRideDashboard() : Promise.resolve(null), JSON.stringify([signedIn, userId]));
   // Plan CP-04: whether a visitor may see the price. A failed read keeps it closed, and no point is sent.
@@ -80,13 +83,13 @@ export default function RideScreen({ guest, offlineDemo, userId, destination, re
     if (searched.current && (state === 'a_caminho' || state === 'em_viagem')) trackStep('corrida', 'motorista', 'done', { hasAccount: true, uiVersion: 'nova' });
     searched.current = state === 'buscando';
   }, [state]);
-  if (!state) {
-    if (dashboard.loading || !dashboard.error) return <div className="mx-auto max-w-xl px-4 py-8"><Loading label={t.carregando} lines={2} /></div>;
-    return <div className="mx-auto max-w-xl space-y-3 px-4 py-8">
-      <ErrorAlert error={dashboard.error} />
-      <Button type="button" variant="simple" onClick={dashboard.reload}>{t.tentarDeNovo}</Button>
-    </div>;
-  }
+  const wait = (failed: boolean) => <>
+    <h1 className="sr-only">{t.titulo}</h1>
+    <div className="mx-auto max-w-xl px-4 py-8">
+      <RideLoading label={t.carregando} failed={failed} onRetry={() => { dashboard.reload(); if (network.failed) network.retry(); }} />
+    </div>
+  </>;
+  if (!state) return wait(!!dashboard.error);
   const priced = state === 'com_rede' || (state === 'visitante' && visitorPrice.data === true);
   const arriving = state === 'a_caminho' ? arrivingLeg(dashboard.data?.rides, userId) : null;
   const riding = state === 'em_viagem' ? boardedLeg(dashboard.data?.rides, userId) : null;
@@ -164,10 +167,13 @@ export default function RideScreen({ guest, offlineDemo, userId, destination, re
     </div>
     {legacy(left.trip)}
   </>;
+  // The form waits for "open" (DD235). Everything above comes first: a ride under way never depends on this answer.
+  const closed = state === 'com_rede' ? !network.open : state === 'sem_rede';
+  if (state === 'com_rede' && closed && (network.loading || network.failed)) return wait(network.failed);
   return <>
     <h1 className="sr-only">{t.titulo}</h1>
     {over?.left && over.left !== 'price' && <p role="status" className="mx-auto w-full max-w-xl px-4 pt-4">{over.left === 'dropped' ? viagem.cancelada : viagem.buscaCancelada}</p>}
-    {state === 'sem_rede' ? <RideNoNetwork guest={false} /> : <>
+    {closed ? <RideNoNetwork guest={false} /> : <>
       <DirectRideRequest simple guest={state === 'visitante'} offlineDemo={state === 'demo'}
         priced={priced} onContinue={trip => setLeft({ trip })}
         onRequested={state === 'com_rede' && dashboard.data?.dispatch_enabled ? () => { setPaidLeg(''); setOver(ended => ended && { ...ended, left: 'price' }); dashboard.reload(); } : undefined} notice={notice.data ?? true}

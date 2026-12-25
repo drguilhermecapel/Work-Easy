@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { profileRow, type FakeSupabase, type TableCall } from './fakeSupabase';
 import { palpite, pedido as t } from '../../copy/cliente/pedido';
-import { saveRequestDraft } from '../../lib/requestDraft';
+import { REQUEST_CLARIFICATION_LABELS } from '../../supabase/functions/_shared/assist';
 
 // Plan SC-13: the assistant gives a second opinion on the service only when the words did not settle it.
 const state = vi.hoisted(() => ({ journey: 'opt_in' as 'off' | 'opt_in' | 'on', pilot: [] as string[], consent: true, open: true }));
@@ -63,10 +63,10 @@ const tables = (): FakeSupabase['tables'] => ({
       : { data: [...ACCEPTED_TERMS, ...(state.consent ? [{ id: 'c-ai', user_id: USER_ID, purpose: 'ai_assist', version: CONSENT_VERSIONS.ai_assist, granted: true, at: '2030-01-01T10:00:00Z' }] : [])], error: null },
 });
 
-const renderAt = (path: string) =>
+const renderPedido = (state?: { frase: string }) =>
   render(
     <AuthProvider>
-      <MemoryRouter initialEntries={[path]}>
+      <MemoryRouter initialEntries={[{ pathname: '/pedido', state }]}>
         <Routes>
           <Route path="/pedido" element={<Pedido />} />
           <Route path="/pedidos/:id" element={<p>Tela do pedido</p>} />
@@ -75,7 +75,6 @@ const renderAt = (path: string) =>
       </MemoryRouter>
     </AuthProvider>,
   );
-
 
 const signIn = () => {
   fake.session = { access_token: 't', user: { id: USER_ID, email: 'maria@example.com' } };
@@ -87,8 +86,8 @@ let answer: () => Answer;
 beforeEach(() => {
   sessionStorage.clear();
   localStorage.clear();
-  localStorage.setItem('we-ui', 'nova');
-  localStorage.setItem('we-ui-journeys', JSON.stringify({ cliente: 'opt_in' }));
+  localStorage.setItem('we-ui-2', 'nova');
+  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ cliente: 'opt_in' }));
   state.journey = 'opt_in';
   state.pilot = [];
   state.consent = true;
@@ -105,22 +104,20 @@ const PHRASE = 'meu quintal virou uma selva';
 const pause = () => act(() => new Promise(resolve => setTimeout(resolve, 1700)));
 const open = async (phrase: string) => {
   const user = userEvent.setup();
-  renderAt('/pedido');
-  await screen.findByLabelText(t.oQue);
-  // The account and its terms load right after: the form is drawn again inside them
-  await act(() => new Promise(resolve => setTimeout(resolve, 100)));
-  await user.type(screen.getByLabelText(t.oQue), phrase);
+  renderPedido();
+  await user.type(await screen.findByLabelText(t.oQue), phrase);
   return user;
 };
 
 describe('a second opinion on the service (plan SC-13)', () => {
-  it('names one service when the search is not sure; yes answers the question and sends nothing', async () => {
+  it('names one service when the search is not sure; yes answers the question, goes on and sends nothing', async () => {
     signIn();
     const user = await open(PHRASE);
     expect(await screen.findByText(palpite.pergunta('Jardineiro'), undefined, { timeout: 4000 })).toBeInTheDocument();
     expect(asked().map(call => (call.body as { text: string }).text)).toEqual([PHRASE]);
     await user.click(screen.getByRole('button', { name: palpite.sim }));
-    expect(screen.getByText(t.entendi('Jardineiro'))).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: t.onde })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Jardineiro' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: palpite.sim })).not.toBeInTheDocument();
     expect(fake.tableCalls.filter(call => call.table === 'requests' && call.op === 'insert')).toHaveLength(0);
     expect(fake.rpcCalls.filter(call => call.name === 'record_ai_pilot_event').map(call => (call.args as { p_event: string }).p_event)).toEqual(['shown', 'applied']);
@@ -138,7 +135,7 @@ describe('a second opinion on the service (plan SC-13)', () => {
   it('is not asked when the search is sure', async () => {
     signIn();
     await open('minha pia está vazando');
-    expect(await screen.findByRole('radio', { name: 'Encanador' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Encanador' })).toBeInTheDocument();
     await pause();
     expect(asked()).toHaveLength(0);
   });
@@ -171,9 +168,19 @@ describe('a second opinion on the service (plan SC-13)', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('asks what is missing in the phrase over the phrase itself, at the end', async () => {
+    signIn();
+    const user = await open(PHRASE);
+    await user.click(await screen.findByRole('button', { name: palpite.sim }, { timeout: 4000 }));
+    await user.type(await screen.findByRole('textbox', { name: t.onde }), 'pinh');
+    await user.click(await screen.findByRole('button', { name: 'Pinheiros' }));
+    await user.click(await screen.findByRole('button', { name: t.quantoAntes }));
+    const box = await screen.findByRole('textbox', { name: t.perguntaOpcional(REQUEST_CLARIFICATION_LABELS.quantidade) });
+    expect(box).toHaveValue(PHRASE);
+  });
+
   it('brings the phrase of another search', async () => {
-    saveRequestDraft({ description: PHRASE });
-    renderAt('/pedido');
+    renderPedido({ frase: PHRASE });
     expect(await screen.findByLabelText(t.oQue)).toHaveValue(PHRASE);
   });
 });

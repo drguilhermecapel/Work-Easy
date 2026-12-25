@@ -27,6 +27,9 @@ export const PROPOSAL_STATUS_LABELS: Record<ProposalStatus, string> = {
 /** Timestamp or plain date → "dd/mm/aaaa" in São Paulo. */
 export const formatDate = (value: string): string => formatDateBR(value);
 
+/** The same as "dd/mm", for what happens in the next days, where the year only takes room. */
+export const shortDate = (value: string): string => formatDate(value).slice(0, 5);
+
 /** A proposal's valid_until (date or timestamp) has passed at `now`. */
 export const isExpired = (validUntil: string | null, now: number): boolean => {
   if (validUntil === null) return false;

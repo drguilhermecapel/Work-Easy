@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Download, Pencil, Plus } from 'lucide-react';
 import { findOccupation } from '../../catalog';
@@ -6,35 +6,23 @@ import { formatCents } from '../../lib/money';
 import { formatPhoneBR } from '../../lib/phone';
 import { formatDateBR, todayInSaoPaulo } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
-import { listMyBookings, type BookingView } from '../../services/proAgenda';
-import { clientHistory, countBookingsByClient, deleteClient, formatCpfCnpj, listClients, saveClient, type ClientRow, type HistoryEntry } from '../../services/proClients';
+import { useJourney } from '../../lib/useJourney';
+import { clientHistory, deleteClient, formatCpfCnpj, saveClient, type ClientRow, type HistoryEntry } from '../../services/proClients';
 import { parseCpfCnpj } from '../../services/proFormat';
 import { clientsCsv, csvFileName, downloadCsv } from '../../services/proExport';
-import { listQuotes, type QuoteRow } from '../../services/quotes';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
+import { changedDocument, clientDraftOf, EMPTY_CLIENT, loadClients, searchClients, type ClientDraft } from '../../components/pro/clientDraft';
 import ProPage from '../../components/pro/ProPage';
 import { useProvider } from '../../components/pro/proContext';
 import { BOOKING_STATUS_LABELS, QUOTE_STATUS_LABELS } from '../../components/pro/labels';
 import { Badge, Card, ConfirmButton, EmptyState, Field, SectionTitle } from '../../components/pro/ui';
 import { inputClass, linkClass, primaryButton, secondaryButton } from '../../components/pro/styles';
 
-interface Draft {
-  id?: string;
-  name: string;
-  phone: string;
-  email: string;
-  notes: string;
-  /** CPF or CNPJ for charges, as shown in the field (masked). */
-  cpfCnpj: string;
-  /** An entry linked to a platform account: its document is not the provider's to change (the database refuses it). */
-  documentLocked: boolean;
-  hasDocument: boolean;
-}
+// The same page in everyday words, on the simple screens
+const SimpleClients = lazy(() => import('./ClientesSimples'));
 
-const EMPTY: Draft = { name: '', phone: '', email: '', notes: '', cpfCnpj: '', documentLocked: false, hasDocument: false };
-
-const ClientForm: React.FC<{ providerId: string; initial: Draft; onDone: () => void; onCancel: () => void }> = ({
+const ClientForm: React.FC<{ providerId: string; initial: ClientDraft; onDone: () => void; onCancel: () => void }> = ({
   providerId,
   initial,
   onDone,
@@ -50,10 +38,9 @@ const ClientForm: React.FC<{ providerId: string; initial: Draft; onDone: () => v
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
-    // The document is sent only when the provider changed it (an empty field clears it); a bad one stops here, next to its field
-    const typedDocument = draft.cpfCnpj.trim();
-    const documentChanged = !draft.documentLocked && typedDocument !== initial.cpfCnpj;
-    if (documentChanged && typedDocument && !parseCpfCnpj(typedDocument)) {
+    // A bad document stops here, next to its field
+    const document = changedDocument(draft, initial);
+    if (document && !parseCpfCnpj(document)) {
       setDocumentError('Informe um CPF ou CNPJ válido (11 ou 14 números).');
       documentInput.current?.focus();
       return;
@@ -68,7 +55,7 @@ const ClientForm: React.FC<{ providerId: string; initial: Draft; onDone: () => v
         phone: draft.phone,
         email: draft.email,
         notes: draft.notes,
-        ...(documentChanged ? { cpfCnpj: typedDocument } : {}),
+        cpfCnpj: document,
       });
       onDone();
     } catch (err) {
@@ -135,17 +122,6 @@ const ClientForm: React.FC<{ providerId: string; initial: Draft; onDone: () => v
   );
 };
 
-const draftOf = (client: ClientRow): Draft => ({
-  id: client.id,
-  name: client.name,
-  phone: formatPhoneBR(client.phone),
-  email: client.email ?? '',
-  notes: client.notes ?? '',
-  cpfCnpj: formatCpfCnpj(client.cpf_cnpj),
-  documentLocked: client.client_id !== null,
-  hasDocument: Boolean(client.cpf_cnpj),
-});
-
 const HISTORY_SHOWN = 10;
 
 /** Bookings and quotes of one client, newest first; collapsed so the list stays short. */
@@ -174,30 +150,12 @@ const History: React.FC<{ entries: HistoryEntry[] }> = ({ entries }) => {
 
 const Clients: React.FC = () => {
   const { provider } = useProvider();
-  const clients = useAsync(async () => {
-    const [list, bookings, historyBookings, historyQuotes] = await Promise.all([
-      listClients(provider.id),
-      countBookingsByClient(provider.id),
-      // The history is a convenience: when it cannot be read the list still works
-      listMyBookings(provider.id).catch((): BookingView[] => []),
-      listQuotes(provider.id).catch((): QuoteRow[] => []),
-    ]);
-    return { list, bookings, historyBookings, historyQuotes };
-  }, provider.id);
-  const [editing, setEditing] = useState<Draft | null>(null);
+  const clients = useAsync(() => loadClients(provider.id), provider.id);
+  const [editing, setEditing] = useState<ClientDraft | null>(null);
   const [filter, setFilter] = useState('');
   const [error, setError] = useState<unknown>(null);
 
-  // An entry with a job or a quote cannot be deleted (the database refuses it), so the history keeps its client
-  const hasHistory = (clientId: string): boolean =>
-    (clients.data?.bookings[clientId] ?? 0) > 0 || (clients.data?.historyQuotes ?? []).some(quote => quote.provider_client_id === clientId);
-
-  const visible = useMemo(() => {
-    const term = filter.trim().toLowerCase();
-    return (clients.data?.list ?? []).filter(
-      client => !term || client.name.toLowerCase().includes(term) || (client.phone ?? '').includes(term.replace(/\D/g, '') || '\u0000'),
-    );
-  }, [clients.data, filter]);
+  const visible = useMemo(() => searchClients(clients.data?.list ?? [], filter), [clients.data, filter]);
 
   if (clients.loading && !clients.data) return <PageStatus />;
 
@@ -230,7 +188,7 @@ const Clients: React.FC = () => {
         </Card>
       ) : (
         <div className="flex flex-wrap items-end gap-3">
-          <button type="button" className={primaryButton} onClick={() => setEditing(EMPTY)}>
+          <button type="button" className={primaryButton} onClick={() => setEditing(EMPTY_CLIENT)}>
             <Plus size={16} aria-hidden="true" /> Novo cliente
           </button>
           {(clients.data?.list.length ?? 0) > 0 && (
@@ -272,12 +230,12 @@ const Clients: React.FC = () => {
             {client.notes && <p className="text-sm text-gray-500 mt-1 whitespace-pre-line break-words">{client.notes}</p>}
             <History entries={clientHistory(client.id, clients.data?.historyBookings ?? [], clients.data?.historyQuotes ?? [])} />
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3">
-              <button type="button" className={secondaryButton} onClick={() => setEditing(draftOf(client))} aria-label={`Editar ${client.name}`}>
+              <button type="button" className={secondaryButton} onClick={() => setEditing(clientDraftOf(client))} aria-label={`Editar ${client.name}`}>
                 <Pencil size={14} aria-hidden="true" /> Editar
               </button>
               <Link to={`/pro/agenda?cliente=${client.id}`} className={`${linkClass} text-sm`}>Novo atendimento</Link>
               <Link to={`/pro/orcamentos?cliente=${client.id}`} className={`${linkClass} text-sm`}>Novo orçamento</Link>
-              {hasHistory(client.id) ? (
+              {clients.data?.withHistory.has(client.id) ? (
                 <p className="text-sm text-gray-500">Não pode ser excluído: tem atendimentos ou orçamentos no histórico.</p>
               ) : (
                 <ConfirmButton label="Excluir" question={`Excluir ${client.name}?`} confirmLabel="Sim, excluir" onConfirm={() => remove(client)} />
@@ -290,10 +248,9 @@ const Clients: React.FC = () => {
   );
 };
 
-const Clientes: React.FC = () => (
-  <ProPage title="Clientes">
-    <Clients />
-  </ProPage>
-);
+const Clientes: React.FC = () => {
+  const { isNew } = useJourney('trabalho');
+  return <ProPage title="Clientes">{isNew ? <Suspense fallback={<PageStatus />}><SimpleClients /></Suspense> : <Clients />}</ProPage>;
+};
 
 export default Clientes;

@@ -71,7 +71,7 @@ export default function MoreOptions({ leg, later, actions }: { leg?: RideLeg; la
         {driver && !dashboard.simulation && <Section title={t.documentos}><DriverDossier onChanged={reload} /></Section>}
         {driver && dashboard.dispatch_waves && <Section title={t.extrato}><DriverEconomics /></Section>}
         {driver && <Section title={t.recebimentos}><RideOrderPayments mode="driver" /></Section>}
-        <Link to="/corridas/motorista" className="flex min-h-12 items-center border-t border-gray-200 font-semibold text-primary underline">{t.completo}</Link>
+        <Link to="/corridas/motorista?completo=1" className="flex min-h-12 items-center border-t border-gray-200 font-semibold text-primary underline">{t.completo}</Link>
       </div>
     </details>
   </section>;

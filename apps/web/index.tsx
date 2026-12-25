@@ -1,7 +1,6 @@
 import React from 'react';
 import App from './App';
 import ErrorBoundary from './components/ErrorBoundary';
-import PwaUpdateNotice from './components/PwaUpdateNotice';
 import { initNativeShell } from './platform/native';
 import { listenForInstallPrompt } from './platform/installPrompt';
 import { initObservability, readObservabilityConfig, setFallbackReporter } from './lib/observability';
@@ -47,7 +46,6 @@ mountWithStaticHandoff(
   <React.StrictMode>
     <ErrorBoundary>
       <App />
-      <PwaUpdateNotice />
     </ErrorBoundary>
   </React.StrictMode>,
   { enabled: import.meta.env.VITE_ROUTER !== 'hash' },

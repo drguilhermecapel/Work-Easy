@@ -12,7 +12,7 @@ Protocolo das rodadas que decidem se uma tela nova vira padrão (regra 5 do plan
 | Quem | 5 pessoas novas por rodada. Pelo menos 2 com 55 anos ou mais e 2 sem ensino médio completo |
 | Quanto tempo | Cerca de 20 minutos por pessoa, 2 horas por rodada com a busca de pessoas |
 | O que se mede | Por tarefa: concluiu sem ajuda, tempo, toques, primeiro toque, onde travou e a frase dita. No fim: nota SUS |
-| O que decide | Fase avança com 4 de 5 sem ajuda na rodada mais recente. Jornada vira padrão (`on`) com 8 de 10 somados em 2 rodadas seguidas, com a aprovação do dono |
+| O que decide | Fase avança com 4 de 5 sem ajuda na rodada mais recente. Jornada vira padrão (`on`) com 8 de 10 somados em 2 rodadas seguidas, com a aprovação do dono. **Desde 25/12/2026 (DD237)** as quatro jornadas já são o padrão por decisão do dono: a rodada passa a decidir o que corrigir, e se alguma jornada volta à tela antiga |
 | O que sai | 1 arquivo em `docs/operacao/evidencias/` sem dado pessoal e até 3 correções, cada uma ligada a uma tarefa |
 
 ## 2. Quem pode participar
@@ -63,7 +63,7 @@ frases. Elas são **guardadas antes de qualquer ajuste na busca** e viram o test
 ## 5. Como conduzir
 
 1. Peça para a pessoa deixar o celular como usa no dia a dia (tamanho da letra incluído).
-2. Abra o link da prévia com `?ui=nova` só se a rodada testa a tela nova; senão, sem parâmetro.
+2. Abra o link da prévia sem parâmetro: a tela nova já é o padrão (DD237). Para comparar com a antiga, use `?ui=antiga`, que vale só naquela aba.
 3. Leia a tarefa uma vez. Pode repetir a frase, sem explicar.
 4. Comece o cronômetro quando terminar de ler. Pare quando a tarefa termina ou a pessoa desiste.
 5. Teto de 5 minutos por tarefa: passou disso, conta como **não concluiu**.

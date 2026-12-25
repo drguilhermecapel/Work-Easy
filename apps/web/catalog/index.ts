@@ -33,6 +33,7 @@ type Policies = Record<string, OccupationPolicy>;
 // The rules are loaded per area (policiesByArea.ts cuts policies.json at build time): the page of a
 // service or an area reads one small module instead of the 1.8 MB of every rule.
 const areaPolicies = new Map<string, Promise<Policies>>();
+const FORGET_MS = 2_000;
 
 // The table of loaders (one per area), imported once
 let loaderTable: Promise<(typeof import('virtual:policies-by-area'))['default']> | undefined;
@@ -58,8 +59,9 @@ export const loadAreaPolicies = (areaSlug: string): Promise<Policies> => {
       const load = table[areaSlug];
       return load ? (await load()).default : {};
     });
-    // A chunk that failed to load (offline, a deploy in the middle) must not stay failed for the whole session
-    promise.catch(() => areaPolicies.delete(areaSlug));
+    // A chunk that failed to load (offline, a deploy in the middle) must not stay failed for the whole session. It is
+    // forgotten a moment later, not at once: React's `use` asks again on every try to draw the page, without a pause
+    promise.catch(() => setTimeout(() => areaPolicies.delete(areaSlug), FORGET_MS));
     areaPolicies.set(areaSlug, promise);
   }
   return promise;
