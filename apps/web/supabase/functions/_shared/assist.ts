@@ -96,7 +96,13 @@ export function scoreOccupation(textTokens: string[], normalizedText: string, oc
   return score;
 }
 
-/** Best matches first; occupations with no overlap are left out. */
+/** Only words, one space between them and at both ends: " acompanhante terapeutico at ". */
+const spaced = (text: string) => ` ${normalize(text).replace(/[^a-z0-9]+/g, ' ').trim()} `;
+
+/**
+ * Best matches first; occupations with no overlap are left out. Who was called by the whole name comes before who only
+ * shares many words with it (the longest name first), as in the search on the device.
+ */
 export function rankOccupations(
   text: string,
   occupations: OccupationCandidate[],
@@ -104,10 +110,14 @@ export function rankOccupations(
 ): OccupationCandidate[] {
   const textTokens = tokens(text);
   const normalizedText = normalize(text);
+  const said = spaced(text);
   return occupations
-    .map(occupation => ({ occupation, score: scoreOccupation(textTokens, normalizedText, occupation) }))
+    .map(occupation => {
+      const name = spaced(occupation.name);
+      return { occupation, named: said.includes(name) ? name.length : 0, score: scoreOccupation(textTokens, normalizedText, occupation) };
+    })
     .filter(entry => entry.score > 0)
-    .sort((a, b) => b.score - a.score || a.occupation.name.localeCompare(b.occupation.name, 'pt-BR'))
+    .sort((a, b) => b.named - a.named || b.score - a.score || a.occupation.name.localeCompare(b.occupation.name, 'pt-BR'))
     .slice(0, limit)
     .map(entry => entry.occupation);
 }
