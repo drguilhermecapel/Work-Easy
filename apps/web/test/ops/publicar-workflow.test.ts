@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { parse } from 'yaml';
-import { afterSummary, ciProblem, run, runOfCommit } from '../../scripts/publicar.mjs';
+import { afterSummary, ciProblem, publishedCommit, run, runOfCommit } from '../../scripts/publicar.mjs';
 
 // Plano FD-11: um botão publica banco, funções e site, nesta ordem, e o ensaio não publica nada.
 interface Step { name?: string; if?: string; run?: string; env?: Record<string, string> }
@@ -212,5 +212,38 @@ describe('publicar.mjs depois', () => {
   it('sem DRY_RUN explícito, trata como ensaio', async () => {
     const result = await execute('depois', {}, { DRY_RUN: '', CHECKS: 'success', DATABASE: 'success', SITE: 'success', PREVIOUS: OLD });
     expect(result.files.resumo).toContain('Ensaio concluído');
+  });
+});
+
+describe('a versão que o monitor espera no ar (web-monitor.yml)', () => {
+  const sha = (letter: string) => letter.repeat(40);
+  const env = { GITHUB_REPOSITORY: 'dono/app', GITHUB_TOKEN: 't' };
+  const github = (steps: Record<number, string>, status = 200) =>
+    vi.fn((url: string) => {
+      const job = /runs\/(\d+)\/jobs/.exec(url);
+      const body = job
+        ? { jobs: [{ steps: [] }, { steps: [{ name: 'Publicar no Cloudflare Pages', conclusion: steps[Number(job[1])] }] }] }
+        : url.includes('publicar.yml')
+          ? { workflow_runs: [{ id: 3, head_sha: sha('c'), created_at: '2026-12-25T10:00:00Z' }, { id: 2, head_sha: sha('b'), created_at: '2026-12-24T10:00:00Z' }] }
+          : { workflow_runs: [{ id: 1, head_sha: sha('a'), created_at: '2026-12-19T10:00:00Z' }] };
+      return Promise.resolve(new Response(JSON.stringify(body), { status: job ? status : 200 }));
+    }) as unknown as typeof fetch;
+
+  it('é a da última publicação real, por qualquer um dos dois botões; ensaio não conta', async () => {
+    expect(await publishedCommit(env, github({ 3: 'success', 2: 'success', 1: 'success' }))).toBe(sha('c'));
+    expect(await publishedCommit(env, github({ 3: 'skipped', 2: 'success', 1: 'success' }))).toBe(sha('b'));
+    expect(await publishedCommit(env, github({ 3: 'skipped', 2: 'skipped', 1: 'success' }))).toBe(sha('a'));
+  });
+
+  it('falha em vez de adivinhar', async () => {
+    await expect(publishedCommit(env, github({ 3: 'skipped', 2: 'skipped', 1: 'skipped' }))).rejects.toThrow('última publicação');
+    await expect(publishedCommit(env, github({}, 403))).rejects.toThrow('HTTP 403');
+  });
+
+  it('procura o passo pelo nome que ele tem em deploy-web.yml, e é o que o monitor chama', () => {
+    const steps = Object.values(web.jobs).flatMap(job => job.steps ?? []);
+    expect(steps.filter(step => step.name === 'Publicar no Cloudflare Pages')).toHaveLength(1);
+    const monitor = Object.values(read('web-monitor.yml').jobs).flatMap(job => job.steps ?? []);
+    expect(monitor.some(step => step.run?.includes('node scripts/publicar.mjs no-ar'))).toBe(true);
   });
 });

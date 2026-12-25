@@ -26,3 +26,4 @@ export function run(
   env: Record<string, string | undefined>,
   tools?: { request?: typeof fetch; write?: (file: string, text: string) => void; log?: Pick<Console, 'log' | 'error'> },
 ): Promise<boolean>;
+export function publishedCommit(env: Record<string, string | undefined>, request?: typeof fetch): Promise<string>;
