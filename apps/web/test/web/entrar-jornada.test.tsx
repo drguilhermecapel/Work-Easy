@@ -1,6 +1,7 @@
+import { lazy, Suspense } from 'react';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Link, MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { profileRow, type FakeSupabase, type TableCall } from './fakeSupabase';
 
@@ -24,10 +25,16 @@ const CODE = 'Digite o código';
 const TERMS = 'Li e aceito os Termos de Uso e a Política de Privacidade.';
 const AGE = 'Declaro que tenho 18 anos completos.';
 
-/** The phone's own "back" button. */
+/** The phone's own "back" button, and two of the menu at the bottom of the screen. */
 const Back = () => {
   const navigate = useNavigate();
-  return <button type="button" onClick={() => navigate(-1)}>Voltar do celular</button>;
+  return (
+    <>
+      <button type="button" onClick={() => navigate(-1)}>Voltar do celular</button>
+      <Link to="/entrar">Entrar, no menu</Link>
+      <Link to="/pedido">Pedir, no menu</Link>
+    </>
+  );
 };
 
 const renderAt = (path: string, state?: object) =>
@@ -80,6 +87,8 @@ const askForCode = async (user: ReturnType<typeof userEvent.setup>, email = 'pes
 
 describe('the sign-in, one question per screen (plan SC-04, DD237)', () => {
   beforeEach(async () => {
+    // The entry that a test with the history of the browser left says nothing to the router in memory of the next one
+    window.history.replaceState(null, '', '/');
     sessionStorage.clear();
     localStorage.clear();
     refreshPublicSettings();
@@ -406,6 +415,124 @@ describe('the sign-in, one question per screen (plan SC-04, DD237)', () => {
     act(() => fake.signIn({ id: 'user-1', email: 'pessoa@exemplo.invalid' }));
     expect(await screen.findByRole('checkbox', { name: TERMS })).toBeInTheDocument();
     expect(screen.queryByText('Tela do pedido')).not.toBeInTheDocument();
+  });
+
+  it('still goes back to where the person was after a tap on "Entrar" of the menu, on either question', async () => {
+    const user = userEvent.setup();
+    renderAt('/entrar?next=%2Fpedido');
+    await screen.findByLabelText(EMAIL);
+    await user.click(screen.getByRole('link', { name: 'Entrar, no menu' }));
+    expect(screen.getByText('Falta só entrar para enviar o seu pedido.')).toBeInTheDocument();
+    await askForCode(user);
+    await user.click(screen.getByRole('link', { name: 'Entrar, no menu' }));
+    // The address is already there, and the code that was sent still serves
+    expect(await screen.findByLabelText(EMAIL)).toHaveValue('pessoa@exemplo.invalid');
+    await user.click(screen.getByRole('button', { name: 'Receber código' }));
+    await user.type(await screen.findByLabelText(CODE), '123456');
+    expect(await screen.findByText('Tela do pedido')).toBeInTheDocument();
+    expect(sentCodes()).toHaveLength(1);
+  });
+
+  it('does not bring back who left while the code was being sent', async () => {
+    const user = userEvent.setup();
+    let answer: (value: { data: object; error: unknown }) => void = () => undefined;
+    fake.authHandlers.signInWithOtp = (() => new Promise(resolve => { answer = resolve; })) as unknown as typeof fake.authHandlers.signInWithOtp;
+    renderAt('/entrar');
+    await user.type(await screen.findByLabelText(EMAIL), 'pessoa@exemplo.invalid');
+    await user.click(screen.getByRole('button', { name: 'Receber código' }));
+    await user.click(screen.getByRole('link', { name: 'Pedir, no menu' }));
+    expect(await screen.findByText('Tela do pedido')).toBeInTheDocument();
+    await act(async () => answer({ data: {}, error: null }));
+    expect(screen.getByText('Tela do pedido')).toBeInTheDocument();
+    expect(screen.queryByLabelText(CODE)).not.toBeInTheDocument();
+  });
+
+  describe('left for a screen that is still loading', () => {
+    const person = { id: 'user-1', email: 'pessoa@exemplo.invalid' };
+    /** The file of this screen never arrives: the address changes and the sign-in stays drawn. */
+    const Slow = lazy(() => new Promise<never>(() => {}));
+    let answer: (() => void) | undefined;
+    const arrives = () => act(async () => {
+      answer!();
+      await new Promise(resolve => setTimeout(resolve, 100));
+    });
+    const show = () => {
+      window.history.replaceState(null, '', '/entrar?next=%2Fmeus-servicos');
+      render(
+        <AuthProvider>
+          <BrowserRouter>
+            <Back />
+            <Suspense fallback={null}>
+              <Routes>
+                <Route path="/entrar" element={<Entrar />} />
+                <Route path="/pedido" element={<Slow />} />
+                <Route path="*" element={<p>Outra tela</p>} />
+              </Routes>
+            </Suspense>
+          </BrowserRouter>
+        </AuthProvider>,
+      );
+    };
+    const typeCode = async (user: ReturnType<typeof userEvent.setup>) => {
+      fake.authHandlers.verifyOtp = (() =>
+        new Promise(resolve => {
+          answer = () => {
+            fake.signIn(person);
+            resolve({ data: { user: person, session: fake.session }, error: null });
+          };
+        })) as unknown as typeof fake.authHandlers.verifyOtp;
+      show();
+      await user.type(await askForCode(user), '123456');
+      await waitFor(() => expect(answer).toBeTypeOf('function'));
+    };
+    beforeEach(() => {
+      answer = undefined;
+    });
+
+    it('while the code was being checked, is not brought back', async () => {
+      const user = userEvent.setup();
+      await typeCode(user);
+      await user.click(screen.getByRole('link', { name: 'Pedir, no menu' }));
+      await arrives();
+      expect(window.location.pathname).toBe('/pedido');
+      expect(screen.queryByText('Outra tela')).not.toBeInTheDocument();
+    });
+
+    it('from the e-mail, with the code still being checked, goes on as soon as they come back', async () => {
+      const user = userEvent.setup();
+      await typeCode(user);
+      await user.click(screen.getByRole('button', { name: 'Voltar do celular' }));
+      expect(await screen.findByLabelText(EMAIL)).toBeInTheDocument();
+      await user.click(screen.getByRole('link', { name: 'Pedir, no menu' }));
+      await arrives();
+      await user.click(screen.getByRole('button', { name: 'Voltar do celular' }));
+      expect(await screen.findByText('Outra tela')).toBeInTheDocument();
+      expect(window.location.pathname).toBe('/meus-servicos');
+    });
+
+    it('already signed in, while the terms were being checked, goes on as soon as they come back', async () => {
+      await consentsWith('current');
+      const { consents } = fake.tables;
+      fake.tables.consents = (call => new Promise(resolve => { answer = () => resolve(consents(call)); }) as never);
+      fake.session = { access_token: 't', user: person };
+      const user = userEvent.setup();
+      show();
+      await waitFor(() => expect(answer).toBeTypeOf('function'));
+      await user.click(screen.getByRole('link', { name: 'Pedir, no menu' }));
+      await arrives();
+      expect(window.location.pathname).toBe('/pedido');
+      await user.click(screen.getByRole('button', { name: 'Voltar do celular' }));
+      expect(await screen.findByText('Outra tela')).toBeInTheDocument();
+    });
+  });
+
+  it('goes straight to deleting the account, without asking to accept the terms first', async () => {
+    await consentsWith('none');
+    fake.session = { access_token: 't', user: { id: 'user-1', email: 'pessoa@exemplo.invalid' } };
+    renderAt('/entrar?next=%2Fconta%23excluir');
+    expect(await screen.findByRole('heading', { name: 'Excluir minha conta' })).toBeInTheDocument();
+    // Still asked there, in a card
+    expect(await screen.findByRole('checkbox', { name: TERMS })).toBeInTheDocument();
   });
 
   it('keeps the old form where the old screens are on', async () => {

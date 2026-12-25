@@ -1,8 +1,8 @@
-import { createRef, useState } from 'react';
+import { createRef, lazy, Suspense, useEffect, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Link, MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import BottomSheet from '../../components/ui/BottomSheet';
 import StepFlow from '../../components/ui/StepFlow';
 import ActionBar from '../../components/ui/ActionBar';
@@ -305,6 +305,64 @@ describe('StepFlow', () => {
     open(<Review onExit={onExit} />);
     await user.click(screen.getByRole('button', { name: 'Voltar' }));
     expect(onExit).toHaveBeenCalledOnce();
+  });
+
+  it('a rule that arrives after the person left does not bring them back, and its question waits for them', async () => {
+    const user = userEvent.setup();
+    /** The file of this screen never arrives: the address changes and the flow stays drawn. */
+    const Slow = lazy(() => new Promise<never>(() => {}));
+    let arrives!: () => void;
+    const Asked = () => {
+      const [ruled, setRuled] = useState(false);
+      const [number, setNumber] = useState('');
+      useEffect(() => {
+        arrives = () => setRuled(true);
+      }, []);
+      return (
+        <StepFlow
+          onFinish={vi.fn()}
+          steps={[
+            { id: 'o-que', title: 'O que você faz?', content: null },
+            ...(ruled
+              ? [{
+                  id: 'registro',
+                  title: 'Qual é o número do seu registro?',
+                  canContinue: number.length >= 4,
+                  content: <input aria-label="Número" value={number} onChange={event => setNumber(event.target.value)} />,
+                }]
+              : []),
+            { id: 'onde', title: 'Onde?', content: null },
+          ]}
+        />
+      );
+    };
+    window.history.replaceState(null, '', '/cadastro');
+    onTestFinished(() => window.history.replaceState(null, '', '/'));
+    render(
+      <BrowserRouter>
+        <Link to="/demora">Outra tela</Link>
+        <Suspense fallback={null}>
+          <Routes>
+            <Route path="/cadastro" element={<Asked />} />
+            <Route path="/demora" element={<Slow />} />
+          </Routes>
+        </Suspense>
+      </BrowserRouter>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(screen.getByRole('heading', { name: 'Onde?' })).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Outra tela' }));
+    act(() => arrives());
+    expect(window.location.pathname).toBe('/demora');
+    // Back before that screen opens: the page does not turn while the number is being typed
+    const back = new Promise(resolve => { window.addEventListener('popstate', resolve, { once: true }); });
+    await act(async () => {
+      window.history.back();
+      await back;
+    });
+    await user.type(await screen.findByLabelText('Número'), '123456');
+    expect(screen.getByRole('heading', { name: 'Qual é o número do seu registro?' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Número')).toHaveValue('123456');
   });
 
   it('ignores the step a former version kept as a number', () => {

@@ -209,6 +209,37 @@ describe('paying with Pix (plan SC-09)', () => {
     expect(fake.functionCalls).toEqual([]);
   });
 
+  it.each(['in_progress', 'completed', 'released'])('a Pix that was open when the job started can still be paid (%s), and no other is made', async status => {
+    world.bookings = [bookingRow({ status })];
+    world.payments = [PENDING];
+    renderDetail();
+    expect(await screen.findByLabelText(t.copiaCola)).toHaveValue(CHARGE.pix.payload);
+    // The server refuses a new charge from here on
+    expect(screen.queryByRole('button', { name: t.maisOpcoes })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.pagar })).not.toBeInTheDocument();
+
+    world.payments = [{ ...PENDING, status: 'received' }];
+    await act(() => vi.advanceTimersByTimeAsync(5_000));
+    await waitFor(() => expect(screen.queryByLabelText(t.copiaCola)).not.toBeInTheDocument());
+  });
+
+  it('after its day, the Pix of a job that started leaves the screen', async () => {
+    world.bookings = [bookingRow({ status: 'in_progress' })];
+    world.payments = [{ ...PENDING, due_date: '2030-01-10' }];
+    renderDetail();
+    expect(await screen.findByText(atendimento.andamento)).toBeInTheDocument();
+    expect(screen.queryByLabelText(t.copiaCola)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.pagar })).not.toBeInTheDocument();
+  });
+
+  it('a canceled service with a Pix still open says not to pay it', async () => {
+    world.bookings = [bookingRow({ status: 'canceled' })];
+    world.payments = [PENDING];
+    renderDetail();
+    expect(await screen.findByText(`${atendimento.cancelado} ${atendimento.cancelarPixAberto}`)).toBeInTheDocument();
+    expect(screen.queryByLabelText(t.copiaCola)).not.toBeInTheDocument();
+  });
+
   it('a card charge left open still lets the client pay with Pix', async () => {
     world.payments = [paymentRow({ status: 'pending', method: 'credit_card', invoice_url: CHARGE.invoice_url, due_date: '2030-01-12' })];
     fake.functionsHandlers['payments-create'] = () => ({ data: { ok: true, data: CHARGE }, error: null });

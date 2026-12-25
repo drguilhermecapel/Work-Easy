@@ -1,8 +1,9 @@
+import { lazy, Suspense } from 'react';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ERROR_MESSAGES } from '../../lib/errors';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { agendar } from '../../copy/cliente/agendar';
 import { combinado } from '../../copy/cliente/combinado';
 import { naHora } from '../../copy/cliente/naHora';
@@ -221,6 +222,8 @@ describe('/agendar/:slug', () => {
   const slotCalls = () => fake.rpcCalls.filter(call => call.name === 'available_slots');
 
   beforeEach(() => {
+    // The entry that a test with the history of the browser left says nothing to the router in memory of the next one
+    window.history.replaceState(null, '', '/');
     sessionStorage.clear();
     localStorage.clear();
     fake.reset();
@@ -239,6 +242,18 @@ describe('/agendar/:slug', () => {
     expect(await screen.findByRole('heading', { name: agendar.quando })).toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: HOUR }));
   };
+
+  it('takes an hour of the list even when the clock of the phone is ahead', async () => {
+    vi.setSystemTime(new Date('2030-01-15T10:00:00-03:00'));
+    try {
+      const user = userEvent.setup();
+      renderAt('/agendar/ana-diarista');
+      await pickSlot(user);
+      expect(await screen.findByRole('heading', { name: agendar.confira })).toBeInTheDocument();
+    } finally {
+      vi.setSystemTime(new Date('2030-01-14T12:00:00-03:00'));
+    }
+  });
 
   it('asks one thing at a time: the free hours in São Paulo time, then the confirmation', async () => {
     const user = userEvent.setup();
@@ -264,6 +279,104 @@ describe('/agendar/:slug', () => {
       p_service: 'svc-1',
       p_period: '[2030-01-15T12:00:00.000Z,2030-01-15T13:30:00.000Z)',
       p_notes: 'Portão azul',
+    });
+  });
+
+  describe('left while the booking is being sent, and opened again', () => {
+    const DRAFT = 'workeasy:rascunho:agendar:ana-diarista';
+    const booked = () => fake.rpcCalls.filter(call => call.name === 'book_direct');
+    let answer: (() => void) | undefined;
+    const open = (booking = <Where />) => {
+      answer = undefined;
+      fake.rpcs.book_direct = () => new Promise(resolve => { answer = () => resolve({ data: 'book-new', error: null }); }) as never;
+      window.history.replaceState(null, '', '/agendar/ana-diarista');
+      render(
+        <AuthProvider>
+          <BrowserRouter>
+            <Link to="/outra">Outra tela</Link>
+            <Link to="/agendar/ana-diarista">De volta</Link>
+            <Suspense fallback={null}>
+              <Routes>
+                <Route path="/agendar/:slug" element={<Agendar />} />
+                <Route path="/atendimentos/:id" element={booking} />
+                <Route path="*" element={<Where />} />
+              </Routes>
+            </Suspense>
+          </BrowserRouter>
+        </AuthProvider>,
+      );
+    };
+    const sendAndComeBack = async (user: ReturnType<typeof userEvent.setup>) => {
+      await pickSlot(user);
+      await user.click(await screen.findByRole('button', { name: agendar.pedir }));
+      await waitFor(() => expect(answer).toBeTypeOf('function'));
+      await user.click(screen.getByRole('link', { name: 'Outra tela' }));
+      await user.click(screen.getByRole('link', { name: 'De volta' }));
+    };
+
+    it('ends in the booking instead of offering the same hour', async () => {
+      const user = userEvent.setup();
+      open();
+      await sendAndComeBack(user);
+      expect(await screen.findByRole('button', { name: agendar.pedir })).toBeEnabled();
+      await act(async () => answer!());
+      expect(await screen.findByText('/atendimentos/book-new')).toBeInTheDocument();
+      expect(booked()).toHaveLength(1);
+      expect(localStorage.getItem(DRAFT)).toBeNull();
+    });
+
+    it('sends nothing more to who taps again while the booking is still loading', async () => {
+      const Slow = lazy(() => new Promise<never>(() => {}));
+      const user = userEvent.setup();
+      open(<Slow />);
+      await sendAndComeBack(user);
+      expect(await screen.findByRole('button', { name: agendar.pedir })).toBeEnabled();
+      await act(async () => answer!());
+      await waitFor(() => expect(window.location.pathname).toBe('/atendimentos/book-new'));
+      await user.click(screen.getByRole('button', { name: agendar.pedir }));
+      expect(booked()).toHaveLength(1);
+    });
+
+    it('says that the booking is opening, and moves on again who goes back to the hours before it opened', async () => {
+      let arrive!: () => void;
+      const Booking = lazy(() => new Promise<{ default: React.FC }>(resolve => { arrive = () => resolve({ default: Where }); }));
+      const user = userEvent.setup();
+      open(<Booking />);
+      await pickSlot(user);
+      await user.click(await screen.findByRole('button', { name: agendar.pedir }));
+      await waitFor(() => expect(answer).toBeTypeOf('function'));
+      await act(async () => answer!());
+      await waitFor(() => expect(window.location.pathname).toBe('/atendimentos/book-new'));
+      expect(screen.getByText(agendar.enviado)).toBeInTheDocument();
+      await act(async () => {
+        const gone = new Promise(resolve => { window.addEventListener('popstate', resolve, { once: true }); });
+        window.history.back();
+        await gone;
+      });
+      await waitFor(() => expect(window.location.pathname).toBe('/atendimentos/book-new'));
+      expect(screen.queryByRole('heading', { name: agendar.quando })).not.toBeInTheDocument();
+      await act(async () => arrive());
+      expect(await screen.findByText('/atendimentos/book-new')).toBeInTheDocument();
+      expect(booked()).toHaveLength(1);
+    });
+
+    it('leaves alone who is already booking another service of the same professional', async () => {
+      const base = page();
+      fake.rpcs.get_provider_page = () => ({
+        data: page({ services: [...base.services, { id: 'svc-2', title: 'Passar roupa', occupation_slug: 'passadeira', price_min_cents: 9000, price_max_cents: 9000, unit: 'servico', duration_minutes: 90 }] }),
+        error: null,
+      });
+      const user = userEvent.setup();
+      open();
+      await user.click(await screen.findByRole('button', { name: /^Faxina completa/ }));
+      await sendAndComeBack(user);
+      await user.click(await screen.findByRole('button', { name: 'Voltar' }));
+      await user.click(await screen.findByRole('button', { name: 'Voltar' }));
+      await user.click(await screen.findByRole('button', { name: /^Passar roupa/ }));
+      await act(async () => answer!());
+      expect(window.location.pathname).toBe('/agendar/ana-diarista');
+      expect(screen.getByRole('heading', { name: agendar.quando })).toBeInTheDocument();
+      expect(JSON.parse(localStorage.getItem(DRAFT)!).value).toMatchObject({ serviceId: 'svc-2' });
     });
   });
 
@@ -333,6 +446,69 @@ describe('/agendar/:slug', () => {
     expect(await screen.findByText(agendar.lotado)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: agendar.outros })).toHaveAttribute('href', '/pedido?servico=diarista');
     expect(screen.queryByRole('button', { name: combinado.periodos.manha })).not.toBeInTheDocument();
+  });
+
+  it('leads from the three hours suggested to every hour of the day, the first one chosen in the calendar', async () => {
+    const user = userEvent.setup();
+    renderAt('/agendar/ana-diarista');
+    await user.click(await screen.findByRole('button', { name: combinado.outroHorario }));
+    expect(screen.getByLabelText(combinado.dia)).toHaveValue('2030-01-14');
+    expect(screen.queryByRole('button', { name: combinado.outroHorario })).not.toBeInTheDocument();
+  });
+
+  it('books a day far ahead by the calendar, also when the next two weeks are full', async () => {
+    const far = ['["2030-03-02 11:00:00+00","2030-03-02 12:30:00+00")', '["2030-03-02 11:30:00+00","2030-03-02 13:00:00+00")'];
+    fake.rpcs.available_slots = args => ({ data: args?.p_day === '2030-03-02' ? far : [], error: null });
+    const user = userEvent.setup();
+    renderAt('/agendar/ana-diarista');
+    expect(await screen.findByText(agendar.lotado)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: combinado.outroDia }));
+    // The first day that was not looked at
+    const day = await screen.findByLabelText(combinado.dia);
+    expect(day).toHaveValue('2030-01-28');
+    expect(day).toHaveAttribute('max', '2031-01-14');
+    expect(document.activeElement).toContainElement(day);
+    expect(await screen.findByText(combinado.nenhumNoDia)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: agendar.outros })).toHaveAttribute('href', '/pedido?servico=diarista');
+
+    const asked = slotCalls().length;
+    // Typed, the year passes by days that do not exist: nothing is asked for them
+    fireEvent.change(day, { target: { value: '0002-03-02' } });
+    fireEvent.change(day, { target: { value: '2032-03-02' } });
+    expect(slotCalls()).toHaveLength(asked);
+    fireEvent.change(day, { target: { value: '2030-03-02' } });
+    // Every free hour of the day, also the ones that overlap
+    const hours = await screen.findByRole('list', { name: 'sábado, 02/03/2030' });
+    expect(screen.queryByRole('link', { name: agendar.outros })).not.toBeInTheDocument();
+    expect(within(hours).getAllByRole('button').map(item => item.textContent)).toEqual(['08:00 – 09:30', '08:30 – 10:00']);
+    await user.click(within(hours).getByRole('button', { name: '08:30 – 10:00' }));
+    expect(await screen.findByText(naHora.quando('sábado, 02/03/2030', '08:30', '10:00'))).toBeInTheDocument();
+  });
+
+  it('booked after the person went to another screen, does not take them out of there', async () => {
+    let answer!: () => void;
+    fake.rpcs.book_direct = () => new Promise(resolve => { answer = () => resolve({ data: 'book-new', error: null }); }) as never;
+    const user = userEvent.setup();
+    render(
+      <AuthProvider>
+        <MemoryRouter initialEntries={['/agendar/ana-diarista']}>
+          <Link to="/outra">Outra tela</Link>
+          <Routes>
+            <Route path="/agendar/:slug" element={<Agendar />} />
+            <Route path="*" element={<Where />} />
+          </Routes>
+        </MemoryRouter>
+      </AuthProvider>,
+    );
+    await pickSlot(user);
+    await user.click(await screen.findByRole('button', { name: agendar.pedir }));
+    await waitFor(() => expect(answer).toBeTypeOf('function'));
+    await user.click(screen.getByRole('link', { name: 'Outra tela' }));
+    expect(await screen.findByText('/outra')).toBeInTheDocument();
+    await act(async () => answer());
+    expect(screen.getByText('/outra')).toBeInTheDocument();
+    // It was booked: nothing of it waits on this phone to be sent again
+    expect(JSON.stringify({ ...localStorage })).not.toMatch(/agendar:ana-diarista/);
   });
 
   it('lets a visitor choose first, asks to sign in at the end and comes back to the last screen', async () => {

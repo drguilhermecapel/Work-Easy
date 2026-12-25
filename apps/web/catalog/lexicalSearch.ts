@@ -53,7 +53,7 @@ const STOPWORDS = new Set([
   'ha', 'onde', 'quem', 'como', 'qual', 'quais', 'procuro', 'procurando', 'busco', 'buscando', 'contratar', 'indica',
   'favor', 'ola', 'oi', 'bom', 'boa', 'dia', 'tarde', 'noite', 'obrigado', 'obrigada', 'ate', 'todo', 'toda',
   'tudo', 'so', 'mas', 'tambem', 'dele', 'dela', 'ele', 'ela', 'deu', 'dar', 'da', 'pode', 'consegue', 'urgente',
-  'ajuda', 'ajudar', 'perto', 'mim', 'sobre', 'quando', 'apos', 'depois', 'antes', 'ainda', 'sempre', 'vez', 'toda',
+  'ajuda', 'ajudar', 'perto', 'mim', 'sobre', 'quando', 'apos', 'depois', 'antes', 'ainda', 'sempre', 'vez', 'ser',
   'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado', 'domingo', 'bico',
 ]);
 
@@ -78,14 +78,15 @@ const WORK_OPENER = /^(eu )?(sou|(trabalho|mexo) (com|como|de)) /;
 
 /**
  * Who looks for work, not for a service: "emprego", "procuro vaga de diarista", "quero trabalhar", "quero ser motorista".
- * "Alguém para trabalhar em casa" hires, "trabalho de escola" is a service, and "vaga de garagem" is a parking space.
+ * "Alguém para trabalhar em casa" and "quero ser visitada por enfermeira" hire, "trabalho de escola" is a service, and
+ * "vaga de garagem" is a parking space.
  */
 const WORK_SOUGHT = [
   /\b(empregos?|desempregad[oa]|renda extra|ganhar dinheiro)\b/,
   /^((eu|quero|queria|preciso|gostaria|onde|posso|de) )*trabalhar( (com|como|de|em|no|na|aqui|hoje|agora) |$)/,
   /^((eu|quero|queria|preciso|procuro|procurando|busco|buscando|estou|to|de|um|algum) )*(trabalho|trampo|bico)$/,
   /^((eu|quero|queria|preciso|procuro|procurando|busco|buscando|tem|de|uma?|alguma) )*vagas?( (de|para|pra|como) (?!garagem|carro|moto|estacionamento|creche|escola|hospital)|$)/,
-  /^(eu )?(quero|queria|gostaria de) (dirigir\b|ser (?!atendid))/,
+  /^(eu )?(quero|queria|gostaria de) (dirigir\b|ser (?!atendid|(visit|orient|examin|avali|consult|acompanh|cuid|trat|ajud|maqui|pente|depil)ad[oa]\b))/,
 ];
 
 /** What comes with the way to the rides: past the nearest ones it is noise ("motorista" is not about a mechanic). */
@@ -95,9 +96,9 @@ const WITH_RIDE = 2;
 export const foldText = (text: string): string =>
   text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
-/** "faz tudo" is a trade, though each of its words alone says nothing; "sexta feira" is a day, not a trade fair. */
+/** "faz tudo" is a trade and "do-in" a massage, though their words alone say nothing; "sexta feira" is a day, not a fair. */
 const words = (text: string): string[] => {
-  const folded = foldText(text).replace(/\bfaz tudo\b/g, 'faztudo').replace(/\b(segunda|terca|quarta|quinta|sexta) feira\b/g, '$1');
+  const folded = foldText(text).replace(/\bfaz tudo\b/g, 'faztudo').replace(/\bdo in\b/g, 'doin').replace(/\b(segunda|terca|quarta|quinta|sexta) feira\b/g, '$1');
   return folded ? folded.split(' ') : [];
 };
 
@@ -271,7 +272,9 @@ export const createLexicalEngine = (occupations: Occupation[], intents: IntentsD
   const rideTerms = intents.transport.map(words);
   const rideWords = new Set([...rideTerms.flat(), ...intents.rideWords.flatMap(words)]);
   const featured = new Set(intents.featured);
-  const spelled = (query: string): string => words(query).map(word => intents.spellings[word] ?? word).join(' ');
+  // A Map: a plain object answers "constructor" too
+  const spellings = new Map(Object.entries(intents.spellings));
+  const spelled = (query: string): string => words(query).map(word => spellings.get(word) ?? word).join(' ');
 
   const NOTHING = { items: [] as Occupation[], coverage: 0 };
   const search = (query: string, limit: number): typeof NOTHING => {
@@ -352,8 +355,8 @@ export const createLexicalEngine = (occupations: Occupation[], intents: IntentsD
 
   const isRide = (query: string): boolean => {
     const typed = words(spelled(query));
-    // "sou motorista" offers rides, it does not ask for one
-    if (WORK_OPENER.test(typed.join(' '))) return false;
+    // "sou motorista" and "quero ser motorista" offer rides, they do not ask for one
+    if ([WORK_OPENER, ...WORK_SOUGHT].some(work => work.test(typed.join(' ')))) return false;
     return rideTerms.some(term => term.every(word => typed.includes(word)))
       && typed.every(word => STOPWORDS.has(word) || rideWords.has(word));
   };

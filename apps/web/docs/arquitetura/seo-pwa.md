@@ -135,12 +135,12 @@ O teste `prerender-head.test.ts` fixa as chaves permitidas.
 - `index.html` traz `og:*` e `twitter:*` genéricos, `theme-color` (`#3e5ce5`, igual ao manifesto), `lang="pt-BR"`.
 - O script **troca** as tags do molde em vez de somar (nunca há dois `og:title`), escreve canonical, `og:url`,
   `og:image` absoluta (com `VITE_SITE_URL`) e `robots` `noindex,follow` quando for o caso.
-- `public/og-image.png`: 1200x630, 56 kB (WhatsApp ignora previews acima de ~300 kB; `share-assets.test.ts`
-  confere o limite), formas chapadas nas cores da marca, logo de `assets/logo.svg` e a frase "Conectando quem
-  precisa com quem sabe fazer." Inclui "Protótipo de demonstração", como a descrição do site. Foi gerada com o
-  Chromium pré-instalado, via o módulo global do Playwright, num script descartável (não versionado: ele só
-  monta um HTML 1200x630 com o SVG, a cor `#667eea`, um círculo `#764ba2` e três textos, e tira um screenshot).
-  Para trocar a imagem no lançamento, regere com a mesma receita.
+- `public/og-image.png`: 1200x630, 77 kB (WhatsApp ignora previews acima de ~300 kB; `share-assets.test.ts`
+  confere o limite), formas chapadas nas cores da marca, logo de `assets/logo.svg`, a frase "Conectando quem
+  precisa com quem sabe fazer." e a linha "Serviços na cidade de São Paulo" (até o DD237 ela dizia "Protótipo de
+  demonstração"). Foi gerada com o Chromium pré-instalado, via o módulo global do Playwright, num script descartável
+  (não versionado: ele só monta um HTML 1200x630 com o SVG, a cor `#667eea`, um círculo `#764ba2` e três textos, e
+  tira um screenshot). Para trocar a imagem, regere com a mesma receita.
 
 ## 8. Sitemap e robots.txt
 

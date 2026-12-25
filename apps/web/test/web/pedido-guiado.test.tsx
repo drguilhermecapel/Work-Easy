@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { BrowserRouter, Link, MemoryRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { profileRow, type FakeSupabase, type TableCall } from './fakeSupabase';
+import { profileRow, type FakeSupabase, type Result, type TableCall } from './fakeSupabase';
 import { busca } from '../../copy/cliente/busca';
 import { cidade } from '../../copy/cliente/cidade';
 import { pedido as t } from '../../copy/cliente/pedido';
@@ -90,6 +90,8 @@ const Phone = () => {
     <>
       <output aria-label="Endereço">{pathname + search}</output>
       <button type="button" onClick={() => navigate(-1)}>Voltar do celular</button>
+      <button type="button" onClick={() => navigate(1)}>Avançar do navegador</button>
+      <Link to="/categorias">Outra tela</Link>
     </>
   );
 };
@@ -120,16 +122,23 @@ const SignIn = () => {
   );
 };
 /** Where every service is listed, with the words that came along outside the address. */
-const EveryService = () => <p>Todos os serviços para: {(useLocation().state as { frase?: string } | null)?.frase}</p>;
-const screens = (
+const EveryService = () => (
   <>
-    <Routes>
-      <Route path="/" element={<Link to="/pedido?servico=diarista">Pedir diarista</Link>} />
-      <Route path="/pedido" element={<Pedido />} />
-      <Route path="/pedidos/:id" element={<p>Tela do pedido</p>} />
-      <Route path="/entrar" element={<SignIn />} />
-      <Route path="/categorias" element={<EveryService />} />
-    </Routes>
+    <p>Todos os serviços para: {(useLocation().state as { frase?: string } | null)?.frase}</p>
+    <Link to="/pedido?servico=passadeira">Pedir passadeira</Link>
+  </>
+);
+const screens = (request = <p>Tela do pedido</p>) => (
+  <>
+    <Suspense fallback={null}>
+      <Routes>
+        <Route path="/" element={<Link to="/pedido?servico=diarista">Pedir diarista</Link>} />
+        <Route path="/pedido" element={<Pedido />} />
+        <Route path="/pedidos/:id" element={request} />
+        <Route path="/entrar" element={<SignIn />} />
+        <Route path="/categorias" element={<EveryService />} />
+      </Routes>
+    </Suspense>
     <Phone />
   </>
 );
@@ -138,16 +147,16 @@ const renderAt = (path: string, state?: object) => {
   const [pathname, search] = path.split('?');
   return render(
     <AuthProvider>
-      <MemoryRouter initialEntries={[{ pathname, search: search ? `?${search}` : '', state }]}>{screens}</MemoryRouter>
+      <MemoryRouter initialEntries={[{ pathname, search: search ? `?${search}` : '', state }]}>{screens()}</MemoryRouter>
     </AuthProvider>,
   );
 };
 /** With the real history of the browser, from the Home. */
-const renderFromHome = () => {
+const renderFromHome = (request?: React.JSX.Element) => {
   window.history.replaceState(null, '', '/');
   return render(
     <AuthProvider>
-      <BrowserRouter>{screens}</BrowserRouter>
+      <BrowserRouter>{screens(request)}</BrowserRouter>
     </AuthProvider>,
   );
 };
@@ -177,6 +186,8 @@ const setDate = (iso: string) => {
 };
 
 beforeEach(() => {
+  // The entry that a test with the history of the browser left says nothing to the router in memory of the next one
+  window.history.replaceState(null, '', '/');
   sessionStorage.clear();
   localStorage.clear();
   localStorage.setItem('we-ui-2', 'nova');
@@ -350,6 +361,15 @@ describe('guided request (plan SC-05)', () => {
     expect(ride.compareDocumentPosition(screen.getByRole('list', { name: t.opcoes }))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
+  it.each(['motorista de aplicativo', 'Taxista'])('does not take "%s" for a service: who drives comes in a ride', async words => {
+    const user = userEvent.setup();
+    renderAt('/pedido');
+    await user.type(await screen.findByRole('textbox', { name: t.oQue }), words);
+    expect(await screen.findByRole('link', { name: /corrida/i })).toHaveAttribute('href', expect.stringMatching(/^\/corridas/));
+    await next(user);
+    expect(screen.getByRole('textbox', { name: t.oQue })).toBeInTheDocument();
+  });
+
   it('a link to another service drops what was said about the first one, and survives the sign-in', async () => {
     const user = userEvent.setup();
     const first = renderAt('/pedido');
@@ -425,6 +445,130 @@ describe('guided request (plan SC-05)', () => {
     await user.dblClick(await screen.findByRole('button', { name: t.enviar }));
     expect(await screen.findByText('Tela do pedido')).toBeInTheDocument();
     expect(inserts()).toHaveLength(1);
+  });
+
+  it('says that the request is opening, and moves on again who goes back to a question before it opened', async () => {
+    let arrive!: () => void;
+    const Order = lazy(() => new Promise<{ default: React.FC }>(resolve => { arrive = () => resolve({ default: () => <p>Tela do pedido</p> }); }));
+    signIn();
+    const user = userEvent.setup();
+    renderFromHome(<Order />);
+    await user.click(await screen.findByRole('link', { name: 'Pedir diarista' }));
+    await answerWhereAndWhen(user);
+    await tap(user, t.enviar);
+    const order = await waitFor(() => {
+      expect(window.location.pathname).toMatch(/^\/pedidos\//);
+      return window.location.pathname;
+    });
+    const back = new Promise(resolve => { window.addEventListener('popstate', resolve, { once: true }); });
+    await tap(user, 'Voltar do celular');
+    await act(async () => { await back; });
+    await waitFor(() => expect(window.location.pathname).toBe(order));
+    // Nothing is left to answer
+    expect(screen.getByText(t.enviado)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Continuar' })).not.toBeInTheDocument();
+    await act(async () => arrive());
+    expect(await screen.findByText('Tela do pedido')).toBeInTheDocument();
+    expect(inserts()).toHaveLength(1);
+  });
+
+  it('sent after the person went to another screen, does not take them out of there', async () => {
+    signIn();
+    let answer!: () => void;
+    const { requests } = tables();
+    fake.tables.requests = (call =>
+      call.op === 'insert' ? new Promise(resolve => { answer = () => resolve(requests(call)); }) : requests(call)) as typeof requests;
+    const user = userEvent.setup();
+    renderAt('/pedido?servico=diarista');
+    await answerWhereAndWhen(user);
+    await tap(user, t.enviar);
+    await waitFor(() => expect(answer).toBeTypeOf('function'));
+    await user.click(screen.getByRole('link', { name: 'Outra tela' }));
+    await act(async () => answer());
+    expect(screen.getByLabelText('Endereço')).toHaveTextContent('/categorias');
+    // It was sent: the next request starts empty
+    expect(localStorage.getItem(DRAFT)).toBeNull();
+  });
+
+  describe('left while it is being sent, and opened again before the answer', () => {
+    let answer: (() => void) | undefined;
+    /** Written once for each id, as the primary key does; the first answer comes only when the test says so. */
+    let written: Map<unknown, unknown>;
+    const write = (call: TableCall): Result => {
+      const row = call.payload as { id: string };
+      if (written.has(row.id)) return { data: null, error: { code: '23505', message: 'duplicate key' } };
+      written.set(row.id, { status: 'open', created_at: '2026-12-24T18:00:00Z', ...row });
+      return { data: written.get(row.id), error: null };
+    };
+    const soon = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 50)); });
+    const leave = async (user: User, request?: React.JSX.Element) => {
+      signIn();
+      answer = undefined;
+      written = new Map();
+      fake.tables.requests = (call => {
+        if (call.op !== 'insert') return { data: written.get(call.filters.find(([, column]) => column === 'id')?.[2]) ?? null, error: null };
+        return answer ? write(call) : new Promise(resolve => { answer = () => resolve(write(call)); });
+      }) as FakeSupabase['tables'][string];
+      renderFromHome(request);
+      await user.click(await screen.findByRole('link', { name: 'Pedir diarista' }));
+      await answerWhereAndWhen(user);
+      await tap(user, t.enviar);
+      await waitFor(() => expect(answer).toBeTypeOf('function'));
+      await user.click(screen.getByRole('link', { name: 'Outra tela' }));
+    };
+
+    it('ends in the request, instead of offering to send it a second time', async () => {
+      const user = userEvent.setup();
+      await leave(user);
+      await tap(user, 'Voltar do celular');
+      expect(await screen.findByRole('button', { name: t.enviar })).toBeEnabled();
+      await act(async () => answer!());
+      expect(await screen.findByText('Tela do pedido')).toBeInTheDocument();
+      expect(screen.getByLabelText('Endereço')).toHaveTextContent(`/pedidos/${sent().id as string}`);
+      expect(inserts()).toHaveLength(1);
+      expect(localStorage.getItem(DRAFT)).toBeNull();
+    });
+
+    it('sends nothing more to who taps again while the page of the request is still loading', async () => {
+      const Slow = lazy(() => new Promise<never>(() => {}));
+      const user = userEvent.setup();
+      await leave(user, <Slow />);
+      await tap(user, 'Voltar do celular');
+      expect(await screen.findByRole('button', { name: t.enviar })).toBeEnabled();
+      await act(async () => answer!());
+      await waitFor(() => expect(window.location.pathname).toBe(`/pedidos/${sent().id as string}`));
+      await tap(user, t.enviar);
+      await soon();
+      expect(inserts()).toHaveLength(1);
+    });
+
+    it('is the same request for who taps again, although the first answer comes before the second one is sent', async () => {
+      const user = userEvent.setup();
+      await leave(user);
+      await tap(user, 'Voltar do celular');
+      let checked: (() => void) | undefined;
+      fake.tables.consents = (() => new Promise(resolve => { checked = () => resolve({ data: ACCEPTED_TERMS, error: null }); })) as never;
+      await tap(user, t.enviar);
+      await waitFor(() => expect(checked).toBeTypeOf('function'));
+      await act(async () => answer!());
+      expect(await screen.findByText('Tela do pedido')).toBeInTheDocument();
+      await act(async () => checked!());
+      await soon();
+      expect(inserts()).toHaveLength(2);
+      expect(written.size).toBe(1);
+      expect(screen.getByLabelText('Endereço')).toHaveTextContent(`/pedidos/${sent().id as string}`);
+    });
+
+    it('leaves alone who already began to ask for another service', async () => {
+      const user = userEvent.setup();
+      await leave(user);
+      await user.click(screen.getByRole('link', { name: 'Pedir passadeira' }));
+      expect(await screen.findByRole('heading', { name: 'Passadeira' })).toBeInTheDocument();
+      await act(async () => answer!());
+      expect(screen.getByRole('heading', { name: 'Passadeira' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: t.enviar })).toBeEnabled();
+      expect(JSON.parse(localStorage.getItem(DRAFT)!).value).toMatchObject({ occupationSlug: 'passadeira' });
+    });
   });
 
   it('says why it was not sent, keeps everything and tries again with the same request', async () => {
@@ -730,6 +874,26 @@ describe('the confirmation', () => {
     await tap(user, 'Voltar do celular');
     expect(await title(t.confirmar)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: t.resumo.quando.mudar('Amanhã, 25/12, à tarde') })).toBeInTheDocument();
+  });
+
+  it('once the new answer is given, the old one never comes back by itself', async () => {
+    const user = userEvent.setup();
+    renderAt('/pedido?servico=diarista');
+    await answerWhereAndWhen(user);
+    await tap(user, t.resumo.bairro.mudar('Pinheiros'));
+    const where = await whereField();
+    await user.clear(where);
+    await user.type(where, 'lap');
+    await tap(user, 'Lapa');
+    expect(await screen.findByRole('button', { name: t.resumo.bairro.mudar('Lapa') })).toBeInTheDocument();
+    // Back to the question before, left without an answer, and forward again
+    await tap(user, 'Voltar do celular');
+    await title(t.quando);
+    await tap(user, t.outroDia);
+    await tap(user, 'Avançar do navegador');
+    await title(t.quando);
+    await tap(user, t.quantoAntes);
+    expect(await screen.findByRole('button', { name: t.resumo.bairro.mudar('Lapa') })).toBeInTheDocument();
   });
 
   it('says before the sign-in that nobody attends there yet, and still lets the request be sent', async () => {

@@ -5,6 +5,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import ActionBar from './ActionBar';
 import { simpleButton } from './classes';
 import { readDraft, writeDraft } from '../../lib/useDraft';
+import { useStillAt } from '../../lib/whenHere';
 import { trackStep, type StepPhase, type TrackOptions, type TrackedJourney } from '../../lib/journey';
 import { kit } from '../../copy/comum/kit';
 
@@ -119,9 +120,11 @@ const StepFlow: React.FC<{
   // itself while the person types ("Vila Maria", on the way to "Vila Mariana")
   const held = asked !== index;
   const settle = useEffectEvent(() => put({ passo: step.id, daqui: false, mudar: false }, true));
+  // What held it back may arrive after the person went to another screen: then only if they come back to this one
+  const here = useStillAt(location.key);
   useEffect(() => {
-    if (held) settle();
-  }, [held, passo]);
+    if (held && here) settle();
+  }, [held, here, passo]);
 
   const last = index === steps.length - 1;
   const canContinue = step.canContinue !== false && !step.ownActions && !busy;

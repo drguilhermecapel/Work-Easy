@@ -52,7 +52,10 @@ export const createRequest = async (input: NewRequest): Promise<RequestRow> => {
       .eq('id', input.requestId)
       .eq('client_id', input.clientId)
       .maybeSingle();
-    if (!previous.error && previous.data) return previous.data;
+    // A call for now may have been accepted before its answer got here: that is still the one asked for
+    if (previous.data?.status === 'open' || (input.urgent && previous.data?.status === 'matched')) return previous.data;
+    // That one has ended (canceled in "Meus serviços", say): the same answers sent again are a new request
+    if (previous.data) return createRequest({ ...input, requestId: undefined });
   }
   return unwrap<RequestRow>(result);
 };

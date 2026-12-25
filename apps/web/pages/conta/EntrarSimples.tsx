@@ -9,10 +9,12 @@ import { trackStep } from '../../lib/journey';
 import { clearLoginDraft, readLoginDraft, saveLoginDraft } from '../../lib/loginDraft';
 import { safeNext } from '../../lib/navigation';
 import { formatPhoneBR } from '../../lib/phone';
+import { useStillAt, useWhenHere } from '../../lib/whenHere';
 import { externalLinkProps } from '../../platform/external';
 import { normalizeTarget } from '../../services/auth';
 import ErrorAlert from '../../components/ErrorAlert';
 import FieldError from '../../components/FieldError';
+import PageStatus from '../../components/PageStatus';
 import TermsGate from '../../components/TermsGate';
 import Button from '../../components/ui/Button';
 import Chips from '../../components/ui/Chips';
@@ -35,12 +37,14 @@ const waitingFor = (next: string): keyof typeof t.waiting | null =>
 
 /** The end of the sign-in: says it worked, unless the screen ahead says it, and goes back to where the person was. */
 const GoOn: React.FC<{ to: string; justIn: boolean }> = ({ to, justIn }) => {
+  const here = useStillAt(useLocation().key);
   const toast = useContext(ToastContext);
   const say = justIn && !waitingFor(to);
   useEffect(() => {
     if (say) toast?.show(t.signedIn, { tone: 'success' });
   }, [say, toast]);
-  return <Navigate to={to} replace state={{ entrou: justIn }} />;
+  // The answer may arrive after the person tapped another screen, which is still loading
+  return here ? <Navigate to={to} replace state={{ entrou: justIn }} /> : <PageStatus />;
 };
 
 /**
@@ -54,7 +58,9 @@ const EntrarSimples: React.FC = () => {
   const location = useLocation();
   const [params] = useSearchParams();
   const [draft] = useState(readLoginDraft);
-  const next = safeNext(params.get('next') ?? draft?.next, '/');
+  /** Where the person was going: "Entrar" in the menu opens this same page without it in the address. */
+  const [kept] = useState(params.get('next') ?? draft?.next);
+  const next = safeNext(params.get('next') ?? kept, '/');
   const methods = features.loginMethods;
   const [channel, setChannel] = useState<Channel>(draft?.target.kind ?? methods[0] ?? 'email');
   const [contact, setContact] = useState(draft ? contactOf(draft.target) : '');
@@ -72,7 +78,7 @@ const EntrarSimples: React.FC = () => {
   const [justIn, setJustIn] = useState(false);
   const fieldRef = useRef<HTMLInputElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
-
+  const whenHere = useWhenHere();
   const onCode = target !== null && (location.state as { passo?: string } | null)?.passo === 'codigo';
   const waitLeft = Math.max(0, Math.ceil((sentAt + RESEND_MS - now) / 1000));
 
@@ -94,6 +100,8 @@ const EntrarSimples: React.FC = () => {
   }, [onCode]);
 
   if (auth.isAuthenticated && auth.authUser) {
+    // Nobody has to accept the terms to delete the account; the account page still asks, in a card of its own
+    if (next === '/conta#excluir') return <GoOn to={next} justIn={justIn} />;
     return (
       <div className="mx-auto max-w-md px-4 py-6">
         <TermsGate userId={auth.authUser.id} page>
@@ -147,7 +155,7 @@ const EntrarSimples: React.FC = () => {
       setTarget(to);
       setContact(contactOf(to));
       setNow(Date.now());
-      navigate(here, { state: { passo: 'codigo' } });
+      whenHere(() => navigate(here, { state: { passo: 'codigo' } }));
     } catch (err) {
       if (['invalid_email', 'invalid_phone'].includes(toAppError(err).code)) refuse(channel === 'email' ? t.incompleteEmail : errorMessage(err));
       else setError(err);

@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { expectAccessibleScreen } from '../a11y/contract';
 import { profileRow, type FakeSupabase, type TableCall } from '../web/fakeSupabase';
 import { chamarAgora as t } from '../../copy/cliente/chamarAgora';
@@ -117,6 +117,39 @@ describe('calling', () => {
     expect(calls('call_now').map(item => item.args)).toEqual([{ p_request: 'req-1', p_max_price_cents: 12000 }]);
     const insert = fake.tableCalls.find(item => item.table === 'requests' && item.op === 'insert');
     expect(insert?.payload).toMatchObject({ urgent: true, preferred_dates: 'Agora' });
+  });
+
+  it('left while the call goes out, opened again and tapped again, is the same request', async () => {
+    const user = userEvent.setup();
+    const going: Array<() => void> = [];
+    fake.rpcs.call_now = (() => new Promise(resolve => { going.push(() => resolve(told)); })) as never;
+    window.history.replaceState(null, '', '/pedido?servico=encanador');
+    onTestFinished(() => window.history.replaceState(null, '', '/'));
+    render(
+      <AuthProvider>
+        <BrowserRouter>
+          <Link to="/outra">Outra tela</Link>
+          <Link to="/pedido?servico=encanador">De volta</Link>
+          <Routes>
+            <Route path="/pedido" element={<Pedido />} />
+            <Route path="*" element={<p>Tela do pedido</p>} />
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>,
+    );
+    await toWhen(user);
+    await user.click(await screen.findByRole('button', { name: t.opcao }));
+    await user.click(await screen.findByRole('button', { name: t.chamar }));
+    await waitFor(() => expect(going).toHaveLength(1));
+    await user.click(screen.getByRole('link', { name: 'Outra tela' }));
+    await user.click(screen.getByRole('link', { name: 'De volta' }));
+    await user.click(await screen.findByRole('button', { name: t.chamar }));
+    await waitFor(() => expect(going).toHaveLength(2));
+    await act(async () => going.forEach(answer => answer()));
+    expect(await screen.findByText('Tela do pedido')).toBeInTheDocument();
+    const sent = fake.tableCalls.filter(item => item.table === 'requests' && item.op === 'insert').map(item => (item.payload as { id: string }).id);
+    expect(sent).toHaveLength(2);
+    expect(new Set(sent).size).toBe(1);
   });
 
   it('says so when the call does not go out, and the request goes on', async () => {

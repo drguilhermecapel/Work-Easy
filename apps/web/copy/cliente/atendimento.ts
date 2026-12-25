@@ -90,7 +90,7 @@ export const atendimento = {
   obrigado: 'Obrigado pela sua nota.',
   notaEnviada: 'Nota enviada.',
   notaPrivada: 'Nesta profissão, a nota não aparece para outras pessoas: só você e o profissional veem.',
-  semAvaliar: 'A nota só vale para serviço com pagamento confirmado pelo app, e este não tem.',
+  semAvaliar: 'Este serviço não foi pago pelo app, por isso não dá para dar nota.',
   chamarDeNovo: 'Chamar de novo',
 
   cancelar: 'Cancelar o serviço',

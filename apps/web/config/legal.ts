@@ -120,21 +120,21 @@ const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
  * Empty (or malformed e-mail and phone) values are left out of the result.
  * Online offers must show the supplier's corporate name, CNPJ, physical and
  * electronic address (Decreto 7.962/2013, art. 2, I and II); the footer and the
- * legal pages print what is configured here.
+ * legal pages print what is configured here. Each variable is read by its name: where
+ * the environment is taken as one object, Vite writes all of it into the first load.
  */
 export const company = (): CompanyInfo => {
-  const env = import.meta.env;
   const info: CompanyInfo = {};
 
-  const name = clean(env.VITE_COMPANY_NAME);
+  const name = clean(import.meta.env.VITE_COMPANY_NAME);
   if (name) info.name = name;
-  const cnpj = clean(env.VITE_COMPANY_CNPJ);
+  const cnpj = clean(import.meta.env.VITE_COMPANY_CNPJ);
   if (cnpj) info.cnpj = cnpj;
-  const address = clean(env.VITE_COMPANY_ADDRESS);
+  const address = clean(import.meta.env.VITE_COMPANY_ADDRESS);
   if (address) info.address = address;
-  const email = clean(env.VITE_SAC_EMAIL);
+  const email = clean(import.meta.env.VITE_SAC_EMAIL);
   if (email && EMAIL.test(email)) info.sacEmail = email;
-  const digits = (env.VITE_SAC_WHATSAPP ?? '').replace(/\D/g, '');
+  const digits = (import.meta.env.VITE_SAC_WHATSAPP ?? '').replace(/\D/g, '');
   if (digits.length >= 12 && digits.length <= 15) info.sacWhatsapp = digits;
 
   return info;

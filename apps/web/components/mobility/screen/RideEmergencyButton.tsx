@@ -1,12 +1,14 @@
-import { lazy, Suspense, useState } from 'react';
+import { Suspense, useState } from 'react';
 import { Phone, ShieldAlert } from 'lucide-react';
 import { emergencia as t } from '../../../copy/corrida/compartilhar';
+import { lazyPiece } from '../../../lib/lazyPiece';
 import { currentMarket } from '../../../lib/market';
 import BottomSheet from '../../ui/BottomSheet';
 import Button from '../../ui/Button';
 import { simpleButton } from '../../ui/classes';
 
-const SafetyPanel = lazy(() => import('../safety/RideSafety').then(module => ({ default: module.SafetyPanel })));
+// Without its file the sheet keeps the button that calls
+const SafetyPanel = lazyPiece<{ leg: string }>(() => import('../safety/RideSafety').then(module => ({ default: module.SafetyPanel })));
 
 /** Always in reach while the ride is under way: one tap opens the call and the safety panel (plan CP-09). */
 export default function RideEmergencyButton({ leg, simulation }: { leg: string; /** Also while it is not known: a test ride never calls. */ simulation: boolean }) {

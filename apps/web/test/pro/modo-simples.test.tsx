@@ -6,7 +6,7 @@ import { weekSummary } from '../../components/pro/weekSummary';
 import { pedidos } from '../../copy/trabalho/pedidos';
 import { addDays } from '../../services/proFormat';
 import { expectAccessibleScreen } from '../a11y/contract';
-import { baseTables, isEq, ok, providerRow, ruleError, signInProvider, type ProFake, type TableCall } from './fake';
+import { baseTables, isEq, ok, providerRow, refusesQuoteChange, ruleError, signInProvider, type ProFake, type TableCall } from './fake';
 
 vi.mock('../../lib/supabase', async () => {
   const { createProFake } = await import('./fake');
@@ -18,6 +18,7 @@ vi.mock('../../config/features', async importOriginal => {
   return { ...original, loadPublicSettings: () => Promise.resolve({ ...original.DEFAULT_SETTINGS, uiJourneys }) };
 });
 const { supabase } = await import('../../lib/supabase');
+const { latest, onTheirWay } = await import('../../services/quoteDrafts');
 const { phoneBack, renderPro } = await import('./render');
 const fake = supabase as unknown as ProFake;
 
@@ -49,6 +50,8 @@ beforeEach(() => {
   localStorage.setItem('we-ui-journeys-2', JSON.stringify({ trabalho: 'opt_in' }));
   fake.reset();
   signInProvider(fake);
+  onTheirWay.clear();
+  latest.clear();
   requests = [request()];
   proposals = [];
   availability = [];
@@ -81,12 +84,13 @@ beforeEach(() => {
     quotes: (call: TableCall) => {
       if (call.op === 'insert') {
         const payload = call.payload as Row & { items: { quantity: number; unit_price_cents: number }[] };
-        const row = { id: `q-${quotes.length + 1}`, public_token: TOKEN, created_at: '2030-02-01T12:00:00Z', updated_at: '2030-02-01T12:00:00Z', completed_at: null, ...payload, total_cents: payload.items.reduce((sum, item) => sum + item.quantity * item.unit_price_cents, 0) };
+        const row = { public_token: TOKEN, created_at: '2030-02-01T12:00:00Z', updated_at: '2030-02-01T12:00:00Z', completed_at: null, ...payload, total_cents: payload.items.reduce((sum, item) => sum + item.quantity * item.unit_price_cents, 0) };
         quotes = [row, ...quotes];
         return ok(row);
       }
       if (call.op === 'update') {
         const payload = call.payload as Row & { items?: { quantity: number; unit_price_cents: number }[] };
+        if (refusesQuoteChange(quotes.find(item => isEq(call, 'id', item.id)), payload)) return ruleError('invalid_transition');
         const total = payload.items ? { total_cents: payload.items.reduce((sum, item) => sum + item.quantity * item.unit_price_cents, 0) } : {};
         quotes = quotes.map(item => (isEq(call, 'id', item.id) ? { ...item, ...payload, ...total } : item));
         return ok(quotes.find(item => isEq(call, 'id', item.id)) ?? null);
@@ -337,9 +341,118 @@ describe('quote', () => {
     expect(screen.getByLabelText('O que é o serviço')).toHaveValue('');
   });
 
+  describe('begun from the card of a client and left', () => {
+    const comeBack = async () => {
+      renderPro('/pro/orcamentos?cliente=cli-1');
+      await userEvent.type(await screen.findByLabelText('O que é o serviço'), 'Faxina');
+      await userEvent.type(screen.getByLabelText('Quanto custa (R$)'), '180');
+      await userEvent.click(screen.getByText('Mais opções'));
+      await userEvent.type(screen.getByLabelText('Observações (opcional)'), 'A chave fica com o porteiro.');
+      await userEvent.click(screen.getByRole('button', { name: 'Voltar à lista' }));
+      await userEvent.click(await screen.findByRole('button', { name: 'Novo orçamento' }));
+    };
+    const save = async () => {
+      await userEvent.click(screen.getByRole('button', { name: 'Salvar sem enviar' }));
+      expect(await screen.findByText(/O cliente ainda não recebeu/)).toBeInTheDocument();
+      return quotes[0];
+    };
+
+    it('shows all that came back, and leaves the number and the link of that client out of the quote of another', async () => {
+      await comeBack();
+      expect(screen.getByLabelText('Cliente cadastrado')).toBeVisible();
+      expect(screen.getByLabelText('Cliente cadastrado')).toHaveValue('cli-1');
+      expect(screen.getByLabelText('Observações (opcional)')).toBeVisible();
+      await userEvent.clear(screen.getByLabelText('Nome do cliente'));
+      await userEvent.type(screen.getByLabelText('Nome do cliente'), 'Bruno Lima');
+      const opened = vi.spyOn(window, 'open').mockReturnValue(null);
+      await userEvent.click(screen.getByRole('button', { name: 'Enviar pelo WhatsApp' }));
+      // Without a number, WhatsApp asks who it is for
+      expect((await screen.findByRole('link', { name: 'Abrir o WhatsApp' })).getAttribute('href')).toMatch(/^https:\/\/wa\.me\/\?/);
+      expect(quotes[0]).toMatchObject({ client_name: 'Bruno Lima', client_phone: null, provider_client_id: null });
+      opened.mockRestore();
+    });
+
+    it('does the same when the name was already erased before leaving again', async () => {
+      await comeBack();
+      await userEvent.clear(screen.getByLabelText('Nome do cliente'));
+      await userEvent.click(screen.getByRole('button', { name: 'Voltar à lista' }));
+      await userEvent.click(await screen.findByRole('button', { name: 'Novo orçamento' }));
+      await userEvent.type(screen.getByLabelText('Nome do cliente'), 'Bruno Lima');
+      expect(await save()).toMatchObject({ client_name: 'Bruno Lima', client_phone: null, provider_client_id: null });
+    });
+
+    it('keeps the number and the link when the name is only completed', async () => {
+      await comeBack();
+      await userEvent.type(screen.getByLabelText('Nome do cliente'), ' Filhp{Backspace}o');
+      expect(await save()).toMatchObject({ client_name: 'Carlos Dias Filho', client_phone: '+5511987654321', provider_client_id: 'cli-1' });
+    });
+
+    it('keeps them also when a letter is corrected in the quote that is already saved', async () => {
+      await comeBack();
+      await save();
+      await userEvent.type(screen.getByLabelText('Nome do cliente'), '{Backspace}z');
+      await userEvent.click(screen.getByRole('button', { name: 'Salvar sem enviar' }));
+      await waitFor(() => expect(quotes[0]).toMatchObject({ client_name: 'Carlos Diaz', client_phone: '+5511987654321', provider_client_id: 'cli-1' }));
+    });
+
+    it('leaves them out as well when the name is changed before ever leaving the card', async () => {
+      renderPro('/pro/orcamentos?cliente=cli-1');
+      const name = await screen.findByLabelText('Nome do cliente');
+      expect(name).toHaveValue('Carlos Dias');
+      await userEvent.clear(name);
+      await userEvent.type(name, 'Bruno Lima');
+      await userEvent.type(screen.getByLabelText('O que é o serviço'), 'Faxina');
+      await userEvent.type(screen.getByLabelText('Quanto custa (R$)'), '180');
+      expect(await save()).toMatchObject({ client_name: 'Bruno Lima', client_phone: null, provider_client_id: null });
+    });
+
+    it('brings them back with the name, also after leaving with another one', async () => {
+      renderPro('/pro/orcamentos?cliente=cli-1');
+      const name = await screen.findByLabelText('Nome do cliente');
+      await userEvent.clear(name);
+      await userEvent.type(name, 'Bruno Lima');
+      await userEvent.type(screen.getByLabelText('O que é o serviço'), 'Faxina');
+      await userEvent.type(screen.getByLabelText('Quanto custa (R$)'), '180');
+      cleanup();
+      renderPro('/pro/orcamentos?cliente=cli-1');
+      expect(await screen.findByLabelText('Nome do cliente')).toHaveValue('Bruno Lima');
+      expect(screen.getByLabelText('O que é o serviço')).toHaveValue('Faxina');
+      await userEvent.clear(screen.getByLabelText('Nome do cliente'));
+      await userEvent.type(screen.getByLabelText('Nome do cliente'), 'Carlos Dias');
+      expect(await save()).toMatchObject({ client_name: 'Carlos Dias', client_phone: '+5511987654321', provider_client_id: 'cli-1' });
+    });
+
+    it('shows the notes also to who comes back from the card', async () => {
+      await comeBack();
+      cleanup();
+      renderPro('/pro/orcamentos?cliente=cli-1');
+      expect(await screen.findByLabelText('Observações (opcional)')).toBeVisible();
+    });
+  });
+
   const saved = (overrides: Row): Row => ({
     id: 'q-9', public_token: TOKEN, title: 'Reforma', client_name: 'Carlos Dias', client_phone: '+5511987654321', provider_client_id: 'cli-1', valid_until: null, notes: null, status: 'draft', completed_at: null,
     created_at: '2030-02-01T12:00:00Z', updated_at: '2030-02-01T12:00:00Z', total_cents: 30000, items: [{ description: 'Mão de obra', quantity: 2, unit_price_cents: 15000 }], ...overrides,
+  });
+
+  it('changes the price of a quote the client already has, and tries again when it does not go', async () => {
+    quotes = [saved({ status: 'sent', items: [{ description: 'Reforma', quantity: 1, unit_price_cents: 30000 }] })];
+    const { quotes: answers } = fake.tables;
+    let fails = 1;
+    // It goes back to a draft to change (guard_quote), and then does not get there when it is sent again
+    fake.tables.quotes = call => (call.op === 'update' && !('items' in (call.payload as Row)) && fails-- > 0 ? { data: null, error: { message: 'Failed to fetch' } } : answers(call));
+    renderPro('/pro/orcamentos');
+    await userEvent.click(await screen.findByRole('button', { name: 'Abrir Reforma' }));
+    const price = screen.getByLabelText('Quanto custa (R$)');
+    await userEvent.clear(price);
+    await userEvent.type(price, '450');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(quotes[0]).toMatchObject({ status: 'draft', total_cents: 45000 });
+    // The client already has it: the same button ends what was begun
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+    expect(await screen.findByText('Orçamento salvo.')).toBeInTheDocument();
+    expect(quotes).toEqual([expect.objectContaining({ status: 'sent', total_cents: 45000, public_token: TOKEN })]);
   });
 
   it('has the charge and the day to agree on for an accepted quote, and the rest closed', async () => {

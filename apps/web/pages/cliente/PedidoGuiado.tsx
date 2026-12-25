@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useStat
 import { useLocation, useNavigate } from 'react-router-dom';
 import { findOccupation } from '../../catalog';
 import ErrorAlert from '../../components/ErrorAlert';
+import PageStatus from '../../components/PageStatus';
 import TermsGate from '../../components/TermsGate';
 import DistrictField from '../../components/address/DistrictField';
 import CityInterest from '../../components/cliente/CityInterest';
@@ -21,11 +22,12 @@ import { naHora } from '../../copy/cliente/naHora';
 import { pedido as t } from '../../copy/cliente/pedido';
 import { bairro } from '../../copy/comum/bairro';
 import { districtLabel, searchDistricts } from '../../lib/districtSearch';
-import { AppError } from '../../lib/errors';
+import { AppError, toAppError } from '../../lib/errors';
 import { trackStep, type JourneyStep, type StepPhase } from '../../lib/journey';
 import { clearPendingRequestId, clearRequestDraft, pendingRequestId } from '../../lib/requestDraft';
-import { clearDraft, useDraft } from '../../lib/useDraft';
+import { clearDraft, readDraft, useDraft } from '../../lib/useDraft';
 import { useAsync } from '../../lib/useAsync';
+import { useGoOn, useWhenHere } from '../../lib/whenHere';
 import { formatCents } from '../../lib/money';
 import { todayInSaoPaulo } from '../../lib/timezone';
 import { fetchMissingRequiredConsents, updateProfile } from '../../services/account';
@@ -123,11 +125,7 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
   const opened = useMemo(() => (arriving ? openedBy(stored, link, phrase) : stored), [arriving, stored, link, phrase]);
   // "Mudar" and then "Voltar" without a new answer: the one from before stands
   const draft = before && entry.passo === 'confirmar' && !allAnswered(opened, today) ? before : opened;
-  // Set once the request exists: until the next screen opens, nothing here is changed or sent again
-  const [sent, setSent] = useState(false);
-  const update = (changes: Partial<GuidedDraft>) => {
-    if (!sent) setDraft({ ...draft, ...changes });
-  };
+  const update = (changes: Partial<GuidedDraft>) => setDraft({ ...draft, ...changes });
   const occupation = findOccupation(draft.occupationSlug);
   // The link answered the first question; "Mudar" on the last screen still opens it
   const short = (link !== undefined || entry.comServico) && !!occupation && entry.passo !== 'oque';
@@ -136,6 +134,9 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
   if (draft !== stored) {
     setDraft(draft);
     setDistrictText('');
+    setBefore(null);
+  } else if (before && before !== draft && entry.passo === 'confirmar') {
+    // Back on the last screen with a new answer: there is nothing left to give back
     setBefore(null);
   }
   // ... so the address lets go of the service, or it would undo "Mudar" and the way back from the sign-in. StepFlow
@@ -169,6 +170,8 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
   const nameRef = useRef<HTMLHeadingElement>(null);
   const attempt = useRef<{ key: string; id: string } | null>(null);
   const sending = useRef(false);
+  const whenHere = useWhenHere();
+  const { goOn, going, sent, setSent } = useGoOn();
 
   // The first field shows the phrase, or the service that a link named
   const query = draft.phrase || (occupation?.name ?? '');
@@ -231,13 +234,15 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
   const [booking, setBooking] = useState(false);
 
   /** What both ways of finishing share: signed in, online, one at a time, the terms accepted, the name saved. */
-  const submit = async (run: (clientId: string) => Promise<string>, onError?: () => void): Promise<boolean> => {
+  const submit = async (run: (clientId: string) => Promise<string>, onError?: (error: AppError) => void): Promise<boolean> => {
+    // It was sent already, or the sign-in is coming
+    if (going()) return false;
     if (!signedIn) {
       // The draft keeps the answers: coming back from /entrar opens this screen, with as many steps as it had
-      navigate(`/entrar?next=${encodeURIComponent(short ? `/pedido?servico=${draft.occupationSlug}` : '/pedido')}`);
+      goOn(`/entrar?next=${encodeURIComponent(short ? `/pedido?servico=${draft.occupationSlug}` : '/pedido')}`);
       return false;
     }
-    if (sending.current || sent || !auth.authUser || !district) return false;
+    if (sending.current || !auth.authUser || !district) return false;
     if (navigator.onLine === false) {
       setError(new AppError('offline'));
       return false;
@@ -257,18 +262,23 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
         auth.refreshProfile?.();
       }
       const path = await run(clientId);
-      setSent(true);
+      setSent(path);
       setLast({ id: district.id, known: draft.known });
-      forget();
-      forgetDistrictText();
-      clearDraft(`${DRAFT_KEY}:passo`);
+      // Who left and came back before this answer sees it as not sent. Another service begun meanwhile is left alone
+      const kept = readDraft<GuidedDraft>(DRAFT_KEY)?.occupationSlug === draft.occupationSlug;
+      if (kept) {
+        forget();
+        forgetDistrictText();
+        clearDraft(`${DRAFT_KEY}:passo`);
+      }
       clearRequestDraft();
-      // It takes the place of the confirmation, which has nothing left to confirm
-      navigate(path, { replace: true });
+      // It takes the place of the confirmation, which has nothing left to confirm. Who went to another screen
+      // meanwhile finds it in "Meus serviços"
+      whenHere(() => goOn(path, { replace: true }), kept ? { path: '/pedido' } : {});
       return true;
     } catch (err) {
       setError(err);
-      onError?.();
+      onError?.(toAppError(err));
       return false;
     } finally {
       sending.current = false;
@@ -279,8 +289,9 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
     if (!pickedOption || !pickedSlot || !occupation || !district) return;
     setBooking(true);
     await submit(
-      async () => {
+      async clientId => {
         const id = await bookDirect({
+          clientId,
           providerId: pickedOption.provider_id,
           serviceId: pickedOption.service_id,
           period: pickedSlot,
@@ -291,7 +302,9 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
         trackStep('pedido', 'jornada', 'done', { hasAccount: true, uiVersion: 'nova' });
         return `/atendimentos/${id}`;
       },
-      () => {
+      ({ code }) => {
+        // Without an answer it may be booked already, and the same tap again finds that out (book_instant)
+        if (code === 'network' || code === 'offline' || code === 'timeout') return;
         // The hour may be gone or the price may have changed: back to the list, read again
         update({ instant: null });
         instant.reload();
@@ -300,14 +313,16 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
     setBooking(false);
   };
 
-  const send = () =>
-    submit(async clientId => {
+  const send = () => {
+    const description = occupation && district ? buildDescription(draft, occupation.name, district.label) : '';
+    const answers = [occupation?.slug, district?.id, description, asked, draft.when, draft.period];
+    const account = auth.authUser?.id;
+    const key = JSON.stringify([account, answers]);
+    // Read at the tap: while this one waits, the answer to the same request, sent before leaving this screen, forgets it
+    if (account && attempt.current?.key !== key) attempt.current = { key, id: pendingRequestId(account, answers) };
+    const requestId = attempt.current?.id;
+    return submit(async clientId => {
       if (!occupation || !district || !asked) throw new AppError('invalid_input');
-      const description = buildDescription(draft, occupation.name, district.label);
-      const answers = [occupation.slug, district.id, description, asked, draft.when, draft.period];
-      const key = JSON.stringify([clientId, answers]);
-      if (attempt.current?.key !== key) attempt.current = { key, id: pendingRequestId(clientId, answers) };
-      const requestId = attempt.current.id;
       const request = await createRequest({
         clientId,
         requestId,
@@ -319,13 +334,13 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
         wantedDay: asked,
         wantedPeriod: urgent ? null : draft.period,
       });
+      // The request exists already: when the call does not go out, its screen says so and it waits for proposals
+      const told = now && range ? await callNow(request.id, range.price_max_cents).catch(() => 0) : 1;
       clearPendingRequestId(clientId, requestId);
       attempt.current = null;
-      if (!now || !range) return `/pedidos/${request.id}`;
-      // The request exists already: when the call does not go out, its screen says so and it waits for proposals
-      const told = await callNow(request.id, range.price_max_cents).catch(() => 0);
       return `/pedidos/${request.id}${told > 0 ? '' : '?chamada=nao'}`;
     });
+  };
 
   const whatStep: FlowStep = {
     id: 'oque',
@@ -460,7 +475,7 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
   const confirmStep: FlowStep = offered ? instantStep : {
     id: 'confirmar',
     title: now && range ? chamarAgora.confirmar : t.confirmar,
-    canContinue: !!occupation && !!district && whenReady(draft, today) && !auth.loading && !(now && callable.loading) && !sent,
+    canContinue: !!occupation && !!district && whenReady(draft, today) && !auth.loading && !(now && callable.loading),
     missing: district ? undefined : remote.loading ? t.falta.esperarBairros : t.resumo.bairro.falta,
     // Close together: on a small phone the line that says nobody attends there still fits above the button
     content: ({ goTo, missingId }) => (
@@ -476,7 +491,6 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
           when={whenText(draft, today)}
           missingId={missingId}
           onChange={question => {
-            if (sent) return;
             setError(null);
             setBefore(draft);
             setDistrictText('');
@@ -532,7 +546,7 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
     <StepFlow
       steps={steps}
       onFinish={send}
-      finishLabel={sent ? t.enviado : now && range ? (signedIn ? chamarAgora.chamar : chamarAgora.entrarChamar) : signedIn ? t.enviar : t.entrarEnviar}
+      finishLabel={now && range ? (signedIn ? chamarAgora.chamar : chamarAgora.entrarChamar) : signedIn ? t.enviar : t.entrarEnviar}
       draftKey={DRAFT_KEY}
       track={{ journey: 'pedido', hasAccount: signedIn, onStep }}
       onExit={leave}
@@ -540,6 +554,7 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
   );
 
   if (gone) return null;
+  if (sent) return <PageStatus text={t.enviado} />;
   return (
     <div className={`${simpleScope} mx-auto max-w-xl space-y-2 px-4 py-4`}>
       <h1 ref={nameRef} tabIndex={-1} className="text-base font-semibold text-primary focus:outline-hidden">

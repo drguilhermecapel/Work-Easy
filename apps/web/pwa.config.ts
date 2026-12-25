@@ -34,7 +34,7 @@ export const MANIFEST: Partial<ManifestOptions> = {
   ],
   // Long-press the installed icon: the screens a visitor goes back to most
   shortcuts: [
-    { name: 'Procurar profissionais', short_name: 'Procurar', description: 'Buscar um serviço ou uma profissão', url: '/search', icons: [icon('/icons/icon-192.png', '192x192')] },
+    { name: 'Buscar um serviço', short_name: 'Buscar', description: 'Procurar um serviço ou uma profissão', url: '/search', icons: [icon('/icons/icon-192.png', '192x192')] },
     { name: 'Meus serviços', short_name: 'Serviços', description: 'Ver o que você pediu', url: '/meus-servicos', icons: [icon('/icons/icon-192.png', '192x192')] },
     { name: 'Pedir um serviço', short_name: 'Pedir', description: 'Descrever o que você precisa', url: '/pedido', icons: [icon('/icons/icon-192.png', '192x192')] },
     { name: 'Minha conta', short_name: 'Conta', description: 'Dados e pedidos da sua conta', url: '/conta', icons: [icon('/icons/icon-192.png', '192x192')] },

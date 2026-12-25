@@ -1,7 +1,7 @@
-import React, { Suspense, use } from 'react';
+import React, { Suspense } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
-import { findArea, findOccupation, loadAreaPolicies } from '../catalog';
-import type { Area, Occupation } from '../catalog/types';
+import { findArea, findOccupation } from '../catalog';
+import type { Area, Occupation, OccupationPolicy } from '../catalog/types';
 import { DEFAULT_CITY, LOCAL_NEIGHBORHOODS } from '../config/neighborhoods';
 import type { LocalNeighborhood } from '../config/neighborhoods';
 import {
@@ -13,6 +13,7 @@ import {
   BackLink, Fold, HEADING, LinkList, Notice, OfferLink, PAGE, Paragraph, Paragraphs, PolicySections, ProseSection, RequestButton, ServiceLead,
 } from '../components/seo/Prose';
 import { labelOf } from '../components/seo/launch';
+import PageRules from '../components/seo/PageRules';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 import { HandoffPending } from '../components/HandoffMarks';
 
@@ -22,8 +23,12 @@ import { HandoffPending } from '../components/HandoffMarks';
 
 const localPages = localSeoByPair(seoLocal);
 
-const Requirements: React.FC<{ occupation: Occupation; area: Area | undefined; neighborhood: LocalNeighborhood }> = ({ occupation, area, neighborhood }) => {
-  const policy = use(loadAreaPolicies(occupation.areaSlug))[occupation.slug];
+const Requirements: React.FC<{
+  occupation: Occupation;
+  area: Area | undefined;
+  neighborhood: LocalNeighborhood;
+  policy: OccupationPolicy | undefined;
+}> = ({ occupation, area, neighborhood, policy }) => {
   if (!policy) return null;
 
   return (
@@ -81,7 +86,9 @@ const OccupationNeighborhoodPage: React.FC = () => {
             </div>
           }
         >
-          <Requirements occupation={occupation} area={area} neighborhood={neighborhood} />
+          <PageRules areaSlug={occupation.areaSlug}>
+            {rules => <Requirements occupation={occupation} area={area} neighborhood={neighborhood} policy={rules[occupation.slug]} />}
+          </PageRules>
         </Suspense>
 
         {localPage && (

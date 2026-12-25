@@ -10,6 +10,7 @@ export const combinado = {
   semAgenda: 'Não achamos horário livre na agenda dos próximos dias. Escolha o dia e o período, e o profissional confirma com você.',
   toqueAceita: 'Ao tocar num horário, você escolhe este profissional e as outras respostas são recusadas.',
   outroDia: 'Outro dia',
+  outroHorario: 'Outro dia ou horário',
   dia: 'Dia',
   nenhumNoDia: 'Nenhum horário livre neste dia. Escolha outro dia.',
   periodos: { manha: 'Manhã, das 8h às 12h', tarde: 'Tarde, das 13h às 17h', noite: 'Noite, das 18h às 21h' },

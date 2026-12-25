@@ -8,7 +8,7 @@ Documento O35 · 25/12/2026. Decisão DD237. Versão curta, para o dono e para q
 
 Medido em um celular simulado de 390 x 844, com banco de mentira. "Palavras" não conta cabeçalho, rodapé nem barra de baixo.
 
-Páginas, medidas no mesmo dia e com o mesmo programa. "Antes" é o que está em `main`, como o público vê hoje.
+Páginas, medidas no mesmo dia e com o mesmo programa. "Antes" é a versão publicada quando o dono testou.
 
 | Página | Antes | Agora |
 |---|---|---|
@@ -51,6 +51,7 @@ O atendimento pago ficou maior (de 37 para 79 palavras), porque agora traz o end
 | "Corrida" no menu e na página inicial | Aparecem sozinhos até 5 minutos depois que a rede abrir. O endereço `/corridas` continua valendo e diz a verdade |
 | "Avise-me quando houver corridas" | Saiu: ninguém enviava o aviso. Quem já pediu pode sair em `/corridas` |
 | `/pedidos` e `/atendimentos`, duas listas | "Meus serviços" (`/meus-servicos`), uma lista só |
+| "Planejar vários serviços" em Minha conta | Saiu do caminho. O endereço `/pedidos/projeto` continua valendo, com os planos já salvos |
 | Formulário inteiro do cadastro | Uma parte por tela: `/pro/cadastro?parte=nome`, `bairros`, `documentos` ou `registro`. A página inteira fica em `?ver=tudo` |
 | Painel completo do motorista | `/corridas/motorista?completo=1` |
 | Tema escuro no rodapé | Minha conta, "Tela escura (em teste)" |
@@ -63,17 +64,22 @@ O atendimento pago ficou maior (de 37 para 79 palavras), porque agora traz o end
 - Um pedido aberto cujo dia já passou convida a escolher outro dia.
 - Terminar o trabalho de um cliente próprio já oferece "Cobrar".
 - Com a internet fraca, a tela diz que não carregou e tem o botão "Tentar de novo". Quem já tem cadastro não é mais convidado a se cadastrar de novo quando a rede cai.
+- Uma leitura que passa de 20 segundos vira esse aviso. O que só pode acontecer uma vez (reserva, código de entrada, foto) espera o tempo que precisar.
+- Quem sai da tela enquanto algo está sendo enviado fica onde está: a resposta atrasada não puxa mais a pessoa de volta. Quem volta antes da resposta é levado ao que enviou, e o mesmo pedido não vai duas vezes.
 - O telefone já salvo na conta não se perde quando o pedido é enviado com a internet falhando.
+- O preço de um orçamento já enviado pode ser corrigido: o cliente vê o valor novo no mesmo link. Antes o banco recusava.
+- Dá para começar um orçamento enquanto outro ainda está sendo salvo. Se um deles falhar, a lista diz qual e tem "Abrir e tentar de novo".
 
 ## Como publicar
 
-1. Depois do merge, rode "Publicar tudo (banco, funções e site)". Aprove o banco e, em seguida, o site, sem pausa entre os dois.
-2. No celular, feche a aba do WorkEasy e abra o endereço de novo. Quem já usava o site vê a versão antiga na primeira vez, com a faixa "Há uma versão nova do WorkEasy. Atualize para usá-la." Toque em "Atualizar".
-3. Se aparecer "Algo não funcionou como esperado", toque em "Recarregar página".
+1. Depois do merge, espere o "Web CI" de `main` ficar verde (uns 8 minutos) e rode "Publicar tudo (banco, funções e site)". Publicar antes disso não muda nada: a publicação para sozinha. Se outra publicação estiver esperando aprovação, a nova só começa depois que ela terminar.
+2. Aprove o banco. Quando ele terminar, uns 3 minutos depois, o GitHub pede a aprovação do site: aprove logo. O aviso "Não há prévia desta versão" é normal.
+3. Espere a publicação do site ficar verde (uns 8 minutos). No celular, feche a aba do WorkEasy e abra o endereço de novo. Quem já usava o site vê a versão antiga por alguns segundos, até aparecer a faixa "Há uma versão nova do WorkEasy. Atualize para usá-la." Toque em "Atualizar".
+4. Se aparecer "Algo não funcionou como esperado", toque em "Recarregar página".
 
 ## Como voltar
 
-- **Para todos:** Administração, "O que está ligado", "Telas novas". Escolha "Ninguém" no caminho com problema e confirme. Vale em até 5 minutos.
+- **Para todos:** Administração, "O que está ligado", "Telas novas". São quatro caminhos: no que tiver problema, escolha "Ninguém" e toque em "Confirmar mudança". Vale em até 5 minutos.
 - **Só naquela aba:** `?ui=antiga` no fim do endereço. `?ui=padrao` desfaz.
 - As telas antigas saem do código em SC-14, QT-14 e CP-13, depois de 2 semanas sem regressão.
 
@@ -101,6 +107,10 @@ O atendimento pago ficou maior (de 37 para 79 palavras), porque agora traz o end
 - Com "Letras e botões maiores" em um celular de 360 x 640, o botão principal de algumas telas fica abaixo da primeira tela.
 - Em janela anônima, ou depois de 24 horas, recarregar no meio do pedido perde as respostas.
 - Na cobrança e na resposta com preço, o que foi escrito não fica guardado se a página recarregar.
+- Na lista de bairros, "Pronto" espera o último toque ser gravado; o Voltar do celular não espera nem avisa se falhou.
+- Quem sai de um formulário antes da resposta só é avisado de uma falha nos orçamentos. Nos outros, o que escreveu fica guardado por 24 horas.
+- Corrigir o preço de um orçamento já enviado são dois passos no banco. Se a página fechar no meio, ele volta a "Rascunho" e o link do cliente só abre depois de um novo envio. Uma função única no banco resolve.
+- Antes de ligar "Chamar agora" (hoje desligado): quem perdeu a resposta e toca de novo horas depois abre a chamada que já acabou.
 - Quando a comissão ligar, a página do atendimento de quem trabalha ainda não mostra o valor líquido.
 - O aceite dos termos, da privacidade e da idade no cadastro é cobrado só pela tela: `start_provider` não recusa um cadastro sem eles.
 - `/para-familias` termina em um pedido comum de "Cuidador de idosos"; não há caminho próprio para plantão.
@@ -125,12 +135,13 @@ O atendimento pago ficou maior (de 37 para 79 palavras), porque agora traz o end
 11. O motorista aprovado não acha a própria tela e lê "turno" e "área de partida".
 12. Quem quer dirigir, com a lista de espera ligada, só entra por "Já sou motorista".
 13. O aviso "Endereços e mapa usam serviços de outras empresas" aparece em todas as etapas; basta na primeira.
+14. Se a internet cai no meio da corrida, mudar a viagem, cancelar, ver o recibo e pedir ajuda ainda abrem "Algo não funcionou como esperado". As outras partes avisam no lugar (`lib/lazyPiece.ts`).
 
 ## Como foi conferido
 
 | O que | Resultado |
 |---|---|
-| Suíte de testes do site | 6.824 testes passam, nenhum falha |
+| Suíte de testes do site | 6.944 testes passam, nenhum falha |
 | Banco (pgTAP) da migração nova | 9 verificações; aplicar duas vezes não muda nada |
 | Funções do servidor (Deno) | 143 testes, sem falha |
 | Nove caminhos completos com navegador de verdade, em 390 x 844, em 360 x 640 e com "Letras e botões maiores" | 402 capturas, nenhum passo com problema |
@@ -138,6 +149,9 @@ O atendimento pago ficou maior (de 37 para 79 palavras), porque agora traz o end
 | Contraste, tela clara e escura, novas e antigas | Nenhuma falha |
 | Internet que cai no meio: pedido, agenda, cadastro, termos, conta | A tela diz o que houve, tem "Tentar de novo" e volta sem perder o que foi escrito |
 | Páginas prontas para buscadores | As mesmas 13.011 páginas e 1.358 endereços no mapa do site |
-| Leitura final por cinco leitores independentes, cada um com um conferente | 100 pontos apontados e conferidos um a um. O que era do código foi consertado; o que ficou está em "O que ainda não está resolvido" |
+| Leitura das telas por cinco leitores independentes, cada um com um conferente | 100 pontos apontados e conferidos um a um. O que era do código foi consertado; o que ficou está em "O que ainda não está resolvido" |
+| Leitura do código por quatro engenheiros independentes, cada um com um conferente | 31 pontos: 30 consertados, quase todos com teste, e 1 era decisão que faltava escrever ("Planejar vários serviços") |
+| Três leituras seguidas com respostas atrasadas de propósito: código, navegador de verdade e instruções de publicação | 60 pontos. Quase todos consertados, com teste; o que ficou está em "O que ainda não está resolvido". Os mais sérios: quem saía e voltava no meio do envio podia mandar o mesmo pedido duas vezes, e o orçamento de um cliente podia levar o telefone de outro |
+| Primeira carga com os dados reais da empresa | 192,7 kB, com limite de 194. Antes do conserto daria 194,6, e a publicação do site pararia com o banco já atualizado |
 
 Não foi conferido: aparelho de verdade (iPhone e Android), leitor de tela de verdade e pessoas leigas. As rodadas com pessoas (O27) continuam valendo, agora para corrigir.

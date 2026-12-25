@@ -77,5 +77,7 @@ export const pedidoVivo = {
   salvar: 'Salvar mudanças',
   salvando: 'Salvando…',
   voltar: 'Voltar',
+  /** The file of a part of the page (choosing the time, editing) did not arrive. */
+  semParte: 'Não deu para carregar. Confira sua internet.',
   salvo: 'Pedido atualizado.',
 } as const;

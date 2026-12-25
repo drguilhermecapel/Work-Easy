@@ -5,10 +5,11 @@ import { useAuth } from '../../contexts/AuthContext';
 import { toAppError } from '../../lib/errors';
 import { formatCents } from '../../lib/money';
 import { backendEnabled } from '../../lib/supabase';
-import { todayInSaoPaulo } from '../../lib/timezone';
+import { lastBookableDayInSaoPaulo, todayInSaoPaulo } from '../../lib/timezone';
 import type { Period } from '../../lib/tstzrange';
 import { useAsync } from '../../lib/useAsync';
-import { clearDraft, useDraft } from '../../lib/useDraft';
+import { clearDraft, readDraft, useDraft } from '../../lib/useDraft';
+import { useGoOn, useWhenHere } from '../../lib/whenHere';
 import { INSTANT_LEAD_MS, NOTES_MAX, bookDirect, getProviderPage, type ProviderPage } from '../../services/discovery';
 import BackendNotice from '../../components/BackendNotice';
 import ErrorAlert from '../../components/ErrorAlert';
@@ -48,23 +49,28 @@ const BookingFlow: React.FC<{ page: ProviderPage; onStale: () => void }> = ({ pa
   const navigate = useNavigate();
   const draftKey = `agendar:${provider.slug}`;
   const [draft, setDraft, forget] = useDraft<Draft>(draftKey, EMPTY);
-  const [openedAt] = useState(() => Date.now());
+  /** An hour kept from another visit may be over. One picked now is in the server's list, whatever the phone's clock says. */
+  const [after, setAfter] = useState(() => Date.now());
   const [error, setError] = useState<unknown>(null);
   const sending = useRef(false);
+  const whenHere = useWhenHere();
+  const { goOn, going, sent, setSent } = useGoOn();
   const update = (changes: Partial<Draft>) => setDraft({ ...draft, ...changes });
 
   const service = services.length === 1 ? services[0] : services.find(item => item.id === draft.serviceId);
   /** Confirmed at once, for the closed price shown (plan SC-11). */
   const instant = service?.instant_booking === true;
   const chosen: Period | null = draft.start ? { start: new Date(draft.start), end: new Date(draft.end) } : null;
-  const slot = chosen && chosen.start.getTime() > openedAt ? chosen : null;
+  const slot = chosen && chosen.start.getTime() > after ? chosen : null;
   const where = neighborhoods.length === 1 ? neighborhoods[0].id : neighborhoods.find(item => item.id === draft.where)?.id;
-  const signedIn = auth.isAuthenticated && !!auth.authUser;
+  const signedIn = auth.isAuthenticated ? auth.authUser : null;
   const toOthers = `/pedido?servico=${encodeURIComponent(service?.occupation_slug ?? services[0].occupation_slug)}`;
 
   const submit = async (): Promise<boolean> => {
+    // It was sent already, or the sign-in is coming
+    if (going()) return false;
     if (!signedIn) {
-      navigate(`/entrar?next=${encodeURIComponent(`/agendar/${encodeURIComponent(provider.slug)}`)}`);
+      goOn(`/entrar?next=${encodeURIComponent(`/agendar/${encodeURIComponent(provider.slug)}`)}`);
       return false;
     }
     if (sending.current || !service || !slot) return false;
@@ -72,15 +78,23 @@ const BookingFlow: React.FC<{ page: ProviderPage; onStale: () => void }> = ({ pa
     setError(null);
     try {
       const id = await bookDirect({
+        clientId: signedIn.id,
         providerId: provider.id,
         serviceId: service.id,
         period: slot,
         notes: draft.notes,
         ...(instant ? { instantPriceCents: service.price_min_cents, neighborhoodId: where } : {}),
       });
-      forget();
-      clearDraft(`${draftKey}:passo`);
-      navigate(`/atendimentos/${id}`);
+      // Who left and came back before this answer sees it as not sent. Another service begun meanwhile is left alone
+      const kept = readDraft<Draft>(draftKey)?.serviceId === draft.serviceId;
+      if (kept) {
+        forget();
+        clearDraft(`${draftKey}:passo`);
+      }
+      const path = `/atendimentos/${id}`;
+      setSent(path);
+      // It takes the place of the confirmation. Who went to another screen meanwhile finds it in "Meus serviços"
+      whenHere(() => goOn(path, { replace: true }), kept ? { path: `/agendar/${encodeURIComponent(provider.slug)}` } : {});
       return true;
     } catch (err) {
       setError(err);
@@ -137,15 +151,15 @@ const BookingFlow: React.FC<{ page: ProviderPage; onStale: () => void }> = ({ pa
             leadMs={instant ? INSTANT_LEAD_MS : 0}
             onPick={period => {
               setError(null);
+              setAfter(0);
               update({ start: period.start.toISOString(), end: period.end.toISOString() });
               next();
             }}
-            whenFull={
-              <div className="space-y-4">
-                <p>{t.lotado}</p>
-                <Link to={toOthers} className={`${simpleSecondaryButton} no-underline`}>{t.outros}</Link>
-              </div>
-            }
+            agenda={{
+              full: t.lotado,
+              others: <Link to={toOthers} className={`${simpleSecondaryButton} no-underline`}>{t.outros}</Link>,
+              lastDay: lastBookableDayInSaoPaulo(),
+            }}
           />
         )}
       </div>
@@ -195,6 +209,7 @@ const BookingFlow: React.FC<{ page: ProviderPage; onStale: () => void }> = ({ pa
     ),
   };
 
+  if (sent) return <PageStatus text={t.enviado} />;
   const flow = (
     <StepFlow
       steps={services.length > 1 ? [serviceStep, whenStep, confirmStep] : [whenStep, confirmStep]}
@@ -204,7 +219,7 @@ const BookingFlow: React.FC<{ page: ProviderPage; onStale: () => void }> = ({ pa
       onExit={() => navigate(`/p/${encodeURIComponent(provider.slug)}`)}
     />
   );
-  return signedIn && auth.authUser ? <TermsGate userId={auth.authUser.id}>{flow}</TermsGate> : flow;
+  return signedIn ? <TermsGate userId={signedIn.id}>{flow}</TermsGate> : flow;
 };
 
 const Agendar: React.FC = () => {

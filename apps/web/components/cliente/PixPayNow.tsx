@@ -52,7 +52,9 @@ const PixPayNow: React.FC<{
   pending: PaymentRow | null;
   today: string;
   onPaid: () => void;
-}> = ({ booking, pending, today, onPaid }) => {
+  /** The job already started: the charge on screen can be paid, and no other can be made. */
+  onlyOpen?: boolean;
+}> = ({ booking, pending, today, onPaid, onlyOpen = false }) => {
   const id = useId();
   const usable = pending && !(pending.due_date && isDateOnly(pending.due_date) && pending.due_date < today) ? fromRow(pending) : null;
   const [charge, setCharge] = useState<OpenCharge | null>(usable);
@@ -188,7 +190,7 @@ const PixPayNow: React.FC<{
           <LinkButton onClick={() => void check(true)} disabled={checking}>
             {checking ? t.verificando : t.verificar}
           </LinkButton>
-          {charge.method !== 'pix' && (
+          {!onlyOpen && charge.method !== 'pix' && (
             <>
               <p className="text-base text-gray-700">{t.trocarPix}</p>
               <Button type="button" variant="simple" onClick={() => void pay('pix')} disabled={busy}>
@@ -231,7 +233,7 @@ const PixPayNow: React.FC<{
         <Link to="/conta" className="text-base text-primary underline">{t.minhaConta}</Link>
       )}
 
-      {(!charge || charge.method === 'pix') && (
+      {!onlyOpen && (!charge || charge.method === 'pix') && (
         <div className="space-y-2">
           <LinkButton onClick={() => setMore(!more)} aria-expanded={more} aria-controls={`${id}-mais`}>{t.maisOpcoes}</LinkButton>
           {more && (

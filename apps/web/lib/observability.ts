@@ -15,7 +15,11 @@ export interface ObservabilityConfig {
 }
 
 export const readObservabilityConfig = (
-  env: Record<string, string | boolean | undefined> = import.meta.env,
+  // By name: the whole environment would be written into the first load (config/legal.ts)
+  env: Record<string, string | undefined> = {
+    VITE_SENTRY_DSN: import.meta.env.VITE_SENTRY_DSN,
+    VITE_APP_VERSION: import.meta.env.VITE_APP_VERSION,
+  },
 ): ObservabilityConfig => ({
   dsn: String(env.VITE_SENTRY_DSN ?? '').trim(),
   release: String(env.VITE_APP_VERSION ?? '').trim(),

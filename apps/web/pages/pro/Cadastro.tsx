@@ -776,8 +776,8 @@ const Cadastro: React.FC = () => {
   // A visitor fills the new screen before signing in, so it stands outside ProPage, which asks for a session
   if (backendEnabled && auth.mode === 'backend' && journey.isNew) {
     if (auth.loading && !auth.provider) return <PageStatus />;
-    // When the registration could not be read, ProPage says so
-    if (!auth.provider && !auth.providerError) {
+    // When the registration could not be read, ProPage says so; who has just created it reads here that it exists
+    if (!auth.provider && (justCreated || !auth.providerError)) {
       return (
         <Suspense fallback={<PageStatus />}>
           <CadastroRapido onCreated={() => setJustCreated(true)} />

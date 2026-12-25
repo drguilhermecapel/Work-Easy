@@ -24,6 +24,7 @@ import { districtLabel } from '../../lib/districtSearch';
 import { toAppError } from '../../lib/errors';
 import { formatPhoneBR } from '../../lib/phone';
 import { useAsync } from '../../lib/useAsync';
+import { useWhenHere } from '../../lib/whenHere';
 import { useRideNetwork } from '../../lib/useRideNetwork';
 import { clearDraft, readDraft, useDraft, writeDraft } from '../../lib/useDraft';
 import { updateProfile } from '../../services/account';
@@ -82,6 +83,7 @@ const CadastroRapido: React.FC<{ onCreated?: () => void }> = ({ onCreated }) => 
   const [stage, setStage] = useState<'creating' | 'created' | null>(null);
   const sending = useRef(false);
   const page = useRef<HTMLDivElement>(null);
+  const whenHere = useWhenHere();
   // The waiting list: what this screen itself saved or removed goes ahead of what was read when it opened
   const [saved, setSaved] = useState<WorkerWaitlistEntry | null>();
   const [leaving, setLeaving] = useState(false);
@@ -121,11 +123,12 @@ const CadastroRapido: React.FC<{ onCreated?: () => void }> = ({ onCreated }) => 
   const home = all.find(n => n.id === draft.neighborhoodId);
   const open = isOpen(draft);
   const requirement = policy.data?.[slug];
-  // The policy did not answer and the database refused the registration without the registry
+  // The policy did not answer in time and the database refused the registration without the registry. One that arrives
+  // after the wait asks nothing by itself: the page would turn while the person answers the next question
   const [refused, setRefused] = useState('');
   // Where the occupation has no district at all there is only the waiting list, which asks for no registry
   const asksRegistry =
-    slug !== '' && (requirement?.requiresRegistry === true || refused === slug) && isOpenFor(slug, all.map(n => n.slug), pilot, featured, all);
+    slug !== '' && ((requirement?.requiresRegistry === true && gaveUp !== slug) || refused === slug) && isOpenFor(slug, all.map(n => n.slug), pilot, featured, all);
   const name = draft.name ?? auth.profile?.full_name ?? '';
   const phone = draft.phone ?? formatPhoneBR(auth.profile?.phone);
   const missing = checkWorker({ ...draft, name, phone, occupation: !!occupation, district: !!home }, asksRegistry);
@@ -164,7 +167,8 @@ const CadastroRapido: React.FC<{ onCreated?: () => void }> = ({ onCreated }) => 
         await joinWorkerWaitlist(answer);
         setSaved(answer);
         setAnswersFirst(false);
-        navigate(here, { replace: true, state: null });
+        // Not over the screen the person went to in the meantime
+        whenHere(() => navigate(here, { replace: true, state: null }));
       }
       forget();
       forgetDistrictText();

@@ -4,7 +4,8 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { CONSENT_VERSIONS } from '../../config/legal';
-import { conta } from '../../copy/cliente/conta';
+import { aceites, conta } from '../../copy/cliente/conta';
+import { setDeviceChoice } from '../../lib/uiMode';
 import { onOldScreens } from '../fixtures/telasAntigas';
 import { clearBrowserPush, fakeBrowserPush } from '../platform/pushFakes';
 import { profileRow, type FakeSupabase, type TableCall } from './fakeSupabase';
@@ -328,6 +329,19 @@ describe('/conta with a backend (simulated Supabase client)', () => {
     expect(await screen.findByText('Meus dados')).toBeInTheDocument();
   });
 
+  it('leads who works to their own requests only on the old screens, whose menus have no other way to them', async () => {
+    fake.session = { access_token: 't', user: { id: USER_ID, email: 'maria@example.com' } };
+    fake.tables.providers = () => ({ data: { id: 'prov-1', profile_id: USER_ID, status: 'approved', display_name: 'Maria' }, error: null });
+    const simple = renderAt('/conta');
+    expect(await screen.findByRole('button', { name: 'Sair da conta' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Meus pedidos' })).not.toBeInTheDocument();
+    simple.unmount();
+
+    setDeviceChoice('antiga');
+    renderAt('/conta');
+    expect(await screen.findByRole('link', { name: 'Meus pedidos' })).toHaveAttribute('href', '/pedidos');
+  });
+
   it('lists the care line for whoever is in it, not for being an administrator (DD237)', async () => {
     fake.session = { access_token: 't', user: { id: USER_ID, email: 'maria@example.com' } };
     fake.rpcs.is_admin = () => ({ data: true, error: null });
@@ -357,6 +371,22 @@ describe('/conta with a backend (simulated Supabase client)', () => {
     expect(row).not.toHaveTextContent('em até 30 dias');
     expect(row).toHaveTextContent('Até lá, quem já podia ver a certidão continua podendo.');
     expect(row).toHaveTextContent('Excluir a sua conta também apaga a certidão.');
+  });
+
+  it('says what is allowed again before a permission that was taken back is given', async () => {
+    fake.session = { access_token: 't', user: { id: USER_ID, email: 'maria@example.com' } };
+    fake.tables.consents = () => ({
+      data: (['ai_assist', 'location', 'marketing', 'background_check'] as const).map((purpose, i) => ({
+        id: `c-${i}`, user_id: USER_ID, purpose, version: CONSENT_VERSIONS[purpose], granted: false, at: '2030-01-01T12:00:00Z',
+      })),
+      error: null,
+    });
+    renderAt('/conta');
+    for (const { titulo, deNovo } of [aceites.itens.ai_assist, aceites.itens.location, aceites.itens.marketing, aceites.itens.background_check]) {
+      const row = (await screen.findByText(titulo)).closest('li') as HTMLElement;
+      expect(row).toHaveTextContent(deNovo);
+      expect(within(row).getByRole('button', { name: aceites.voltarQual(titulo) })).toBeInTheDocument();
+    }
   });
 
   it('shows a clear message when the account export fails', async () => {

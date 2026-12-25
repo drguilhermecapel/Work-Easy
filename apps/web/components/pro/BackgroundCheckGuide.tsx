@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useRef, useState } from 'react';
 import { ExternalLink, FileDown, FileUp } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { documentos } from '../../copy/trabalho/documentos';
+import { useWhenHere } from '../../lib/whenHere';
 import { externalLinkProps } from '../../platform/external';
 import { recordConsent } from '../../services/account';
 import FieldError from '../FieldError';
@@ -43,6 +44,7 @@ const BackgroundCheckGuide: React.FC<{ userId: string; consented: boolean; onAcc
   const box = useRef<HTMLInputElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const shown = useRef(moment);
+  const whenHere = useWhenHere();
   // Where the person is when the file has finished going up, which may not be where the sending began
   const behind = useRef(depth);
   useLayoutEffect(() => {
@@ -70,10 +72,14 @@ const BackgroundCheckGuide: React.FC<{ userId: string; consented: boolean; onAcc
     }
     await onAccept(file);
     // The moments behind belong to a step that is over: the phone's Back must not stop at them. Nor does going back
-    // to the question take the focus, which is with the screen that tells what arrived
-    if (behind.current > 0) {
-      shown.current = 'pergunta';
-      navigate(-behind.current);
+    // to the question take the focus, which is with the screen that tells what arrived. Who went to another screen in
+    // the meantime stays there
+    const steps = behind.current;
+    if (steps > 0) {
+      whenHere(() => {
+        shown.current = 'pergunta';
+        navigate(-steps);
+      });
     }
   };
 

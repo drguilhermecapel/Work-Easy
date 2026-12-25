@@ -250,6 +250,7 @@ describe('/pro/orcamentos: Sugerir itens com IA', () => {
     expect(await screen.findByText('Orçamento salvo.')).toBeInTheDocument();
     expect(savedWrites().map(call => call.payload)).toEqual([
       {
+        id: expect.any(String),
         provider_client_id: null,
         client_name: null,
         client_phone: null,

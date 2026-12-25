@@ -77,6 +77,12 @@ export const ruleError = (code: string, details?: string): Result => ({
   error: { code: 'P0001', message: code, details: details ?? null, hint: null },
 });
 
+/** private.guard_quote: while the client has it, the offer of a quote does not change. It goes back to a draft first. */
+export const refusesQuoteChange = (quote: Record<string, unknown> | undefined, change: Record<string, unknown>): boolean =>
+  quote?.status === 'sent' &&
+  (change.status ?? 'sent') === 'sent' &&
+  ['title', 'items', 'valid_until', 'notes'].some(column => column in change && JSON.stringify(change[column]) !== JSON.stringify(quote[column]));
+
 /** An Edge Function answered { ok: false, error } with an HTTP error status. */
 export const functionError = (status: number, code: string, message = 'Erro'): Result => ({
   data: null,

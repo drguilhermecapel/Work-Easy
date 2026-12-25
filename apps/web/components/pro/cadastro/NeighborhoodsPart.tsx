@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { meuCadastro } from '../../../copy/trabalho/meuCadastro';
 import { districtLabel, searchDistricts } from '../../../lib/districtSearch';
 import { AppError } from '../../../lib/errors';
@@ -32,6 +32,13 @@ const NeighborhoodsPart: React.FC<{ onDone: () => void }> = ({ onDone }) => {
     if (failed) why.current?.scrollIntoView?.({ block: 'center' });
   }, [failed]);
   const [text, setText] = useState('');
+  // "Pronto" waits for what is being saved: a district that was not saved has to be said here
+  const [leaving, setLeaving] = useState(false);
+  const saving = [...taps.values()].some(tap => tap.saving);
+  const leave = useEffectEvent(onDone);
+  useEffect(() => {
+    if (leaving && !saving) leave();
+  }, [leaving, saving]);
 
   const zones = useMemo(() => {
     const all = data.data?.all ?? [];
@@ -49,6 +56,8 @@ const NeighborhoodsPart: React.FC<{ onDone: () => void }> = ({ onDone }) => {
     const show = (tap: { on: boolean; saving: boolean }) => setTaps(prev => new Map(prev).set(id, tap));
     show({ on, saving: true });
     setFailed(null);
+    // Who marks another one is not leaving any more
+    setLeaving(false);
     try {
       await (on ? addMyNeighborhood : removeMyNeighborhood)(provider.id, id);
       show({ on, saving: false });
@@ -56,7 +65,9 @@ const NeighborhoodsPart: React.FC<{ onDone: () => void }> = ({ onDone }) => {
       // An earlier answer was lost on the way: it had been saved
       const saved = on && error instanceof AppError && error.code === 'duplicate';
       show({ on: saved || !on, saving: false });
-      if (!saved) setFailed({ id, error });
+      if (saved) return;
+      setFailed({ id, error });
+      setLeaving(false);
     }
   };
 
@@ -116,7 +127,9 @@ const NeighborhoodsPart: React.FC<{ onDone: () => void }> = ({ onDone }) => {
         </div>
       )}
       <ActionBar className="-mb-4 rounded-b-2xl">
-        <Button variant="simple" onClick={onDone}>{t.pronto}</Button>
+        <Button variant="simple" disabled={leaving && saving} onClick={() => (saving ? setLeaving(true) : onDone())}>
+          {leaving && saving ? meuCadastro.nome.salvando : t.pronto}
+        </Button>
       </ActionBar>
     </>
   );

@@ -47,14 +47,34 @@ export const clearRequestDraft = (): void => {
   }
 };
 
-// Only the pending order ID and a digest of its answers are kept across restarts. Form data stays in session storage.
+// Only the pending order IDs and a digest of their answers are kept across restarts. Form data stays in session storage.
 const pendingKey = (clientId: string) => `workeasy:pedido-envio:${clientId}`;
 const UUID_V4 = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+/** Whoever changes the answers after a lost one, and then goes back to the first ones, still finds their ID. */
+const PENDING_KEPT = 5;
 
 const digest = (text: string): string => {
   let value = 0;
   for (let i = 0; i < text.length; i += 1) value = (Math.imul(value, 31) + text.charCodeAt(i)) | 0;
   return (value >>> 0).toString(36);
+};
+
+/** `id:digest` of the last sends without an answer, the newest first. */
+const pendingSends = (clientId: string): string[] => {
+  try {
+    return (localStorage.getItem(pendingKey(clientId)) ?? '').split(' ').filter(send => UUID_V4.test(send.split(':')[0]));
+  } catch {
+    return [];
+  }
+};
+
+const keepPending = (clientId: string, sends: string[]): void => {
+  try {
+    if (sends.length) localStorage.setItem(pendingKey(clientId), sends.join(' '));
+    else localStorage.removeItem(pendingKey(clientId));
+  } catch {
+    // The screen retains the ID for retries if storage is unavailable.
+  }
 };
 
 /**
@@ -63,12 +83,9 @@ const digest = (text: string): string => {
  */
 export const pendingRequestId = (clientId: string, answers: readonly unknown[]): string => {
   const mark = digest(JSON.stringify(answers));
-  try {
-    const [stored, of] = (localStorage.getItem(pendingKey(clientId)) ?? '').split(':');
-    if (of === mark && UUID_V4.test(stored)) return stored;
-  } catch {
-    // The screen retains the ID for retries if storage is unavailable.
-  }
+  const sends = pendingSends(clientId);
+  const same = sends.find(send => send.endsWith(`:${mark}`));
+  if (same) return same.split(':')[0];
 
   // getRandomValues also works in native webviews with custom URL schemes.
   const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -76,19 +93,10 @@ export const pendingRequestId = (clientId: string, answers: readonly unknown[]):
   bytes[8] = (bytes[8] & 0x3f) | 0x80;
   const hex = Array.from(bytes, value => value.toString(16).padStart(2, '0')).join('');
   const id = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
-  try {
-    localStorage.setItem(pendingKey(clientId), `${id}:${mark}`);
-  } catch {
-    // The screen retains the ID for retries if storage is unavailable.
-  }
+  keepPending(clientId, [`${id}:${mark}`, ...sends].slice(0, PENDING_KEPT));
   return id;
 };
 
-export const clearPendingRequestId = (clientId: string, id?: string): void => {
-  try {
-    const key = pendingKey(clientId);
-    if (id === undefined || localStorage.getItem(key)?.startsWith(id)) localStorage.removeItem(key);
-  } catch {
-    // Storage unavailable.
-  }
-};
+/** Forgets the one that was answered, or all of them. */
+export const clearPendingRequestId = (clientId: string, id?: string): void =>
+  keepPending(clientId, id === undefined ? [] : pendingSends(clientId).filter(send => !send.startsWith(id)));

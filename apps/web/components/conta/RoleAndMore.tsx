@@ -5,6 +5,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { DEFAULT_SETTINGS, loadPublicSettings } from '../../config/features';
 import { useAsync } from '../../lib/useAsync';
 import { roleModeFor, storedRoleMode, subscribeRoleMode } from '../../lib/roleMode';
+import { useJourney } from '../../lib/useJourney';
 import { cardRowLink } from '../ui/classes';
 import { mais } from '../../copy/cliente/conta';
 
@@ -17,9 +18,12 @@ const RoleAndMore: React.FC = () => {
   const stored = useSyncExternalStore(subscribeRoleMode, storedRoleMode, () => null);
   const settings = useAsync(loadPublicSettings, 'public-settings');
   const surfaces = settings.data?.surfaces ?? DEFAULT_SETTINGS.surfaces;
+  const { isNew } = useJourney('cliente');
 
   const links = [
     { label: mais.preciso, to: '/', show: roleModeFor(Boolean(auth.provider), stored) === 'profissional' },
+    // On the old screens, no menu of who works leads to what they asked for
+    { label: mais.pedidos, to: '/pedidos', show: !isNew && Boolean(auth.provider) },
     { label: mais.plantoes, to: '/plantoes', show: surfaces.staffing },
     { label: mais.cuidado, to: auth.provider ? '/pro/plantoes' : '/cuidado', show: Boolean(auth.careAccess) },
     { label: mais.admin, to: '/admin', show: Boolean(auth.isAdmin) },

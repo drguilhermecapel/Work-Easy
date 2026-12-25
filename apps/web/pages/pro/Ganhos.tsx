@@ -25,6 +25,7 @@ import { formatCents } from '../../lib/money';
 import { formatDateBR } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
 import { useJourney } from '../../lib/useJourney';
+import { useWhenHere } from '../../lib/whenHere';
 import { usePolling } from '../../lib/usePolling';
 import { listMyEarnings } from '../../services/charges';
 import { listMyBookings } from '../../services/proAgenda';
@@ -114,6 +115,8 @@ const Content: React.FC = () => {
   const [asked] = useState(filling);
   // The data went in, before the next read of the account says so: never offers it again in between
   const [sent, setSent] = useState(false);
+  // The account can take seconds to be created: who went to another screen meanwhile stays there
+  const whenHere = useWhenHere();
   const [all, setAll] = useState(false);
   const canFill = approved && (data?.account === 'stuck' || (data?.account === 'none' && !sent));
   usePolling(reload, { enabled: Boolean(data) && !(canFill && filling), intervalMs: 30_000, slowIntervalMs: 60_000 });
@@ -123,7 +126,7 @@ const Content: React.FC = () => {
     navigate('/pro/ganhos', { replace: true });
     reload();
   };
-  if (canFill && filling) return <ReceivingWizard onExit={leave} onDone={() => { setSent(true); leave(); }} />;
+  if (canFill && filling) return <ReceivingWizard onExit={leave} onDone={() => { setSent(true); whenHere(leave); }} />;
 
   const offer = canFill && (data.needsAccount || asked || data.account === 'stuck');
   const toAccept = data.options.filter(option => option.charging_enabled && !option.accepted_at);

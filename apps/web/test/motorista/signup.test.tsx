@@ -53,7 +53,7 @@ const server = (current: DriverDossier | null, answer: DossierDue | null = null,
   ride_dossier_due: answer,
 });
 const called = (name: string) => world.calls.filter(call => call.name === name).map(call => call.args);
-const open = () => render(<MemoryRouter initialEntries={['/motorista/cadastro']}><Routes>
+const open = (state?: object) => render(<MemoryRouter initialEntries={[{ pathname: '/motorista/cadastro', state }]}><Routes>
   <Route path="/motorista/cadastro" element={<Signup />} /><Route path="*" element={<p>tela de dirigir</p>} />
 </Routes></MemoryRouter>);
 const question = (name: string) => screen.findByRole('heading', { level: 2, name });
@@ -208,6 +208,21 @@ describe('uma foto por tela', () => {
     expect(screen.getByRole('heading', { level: 2, name: t.analise })).toHaveFocus();
     expect(screen.getByText(previsao.ate(dayInWords('2030-01-10')))).toBeVisible();
     expectAccessibleScreen();
+  });
+
+  // The questions leave the name of the last one in the history, and the photos and the check share that page
+  it('corrigir os dados começa na primeira pergunta, e voltar da primeira foto, na última', async () => {
+    server(dossier({ files: files(...PHOTOS) }));
+    const check = open({ passo: 'uso' });
+    await question(t.conferir);
+    press(t.corrigirDados);
+    await question(t.carro);
+    check.unmount();
+    server(dossier());
+    open({ passo: 'uso' });
+    await question(t.fotos[PHOTOS[0]].nome);
+    press(kit.back);
+    await question(t.uso);
   });
 
   it('a primeira que falta não depende da ordem do servidor', () => {

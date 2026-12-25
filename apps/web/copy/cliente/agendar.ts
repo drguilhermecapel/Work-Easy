@@ -20,6 +20,7 @@ export const agendar = {
   aceite: (nome: string) => `Você pede o horário e ${nome} responde se pode.`,
   pedir: 'Pedir este horário',
   entrarPedir: 'Entrar e pedir',
+  enviado: 'Pronto. Abrindo…',
   entrarAviso: 'Para enviar, você entra ou cria a sua conta. Depois volta para esta tela, com tudo preenchido.',
 
   semAgenda: 'Este profissional ainda não abriu a agenda.',

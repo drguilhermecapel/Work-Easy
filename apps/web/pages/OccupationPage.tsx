@@ -1,7 +1,7 @@
-import React, { Suspense, use } from 'react';
+import React, { Suspense } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
-import { findArea, findOccupation, loadAreaPolicies } from '../catalog';
-import type { Area, Occupation } from '../catalog/types';
+import { findArea, findOccupation } from '../catalog';
+import type { Area, Occupation, OccupationPolicy } from '../catalog/types';
 import {
   LAUNCH_AREA_SLUGS,
   SECTION,
@@ -34,14 +34,14 @@ import {
   ServiceLead,
 } from '../components/seo/Prose';
 import { LAUNCH_NEIGHBORHOODS, labelOf } from '../components/seo/launch';
+import PageRules from '../components/seo/PageRules';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 import { HandoffPending } from '../components/HandoffMarks';
 
 // The text and the links of this page are the ones scripts/prerender.mjs writes into the static HTML
 // (catalog/prose.mjs), so nothing a crawler read there is missing once React takes over.
 
-const PolicyDetails: React.FC<{ occupation: Occupation; area: Area | undefined }> = ({ occupation, area }) => {
-  const policy = use(loadAreaPolicies(occupation.areaSlug))[occupation.slug];
+const PolicyDetails: React.FC<{ occupation: Occupation; area: Area | undefined; policy: OccupationPolicy | undefined }> = ({ occupation, area, policy }) => {
   if (!policy) return null;
   const note = scopeNote(policy);
 
@@ -90,7 +90,9 @@ const OccupationPage: React.FC = () => {
             </div>
           }
         >
-          <PolicyDetails occupation={occupation} area={area} />
+          <PageRules areaSlug={occupation.areaSlug}>
+            {rules => <PolicyDetails occupation={occupation} area={area} policy={rules[occupation.slug]} />}
+          </PageRules>
         </Suspense>
         {bairros.length > 0 && <NeighborhoodLinks name={occupation.name} base={`/servicos/${occupation.slug}`} bairros={bairros} />}
         {area && related.length > 0 && (

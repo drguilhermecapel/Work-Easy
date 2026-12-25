@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { startTransition, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import ErrorAlert from '../../components/ErrorAlert';
 import RideLoading from '../../components/mobility/screen/RideLoading';
@@ -45,14 +45,19 @@ function Steps({ userId }: { userId: string }) {
   if (!data || !state) return <RideLoading label={t.carregando} failed={!!error} onRetry={reload} />;
   // With the rides closed there is one answer, in one place
   if (!data.dashboard.enabled) return <Navigate to="/motorista" replace />;
-  const openDetails = () => setDetails(true);
+  const openDetails = () => {
+    // The page still names the last question that was answered: who comes to correct starts at the first one. The
+    // router moves in a transition, and so does this, or the last question would flash first
+    void navigate('/motorista/cadastro', { replace: true, state: null });
+    startTransition(() => setDetails(true));
+  };
   return <div ref={box} className="scroll-mt-32 space-y-4">
     {data.dashboard.simulation && <p>{t.teste}</p>}
     <ErrorAlert error={error} />
     {state === 'fechado' ? <p role="status">{t.fechado}</p>
       : details || state === 'carro' || state === 'dados'
         ? <SignupDetails key={data.dossier?.id} reading={data} onSaved={refresh} onExit={() => details ? setDetails(false) : void navigate('/motorista')} />
-        : state === 'fotos' ? <SignupPhotos dossier={data.dossier!} onChanged={refresh} onDetails={openDetails} />
+        : state === 'fotos' ? <SignupPhotos dossier={data.dossier!} onChanged={refresh} onBack={() => setDetails(true)} onDetails={openDetails} />
           : <SignupStatus state={state} reading={data} onChanged={refresh} onDetails={openDetails} />}
     {(state === 'fechado' || state === 'analise' || state === 'devolvido') && !details
       && <p><Link to="/motorista" className={`${linkClass} inline-flex min-h-11 items-center`}>{t.voltar}</Link></p>}

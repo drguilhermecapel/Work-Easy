@@ -20,7 +20,7 @@ export const meusServicos = {
   /** What the person does next, per service that needs them. */
   next: {
     accepted: 'Ver o combinado',
-    completed: 'Confirmar e avaliar',
+    completed: 'Confirmar que foi feito',
     disputed: 'Ver o problema',
   },
   emptyTitle: 'Você ainda não pediu nenhum serviço',

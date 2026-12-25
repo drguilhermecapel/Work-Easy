@@ -17,7 +17,7 @@ Com 10% de comissão e cerca de R$ 1,99 de tarifa por Pix recebido, paga pelo Wo
 | R$ 30 | R$ 3,00 | R$ 1,01 |
 | R$ 50 | R$ 5,00 | R$ 3,01 |
 
-Fora da conta: seguro, preço público municipal (se cobrado), plantão, impostos e outras tarifas do Asaas. Com o plantão ilustrativo de R$ 2.600 por mês do [modelo financeiro](09-modelo-financeiro.md), seriam cerca de 2.575 corridas de R$ 30 por mês só para pagá-lo. O mesmo Pix em um serviço de R$ 200 deixa R$ 18,01.
+Fora da conta: seguro, preço público municipal (se cobrado), plantão, impostos e outras tarifas do Asaas. Se o plantão custar R$ 2.600 por mês, como no exemplo do [modelo financeiro](09-modelo-financeiro.md), seriam cerca de 2.575 corridas de R$ 30 por mês só para pagá-lo. Um serviço de R$ 200 deixaria R$ 18,01 com a mesma comissão, que nos serviços está desligada hoje.
 
 **Conclusão.** A etapa 1 custa R$ 0 e responde se vale seguir. Nada pago antes do portão 1. Os serviços podem render antes das corridas.
 
@@ -28,7 +28,7 @@ Fora da conta: seguro, preço público municipal (se cobrado), plantão, imposto
 | 1. Perguntar | Enviar os textos A, B e C; conferir a empresa com o contador | R$ 0 | Portão 1 |
 | 2. Regularizar | Advogado, pedido de credenciamento, selo de acessibilidade, contrato do Asaas | Honorários e taxas, a cotar | Aprovação publicada no Diário Oficial |
 | 3. Preparar | Segunda pessoa, seguro contratado, motoristas conferidos, aplicativo em celulares reais | Seguro e plantão, a cotar | Portão 3 |
-| 4. Abrir pequeno | Uma região, um horário, carro comum, Pix, até 100 pessoas, 4 semanas | Teto a aprovar; a proposta é de até R$ 5.000 | Metas do plano, fase 5 |
+| 4. Abrir pequeno | Uma região, um horário, carro comum, Pix, até 100 pessoas, 4 semanas | Teto a aprovar; a proposta é de até R$ 5.000 | Metas da fase 5 do [plano](26-plano-leigo-corrida-mundo.md) |
 
 ### Etapa 1. Perguntar
 
@@ -49,7 +49,7 @@ Se uma faltar, as corridas esperam e o esforço vai para os serviços.
 
 ### Etapa 2. Regularizar
 
-1. Contrate o advogado e envie o [pacote de perguntas](../juridico/15-pacote-enxuto-para-parecer.md). Para corrida valem a 11, a 12 e a 13. A 14 perdeu o objeto: os outros aplicativos saíram do site.
+1. Contrate o advogado e envie o [pacote de perguntas](../juridico/15-pacote-enxuto-para-parecer.md). Para corrida valem a 11, a 12 e a 13. A 14 não precisa mais de resposta: os outros aplicativos saíram do site.
 2. O advogado protocola o pedido no CMUV. **Protocolo não autoriza corrida.** Só a aprovação publicada autoriza.
 3. Peça o Selo de Acessibilidade Digital do site e do aplicativo.
 4. Combine com a Prefeitura o envio dos dados das corridas. O programa que envia só é concluído com o formato que ela informar.
@@ -166,7 +166,7 @@ Ainda não abrimos e não há data. Antes de começar, combinamos por escrito as
 
 ### Texto E. Motoristas
 
-Só depois do portão 1 e com a lista de espera ligada. Entregue pessoalmente ou responda a quem procurar o Work Easy; não envie mensagem fria.
+Só depois do portão 1 e com a lista de espera ligada. Entregue pessoalmente ou responda a quem procurar o Work Easy; não mande mensagem para quem não procurou.
 
 ```text
 O Work Easy está formando uma lista de motoristas interessados em São Paulo. As corridas ainda não abriram e não há data nem promessa de ganhos. A comissão prevista é de 10% por corrida.

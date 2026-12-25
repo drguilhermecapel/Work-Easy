@@ -538,6 +538,26 @@ describe('registration, one question per screen (plan QT-02)', () => {
     }
   });
 
+  it('a registry rule that arrives after the wait does not turn the page of who is already typing', async () => {
+    let arrive!: () => void;
+    fake.tables.occupation_policies = () => new Promise<Result>(resolve => { arrive = () => resolve(ok([NUTRITION])); }) as never;
+    visit();
+    await userEvent.type(await screen.findByLabelText(t.oQue), 'nutricionista');
+    const option = await screen.findByRole('button', { name: 'Nutricionista' });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      await user.click(option);
+      await act(() => vi.advanceTimersByTimeAsync(4000));
+      await user.type(await screen.findByLabelText(t.onde), 'La');
+      await act(async () => arrive());
+      await user.keyboard('pa');
+      expect(screen.getByLabelText(t.onde)).toHaveValue('Lapa');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('with the switch off, the old screen stays', async () => {
     state.journey = 'off';
     localStorage.setItem('we-ui-journeys-2', JSON.stringify({ trabalho: 'off' }));
@@ -686,6 +706,34 @@ describe('a visitor answers before signing in', () => {
       await act(() => vi.advanceTimersByTimeAsync(6000));
       expect(await screen.findByText(t.criado)).toHaveAttribute('role', 'status');
       provider = providerRow({ status: 'draft' });
+      await user.click(screen.getByRole('button', { name: kit.next }));
+      expect(await firstDocument()).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('who has just created the registration still reads that it exists when the internet drops', async () => {
+    let down = false;
+    fake.tables.providers = () => (down ? NO_NETWORK() : ok(provider));
+    fake.rpcs.start_provider = () => {
+      provider = providerRow({ status: 'draft' });
+      down = true;
+      return ok({ provider_id: USER_ID, slug: 'joana-lima', created: true });
+    };
+    keep(ANSWERS);
+    visit();
+    await question(t.celular);
+    await waitFor(() => expect(screen.getByRole('button', { name: t.criar })).toBeEnabled());
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      await user.click(screen.getByRole('button', { name: t.criar }));
+      await screen.findByText(t.criando);
+      await act(() => vi.advanceTimersByTimeAsync(6000));
+      expect(await screen.findByText(t.criado)).toHaveAttribute('role', 'status');
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      down = false;
       await user.click(screen.getByRole('button', { name: kit.next }));
       expect(await firstDocument()).toBeInTheDocument();
     } finally {

@@ -412,6 +412,30 @@ describe('the neighborhoods', () => {
     await userEvent.click(await screen.findByRole('button', { name: t.bairros.pronto }));
     expect(await screen.findByRole('region', { name: t.mudar })).toBeInTheDocument();
   });
+
+  it('"Pronto" waits for the last tap, and stays to say when it was not saved', async () => {
+    let answer!: (works: boolean) => void;
+    const works = fake.tables.provider_neighborhoods;
+    fake.tables.provider_neighborhoods = (call =>
+      call.op === 'insert' ? new Promise(resolve => { answer = fine => resolve(fine ? works(call) : offline); }) : works(call)) as typeof works;
+    visit('/pro/cadastro', '/pro/cadastro?parte=bairros');
+    await screen.findByText(t.bairros.marcados(1));
+    await openFold('Zona Norte');
+    const mark = async () => {
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Santana' }));
+      await userEvent.click(screen.getByRole('button', { name: t.bairros.pronto }));
+      expect(await screen.findByRole('button', { name: t.nome.salvando })).toBeDisabled();
+    };
+    await mark();
+    await act(async () => answer(false));
+    expect((await screen.findByRole('alert')).closest('li')).toHaveTextContent('Santana');
+    expect(screen.getByRole('checkbox', { name: 'Santana' })).not.toBeChecked();
+    expect(screen.getByRole('button', { name: t.bairros.pronto })).toBeEnabled();
+
+    await mark();
+    await act(async () => answer(true));
+    expect(await screen.findByRole('region', { name: t.mudar })).toBeInTheDocument();
+  });
 });
 
 describe('the documents', () => {

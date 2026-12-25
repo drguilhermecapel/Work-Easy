@@ -1,8 +1,9 @@
-import React, { Suspense, lazy, useId, useState } from 'react';
+import React, { Suspense, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BadgeCheck, Star } from 'lucide-react';
 import { pedidoVivo as t } from '../../copy/cliente/pedidoVivo';
 import { dayInWords } from '../../lib/dayInWords';
+import { lazyPiece } from '../../lib/lazyPiece';
 import { formatCents } from '../../lib/money';
 import { formatDate, isExpired, shortDate } from '../../pages/cliente/labels';
 import type { ProposalWithProvider, Responder } from '../../services/requests';
@@ -11,11 +12,12 @@ import Avatar from '../Avatar';
 import Button from '../ui/Button';
 import { cardClassCompact } from '../ui/classes';
 import Loading from '../ui/Loading';
+import PieceOffline from './PieceOffline';
 
 // Plan SC-06: who answered the request, what each one asks for it and the way to choose.
 
 // Plan SC-08: real free times, only for who is choosing
-const LiveAccept = lazy(() => import('./LiveAccept'));
+const LiveAccept = lazyPiece(() => import('./LiveAccept'), ({ onCancel }) => <PieceOffline onBack={onCancel} />);
 
 /** Who it is and the rating: with the price, what a person looks at to choose. */
 const Who: React.FC<{ name: string; responder: Responder | undefined }> = ({ name, responder }) => (

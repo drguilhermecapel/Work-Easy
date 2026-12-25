@@ -18,7 +18,7 @@ export const home = {
   /** The one action of the "Em andamento" card. */
   ongoingAction: {
     accepted: 'Ver o combinado',
-    completed: 'Confirmar e avaliar',
+    completed: 'Confirmar que foi feito',
     disputed: 'Ver o problema',
     pedido: 'Ver meu pedido',
     resposta: 'Ver quem respondeu',

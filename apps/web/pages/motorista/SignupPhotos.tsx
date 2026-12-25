@@ -13,7 +13,14 @@ import { missingPhoto, PHOTOS } from './signupSteps';
 const LIMITS = { types: DRIVER_FILE_TYPES, maxBytes: DRIVER_FILE_MAX_BYTES, wrongType: t.tipoErrado, tooLarge: t.grande };
 
 /** One photo per screen, and the check before sending. Each photo is on the server as soon as it is accepted. */
-export default function SignupPhotos({ dossier, onChanged, onDetails }: { dossier: DriverDossier; onChanged: () => void; onDetails: () => void }) {
+export default function SignupPhotos({ dossier, onChanged, onBack, onDetails }: {
+  dossier: DriverDossier;
+  onChanged: () => void;
+  /** "Voltar" on the first photo: the question before it. */
+  onBack: () => void;
+  /** To correct what was written, from the first question. */
+  onDetails: () => void;
+}) {
   // Where the person went by hand; otherwise the first photo that is missing, and then the check
   const [chosen, setChosen] = useState<{ kind: DriverFileKind; replace: boolean } | null>(null);
   // Accepted now, before the server is read again: the next question does not wait for it
@@ -36,7 +43,7 @@ export default function SignupPhotos({ dossier, onChanged, onDetails }: { dossie
     const words = t.fotos[kind];
     return <section className="space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <div className={simpleScope}><Button variant="secondary" onClick={() => at ? setChosen({ kind: PHOTOS[at - 1], replace: false }) : onDetails()}>
+        <div className={simpleScope}><Button variant="secondary" onClick={() => at ? setChosen({ kind: PHOTOS[at - 1], replace: false }) : onBack()}>
           <ArrowLeft size={20} aria-hidden="true" />{t.voltar}
         </Button></div>
         <p className="text-gray-600">{t.foto(at + 1, PHOTOS.length)}</p>

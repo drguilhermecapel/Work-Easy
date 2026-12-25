@@ -108,6 +108,22 @@ describe('/pro/clientes on the simple screens', () => {
     expect(screen.queryByLabelText(t.nome)).not.toBeInTheDocument();
   });
 
+  it('has in sight the e-mail and the notes of before, which would go with another name', async () => {
+    const user = userEvent.setup();
+    const first = renderPro('/pro/clientes');
+    await user.click(await screen.findByRole('button', { name: t.novo }));
+    await user.type(await screen.findByLabelText(t.nome), 'Carlos');
+    await user.click(screen.getByText(simples.maisOpcoes));
+    await user.type(screen.getByLabelText(t.email), 'carlos@exemplo.invalid');
+    first.unmount();
+
+    renderPro('/pro/clientes');
+    await user.click(await screen.findByRole('button', { name: t.novo }));
+    expect(await screen.findByLabelText(t.nome)).toHaveValue('Carlos');
+    expect(screen.getByLabelText(t.email)).toBeVisible();
+    expect(screen.getByLabelText(t.email)).toHaveValue('carlos@exemplo.invalid');
+  });
+
   it('keeps a new client half written for who leaves the page, never the CPF, and lets start again', async () => {
     const user = userEvent.setup();
     const first = renderPro('/pro/clientes');

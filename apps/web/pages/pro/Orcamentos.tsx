@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ExternalLink, MessageCircle, Plus, Printer, Trash2 } from 'lucide-react';
 import { simples } from '../../copy/trabalho/simples';
 import { AppError } from '../../lib/errors';
@@ -7,13 +7,14 @@ import { currencySymbol, formatCents } from '../../lib/money';
 import { formatPhoneBR } from '../../lib/phone';
 import { formatDateBR, todayInSaoPaulo } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
-import { clearDraft, readDraft, writeDraft } from '../../lib/useDraft';
+import { clearDraft, draftKeys, readDraft, writeDraft } from '../../lib/useDraft';
 import { useJourney } from '../../lib/useJourney';
 import { useOpenForm } from '../../lib/useOpenForm';
 import { openExternalLink } from '../../platform/external';
 import { quoteSuggestionNotes, suggestionDrafts, trackSuggestion, withIntro, type QuoteSuggestion } from '../../services/aiAssist';
 import { listClients, type ClientRow } from '../../services/proClients';
 import { centsToInput, parseReaisToCents } from '../../services/proFormat';
+import { QUOTE_DRAFT, forget, latest, onTheirWay, settle, type ItemDraft, type QuoteClient, type QuoteTyped } from '../../services/quoteDrafts';
 import {
   ITEM_DESCRIPTION_MAX,
   deleteQuote,
@@ -24,9 +25,10 @@ import {
   quoteTotalCents,
   markQuoteCompleted,
   quoteWhatsAppUrl,
-  saveQuote,
+  saveAndSendQuote,
   setQuoteStatus,
   type QuoteItem,
+  type QuoteOutcome,
   type QuoteRow,
 } from '../../services/quotes';
 import ErrorAlert from '../../components/ErrorAlert';
@@ -47,13 +49,6 @@ import { simpleScope } from '../../components/ui/simpleScope';
 
 const t = simples.orcamento;
 
-interface ItemDraft {
-  key: number;
-  description: string;
-  quantity: string;
-  price: string;
-}
-
 let nextKey = 1;
 const newItem = (): ItemDraft => ({ key: nextKey++, description: '', quantity: '1', price: '' });
 
@@ -67,21 +62,35 @@ const itemsOf = (quote: QuoteRow | null): ItemDraft[] =>
       }))
     : [newItem()];
 
-/** The address of an empty quote: /pro/orcamentos#novo. A quote opens by its id. */
+/** A new quote opens at /pro/orcamentos#novo-<id>, with the id it will be saved under; a saved one, by its id. */
 const NEW = 'novo';
 
-/** A new quote as it was typed, for who leaves the screen before saving it (lib/useDraft.ts). */
-const QUOTE_DRAFT = 'orcamento';
-interface QuoteTyped {
-  title: string;
-  clientId: string;
-  clientName: string;
-  clientPhone: string;
-  items: ItemDraft[];
-  short: boolean;
-  validUntil: string;
-  notes: string;
-}
+const typedOf = (quote: QuoteRow | null, preset: ClientRow | undefined, simple: boolean): QuoteTyped => {
+  const client = quote
+    ? { id: quote.provider_client_id ?? '', name: quote.client_name ?? '', phone: formatPhoneBR(quote.client_phone) }
+    : preset ? { id: preset.id, name: preset.name, phone: formatPhoneBR(preset.phone) } : null;
+  return {
+    title: quote?.title ?? '',
+    client,
+    clientName: client?.name ?? '',
+    clientPhone: null,
+    items: itemsOf(quote),
+    short: simple && (!quote || (quote.items.length === 1 && quote.items[0].quantity === 1 && quote.items[0].description === quote.title)),
+    validUntil: quote?.valid_until ?? '',
+    notes: quote?.notes ?? '',
+  };
+};
+
+const firstName = (name: string) => name.trim().split(' ')[0];
+/**
+ * The link and the phone of a client go with the name: under another one they stay out, or the quote of one client
+ * would go to the WhatsApp of another. The name typed back brings them back; in a saved quote, a corrected letter is
+ * still the same person.
+ */
+const clientOf = ({ client, clientName }: QuoteTyped, saved = false): QuoteClient | null =>
+  client && (!client.name || clientName === client.name || clientName.startsWith(`${client.name} `) || (saved && firstName(clientName) === firstName(client.name)))
+    ? client
+    : null;
 
 /** Items typed as text → items for the server; null fields are reported to the user, never guessed. */
 const parseItems = (drafts: ItemDraft[]): QuoteItem[] =>
@@ -165,7 +174,10 @@ const QuoteScheduling: React.FC<{ quote: QuoteRow; clientId: string }> = ({ quot
 
 // ---- Editor -------------------------------------------------------------------------
 
+const isAnswered = (quote: QuoteRow | null): boolean => quote !== null && quote.status !== 'draft' && quote.status !== 'sent';
+
 const Editor: React.FC<{
+  id: string;
   providerId: string;
   providerName: string;
   clients: ClientRow[];
@@ -178,31 +190,40 @@ const Editor: React.FC<{
   simple: boolean;
   /** Forgets what was typed before and starts again. */
   onRestart: () => void;
-}> = ({ providerId, providerName, clients, initial, defaultClient, today, onChanged, onClose, simple, onRestart }) => {
-  const preset = !initial ? clients.find(client => client.id === defaultClient) : undefined;
-  // What was typed before leaving goes on, unless this quote is for another client
-  const [kept] = useState(() => {
-    const typed = simple && !initial ? readDraft<QuoteTyped>(QUOTE_DRAFT) : null;
-    return typed && (!preset || typed.clientId === preset.id) ? typed : null;
+}> = ({ id, providerId, providerName, clients, initial, defaultClient, today, onChanged, onClose, simple, onRestart }) => {
+  // What was typed before leaving goes on: a draft, or what is still on its way
+  const [{ first, preset, mine, kept }] = useState(() => {
+    const mine = isAnswered(initial) ? undefined : onTheirWay.get(id);
+    return {
+      first: initial,
+      preset: initial ? undefined : clients.find(client => client.id === defaultClient),
+      mine,
+      kept: isAnswered(initial) ? null : ((simple && readDraft<QuoteTyped>(QUOTE_DRAFT + id)) || mine?.values) ?? null,
+    };
   });
-  const [saved, setSaved] = useState<QuoteRow | null>(initial);
-  const [title, setTitle] = useState(initial?.title ?? kept?.title ?? '');
-  const [clientId, setClientId] = useState(initial?.provider_client_id ?? preset?.id ?? kept?.clientId ?? '');
-  const [clientName, setClientName] = useState(initial?.client_name ?? kept?.clientName ?? preset?.name ?? '');
-  const [clientPhone, setClientPhone] = useState(kept?.clientPhone ?? formatPhoneBR(initial?.client_phone ?? preset?.phone));
-  const [items, setItems] = useState<ItemDraft[]>(() => kept?.items.map(item => ({ ...item, key: nextKey++ })) ?? itemsOf(initial));
-  // One item that is the service itself: the short mode asks only its price
-  const [short, setShort] = useState(kept?.short ?? (simple && (!initial || (initial.items.length === 1 && initial.items[0].quantity === 1 && initial.items[0].description === initial.title))));
-  const [validUntil, setValidUntil] = useState(initial?.valid_until ?? kept?.validUntil ?? '');
-  const [notes, setNotes] = useState(initial?.notes ?? kept?.notes ?? '');
-  const typed = title || clientName !== (preset?.name ?? '') || notes || items.some(item => item.description || item.price);
-  useEffect(() => {
-    if (!simple || saved) return;
-    if (typed) writeDraft<QuoteTyped>(QUOTE_DRAFT, { title, clientId, clientName, clientPhone, items, short, validUntil, notes });
-  }, [simple, saved, typed, title, clientId, clientName, clientPhone, items, short, validUntil, notes]);
-  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState<QuoteRow | null>(first);
+  const [values, setValues] = useState<QuoteTyped>(() =>
+    kept ? { ...kept, items: kept.items.map(item => ({ ...item, key: nextKey++ })) } : typedOf(first, preset, simple));
+  // The client already has it: what is saved goes to them as well, also when only half of it arrived the last time
+  const [theirs, setTheirs] = useState(mine?.theirs ?? first?.status === 'sent');
+  const { title, clientName, items, short, validUntil, notes } = values;
+  const client = clientOf(values, saved !== null);
+  const clientPhone = values.clientPhone ?? client?.phone ?? '';
+  const [unfolded] = useState(Boolean((kept && ((!preset && (client?.id || clientPhone)) || notes || validUntil)) || (validUntil && validUntil < today)));
+  const [busy, setBusy] = useState(mine !== undefined && !mine.failed);
   const [message, setMessage] = useState('');
   const [error, setError] = useState<unknown>(null);
+  /** Any change clears the message, so the link beside it never carries an old price. */
+  const update = (change: Partial<QuoteTyped> | ((current: QuoteTyped) => Partial<QuoteTyped>)) => {
+    setMessage('');
+    setValues(current => ({ ...current, ...(typeof change === 'function' ? change(current) : change) }));
+  };
+  const typed = Boolean(title || notes || validUntil || values.clientPhone || clientName !== (preset?.name ?? '') || items.some(item => item.description || item.price));
+  useEffect(() => {
+    if (!simple || saved) return;
+    if (typed) writeDraft(QUOTE_DRAFT + id, values);
+    else clearDraft(QUOTE_DRAFT + id);
+  }, [simple, saved, typed, values, id]);
   const appliedSuggestion = useRef<string | undefined>(undefined);
   const editedSuggestion = () => {
     void trackSuggestion(appliedSuggestion.current, 'edited');
@@ -210,37 +231,35 @@ const Editor: React.FC<{
   };
 
   const shown = (quote: QuoteRow) => effectiveQuoteStatus(quote, today);
-  const locked = saved !== null && saved.status !== 'draft' && saved.status !== 'sent';
+  const locked = isAnswered(saved);
   const knownClient = clients.find(client => client.id === saved?.provider_client_id);
   const ownClient = knownClient?.origin === 'own' ? knownClient : undefined;
 
-  const pickClient = (id: string) => {
-    setClientId(id);
-    const client = clients.find(item => item.id === id);
-    if (client) {
-      setClientName(client.name);
-      setClientPhone(formatPhoneBR(client.phone));
-    }
+  const pickClient = (clientId: string) => {
+    const { client, clientName } = typedOf(null, clients.find(item => item.id === clientId), simple);
+    update({ client, clientName, clientPhone: null });
   };
 
   const setItem = (key: number, patch: Partial<ItemDraft>) => {
     editedSuggestion();
-    setItems(current => current.map(item => (item.key === key ? { ...item, ...patch } : item)));
+    update(current => ({ items: current.items.map(item => (item.key === key ? { ...item, ...patch } : item)) }));
   };
+
+  /** In the short mode the item has the name of the service. */
+  const named = ({ title, items, short }: QuoteTyped) => (short ? items.map(item => ({ ...item, description: title })) : items);
 
   // The AI draft only fills the form: blank placeholder items give way, what was typed stays, nothing is saved
   const applySuggestion = (suggestion: QuoteSuggestion) => {
     const drafts = suggestionDrafts(suggestion).map(draft => ({ key: nextKey++, ...draft }));
-    setItems(current => [...current.filter(item => item.description.trim() || item.price.trim()), ...drafts]);
-    setShort(false);
-    setNotes(current => withIntro(current, quoteSuggestionNotes(suggestion)));
+    update(current => ({
+      items: [...named(current).filter(item => item.price.trim() || (!current.short && item.description.trim())), ...drafts],
+      short: false,
+      notes: withIntro(current.notes, quoteSuggestionNotes(suggestion)),
+    }));
     appliedSuggestion.current = suggestion.suggestion_id;
   };
 
-  const split = () => {
-    setItems(current => [...current.map((item, index) => (index === 0 ? { ...item, description: title } : item)), newItem()]);
-    setShort(false);
-  };
+  const split = () => update(current => ({ items: [...named(current), newItem()], short: false }));
 
   /** What goes to the server; in the short mode the messages speak of its own two fields. */
   const itemsToSave = (): QuoteItem[] => {
@@ -251,39 +270,35 @@ const Editor: React.FC<{
     return [{ description: title.trim(), quantity: 1, unit_price_cents: price }];
   };
 
+  const show = ({ quote, error: failed }: QuoteOutcome, send: boolean) => {
+    setBusy(false);
+    if (quote) setSaved(quote);
+    if (quote?.status === 'sent') setTheirs(true);
+    if (failed) setError(failed);
+    else setMessage(simple ? (send ? t.pronto : quote?.status === 'sent' ? 'Orçamento salvo.' : t.salvo) : send ? 'Orçamento enviado. Compartilhe o link com o cliente.' : 'Orçamento salvo.');
+  };
+  const arrived = useEffectEvent(show);
+  useEffect(() => {
+    void mine?.answer.then(outcome => arrived(outcome, mine.send));
+  }, [mine]);
+
   const persist = async (send: boolean): Promise<QuoteRow | null> => {
     setBusy(true);
     setError(null);
     setMessage('');
+    let outcome: QuoteOutcome;
     try {
-      let quote = await saveQuote({
-        id: saved?.id,
-        providerId,
-        providerClientId: clientId || null,
-        clientName,
-        clientPhone,
-        title,
-        items: itemsToSave(),
-        validUntil,
-        notes,
-      });
-      // The draft exists now: remember it before trying to send, so a failed send and a new click update it instead of inserting another
-      setSaved(quote);
-      if (simple && !saved) clearDraft(QUOTE_DRAFT);
+      const input = { id, exists: saved !== null, providerId, providerClientId: client?.id || null, clientName, clientPhone, title, items: itemsToSave(), validUntil, notes };
+      if (validUntil && validUntil < today) throw new AppError('invalid_input', { message: t.vencido });
+      const answer = saveAndSendQuote(input, send || theirs).then(result => settle(id, result));
+      onTheirWay.set(id, { providerId, values, send, theirs, answer });
+      outcome = await answer;
       onChanged();
-      if (send && quote.status === 'draft') {
-        quote = await setQuoteStatus(quote.id, 'sent');
-        setSaved(quote);
-      }
-      setMessage(simple ? (send ? t.pronto : quote.status === 'sent' ? 'Orçamento salvo.' : t.salvo) : send ? 'Orçamento enviado. Compartilhe o link com o cliente.' : 'Orçamento salvo.');
-      onChanged();
-      return quote;
     } catch (err) {
-      setError(err);
-      return null;
-    } finally {
-      setBusy(false);
+      outcome = { quote: null, error: err };
     }
+    show(outcome, send);
+    return outcome.error ? null : outcome.quote;
   };
 
   const backToDraft = async () => {
@@ -291,7 +306,10 @@ const Editor: React.FC<{
     setBusy(true);
     setError(null);
     try {
-      setSaved(await setQuoteStatus(saved.id, 'draft'));
+      const quote = await setQuoteStatus(saved.id, 'draft');
+      latest.set(id, quote);
+      setSaved(quote);
+      setTheirs(false);
       setMessage('O orçamento voltou para rascunho e o link deixou de valer.');
       onChanged();
     } catch (err) {
@@ -305,6 +323,7 @@ const Editor: React.FC<{
     if (!saved) return;
     try {
       await deleteQuote(saved.id);
+      forget(id);
       onChanged();
       onClose();
     } catch (err) {
@@ -315,7 +334,7 @@ const Editor: React.FC<{
   // The fields, laid out in two ways below: everything at once, or the short mode of plan QT-10
   const clientSelect = (
     <Field id="orc-cliente" label="Cliente cadastrado">
-      <select id="orc-cliente" className={inputClass} value={clientId} onChange={e => pickClient(e.target.value)}>
+      <select id="orc-cliente" className={inputClass} value={client?.id ?? ''} onChange={e => pickClient(e.target.value)}>
         <option value="">Outro (digitar)</option>
         {clients.map(client => (
           <option key={client.id} value={client.id}>
@@ -327,7 +346,7 @@ const Editor: React.FC<{
   );
   const phoneField = (
     <Field id="orc-telefone" label="Celular do cliente (opcional)">
-      <input id="orc-telefone" className={inputClass} type="tel" value={clientPhone} onChange={e => setClientPhone(e.target.value)} />
+      <input id="orc-telefone" className={inputClass} type="tel" value={clientPhone} onChange={e => update({ clientPhone: e.target.value })} />
     </Field>
   );
   const itemFields = (
@@ -347,7 +366,7 @@ const Editor: React.FC<{
           <button
             type="button"
             className="col-span-1 inline-flex items-center justify-center rounded-xl border border-gray-200 py-2.5 text-gray-600 hover:bg-gray-50 disabled:opacity-40"
-            onClick={() => setItems(current => current.filter(other => other.key !== item.key))}
+            onClick={() => update(current => ({ items: current.items.filter(other => other.key !== item.key) }))}
             disabled={items.length === 1}
             aria-label={`Remover item ${index + 1}`}
           >
@@ -355,7 +374,7 @@ const Editor: React.FC<{
           </button>
         </div>
       ))}
-      <button type="button" className={secondaryButton} onClick={() => setItems(current => [...current, newItem()])}>
+      <button type="button" className={secondaryButton} onClick={() => update(current => ({ items: [...current.items, newItem()] }))}>
         <Plus size={16} aria-hidden="true" /> Adicionar item
       </button>
       <p className="text-sm text-gray-700" aria-live="polite">
@@ -365,12 +384,12 @@ const Editor: React.FC<{
   );
   const validityField = (
     <Field id="orc-validade" label="Válido até (opcional)">
-      <input id="orc-validade" type="date" min={today} className={inputClass} value={validUntil} onChange={e => setValidUntil(e.target.value)} />
+      <input id="orc-validade" type="date" min={today} className={inputClass} value={validUntil} onChange={e => update({ validUntil: e.target.value })} />
     </Field>
   );
   const notesField = (
     <Field id="orc-notas" label="Observações (opcional)" hint="Prazo, forma de pagamento, o que não está incluso.">
-      <textarea id="orc-notas" className={inputClass} rows={3} maxLength={4000} value={notes} onChange={e => { editedSuggestion(); setNotes(e.target.value); }} />
+      <textarea id="orc-notas" className={inputClass} rows={3} maxLength={4000} value={notes} onChange={e => { editedSuggestion(); update({ notes: e.target.value }); }} />
     </Field>
   );
   const sharing = saved && (
@@ -431,36 +450,39 @@ const Editor: React.FC<{
     const price = items[0]?.price ?? '';
     return (
       <div className="mx-auto max-w-xl space-y-5">
-        <form onSubmit={e => { e.preventDefault(); void send(); }} onChange={() => setMessage('')} className={`${cardClassRoomy} space-y-5 ${simpleScope}`} noValidate aria-label="Dados do orçamento">
+        <form onSubmit={e => { e.preventDefault(); void send(); }} className={`${cardClassRoomy} space-y-5 ${simpleScope}`} noValidate aria-label="Dados do orçamento">
           <SectionTitle id="orc-editor">{saved ? 'Orçamento' : 'Novo orçamento'}</SectionTitle>
-          {kept && !saved && (
+          {kept && !busy && saved === first && (
             <div className="text-base text-gray-700">
               <p>{t.guardado}</p>
               <LinkButton onClick={onRestart}>{t.doZero}</LinkButton>
             </div>
           )}
-          <Field id="orc-nome" label={t.cliente}>
-            <input id="orc-nome" className={simpleInput} autoComplete="off" value={clientName} onChange={e => setClientName(e.target.value)} />
-          </Field>
-          <Field id="orc-titulo" label={t.oQue}>
-            <input id="orc-titulo" className={simpleInput} maxLength={200} placeholder={t.oQueExemplo} value={title} onChange={e => setTitle(e.target.value)} />
-          </Field>
-          {short ? (
-            <Field id="orc-preco" label={t.quanto(currencySymbol())}>
-              <input id="orc-preco" className={simpleInput} inputMode="decimal" placeholder="180,00" value={price} onChange={e => items[0] && setItem(items[0].key, { price: e.target.value })} />
+          {/* A price changed while it is on its way would show here, and not to the client */}
+          <fieldset disabled={busy} className="min-w-0 space-y-5">
+            <Field id="orc-nome" label={t.cliente}>
+              <input id="orc-nome" className={simpleInput} autoComplete="off" value={clientName} onChange={e => update({ clientName: e.target.value })} />
             </Field>
-          ) : itemFields}
-          <MoreOptions>
-            {clients.length > 0 && clientSelect}
-            {phoneField}
-            <QuoteAssist providerId={providerId} onApply={applySuggestion} />
-            {short && <Button variant="secondary" onClick={split}>{t.separar}</Button>}
-            {validityField}
-            {notesField}
-          </MoreOptions>
+            <Field id="orc-titulo" label={t.oQue}>
+              <input id="orc-titulo" className={simpleInput} maxLength={200} placeholder={t.oQueExemplo} value={title} onChange={e => update({ title: e.target.value })} />
+            </Field>
+            {short ? (
+              <Field id="orc-preco" label={t.quanto(currencySymbol())}>
+                <input id="orc-preco" className={simpleInput} inputMode="decimal" placeholder="180,00" value={price} onChange={e => items[0] && setItem(items[0].key, { price: e.target.value })} />
+              </Field>
+            ) : itemFields}
+            {/* What was written before and goes with the quote is never out of sight */}
+            <MoreOptions open={unfolded}>
+              {clients.length > 0 && clientSelect}
+              {phoneField}
+              <QuoteAssist providerId={providerId} onApply={applySuggestion} />
+              {short && <Button variant="secondary" onClick={split}>{t.separar}</Button>}
+              {validityField}
+              {notesField}
+            </MoreOptions>
+          </fieldset>
           <ErrorAlert error={error} />
           {message && <p role="status" className="text-base text-green-700">{message}</p>}
-          {/* Any change clears the message, so the link never carries an old price */}
           {saved && message === t.pronto ? (
             <a href={quoteWhatsAppUrl(saved)} target="_blank" rel="noopener noreferrer" className={simpleButton}>
               <MessageCircle size={18} aria-hidden="true" /> {t.abrir}
@@ -469,7 +491,7 @@ const Editor: React.FC<{
             <Button type="submit" variant="simple" disabled={busy}>{busy ? t.enviando : t.enviar}</Button>
           )}
           <div className="flex flex-wrap gap-x-6">
-            <LinkButton disabled={busy} onClick={() => void persist(false)}>{saved?.status === 'sent' ? 'Salvar alterações' : t.salvar}</LinkButton>
+            <LinkButton disabled={busy} onClick={() => void persist(false)}>{theirs ? 'Salvar alterações' : t.salvar}</LinkButton>
             <LinkButton onClick={onClose}>{t.voltar}</LinkButton>
           </div>
         </form>
@@ -536,12 +558,12 @@ const Editor: React.FC<{
         ) : (
           <form onSubmit={e => { e.preventDefault(); void persist(false); }} className="space-y-4" noValidate aria-label="Dados do orçamento">
             <Field id="orc-titulo" label="Título">
-              <input id="orc-titulo" className={inputClass} placeholder="Ex.: Pintura da sala" value={title} onChange={e => setTitle(e.target.value)} />
+              <input id="orc-titulo" className={inputClass} placeholder="Ex.: Pintura da sala" value={title} onChange={e => update({ title: e.target.value })} />
             </Field>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {clientSelect}
               <Field id="orc-nome" label="Nome do cliente">
-                <input id="orc-nome" className={inputClass} value={clientName} onChange={e => setClientName(e.target.value)} />
+                <input id="orc-nome" className={inputClass} value={clientName} onChange={e => update({ clientName: e.target.value })} />
               </Field>
               {phoneField}
             </div>
@@ -554,16 +576,16 @@ const Editor: React.FC<{
               {validityField}
             </div>
             {notesField}
-            {saved?.status === 'sent' && (
+            {theirs && (
               <p className="text-xs text-gray-500">Este orçamento já foi enviado: ao salvar, o cliente passa a ver a versão nova pelo mesmo link.</p>
             )}
             <ErrorAlert error={error} />
             {message && <p role="status" className="text-sm text-green-700">{message}</p>}
             <div className="flex flex-wrap gap-3">
-              <button type="submit" className={saved?.status === 'sent' ? primaryButton : secondaryButton} disabled={busy}>
+              <button type="submit" className={theirs ? primaryButton : secondaryButton} disabled={busy}>
                 {busy ? 'Salvando…' : saved ? 'Salvar alterações' : 'Salvar rascunho'}
               </button>
-              {(!saved || saved.status === 'draft') && (
+              {!theirs && (
                 <button type="button" className={primaryButton} disabled={busy} onClick={() => void persist(true)}>
                   Salvar e enviar ao cliente
                 </button>
@@ -603,45 +625,95 @@ const Quotes: React.FC = () => {
   const { provider } = useProvider();
   const journey = useJourney('trabalho');
   const [params] = useSearchParams();
+  const { search, hash, state } = useLocation();
+  const navigate = useNavigate();
   const data = useAsync(async () => ({ quotes: await listQuotes(provider.id), clients: await listClients(provider.id), today: todayInSaoPaulo() }), provider.id);
   const presetClient = params.get('cliente') ?? '';
+  const { reload } = data;
+  const known = (id: string): QuoteRow | null => {
+    const listed = data.data?.quotes.find(item => item.id === id) ?? null;
+    const last = latest.get(id);
+    return last?.provider_id === provider.id && !(listed && listed.updated_at > last.updated_at) ? last : listed;
+  };
+  // Who comes back to the list before the answer reads that it is being saved, and then finds it there
+  const waiting = [...onTheirWay].filter(([id, { providerId, failed }]) => providerId === provider.id && !(failed && isAnswered(known(id))));
+  useEffect(() => {
+    for (const { answer } of onTheirWay.values()) void answer.then(() => reload());
+  }, [reload]);
   const form = useOpenForm();
-  const [round, setRound] = useState(0);
 
-  if (data.loading && !data.data) return <PageStatus />;
-  const open = data.data?.quotes.find(item => item.id === form.open) ?? null;
+  /** The address of a new quote: one that was typed and not saved goes on, the last one first (from the card of a client, theirs). */
+  const begin = (clientId: string): string => {
+    for (const key of journey.isNew ? draftKeys(QUOTE_DRAFT) : []) {
+      const id = key.slice(QUOTE_DRAFT.length);
+      const draft = readDraft<QuoteTyped>(key);
+      const sending = onTheirWay.get(id);
+      if (!draft || (sending && !sending.failed) || isAnswered(known(id)) || (clientId && draft.client?.id !== clientId)) continue;
+      // Under "Novo orçamento" it may be for somebody else now, and a number typed before goes with the name as well
+      if (!clientId && draft.clientPhone) {
+        writeDraft<QuoteTyped>(key, { ...draft, client: { id: clientOf(draft)?.id ?? '', name: draft.clientName, phone: draft.clientPhone }, clientPhone: null });
+      }
+      return `${NEW}-${id}`;
+    }
+    return `${NEW}-${crypto.randomUUID()}`;
+  };
+  const place = (to: string) => navigate({ search, hash: to }, { replace: true, state });
+  // From the card of a client, or "Fazer outro orçamento": it gets its id here
+  const unnamed = data.data !== undefined && (hash === `#${NEW}` || (presetClient !== '' && !hash));
+  const name = useEffectEvent(() => place(begin(presetClient)));
+  useEffect(() => {
+    if (unnamed) name();
+  }, [unnamed]);
 
-  if (data.data && (open || form.open === NEW || (presetClient && !form.open))) {
+  if ((data.loading && !data.data) || unnamed) return <PageStatus />;
+  const isNew = form.open.startsWith(`${NEW}-`);
+  const id = isNew ? form.open.slice(NEW.length + 1) : form.open;
+  const open = known(id);
+
+  // What else is on its way, or did not get there: said in the list, and above a new quote
+  const lines = waiting.filter(([other]) => other !== id).map(([other, { values, failed }]) => (
+    <div key={other} role="status" className="text-base text-gray-700">
+      {(failed ? t.falhou : t.salvando)(values.title, values.clientName)}
+      {failed && <LinkButton onClick={() => form.show(known(other) ? other : `${NEW}-${other}`)}>{t.tentar}</LinkButton>}
+    </div>
+  ));
+
+  if (data.data && (open || isNew)) {
     return (
-      <Editor
-        key={`${open?.id}:${round}`}
-        providerId={provider.id}
-        providerName={provider.display_name}
-        clients={data.data.clients}
-        initial={open}
-        defaultClient={presetClient}
-        today={data.data.today}
-        onChanged={data.reload}
-        onClose={form.close}
-        simple={journey.isNew}
-        onRestart={() => { clearDraft(QUOTE_DRAFT); setRound(count => count + 1); }}
-      />
+      <>
+        {isNew && lines.length > 0 && <div className="mx-auto mb-5 max-w-xl">{lines}</div>}
+        <Editor
+          key={id}
+          id={id}
+          providerId={provider.id}
+          providerName={provider.display_name}
+          clients={data.data.clients}
+          initial={open}
+          defaultClient={presetClient}
+          today={data.data.today}
+          onChanged={data.reload}
+          onClose={form.close}
+          simple={journey.isNew}
+          onRestart={() => { forget(id); place(`${NEW}-${crypto.randomUUID()}`); }}
+        />
+      </>
     );
   }
 
   return (
     <div className={`space-y-5 ${journey.isNew ? `mx-auto max-w-xl ${simpleScope}` : ''}`}>
       <ErrorAlert error={data.error} withAction onRetry={data.reload} />
-      <button type="button" className={primaryButton} onClick={() => form.show(NEW)}>
+      <button type="button" className={primaryButton} onClick={() => form.show(begin(''))}>
         <Plus size={16} aria-hidden="true" /> Novo orçamento
       </button>
-      {data.data && data.data.quotes.length === 0 && (
+      {lines}
+      {data.data?.quotes.length === 0 && !data.loading && lines.length === 0 && (
         <EmptyState>
           Você ainda não fez orçamentos. Monte um com os itens e preços, envie o link ao cliente e acompanhe se ele aceitou.
         </EmptyState>
       )}
       <ul className="space-y-3">
-        {(data.data?.quotes ?? []).map(quote => (
+        {(data.data?.quotes ?? []).map(({ id }) => known(id)).map(quote => quote && (
           <Card as="li" key={quote.id}>
             <div className="flex flex-wrap items-center gap-2 mb-1">
               <h2 className="font-bold text-gray-900 break-words min-w-0">{quote.title}</h2>

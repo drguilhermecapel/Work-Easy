@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useWhenHere } from './whenHere';
 
 const toTop = () => {
   document.documentElement.scrollTop = 0;
@@ -11,7 +12,8 @@ const toTop = () => {
  */
 export const useOpenForm = () => {
   const navigate = useNavigate();
-  const { pathname, hash, state } = useLocation();
+  const { pathname, hash, state, key } = useLocation();
+  const whenHere = useWhenHere();
   // The router changes the address a moment after the tap, and the phone only opens the keyboard within it
   const [ahead, setAhead] = useState<string | null>(null);
   const address = hash.slice(1);
@@ -32,12 +34,14 @@ export const useOpenForm = () => {
       // After it, so that the entry of the list keeps the place it was at
       toTop();
     },
-    close: ({ saved = false } = {}) => {
-      told.current = saved;
-      setAhead('');
-      // Back to the entry of the list; a form opened from outside has none before it
-      if ((state as { daqui?: boolean } | null)?.daqui) navigate(-1);
-      else navigate(pathname, { replace: true });
-    },
+    // What was being saved may end after the person left the form
+    close: ({ saved = false } = {}) =>
+      whenHere(() => {
+        told.current = saved;
+        setAhead('');
+        // Back to the entry of the list; a form opened from outside has none before it
+        if ((state as { daqui?: boolean } | null)?.daqui) navigate(-1);
+        else navigate(pathname, { replace: true });
+      }, { at: key }),
   };
 };

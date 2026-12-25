@@ -1,7 +1,8 @@
-import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, ChevronLeft } from 'lucide-react';
 import { findOccupation } from '../../catalog';
+import PieceOffline from '../../components/cliente/PieceOffline';
 import RequestAnswers from '../../components/cliente/RequestAnswers';
 import RequestLiveStatus from '../../components/cliente/RequestLiveStatus';
 import ErrorAlert from '../../components/ErrorAlert';
@@ -15,6 +16,7 @@ import { meusServicos } from '../../copy/cliente/meusServicos';
 import { pedidoVivo as t } from '../../copy/cliente/pedidoVivo';
 import { focusOnMount } from '../../lib/focusOnMount';
 import { trackStep } from '../../lib/journey';
+import { lazyPiece } from '../../lib/lazyPiece';
 import { todayInSaoPaulo } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
 import { useLiveReload } from '../../lib/useLiveReload';
@@ -29,10 +31,15 @@ import { momentOf, placeName, whenInWords, writtenWords } from './pedidoVivoMode
 // Plan SC-06: one request on the simple screens (ui_journeys.cliente). The answers come first while there is one to
 // choose; without it, first comes the card that says what is going on.
 
+/** Without the file of the address the choice still stands: on to what was agreed, which asks for the address too. */
+const AddressLater: React.FC<{ onSkip?: () => void }> = ({ onSkip }) => {
+  useEffect(() => onSkip?.(), [onSkip]);
+  return null;
+};
 // Plan SC-08: the address, asked right after the choice
-const BookingAddressSheet = lazy(() => import('../../components/cliente/BookingAddressSheet'));
+const BookingAddressSheet = lazyPiece(() => import('../../components/cliente/BookingAddressSheet'), ({ onSkip }) => <AddressLater onSkip={onSkip} />);
 // Few people edit, and the form brings the guided request with it
-const EditRequestForm = lazy(() => import('../../components/cliente/EditRequestForm'));
+const EditRequestForm = lazyPiece(() => import('../../components/cliente/EditRequestForm'), ({ onDone }) => <PieceOffline onBack={() => onDone(null)} />);
 
 /** Right after the choice: the address, asked once, and the way to what was agreed. */
 const Accepted: React.FC<{ bookingId: string | null }> = ({ bookingId }) => {

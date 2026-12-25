@@ -12,6 +12,7 @@ import LinkButton from '../../components/ui/LinkButton';
 import { simpleScope } from '../../components/ui/simpleScope';
 import { kit } from '../../copy/comum/kit';
 import { meuCadastro } from '../../copy/trabalho/meuCadastro';
+import { stillAt, useWhenHere } from '../../lib/whenHere';
 
 const PARTS: Record<RegistrationPart, React.FC<{ onDone: () => void }>> = {
   nome: NamePart,
@@ -30,17 +31,22 @@ const CadastroPartes: React.FC<{ part: RegistrationPart }> = ({ part }) => {
   useEffect(() => {
     if (came) title.current?.focus();
   }, [came, part]);
+  const whenHere = useWhenHere();
   // Back to where the person was; without that, the registration itself
-  const leave = () => (key === 'default' ? navigate(REGISTRATION, { replace: true }) : navigate(-1));
+  const leave = () => {
+    if (key === 'default') navigate(REGISTRATION, { replace: true });
+    else navigate(-1);
+  };
   const Part = PARTS[part];
   return (
     <div className={`mx-auto max-w-xl space-y-4 ${simpleScope}`}>
-      <LinkButton className="inline-flex items-center gap-2 text-base" onClick={leave}>
+      <LinkButton className="inline-flex items-center gap-2 text-base" onClick={() => { if (stillAt(key)) leave(); }}>
         <ArrowLeft size={20} aria-hidden="true" /> {kit.back}
       </LinkButton>
       <section aria-labelledby="cad-parte" className={`${cardClassCompact} space-y-4`}>
         <h2 id="cad-parte" ref={title} tabIndex={-1} className="text-lg font-bold text-gray-800 focus:outline-hidden">{meuCadastro.partes[part]}</h2>
-        <Part onDone={leave} />
+        {/* What was being saved may end after they left */}
+        <Part onDone={() => whenHere(leave)} />
       </section>
       <RegistrationHelp />
     </div>

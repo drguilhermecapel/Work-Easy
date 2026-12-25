@@ -248,7 +248,7 @@ const HomeSimples: React.FC = () => {
           <h2 id="home-atalhos" className="text-lg font-semibold text-gray-800">
             {t.shortcutsTitle}
           </h2>
-          <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-3">
+          <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-3">
             {shortcuts.map(({ slug, name }) => (
               <li key={slug}>
                 {name ? (

@@ -98,7 +98,8 @@ const ClientForm: React.FC<Props> = ({ providerId, initial, onSaved, onCancel, o
       </Field>
       <ErrorAlert error={error} />
       <Button type="submit" variant="simple" disabled={busy}>{busy ? t.salvando : t.salvar}</Button>
-      <MoreOptions hint={t.maisDica}>
+      {/* What was written before is never out of sight: it could go with the name of somebody else */}
+      <MoreOptions hint={t.maisDica} open={Boolean(kept && (kept.email || kept.notes))}>
         <Field id="cli-email" label={t.email} error={shown(wrong.email)}>
           <input id="cli-email" className={fieldLook(shown(wrong.email))} type="email" autoComplete="off" value={draft.email} onChange={e => set('email', e.target.value)} />
         </Field>

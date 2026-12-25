@@ -133,7 +133,7 @@ const ProfileForm: React.FC<{ profile: ProfileRow; onSaved: () => void }> = ({ p
 
 // ---- What the person accepted -----------------------------------------------
 
-const ITEMS: Array<{ purpose: ConsentPurpose; titulo: string; sentido?: string; read?: string }> = [
+const ITEMS: Array<{ purpose: ConsentPurpose; titulo: string; sentido?: string; deNovo?: string; read?: string }> = [
   { purpose: 'terms', ...aceites.itens.terms, read: legalDocById('termos').route },
   { purpose: 'privacy', ...aceites.itens.privacy, read: legalDocById('privacidade').route },
   { purpose: 'age_declaration', ...aceites.itens.age_declaration },
@@ -146,7 +146,8 @@ const TITLES = new Map(ITEMS.map(item => [item.purpose, item.titulo]));
 
 /**
  * Only what has an answer: each permission is asked where it is needed, and a new edition of the terms, at the top
- * of this page (TermsGate). What has a `sentido` is optional and can be taken back here.
+ * of this page (TermsGate). What has a `sentido` is optional and can be taken back here; `deNovo` says what is being
+ * allowed when it is given again.
  */
 const ConsentsSection: React.FC<{ userId: string }> = ({ userId }) => {
   const history = useAsync(() => listConsents(userId), userId);
@@ -178,7 +179,7 @@ const ConsentsSection: React.FC<{ userId: string }> = ({ userId }) => {
   return (
     <>
       <ul className="space-y-4">
-        {ITEMS.map(({ purpose, titulo, sentido, read }) => {
+        {ITEMS.map(({ purpose, titulo, sentido, deNovo, read }) => {
           const current = latest[purpose];
           if (!current) return null;
           const { granted } = current;
@@ -189,7 +190,7 @@ const ConsentsSection: React.FC<{ userId: string }> = ({ userId }) => {
               {read && <Link to={read} className="inline-flex min-h-11 items-center text-primary underline">{aceites.ler}</Link>}
               {sentido && (
                 <>
-                  {granted && <p className="text-gray-600">{sentido}</p>}
+                  <p className="text-gray-600">{granted ? sentido : deNovo}</p>
                   <Button
                     variant="simpleSecondary"
                     disabled={busyPurpose !== null}

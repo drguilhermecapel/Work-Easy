@@ -1,7 +1,8 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { CarFront, Compass } from 'lucide-react';
 import { busca as t } from '../../../copy/corrida/busca';
 import { trackStep } from '../../../lib/journey';
+import { lazyPiece } from '../../../lib/lazyPiece';
 import { rideDraftOf, type RideDraft } from '../../../lib/rideDraft';
 import { useAsync } from '../../../lib/useAsync';
 import { useLiveReload } from '../../../lib/useLiveReload';
@@ -13,7 +14,8 @@ import RideNoticeChoice from './RideNoticeChoice';
 import RidePrivacyNote from './RidePrivacyNote';
 import '../journey.css';
 
-const RideCityMap = lazy(() => import('../RideCityMap'));
+// The biggest file of the ride: without it the search goes on, without the map
+const RideCityMap = lazyPiece(() => import('../RideCityMap'));
 
 /** After this long the other ways out show; after the second one the search ends by itself (plan, decision 7). */
 const WAYS_OUT_S = 90;

@@ -141,5 +141,7 @@ describe('a link that opens the request', () => {
     expect(namedService('  DIARISTA ')?.slug).toBe('diarista');
     expect(namedService('diarist')).toBeUndefined();
     expect(namedService('')).toBeUndefined();
+    // Who drives comes by the screens of the ride, never by a request
+    for (const name of ['Taxista', 'Mototaxista', 'Motorista de aplicativo']) expect(namedService(name), name).toBeUndefined();
   });
 });

@@ -7,7 +7,7 @@ import { expectAccessibleScreen } from '../../a11y/contract';
 
 // Plan CP-09: the trip shown by a link, and the emergency button.
 type Rpc = { name: string; args?: Record<string, unknown> };
-const state = vi.hoisted(() => ({ answers: {} as Record<string, unknown>, rpcs: [] as unknown[], share: vi.fn(), auth: { loading: false, isAuthenticated: false, authUser: null } }));
+const state = vi.hoisted(() => ({ answers: {} as Record<string, unknown>, rpcs: [] as unknown[], share: vi.fn(), auth: { loading: false, isAuthenticated: false, authUser: null }, noPanel: false }));
 vi.mock('../../../lib/supabase', () => ({ supabase: null, backendEnabled: true }));
 vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => state.auth }));
 vi.mock('../../../platform/share', () => ({ sharePayload: state.share }));
@@ -25,7 +25,10 @@ vi.mock('../../../components/mobility/RideCityMap', () => ({
   default: ({ label, points, zoom }: { label: string; points: { lat: number; lng: number }[]; zoom?: number }) =>
     <figure aria-label={label} data-at={`${points[0].lat},${points[0].lng}`} data-zoom={zoom} />,
 }));
-vi.mock('../../../components/mobility/safety/RideSafety', () => ({ SafetyPanel: ({ leg }: { leg: string }) => <p>Painel de {leg}</p> }));
+vi.mock('../../../components/mobility/safety/RideSafety', () => {
+  if (state.noPanel) throw new TypeError('Failed to fetch dynamically imported module');
+  return { SafetyPanel: ({ leg }: { leg: string }) => <p>Painel de {leg}</p> };
+});
 const { default: RideShareButton } = await import('../../../components/mobility/screen/RideShareButton');
 const { default: RideArrivingStep } = await import('../../../components/mobility/screen/RideArrivingStep');
 const { default: RideTripStep } = await import('../../../components/mobility/screen/RideTripStep');
@@ -196,6 +199,18 @@ describe('the emergency button (plan CP-09)', () => {
   const map = { open: false, onOpen: () => undefined };
   const flags = { autosearch: false, reverse: false, guest: false };
   const steps = { accepted: RideArrivingStep, boarded: RideTripStep };
+  // First of the group: once the panel has arrived, it stays
+  it('keeps the call when the file of the panel does not arrive', async () => {
+    state.noPanel = true;
+    state.answers.ride_trip_view = { status: 'boarded', eta: null, arrived_at: null, simulation: false, driver: null, position: null };
+    render(<MemoryRouter><RideTripStep leg="l9" map={map} addressFlags={flags} onChanged={() => undefined} onDetails={() => undefined} /></MemoryRouter>);
+    await settle();
+    await tap(emergencia.botao);
+    expect(screen.getByRole('link', { name: emergencia.ligar('190') })).toHaveAttribute('href', 'tel:190');
+    expect(screen.queryByText('Painel de l9')).not.toBeInTheDocument();
+    state.noPanel = false;
+  });
+
   it.each(['accepted', 'boarded'] as const)('is there while the ride is %s: one tap shows the call and the panel', async status => {
     state.answers.ride_trip_view = { status, eta: null, arrived_at: null, simulation: false, driver: null, position: null };
     const Step = steps[status];

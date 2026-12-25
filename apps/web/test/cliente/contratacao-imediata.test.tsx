@@ -191,6 +191,25 @@ describe('booking at once (plan SC-11)', () => {
     expect(await screen.findByText('Tela do atendimento')).toBeInTheDocument();
   });
 
+  it('keeps the hour when the answer is lost: it may be booked, and the same tap again finds that out', async () => {
+    signIn();
+    let lost = true;
+    fake.rpcs.book_instant = () => {
+      const answer = lost ? { data: null, error: { name: 'TypeError', message: 'Failed to fetch' } } : { data: 'book-1', error: null };
+      lost = false;
+      return answer;
+    };
+    const user = userEvent.setup();
+    renderAt('/pedido?servico=diarista');
+    await answerWhereAndWhen(user);
+    await user.click(await slotButton());
+    await user.click(screen.getByRole('button', { name: naHora.agendar }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: naHora.agendar }));
+    expect(await screen.findByText('Tela do atendimento')).toBeInTheDocument();
+    expect(calls('book_instant').map(call => call.args)).toEqual([calls('book_instant')[0].args, calls('book_instant')[0].args]);
+  });
+
   it('says the hour is gone and reads the list again', async () => {
     signIn();
     fake.rpcs.book_instant = () => ({ data: null, error: { code: 'P0001', message: 'slot_unavailable' } });

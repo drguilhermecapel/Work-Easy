@@ -207,13 +207,27 @@ describe('lexical search engine', () => {
   it('knows who looks for work, and shows no service to hire then', () => {
     const work = ['emprego', 'procuro emprego', 'estou desempregada', 'renda extra', 'quero trabalhar', 'preciso trabalhar', 'trabalhar como diarista',
       'quero trabalhar no uber', 'procuro trabalho', 'quero um bico', 'vaga', 'procuro vaga de diarista', 'tem vaga para pedreiro?', 'quero dirigir',
-      'quero ser motorista', 'sou diarista', 'eu sou pintor', 'eu trabalho de pedreiro', 'trabalho com pintura', 'mexo com elétrica'];
+      'quero ser motorista', 'quero ser cuidadora', 'quero ser contratada', 'queria ser empregada doméstica', 'gostaria de ser advogada',
+      'mandar currículo para emprego', 'sou diarista', 'eu sou pintor', 'eu trabalho de pedreiro', 'trabalho com pintura', 'mexo com elétrica'];
     expect(work.filter(text => !engine.isWork(text))).toEqual([]);
     expect(work.filter(text => engine.services(text).length > 0)).toEqual([]);
+    // Who wants to drive is not told first that there are no drivers
+    expect([...work, 'gostaria de ser motorista', 'quero ser taxista', 'quero ser uber'].filter(text => engine.isRide(text))).toEqual([]);
     const hire = ['diarista', 'empregada doméstica', 'alguém para trabalhar em casa', 'moça para trabalhar na minha casa', 'trabalho de escola',
       'preciso trabalhar e não tenho com quem deixar meu filho', 'vaga de garagem', 'bico do fogão entupido', 'sou idosa e moro só', 'sou cadeirante',
-      'quero ser atendida em casa', 'quero aprender a dirigir', 'medicina do trabalho', 'motorista', 'minha pia está vazando'];
+      'quero ser atendida em casa', 'gostaria de ser visitada por enfermeira', 'queria ser orientada por advogado', 'quero ser acompanhada no médico',
+      'quero ser maquiada', 'fazer currículo', 'quero aprender a dirigir', 'medicina do trabalho', 'motorista', 'minha pia está vazando'];
     expect(hire.filter(text => engine.isWork(text))).toEqual([]);
+    const first = (text: string) => engine.services(text)[0]?.slug;
+    expect(first('gostaria de ser visitada por enfermeira')).toBe('enfermeiro');
+    expect(first('queria ser orientada por advogado')).toBe('advogado');
+    expect(first('quero ser maquiada')).toBe('maquiagem');
+    expect(first('fazer currículo')).toBe('revisao-de-curriculo-linkedin-e-entrevistas');
+  });
+
+  it('reads as the words they are "constructor", which every object of the language has, and "do-in"', () => {
+    for (const slug of top('constructor')) expect(slug).toMatch(/^constru/);
+    for (const text of ['do-in', 'do in']) expect(top(text, 1), text).toEqual(['shiatsu-e-acupressao']);
   });
 
   it('leaves to the ride screens the drivers they call, and only when a ride is asked for', () => {

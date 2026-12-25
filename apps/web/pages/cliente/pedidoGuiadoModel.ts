@@ -1,5 +1,6 @@
 import { OCCUPATIONS } from '../../catalog';
 import { foldText } from '../../catalog/lexicalSearch';
+import { RIDE_DRIVERS } from '../../catalog/rideDrivers.mjs';
 import type { Occupation } from '../../catalog/types';
 import { pedido as t } from '../../copy/cliente/pedido';
 import { formatDateBR, todayInSaoPaulo } from '../../lib/timezone';
@@ -48,9 +49,12 @@ export const EMPTY_GUIDED: GuidedDraft = {
 
 let serviceNames: Map<string, Occupation> | undefined;
 
-/** The service whose name is the whole text: the only typing that answers "O que você precisa?" by itself. */
+/**
+ * The service whose name is the whole text: the only typing that answers "O que você precisa?" by itself. Not who
+ * drives people: that is a ride, and the way to it shows under the field.
+ */
 export const namedService = (text: string): Occupation | undefined => {
-  serviceNames ??= new Map(OCCUPATIONS.map(item => [foldText(item.name), item]));
+  serviceNames ??= new Map(OCCUPATIONS.filter(item => !RIDE_DRIVERS.has(item.slug)).map(item => [foldText(item.name), item]));
   return serviceNames.get(foldText(text));
 };
 

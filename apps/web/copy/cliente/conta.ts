@@ -55,19 +55,23 @@ export const aceites = {
       titulo: 'Certidão de antecedentes',
       sentido:
         'Você deixou o WorkEasy usar a certidão que enviou para analisar o seu cadastro. Se você retirar, ela é apagada depois de 30 dias. Até lá, quem já podia ver a certidão continua podendo. Excluir a sua conta também apaga a certidão.',
+      deNovo: 'Se você autorizar, o WorkEasy volta a usar a certidão que você enviar para analisar o seu cadastro.',
     },
     location: {
       titulo: 'Localização',
       sentido: 'Você deixou o WorkEasy guardar onde você está quando registra a entrada e a saída do plantão.',
+      deNovo: 'Se você autorizar, o WorkEasy volta a guardar onde você está quando registra a entrada e a saída do plantão.',
     },
     ai_assist: {
       titulo: 'Ajuda com inteligência artificial',
       sentido:
         'Você deixou o WorkEasy enviar o que você escreve nessa ajuda a um serviço de inteligência artificial de outra empresa. Se você retirar, só essa ajuda para.',
+      deNovo: 'Se você autorizar, o que você escreve nessa ajuda volta a ir para a inteligência artificial de outra empresa.',
     },
     marketing: {
       titulo: 'Novidades e ofertas',
       sentido: 'Você deixou o WorkEasy mandar novidades por WhatsApp ou e-mail. Os avisos dos seus pedidos não dependem disto.',
+      deNovo: 'Se você autorizar, o WorkEasy volta a mandar novidades por WhatsApp ou e-mail.',
     },
   },
 } as const;
@@ -116,6 +120,7 @@ export const demonstracao = {
 /** What is not in the menu, each link only for whoever has access to it. */
 export const mais = {
   preciso: 'Preciso de um serviço',
+  pedidos: 'Meus pedidos',
   plantoes: 'Plantões de equipe',
   cuidado: 'Cuidado',
   admin: 'Administração',

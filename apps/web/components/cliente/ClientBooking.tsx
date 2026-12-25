@@ -109,15 +109,18 @@ const ClientBooking: React.FC<Props> = ({ data, userId, error, reload }) => {
   // The database refuses a new address once the job starts
   const missing = agreed && status !== 'in_progress' && address === null;
   const asking = editing || (missing && !later);
+  // Once the job starts the server makes no new charge, but the one already open can still be paid until its day
+  const stillOpen = booking.origin === 'platform' && ['in_progress', 'completed', 'released'].includes(status) && open !== null && !(open.due_date && open.due_date < today);
   // One thing at a time: the address, then the payment. A Pix that is already open stays in sight
-  const paying = agreed && status === 'accepted' && !paid && booking.price_cents > 0 && !!agreement.data && (!missing || later || open !== null);
+  const paying = !paid && booking.price_cents > 0
+    && (stillOpen || (agreed && status === 'accepted' && !!agreement.data && (!missing || later || open !== null)));
 
   let state: React.ReactNode = null;
   if (status === 'requested') state = <p>{t.esperando}</p>;
   else if (status === 'canceled') {
     state = (
       <>
-        <p>{t.cancelado}</p>
+        <p>{open ? `${t.cancelado} ${t.cancelarPixAberto}` : t.cancelado}</p>
         <Link to={requestPath(booking.occupation_slug)} className={simpleButton}>{t.pedirDeNovo}</Link>
       </>
     );
@@ -220,7 +223,7 @@ const ClientBooking: React.FC<Props> = ({ data, userId, error, reload }) => {
       {paying && (
         <section aria-labelledby="servico-pagar" className={`${cardClassRoomy} space-y-3`}>
           <h2 id="servico-pagar" ref={later ? focusOnMount : undefined} tabIndex={-1} className={`${title} focus:outline-hidden`}>{pagamento.titulo(formatCents(booking.price_cents))}</h2>
-          <PixPayNow booking={booking} pending={open} today={today} onPaid={reload} />
+          <PixPayNow booking={booking} pending={open} today={today} onPaid={reload} onlyOpen={stillOpen} />
         </section>
       )}
       {review && status !== 'released' && (
