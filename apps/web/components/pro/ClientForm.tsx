@@ -33,13 +33,14 @@ interface Props {
 const ClientForm: React.FC<Props> = ({ providerId, initial, onSaved, onCancel, onDelete }) => {
   const [kept, setKept] = useState(() => (initial.id ? null : readDraft<ClientDraft>(CLIENT_DRAFT)));
   const [draft, setDraft] = useState(kept ?? initial);
+  const [busy, setBusy] = useState(false);
   useEffect(() => {
-    if (draft.id) return;
+    // On its way it is not a draft: who comes back before the answer would save the same client twice
+    if (draft.id || busy) return;
     if (draft.name || draft.phone || draft.email || draft.notes) writeDraft<ClientDraft>(CLIENT_DRAFT, { ...draft, cpfCnpj: '' });
     else clearDraft(CLIENT_DRAFT);
-  }, [draft]);
+  }, [draft, busy]);
   const [attempts, setAttempts] = useState(0);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   // What an e-mail looks like is decided in one place, when saving: the refused one is remembered to be shown under its field
   const [refusedEmail, setRefusedEmail] = useState<string | null>(null);
@@ -65,11 +66,13 @@ const ClientForm: React.FC<Props> = ({ providerId, initial, onSaved, onCancel, o
     sending.current = true;
     setBusy(true);
     setError(null);
+    if (!draft.id) clearDraft(CLIENT_DRAFT);
     try {
       const client = await saveClient({ id: draft.id, providerId, name: draft.name, phone: draft.phone, email: draft.email, notes: draft.notes, cpfCnpj });
-      if (!draft.id) clearDraft(CLIENT_DRAFT);
       onSaved(client);
     } catch (err) {
+      // Also for who left this form, unless another client was begun
+      if (!draft.id && !readDraft(CLIENT_DRAFT)) writeDraft<ClientDraft>(CLIENT_DRAFT, { ...draft, cpfCnpj: '' });
       if (err instanceof AppError && err.code === 'invalid_email') {
         setRefusedEmail(draft.email);
         setAttempts(count => count + 1);

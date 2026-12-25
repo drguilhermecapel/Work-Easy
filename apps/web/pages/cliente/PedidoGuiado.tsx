@@ -154,7 +154,8 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
   }, [arriving]);
 
   const leave = () => (cameFromHere() && !entry.entrou ? navigate(-1) : navigate('/'));
-  const goPast = useEffectEvent(leave);
+  // In its place: this entry would send on again whoever goes back to it, and never let them out of the site
+  const goPast = useEffectEvent(() => (cameFromHere() && !entry.entrou ? navigate(-1) : navigate('/', { replace: true })));
   useEffect(() => {
     if (gone) goPast();
   }, [gone, location.key]);
@@ -171,7 +172,7 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
   const attempt = useRef<{ key: string; id: string } | null>(null);
   const sending = useRef(false);
   const whenHere = useWhenHere();
-  const { goOn, going, sent, setSent } = useGoOn();
+  const { goOn, goOnSent, going, sent, setSent } = useGoOn();
 
   // The first field shows the phrase, or the service that a link named
   const query = draft.phrase || (occupation?.name ?? '');
@@ -274,7 +275,7 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
       clearRequestDraft();
       // It takes the place of the confirmation, which has nothing left to confirm. Who went to another screen
       // meanwhile finds it in "Meus serviços"
-      whenHere(() => goOn(path, { replace: true }), kept ? { path: '/pedido' } : {});
+      whenHere(() => goOnSent(path), kept ? { path: '/pedido' } : {});
       return true;
     } catch (err) {
       setError(err);

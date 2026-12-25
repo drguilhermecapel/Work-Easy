@@ -18,6 +18,8 @@ export const quoteRow = (overrides: Row = {}): Row => ({
 
 export class QuotesServer {
   quotes: Row[] = [];
+  /** Who is signed in: each professional reads and writes only their own (row level security). */
+  me = 'prov-1';
   /** Whether this professional may send quotes (private.can_send_quotes). */
   canSend = true;
   /** Which calls wait for the test. */
@@ -26,7 +28,8 @@ export class QuotesServer {
   private clock = 0;
 
   private run(call: TableCall): Result {
-    if (call.op === 'select') return ok(this.quotes);
+    const own = this.quotes.filter(item => item.provider_id === this.me);
+    if (call.op === 'select') return ok(own);
     const updated_at = `2030-02-01T13:00:00.${String(++this.clock).padStart(6, '0')}Z`;
     if (call.op === 'insert') {
       const payload = call.payload as Row & { items: Item[] };
@@ -36,7 +39,7 @@ export class QuotesServer {
       this.quotes = [row, ...this.quotes];
       return ok(row);
     }
-    const old = this.quotes.find(item => isEq(call, 'id', item.id));
+    const old = own.find(item => isEq(call, 'id', item.id));
     if (call.op === 'delete') {
       if (old?.status === 'draft') this.quotes = this.quotes.filter(item => item !== old);
       return ok(null);

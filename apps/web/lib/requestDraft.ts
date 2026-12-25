@@ -2,6 +2,7 @@
 // back does not lose the form. Cleared on sign-out and account deletion, so
 // the next person on a shared computer does not see it.
 
+import { newId } from './newId';
 import { clearAllDrafts } from './useDraft';
 
 const DRAFT_KEY = 'workeasy:pedido-rascunho';
@@ -87,12 +88,7 @@ export const pendingRequestId = (clientId: string, answers: readonly unknown[]):
   const same = sends.find(send => send.endsWith(`:${mark}`));
   if (same) return same.split(':')[0];
 
-  // getRandomValues also works in native webviews with custom URL schemes.
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6] & 0x0f) | 0x40;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  const hex = Array.from(bytes, value => value.toString(16).padStart(2, '0')).join('');
-  const id = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  const id = newId();
   keepPending(clientId, [`${id}:${mark}`, ...sends].slice(0, PENDING_KEPT));
   return id;
 };

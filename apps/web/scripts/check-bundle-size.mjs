@@ -273,7 +273,7 @@
 // DD237 (25/12/2026): the simple screens become what everybody sees. The ones that were still the old page with a few
 // blocks changed (the client's booking, the job page, the registration in parts, clients, price and charges of who
 // works, the account and the driver's door) are now lazy pages of their own next to the old ones, which stay until
-// SC-14, QT-14 and CP-13: 807.4 kB with the values of the CI, 807.8 kB with values like the ones of production. The
+// SC-14, QT-14 and CP-13: 808.0 kB with the values of the CI, 808.4 kB with values like the ones of production. The
 // ceiling of the total goes from 735 to 812 kB, with room for what moves between builds of the same code, same exit.
 // Nobody downloads both versions of a page. The first load keeps its 194 kB and measures 192.7: with the data of the
 // company it would be 194.6 and stop the publication, so what no screen uses left it (lib/noIceberg.ts, the environment

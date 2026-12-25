@@ -529,7 +529,7 @@ describe('guided request (plan SC-05)', () => {
       expect(localStorage.getItem(DRAFT)).toBeNull();
     });
 
-    it('sends nothing more to who taps again while the page of the request is still loading', async () => {
+    it('tells who came back that it was sent, while the page of the request is still loading', async () => {
       const Slow = lazy(() => new Promise<never>(() => {}));
       const user = userEvent.setup();
       await leave(user, <Slow />);
@@ -537,7 +537,8 @@ describe('guided request (plan SC-05)', () => {
       expect(await screen.findByRole('button', { name: t.enviar })).toBeEnabled();
       await act(async () => answer!());
       await waitFor(() => expect(window.location.pathname).toBe(`/pedidos/${sent().id as string}`));
-      await tap(user, t.enviar);
+      expect(screen.getByText(t.enviado)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: t.enviar })).not.toBeInTheDocument();
       await soon();
       expect(inserts()).toHaveLength(1);
     });

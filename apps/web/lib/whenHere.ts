@@ -67,6 +67,8 @@ export const useWhenHere = () => {
 
 /** The entry of the history opened by the last `goOn`, from any copy of the screen. */
 let onward: string | undefined;
+/** Tells the copy that is drawn that its answers were sent: another copy may have done it. */
+let tell: ((path: string) => void) | undefined;
 
 /**
  * `navigate` to the screen that comes after this one, and whether it is still loading: a tap then is a repeated one.
@@ -77,13 +79,24 @@ export const useGoOn = () => {
   const navigate = useNavigate();
   const { key } = useLocation();
   const [sent, setSent] = useState<string | null>(null);
+  useEffect(() => {
+    tell = setSent;
+    return () => {
+      if (tell === setSent) tell = undefined;
+    };
+  }, []);
   const goOn = (to: To, options?: NavigateOptions) => {
     navigate(to, options);
     onward = entryNow()?.key;
+  };
+  /** What was sent takes the place of the copy that is drawn, this one or another. */
+  const goOnSent = (path: string) => {
+    tell?.(path);
+    goOn(path, { replace: true });
   };
   const again = useEffectEvent(() => {
     if (sent) goOn(sent, { replace: true });
   });
   useEffect(() => again(), [key]);
-  return { goOn, going: () => onward !== undefined && onward !== key && entryNow()?.key === onward, sent, setSent };
+  return { goOn, goOnSent, going: () => onward !== undefined && onward !== key && entryNow()?.key === onward, sent, setSent };
 };

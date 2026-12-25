@@ -31,6 +31,10 @@ const HISTORY_SHOWN = 10;
 /** Up to here the whole list is on two or three screens, and a search box would only be one more thing to read. */
 const WITHOUT_SEARCH = 5;
 
+/** Clients saved since the list was last read, also by a form the person had already left. */
+const arrived = new Map<string, ClientRow>();
+const sorted = (rows: ClientRow[]) => [...rows].sort((a, b) => a.name.localeCompare(b.name, currentMarket().locale));
+
 const History: React.FC<{ entries: HistoryEntry[] }> = ({ entries }) => (
   <MoreOptions label={t.historico(entries.length)}>
     <ul className="space-y-2 text-base text-gray-700">
@@ -73,7 +77,10 @@ const frame = `mx-auto max-w-xl space-y-6 ${simpleScope}`;
 /** `/pro/clientes` on the simple screens: who the person works for, and the form alone while it is open. */
 const ClientesSimples: React.FC = () => {
   const { provider } = useProvider();
-  const { data, error, reload } = useAsync(() => loadClients(provider.id), provider.id);
+  const { data, error, reload } = useAsync(() => {
+    arrived.clear();
+    return loadClients(provider.id);
+  }, provider.id);
   // The list after what was saved or deleted in this visit: no need to read everything again
   const [changed, setChanged] = useState<ClientRow[] | null>(null);
   // The form in place of the list: #novo, or the id of the client that changes
@@ -82,20 +89,26 @@ const ClientesSimples: React.FC = () => {
   const [notice, setNotice] = useState<{ id: number; text: string } | null>(null);
 
   if (!data) return error ? <div className={frame}><ErrorAlert error={error} withAction onRetry={reload} /></div> : <PageStatus />;
-  const list = changed ?? data.list;
+  const known = changed ?? data.list;
+  const late = [...arrived.values()].filter(client => !known.some(item => item.id === client.id));
+  const list = late.length > 0 ? sorted([...known, ...late]) : known;
 
-  const finish = (next: ClientRow[], text: string) => {
-    setChanged(next);
+  // Over the list as it is by then: two answers may arrive in any order
+  const finish = (next: (rows: ClientRow[]) => ClientRow[], text: string) => {
+    setChanged(rows => next(rows ?? data.list));
     form.close({ saved: true });
     // What was typed in the search could hide the client just saved
     setFilter('');
     setNotice(before => ({ id: (before?.id ?? 0) + 1, text }));
   };
-  const saved = (client: ClientRow) =>
-    finish([...list.filter(item => item.id !== client.id), client].sort((a, b) => a.name.localeCompare(b.name, currentMarket().locale)), t.salvo(client.name));
+  const saved = (client: ClientRow) => {
+    arrived.set(client.id, client);
+    finish(rows => sorted([...rows.filter(item => item.id !== client.id), client]), t.salvo(client.name));
+  };
   const remove = async (id: string) => {
     await deleteClient(id);
-    finish(list.filter(item => item.id !== id), t.apagado);
+    arrived.delete(id);
+    finish(rows => rows.filter(item => item.id !== id), t.apagado);
   };
   const show = (id: string) => {
     setNotice(null);

@@ -325,7 +325,7 @@ describe('/agendar/:slug', () => {
       expect(localStorage.getItem(DRAFT)).toBeNull();
     });
 
-    it('sends nothing more to who taps again while the booking is still loading', async () => {
+    it('tells who came back that it was sent, while the booking is still loading', async () => {
       const Slow = lazy(() => new Promise<never>(() => {}));
       const user = userEvent.setup();
       open(<Slow />);
@@ -333,7 +333,8 @@ describe('/agendar/:slug', () => {
       expect(await screen.findByRole('button', { name: agendar.pedir })).toBeEnabled();
       await act(async () => answer!());
       await waitFor(() => expect(window.location.pathname).toBe('/atendimentos/book-new'));
-      await user.click(screen.getByRole('button', { name: agendar.pedir }));
+      expect(screen.getByText(agendar.enviado)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: agendar.pedir })).not.toBeInTheDocument();
       expect(booked()).toHaveLength(1);
     });
 

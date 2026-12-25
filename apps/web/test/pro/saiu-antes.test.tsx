@@ -208,11 +208,14 @@ describe('a new quote being saved', () => {
     expect(screen.queryByText(t.salvando('Faxina', 'Ana'))).not.toBeInTheDocument();
   });
 
-  it('is a draft again when it is not saved', async () => {
+  it('waits to be opened again when it is not saved', async () => {
     await toTheList();
     await arrives({ data: null, error: { message: 'Failed to fetch' } });
+    // It may have got there: the next quote is another one, and this one is a tap away
     await userEvent.click(await screen.findByRole('button', { name: 'Novo orçamento' }));
-    expect(screen.getByLabelText(t.oQue)).toHaveValue('Faxina');
+    expect(screen.getByLabelText(t.oQue)).toHaveValue('');
+    await userEvent.click(screen.getByRole('button', { name: t.tentar }));
+    expect(await screen.findByDisplayValue('Faxina')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: t.doZero })).toBeInTheDocument();
   });
 

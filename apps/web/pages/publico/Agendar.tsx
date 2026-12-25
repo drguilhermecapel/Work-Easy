@@ -54,7 +54,7 @@ const BookingFlow: React.FC<{ page: ProviderPage; onStale: () => void }> = ({ pa
   const [error, setError] = useState<unknown>(null);
   const sending = useRef(false);
   const whenHere = useWhenHere();
-  const { goOn, going, sent, setSent } = useGoOn();
+  const { goOn, goOnSent, going, sent, setSent } = useGoOn();
   const update = (changes: Partial<Draft>) => setDraft({ ...draft, ...changes });
 
   const service = services.length === 1 ? services[0] : services.find(item => item.id === draft.serviceId);
@@ -94,7 +94,7 @@ const BookingFlow: React.FC<{ page: ProviderPage; onStale: () => void }> = ({ pa
       const path = `/atendimentos/${id}`;
       setSent(path);
       // It takes the place of the confirmation. Who went to another screen meanwhile finds it in "Meus serviços"
-      whenHere(() => goOn(path, { replace: true }), kept ? { path: `/agendar/${encodeURIComponent(provider.slug)}` } : {});
+      whenHere(() => goOnSent(path), kept ? { path: `/agendar/${encodeURIComponent(provider.slug)}` } : {});
       return true;
     } catch (err) {
       setError(err);

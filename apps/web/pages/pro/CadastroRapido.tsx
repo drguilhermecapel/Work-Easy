@@ -106,6 +106,8 @@ const CadastroRapido: React.FC<{ onCreated?: () => void }> = ({ onCreated }) => 
   const [gaveUp, setGaveUp] = useState('');
   const asking = slug !== '' && policy.loading;
   const knowsRegistry = !asking || gaveUp === slug;
+  // Still on the first question when the rule arrived: it can be asked right after it, no page turns under anybody
+  if (gaveUp && !asking && (screen.passo ?? resumed ?? 'oque') === 'oque') setGaveUp('');
   useEffect(() => {
     if (!asking) return;
     const timer = window.setTimeout(() => setGaveUp(slug), REGISTRY_WAIT_MS);
@@ -159,7 +161,8 @@ const CadastroRapido: React.FC<{ onCreated?: () => void }> = ({ onCreated }) => 
           occupation: slug,
           neighborhoodId: home.id,
           coverage: draft.coverage,
-          ...(asksRegistry ? { registryNumber: draft.registryNumber, registryUf: draft.registryUf } : {}),
+          // Also when the rule came too late to ask for it: what was typed is of this occupation, another one empties it
+          ...(draft.registryNumber.trim() && draft.registryUf ? { registryNumber: draft.registryNumber, registryUf: draft.registryUf } : {}),
         });
         setStage('created');
         onCreated?.();
@@ -176,7 +179,8 @@ const CadastroRapido: React.FC<{ onCreated?: () => void }> = ({ onCreated }) => 
       // The registration that appears here takes this screen's place (pages/pro/Cadastro.tsx)
       auth.refreshProfile?.();
     } catch (err) {
-      update({});
+      // Only a sending by itself has something to put back. After a tap, the person may have corrected an answer meanwhile
+      if (byItself) update({});
       setStage(null);
       // The question of the registry opens, and says by itself what is missing
       if (toAppError(err).code === 'registry_required' && !asksRegistry) setRefused(slug);
@@ -213,7 +217,7 @@ const CadastroRapido: React.FC<{ onCreated?: () => void }> = ({ onCreated }) => 
 
   /** Opens the answers of the list to be changed, at the given question. */
   const edit = (kept: WorkerWaitlistEntry, question: string) => {
-    update({ ...kept, phrase: '', neighborhoodKnown: undefined });
+    update({ ...kept, phrase: '', neighborhoodKnown: undefined, ...(kept.occupationSlug !== slug ? { registryNumber: '', registryUf: '' } : {}) });
     navigate(here, { state: { passo: question, mudando: true } satisfies ScreenState });
   };
 

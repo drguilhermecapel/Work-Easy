@@ -72,7 +72,7 @@ O atendimento pago ficou maior (de 37 para 79 palavras), porque agora traz o end
 
 ## Como publicar
 
-1. Depois do merge, espere o "Web CI" de `main` ficar verde (uns 8 minutos) e rode "Publicar tudo (banco, funções e site)". Publicar antes disso não muda nada: a publicação para sozinha. Se outra publicação estiver esperando aprovação, a nova só começa depois que ela terminar.
+1. Depois do merge, espere o "Web CI" de `main` ficar verde (uns 8 minutos) e rode "Publicar tudo (banco, funções e site)", com "Ensaio" desmarcado e a palavra DEPLOY digitada (com "Ensaio" marcado, que é como o botão vem, nada é publicado). Publicar antes disso não muda nada: a publicação para sozinha. Se outra publicação estiver esperando aprovação, a nova só começa depois que ela terminar.
 2. Aprove o banco. Quando ele terminar, uns 3 minutos depois, o GitHub pede a aprovação do site: aprove logo. O aviso "Não há prévia desta versão" é normal.
 3. Espere a publicação do site ficar verde (uns 8 minutos). No celular, feche a aba do WorkEasy e abra o endereço de novo. Quem já usava o site vê a versão antiga por alguns segundos, até aparecer a faixa "Há uma versão nova do WorkEasy. Atualize para usá-la." Toque em "Atualizar".
 4. Se aparecer "Algo não funcionou como esperado", toque em "Recarregar página".
@@ -103,19 +103,21 @@ O atendimento pago ficou maior (de 37 para 79 palavras), porque agora traz o end
 **Depende de código, para um próximo pacote**
 
 - Em um agendamento direto, quem trabalha não vê o bairro antes de aceitar: `bookings` não guarda esse dado.
-- Um cliente com conta e sem CPF não pode ser cobrado pelo app: nenhuma tela pede o CPF a ele.
+- Um cliente com conta e sem CPF não pode ser cobrado pelo app: o CPF que ele escreve no primeiro Pix vai só para a empresa de pagamento, não para o cadastro que a cobrança lê.
 - Com "Letras e botões maiores" em um celular de 360 x 640, o botão principal de algumas telas fica abaixo da primeira tela.
 - Em janela anônima, ou depois de 24 horas, recarregar no meio do pedido perde as respostas.
 - Na cobrança e na resposta com preço, o que foi escrito não fica guardado se a página recarregar.
 - Na lista de bairros, "Pronto" espera o último toque ser gravado; o Voltar do celular não espera nem avisa se falhou.
-- Quem sai de um formulário antes da resposta só é avisado de uma falha nos orçamentos. Nos outros, o que escreveu fica guardado por 24 horas.
+- Quem sai de um formulário antes da resposta só é avisado de uma falha nos orçamentos. No pedido, no cadastro e em "Novo cliente" (menos o CPF), o que escreveu fica guardado por 24 horas. Ao mudar um cliente, no preço, na cobrança, na resposta com preço e na correção do registro, não fica.
 - Corrigir o preço de um orçamento já enviado são dois passos no banco. Se a página fechar no meio, ele volta a "Rascunho" e o link do cliente só abre depois de um novo envio. Uma função única no banco resolve.
+- Em um orçamento já salvo, corrigir uma letra no meio do primeiro nome ("Calros" para "Carlos") tira o celular do cliente, e a tela não avisa: é preciso conferir em "Mais opções".
+- "Novo cliente": quem vai a outra tela antes da resposta não lê "salvo"; o cliente aparece na lista.
 - Antes de ligar "Chamar agora" (hoje desligado): quem perdeu a resposta e toca de novo horas depois abre a chamada que já acabou.
 - Quando a comissão ligar, a página do atendimento de quem trabalha ainda não mostra o valor líquido.
 - O aceite dos termos, da privacidade e da idade no cadastro é cobrado só pela tela: `start_provider` não recusa um cadastro sem eles.
 - `/para-familias` termina em um pedido comum de "Cuidador de idosos"; não há caminho próprio para plantão.
 - "Ver detalhes" mostra "(a confirmar)" nas ocupações cuja regra ainda não foi conferida em `catalog/policies.json`.
-- Depois que o cadastro existe, voltar pelo celular passa por perguntas já respondidas.
+- Depois que o cadastro existe, o Voltar do celular mostra a página de documentos uma vez para cada pergunta respondida, até sair dela.
 - Quem errou a profissão no cadastro não troca sozinho: o banco recusa a mudança (`private.apply_registry_rule`). A tela manda falar com uma pessoa.
 - As páginas de Diarista e Passadeira, os dois atalhos da página inicial, ficam fora do Google: têm menos de 3 frases próprias em `catalog/policies.json` (`notes`), como manda `docs/arquitetura/seo-pwa.md`. Falta texto, não programa.
 - O e-mail diz "Você recebeu uma proposta" e a tela diz "resposta". Trocar o assunto do e-mail exige publicar os modelos junto.
@@ -130,18 +132,18 @@ O atendimento pago ficou maior (de 37 para 79 palavras), porque agora traz o end
 6. O motorista lê "Embarque: Minha posição" no lugar de um endereço.
 7. Se o preço mudou e a pessoa saiu da tela, a volta abre a página antiga.
 8. A página inicial não mostra que há uma corrida em andamento.
-9. Com a localização bloqueada, o aviso não diz o que fazer.
+9. Com a localização bloqueada, o aviso manda liberar a permissão, mas fala em "registros" e não diz que dá para escrever o endereço.
 10. A folha de emergência mostra dois botões para o 190 e usa "Tipo de ocorrência" e "Abrir ocorrência com o plantão".
 11. O motorista aprovado não acha a própria tela e lê "turno" e "área de partida".
 12. Quem quer dirigir, com a lista de espera ligada, só entra por "Já sou motorista".
 13. O aviso "Endereços e mapa usam serviços de outras empresas" aparece em todas as etapas; basta na primeira.
-14. Se a internet cai no meio da corrida, mudar a viagem, cancelar, ver o recibo e pedir ajuda ainda abrem "Algo não funcionou como esperado". As outras partes avisam no lugar (`lib/lazyPiece.ts`).
+14. Se a internet cai no meio da corrida, mudar a viagem, cancelar, ver o recibo e pedir ajuda ainda trocam a tela inteira por "Não deu para carregar", com o botão "Tentar de novo". As outras partes avisam no lugar (`lib/lazyPiece.ts`).
 
 ## Como foi conferido
 
 | O que | Resultado |
 |---|---|
-| Suíte de testes do site | 6.944 testes passam, nenhum falha |
+| Suíte de testes do site | 7.034 testes passam, nenhum falha |
 | Banco (pgTAP) da migração nova | 9 verificações; aplicar duas vezes não muda nada |
 | Funções do servidor (Deno) | 143 testes, sem falha |
 | Nove caminhos completos com navegador de verdade, em 390 x 844, em 360 x 640 e com "Letras e botões maiores" | 402 capturas, nenhum passo com problema |
@@ -151,7 +153,7 @@ O atendimento pago ficou maior (de 37 para 79 palavras), porque agora traz o end
 | Páginas prontas para buscadores | As mesmas 13.011 páginas e 1.358 endereços no mapa do site |
 | Leitura das telas por cinco leitores independentes, cada um com um conferente | 100 pontos apontados e conferidos um a um. O que era do código foi consertado; o que ficou está em "O que ainda não está resolvido" |
 | Leitura do código por quatro engenheiros independentes, cada um com um conferente | 31 pontos: 30 consertados, quase todos com teste, e 1 era decisão que faltava escrever ("Planejar vários serviços") |
-| Três leituras seguidas com respostas atrasadas de propósito: código, navegador de verdade e instruções de publicação | 60 pontos. Quase todos consertados, com teste; o que ficou está em "O que ainda não está resolvido". Os mais sérios: quem saía e voltava no meio do envio podia mandar o mesmo pedido duas vezes, e o orçamento de um cliente podia levar o telefone de outro |
+| Quatro leituras seguidas com respostas atrasadas de propósito: código, navegador de verdade e instruções de publicação | 89 pontos. Quase todos consertados, com teste; o que ficou está em "O que ainda não está resolvido". Os mais sérios: quem saía e voltava no meio do envio podia mandar o mesmo pedido duas vezes, e o orçamento de um cliente podia levar o telefone de outro ou ser escrito por cima do dele |
 | Primeira carga com os dados reais da empresa | 192,7 kB, com limite de 194. Antes do conserto daria 194,6, e a publicação do site pararia com o banco já atualizado |
 
 Não foi conferido: aparelho de verdade (iPhone e Android), leitor de tela de verdade e pessoas leigas. As rodadas com pessoas (O27) continuam valendo, agora para corrigir.

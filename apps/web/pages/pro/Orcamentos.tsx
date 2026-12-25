@@ -4,6 +4,7 @@ import { ExternalLink, MessageCircle, Plus, Printer, Trash2 } from 'lucide-react
 import { simples } from '../../copy/trabalho/simples';
 import { AppError } from '../../lib/errors';
 import { currencySymbol, formatCents } from '../../lib/money';
+import { newId } from '../../lib/newId';
 import { formatPhoneBR } from '../../lib/phone';
 import { formatDateBR, todayInSaoPaulo } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
@@ -65,6 +66,9 @@ const itemsOf = (quote: QuoteRow | null): ItemDraft[] =>
 /** A new quote opens at /pro/orcamentos#novo-<id>, with the id it will be saved under; a saved one, by its id. */
 const NEW = 'novo';
 
+/** Who each id was given to in this page: an address from before, or of who used this phone with another account, gets a new one. */
+const given = new Map<string, string>();
+
 const typedOf = (quote: QuoteRow | null, preset: ClientRow | undefined, simple: boolean): QuoteTyped => {
   const client = quote
     ? { id: quote.provider_client_id ?? '', name: quote.client_name ?? '', phone: formatPhoneBR(quote.client_phone) }
@@ -81,14 +85,21 @@ const typedOf = (quote: QuoteRow | null, preset: ClientRow | undefined, simple: 
   };
 };
 
-const firstName = (name: string) => name.trim().split(' ')[0];
+const TITLES = new Set(['seu', 'dona', 'sr', 'sra', 'dr', 'dra']);
+const wordsOf = (name: string): string[] => {
+  const words = name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\./g, ' ').trim().split(/\s+/);
+  const own = words.filter(word => !TITLES.has(word));
+  return own.length > 0 ? own : words;
+};
+const hasAll = (name: string, other: string) => wordsOf(other).every(word => wordsOf(name).includes(word));
 /**
  * The link and the phone of a client go with the name: under another one they stay out, or the quote of one client
- * would go to the WhatsApp of another. The name typed back brings them back; in a saved quote, a corrected letter is
- * still the same person.
+ * would go to the WhatsApp of another. The same name written better ("João Silva", "Dona Maria Lima") is the same
+ * person; in a saved quote, so are a shorter one and a corrected surname. The name typed back brings them back.
  */
 const clientOf = ({ client, clientName }: QuoteTyped, saved = false): QuoteClient | null =>
-  client && (!client.name || clientName === client.name || clientName.startsWith(`${client.name} `) || (saved && firstName(clientName) === firstName(client.name)))
+  client && (!client.name || hasAll(clientName, client.name) ||
+    (saved && clientName.trim() !== '' && (hasAll(client.name, clientName) || wordsOf(clientName)[0] === wordsOf(client.name)[0])))
     ? client
     : null;
 
@@ -193,7 +204,8 @@ const Editor: React.FC<{
 }> = ({ id, providerId, providerName, clients, initial, defaultClient, today, onChanged, onClose, simple, onRestart }) => {
   // What was typed before leaving goes on: a draft, or what is still on its way
   const [{ first, preset, mine, kept }] = useState(() => {
-    const mine = isAnswered(initial) ? undefined : onTheirWay.get(id);
+    const sent = onTheirWay.get(id);
+    const mine = isAnswered(initial) || sent?.providerId !== providerId ? undefined : sent;
     return {
       first: initial,
       preset: initial ? undefined : clients.find(client => client.id === defaultClient),
@@ -205,10 +217,12 @@ const Editor: React.FC<{
   const [values, setValues] = useState<QuoteTyped>(() =>
     kept ? { ...kept, items: kept.items.map(item => ({ ...item, key: nextKey++ })) } : typedOf(first, preset, simple));
   // The client already has it: what is saved goes to them as well, also when only half of it arrived the last time
-  const [theirs, setTheirs] = useState(mine?.theirs ?? first?.status === 'sent');
+  const [theirs, setTheirs] = useState(Boolean(mine?.theirs) || first?.status === 'sent');
   const { title, clientName, items, short, validUntil, notes } = values;
   const client = clientOf(values, saved !== null);
-  const clientPhone = values.clientPhone ?? client?.phone ?? '';
+  // A number brought back that was typed for somebody else does not go with the name of the client of the card
+  const [others] = useState(kept?.clientPhone && !clientOf(kept) ? kept.clientPhone : null);
+  const clientPhone = (client && values.clientPhone === others ? null : values.clientPhone) ?? client?.phone ?? '';
   const [unfolded] = useState(Boolean((kept && ((!preset && (client?.id || clientPhone)) || notes || validUntil)) || (validUntil && validUntil < today)));
   const [busy, setBusy] = useState(mine !== undefined && !mine.failed);
   const [message, setMessage] = useState('');
@@ -263,7 +277,7 @@ const Editor: React.FC<{
 
   /** What goes to the server; in the short mode the messages speak of its own two fields. */
   const itemsToSave = (): QuoteItem[] => {
-    if (!short) return parseItems(items);
+    if (!simple || !short) return parseItems(items);
     if (title.trim().length < 2) throw new AppError('invalid_input', { message: t.faltaOQue });
     const price = parseReaisToCents(items[0]?.price ?? '');
     if (price === null) throw new AppError('invalid_input', { message: t.faltaQuanto });
@@ -272,7 +286,10 @@ const Editor: React.FC<{
 
   const show = ({ quote, error: failed }: QuoteOutcome, send: boolean) => {
     setBusy(false);
-    if (quote) setSaved(quote);
+    if (quote) {
+      setSaved(quote);
+      setValues(current => (current.clientName === (quote.client_name ?? '') ? { ...current, client: typedOf(quote, undefined, simple).client, clientPhone: null } : current));
+    }
     if (quote?.status === 'sent') setTheirs(true);
     if (failed) setError(failed);
     else setMessage(simple ? (send ? t.pronto : quote?.status === 'sent' ? 'Orçamento salvo.' : t.salvo) : send ? 'Orçamento enviado. Compartilhe o link com o cliente.' : 'Orçamento salvo.');
@@ -308,6 +325,8 @@ const Editor: React.FC<{
     try {
       const quote = await setQuoteStatus(saved.id, 'draft');
       latest.set(id, quote);
+      const failed = onTheirWay.get(id);
+      if (failed) failed.theirs = false;
       setSaved(quote);
       setTheirs(false);
       setMessage('O orçamento voltou para rascunho e o link deixou de valer.');
@@ -641,35 +660,43 @@ const Quotes: React.FC = () => {
     for (const { answer } of onTheirWay.values()) void answer.then(() => reload());
   }, [reload]);
   const form = useOpenForm();
+  const freshId = () => {
+    const id = newId();
+    given.set(id, provider.id);
+    return id;
+  };
 
   /** The address of a new quote: one that was typed and not saved goes on, the last one first (from the card of a client, theirs). */
   const begin = (clientId: string): string => {
     for (const key of journey.isNew ? draftKeys(QUOTE_DRAFT) : []) {
       const id = key.slice(QUOTE_DRAFT.length);
       const draft = readDraft<QuoteTyped>(key);
-      const sending = onTheirWay.get(id);
-      if (!draft || (sending && !sending.failed) || isAnswered(known(id)) || (clientId && draft.client?.id !== clientId)) continue;
+      // One that is on the server, or that was tried and may have got there, is opened from the list
+      if (!draft || onTheirWay.has(id) || known(id) || (clientId && draft.client?.id !== clientId)) continue;
+      // A new id: another tab may still be writing under the old one, and the last to be saved would take its place
+      const next = freshId();
+      clearDraft(key);
       // Under "Novo orçamento" it may be for somebody else now, and a number typed before goes with the name as well
-      if (!clientId && draft.clientPhone) {
-        writeDraft<QuoteTyped>(key, { ...draft, client: { id: clientOf(draft)?.id ?? '', name: draft.clientName, phone: draft.clientPhone }, clientPhone: null });
-      }
-      return `${NEW}-${id}`;
+      writeDraft<QuoteTyped>(QUOTE_DRAFT + next, !clientId && draft.clientPhone
+        ? { ...draft, client: { id: clientOf(draft)?.id ?? '', name: draft.clientName, phone: draft.clientPhone }, clientPhone: null }
+        : draft);
+      return `${NEW}-${next}`;
     }
-    return `${NEW}-${crypto.randomUUID()}`;
+    return `${NEW}-${freshId()}`;
   };
   const place = (to: string) => navigate({ search, hash: to }, { replace: true, state });
   // From the card of a client, or "Fazer outro orçamento": it gets its id here
-  const unnamed = data.data !== undefined && (hash === `#${NEW}` || (presetClient !== '' && !hash));
+  const isNew = form.open.startsWith(`${NEW}-`);
+  const id = isNew ? form.open.slice(NEW.length + 1) : form.open;
+  const open = known(id);
+  const foreign = isNew && !open && given.get(id) !== provider.id && onTheirWay.get(id)?.providerId !== provider.id && !readDraft(QUOTE_DRAFT + id);
+  const unnamed = data.data !== undefined && (hash === `#${NEW}` || (presetClient !== '' && !hash) || foreign);
   const name = useEffectEvent(() => place(begin(presetClient)));
   useEffect(() => {
     if (unnamed) name();
   }, [unnamed]);
 
   if ((data.loading && !data.data) || unnamed) return <PageStatus />;
-  const isNew = form.open.startsWith(`${NEW}-`);
-  const id = isNew ? form.open.slice(NEW.length + 1) : form.open;
-  const open = known(id);
-
   // What else is on its way, or did not get there: said in the list, and above a new quote
   const lines = waiting.filter(([other]) => other !== id).map(([other, { values, failed }]) => (
     <div key={other} role="status" className="text-base text-gray-700">
@@ -681,7 +708,7 @@ const Quotes: React.FC = () => {
   if (data.data && (open || isNew)) {
     return (
       <>
-        {isNew && lines.length > 0 && <div className="mx-auto mb-5 max-w-xl">{lines}</div>}
+        {journey.isNew && isNew && lines.length > 0 && <div className="mx-auto mb-5 max-w-xl">{lines}</div>}
         <Editor
           key={id}
           id={id}
@@ -694,7 +721,7 @@ const Quotes: React.FC = () => {
           onChanged={data.reload}
           onClose={form.close}
           simple={journey.isNew}
-          onRestart={() => { forget(id); place(`${NEW}-${crypto.randomUUID()}`); }}
+          onRestart={() => { forget(id); place(`${NEW}-${freshId()}`); }}
         />
       </>
     );

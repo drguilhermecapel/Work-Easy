@@ -45,7 +45,8 @@ export const forget = (id: string) => {
 /** Runs with each answer, wherever the person is by then. */
 export const settle = (id: string, outcome: QuoteOutcome): QuoteOutcome => {
   const sent = onTheirWay.get(id);
-  if (sent && outcome.error) sent.failed = true;
+  // A draft that could not be sent is in the list as a draft
+  if (sent && outcome.error && (!outcome.quote || sent.theirs)) sent.failed = true;
   else onTheirWay.delete(id);
   if (outcome.quote) {
     latest.set(id, outcome.quote);

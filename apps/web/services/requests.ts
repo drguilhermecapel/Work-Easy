@@ -28,6 +28,8 @@ const REQUEST_COLUMNS =
   'id, client_id, occupation_slug, neighborhood_id, description, preferred_dates, urgent, wanted_day, wanted_period, status, expires_at, created_at';
 const PROPOSAL_COLUMNS = 'id, request_id, provider_id, price_cents, message, valid_until, available_from, status, created_at';
 
+const nextId = (id: string) => (id.endsWith('f') ? undefined : id.slice(0, -1) + (parseInt(id.slice(-1), 16) + 1).toString(16));
+
 export const createRequest = async (input: NewRequest): Promise<RequestRow> => {
   const description = input.description.trim();
   if (description.length < DESCRIPTION_MIN || description.length > DESCRIPTION_MAX) throw new AppError('invalid_input');
@@ -55,7 +57,9 @@ export const createRequest = async (input: NewRequest): Promise<RequestRow> => {
     // A call for now may have been accepted before its answer got here: that is still the one asked for
     if (previous.data?.status === 'open' || (input.urgent && previous.data?.status === 'matched')) return previous.data;
     // That one has ended (canceled in "Meus serviços", say): the same answers sent again are a new request
-    if (previous.data) return createRequest({ ...input, requestId: undefined });
+    // (always the same next id, so that a retry finds that one too)
+    if (previous.data) return createRequest({ ...input, requestId: nextId(input.requestId) });
+    if (previous.error) throw toAppError(previous.error);
   }
   return unwrap<RequestRow>(result);
 };
