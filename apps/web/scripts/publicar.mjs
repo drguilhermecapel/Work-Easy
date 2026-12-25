@@ -2,6 +2,7 @@
 // writes the summary of the run; nothing here publishes.
 //   node scripts/publicar.mjs antes    before anything: the CI of this commit, what is live now, preview and pictures
 //   node scripts/publicar.mjs depois   at the end, even after a failure: what went out, what did not, how to go back
+//   node scripts/publicar.mjs no-ar    the commit of the last real publication of the site (web-monitor.yml)
 import { appendFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
@@ -20,6 +21,27 @@ export async function liveCommit(site, request = fetch) {
   } catch {
     return '';
   }
+}
+
+const PUBLISH_STEP = 'Publicar no Cloudflare Pages';
+
+/**
+ * The commit of the newest run that really published the site, by either button. A rehearsal also ends in success, but
+ * its publishing step is skipped; a run whose later check failed published all the same.
+ */
+export async function publishedCommit(env, request = fetch) {
+  const lists = await Promise.all(['publicar.yml', 'deploy-web.yml'].map(file => workflowRuns(env, file, 'branch=main&status=completed', request)));
+  const runs = lists.flat().sort((a, b) => b.created_at.localeCompare(a.created_at));
+  for (const run of runs) {
+    const response = await request(`https://api.github.com/repos/${env.GITHUB_REPOSITORY}/actions/runs/${run.id}/jobs?per_page=100`, {
+      headers: { Authorization: `Bearer ${env.GITHUB_TOKEN}`, Accept: 'application/vnd.github+json' },
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok) throw new Error(`O GitHub recusou a consulta da execução ${run.id} (HTTP ${response.status}).`);
+    const { jobs = [] } = await response.json();
+    if (jobs.some(job => job.steps?.some(step => step.name === PUBLISH_STEP && step.conclusion === 'success')) && SHA.test(run.head_sha)) return run.head_sha;
+  }
+  throw new Error('Não foi possível identificar a última publicação do site.');
 }
 
 export async function workflowRuns(env, file, query, request = fetch) {
@@ -131,7 +153,8 @@ export async function run(action, env, { request = fetch, write = appendFileSync
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    if (!(await run(process.argv[2], process.env))) process.exitCode = 1;
+    if (process.argv[2] === 'no-ar') console.log(await publishedCommit(process.env));
+    else if (!(await run(process.argv[2], process.env))) process.exitCode = 1;
   } catch (error) {
     console.error(`::error::${error.message}`);
     process.exitCode = 1;

@@ -41,7 +41,7 @@ Se `public/_headers` mudar, o script passa a exigir o valor novo: publique o sit
 
 ## Monitor agendado no GitHub
 
-O monitor consulta a última execução bem-sucedida de `deploy-web.yml` na `main`. Confere o SHA público em `/.well-known/workeasy-release.json` e lê o arquivo `public/_headers` desse mesmo commit. Em seguida verifica oito rotas: `/`, `/servicos/`, `/entrar`, `/pedido`, `/sac`, `/privacidade`, `/termos` e `/excluir-conta`.
+O monitor procura a última publicação real do site na `main`, feita por "Publicar tudo" (`publicar.yml`) ou por "Publicar site" (`deploy-web.yml`). Ensaio não conta: nele, o passo "Publicar no Cloudflare Pages" fica pulado. Confere o SHA público em `/.well-known/workeasy-release.json` e lê o arquivo `public/_headers` desse mesmo commit. Em seguida verifica oito rotas: `/`, `/servicos/`, `/entrar`, `/pedido`, `/sac`, `/privacidade`, `/termos` e `/excluir-conta`.
 
 O endereço vem de `VITE_SITE_URL` no nível do repositório. O padrão é `https://workeasy.ia.br`. A execução usa o token do próprio GitHub Actions com acesso de leitura para consultar o histórico de publicações. As consultas ao site são públicas.
 
