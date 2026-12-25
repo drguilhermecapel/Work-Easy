@@ -108,10 +108,10 @@ O atendimento pago ficou maior (de 37 para 79 palavras), porque agora traz o end
 - Em janela anônima, ou depois de 24 horas, recarregar no meio do pedido perde as respostas.
 - Na cobrança e na resposta com preço, o que foi escrito não fica guardado se a página recarregar.
 - Na lista de bairros, "Pronto" espera o último toque ser gravado; o Voltar do celular não espera nem avisa se falhou.
-- Quem sai de um formulário antes da resposta só é avisado de uma falha nos orçamentos. No pedido, no cadastro e em "Novo cliente" (menos o CPF), o que escreveu fica guardado por 24 horas. Ao mudar um cliente, no preço, na cobrança, na resposta com preço e na correção do registro, não fica.
+- Quem sai de um formulário antes da resposta só é avisado de uma falha nos orçamentos e em "Novo cliente", na lista. No pedido, no cadastro e em "Novo cliente" (menos o CPF), o que escreveu fica guardado por 24 horas. Ao mudar um cliente, no preço, na cobrança, na resposta com preço e na correção do registro, não fica.
 - Corrigir o preço de um orçamento já enviado são dois passos no banco. Se a página fechar no meio, ele volta a "Rascunho" e o link do cliente só abre depois de um novo envio. Uma função única no banco resolve.
-- Em um orçamento já salvo, corrigir uma letra no meio do primeiro nome ("Calros" para "Carlos") tira o celular do cliente, e a tela não avisa: é preciso conferir em "Mais opções".
-- "Novo cliente": quem vai a outra tela antes da resposta não lê "salvo"; o cliente aparece na lista.
+- Em um orçamento já salvo, corrigir uma letra no meio do primeiro nome ("Calros" para "Carlos") tira o celular do cliente, e a tela não avisa: é preciso conferir em "Mais opções". E, em um orçamento que falhou e foi aberto de novo, corrigir o primeiro nome troca um número escrito à mão pelo do cadastro do cliente.
+- "Novo cliente": quem vai a outra tela antes da resposta não lê "salvo"; o cliente aparece na lista. Se a resposta se perde depois de gravado, tentar de novo cria um segundo cliente igual.
 - Antes de ligar "Chamar agora" (hoje desligado): quem perdeu a resposta e toca de novo horas depois abre a chamada que já acabou.
 - Quando a comissão ligar, a página do atendimento de quem trabalha ainda não mostra o valor líquido.
 - O aceite dos termos, da privacidade e da idade no cadastro é cobrado só pela tela: `start_provider` não recusa um cadastro sem eles.
@@ -143,7 +143,7 @@ O atendimento pago ficou maior (de 37 para 79 palavras), porque agora traz o end
 
 | O que | Resultado |
 |---|---|
-| Suíte de testes do site | 7.034 testes passam, nenhum falha |
+| Suíte de testes do site | 7.113 testes passam, nenhum falha |
 | Banco (pgTAP) da migração nova | 9 verificações; aplicar duas vezes não muda nada |
 | Funções do servidor (Deno) | 143 testes, sem falha |
 | Nove caminhos completos com navegador de verdade, em 390 x 844, em 360 x 640 e com "Letras e botões maiores" | 402 capturas, nenhum passo com problema |
@@ -153,7 +153,7 @@ O atendimento pago ficou maior (de 37 para 79 palavras), porque agora traz o end
 | Páginas prontas para buscadores | As mesmas 13.011 páginas e 1.358 endereços no mapa do site |
 | Leitura das telas por cinco leitores independentes, cada um com um conferente | 100 pontos apontados e conferidos um a um. O que era do código foi consertado; o que ficou está em "O que ainda não está resolvido" |
 | Leitura do código por quatro engenheiros independentes, cada um com um conferente | 31 pontos: 30 consertados, quase todos com teste, e 1 era decisão que faltava escrever ("Planejar vários serviços") |
-| Quatro leituras seguidas com respostas atrasadas de propósito: código, navegador de verdade e instruções de publicação | 89 pontos. Quase todos consertados, com teste; o que ficou está em "O que ainda não está resolvido". Os mais sérios: quem saía e voltava no meio do envio podia mandar o mesmo pedido duas vezes, e o orçamento de um cliente podia levar o telefone de outro ou ser escrito por cima do dele |
+| Sete leituras seguidas com respostas atrasadas de propósito: código, navegador de verdade e instruções de publicação | 105 pontos. Quase todos consertados, com teste; o que ficou está em "O que ainda não está resolvido". Os mais sérios: quem saía e voltava no meio do envio podia mandar o mesmo pedido duas vezes, e o orçamento de um cliente podia levar o telefone de outro ou ser escrito por cima do dele |
 | Primeira carga com os dados reais da empresa | 192,7 kB, com limite de 194. Antes do conserto daria 194,6, e a publicação do site pararia com o banco já atualizado |
 
 Não foi conferido: aparelho de verdade (iPhone e Android), leitor de tela de verdade e pessoas leigas. As rodadas com pessoas (O27) continuam valendo, agora para corrigir.
