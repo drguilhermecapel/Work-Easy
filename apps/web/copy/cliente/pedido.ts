@@ -4,7 +4,7 @@
 export const pedido = {
   titulo: 'Pedir um serviço',
   oQue: 'O que você precisa?',
-  oQueAjuda: 'Escreva do seu jeito. Ex.: minha pia está vazando',
+  oQueAjuda: 'Ex.: minha pia está vazando',
   oQueLegenda: 'Escolha o serviço',
   entendi: (nome: string) => `Entendi: você precisa de ${nome}.`,
   trocar: 'Trocar o serviço',

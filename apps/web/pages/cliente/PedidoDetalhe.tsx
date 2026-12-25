@@ -28,6 +28,7 @@ import BackendNotice from '../../components/BackendNotice';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import RequireSession from '../../components/RequireSession';
+import Loading from '../../components/ui/Loading';
 import { PROPOSAL_STATUS_LABELS, REQUEST_STATUS_LABELS, REQUEST_STATUS_STYLES, formatDate, isExpired } from './labels';
 import { simpleScope } from '../../components/ui/simpleScope';
 import { cardClassCompact, cardClassRoomy, inputClass, panelFlat, primaryButton, secondaryButton } from '../../components/ui/classes';
@@ -213,7 +214,7 @@ const RequestDetail: React.FC<{ id: string; live?: boolean }> = ({ id, live = fa
       <ErrorAlert error={result.error} />
 
       {live && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<Loading lines={2} />}>
           <RequestLiveStatus
             request={request}
             live={status}

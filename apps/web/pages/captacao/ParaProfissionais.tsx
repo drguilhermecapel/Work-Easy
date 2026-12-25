@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Briefcase, CalendarClock, ClipboardList, FileText, Send, UserRound } from 'lucide-react';
+import { Briefcase, CalendarClock, ChevronDown, ClipboardList, FileText, Send, UserRound } from 'lucide-react';
 import { VERIFICATION_LABELS } from '../../catalog/labels';
 import { features } from '../../config/features';
 import CaptacaoPage from '../../components/captacao/CaptacaoPage';
@@ -99,8 +99,8 @@ const ParaProfissionais: React.FC = () => {
 
       {/* Plan QT-01: the long page stays whole for search engines and for the caveats, folded under one summary. */}
       <details>
-        <summary className="flex min-h-12 cursor-pointer items-center rounded-xl border border-gray-200 bg-white px-4 py-3 text-base font-semibold text-primary">
-          {porta.saibaMais}
+        <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3 text-base font-semibold text-primary">
+          {porta.saibaMais} <ChevronDown size={20} className="shrink-0" aria-hidden="true" />
         </summary>
         <div className="mt-6 space-y-10">
           <p className="text-base text-gray-700 leading-relaxed max-w-3xl">{intro}</p>

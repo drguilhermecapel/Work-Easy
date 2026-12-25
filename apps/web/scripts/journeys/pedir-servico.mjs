@@ -29,7 +29,10 @@ const newScreens = async j => {
   await page.getByRole('button', { name: /^(Enviar pedido|Entrar e enviar)$/ }).click();
   if (!j.mock) await page.waitForURL(/\/(pedidos\/|entrar)/);
   else await page.waitForURL(/\/pedidos\//);
-  await j.step(/\/entrar/.test(page.url()) ? 'entrar' : 'pedido-enviado');
+  const signIn = /\/entrar/.test(page.url());
+  // The panel of the wait loads apart from the page: the picture must show it
+  if (!signIn) await page.getByText('Pedido enviado', { exact: true }).waitFor();
+  await j.step(signIn ? 'entrar' : 'pedido-enviado');
 };
 export const journey = {
   title: 'Pedir um serviço',

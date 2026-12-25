@@ -70,6 +70,25 @@ describe('simple sign-in (plan SC-04)', () => {
     expect(inScope(await screen.findByLabelText('Nome completo'))).toBe(scoped);
   });
 
+  // Two pairs of the same links confused who was only trying to mark the box, and one of them left the form
+  it('offers each legal text once, over the form, next to a box large enough for a finger', async () => {
+    renderAt('/entrar');
+    const box = await screen.findByRole('checkbox', { name: 'Li e aceito os Termos de Uso e a Política de Privacidade.' });
+    expect(box).toHaveClass('h-6', 'w-6');
+    expect(screen.getByRole('checkbox', { name: 'Declaro que tenho 18 anos completos.' })).toHaveClass('h-6', 'w-6');
+    expect(screen.queryByRole('link', { name: 'Termos de Uso' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Política de Privacidade' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ler os Termos de Uso' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ler a Política de Privacidade' })).toBeInTheDocument();
+  });
+
+  it('keeps the links in the sentence on the old screen, which has no others', async () => {
+    localStorage.setItem('we-ui', 'antiga');
+    renderAt('/entrar');
+    expect(await screen.findByRole('link', { name: 'Termos de Uso' })).toHaveAttribute('href', '/termos');
+    expect(screen.getByRole('link', { name: 'Política de Privacidade' })).toHaveAttribute('href', '/privacidade');
+  });
+
   it('never mutes the button: what is missing is said next to its field, and nothing is sent', async () => {
     const user = userEvent.setup();
     renderAt('/entrar');

@@ -199,7 +199,7 @@ As medidas acima não dependem dela.
   com título, texto e ação. O kit só usa classes que já existem no pacote; as poucas novas ficam listadas, com o
   motivo, em `test/ui/kit-css-budget.test.ts` (no máximo 12). `<button>` cru e `<select>` nativo fora do kit só podem
   diminuir (`test/raw-controls-ratchet.test.ts`).
-- "Letras e botões maiores" (`lib/uiSize.ts`, no rodapé, em Minha conta e no "Modo simplificado" das corridas) põe a
+- "Letras e botões maiores" (`lib/uiSize.ts`, no rodapé, em Minha conta e no "Modo simplificado" das telas antigas de corrida) põe a
   raiz do documento a 125%: tudo o que é medido em `rem` cresce junto, então letra de 16 px vira 20 px e botão de
   48 px vira 60 px, em tela antiga ou nova. Por isso, tamanho de letra e de alvo de toque se escreve em `rem` (as
   classes do Tailwind já são), nunca em `px`. A escolha fica no navegador e é aplicada antes do primeiro desenho.

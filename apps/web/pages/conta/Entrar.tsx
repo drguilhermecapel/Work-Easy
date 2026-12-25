@@ -44,6 +44,8 @@ const Entrar: React.FC = () => {
   const [params] = useSearchParams();
   // Simple mode (plan SC-04): sign in only at the moment of sending, and come back to the same step
   const { isNew: simple } = useJourney('cliente');
+  // 24 px on the new screen, the size of the other registrations
+  const checkbox = simple ? 'mt-0.5 h-6 w-6 shrink-0' : 'mt-1';
   const restored = simple ? readLoginDraft() : null;
   const next = safeNext(params.get('next') ?? restored?.next, simple ? '/' : '/conta');
 
@@ -292,7 +294,7 @@ const Entrar: React.FC = () => {
               <input
                 type="checkbox"
                 ref={termsRef}
-                className="mt-1"
+                className={checkbox}
                 checked={acceptedTerms}
                 onChange={e => {
                   setAcceptedTerms(e.target.checked);
@@ -303,13 +305,10 @@ const Entrar: React.FC = () => {
               />
               <span>
                 {t.termsBefore}{' '}
-                <Link to="/termos" className="text-primary underline">
-                  {t.termsLink}
-                </Link>{' '}
+                {/* The new screen has its own links below, which open over the form: a touch on this text marks the box */}
+                {simple ? t.termsLink : <Link to="/termos" className="text-primary underline">{t.termsLink}</Link>}{' '}
                 {t.termsMiddle}{' '}
-                <Link to="/privacidade" className="text-primary underline">
-                  {t.privacyLink}
-                </Link>
+                {simple ? t.privacyLink : <Link to="/privacidade" className="text-primary underline">{t.privacyLink}</Link>}
                 {t.termsAfter}
               </span>
             </label>
@@ -326,7 +325,7 @@ const Entrar: React.FC = () => {
               <input
                 type="checkbox"
                 ref={ageRef}
-                className="mt-1"
+                className={checkbox}
                 checked={declaredAge}
                 onChange={e => {
                   setDeclaredAge(e.target.checked);
