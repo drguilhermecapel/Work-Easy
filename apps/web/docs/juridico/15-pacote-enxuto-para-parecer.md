@@ -142,6 +142,8 @@
 
 ### 14. Riscos de D17 assumidos sem parecer
 
+> **Sem objeto desde 24/12/2026 (DD235).** Os outros aplicativos saíram do site. Não é preciso responder; o texto fica como registro.
+
 **Pergunta.** O atalho "Corrida por outros apps" está ligado desde 13/12/2026 sem parecer, com risco assumido pelo dono nas perguntas (a), (b), (c) e (e) de [D17](../DECISOES.md#d17-central-de-mobilidade-outros-aplicativos-ao-lado-da-rede-workeasy): termos da API da Uber, papel do Work Easy no Decreto municipal 56.981/2016, uso dos nomes dos operadores e LGPD no envio dos pontos de início e fim. Algum desses riscos recomenda desligar ou mudar o atalho agora?
 
 **Por que importa.** Enquanto a rede própria estiver desligada, o atalho é a única saída de corrida na tela (decisão 1 do plano).
