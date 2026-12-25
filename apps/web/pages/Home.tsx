@@ -8,6 +8,7 @@ import { inputClass } from '../components/ui/classes';
 import { useAuth } from '../contexts/AuthContext';
 import { RIDE_DESTINATION_MAX, rideEntryPath } from '../lib/rideEntry';
 import { searchCatalog, suggestionHref } from '../catalog/search';
+import { useAsync } from '../lib/useAsync';
 import Loading from '../components/ui/Loading';
 import { useJourney } from '../lib/useJourney';
 
@@ -30,7 +31,12 @@ const BACKEND_STEPS = [
 
 const HomeAntiga: React.FC = () => {
   const navigate = useNavigate();
-  const backend = useAuth().mode === 'backend';
+  const { mode, session } = useAuth();
+  const backend = mode === 'backend';
+  // The ride form shows only when the server says that the network takes requests (DD235). Until it answers, or if it
+  // does not, the page offers the way to drive: it never asks a destination for a ride that nobody would make.
+  // Loaded on demand: the ride service stays out of the first bytes of the site.
+  const rides = useAsync(() => (backend ? import('../services/rideInterest').then(m => m.rideNetworkOpen()) : Promise.resolve(false)), `home-rede:${backend}`).data === true;
   const [searchTerm, setSearchTerm] = useState('');
   const suggestions = useMemo(() => searchCatalog(searchTerm, 6), [searchTerm]);
   // Combobox state: the list opens while the visitor types; `active` is the option the arrow keys are on (-1: none).
@@ -162,6 +168,17 @@ const HomeAntiga: React.FC = () => {
           {!backend ? (
             <Link to="/corridas" className="mx-auto mt-6 flex min-h-12 max-w-md items-center justify-between gap-3 rounded-xl border border-white/60 px-4 py-3 text-left font-semibold text-white transition-colors hover:bg-black/10">
               <span className="flex items-center gap-3"><CarFront size={20} aria-hidden="true" /> Planejar uma corrida</span>
+              <ArrowRight size={18} aria-hidden="true" className="shrink-0" />
+            </Link>
+          ) : !rides ? (
+            <Link to={session ? '/motorista' : '/entrar?next=%2Fmotorista'} className="mx-auto mt-6 flex min-h-12 max-w-md items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 text-left text-gray-900 shadow-lg transition-colors hover:bg-gray-50">
+              <span className="flex items-center gap-3">
+                <CarFront size={24} aria-hidden="true" className="shrink-0 text-primary" />
+                <span>
+                  <span className="block font-semibold">Quero dirigir</span>
+                  <span className="block text-base text-gray-600">Levar passageiros de carro pela WorkEasy</span>
+                </span>
+              </span>
               <ArrowRight size={18} aria-hidden="true" className="shrink-0" />
             </Link>
           ) : (

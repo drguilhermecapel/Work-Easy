@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { readRideDraft } from '../../lib/rideDraft';
 import { expectAccessibleScreen } from '../a11y/contract';
 
-const auth = vi.hoisted(() => ({ mode: 'backend' }));
-vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ mode: auth.mode }) }));
+const auth = vi.hoisted(() => ({ mode: 'backend', session: null as object | null }));
+vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ mode: auth.mode, session: auth.session }) }));
+const network = vi.hoisted(() => ({ open: vi.fn<() => Promise<boolean>>() }));
+vi.mock('../../services/rideInterest', () => ({ rideNetworkOpen: network.open }));
 
 const { default: Home } = await import('../../pages/Home');
 
@@ -28,15 +30,17 @@ const geolocation = { getCurrentPosition: vi.fn(), watchPosition: vi.fn(), clear
 
 beforeEach(() => {
   auth.mode = 'backend';
+  auth.session = null;
   vi.clearAllMocks();
+  network.open.mockResolvedValue(true);
   Object.defineProperty(navigator, 'geolocation', { configurable: true, value: geolocation });
 });
 
 describe('Home · entrada de corrida', () => {
-  it('fica depois da busca de serviços, com campo rotulado, e não pede a localização ao abrir', () => {
+  it('fica depois da busca de serviços, com campo rotulado, e não pede a localização ao abrir', async () => {
     renderHome();
     const service = screen.getByRole('combobox', { name: 'O que você precisa?' });
-    const ride = screen.getByRole('textbox', { name: 'Para onde?' });
+    const ride = await screen.findByRole('textbox', { name: 'Para onde?' });
     // The hero is white text: the field names its own dark colour, or what is typed is white on white.
     expect(ride.className).toMatch(/\btext-gray-900\b/);
     expect(service.compareDocumentPosition(ride) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -55,7 +59,7 @@ describe('Home · entrada de corrida', () => {
   it('leva o destino para /corridas sem expor o texto no endereço do navegador', async () => {
     const user = userEvent.setup();
     renderHome();
-    await user.type(screen.getByRole('textbox', { name: 'Para onde?' }), '  Av. Paulista, 1000 & Sé  ');
+    await user.type(await screen.findByRole('textbox', { name: 'Para onde?' }), '  Av. Paulista, 1000 & Sé  ');
     await user.click(screen.getByRole('button', { name: 'Ver opções de corrida' }));
     expect(where()).toMatch(/^\/corridas\?retomar=[0-9a-f-]{36}$/);
     expect(readRideDraft(new URL(where()!, 'https://x.invalid').searchParams.get('retomar'))?.text.destination).toBe('Av. Paulista, 1000 & Sé');
@@ -64,7 +68,7 @@ describe('Home · entrada de corrida', () => {
   it('sem destino, vai para /corridas (também com Enter e só espaços)', async () => {
     const user = userEvent.setup();
     renderHome();
-    await user.type(screen.getByRole('textbox', { name: 'Para onde?' }), '   {Enter}');
+    await user.type(await screen.findByRole('textbox', { name: 'Para onde?' }), '   {Enter}');
     expect(where()).toBe('/corridas');
   });
 
@@ -74,8 +78,37 @@ describe('Home · entrada de corrida', () => {
     renderHome();
     expect(screen.queryByRole('textbox', { name: 'Para onde?' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Ver opções de corrida' })).toBeNull();
+    expect(network.open).not.toHaveBeenCalled();
     await user.click(screen.getByRole('link', { name: 'Planejar uma corrida' }));
     expect(where()).toBe('/corridas');
+  });
+
+  const closed: Array<[string, () => Promise<boolean>]> = [
+    ['a rede está fechada', () => Promise.resolve(false)],
+    ['o servidor ainda não respondeu', () => new Promise<boolean>(() => undefined)],
+    ['a consulta falha', () => Promise.reject(new Error('sem rede'))],
+  ];
+  it.each(closed)('quando %s, oferece dirigir em vez de pedir o destino', async (_, answer) => {
+    network.open.mockImplementation(answer);
+    renderHome();
+    // The question to the server was made, and its answer reached the page
+    await waitFor(() => expect(network.open).toHaveBeenCalledTimes(1));
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
+    expect(screen.queryByRole('textbox', { name: 'Para onde?' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ver opções de corrida' })).toBeNull();
+    // Without an account the way to drive goes through the sign-in and comes back
+    expect(screen.getByRole('link', { name: /Quero dirigir/ })).toHaveAttribute('href', '/entrar?next=%2Fmotorista');
+    expectAccessibleScreen();
+  });
+
+  it('com conta, "Quero dirigir" abre direto o cadastro de motorista', async () => {
+    auth.session = {};
+    network.open.mockResolvedValue(false);
+    renderHome();
+    // The question to the server was made, and its answer reached the page
+    await waitFor(() => expect(network.open).toHaveBeenCalledTimes(1));
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
+    expect(screen.getByRole('link', { name: /Quero dirigir/ })).toHaveAttribute('href', '/motorista');
   });
 });
 

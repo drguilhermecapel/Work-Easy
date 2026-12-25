@@ -138,6 +138,14 @@ describe('a build with a backend, as a visitor', () => {
     expect(footer).toHaveTextContent(`© ${new Date().getFullYear()} WorkEasy. Todos os direitos reservados.`);
   });
 
+  it('writes one period after a company name that already ends in one', async () => {
+    vi.stubEnv('VITE_COMPANY_NAME', 'Empresa de Teste Ltda.');
+    renderApp('/');
+    await screen.findByRole('heading', { name: 'Contrate serviços sem complicação' });
+    expect(screen.getByRole('contentinfo')).toHaveTextContent(`© ${new Date().getFullYear()} Empresa de Teste Ltda. Todos os direitos reservados.`);
+    vi.unstubAllEnvs();
+  });
+
   it('links the legal texts, the SAC and the way to join as a professional from the footer', async () => {
     renderApp('/');
     await screen.findByRole('heading', { name: 'Contrate serviços sem complicação' });
