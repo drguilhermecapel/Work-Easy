@@ -65,6 +65,22 @@ function stateOf(remote: { status: string; deleted?: boolean } | null): ChargeSt
   return remote.status === 'REFUNDED' ? 'refunded' : 'other';
 }
 
+type Settled = NonNullable<Awaited<ReturnType<AsaasClient['getPayment']>>> & { refunds?: Array<{ status?: string; value?: number }> | null };
+
+/** What went back or is going back, in cents; null when the list cannot be read. */
+function refundedCents(refunds: Settled['refunds']): number | null {
+  if (refunds === undefined || refunds === null) return 0;
+  if (!Array.isArray(refunds)) return null;
+  let total = 0;
+  for (const refund of refunds) {
+    if (refund?.status === 'CANCELLED') continue;
+    const cents = exactCents(refund?.value);
+    if (cents === null) return null;
+    total += cents;
+  }
+  return total;
+}
+
 /** More charges than this for one booking is not something to go through one by one. */
 const MAX_CHARGE_PAGES = 5;
 
@@ -144,6 +160,19 @@ export function asaasProvider(client: AsaasClient): PaymentProvider {
         };
       }),
     chargeState: ref => answer(async () => ({ status: 'known' as const, state: stateOf(await client.getPayment(ref)) })),
+    settledCharge: ref =>
+      answer(async () => {
+        const payment: Settled | null = await client.getPayment(ref);
+        if (payment && payment.id !== ref) throw new Error('asaas answered another charge');
+        return {
+          status: 'known' as const,
+          // Exactly this one: CONFIRMED is a card not credited yet, and RECEIVED_IN_CASH never entered the account
+          received: payment?.status === 'RECEIVED' && !payment.deleted,
+          grossCents: exactCents(payment?.value),
+          netCents: exactCents(payment?.netValue),
+          refundedCents: refundedCents(payment?.refunds),
+        };
+      }),
     findCharges: reference => answer(async () => ({ status: 'found' as const, charges: await chargesOf(client, reference) })),
     pixCode: ref =>
       answer(async () => {
@@ -186,7 +215,7 @@ function transferView(transfer: AsaasTransfer, reference: string): TransferView 
   };
 }
 
-/** `client` carries the key of the recipient's subaccount. */
+/** `client` carries the key of the account the money leaves: the recipient's subaccount, or the platform's. */
 export function asaasWallet(client: AsaasClient): RecipientWallet {
   return {
     balance: () =>
@@ -216,10 +245,12 @@ export function asaasWallet(client: AsaasClient): RecipientWallet {
     },
     transferState: (ref, reference) =>
       answer(async () => transferView(await client.request<AsaasTransfer>('GET', `/transfers/${encodeURIComponent(ref)}`), reference)),
-    findTransfer: reference =>
+    findTransfer: (reference, since) =>
       answer(async () => {
+        // One day of room: the date of Asaas is a day of Brazil
+        const from = since ? `&dateCreated[ge]=${new Date(since.getTime() - 86_400_000).toISOString().slice(0, 10)}` : '';
         for (let page = 0; page < MAX_CHARGE_PAGES; page++) {
-          const list = await client.request<{ data?: AsaasTransfer[]; hasMore?: boolean }>('GET', `/transfers?offset=${page * 100}&limit=100`);
+          const list = await client.request<{ data?: AsaasTransfer[]; hasMore?: boolean }>('GET', `/transfers?offset=${page * 100}&limit=100${from}`);
           if (!Array.isArray(list.data) || typeof list.hasMore !== 'boolean') throw new Error('asaas answered an unreadable list of transfers');
           const found = list.data.find(item => item.externalReference === reference);
           if (found) return transferView(found, reference);

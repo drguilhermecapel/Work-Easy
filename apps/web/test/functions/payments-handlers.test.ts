@@ -56,6 +56,8 @@ function paymentsDeps(over: {
   booking?: BookingForPayment | null;
   customerId?: string | null;
   wallet?: string | null;
+  /** escrow_enabled and the Pix key of who works (DD240) */
+  terms?: { hold: boolean; key: boolean };
   open?: PaymentRecord | null;
   routes?: Parameters<typeof asaasWith>[0];
   noAsaas?: boolean;
@@ -92,6 +94,7 @@ function paymentsDeps(over: {
     admin: {
       hasPaidPayment: async () => over.paid === true,
       findOpenPayment: async () => (refusedInsert ? over.openAfter : over.open) ?? null,
+      chargeTerms: async () => over.terms ?? { hold: false, key: false },
       getProviderWallet: async () => (over.wallet === undefined ? 'wal_provider' : over.wallet),
       getCustomerId: async () => over.customerId ?? null,
       saveCustomerId: async (_u, id) => void savedCustomers.push(id),
@@ -152,6 +155,20 @@ describe('payments-create', () => {
     const noDoc = await read(await paymentsCreate(post('payments-create', { booking_id: BOOKING_ID, method: 'pix' }), paymentsDeps().deps));
     expect(noDoc.status).toBe(400);
     expect(noDoc.body.error.code).toBe('cpf_cnpj_required');
+  });
+
+  it('keeps the whole payment in the platform account when the switch is on, and asks only for the Pix key (DD240)', async () => {
+    const body = { booking_id: BOOKING_ID, method: 'pix', cpf_cnpj: '529.982.247-25' };
+    const noKey = paymentsDeps({ wallet: null, terms: { hold: true, key: false } });
+    const refused = await read(await paymentsCreate(post('payments-create', body), noKey.deps));
+    expect(refused.body.error.code).toBe('provider_payment_account_missing');
+    expect(noKey.calls).toHaveLength(0);
+    const { deps, calls, inserted } = paymentsDeps({ wallet: null, terms: { hold: true, key: true } });
+    expect((await read(await paymentsCreate(post('payments-create', body), deps))).status).toBe(201);
+    const charge = calls.find(c => c.method === 'POST' && c.url.endsWith('/payments'))!;
+    expect(charge.body).toMatchObject({ value: 150 });
+    expect(charge.body).not.toHaveProperty('split');
+    expect(inserted[0]).toMatchObject({ escrow: true, amount_cents: 15000, status: 'pending' });
   });
 
   it('creates customer, Pix charge with 100% split (fee 0) and stores it', async () => {

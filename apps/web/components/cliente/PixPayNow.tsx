@@ -54,7 +54,9 @@ const PixPayNow: React.FC<{
   onPaid: () => void;
   /** The job already started: the charge on screen can be paid, and no other can be made. */
   onlyOpen?: boolean;
-}> = ({ booking, pending, today, onPaid, onlyOpen = false }) => {
+  /** platform_settings.escrow_enabled: the payment waits for the confirmation of the client (DD240). */
+  kept?: boolean;
+}> = ({ booking, pending, today, onPaid, onlyOpen = false, kept = false }) => {
   const id = useId();
   const usable = pending && !(pending.due_date && isDateOnly(pending.due_date) && pending.due_date < today) ? fromRow(pending) : null;
   const [charge, setCharge] = useState<OpenCharge | null>(usable);
@@ -152,7 +154,8 @@ const PixPayNow: React.FC<{
   return (
     <div className="space-y-4">
       <div className="space-y-1 text-base text-gray-700">
-        <p>{t.destino}</p>
+        {/* An open charge keeps the way it was made with */}
+        <p>{(pending?.escrow ?? kept) ? t.destinoRetido : t.destino}</p>
         <p>
           {t.devolucao(bookingNumber(booking.id))}{' '}
           <Link to="/sac" className="text-primary underline">{t.sac}</Link>

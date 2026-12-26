@@ -5,7 +5,8 @@ import type { EarningPaymentRow } from '../../services/charges';
 const NOW = Date.parse('2030-02-15T12:00:00Z');
 const MONTH = new Date('2030-02-01T03:00:00Z');
 const pay = (id: string, status: EarningPaymentRow['status'], more: Partial<EarningPaymentRow> = {}): EarningPaymentRow => ({
-  id, booking_id: `b-${id}`, quote_id: null, amount_cents: 10_000, platform_fee_cents: 1000, status, received_at: null, expected_credit_on: null, created_at: '2030-02-02T12:00:00Z', ...more,
+  id, booking_id: `b-${id}`, quote_id: null, amount_cents: 10_000, platform_fee_cents: 1000, status, received_at: null, expected_credit_on: null, created_at: '2030-02-02T12:00:00Z',
+  updated_at: '2030-02-02T12:00:00Z', escrow: false, ...more,
 });
 type Booking = Parameters<typeof listEarnings>[1][number];
 const job = (id: string, more: Partial<Booking> = {}): Booking => ({
@@ -65,4 +66,14 @@ it('reads the state of the receiving account', () => {
   expect(accountState({ status: 'creating', created_at: at(1) }, NOW)).toBe('creating');
   expect(accountState({ status: 'creating', created_at: at(6) }, NOW)).toBe('stuck');
   expect(accountState({ status: 'key_not_stored', created_at: at(60) }, NOW)).toBe('help');
+});
+
+describe('payments kept until the client confirms (DD240)', () => {
+  it.each([
+    ['paid', 'received', 'guardado'], ['completed', 'received', 'guardado'], ['completed', 'confirmed', 'guardado'],
+    ['released', 'received', 'pago'], ['released', 'released', 'recebido'], ['disputed', 'received', 'problema'], ['canceled', 'received', 'devolvido'],
+  ] as const)('with the job %s and the payment %s it reads "%s"', (job_status, status, state) => {
+    const [line] = listEarnings([pay('1', status, { escrow: true, expected_credit_on: '2030-02-10', updated_at: '2030-02-12T12:00:00Z' })], [job('b-1', { status: job_status })], NOW);
+    expect(line).toMatchObject({ state, expectedOn: null, receivedAt: state === 'recebido' ? '2030-02-12T12:00:00Z' : null, kept: state === 'guardado' || state === 'pago' || state === 'problema' });
+  });
 });

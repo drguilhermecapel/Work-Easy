@@ -432,7 +432,7 @@ Esta seção é interna. Cada ponto diz o que o rascunho assume e o que precisa 
 | `proposal_limit` | 3 | 4.2 |
 | `labor_lock_days_per_week` | 2 | 5.6, 5.7 |
 | `commission_enabled` | false | 6.6 |
-| `escrow_enabled` | false | 6.6. Hoje só muda um texto da tela de pagamento: `payments-create` grava `escrow: false` sempre. |
+| `escrow_enabled` | false | 6.6. Desde a DD240 a chave tem efeito: ligada, o valor fica na conta da plataforma até o cliente confirmar. Os itens 6.6 e 7.5 precisam mudar antes de ligar. |
 
 ### F. Antes de publicar
 

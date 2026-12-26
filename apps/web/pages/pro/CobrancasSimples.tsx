@@ -221,7 +221,7 @@ const Charges: React.FC<{ provider: ProviderRow }> = ({ provider }) => {
     <>
       <ErrorAlert error={error} />
       {account === 'none' || account === 'stuck' ? (
-        <EmptyState title={t.semConta} action={{ label: t.cadastrar, to: '/pro/ganhos#recebimento' }} />
+        <EmptyState title={t.semConta} action={{ label: t.cadastrar, to: '/pro/ganhos#conta' }} />
       ) : account !== 'active' ? (
         <AccountNotice state={account} />
       ) : data.bookings.length + data.quotes.length === 0 ? (

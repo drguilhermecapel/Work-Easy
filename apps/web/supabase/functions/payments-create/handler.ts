@@ -76,6 +76,11 @@ export interface PaymentsCreateDeps extends BaseDeps {
     hasPaidPayment(bookingId: string): Promise<boolean>;
     findOpenPayment(bookingId: string): Promise<PaymentRecord | null>;
     getProviderWallet(providerId: string): Promise<string | null>;
+    /**
+     * platform_settings.escrow_enabled (DD240). `hold`: the whole payment stays in the platform's account until the client
+     * confirms the job. `key`: who works already said the Pix key it goes to.
+     */
+    chargeTerms(providerId: string): Promise<{ hold: boolean; key: boolean }>;
     getCustomerId(userId: string): Promise<string | null>;
     saveCustomerId(userId: string, asaasCustomerId: string): Promise<void>;
     getProfile(userId: string): Promise<{ full_name: string | null; phone: string | null } | null>;
@@ -391,9 +396,11 @@ export function handler(req: Request, deps: PaymentsCreateDeps): Promise<Respons
       if (open && reuse) return { data: paymentView(open, true) };
       if (open) await refuseIfSettled(payments, open);
 
-      const wallet = await deps.admin.getProviderWallet(booking.provider_id);
-      if (!wallet) {
-        throw errors.conflict('provider_payment_account_missing', 'O prestador ainda não ativou o recebimento pelo Asaas.');
+      const { hold, key } = await deps.admin.chargeTerms(booking.provider_id);
+      // Kept payments ask for the key only: without it the money would have nowhere to go after the confirmation
+      const wallet = hold ? null : await deps.admin.getProviderWallet(booking.provider_id);
+      if (hold ? !key : !wallet) {
+        throw errors.conflict('provider_payment_account_missing', 'O prestador ainda não disse onde quer receber.');
       }
 
       const fee = booking.platform_fee_cents ?? 0;
@@ -402,7 +409,7 @@ export function handler(req: Request, deps: PaymentsCreateDeps): Promise<Respons
       if (recurringOffer && fee !== 0 && fee !== contractedFee) throw splitUnderReview();
       // A waiver issued while charging was suspended preserves the original no-commission checkout.
       const fixedProviderPayout = recurringOffer && fee === contractedFee;
-      const providerCents = providerShareCents({ amountCents: amount, platformFeeCents: fee, providerWalletId: wallet });
+      const providerCents = providerShareCents({ amountCents: amount, platformFeeCents: fee });
 
       if (fixedProviderPayout) await confirmAvailableNet(payments, amount, providerCents, input.method);
       const payerRef = await ensurePlatformCustomer({ admin: deps.admin, payments }, user, input.cpf_cnpj);
@@ -416,7 +423,7 @@ export function handler(req: Request, deps: PaymentsCreateDeps): Promise<Respons
         // Generic on purpose: the processor and the payer's statement see this text, not the service category
         description: 'WorkEasy: atendimento',
         reference,
-        share: { recipientRef: wallet, amountCents: providerCents, basis: fixedProviderPayout ? 'fixed' : 'proportional' },
+        share: wallet ? { recipientRef: wallet, amountCents: providerCents, basis: fixedProviderPayout ? 'fixed' : 'proportional' } : undefined,
         // One attempt: what an earlier one left behind was removed just above, so its key must not bring it back
         idempotencyKey: `${reference}:${attempt}`,
       });
@@ -441,8 +448,7 @@ export function handler(req: Request, deps: PaymentsCreateDeps): Promise<Respons
         amount_cents: amount,
         platform_fee_cents: fee,
         status: 'pending',
-        // escrow_enabled stays false until the legal review (contract)
-        escrow: false,
+        escrow: hold,
         invoice_url: needsReview ? null : charge.invoiceUrl,
         service_split_review_required: needsReview,
         pix_qr_code: pix?.imageBase64 ?? null,

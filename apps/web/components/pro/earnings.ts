@@ -3,7 +3,8 @@ import type { EarningPaymentRow } from '../../services/charges';
 
 // Plan QT-11: what the person has to receive and what already came in. Pure, so every state is tested without a screen.
 
-export type EarningState = 'esperando' | 'pago' | 'recebido' | 'devolvido' | 'problema';
+/** `guardado`: paid, and kept until the client confirms the job (DD240). */
+export type EarningState = 'esperando' | 'guardado' | 'pago' | 'recebido' | 'devolvido' | 'problema';
 
 export interface Earning {
   id: string;
@@ -20,6 +21,8 @@ export interface Earning {
   receivedAt: string | null;
   /** Calendar day a paid value is expected in the account, when the provider of payments said it. */
   expectedOn: string | null;
+  /** Still in the platform's account, on the way to the person's Pix key (DD240). */
+  kept: boolean;
   at: string;
 }
 
@@ -39,12 +42,24 @@ const STATES: Record<EarningPaymentRow['status'], EarningState | null> = {
 
 const earning = (chargedCents: number, feeCents: number) => ({ chargedCents, feeCents, netCents: chargedCents - feeCents, tariff: feeCents === 0 });
 
+/**
+ * A kept payment is in the platform's account whatever the bank says of it: it waits for the client, then for the
+ * transfer, and is received only when that arrives.
+ */
+const keptState = (state: EarningState, status: EarningPaymentRow['status'], job: Booking['status'] | undefined): EarningState => {
+  if ((state !== 'pago' && state !== 'recebido') || status === 'released') return state;
+  // Canceled: it goes back to the client
+  return job === 'released' ? 'pago' : job === 'canceled' ? 'devolvido' : 'guardado';
+};
+
 /** One line per job, newest first: the payments, and the booked jobs the client has not started to pay yet. */
 export const listEarnings = (payments: readonly EarningPaymentRow[], bookings: readonly Booking[], now: number): Earning[] => {
   const disputed = new Set(bookings.filter(item => item.status === 'disputed').map(item => item.id));
+  const jobs = new Map(bookings.map(item => [item.id, item.status]));
   const lines: Earning[] = payments.flatMap(row => {
-    const state = STATES[row.status];
-    if (!state) return [];
+    const bank = STATES[row.status];
+    if (!bank) return [];
+    const state = row.escrow ? keptState(bank, row.status, jobs.get(row.booking_id ?? '')) : bank;
     return [{
       id: row.id,
       bookingId: row.booking_id,
@@ -52,8 +67,10 @@ export const listEarnings = (payments: readonly EarningPaymentRow[], bookings: r
       ...earning(row.amount_cents, row.platform_fee_cents),
       state: state !== 'devolvido' && row.booking_id && disputed.has(row.booking_id) ? 'problema' : state,
       // The day the money reached the account; a card payment is received weeks after it was made. Noon UTC keeps the day
-      receivedAt: state !== 'recebido' ? null : row.expected_credit_on ? `${row.expected_credit_on}T12:00:00Z` : row.received_at,
-      expectedOn: state === 'pago' ? row.expected_credit_on ?? null : null,
+      receivedAt: state !== 'recebido' ? null : row.escrow ? row.updated_at : row.expected_credit_on ? `${row.expected_credit_on}T12:00:00Z` : row.received_at,
+      // The day is the one the platform receives a kept payment, not the person
+      expectedOn: state === 'pago' && !row.escrow ? row.expected_credit_on ?? null : null,
+      kept: row.escrow && (state === 'guardado' || state === 'pago'),
       at: row.received_at ?? row.created_at,
     }];
   });
@@ -69,6 +86,7 @@ export const listEarnings = (payments: readonly EarningPaymentRow[], bookings: r
       state: 'esperando',
       receivedAt: null,
       expectedOn: null,
+      kept: false,
       at: item.created_at,
     });
   }
@@ -79,7 +97,7 @@ export const listEarnings = (payments: readonly EarningPaymentRow[], bookings: r
 export const earningTotals = (lines: readonly Earning[], monthStart: Date) => {
   const sum = (items: readonly Earning[]) => items.reduce((total, item) => total + item.netCents, 0);
   return {
-    toReceive: sum(lines.filter(item => item.state === 'esperando' || item.state === 'pago')),
+    toReceive: sum(lines.filter(item => item.state === 'esperando' || item.state === 'guardado' || item.state === 'pago')),
     receivedThisMonth: sum(lines.filter(item => item.state === 'recebido' && item.receivedAt !== null && Date.parse(item.receivedAt) >= monthStart.getTime())),
   };
 };

@@ -14,7 +14,7 @@ export interface Payout {
   key_type: PixKeyType;
   key_mask: string;
   status: 'requested' | 'sent' | 'paid' | 'failed';
-  failure_reason: 'key' | 'refused' | 'returned' | 'not_sent' | null;
+  failure_reason: 'key' | 'refused' | 'returned' | 'not_sent' | 'charge' | null;
   created_at: string;
   finished_at: string | null;
 }
@@ -25,6 +25,13 @@ export interface PayoutSummary {
   held_cents: number;
   key: { type: PixKeyType; mask: string; usable_at: string; ready: boolean } | null;
   last: Payout | null;
+  /** Payments the platform keeps until the client confirms the job (DD240); null when there are none and none will be. */
+  automatic: {
+    on: boolean;
+    waiting_cents: number;
+    released_cents: number;
+    last: Payout | null;
+  } | null;
 }
 
 const ask = (body: Record<string, unknown>) => guard(async () => invokeFunction<PayoutSummary>('provider-payout', body));

@@ -47,7 +47,7 @@ select public.admin_set_setting('proposal_limit', '4');
 select ok(pg_temp.setting('proposal_limit') @> '{"value": 4, "has_effect": true}'
       and pg_temp.setting('proposal_limit') ->> 'changed_by' is not null
       and pg_temp.setting('proposal_limit') ->> 'changed_at' is not null, 'the last change says who and when');
-select is(pg_temp.setting('escrow_enabled') -> 'has_effect', 'false'::jsonb, 'held payment is marked as without effect');
+select is(pg_temp.setting('commission_cap_cents') -> 'has_effect', 'false'::jsonb, 'a setting no rule uses is marked as without effect');
 select is(pg_temp.board() -> 'channels' -> 0 ->> 'channel', 'email', 'the channels are listed');
 select ok(pg_temp.board()::text !~* '(vault|secret|api_key|re_segredo)', 'no credential name or value is returned');
 select is((select array_agg(k order by k) from jsonb_array_elements(pg_temp.board() -> 'channels') c, jsonb_object_keys(c) k where c ->> 'channel' = 'email'),
@@ -56,7 +56,7 @@ select ok(not exists (select from jsonb_array_elements(pg_temp.board() -> 'rides
           'every registered ride domain has a count');
 
 -- The lock and the days of the review ----------------------------------------
-select throws_ok($$select public.admin_set_setting('escrow_enabled', 'true')$$, 'P0001', 'setting_without_effect', 'held payment cannot be turned on');
+select lives_ok($$select public.admin_set_setting('escrow_enabled', 'true')$$, 'held payment can be turned on since DD240');
 select lives_ok($$select public.admin_set_setting('escrow_enabled', 'false')$$, 'turning it off always passes');
 select lives_ok($$select public.admin_set_setting('commission_enabled', 'true')$$, 'the lock does not reach the other switches');
 select throws_ok($$select public.admin_set_setting('provider_review_sla_days', '11')$$, '23514', 'invalid_setting', 'the review takes 1 to 10 days');

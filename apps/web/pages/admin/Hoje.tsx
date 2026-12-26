@@ -5,9 +5,10 @@ import ErrorAlert from '../../components/ErrorAlert';
 import Button from '../../components/ui/Button';
 import Loading from '../../components/ui/Loading';
 import { hoje as t } from '../../copy/admin/hoje';
+import { formatCents } from '../../lib/money';
 import { useAsync } from '../../lib/useAsync';
 import { useRidesShown } from '../../lib/useRidesShown';
-import { getAdminToday, type TodayRequest } from '../../services/admin';
+import { getAdminToday, type AdminToday, type TodayRequest } from '../../services/admin';
 
 // Entry of the administration (plan LO-05): up to 8 counters, no chart, one tap per pending item, and the
 // open requests that have waited more than 2 hours without a proposal (a list the admin did not have).
@@ -28,6 +29,17 @@ function StuckRequests({ rows }: { rows: TodayRequest[] }) {
   </section>;
 }
 
+/** Money in the account that belongs to clients and to who worked (DD240): how much, and what is stopped in it. */
+function HeldMoney({ held }: { held: AdminToday['held'] }) {
+  const lines = (['to_refund', 'stuck', 'late'] as const).filter(key => held[key] > 0);
+  if (held.cents <= 0 && lines.length === 0) return null;
+  return <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-base text-amber-900">
+    {held.cents > 0 && <p>{t.retido(formatCents(held.cents))}</p>}
+    {lines.map(key => <p key={key} className="font-semibold">{t.retidoLinhas[key](held[key])}</p>)}
+    {lines.length > 0 && <Link to="/admin/pagamentos" className="inline-flex min-h-11 items-center font-semibold underline">{t.retidoVer}</Link>}
+  </div>;
+}
+
 export default function Hoje() {
   const today = useAsync(getAdminToday, 'admin-today');
   const { shown: ridesShown } = useRidesShown();
@@ -43,6 +55,7 @@ export default function Hoje() {
         <Button type="button" variant="simple" onClick={today.reload}>{t.tentarDeNovo}</Button>
       </div>
       : <>
+        <HeldMoney held={today.data.held} />
         <TodayList today={today.data} />
         <StuckRequests rows={today.data.requests} />
         {ridesShown && !today.data.rides_on && <p className="text-base text-gray-600">{t.corridasDesligadas}</p>}

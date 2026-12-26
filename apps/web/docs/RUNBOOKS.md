@@ -710,7 +710,7 @@ select a.provider_id, a.status
 
 **Caminho normal:** o botão `publicar.yml` (`docs/operacao/10-checklist-de-publicacao.md`, "Publicar em 3 passos"), que chama o workflow abaixo e depois o do site.
 
-**Como o deploy funciona** (`.github/workflows/deploy-supabase.yml`): execução manual, dry run por padrão. Aplica com `supabase db push --remote --skip-vault --yes` e, depois, o catálogo de produção (`supabase/catalog.sql`, com `supabase db query --remote --yes -f`, em uma transação), só se o arquivo for igual ao gerado (`scripts/check-catalog-sql.mjs`). `supabase/seed.sql` (desenvolvimento) nunca é aplicado. O catálogo sobrescreve áreas, ocupações, políticas e bairros com os valores do repositório: altere o catálogo só no repositório. Publica funções em outro passo; `asaas-webhook`, `notify-dispatch` e `background-check-purge` com `--no-verify-jwt`. Grupo de concorrência único, sem cancelar execução em andamento. O campo opcional `ref` publica as funções de novo a partir de um commit anterior (ver "Reverter Edge Functions", no fim deste documento). Com `dry_run` ligado nada é publicado, com ou sem `ref`: nem migração, nem catálogo, nem função; o resumo da execução lista o que seria publicado.
+**Como o deploy funciona** (`.github/workflows/deploy-supabase.yml`): execução manual, dry run por padrão. Aplica com `supabase db push --remote --skip-vault --yes` e, depois, o catálogo de produção (`supabase/catalog.sql`, com `supabase db query --remote --yes -f`, em uma transação), só se o arquivo for igual ao gerado (`scripts/check-catalog-sql.mjs`). `supabase/seed.sql` (desenvolvimento) nunca é aplicado. O catálogo sobrescreve áreas, ocupações, políticas e bairros com os valores do repositório: altere o catálogo só no repositório. Publica funções em outro passo; `asaas-webhook`, `notify-dispatch`, `held-payouts` e `background-check-purge` com `--no-verify-jwt`. Grupo de concorrência único, sem cancelar execução em andamento. O campo opcional `ref` publica as funções de novo a partir de um commit anterior (ver "Reverter Edge Functions", no fim deste documento). Com `dry_run` ligado nada é publicado, com ou sem `ref`: nem migração, nem catálogo, nem função; o resumo da execução lista o que seria publicado.
 
 **Diagnóstico.**
 
@@ -746,7 +746,7 @@ supabase db push --remote --skip-vault --dry-run
 supabase migration repair --status applied <versão> --remote
 ```
 
-5. **Publicação de funções incompleta.** Rode de novo. Mantenha a flag `--no-verify-jwt` para `asaas-webhook`, `notify-dispatch` e `background-check-purge`, como o workflow faz. Ela também está em `supabase/config.toml` (`[functions.<nome>]`, `verify_jwt = false`, para as três), e o README das funções diz isso.
+5. **Publicação de funções incompleta.** Rode de novo. Mantenha a flag `--no-verify-jwt` para `asaas-webhook`, `notify-dispatch`, `held-payouts` e `background-check-purge`, como o workflow faz. Ela também está em `supabase/config.toml` (`[functions.<nome>]`, `verify_jwt = false`), e o README das funções diz isso.
 6. **Reteste.** Rode o workflow com dry run ligado, depois com a publicação de funções, conforme o caso. Os dois passos pedem a aprovação do ambiente `production` (`infra.md`).
 
 **Verificação.** S40 mostra a migração nova na lista. S41 confirma o objeto. Os testes pgTAP rodam em banco local (`supabase test db`), nunca no de produção.
@@ -980,7 +980,7 @@ Alavancas que existem hoje. Confira o efeito de cada uma antes de acionar.
 
 Regras que valem para todas as linhas:
 
-- **Não desligue a verificação de JWT de uma função** para contornar um problema. A flag existe na publicação (`--no-verify-jwt`, no workflow) e em `supabase/config.toml` (`verify_jwt = false` em `asaas-webhook`, `notify-dispatch` e `background-check-purge`, que checam o próprio segredo no código). A regra está no plano de incidente interno (`docs/juridico/08-plano-de-resposta-a-incidentes.md`, trecho lido nesta revisão).
+- **Não desligue a verificação de JWT de uma função** para contornar um problema. A flag existe na publicação (`--no-verify-jwt`, no workflow) e em `supabase/config.toml` (`verify_jwt = false` em `asaas-webhook`, `notify-dispatch`, `held-payouts` e `background-check-purge`, que checam o próprio segredo no código). A regra está no plano de incidente interno (`docs/juridico/08-plano-de-resposta-a-incidentes.md`, trecho lido nesta revisão).
 - **Não há chave em `platform_settings` que desligue cobranças ou o webhook.** `commission_enabled` e `escrow_enabled` só mudam comissão e retenção, e estão `false` (S36). A alavanca de cobrança é o webhook e as credenciais descritas acima.
 - **Conta de titular não tem alavanca.** A exclusão é pedido do próprio titular (item 9).
 
@@ -1303,7 +1303,7 @@ Não há artefato versionado de função: o Supabase guarda a versão publicada,
 
 O ambiente `production` pede aprovação; mesmo no ensaio o job só lê o repositório e vincula o projeto, e não publica nada (desde a decisão do coordenador de 24/11/2026 o `dry_run` vale também sem `ref`). Confira no resumo da execução: modo "reversão de Edge Functions", o **SHA publicado** (deve ser o do commit bom, não o de `main`), o aviso de migrações novas, a lista de funções que seriam publicadas (as três sem JWT marcadas) e a linha "Ensaio (dry_run): nada foi publicado". O ensaio falha, de propósito, se o `ref` não está no histórico de `main` ou se `deploy_functions` está desligado.
 
-**Reversão de verdade.** Os mesmos campos, com `dry_run` **desligado**. O workflow publica cada função do commit (`asaas-webhook`, `notify-dispatch` e `background-check-purge` com `--no-verify-jwt`; as demais com verificação de JWT) e registra no resumo o SHA e cada função publicada.
+**Reversão de verdade.** Os mesmos campos, com `dry_run` **desligado**. O workflow publica cada função do commit (`asaas-webhook`, `notify-dispatch`, `held-payouts` e `background-check-purge` com `--no-verify-jwt`; as demais com verificação de JWT) e registra no resumo o SHA e cada função publicada.
 
 **Verificação.**
 
@@ -1447,6 +1447,47 @@ Antes de cada janela, a operação confirma quem terá acesso ao painel como tit
 O participante escolhe **Pedir ajuda com o trecho** para consultar a equipe de plantão, o contato, o horário e os protocolos que abriu. Fora do plantão, a interface informa a próxima janela configurada quando houver. Abrir um pedido registra um protocolo mesmo sem equipe online. O operador acompanha em `/admin/corridas` os pedidos de ajuda, recibos incompletos e viagens que entraram em revisão após exclusão de conta. Assumir o protocolo vincula o responsável escalado. Na troca de turno, o novo titular ou suplente assume os casos do operador que saiu.
 
 Para encerrar, registrar o desfecho estruturado após prestar atendimento, reagendar, verificar o custo, encaminhar a ocorrência ou confirmar duplicidade. Para encaminhamento, assegurar continuidade pelo canal responsável e preservar o protocolo na passagem de turno. O solicitante consulta o resultado no próprio trecho. Encerrar o protocolo não altera a viagem, o atendimento ou o livro financeiro. A conciliação e os ajustes seguem seus procedimentos e autorizações próprios. A equipe pode tratar os casos abertos durante uma pausa de novas corridas. A fila mostra todos os abertos e os 50 fechamentos mais recentes.
+
+## Pagamento retido (sinais L07 e L08, DD240)
+
+Com `escrow_enabled` ligada, o cliente paga na conta Asaas da plataforma e a parte do profissional sai por Pix, sozinha, depois que o cliente toca em "Confirmar que foi feito" ou depois de 7 dias sem reclamação.
+
+**Antes de ligar.** Resposta escrita do advogado (pergunta 2 do pacote), termos de uso e do prestador revisados (hoje as minutas dizem que nada fica retido: `docs/juridico/01`, itens 6.6 e 7.5, e `02`, itens 11.8 e 12.4), contador avisado de que o valor cheio passa pela conta da empresa, autorização de saque configurada no Asaas (DD232) e um serviço de teste de R$ 5,00 pago, confirmado e recebido em outra conta.
+
+**Regra de caixa.** "Hoje" mostra quanto da conta é de clientes e profissionais. Nunca retire esse valor nem o use para tarifas ou estornos de outros serviços: sem saldo, o Pix falha.
+
+**L07, confirmado e não enviado.** Consultar a última tentativa:
+
+```sql
+select o.booking_id, o.status, o.failure_reason, o.amount_cents, o.created_at, o.finished_at
+from public.provider_payouts o where o.payment_id is not null order by o.created_at desc limit 20;
+```
+
+| O que aparece | O que fazer |
+|---|---|
+| Nenhuma linha | A chave Pix não foi cadastrada, o cartão ainda não foi creditado (cerca de 30 dias) ou a tarefa não roda. Conferir a tarefa `workeasy-held-payouts` e os registros da função `held-payouts` |
+| `failed`, `key` | O banco recusou a chave. Falar com o profissional: `/pro/ganhos`, "Trocar a chave Pix". O envio volta sozinho |
+| `failed`, `refused` | O Asaas recusou: em geral falta saldo na conta ou a autorização de saque negou. Ver o motivo nos registros da função. O sistema tenta de novo em 1 h, 2 h, 4 h, até 32 h |
+| `failed`, `returned` ou `not_sent` | O Pix voltou, ou o pedido não chegou ao Asaas. O sistema tenta de novo nos mesmos intervalos |
+| `failed`, `charge` | A cobrança no Asaas não bate com o banco (valor, situação ou devolução). Conferir no painel do Asaas antes de qualquer envio |
+| `sent` há horas | O Asaas ainda não concluiu. O sistema acompanha; não envie outro Pix à mão |
+
+Nunca pague à mão um serviço que tem envio em `requested` ou `sent`: o dinheiro sai duas vezes. Pagou à mão por outro motivo? O sistema não sabe e vai enviar: resolva a disputa ou desligue a tarefa antes.
+
+**Cliente que não responde.** O valor sai sozinho 7 dias depois do serviço, com aviso 2 dias antes. Nada a fazer.
+
+**L08, parado depois do prazo.** A liberação automática não aconteceu. Ver o motivo:
+
+| Situação do atendimento | O que fazer |
+|---|---|
+| Pago ou em andamento | O profissional não marcou como feito. Falar com ele; ao marcar, o cliente ganha 7 dias para responder. Se o serviço não aconteceu, cancelar e devolver |
+| Feito, com denúncia aberta do cliente contra o profissional | Resolver a denúncia em `/admin`. Descartada, o valor sai na hora seguinte. Se ela procede, devolver ao cliente |
+| Feito, com o profissional suspenso | O valor fica até a suspensão acabar ou você devolver |
+| Feito, sem nada disso | Conferir a tarefa `workeasy-release-unanswered` e os registros do banco (`release_unanswered_jobs`) |
+
+**Devolver ao cliente.** No painel do Asaas, na cobrança, como nos outros. Devolução parcial diminui a parte do profissional, na mesma proporção. Depois que o Pix saiu para o profissional, a devolução sai do caixa da plataforma.
+
+**Desligar.** A chave só muda as cobranças novas. O que já está guardado continua a sair depois da confirmação.
 
 ## Corridas perto do limite (sinal L06, DM-14)
 

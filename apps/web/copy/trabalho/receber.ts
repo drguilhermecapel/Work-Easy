@@ -30,6 +30,18 @@ export const receber = {
     refused: 'O pedido não foi aceito. O valor continua na sua conta.',
     returned: 'O dinheiro voltou para a sua conta. Confira a chave e tente de novo.',
     not_sent: 'O pedido não chegou a sair. O valor continua na sua conta.',
+    charge: 'O pagamento ainda não foi confirmado pelo banco.',
+  },
+  // Payments kept until the client confirms the job: the Pix leaves by itself (DD240)
+  sozinho: {
+    titulo: 'O seu Pix vai sozinho',
+    texto: (chave: string) => `Quando o cliente confirma que o serviço foi feito, enviamos a sua parte para a chave ${chave}. Se ele não responder em 7 dias, enviamos do mesmo jeito. Marque o serviço como feito assim que terminar.`,
+    esperando: (valor: string) => `${valor} esperam o cliente confirmar o serviço.`,
+    confirmado: (valor: string) => `${valor} já foram confirmados. Pix sai em alguns minutos. Pagamento com cartão só sai quando o cartão nos paga, em cerca de 30 dias.`,
+    enviado: (valor: string, chave: string, dia: string) => `${valor} enviados para a chave ${chave} em ${dia}.`,
+    chaveRecusada: 'O banco não aceitou a sua chave Pix. Cadastre outra para receber.',
+    falhou: 'O último envio não deu certo. Vamos tentar de novo sozinhos.',
+    guardada: 'Chave guardada. O cliente já pode pagar pelo aplicativo.',
   },
   ajuda: 'Falar com uma pessoa',
   previsto: (dia: string) => `Previsto para ${dia}.`,

@@ -2,8 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { atendimento as t } from '../../copy/cliente/atendimento';
 import { trackStep } from '../../lib/journey';
-import { canStillDispute, transitionBooking, type BookingView } from '../../services/bookings';
-import type { PaymentRow } from '../../services/payments';
+import { canStillDispute, keptReleaseAt, transitionBooking, type BookingEventRow, type BookingView } from '../../services/bookings';
+import { isPaid, type PaymentRow } from '../../services/payments';
 import { COMMENT_MAX, createReview, type ReviewRow } from '../../services/reviews';
 import ErrorAlert from '../ErrorAlert';
 import FieldError from '../FieldError';
@@ -13,6 +13,7 @@ import { simpleInput, simpleLabel, simpleSecondaryButton } from '../ui/classes';
 import { useFormFocus } from '../ui/useFormFocus';
 import HumanHelpLink from './HumanHelpLink';
 import { RatingInput, Stars } from './Stars';
+import { formatDateTime } from './format';
 import { REASON_MAX, bookingNumber, canReview } from './clientBookingModel';
 
 const MIN_REASON = 5;
@@ -29,6 +30,7 @@ export const SentReview: React.FC<{ review: ReviewRow }> = ({ review }) => (
 interface Props {
   booking: BookingView;
   payments: PaymentRow[];
+  events: BookingEventRow[];
   review: ReviewRow | null;
   /** From the occupation's rules: false = ratings are not shown publicly; undefined = unknown. */
   publicRatings: boolean | undefined;
@@ -40,7 +42,7 @@ interface Props {
 }
 
 /** The end of a booking in one place (plan SC-10): confirm it was done, or say there was a problem; stars; call again. */
-const FinishAndReview: React.FC<Props> = ({ booking, payments, review, publicRatings, occupationName, userId, now, onChanged }) => {
+const FinishAndReview: React.FC<Props> = ({ booking, payments, events, review, publicRatings, occupationName, userId, now, onChanged }) => {
   const [mode, setMode] = useState<'ask' | 'problem'>('ask');
   const [reason, setReason] = useState('');
   const [rating, setRating] = useState(0);
@@ -77,10 +79,12 @@ const FinishAndReview: React.FC<Props> = ({ booking, payments, review, publicRat
   };
 
   const number = bookingNumber(booking.id);
+  const kept = payments.some(item => item.escrow && isPaid(item));
+  const release = kept ? keptReleaseAt(booking, events) : null;
 
   if (booking.status === 'completed') {
     if (mode === 'problem') {
-      if (!canStillDispute(booking, now)) {
+      if (!canStillDispute(booking, now, kept)) {
         return (
           <section aria-labelledby="servico-problema" className="space-y-3">
             <h2 id="servico-problema" ref={headingRef} tabIndex={-1} className="text-lg font-bold text-gray-800">{t.problema}</h2>
@@ -134,6 +138,8 @@ const FinishAndReview: React.FC<Props> = ({ booking, payments, review, publicRat
       <section aria-labelledby="servico-feito" className="space-y-3">
         <h2 id="servico-feito" ref={headingRef} tabIndex={-1} className="text-lg font-bold text-gray-800">{t.foiFeitoTitulo}</h2>
         <p className="text-base text-gray-700">{t.foiFeitoTexto}</p>
+        {kept && <p className="text-base text-gray-700">{t.foiFeitoRetido}</p>}
+        {release && <p className="text-base font-semibold text-gray-800">{t.foiFeitoPrazo(formatDateTime(release))}</p>}
         <ErrorAlert error={error} />
         <Button
           variant="simple"

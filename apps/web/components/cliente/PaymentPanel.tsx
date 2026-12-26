@@ -142,8 +142,7 @@ const PaymentPanel: React.FC<Props> = ({ booking, payments, escrowEnabled, today
   const [error, setError] = useState<unknown>(null);
 
   const isClient = booking.role === 'client';
-  // A held payment (escrow) is money already received: no new charge
-  const paid = payments.find(p => isPaid(p) || p.status === 'held');
+  const paid = payments.find(isPaid);
   const pending = payments.find(p => p.status === 'pending');
   const open = charge ? fromCharge(charge) : pending ? fromRow(pending) : null;
   const canPay = isClient && booking.origin === 'platform' && booking.status === 'accepted' && booking.price_cents > 0 && !paid;
@@ -167,7 +166,8 @@ const PaymentPanel: React.FC<Props> = ({ booking, payments, escrowEnabled, today
   if (booking.origin !== 'platform') {
     body = <p className="text-sm text-gray-600">Este atendimento é combinado e cobrado diretamente com o profissional.</p>;
   } else if (paid) {
-    const label = paid.status === 'held' && !escrowEnabled ? 'Pagamento recebido' : PAYMENT_STATUS_LABELS[paid.status];
+    // A kept payment only reaches who worked after the client confirms the job (DD240)
+    const label = paid.escrow && paid.status !== 'released' ? 'Pagamento recebido e guardado até o serviço ser confirmado,' : PAYMENT_STATUS_LABELS[paid.status];
     body = (
       <p role="status" className="text-sm text-green-800 bg-green-50 border border-green-100 rounded-lg p-3">
         {label} pelo app: {formatCents(paid.amount_cents)} ({PAYMENT_METHOD_LABELS[paid.method]}).
@@ -231,7 +231,7 @@ const PaymentPanel: React.FC<Props> = ({ booking, payments, escrowEnabled, today
         </button>
         <p className="text-xs text-gray-500">
           {escrowEnabled
-            ? 'Pagamento retido: o valor só é repassado ao profissional depois que o atendimento é concluído e liberado.'
+            ? 'O valor fica guardado com o WorkEasy e só vai para o profissional depois que você confirmar o serviço, ou 7 dias depois, se você não avisar um problema.'
             : 'O pagamento é feito pelo app, por Pix ou fatura do Asaas.'}{' '}
           Dados de cartão são digitados na página do Asaas, nunca aqui.
         </p>

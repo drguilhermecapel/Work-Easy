@@ -138,7 +138,7 @@ export function handler(req: Request, deps: DeleteDeps): Promise<Response> {
     if ((await deps.admin.countBlockingBookings(user.id)) > 0) {
       throw errors.conflict(
         'active_bookings',
-        'Você tem atendimentos em andamento. Conclua ou cancele esses atendimentos antes de excluir a conta.',
+        'Você tem atendimentos em andamento ou com valor a receber. Conclua ou cancele esses atendimentos antes de excluir a conta.',
       );
     }
 

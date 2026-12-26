@@ -57,6 +57,15 @@ export const chaves: Record<string, TextoChave> = {
     frase: RESPOSTA_DO_ADVOGADO,
     onde: 'aqui',
   },
+  escrow_enabled: {
+    titulo: 'Pagamento retido até a confirmação',
+    grupo: 'pessoas',
+    ligada: 'O pagamento fica na conta do WorkEasy. Quando o cliente confirma o serviço, a parte de quem trabalhou sai sozinha por Pix. Sem reclamação em 7 dias, sai do mesmo jeito.',
+    desligada: 'O pagamento novo segue direto para quem trabalha. O que já está retido continua esperando a confirmação.',
+    cuidado: 'Guardar dinheiro de outras pessoas tem regra do Banco Central e efeito no imposto. Nunca retire da conta o valor retido.',
+    frase: RESPOSTA_DO_ADVOGADO,
+    onde: 'aqui',
+  },
   call_now_enabled: {
     titulo: 'Chamar agora',
     grupo: 'pessoas',
@@ -293,14 +302,6 @@ export const chaves: Record<string, TextoChave> = {
     onde: 'leitura',
   },
 
-  escrow_enabled: {
-    titulo: 'Pagamento retido',
-    grupo: 'semEfeito',
-    ligada: 'O texto da tela de pagamento muda, mas nenhum valor fica retido.',
-    desligada: 'O pagamento segue direto para quem trabalha.',
-    cuidado: 'O sistema ainda não retém valores. Por isso esta chave não pode ser ligada.',
-    onde: 'leitura',
-  },
   commission_bps: {
     titulo: 'Percentual antigo de comissão',
     grupo: 'semEfeito',

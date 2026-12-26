@@ -5,6 +5,7 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.118.0';
 import { AsaasClient } from '../_shared/asaas-client.ts';
 import { asaasBaseUrl, type FunctionConfig, readConfig } from '../_shared/config.ts';
+import type { Payout, PayoutRecorder } from '../_shared/payouts.ts';
 import { type AuditEntry, type AuthUser, DbError } from '../_shared/handler-kit.ts';
 import { cancelPendingPayment } from '../_shared/payment-cancel.ts';
 import { asaasProvider, asaasWallet } from '../_shared/payment-provider/asaas.ts';
@@ -221,6 +222,17 @@ export async function recipientWallet(providerId: string): Promise<RecipientWall
   const client = await subaccountAsaas(providerId);
   return client && asaasWallet(client);
 }
+
+/** The platform's own account, where the payments wait for the client's confirmation (DD240). */
+export function platformWallet(): RecipientWallet | null {
+  const client = asaasClient();
+  return client && asaasWallet(client);
+}
+
+export const recordPayout: PayoutRecorder['record'] = async (id, status, ref, feeCents, reason) =>
+  must(
+    await serviceClient().rpc('payout_record', { p_payout: id, p_status: status, p_ref: ref, p_fee_cents: feeCents, p_reason: reason }),
+  ) as Payout;
 
 /**
  * Plan, status and occupation approvals of the caller's own provider account, read with the

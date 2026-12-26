@@ -52,11 +52,13 @@ interface Props {
   booking: BookingView;
   /** Reference time taken when the data was read (keeps render pure). */
   now: number;
+  /** The payment is kept until the client answers (DD240). */
+  kept?: boolean;
   onDone: (message: string) => void;
 }
 
 /** Buttons for the transitions the signed-in role may ask for on the old screens; the database has the last word. */
-const BookingActions: React.FC<Props> = ({ booking, now, onDone }) => {
+const BookingActions: React.FC<Props> = ({ booking, now, kept = false, onDone }) => {
   const role = booking.role;
   const [pending, setPending] = useState<BookingStatus | null>(null);
   const [reason, setReason] = useState('');
@@ -65,7 +67,7 @@ const BookingActions: React.FC<Props> = ({ booking, now, onDone }) => {
 
   if (!role) return null;
 
-  const disputeClosed = role === 'client' && booking.status === 'completed' && !canStillDispute(booking, now);
+  const disputeClosed = role === 'client' && booking.status === 'completed' && !canStillDispute(booking, now, kept);
   const options = allowedNext(role, booking.status).filter(to => !(to === 'disputed' && disputeClosed));
   if (options.length === 0 && !disputeClosed) return null;
 
