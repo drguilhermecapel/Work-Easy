@@ -26,11 +26,11 @@ describe('Hoje (plan LO-05)', () => {
   });
 
   it('tells how much of the account belongs to other people (DD240)', async () => {
-    resetWorld({ tables: { admin_today: [answer({ held: { cents: 123456, to_refund: 0, stuck: 1, unanswered: 2 } })] } });
+    resetWorld({ tables: { admin_today: [answer({ held: { cents: 123456, to_refund: 0, stuck: 1, late: 2 } })] } });
     renderAdmin('/admin');
     expect(await screen.findByText(/1\.234,56.*Não retire esse valor/)).toBeInTheDocument();
     expect(screen.getByText(t.retidoLinhas.stuck(1))).toBeInTheDocument();
-    expect(screen.getByText(t.retidoLinhas.unanswered(2))).toBeInTheDocument();
+    expect(screen.getByText(t.retidoLinhas.late(2))).toBeInTheDocument();
     expect(screen.getByRole('link', { name: t.retidoVer })).toHaveAttribute('href', '/admin/pagamentos');
   });
 

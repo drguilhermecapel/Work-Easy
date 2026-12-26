@@ -66,6 +66,7 @@ export const atendimento = {
   foiFeitoTexto: 'O profissional marcou o serviço como feito. Confirme se está tudo certo.',
   // Only with the payment kept (DD240): the answer moves the money and has no way back
   foiFeitoRetido: 'O seu pagamento está guardado com o WorkEasy. Quando você confirmar, enviamos a parte do profissional. Depois disso, não dá para voltar atrás por aqui.',
+  foiFeitoPrazo: (quando: string) => `Se você não responder até ${quando}, enviamos o pagamento ao profissional.`,
   sim: 'Sim, foi feito',
   confirmando: 'Confirmando…',
   problema: glossarioCliente.problema,

@@ -35,7 +35,7 @@ export const receber = {
   // Payments kept until the client confirms the job: the Pix leaves by itself (DD240)
   sozinho: {
     titulo: 'O seu Pix vai sozinho',
-    texto: (chave: string) => `Quando o cliente confirma que o serviço foi feito, enviamos a sua parte para a chave ${chave}. Você não precisa pedir.`,
+    texto: (chave: string) => `Quando o cliente confirma que o serviço foi feito, enviamos a sua parte para a chave ${chave}. Se ele não responder em 7 dias, enviamos do mesmo jeito. Marque o serviço como feito assim que terminar.`,
     esperando: (valor: string) => `${valor} esperam o cliente confirmar o serviço.`,
     confirmado: (valor: string) => `${valor} já foram confirmados. Pix sai em alguns minutos. Pagamento com cartão só sai quando o cartão nos paga, em cerca de 30 dias.`,
     enviado: (valor: string, chave: string, dia: string) => `${valor} enviados para a chave ${chave} em ${dia}.`,

@@ -32,7 +32,7 @@ export const BOOLEAN_DEFS: BooleanDef[] = [
   {
     key: 'escrow_enabled',
     title: 'Pagamento retido',
-    what: 'O valor pago fica na conta Asaas da plataforma. Quando o cliente confirma o atendimento, a parte do profissional é enviada por Pix, sem nenhum toque seu.',
+    what: 'O valor pago fica na conta Asaas da plataforma. Quando o cliente confirma o atendimento, a parte do profissional é enviada por Pix, sem nenhum toque seu. Sem resposta nem reclamação em 7 dias, ela é enviada do mesmo jeito.',
     whileOff: 'Desligado, o pagamento novo segue direto para o profissional. O que já está retido continua esperando a confirmação do cliente.',
   },
 ];

@@ -77,6 +77,11 @@ describe('WhatsApp template payload', () => {
     }
   });
 
+  it('tells the client until when a kept payment waits (DD240)', () => {
+    expect(TEMPLATES.confirmar_servico.params).toEqual(['occupation_name', 'release_at']);
+    expect(renderTemplateText('confirmar_servico', { occupation_name: 'Diarista', release_at: '2030-01-22T17:00:00Z' })).toMatch(/até 22\/01\/2030.*14:00.*Sem resposta sua, o pagamento vai para o profissional\./);
+  });
+
   it('writes the operations alert for the administrators from the two fixed texts', () => {
     expect(renderTemplateText('alerta_operacional', { assunto: 'Site do WorkEasy fora do ar', detalhe: 'Duas verificações falharam.' })).toBe(
       'Alerta do WorkEasy: Site do WorkEasy fora do ar. Duas verificações falharam.',

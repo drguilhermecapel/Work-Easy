@@ -170,8 +170,16 @@ export const transitionBooking = async (
 /** The client may dispute a completed booking until 7 days after it ends (same rule as the database). */
 export const DISPUTE_WINDOW_DAYS = 7;
 
-export const canStillDispute = (booking: Pick<BookingView, 'when'>, now: number): boolean =>
-  booking.when !== null && now <= booking.when.end.getTime() + DISPUTE_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+/** With the payment kept (DD240) there is no deadline while the money is here. */
+export const canStillDispute = (booking: Pick<BookingView, 'when'>, now: number, kept = false): boolean =>
+  kept || (booking.when !== null && now <= booking.when.end.getTime() + DISPUTE_WINDOW_DAYS * 24 * 60 * 60 * 1000);
+
+/** When a kept payment leaves without the client's answer: 7 days after the job or its mark as done, what comes last. */
+export const keptReleaseAt = (booking: Pick<BookingView, 'when'>, events: Pick<BookingEventRow, 'to_status' | 'at'>[]): Date | null => {
+  const marked = events.filter(event => event.to_status === 'completed').map(event => Date.parse(event.at));
+  if (!booking.when || marked.length === 0) return null;
+  return new Date(Math.max(booking.when.end.getTime(), ...marked) + DISPUTE_WINDOW_DAYS * 24 * 60 * 60 * 1000);
+};
 
 /** Transitions each role may ask for, from the rules in docs/ARQUITETURA.md (the database has the last word). */
 export const ALLOWED_TRANSITIONS: Record<BookingRole, Partial<Record<BookingStatus, BookingStatus[]>>> = {

@@ -142,6 +142,7 @@ const ClientBooking: React.FC<Props> = ({ data, userId, error, reload }) => {
       <FinishAndReview
         booking={booking}
         payments={payments}
+        events={events}
         review={review}
         publicRatings={publicRatings}
         occupationName={occupation}

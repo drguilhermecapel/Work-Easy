@@ -120,8 +120,18 @@ as $$
                   '-infinity') < p_now - interval '1 day'
 $$;
 
--- Done, and the client said neither yes nor no for 3 days.
-create function private.kept_payments_unanswered(p_now timestamptz default now())
+-- When a job marked as done is released without the client's answer: 7 days after it ended or was marked as done, what
+-- comes last. Written at that moment; `warned_at` is the last warning.
+create table private.kept_release_dates (
+  booking_id uuid primary key references public.bookings (id) on delete cascade,
+  release_at timestamptz not null,
+  warned_at timestamptz
+);
+revoke all on private.kept_release_dates from public, anon, authenticated, service_role;
+
+-- Money that should have left or gone back by now: who worked never marked the job as done, or something stopped the
+-- release (a report, a suspended account). A dispute has its own signal.
+create function private.kept_payments_late(p_now timestamptz default now())
 returns bigint
 language sql
 stable
@@ -130,13 +140,14 @@ set search_path = ''
 as $$
   select count(*)
     from private.kept_payments() k
-   where k.booking_status = 'completed'
-     and coalesce((select max(e.at) from public.booking_events e where e.booking_id = k.booking_id and e.to_status = 'completed'),
-                  '-infinity') < p_now - interval '3 days'
+    join public.bookings b on b.id = k.booking_id
+    left join private.kept_release_dates w on w.booking_id = k.booking_id
+   where k.situation = 'waiting' and k.booking_status <> 'disputed'
+     and coalesce(w.release_at, upper(b.period) + interval '7 days') < p_now - interval '1 day'
 $$;
 
 revoke all on function private.kept_payments(), private.kept_share(public.payments, boolean, integer, integer),
-  private.kept_payments_due(), private.kept_payments_stuck(timestamptz), private.kept_payments_unanswered(timestamptz)
+  private.kept_payments_due(), private.kept_payments_stuck(timestamptz), private.kept_payments_late(timestamptz)
   from public, anon, authenticated, service_role;
 
 -- 3. The server side of the release ------------------------------------------------
@@ -593,9 +604,15 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  v_release timestamptz;
 begin
   if exists (select 1 from private.kept_payments() k where k.booking_id = new.id) then
-    perform private.notify(new.client_id, 'confirmar_servico', jsonb_build_object('booking_id', new.id));
+    insert into private.kept_release_dates as w (booking_id, release_at)
+    values (new.id, greatest(upper(new.period), now()) + interval '7 days')
+    on conflict (booking_id) do update set release_at = excluded.release_at, warned_at = null
+    returning w.release_at into v_release;
+    perform private.notify(new.client_id, 'confirmar_servico', jsonb_build_object('booking_id', new.id, 'release_at', v_release));
   end if;
   return null;
 end;
@@ -604,6 +621,139 @@ revoke all on function private.ask_client_to_confirm() from public, anon, authen
 create trigger bookings_90_ask_client after update of status on public.bookings
   for each row when (new.status = 'completed' and old.status is distinct from 'completed' and new.client_id is not null)
   execute function private.ask_client_to_confirm();
+
+-- No answer is a yes after 7 days without a complaint, with a second warning 2 days before (never less than 1 day).
+-- A dispute, an open report against who worked, a suspended account or a payment under review leave it to a person.
+create function private.release_unanswered_jobs(p_now timestamptz default now())
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  r record;
+  v_release timestamptz;
+  v_done integer := 0;
+begin
+  for r in
+    select b.id, b.client_id from private.kept_release_dates w join public.bookings b on b.id = w.booking_id
+     where w.warned_at is null and w.release_at <= p_now + interval '2 days' and b.status = 'completed' and b.client_id is not null
+       and exists (select 1 from private.kept_payments() k where k.booking_id = b.id)
+  loop
+    update private.kept_release_dates w set warned_at = p_now, release_at = greatest(w.release_at, p_now + interval '1 day')
+     where w.booking_id = r.id returning w.release_at into v_release;
+    perform private.notify(r.client_id, 'confirmar_servico', jsonb_build_object('booking_id', r.id, 'release_at', v_release));
+  end loop;
+
+  for r in
+    select b.id from private.kept_release_dates w
+      join public.bookings b on b.id = w.booking_id
+      join public.providers pr on pr.id = b.provider_id and pr.status <> 'suspended'
+     where w.warned_at is not null and w.release_at <= p_now and b.status = 'completed'
+       and exists (select 1 from private.kept_payments() k where k.booking_id = b.id)
+       and not exists (select 1 from public.payments p where p.booking_id = b.id and p.service_split_review_required)
+       and not exists (select 1 from public.content_reports c
+                        where c.status = 'open' and c.reporter_id = b.client_id and c.target_user_id = b.provider_id)
+       for update of b skip locked
+  loop
+    -- One that goes wrong never stops the others; it shows up in kept_payments_late
+    begin
+      perform set_config('workeasy.transition_reason', 'Sem reclamação em 7 dias', true);
+      update public.bookings set status = 'released' where id = r.id;
+      v_done := v_done + 1;
+    exception when others then
+      raise warning 'release_unanswered_jobs: % (%)', sqlerrm, sqlstate;
+    end;
+    perform set_config('workeasy.transition_reason', '', true);
+  end loop;
+  return v_done;
+end;
+$$;
+revoke all on function private.release_unanswered_jobs(timestamptz) from public, anon, authenticated, service_role;
+select cron.schedule('workeasy-release-unanswered', '11 * * * *', 'select private.release_unanswered_jobs()');
+
+create or replace function public.transition_booking(p_booking uuid, p_to booking_status, p_reason text DEFAULT NULL::text)
+ RETURNS booking_status
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $$
+declare
+  v_uid uuid := auth.uid();
+  v_booking public.bookings;
+  v_service boolean := private.is_service_role();
+  v_admin boolean := public.is_admin();
+  v_is_provider boolean;
+  v_is_client boolean;
+  v_ok boolean;
+begin
+  if char_length(coalesce(p_reason, '')) > 500 then
+    raise exception 'not_allowed' using errcode = 'P0001', detail = 'reason too long';
+  end if;
+
+  select * into v_booking from public.bookings where id = p_booking for update;
+  if not found then
+    raise exception 'not_allowed' using errcode = 'P0001';
+  end if;
+
+  v_is_provider := v_uid is not null and v_uid = v_booking.provider_id;
+  v_is_client := v_uid is not null and v_uid = v_booking.client_id;
+  if not (v_service or v_admin or v_is_provider or v_is_client) then
+    raise exception 'not_allowed' using errcode = 'P0001';
+  end if;
+  if p_to is null or p_to = v_booking.status then
+    raise exception 'invalid_transition' using errcode = 'P0001';
+  end if;
+  -- A provider accepts only while approved for the occupation of the booking.
+  if p_to = 'accepted' and v_is_provider
+     and not private.offers_occupation(v_booking.provider_id, v_booking.occupation_slug) then
+    raise exception 'not_allowed' using errcode = 'P0001';
+  end if;
+
+  v_ok := (v_is_provider and private.booking_transition_allowed('provider', v_booking.status, p_to))
+       or (v_is_client and private.booking_transition_allowed('client', v_booking.status, p_to)
+           -- With the payment kept, a problem can be told for as long as the money is here (DD240)
+           and (p_to <> 'disputed' or now() <= upper(v_booking.period) + interval '7 days'
+                or exists (select 1 from private.kept_payments() k where k.booking_id = v_booking.id)))
+       or (v_service and private.booking_transition_allowed('service', v_booking.status, p_to));
+
+  if not v_ok and v_admin then
+    if nullif(trim(p_reason), '') is null then
+      raise exception 'not_allowed' using errcode = 'P0001', detail = 'reason required';
+    end if;
+    v_ok := true;
+  end if;
+  if not v_ok then
+    raise exception 'invalid_transition' using errcode = 'P0001';
+  end if;
+
+  -- Accepting takes the provider's agenda: the same row lock as the accept paths and book_direct, held
+  -- until the end of the call, then a care shift the provider holds for this period takes the slot.
+  if p_to = 'accepted' then
+    perform 1 from public.providers p where p.id = v_booking.provider_id for no key update;
+    if exists (
+         select 1 from public.shifts s
+          where s.provider_id = v_booking.provider_id
+            and s.status in ('assigned', 'checked_in')
+            and s.period && v_booking.period
+       ) then
+      raise exception 'slot_unavailable' using errcode = 'P0001';
+    end if;
+  end if;
+
+  perform set_config('workeasy.transition_reason', coalesce(p_reason, ''), true);
+  begin
+    update public.bookings
+       set status = p_to,
+           canceled_reason = case when p_to = 'canceled' then coalesce(p_reason, canceled_reason) else canceled_reason end
+     where id = v_booking.id;
+  exception when exclusion_violation then
+    raise exception 'slot_unavailable' using errcode = 'P0001';
+  end;
+  perform set_config('workeasy.transition_reason', '', true);
+  return p_to;
+end;
+$$;
 
 -- 6. An account with kept money does not go away -------------------------------------
 create function public.held_money_of_user(p_user uuid)
@@ -669,7 +819,7 @@ begin
                   from private.kept_payments() k where k.status = 'received'),
       'to_refund', (select count(*) from private.kept_payments() k where k.situation = 'to_refund'),
       'stuck', private.kept_payments_stuck(),
-      'unanswered', private.kept_payments_unanswered()),
+      'late', private.kept_payments_late()),
     'waitlist_top', v_top,
     'requests', v_requests,
     'rides_on', exists (select from private.ride_network n where n.environment = private.ride_env()
@@ -745,6 +895,6 @@ AS $$
     ('L06', 'Corridas perto do limite da estrutura contratada',
       (select count(*) from private.ride_scale_signals(p_now) s where s.used >= s.ceiling * 0.7)),
     ('L07', 'Valor confirmado pelo cliente e não enviado há mais de 1 dia', private.kept_payments_stuck(p_now)),
-    ('L08', 'Serviço feito, com valor retido, sem resposta do cliente há mais de 3 dias', private.kept_payments_unanswered(p_now))
+    ('L08', 'Valor retido de serviço sem fim, mais de 8 dias depois da data', private.kept_payments_late(p_now))
   ) as signals(id, label, occurrences);
 $$;

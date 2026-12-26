@@ -1,6 +1,6 @@
 -- DD240: the client's payment is kept and leaves only after the client says the job was done.
 begin;
-select plan(69);
+select plan(91);
 select tests.setup_fixture();
 
 create temp table ids (name text primary key, id uuid);
@@ -56,12 +56,14 @@ select is((select private.notification_route(template, params) from public.notif
 select is((public.held_payout_open(pg_temp.id('p1'), 19801, 0) ->> 'send')::boolean, false, 'opening it by hand does nothing');
 select is((select count(*)::int from public.provider_payouts), 0, 'and writes nothing');
 
--- An answer that does not come
-select is(private.kept_payments_unanswered(now() + interval '2 days'), 0::bigint, 'two days without an answer is still fine');
-select is(private.kept_payments_unanswered(now() + interval '4 days'), 1::bigint, 'after three a person looks');
-select is((select occurrences from private.ops_daily_counts(now() + interval '4 days') where id = 'L08'), 1::bigint, 'and it is in the daily e-mail');
+-- Not late before the release date
+select is(private.kept_payments_late(now() + interval '4 days'), 0::bigint, 'four days without an answer is fine');
+select ok((select w.release_at = upper(b.period) + interval '7 days' and (n.params ->> 'release_at')::timestamptz = w.release_at
+             from private.kept_release_dates w join public.bookings b on b.id = w.booking_id
+             join public.notifications n on n.template = 'confirmar_servico' and n.params ->> 'booking_id' = b.id::text
+            where b.id = pg_temp.id('job')), 'the client was told the date: 7 days after the job');
 select tests.authenticate_as('admin');
-select is(public.admin_today() -> 'held', '{"cents": 20000, "stuck": 0, "to_refund": 0, "unanswered": 0}'::jsonb, 'the owner sees whose money it is');
+select is(public.admin_today() -> 'held', '{"cents": 20000, "late": 0, "stuck": 0, "to_refund": 0}'::jsonb, 'the owner sees whose money it is');
 select tests.clear_authentication();
 select is(jsonb_array_length(public.held_payout_queue() -> 'due'), 0, 'but the money stays');
 select is(public.held_money_of_user(tests.uid('client_a')), 1, 'the client cannot leave with it open');
@@ -138,6 +140,55 @@ select is(private.kept_share((select p from public.payments p where id = pg_temp
 select is(private.kept_share((select p from public.payments p where id = pg_temp.id('p2')), true, 9801, 5005), 4496, 'and follows a partial refund, never above what is left');
 select is(private.kept_share((select p from public.payments p where id = pg_temp.id('p2')), false, 9801, 9801), 0, 'nothing left, nothing sent');
 select is(private.kept_share((select p from public.payments p where id = pg_temp.id('p2')), false, 10001, 0), 0, 'a number that makes no sense sends nothing');
+
+-- An answer that does not come: warned, and released 7 days after the job or the mark, what comes last
+insert into ids select 'job3', tests.make_booking('provider_a', 'client_a', 't-reparo', tests.sp_period(tests.at(-20, 2, '10:00')), 'in_progress', 10000);
+select pg_temp.pay('p3', 'job3', 10000, 0);
+select is(private.kept_payments_late(), 1::bigint, 'a job never marked as done is seen by a person');
+select tests.authenticate_as('provider_a');
+select public.transition_booking(pg_temp.id('job3'), 'completed');
+select tests.clear_authentication();
+select is(private.kept_payments_late(), 0::bigint, 'marked late, the client has the whole week');
+select is((select release_at from private.kept_release_dates where booking_id = pg_temp.id('job3')), now() + interval '7 days', 'from the mark');
+create function pg_temp.asked() returns bigint language sql as $$
+  select count(*) from public.notifications where template = 'confirmar_servico' and params ->> 'booking_id' = pg_temp.id('job3')::text $$;
+select is(private.release_unanswered_jobs(now() + interval '4 days'), 0, 'on the fourth day nothing happens');
+select is(pg_temp.asked(), 1::bigint, 'not even a warning');
+select is(private.release_unanswered_jobs(now() + interval '5 days 1 hour'), 0, 'two days before it only warns');
+select is(private.release_unanswered_jobs(now() + interval '6 days'), 0, 'once');
+select is(pg_temp.asked(), 2::bigint, 'the client was warned again');
+-- Each complaint stops it
+savepoint before_release;
+select tests.authenticate_as('client_a');
+select lives_ok($$select public.transition_booking(pg_temp.id('job3'), 'disputed', 'Faltou terminar')$$, 'the client can still tell a problem, weeks after the date of the job');
+select tests.clear_authentication();
+select is(private.release_unanswered_jobs(now() + interval '9 days'), 0, 'a dispute stops it');
+rollback to savepoint before_release;
+insert into public.content_reports (reporter_id, target_type, target_id, target_user_id, reason)
+values (tests.uid('client_a'), 'provider', tests.uid('provider_a'), tests.uid('provider_a'), 'fraude');
+select is(private.release_unanswered_jobs(now() + interval '9 days'), 0, 'an open report stops it');
+select is(private.kept_payments_late(now() + interval '9 days'), 1::bigint, 'and a person sees it');
+update public.content_reports set status = 'dismissed';
+update public.providers set status = 'suspended' where id = tests.uid('provider_a');
+select is(private.release_unanswered_jobs(now() + interval '9 days'), 0, 'a suspended account stops it');
+rollback to savepoint before_release;
+-- A scheduler that was stopped never releases without a warning first
+update private.kept_release_dates set warned_at = null where booking_id = pg_temp.id('job3');
+select is(private.release_unanswered_jobs(now() + interval '30 days'), 0, 'late, it warns first');
+select is(private.release_unanswered_jobs(now() + interval '30 days 23 hours'), 0, 'gives one day');
+rollback to savepoint before_release;
+select is(private.release_unanswered_jobs(now() + interval '7 days'), 1, 'after 7 days without a complaint it is released');
+select is((select status::text from public.bookings where id = pg_temp.id('job3')), 'released', 'the job is closed');
+select is((select reason || coalesce(actor_id::text, '') from public.booking_events where booking_id = pg_temp.id('job3') and to_status = 'released'), 'Sem reclamação em 7 dias', 'and the history says why');
+select is(private.release_unanswered_jobs(now() + interval '8 days'), 0, 'only once');
+select is(public.held_payout_queue() -> 'due' -> 0 ->> 'charge', 'pay_p3', 'and the Pix is ready to leave');
+-- Without kept money nothing changes
+insert into ids select 'job4', tests.make_booking('provider_a', 'client_a', 't-reparo', tests.sp_period(tests.at(-19, 2, '10:00')), 'completed', 10000);
+select is(private.release_unanswered_jobs(now() + interval '60 days'), 0, 'a job paid the old way waits as before');
+select tests.authenticate_as('client_a');
+select throws_ok($$select public.transition_booking(pg_temp.id('job4'), 'disputed', 'Tarde')$$, 'P0001', 'invalid_transition', 'and keeps the deadline it had');
+select throws_ok($$select private.release_unanswered_jobs()$$, '42501', null, 'nobody calls it from the app');
+select tests.clear_authentication();
 
 select * from finish();
 rollback;

@@ -22,7 +22,7 @@ export const hoje = {
   retidoLinhas: {
     to_refund: (n: number) => (n === 1 ? '1 serviço cancelado espera a devolução ao cliente.' : `${n} serviços cancelados esperam a devolução ao cliente.`),
     stuck: (n: number) => (n === 1 ? '1 valor confirmado pelo cliente não foi enviado há mais de 1 dia.' : `${n} valores confirmados pelos clientes não foram enviados há mais de 1 dia.`),
-    unanswered: (n: number) => (n === 1 ? '1 serviço feito está sem resposta do cliente há mais de 3 dias.' : `${n} serviços feitos estão sem resposta do cliente há mais de 3 dias.`),
+    late: (n: number) => (n === 1 ? '1 valor retido está parado: já passaram mais de 8 dias do serviço e ele não terminou.' : `${n} valores retidos estão parados: já passaram mais de 8 dias dos serviços e eles não terminaram.`),
   },
   pedidosTitulo: 'Pedidos parados',
   pedidosIntro: 'Abertos há mais de 2 horas sem nenhuma proposta. Procure quem atende ou fale com o cliente.',

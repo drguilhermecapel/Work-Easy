@@ -60,7 +60,7 @@ export const chaves: Record<string, TextoChave> = {
   escrow_enabled: {
     titulo: 'Pagamento retido até a confirmação',
     grupo: 'pessoas',
-    ligada: 'O pagamento fica na conta do WorkEasy. Quando o cliente confirma o serviço, a parte de quem trabalhou sai sozinha por Pix.',
+    ligada: 'O pagamento fica na conta do WorkEasy. Quando o cliente confirma o serviço, a parte de quem trabalhou sai sozinha por Pix. Sem reclamação em 7 dias, sai do mesmo jeito.',
     desligada: 'O pagamento novo segue direto para quem trabalha. O que já está retido continua esperando a confirmação.',
     cuidado: 'Guardar dinheiro de outras pessoas tem regra do Banco Central e efeito no imposto. Nunca retire da conta o valor retido.',
     frase: RESPOSTA_DO_ADVOGADO,

@@ -12,7 +12,7 @@ import { useRidesShown } from '../../lib/useRidesShown';
 import { useJourney } from '../../lib/useJourney';
 import { setRoleMode } from '../../lib/roleMode';
 import { getBooking, listBookingEvents } from '../../services/bookings';
-import { listBookingPayments } from '../../services/payments';
+import { isPaid, listBookingPayments } from '../../services/payments';
 import { getMyReceiving } from '../../services/proBilling';
 import { getBookingReview } from '../../services/reviews';
 import { getServiceProjectNotice } from '../../services/projectPlans';
@@ -169,7 +169,7 @@ const BookingDetail: React.FC<{ id: string; userId: string }> = ({ id, userId })
           <BookingAgreement booking={booking} occupationName={occupationName} />
         </Suspense>
       )}
-      <BookingActions key={booking.status} booking={booking} now={loadedAt} onDone={done} />
+      <BookingActions key={booking.status} booking={booking} now={loadedAt} kept={payments.some(item => item.escrow && isPaid(item))} onDone={done} />
       {booking.role && booking.origin === 'platform' && ['accepted', 'paid', 'in_progress'].includes(booking.status) &&
         <RideLink id={id} />}
       <PaymentPanel

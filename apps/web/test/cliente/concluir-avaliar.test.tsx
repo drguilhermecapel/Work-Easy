@@ -108,11 +108,25 @@ describe('finishing and reviewing in one screen (plan SC-10)', () => {
     world.payments = [paymentRow({ escrow: true })];
     const { unmount } = renderDetail();
     expect(await screen.findByText(t.foiFeitoRetido)).toBeInTheDocument();
+    expect(screen.queryByText(/Se você não responder até/)).not.toBeInTheDocument();
     unmount();
     world.payments = [paymentRow()];
     renderDetail();
     expect(await screen.findByRole('heading', { name: t.foiFeitoTitulo })).toBeInTheDocument();
     expect(screen.queryByText(t.foiFeitoRetido)).not.toBeInTheDocument();
+  });
+
+  it('gives the date the kept payment leaves without an answer, and takes a problem until then (DD240)', async () => {
+    // Marked as done 3 weeks after the date of the job: the old deadline is long gone
+    start('2030-02-07T12:00:00Z');
+    world.bookings = [bookingRow({ status: 'completed' })];
+    world.payments = [paymentRow({ escrow: true })];
+    world.events = [{ id: 'e1', booking_id: 'book-1', from_status: 'in_progress', to_status: 'completed', actor_id: null, reason: null, at: '2030-02-05T13:00:00Z' }];
+    renderDetail();
+    expect(await screen.findByText(t.foiFeitoPrazo('12/02/2030 10:00'))).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: t.problema }));
+    expect(screen.getByRole('button', { name: t.problemaEnviar })).toBeInTheDocument();
+    expect(screen.queryByText(t.problemaPrazo)).not.toBeInTheDocument();
   });
 
   it('"Tive um problema" sends the reason and marks the booking as with a problem', async () => {

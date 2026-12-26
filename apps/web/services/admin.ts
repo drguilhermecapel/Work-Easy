@@ -1270,7 +1270,7 @@ export interface AdminToday {
   requests: TodayRequest[];
   rides_on: boolean;
   /** Money of other people in the platform's Asaas account, and what in it waits for somebody (DD240). */
-  held: Record<'cents' | 'to_refund' | 'stuck' | 'unanswered', number>;
+  held: Record<'cents' | 'to_refund' | 'stuck' | 'late', number>;
 }
 
 export const getAdminToday = async (): Promise<AdminToday> => {
@@ -1281,7 +1281,7 @@ export const getAdminToday = async (): Promise<AdminToday> => {
     waitlist_top: raw?.waitlist_top ?? null,
     requests: Array.isArray(raw?.requests) ? raw.requests : [],
     rides_on: raw?.rides_on === true,
-    held: { cents: 0, to_refund: 0, stuck: 0, unanswered: 0, ...raw?.held },
+    held: { cents: 0, to_refund: 0, stuck: 0, late: 0, ...raw?.held },
   };
 };
 

@@ -70,7 +70,7 @@ sinais do painel acima (S01 a S21, sem S14, aposentado com o plano Pro) e seis d
 | L05 | Cadastro de motorista com a previsão de resposta vencida (`private.ride_dossiers.due_on`, DM-11). Ficha devolvida ou em rascunho não conta |
 | L06 | Corridas com 70% de um limite: mensagens do mês, aparelhos, motoristas ou corridas ao mesmo tempo (DM-14). O que fazer: `docs/RUNBOOKS.md`, "Corridas perto do limite" |
 | L07 | Valor que o cliente confirmou e não saiu há mais de 1 dia (DD240). O que fazer: `docs/RUNBOOKS.md`, "Pagamento retido" |
-| L08 | Serviço feito, com valor retido, sem resposta do cliente há mais de 3 dias. Falar com o cliente; o valor não sai sozinho |
+| L08 | Valor retido de serviço que não terminou, mais de 8 dias depois da data: o profissional não marcou como feito, ou uma denúncia ou suspensão parou a liberação automática (DD240). O que fazer: `docs/RUNBOOKS.md`, "Pagamento retido" |
 
 Às segundas chega também o **resumo semanal**, mesmo sem ocorrência: pedidos dos últimos 7 dias,
 quantos tiveram proposta em até 2 h, atendimentos pagos, profissionais aprovados e em análise.

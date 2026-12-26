@@ -26,6 +26,12 @@ const TABLES: Record<string, Record<string, Record<string, unknown>>> = {
   neighborhoods: { n1: { name: 'Pinheiros' } },
 };
 
+it('completes the question about a kept payment (DD240)', async () => {
+  const params = { booking_id: 'b1', release_at: '2030-01-22T17:00:00Z' };
+  const context = await notificationContext({ template: 'confirmar_servico', params, user_id: CLIENT }, db);
+  expect(resolveParams('confirmar_servico', params, context)).toEqual({ occupation_name: 'Eletricista', release_at: '2030-01-22T17:00:00Z' });
+});
+
 const db: LookupDb = { one: async (table, _select, _column, value) => TABLES[table]?.[value] ?? null };
 
 describe('notification context', () => {

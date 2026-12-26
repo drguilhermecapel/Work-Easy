@@ -231,7 +231,7 @@ const PaymentPanel: React.FC<Props> = ({ booking, payments, escrowEnabled, today
         </button>
         <p className="text-xs text-gray-500">
           {escrowEnabled
-            ? 'O valor fica guardado com o WorkEasy e só vai para o profissional depois que você confirmar o serviço.'
+            ? 'O valor fica guardado com o WorkEasy e só vai para o profissional depois que você confirmar o serviço, ou 7 dias depois, se você não avisar um problema.'
             : 'O pagamento é feito pelo app, por Pix ou fatura do Asaas.'}{' '}
           Dados de cartão são digitados na página do Asaas, nunca aqui.
         </p>

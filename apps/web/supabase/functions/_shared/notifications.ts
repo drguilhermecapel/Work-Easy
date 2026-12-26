@@ -87,11 +87,12 @@ export const TEMPLATES: Record<TemplateName, TemplateSpec> = {
     subject: 'Atendimento cancelado',
     body: 'O atendimento de {occupation_name} em {starts_at} foi cancelado. Abra o WorkEasy para ver os detalhes.',
   },
-  // DD240. To the client, when the job is marked as done and the payment waits for the answer.
+  // DD240. To the client, when the job is marked as done and the payment waits for the answer, and again 2 days before
+  // it leaves without one.
   confirmar_servico: {
-    params: ['occupation_name'],
+    params: ['occupation_name', 'release_at'],
     subject: 'O serviço foi feito?',
-    body: 'O serviço de {occupation_name} foi marcado como feito. Abra o WorkEasy e confirme: o profissional só recebe depois da sua resposta.',
+    body: 'O serviço de {occupation_name} foi marcado como feito. Abra o WorkEasy e confirme, ou conte um problema até {release_at}. Sem resposta sua, o pagamento vai para o profissional.',
   },
   lembrete_atendimento: {
     params: ['occupation_name', 'starts_at', 'other_party_name'],

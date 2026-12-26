@@ -31,7 +31,7 @@ function StuckRequests({ rows }: { rows: TodayRequest[] }) {
 
 /** Money in the account that belongs to clients and to who worked (DD240): how much, and what is stopped in it. */
 function HeldMoney({ held }: { held: AdminToday['held'] }) {
-  const lines = (['to_refund', 'stuck', 'unanswered'] as const).filter(key => held[key] > 0);
+  const lines = (['to_refund', 'stuck', 'late'] as const).filter(key => held[key] > 0);
   if (held.cents <= 0 && lines.length === 0) return null;
   return <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-base text-amber-900">
     {held.cents > 0 && <p>{t.retido(formatCents(held.cents))}</p>}

@@ -1450,7 +1450,7 @@ Para encerrar, registrar o desfecho estruturado após prestar atendimento, reage
 
 ## Pagamento retido (sinais L07 e L08, DD240)
 
-Com `escrow_enabled` ligada, o cliente paga na conta Asaas da plataforma e a parte do profissional sai por Pix, sozinha, depois que o cliente toca em "Confirmar que foi feito".
+Com `escrow_enabled` ligada, o cliente paga na conta Asaas da plataforma e a parte do profissional sai por Pix, sozinha, depois que o cliente toca em "Confirmar que foi feito" ou depois de 7 dias sem reclamação.
 
 **Antes de ligar.** Resposta escrita do advogado (pergunta 2 do pacote), termos de uso e do prestador revisados (hoje as minutas dizem que nada fica retido: `docs/juridico/01`, itens 6.6 e 7.5, e `02`, itens 11.8 e 12.4), contador avisado de que o valor cheio passa pela conta da empresa, autorização de saque configurada no Asaas (DD232) e um serviço de teste de R$ 5,00 pago, confirmado e recebido em outra conta.
 
@@ -1474,7 +1474,16 @@ from public.provider_payouts o where o.payment_id is not null order by o.created
 
 Nunca pague à mão um serviço que tem envio em `requested` ou `sent`: o dinheiro sai duas vezes. Pagou à mão por outro motivo? O sistema não sabe e vai enviar: resolva a disputa ou desligue a tarefa antes.
 
-**L08, cliente não respondeu.** O valor não sai sozinho. Falar com o cliente. Ele confirma ou marca "Tive um problema" no atendimento; o problema a administração resolve em `/admin/disputas`, com o motivo. **Limite conhecido:** se ele nunca responde, nenhuma tela libera o valor: o profissional não abre disputa de serviço feito, e a administração só resolve disputa aberta. O que fazer nesse caso é decisão do dono, a tomar antes de ligar a chave (DD240).
+**Cliente que não responde.** O valor sai sozinho 7 dias depois do serviço, com aviso 2 dias antes. Nada a fazer.
+
+**L08, parado depois do prazo.** A liberação automática não aconteceu. Ver o motivo:
+
+| Situação do atendimento | O que fazer |
+|---|---|
+| Pago ou em andamento | O profissional não marcou como feito. Falar com ele; ao marcar, o cliente ganha 7 dias para responder. Se o serviço não aconteceu, cancelar e devolver |
+| Feito, com denúncia aberta do cliente contra o profissional | Resolver a denúncia em `/admin`. Descartada, o valor sai na hora seguinte. Se ela procede, devolver ao cliente |
+| Feito, com o profissional suspenso | O valor fica até a suspensão acabar ou você devolver |
+| Feito, sem nada disso | Conferir a tarefa `workeasy-release-unanswered` e os registros do banco (`release_unanswered_jobs`) |
 
 **Devolver ao cliente.** No painel do Asaas, na cobrança, como nos outros. Devolução parcial diminui a parte do profissional, na mesma proporção. Depois que o Pix saiu para o profissional, a devolução sai do caixa da plataforma.
 

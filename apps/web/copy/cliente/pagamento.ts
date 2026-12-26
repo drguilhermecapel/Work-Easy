@@ -6,7 +6,7 @@ export const pagamento = {
   // The two sentences of decision 22 of the plan: where the money goes and how to ask for it back
   destino: 'Você paga ao WorkEasy, que passa ao profissional a parte dele. A tarifa do Pix não é somada ao seu valor.',
   // Payment kept until the client confirms the job (DD240)
-  destinoRetido: 'O seu pagamento fica guardado com o WorkEasy. O profissional só recebe depois que você confirmar aqui que o serviço foi feito. A tarifa do Pix não é somada ao seu valor.',
+  destinoRetido: 'O seu pagamento fica guardado com o WorkEasy. O profissional só recebe depois que você confirmar aqui que o serviço foi feito. Se você não responder nem avisar um problema em 7 dias, ele recebe do mesmo jeito. A tarifa do Pix não é somada ao seu valor.',
   devolucao: (numero: string) => `Se o serviço não acontecer, peça a devolução pelo atendimento ao cliente e diga o número ${numero}.`,
   sac: 'Atendimento ao cliente',
   pagar: 'Pagar com Pix',
