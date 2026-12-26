@@ -34,6 +34,8 @@ Documento O37 · 26/12/2026. O dono decidiu não gastar com advogado. Este docum
 | Fraqueza | Ela pode não pagar; exige lembrar | A pergunta 2 fica sem resposta | Idem, com risco maior |
 | Falta antes de ligar | Profissionais de acordo e contador dizer como emitir a nota | Resposta escrita do Asaas e registro do risco assumido | Resposta escrita do Asaas, termos publicados e teste de ponta a ponta |
 
+**Portões que continuam valendo.** B e C só descontam os 10% com `commission_enabled` ligada. Para isso, [DECISOES](../DECISOES.md), seção 4, exige parecer escrito e 20 serviços pagos pelo app, entre outras condições, e os 20 da fase sem taxa são pagos direto e não contam. A escolha do dono ou a resposta do Asaas não substitui esses portões: seria preciso uma decisão nova que mude a regra.
+
 **Por que A.** O WorkEasy recebe só o que é dele, então o fato que gera a pergunta 2 deixa de existir. O custo é a inadimplência, e com 8 profissionais ela se mede em um mês. Com 20 serviços de R$ 200, a exposição total é de R$ 400.
 
 **Regras de A.**
@@ -61,7 +63,7 @@ Nesses casos, o prazo perdido costuma custar mais do que a consulta.
 **Asaas, para ter resposta por escrito:**
 
 ```text
-Olá! Sobre o protocolo 2281028: somos uma plataforma que conecta clientes a profissionais autônomas de limpeza.
+Olá! Sobre o protocolo [PROTOCOLO]: somos uma plataforma que conecta clientes a profissionais autônomas de limpeza.
 1. Na cobrança com split para a subconta da profissional, quem é o recebedor perante o Banco Central: vocês, nós ou ela?
 2. Nós precisamos de alguma autorização ou cadastro para usar o split?
 3. O contrato permite manter o valor na nossa conta até o cliente confirmar o serviço e só depois repassar por Pix?
