@@ -37,6 +37,8 @@ interface Props {
     booking: BookingView;
     events: BookingEventRow[];
     payments: PaymentRow[];
+    /** platform_settings.escrow_enabled */
+    escrowEnabled: boolean;
     review: ReviewRow | null;
     /** The client asked to change the time of this booking. */
     projectNotice: unknown;
@@ -62,7 +64,7 @@ const title = 'text-lg font-bold text-gray-800';
  * time (the address, then the Pix, then "foi feito?" and the stars), who to talk to, and the rest closed at the end.
  */
 const ClientBooking: React.FC<Props> = ({ data, userId, error, reload }) => {
-  const { booking, events, payments, review, projectNotice, publicRatings, loadedAt, today } = data;
+  const { booking, events, payments, review, projectNotice, escrowEnabled, publicRatings, loadedAt, today } = data;
   const { status } = booking;
   const occupation = findOccupation(booking.occupation_slug)?.name ?? booking.occupation_slug;
   const when = formatPeriod(booking.when);
@@ -140,6 +142,7 @@ const ClientBooking: React.FC<Props> = ({ data, userId, error, reload }) => {
       <FinishAndReview
         booking={booking}
         payments={payments}
+        events={events}
         review={review}
         publicRatings={publicRatings}
         occupationName={occupation}
@@ -223,7 +226,7 @@ const ClientBooking: React.FC<Props> = ({ data, userId, error, reload }) => {
       {paying && (
         <section aria-labelledby="servico-pagar" className={`${cardClassRoomy} space-y-3`}>
           <h2 id="servico-pagar" ref={later ? focusOnMount : undefined} tabIndex={-1} className={`${title} focus:outline-hidden`}>{pagamento.titulo(formatCents(booking.price_cents))}</h2>
-          <PixPayNow booking={booking} pending={open} today={today} onPaid={reload} onlyOpen={stillOpen} />
+          <PixPayNow booking={booking} pending={open} today={today} onPaid={reload} onlyOpen={stillOpen} kept={escrowEnabled} />
         </section>
       )}
       {review && status !== 'released' && (

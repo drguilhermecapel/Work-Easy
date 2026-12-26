@@ -33,7 +33,7 @@
 | Conta | Entrada por código de 6 dígitos, por e-mail ou SMS. Só maiores de 18 anos. Uma conta por pessoa. | 3 |
 | Pedidos | Profissionais aprovados do bairro mandam propostas. Não garantimos resposta nem prazo. | 4 |
 | Agenda | O horário só vale quando o profissional aceita. No trabalho doméstico, o app limita a 2 dias por semana com o mesmo profissional na mesma casa. | 5 |
-| Preço e pagamento | O preço é do profissional. O pagamento pelo app usa o Asaas, quando disponível. Hoje o WorkEasy não soma taxa ao seu preço e não adota pagamento retido [CONDICIONAL: depende de parecer]. | 6 |
+| Preço e pagamento | O preço é do profissional. O pagamento pelo app usa o Asaas, quando disponível. O WorkEasy não soma taxa ao seu preço. O valor pode ficar guardado até você confirmar o serviço, e a tela avisa antes de pagar [CONDICIONAL: só com `escrow_enabled` ligada]. | 6 |
 | Cancelar | Até o pagamento, você cancela no app. Depois de pagar, fale com o SAC. O direito de arrependimento do CDC é respeitado, nos termos da lei. | 7 |
 | Avaliações | Só quem pagou pelo app avalia. Em algumas profissões não há avaliação pública. Hoje não existe posição paga na busca. | 8 |
 | Profissões reguladas | O registro aparece como "informado" ou "confirmado". O WorkEasy não substitui o conselho e não dá aconselhamento. Sem telemedicina nem prontuário. | 9 |
@@ -194,7 +194,7 @@ Estas frases descrevem o papel de cada um. Elas não retiram direitos que a lei 
 
 **6.5 Pagamento fora do app.** Você pode combinar o pagamento direto com o profissional. **Nesse caso, o WorkEasy não recebe, não confere e não registra o pagamento, e os recursos de pagamento, reembolso e avaliação do app não se aplicam a ele.** Atendimentos de "cliente próprio" do profissional são cobrados por ele.
 
-**6.6 Pagamento retido, "Liberar" e comissão.** [CONDICIONAL: depende de parecer] Hoje o WorkEasy não adota o pagamento retido (guardar o valor para liberá-lo depois) e não cobra comissão do profissional. O botão "Liberar atendimento" registra a sua confirmação de que o serviço foi feito como combinado e hoje não move dinheiro. Se esses recursos forem ligados, será depois de parecer jurídico, com instituição autorizada para a custódia quando for o caso, e com aviso destacado e nova versão destes Termos. Se houver comissão, ela não será somada ao preço que você paga.
+**6.6 Pagamento retido, "Liberar" e comissão.** [CONDICIONAL: só com `escrow_enabled` ligada] O valor pago pode ficar guardado na conta do WorkEasy até você confirmar que o serviço foi feito, e a tela avisa antes de pagar. A sua confirmação envia a parte do profissional por Pix. Passados 7 dias sem confirmação e sem reclamação, ela é enviada do mesmo jeito, depois de dois avisos. Uma reclamação sua para o envio. O fim do prazo não tira o seu direito de reclamar. A regra completa está na seção "Pagamento guardado até a confirmação" de `content/legal/termos.md`. Sem o aviso na tela, a confirmação só registra que o serviço foi feito e não move dinheiro. Hoje o WorkEasy não cobra comissão do profissional. Se houver comissão, ela não será somada ao preço que você paga.
 
 **6.7 Cobrança errada ou não reconhecida.** Fale com o SAC. Se a cobrança estiver errada, pedimos o estorno ao Asaas.
 
@@ -221,7 +221,7 @@ Resumo. As regras completas estão na Política de Cancelamento, Reembolso e Gar
 
 **7.4 Direito de arrependimento.** [CONDICIONAL: depende de parecer quanto ao serviço já iniciado ou executado] Quando a contratação acontece fora de um estabelecimento comercial, como pela internet, o CDC permite desistir em até 7 dias. O prazo conta da contratação ou do recebimento do serviço. Os valores pagos são devolvidos, atualizados (art. 49) [incerto: lei não reaberta]. O Decreto 7.962/2013 (art. 5º) manda informar de forma clara os meios para exercer esse direito. Ele pode ser exercido pela mesma ferramenta da contratação ou por outro meio. Por enquanto, o meio é o SAC. Como o direito se aplica a serviço já iniciado, e como pedir, está no documento 04.
 
-**7.5 Garantia.** **O WorkEasy não oferece garantia própria de refazer o serviço ou de devolver o valor.** [CONDICIONAL: depende de parecer e de ligar o pagamento retido] Isso não afeta os direitos que a lei dá a você contra quem presta o serviço. Por exemplo, em caso de vício de qualidade, o CDC permite pedir a reexecução do serviço, a restituição da quantia paga ou o abatimento proporcional do preço (art. 20) [incerto: lei não reaberta]. O WorkEasy ajuda como mediador, pelo SAC.
+**7.5 Garantia.** **O WorkEasy não oferece garantia própria de refazer o serviço ou de devolver o valor.** O pagamento guardado (item 6.6) não é garantia: ele só adia o repasse enquanto você confere o serviço. Isso não afeta os direitos que a lei dá a você contra quem presta o serviço. Por exemplo, em caso de vício de qualidade, o CDC permite pedir a reexecução do serviço, a restituição da quantia paga ou o abatimento proporcional do preço (art. 20) [incerto: lei não reaberta]. O WorkEasy ajuda como mediador, pelo SAC.
 
 ### 8. Avaliações
 
@@ -406,7 +406,7 @@ Esta seção é interna. Cada ponto diz o que o rascunho assume e o que precisa 
 8. **Documentos que vencem.** `provider_documents.expires_at` existe, mas nada o aplica nem avisa (item 2.4, f).
 9. **Histórico dos Termos.** Só a string da versão fica registrada, não o texto de cada versão (item 1.5).
 10. **Registros de acesso.** Não há definição de onde ficam (item 13.3).
-11. **Pagamento retido na tela.** Se `escrow_enabled` for ligado, `PaymentPanel.tsx` passa a dizer "Pagamento retido: o valor só é repassado ao profissional depois que o atendimento é concluído e liberado", mas `payments-create` nunca retém o valor. Ligar a chave sem implementar a retenção faria a tela prometer o que o sistema não faz (item 6.6).
+11. **Pagamento retido na tela.** Se `escrow_enabled` for ligado, `PaymentPanel.tsx` passa a dizer "Pagamento retido: o valor só é repassado ao profissional depois que o atendimento é concluído e liberado", e o valor fica mesmo retido desde a DD240 (item 6.6). Pendência resolvida em 26/12/2026.
 12. **Menu Cuidado.** `navModelFor` (`components/navItems.ts`) mostra "Cuidado" a todo cliente com sessão, enquanto `DECISOES.md` (D12) manda não divulgar o menu antes dos pré-requisitos (item 5.7).
 13. **Dados de saúde na linha Cuidado.** A tela diz "O WorkEasy não pede dados de saúde" e avisa que campos de texto livre (preferências, contato de emergência, observações do plantão, descrição do pedido) podem receber esse tipo de dado. O item 5.7 (c) diz só que o app "não foi feito para guardar" tais dados.
 14. **Documento de arquitetura.** A tabela de rotas de `ARQUITETURA.md` diz que o login é "por código (e-mail ou WhatsApp/SMS)", mas `services/auth.ts` envia o código só por e-mail ou SMS. O texto (item 3.1) segue o código.
@@ -432,7 +432,7 @@ Esta seção é interna. Cada ponto diz o que o rascunho assume e o que precisa 
 | `proposal_limit` | 3 | 4.2 |
 | `labor_lock_days_per_week` | 2 | 5.6, 5.7 |
 | `commission_enabled` | false | 6.6 |
-| `escrow_enabled` | false | 6.6. Hoje só muda um texto da tela de pagamento: `payments-create` grava `escrow: false` sempre. |
+| `escrow_enabled` | false | 6.6. Desde a DD240 a chave tem efeito: ligada, o valor fica na conta da plataforma até o cliente confirmar. Itens 6.6 e 7.5 revistos em 26/12/2026. |
 
 ### F. Antes de publicar
 

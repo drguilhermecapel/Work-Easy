@@ -23,6 +23,7 @@ export type TemplateName =
   | 'proposta_recebida'
   | 'atendimento_confirmado'
   | 'atendimento_cancelado'
+  | 'confirmar_servico'
   | 'lembrete_atendimento'
   | 'pagamento_recebido'
   | 'orcamento_respondido'
@@ -85,6 +86,13 @@ export const TEMPLATES: Record<TemplateName, TemplateSpec> = {
     params: ['occupation_name', 'starts_at'],
     subject: 'Atendimento cancelado',
     body: 'O atendimento de {occupation_name} em {starts_at} foi cancelado. Abra o WorkEasy para ver os detalhes.',
+  },
+  // DD240. To the client, when the job is marked as done and the payment waits for the answer, and again 2 days before
+  // it leaves without one.
+  confirmar_servico: {
+    params: ['occupation_name', 'release_at'],
+    subject: 'O serviço foi feito?',
+    body: 'O serviço de {occupation_name} foi marcado como feito. Abra o WorkEasy e confirme, ou conte um problema até {release_at}. Sem resposta sua, o pagamento vai para o profissional.',
   },
   lembrete_atendimento: {
     params: ['occupation_name', 'starts_at', 'other_party_name'],
@@ -222,6 +230,7 @@ const ROUTE_OF: Partial<Record<TemplateName, (params: unknown) => string | null>
   pedido_expirado: params => (idParam(params, 'request_id') ? `/pedidos/${idParam(params, 'request_id')}` : null),
   atendimento_confirmado: params => (idParam(params, 'booking_id') ? `/atendimentos/${idParam(params, 'booking_id')}` : null),
   atendimento_cancelado: params => (idParam(params, 'booking_id') ? `/atendimentos/${idParam(params, 'booking_id')}` : null),
+  confirmar_servico: params => (idParam(params, 'booking_id') ? `/atendimentos/${idParam(params, 'booking_id')}` : null),
   lembrete_atendimento: params => (idParam(params, 'booking_id') ? `/atendimentos/${idParam(params, 'booking_id')}` : null),
   agendamento_solicitado: params => (idParam(params, 'booking_id') ? `/atendimentos/${idParam(params, 'booking_id')}` : null),
   pagamento_recebido: params => (idParam(params, 'booking_id') ? `/atendimentos/${idParam(params, 'booking_id')}` : null),

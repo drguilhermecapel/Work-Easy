@@ -40,6 +40,9 @@ const deps: PaymentsCreateDeps = {
       ) as { asaas_wallet_id: string | null } | null;
       return row?.asaas_wallet_id ?? null;
     },
+    async chargeTerms(providerId) {
+      return must(await serviceClient().rpc('held_charge_terms', { p_provider: providerId })) as { hold: boolean; key: boolean };
+    },
     getCustomerId,
     saveCustomerId,
     getProfile,

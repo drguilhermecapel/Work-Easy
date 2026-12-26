@@ -38,15 +38,16 @@ describe('held payment wording needs platform_settings.escrow_enabled', () => {
         </MemoryRouter>
       </AuthProvider>,
     );
-    expect(await screen.findByText(/Pagamento retido: o valor só é repassado/)).toBeInTheDocument();
+    expect(await screen.findByText(/O valor fica guardado com o WorkEasy/)).toBeInTheDocument();
     expect(screen.queryByText(/O pagamento é feito pelo app/)).not.toBeInTheDocument();
   });
 });
 
-describe('held payment status without escrow', () => {
-  it('is read as received when the setting is off', async () => {
-    // Same module registry as above, so the cached settings still say escrow on:
-    // the wording below is checked in the component through its prop instead
+describe('a payment kept until the client confirms (DD240)', () => {
+  it.each([
+    ['received', /recebido e guardado até o serviço ser confirmado/],
+    ['released', /^(?!.*guardado).* pelo app:/],
+  ])('says where the money is when it is %s, whatever the setting says now', async (status, text) => {
     const { default: PaymentPanel } = await import('../../components/cliente/PaymentPanel');
     const { roleIn } = await import('../../services/bookings');
     const raw = bookingRow();
@@ -59,16 +60,9 @@ describe('held payment status without escrow', () => {
     };
     render(
       <MemoryRouter>
-        <PaymentPanel
-          booking={booking}
-          payments={[paymentRow({ status: 'held' }) as never]}
-          escrowEnabled={false}
-          today="2030-01-01"
-          onChanged={() => undefined}
-        />
+        <PaymentPanel booking={booking} payments={[paymentRow({ status, escrow: true }) as never]} escrowEnabled={false} today="2030-01-01" onChanged={() => undefined} />
       </MemoryRouter>,
     );
-    expect(screen.getByText(/Pagamento recebido pelo app/)).toBeInTheDocument();
-    expect(screen.queryByText(/retido/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(text);
   });
 });

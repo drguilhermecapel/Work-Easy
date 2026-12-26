@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { handler, type OpenPayout } from '../../supabase/functions/asaas-withdrawal-auth/handler.ts';
-import { payoutReference } from '../../supabase/functions/provider-payout/handler.ts';
+import { payoutReference } from '../../supabase/functions/_shared/payouts.ts';
 import { baseDeps, post } from './helpers.ts';
 
 // DD232: Asaas asks before money leaves. Only a payout the platform opened, sent and recorded is approved.
@@ -11,7 +11,7 @@ const PAYOUT = '66666666-6666-4666-8666-666666666666';
 let row: OpenPayout | null;
 let enabled: boolean;
 beforeEach(() => {
-  row = { id: PAYOUT, amount_cents: 9010, provider_ref: 'tr-1', status: 'sent' };
+  row = { id: PAYOUT, amount_cents: 9010, provider_ref: 'tr-1', payment_id: null, status: 'sent' };
   enabled = true;
 });
 const transfer = (extra: object = {}) => ({ type: 'TRANSFER', transfer: { id: 'tr-1', value: 90.1, externalReference: payoutReference(PAYOUT), ...extra } });
@@ -51,6 +51,13 @@ describe('asaas-withdrawal-auth', () => {
   it('refuses everything once payouts are turned off', async () => {
     enabled = false;
     expect((await ask(transfer())).body.status).toBe('REFUSED');
+  });
+
+  it('still releases a kept payment: the client already confirmed the job (DD240)', async () => {
+    enabled = false;
+    row!.payment_id = '88888888-8888-4888-8888-888888888888';
+    expect((await ask(transfer())).body.status).toBe('APPROVED');
+    expect((await ask(transfer({ value: 200 }))).body.status).toBe('REFUSED');
   });
 
   it('gives no verdict while the reference is not stored, so Asaas asks again', async () => {

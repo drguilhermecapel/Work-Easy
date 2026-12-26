@@ -102,6 +102,13 @@ describe('paying with Pix (plan SC-09)', () => {
     expect(screen.queryByRole('link', { name: /página de pagamento/ })).not.toBeInTheDocument();
   });
 
+  it('says that a kept payment waits for the confirmation (DD240)', async () => {
+    world.payments = [{ ...PENDING, escrow: true }];
+    renderDetail();
+    expect(await screen.findByText(t.destinoRetido)).toBeInTheDocument();
+    expect(screen.queryByText(t.destino)).not.toBeInTheDocument();
+  });
+
   it('gives the number of the service to who will ask for the money back', async () => {
     renderDetail();
     expect(await screen.findByText(/^Se o serviço não acontecer, peça a devolução .* BOOK-1\.$/)).toBeInTheDocument();

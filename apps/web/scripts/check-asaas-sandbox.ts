@@ -62,6 +62,7 @@ function booking(client: AsaasClient, wallet: string, customer: { id: string | n
     admin: {
       hasPaidPayment: async () => false,
       findOpenPayment: async () => (rows.find(row => row.status === 'pending') ?? null) as PaymentRecord | null,
+      chargeTerms: async () => ({ hold: false, key: false }),
       getProviderWallet: async () => wallet,
       getCustomerId: async () => customer.id,
       saveCustomerId: async (_user, ref) => void (customer.id = ref),

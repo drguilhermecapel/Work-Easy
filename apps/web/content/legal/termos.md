@@ -30,6 +30,41 @@ O cálculo é feito em centavos por serviço, descartando frações de centavo d
 
 Não há comissão sobre clientes próprios, escalas contratadas fora do aplicativo ou serviços sem liberação. As cobranças de clientes próprios podem ter tarifas do provedor de pagamentos.
 
+## Pagamento guardado até a confirmação
+
+O pagamento de um serviço pode ficar guardado na conta do Work Easy até o cliente confirmar que o serviço foi feito. Quando isso acontece, a tela avisa antes do pagamento. Sem esse aviso, esta seção não se aplica àquela cobrança.
+
+O Work Easy guarda esse valor só para repassar ao profissional, com o desconto da comissão quando houver, ou devolver ao cliente. O valor guardado não rende juros para nenhuma das partes.
+
+### Quando o profissional recebe
+
+A parte do profissional é enviada por Pix quando acontece uma destas situações:
+
+- o cliente confirma, no atendimento, que o serviço foi feito;
+- passam 7 dias sem confirmação e sem reclamação do cliente.
+
+Os 7 dias contam do fim do horário marcado ou do momento em que o profissional marca o serviço como feito, o que acontecer por último. O cliente recebe um aviso com a data quando o serviço é marcado como feito e outro cerca de 2 dias antes do fim do prazo.
+
+### Se houver um problema
+
+Enquanto o valor estiver guardado, o cliente pode avisar pelo botão "Tive um problema", no atendimento, ou pelo [SAC](/sac). O envio ao profissional para até a equipe analisar o caso, com os registros e as duas partes. Conforme a análise, o valor é enviado ao profissional ou devolvido ao cliente, no todo ou em parte.
+
+O envio automático depois dos 7 dias também para enquanto houver denúncia do cliente contra o profissional em análise, conta do profissional suspensa ou pagamento em revisão.
+
+Se o serviço não acontecer, peça a devolução pelo SAC e informe o número do atendimento.
+
+### Depois do envio
+
+A confirmação, ou o fim dos 7 dias, encerra só a espera do pagamento. O cliente não perde o direito de reclamar do serviço nem os prazos do Código de Defesa do Consumidor. A reclamação feita depois do envio é recebida pelo SAC.
+
+### Para quem trabalha
+
+- Para receber, cadastre uma chave Pix no seu nome. Sem chave válida, o valor espera a correção.
+- Marque o serviço como feito assim que terminar. O prazo de 7 dias depende dessa marcação.
+- Com a comissão aceita, você recebe os 90% combinados. Sem comissão, a tarifa cobrada para receber o pagamento do cliente sai do seu valor. A tarifa do Pix enviado a você fica com o Work Easy.
+- Pagamento com cartão só é enviado depois que o provedor de pagamento credita o valor, o que costuma levar cerca de 30 dias.
+- Uma devolução parcial ao cliente reduz a sua parte na mesma proporção.
+
 ## Uso responsável
 
 Forneça informações corretas sobre o serviço e sua participação. Não use a plataforma para fraude, assédio, discriminação, ameaças, exposição indevida de outras pessoas ou divulgação de conteúdo ilegal. Você pode comunicar problemas pelo SAC e pelos recursos de denúncia disponíveis.

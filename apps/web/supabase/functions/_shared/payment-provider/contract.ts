@@ -84,6 +84,13 @@ export type ChargeOutcome = { status: 'created'; charge: CreatedCharge } | Failu
 
 /** `gone`: removed, or not known in this account. `other`: a state this app does not act on by itself. */
 export type ChargeState = 'pending' | 'paid' | 'refunded' | 'gone' | 'other';
+/**
+ * What the bank says of a charge right now. `received`: the money is available in the account, and neither a refund nor a
+ * dispute is running. `refundedCents`: what already went back, or is going.
+ */
+export type SettledChargeOutcome =
+  | { status: 'known'; received: boolean; grossCents: number | null; netCents: number | null; refundedCents: number | null }
+  | Failure;
 export type ChargeStateOutcome = { status: 'known'; state: ChargeState } | Failure;
 
 /** Every charge this account holds under a reference, whoever recorded it. */
@@ -120,6 +127,7 @@ export interface PaymentProvider {
   estimateNet(input: { amountCents: number; method: Exclude<PaymentMethod, 'undefined'> }): Promise<NetOutcome>;
   createCharge(input: ChargeInput): Promise<ChargeOutcome>;
   chargeState(ref: string): Promise<ChargeStateOutcome>;
+  settledCharge(ref: string): Promise<SettledChargeOutcome>;
   /** The charges created with this reference: what tells whether an unanswered creation happened. */
   findCharges(reference: string): Promise<FindChargesOutcome>;
   pixCode(ref: string): Promise<PixCodeOutcome>;
@@ -143,13 +151,17 @@ export interface TransferView {
 /** `missing`: every transfer of the account was read, and none has this reference. */
 export type FindTransferOutcome = TransferView | { status: 'missing' } | Failure;
 
-/** The account of one recipient, with the recipient's own key (plan QT-12). It never sees the platform's balance. */
+/**
+ * An account that sends money to a Pix key: the one of a recipient, with the recipient's own key (plan QT-12), or the
+ * platform's, for the payments kept there until the client confirms the job (DD240).
+ */
 export interface RecipientWallet {
   balance(): Promise<{ status: 'known'; cents: number } | Failure>;
   /** Sends the money to a Pix key. An unknown outcome is looked up with `findTransfer`, never repeated. */
   transfer(input: { amountCents: number; keyType: PixKeyType; key: string; reference: string }): Promise<TransferView | Failure>;
   transferState(ref: string, reference: string): Promise<TransferView | Failure>;
-  findTransfer(reference: string): Promise<FindTransferOutcome>;
+  /** `since`: the transfer cannot be older than this, so older ones need not be read. */
+  findTransfer(reference: string, since?: Date): Promise<FindTransferOutcome>;
 }
 
 /**
@@ -171,6 +183,8 @@ export function unsupported(code: string, operation: string): Failure {
   const error = new Error(`payment provider ${code} does not offer ${operation}`);
   return { status: 'refused', reason: 'unsupported', error, cause: error };
 }
+
+export const isFailure = (outcome: { status: string }): outcome is Failure => outcome.status === 'refused' || outcome.status === 'unknown';
 
 /** The value of an answer that worked, or the error the app may see. */
 export function orThrow<T extends { status: string }>(outcome: T | Failure): Exclude<T, Failure> {

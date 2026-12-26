@@ -108,12 +108,6 @@ export function eventEffect(eventName: string): EventEffect {
   return effect ? { known: true, ...effect } : { known: false, ...NONE };
 }
 
-/** With escrow on, money received is `held` until release. */
-export function applyEscrow(status: PaymentStatus | null, escrow: boolean): PaymentStatus | null {
-  if (escrow && (status === 'received' || status === 'confirmed')) return 'held';
-  return status;
-}
-
 // Forward-only ladder for the happy path. Asaas delivers "at least once" and
 // not necessarily in order, so CONFIRMED arriving after RECEIVED must not
 // move a payment backwards.

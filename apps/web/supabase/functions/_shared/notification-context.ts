@@ -65,6 +65,11 @@ export async function notificationContext(row: ContextRow, db: LookupDb): Promis
     case 'ocupacao_liberada':
       set('occupation_name', await occupationName(db, text(params.occupation_slug)));
       break;
+    case 'confirmar_servico': {
+      const booking = text(params.booking_id) ? await db.one('bookings', 'occupation_slug', 'id', String(params.booking_id)) : null;
+      set('occupation_name', await occupationName(db, text(booking?.occupation_slug)));
+      break;
+    }
     case 'atendimento_confirmado':
     case 'lembrete_atendimento': {
       const booking = text(params.booking_id)

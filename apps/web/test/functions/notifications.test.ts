@@ -68,13 +68,18 @@ describe('WhatsApp template payload', () => {
   it('has text for every contract template', () => {
     expect(Object.keys(TEMPLATES).sort()).toEqual([
       'agendamento_solicitado', 'alerta_operacional', 'atendimento_cancelado', 'atendimento_confirmado', 'atualizacao_corrida', 'booking_canceled_by_deletion',
-      'cadastro_aprovado', 'cadastro_pendencia', 'cadastro_recusado', 'chamado_agora', 'corrida_aceita', 'corrida_chegou', 'corrida_concluida', 'lembrete_atendimento',
+      'cadastro_aprovado', 'cadastro_pendencia', 'cadastro_recusado', 'chamado_agora', 'confirmar_servico', 'corrida_aceita', 'corrida_chegou', 'corrida_concluida', 'lembrete_atendimento',
       'motorista_aprovado', 'motorista_pendencia', 'ocupacao_liberada',
       'orcamento_respondido', 'pagamento_recebido', 'pedido_expirado', 'pedido_novo', 'plantao_oferecido', 'proposta_recebida', 'shift_canceled_by_deletion',
     ]);
     for (const [name, spec] of Object.entries(TEMPLATES)) {
       for (const key of spec.params) expect(spec.body, `${name}.${key}`).toContain(`{${key}}`);
     }
+  });
+
+  it('tells the client until when a kept payment waits (DD240)', () => {
+    expect(TEMPLATES.confirmar_servico.params).toEqual(['occupation_name', 'release_at']);
+    expect(renderTemplateText('confirmar_servico', { occupation_name: 'Diarista', release_at: '2030-01-22T17:00:00Z' })).toMatch(/até 22\/01\/2030.*14:00.*Sem resposta sua, o pagamento vai para o profissional\./);
   });
 
   it('writes the operations alert for the administrators from the two fixed texts', () => {

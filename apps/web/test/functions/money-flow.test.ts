@@ -100,6 +100,7 @@ function world(opts: { bookingStatus?: BookingStatus } = {}) {
         const open = payments.filter(p => p.status === 'pending').at(-1);
         return open ? view(open) : null;
       },
+      chargeTerms: async () => ({ hold: false, key: false }),
       getProviderWallet: async () => 'wal_1',
       getCustomerId: async () => null,
       saveCustomerId: async () => {},

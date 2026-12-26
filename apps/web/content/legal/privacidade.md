@@ -11,6 +11,7 @@ Este texto descreve o tratamento de dados no piloto WorkEasy e permanece em revi
 - **Conta e acesso:** e-mail de acesso, nome, telefone e cidade quando informados, sessão e registros de acesso. Esses dados permitem autenticar, manter a sessão e identificar a conta.
 - **Preferências e consentimentos:** finalidade, versão do texto, decisão e data, para registrar e aplicar suas escolhas.
 - **Pedidos e atendimentos:** serviço, bairro, descrição, datas, urgência, propostas, valores, participantes, estados, observações e avaliações, para organizar o pedido e seu acompanhamento.
+- **Endereço do atendimento:** rua, número, complemento e referência, informados por quem contrata depois de escolher o profissional ou de ter o agendamento aceito. O profissional vê o endereço só enquanto o atendimento está aceito, pago ou em andamento. Ele entra na cópia dos seus dados e é apagado quando você exclui a conta.
 - **Cadastro profissional:** apresentação, ocupações, áreas atendidas e documentos exigidos pelo cadastro, quando enviados, para análise e apresentação do perfil.
 - **Pagamentos, quando usados:** dados necessários à cobrança e ao recebimento, identificadores, valores, datas e estados. O número do cartão é informado na página do provedor de pagamento.
 - **Recursos de cuidado, quando usados:** casa, pessoa cuidada, preferências, contato de emergência, plantões e relatórios. A localização na entrada e saída depende de consentimento e é registrada com precisão reduzida.
@@ -21,6 +22,8 @@ Campos livres e arquivos podem conter informações pessoais ou sensíveis. Não
 ## Quem recebe informações
 
 A hospedagem do site utiliza Cloudflare. A conta, o banco de dados, os arquivos e as funções do aplicativo utilizam Supabase. O envio dos e-mails de acesso utiliza Resend. Esses serviços participam do funcionamento dos recursos correspondentes.
+
+Quem trabalha pode informar uma chave Pix para receber. Ela é guardada no servidor, enviada ao Asaas a cada pagamento e apagada com a conta.
 
 Outras integrações dependem de ativação e uso: Asaas para pagamentos, Resend e WhatsApp Cloud API para notificações, Anthropic para assistentes de IA e Sentry para relato de erros. Abrir o WhatsApp de atendimento também leva você a um serviço externo.
 
@@ -38,7 +41,7 @@ O profissional responsável pelo plantão e o gestor podem consultar os comprova
 
 ## Mobilidade e localização
 
-As corridas são pedidas só pela rede do próprio WorkEasy. O site não abre aplicativos de transporte de outras empresas nem envia seu trajeto a eles. Enquanto não houver motoristas na sua região, a tela diz isso e oferece um aviso de quando houver.
+As corridas não estão disponíveis no site neste momento. O que segue vale para quem já usou essa área, inclusive os registros que ainda guardamos, e para quando ela voltar.
 
 ### Embarque, destino e mapa
 

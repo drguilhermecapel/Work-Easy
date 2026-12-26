@@ -16,7 +16,7 @@ import { pedidos as textos } from '../../copy/trabalho/pedidos';
 import { simples } from '../../copy/trabalho/simples';
 import SimpleEmpty from '../../components/ui/EmptyState';
 import { simpleScope } from '../../components/ui/simpleScope';
-import { getMyPaymentAccount } from '../../services/proBilling';
+import { getMyReceiving } from '../../services/proBilling';
 import { listMyPayments, type PaymentRow } from '../../services/charges';
 import { getPolicies, listMyOccupations } from '../../services/providers';
 import {
@@ -96,7 +96,7 @@ const load = async (providerId: string) => {
     listMyPayments(providerId).catch((): PaymentRow[] => []),
     listTeamAgenda().catch(() => null),
     // Without a receiving account the client cannot pay in the app; not knowing counts as having one
-    getMyPaymentAccount(providerId).then(canReceive).catch(() => true),
+    getMyReceiving(providerId).then(canReceive).catch(() => true),
   ]);
   const policies = await getPolicies(occupations.map(item => item.occupation_slug));
   const reviewable = await reviewableBookings(bookings, payments);

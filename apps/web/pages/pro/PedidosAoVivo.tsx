@@ -27,7 +27,7 @@ import { newOrderCue } from '../../platform/newOrderCue';
 import { sharePayload } from '../../platform/share';
 import { listMyOffers } from '../../services/callNow';
 import { listMyBookings } from '../../services/proAgenda';
-import { getMyPaymentAccount } from '../../services/proBilling';
+import { getMyReceiving } from '../../services/proBilling';
 import { withdrawProposal, type OpenRequest } from '../../services/proMarketplace';
 import { updateMyProvider } from '../../services/providers';
 import type { ProposalRow, ProviderRow } from '../../services/types';
@@ -123,7 +123,7 @@ const Live: React.FC<{ provider: ProviderRow }> = ({ provider }) => {
     return { ...next, waiting: new Set(ids), fresh: new Set(arrived.current) };
   }, provider.id);
   // Read once, apart from the list: it only decides the sentence after "Aceitar", and a failure keeps the ordinary one
-  const { data: account } = useAsync(async () => accountState(await getMyPaymentAccount(provider.id), Date.now()), provider.id);
+  const { data: account } = useAsync(async () => accountState(await getMyReceiving(provider.id), Date.now()), provider.id);
   const [writing, setWriting] = useState<string | null>(null);
   // The requests answered in this visit stay where they were, also when they leave the list, until the person leaves
   const [sent, setSent] = useState<ReadonlyMap<string, { request: OpenRequest; priceCents: number }>>(new Map());

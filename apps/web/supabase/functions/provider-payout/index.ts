@@ -1,7 +1,8 @@
 import {
-  authenticate, config, logError, must, now, readProviderAccount, recipientWallet, serve, serviceClient,
+  authenticate, config, logError, must, now, readProviderAccount, recipientWallet, recordPayout, serve, serviceClient,
 } from '../_runtime/supabase.ts';
-import { handler, type Payout, type PayoutContext, type PayoutDeps } from './handler.ts';
+import type { Payout } from '../_shared/payouts.ts';
+import { handler, type PayoutContext, type PayoutDeps } from './handler.ts';
 
 const deps: PayoutDeps = {
   siteUrl: config.siteUrl,
@@ -25,11 +26,7 @@ const deps: PayoutDeps = {
         await serviceClient().rpc('payout_start', { p_provider: providerId, p_request: requestId, p_balance_cents: balanceCents }),
       ) as Payout & { send: boolean; key?: string };
     },
-    async record(id, status, ref, feeCents, reason) {
-      return must(
-        await serviceClient().rpc('payout_record', { p_payout: id, p_status: status, p_ref: ref, p_fee_cents: feeCents, p_reason: reason }),
-      ) as Payout;
-    },
+    record: recordPayout,
   },
 };
 

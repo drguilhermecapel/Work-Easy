@@ -10,7 +10,7 @@ const ALL: PaymentCapabilities = {
 };
 
 export type Operation =
-  | 'createPayer' | 'estimateNet' | 'createCharge' | 'chargeState' | 'findCharges' | 'pixCode' | 'cancelCharge' | 'refundCharge'
+  | 'createPayer' | 'estimateNet' | 'createCharge' | 'chargeState' | 'settledCharge' | 'findCharges' | 'pixCode' | 'cancelCharge' | 'refundCharge'
   | 'createRecipient' | 'payout';
 
 export interface SimulatedCharge {
@@ -101,6 +101,14 @@ export function simulatedPaymentProvider(
         };
       }, input.idempotencyKey),
     chargeState: ref => run('chargeState', () => ({ status: 'known' as const, state: find(ref)?.state ?? 'gone' })),
+    settledCharge: ref =>
+      run('settledCharge', () => {
+        const charge = find(ref);
+        return {
+          status: 'known' as const, received: charge?.state === 'paid', refundedCents: 0,
+          grossCents: charge?.input.amountCents ?? null, netCents: charge ? charge.input.amountCents - fee : null,
+        };
+      }),
     findCharges: reference =>
       run('findCharges', () => ({
         status: 'found' as const,

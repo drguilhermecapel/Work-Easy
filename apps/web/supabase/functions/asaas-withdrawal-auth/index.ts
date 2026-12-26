@@ -14,7 +14,7 @@ const deps: WithdrawalDeps = {
     },
     async payout(id) {
       return must(
-        await serviceClient().from('provider_payouts').select('id, amount_cents, provider_ref, status').eq('id', id).maybeSingle(),
+        await serviceClient().from('provider_payouts').select('id, amount_cents, provider_ref, payment_id, status').eq('id', id).maybeSingle(),
       ) as OpenPayout | null;
     },
   },

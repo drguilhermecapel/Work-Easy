@@ -19,7 +19,7 @@ import { usePolling } from '../../lib/usePolling';
 import { latestConsents, listConsents } from '../../services/account';
 import { AGREED_STATUSES } from '../../services/bookings';
 import { listAvailability, listMyBookings } from '../../services/proAgenda';
-import { getMyPaymentAccount } from '../../services/proBilling';
+import { getMyReceiving } from '../../services/proBilling';
 import { listOpenRequests } from '../../services/proMarketplace';
 import { listMyServices } from '../../services/proServices';
 import { listMyNeighborhoodIds, listMyOccupations } from '../../services/providers';
@@ -39,7 +39,7 @@ const load = async (provider: ProviderRow, userId: string) => {
     listAvailability(provider.id),
     listMyServices(provider.id),
     listMyBookings(provider.id),
-    approved ? getMyPaymentAccount(provider.id) : Promise.resolve(null),
+    approved ? getMyReceiving(provider.id) : Promise.resolve(null),
     // Only an approved provider receives requests
     approved ? listOpenRequests() : Promise.resolve([]),
     loadPublicSettings(),

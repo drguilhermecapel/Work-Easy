@@ -25,7 +25,7 @@ update public.platform_settings set value = 'true' where key = 'provider_payout_
 
 select tests.authenticate_service();
 select is(public.payout_context(tests.uid('provider_a')) - 'enabled',
-          '{"account": true, "held_cents": 0, "key": null, "last": null}'::jsonb, 'nothing yet');
+          '{"account": true, "held_cents": 0, "key": null, "last": null, "automatic": null}'::jsonb, 'nothing yet');
 select throws_ok(format('select public.payout_start(tests.uid(''provider_a''), %L, 10000)', (select id from ids where name = 'r1')), 'P0001', 'payout_key_missing', 'the key comes first');
 select lives_ok($$select public.payout_save_key(tests.uid('provider_a'), 'cpf', '52998224725', '***.982.247-**')$$, 'the key is kept');
 select ok(public.payout_context(tests.uid('provider_a'))::text not like '%52998224725%', 'the context gives only the mask');

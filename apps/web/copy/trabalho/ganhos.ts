@@ -22,6 +22,7 @@ export const ganhos = {
   menosTarifa: 'A tarifa do pagamento é descontada.',
   situacao: {
     esperando: 'Esperando o cliente pagar',
+    guardado: 'Pago. Esperando o cliente confirmar o serviço',
     pago: 'Pago. Ainda não caiu na sua conta',
     recebido: 'Recebido',
     devolvido: 'Devolvido ao cliente',
@@ -32,6 +33,7 @@ export const ganhos = {
   conta: {
     titulo: 'Diga onde você quer receber',
     texto: 'O cliente só consegue pagar pelo aplicativo depois disso.',
+    textoChave: 'Basta a sua chave Pix. O cliente só consegue pagar pelo aplicativo depois disso.',
     retomar: 'O último envio não terminou. Confira os dados e envie de novo.',
     botao: 'Começar',
     ativa: 'Tudo certo para você receber.',
@@ -41,6 +43,7 @@ export const ganhos = {
     falar: 'Falar com uma pessoa',
     ajudaMensagem: 'Olá! Preciso de ajuda para receber pagamentos no WorkEasy.',
     ondeFicaMensagem: 'Olá! Quero passar para o meu banco o dinheiro que recebi no WorkEasy.',
+    depoisChave: 'Quando você tiver um trabalho marcado, pedimos aqui a sua chave Pix.',
     depois: 'Quando você tiver um trabalho marcado, pedimos aqui os dados para receber.',
     aguarde: 'Quando o seu cadastro for aprovado, os seus ganhos aparecem aqui.',
   },
@@ -50,6 +53,7 @@ export const ganhos = {
     gratis: 'Usar o WorkEasy e mandar o seu preço é grátis.',
     nada: 'Hoje o WorkEasy não desconta nada dos seus trabalhos.',
     soAceitando: 'Isso só muda se você aceitar, aqui nesta página.',
+    confirmacao: 'O valor pago pelo cliente fica guardado com o WorkEasy. Quando ele confirma que o serviço foi feito, a sua parte vai sozinha para a sua chave Pix. Se ele não responder em 7 dias, ela vai do mesmo jeito.',
     soTarifa: 'Quando o cliente paga pelo aplicativo, a tarifa do pagamento é descontada.',
     comissao: 'Quando a comissão vale para a sua ocupação, o WorkEasy fica com 10% de cada serviço pago pelo aplicativo.',
     recorrente: 'Isso vale para cada contratação, também com o mesmo cliente.',

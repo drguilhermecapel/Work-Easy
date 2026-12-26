@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { SETTING_KEYS, SURFACE_KEYS } from '../../config/features';
 import { validade } from '../../copy/admin/hoje';
 import { chaves, ligado as t } from '../../copy/admin/ligado';
-import { CHANNELS } from '../../services/admin';
+import { CHANNELS, ENABLE_PHRASES } from '../../services/admin';
 import { CHANNELS as REPORTED } from '../../supabase/functions/_shared/channel-status';
 import { expectAccessibleScreen } from '../a11y/contract';
 
@@ -28,7 +28,8 @@ const board = (over: Record<string, unknown> = {}) => ({
     row('live_updates_enabled', true, { changed_at: '2026-12-20T15:00:00Z', changed_by: 'Ana Admin' }),
     row('provider_review_sla_days', 3),
     row('ride_address', { autosearch: false, reverse: true, guest: false }),
-    row('escrow_enabled', false, { has_effect: false }),
+    row('escrow_enabled', false),
+    row('commission_cap_cents', null, { has_effect: false }),
     row('chave_futura', 7),
   ],
   rides: {
@@ -99,7 +100,7 @@ describe('O que está ligado (plan FD-12)', () => {
 
   it('offers no way to turn on what has no effect, and sends money to Configurações', async () => {
     await open();
-    const held = within(line(chaves.escrow_enabled.titulo));
+    const held = within(line(chaves.commission_cap_cents.titulo));
     expect(held.getByText(t.estado.semEfeito)).toBeInTheDocument();
     expect(held.queryByRole('button')).not.toBeInTheDocument();
     const money = within(line(chaves.commission_enabled.titulo));
@@ -127,6 +128,13 @@ describe('O que está ligado (plan FD-12)', () => {
     await user.type(form.getByRole('textbox'), chaves.device_push_enabled.frase!);
     await user.click(form.getByRole('button', { name: t.confirmarLigar }));
     await waitFor(() => expect(callsOf('admin_set_setting')).toHaveLength(1));
+  });
+
+  it('asks for the same words for the kept payment on both screens (DD240)', () => {
+    expect(chaves.escrow_enabled.frase).toBe('assumo o risco sem advogado');
+    expect(ENABLE_PHRASES.escrow_enabled).toBe(chaves.escrow_enabled.frase);
+    // Only this switch: the others still wait for the lawyer
+    expect(Object.keys(chaves).filter(key => chaves[key].frase === chaves.escrow_enabled.frase)).toEqual(['escrow_enabled']);
   });
 
   it('changes one path of the new screens, one address help and the review days without touching the rest', async () => {

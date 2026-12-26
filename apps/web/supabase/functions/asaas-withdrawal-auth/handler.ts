@@ -1,6 +1,6 @@
 // asaas-withdrawal-auth (Asaas): before money leaves an account, Asaas asks here whether it may (DD232).
 //
-// Yes only to a transfer this platform opened: the reference Asaas gave when provider-payout sent it is stored in
+// Yes only to a transfer this platform opened: the reference Asaas gave when provider-payout or held-payouts sent it is stored in
 // provider_payouts, the request is still open and the amount is the same. Everything else is refused, so a stolen
 // key alone does not move money. The body is a claim; only what the database holds decides.
 //
@@ -15,13 +15,18 @@ export interface OpenPayout {
   id: string;
   amount_cents: number;
   provider_ref: string | null;
+  /** The kept payment it releases (DD240), or null when the person asked for the balance of the own account. */
+  payment_id: string | null;
   status: string;
 }
 
 export interface WithdrawalDeps extends BaseDeps {
   token?: string;
   store: {
-    /** platform_settings.provider_payout_enabled: turning it off also stops what is on its way. */
+    /**
+     * platform_settings.provider_payout_enabled: turning it off also stops what people asked for and is on its way. The
+     * release of a kept payment does not depend on a switch: the client already confirmed the job.
+     */
     enabled(): Promise<boolean>;
     payout(id: string): Promise<OpenPayout | null>;
   };
@@ -38,8 +43,8 @@ async function judge(body: unknown, deps: WithdrawalDeps): Promise<Verdict> {
   const { id, value, externalReference: reference } = transfer;
   const payoutId = typeof reference === 'string' && reference.startsWith(PREFIX) ? reference.slice(PREFIX.length) : '';
   if (typeof id !== 'string' || !id || !isUuid(payoutId)) return refused('Transferência não solicitada pelo WorkEasy');
-  if (!(await deps.store.enabled())) return refused('Repasses desligados no WorkEasy');
   const payout = await deps.store.payout(payoutId);
+  if (!payout?.payment_id && !(await deps.store.enabled())) return refused('Repasses desligados no WorkEasy');
   if (!payout || (payout.status !== 'requested' && payout.status !== 'sent')) return refused('Repasse não encontrado ou já encerrado');
   if (typeof value !== 'number' || Math.abs(value * 100 - payout.amount_cents) > 1e-6) return refused('Valor diferente do repasse pedido');
   if (payout.provider_ref === null) throw new HttpError(503, 'payout_not_recorded', 'Repasse ainda sem registro. Tente de novo.');

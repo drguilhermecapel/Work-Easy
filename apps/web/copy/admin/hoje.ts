@@ -17,6 +17,13 @@ export const hoje = {
     ride_proposals: { rotulo: 'Liberações esperando a segunda pessoa', para: '/admin/corridas/liberacao' },
   },
   maisPedida: (bairro: string, n: number) => `Mais pedida: ${bairro} (${n})`,
+  retido: (valor: string) => `${valor} da conta de pagamentos do WorkEasy são de clientes e profissionais, até a confirmação do serviço. Não retire esse valor.`,
+  retidoVer: 'Ver os pagamentos',
+  retidoLinhas: {
+    to_refund: (n: number) => (n === 1 ? '1 serviço cancelado espera a devolução ao cliente.' : `${n} serviços cancelados esperam a devolução ao cliente.`),
+    stuck: (n: number) => (n === 1 ? '1 valor confirmado pelo cliente não foi enviado há mais de 1 dia.' : `${n} valores confirmados pelos clientes não foram enviados há mais de 1 dia.`),
+    late: (n: number) => (n === 1 ? '1 valor retido está parado: já passaram mais de 8 dias do serviço e ele não terminou.' : `${n} valores retidos estão parados: já passaram mais de 8 dias dos serviços e eles não terminaram.`),
+  },
   pedidosTitulo: 'Pedidos parados',
   pedidosIntro: 'Abertos há mais de 2 horas sem nenhuma proposta. Procure quem atende ou fale com o cliente.',
   semPedidos: 'Nenhum pedido parado.',

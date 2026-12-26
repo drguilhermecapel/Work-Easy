@@ -120,7 +120,7 @@ checks AS (
   FROM routines WHERE nspname='public' AND proname IN (
     'claim_notifications','anonymize_user','store_provider_payment_secret',
     'get_provider_payment_secret','take_assist_quota','claim_charge','release_charge',
-    'payout_context', 'payout_save_key', 'payout_start', 'payout_record')
+    'payout_context', 'payout_save_key', 'payout_start', 'payout_record', 'held_charge_terms', 'held_payout_queue', 'held_payout_open', 'held_money_of_user')
   UNION ALL
   SELECT 'four_public_internal_tables_match_declared_isolation',
     count(*)=4 AND bool_and(relrowsecurity AND NOT has_policy AND NOT client_privilege),

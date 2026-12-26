@@ -212,7 +212,7 @@ Estes Termos do Prestador ("Termos") são um contrato entre você e [RAZÃO SOCI
 
 **11.7 Contestação.** O cliente pode contestar um atendimento concluído em até 7 dias depois do fim. A equipe analisa e decide a situação do atendimento, com motivo registrado. Reembolso, se houver, segue a Política de Cancelamento, Reembolso e Garantia e é feito pelo Asaas. A decisão não impede ninguém de ir à Justiça.
 
-**11.8 Valor retido e "Liberar".** O valor pago pelo cliente não fica retido até o fim do serviço. Veja o item 12.4. O botão "Liberar" do cliente só registra que o serviço foi feito como combinado (no seu app, a situação aparece como "Encerrado"): não move dinheiro.
+**11.8 Valor retido e "Liberar".** Com o pagamento guardado (item 12.4), a confirmação do cliente envia a sua parte por Pix. Sem ele, o valor não espera a confirmação, que só registra que o serviço foi feito como combinado (no seu app, a situação aparece como "Encerrado").
 
 ### 12. Comissão por serviço e repasse
 
@@ -222,7 +222,7 @@ Estes Termos do Prestador ("Termos") são um contrato entre você e [RAZÃO SOCI
 
 **12.3 Devoluções.** Na devolução parcial, a comissão é recalculada sobre o valor restante do serviço. Na devolução integral, a comissão é estornada por inteiro.
 
-**12.4 Pagamento retido.** **[CONDICIONAL: depende de parecer]** Hoje o valor pago não fica retido. O WorkEasy só considerará reter pagamento por meio de instituição autorizada a fazer a custódia, e só depois de parecer jurídico. Se isso acontecer, estes Termos serão atualizados antes, com as regras de liberação, de prazo e de contestação. *(P7)*
+**12.4 Pagamento retido.** **[CONDICIONAL: só com `escrow_enabled` ligada]** O valor pago pelo cliente pode ficar guardado na conta do WorkEasy. A sua parte sai por Pix, para a chave que você cadastrou, quando o cliente confirma o serviço ou depois de 7 dias sem confirmação e sem reclamação. O prazo conta do fim do horário marcado ou de quando você marca o serviço como feito, o que acontecer por último. Reclamação do cliente para o envio. Denúncia do cliente, conta suspensa e pagamento em revisão param o envio automático dos 7 dias até a análise. Pagamento com cartão só é enviado depois que o provedor de pagamento credita o valor. A regra completa está na seção "Pagamento guardado até a confirmação" de `content/legal/termos.md`. *(P7)*
 
 
 ### 13. Publicidade e regras do seu conselho
@@ -469,7 +469,7 @@ Revisão documental de 20/12/2026 das condições comerciais, sem teste de pagam
 | 11.5 | Estorno desfaz o repasse; pagamento de atendimento cancelado é reembolsado | `asaas-webhook/handler.ts`; F27; `ARQUITETURA.md`, "Webhook" |
 | 11.6 | O orçamento por link mostra nome do cliente, itens, valores e observações | `get_quote_by_token` (07) |
 | 11.7 | Contestação em até 7 dias; decisão da equipe | `transition_booking` (05); `admin_resolve_dispute` (11) |
-| 11.8, 12.4 | Sem pagamento retido; "Liberar" não move dinheiro | `escrow: false` em `payments-create`; `platform_settings` (02 e 12) |
+| 11.8, 12.4 | Sem pagamento retido enquanto `escrow_enabled` estiver desligada. Ligada (DD240), "Liberar" envia o valor por Pix: itens revistos em 26/12/2026 | `payments-create`; `held-payouts`; `platform_settings` |
 | 12.1 a 12.3 | Comissão por serviço, exceções e devoluções | `content/legal/termos.md`, `docs/operacao/25-plantoes-e-servicos.md`, `supabase/tests/database/retirement_service_refunds.test.sql` |
 | 13.5 | Preço sempre público; a política não tem campo de preço | `search_providers`, `get_provider_page`; `OccupationPolicy` em `catalog/types.ts` |
 | 13.6 | O que a equipe consegue ocultar hoje | `reviews_admin_update` (07); `admin_set_occupation_approval` e `admin_set_provider_status` (11) |

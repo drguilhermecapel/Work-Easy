@@ -1,3 +1,4 @@
+import { loadPublicSettings } from '../config/features';
 import { AppError } from '../lib/errors';
 import { toE164BR } from '../lib/phone';
 import type { Tables } from '../lib/database.types';
@@ -28,6 +29,16 @@ export const getMyPaymentAccount = (providerId: string): Promise<PaymentAccountR
   guard(async () =>
     unwrapMaybe<PaymentAccountRow>(await db().from('provider_payment_accounts').select('status, created_at').eq('provider_id', providerId).maybeSingle()),
   );
+
+/**
+ * Whether the client can already pay this person in the app. With payments kept until the client confirms (DD240) it is
+ * the Pix key; otherwise it is the receiving account. Same shape, so every screen asks the same question.
+ */
+export const getMyReceiving = async (providerId: string): Promise<PaymentAccountRow | null> => {
+  if (!(await loadPublicSettings()).escrowEnabled) return getMyPaymentAccount(providerId);
+  const key = await guard(async () => unwrapMaybe<{ saved_at: string | null }>(await db().rpc('my_receiving_key')));
+  return key?.saved_at ? { status: 'active', created_at: key.saved_at } : null;
+};
 
 export interface CancelResult {
   status: 'canceled';

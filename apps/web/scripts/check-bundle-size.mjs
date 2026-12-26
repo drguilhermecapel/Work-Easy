@@ -278,6 +278,9 @@
 // Nobody downloads both versions of a page. The first load keeps its 194 kB and measures 192.7: with the data of the
 // company it would be 194.6 and stop the publication, so what no screen uses left it (lib/noIceberg.ts, the environment
 // written twice), and the CI now builds with values as long as the ones of production.
+//
+// DD240 (26/12/2026): the Terms of Use tell how a kept payment works, 1.4 kB more in a text that only the page of the
+// Terms downloads. 812.4 kB; the ceiling goes from 812 to 815 kB, with room for what moves between builds, same exit.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -296,7 +299,7 @@ export const BUDGETS_KB = {
   mobility: 374,
   shifts: 105,
   busca: 10,
-  total: 812,
+  total: 815,
 };
 
 const LABELS = {

@@ -46,6 +46,7 @@ export const PUSH_TITLES: Partial<Record<TemplateName, string>> = {
   pedido_expirado: 'Seu pedido foi encerrado',
   atendimento_confirmado: 'Atendimento confirmado',
   atendimento_cancelado: 'Atendimento cancelado',
+  confirmar_servico: 'O serviço foi feito?',
   lembrete_atendimento: 'Lembrete de atendimento',
   agendamento_solicitado: 'Alguém quer marcar um horário',
   pagamento_recebido: 'Pagamento recebido',

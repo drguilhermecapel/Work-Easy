@@ -20,6 +20,7 @@ describe('routeFor', () => {
       pedido_expirado: `/pedidos/${REQUEST}`,
       atendimento_confirmado: `/atendimentos/${BOOKING}`,
       atendimento_cancelado: `/atendimentos/${BOOKING}`,
+      confirmar_servico: `/atendimentos/${BOOKING}`,
       lembrete_atendimento: `/atendimentos/${BOOKING}`,
       agendamento_solicitado: `/atendimentos/${BOOKING}`,
       pagamento_recebido: `/atendimentos/${BOOKING}`,

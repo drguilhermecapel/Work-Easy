@@ -23,7 +23,7 @@ const INPUT: Record<PixKeyType, React.ComponentProps<'input'>> = {
   random: {},
 };
 
-const KeyForm: React.FC<{ onSaved: (next: PayoutSummary) => void; onExit: () => void }> = ({ onSaved, onExit }) => {
+export const KeyForm: React.FC<{ onSaved: (next: PayoutSummary) => void; onExit: () => void }> = ({ onSaved, onExit }) => {
   const [type, setType] = useState<PixKeyType | null>(null);
   const [value, setValue] = useState('');
   const [busy, setBusy] = useState(false);
@@ -70,6 +70,27 @@ const KeyForm: React.FC<{ onSaved: (next: PayoutSummary) => void; onExit: () => 
   );
 };
 
+/** DD240: what waits for the client, what is on its way and what was sent, without anything to tap but the key. */
+const AutomaticPart: React.FC<{ automatic: NonNullable<PayoutSummary['automatic']>; mask: string }> = ({ automatic: { waiting_cents, released_cents, last }, mask }) => (
+  <div className="space-y-2 text-base text-gray-800">
+    <h2 id="pix-sozinho" className="text-lg font-bold text-gray-800">{t.sozinho.titulo}</h2>
+    <p>{t.sozinho.texto(mask)}</p>
+    <div role="status" className="space-y-2">
+      {waiting_cents > 0 && <p>{t.sozinho.esperando(formatCents(waiting_cents))}</p>}
+      {released_cents > 0 && <p>{t.sozinho.confirmado(formatCents(released_cents))}</p>}
+      {last?.status === 'paid' && last.finished_at && (
+        <p className="text-green-700">{t.sozinho.enviado(formatCents(last.amount_cents), last.key_mask, formatDateBR(last.finished_at))}</p>
+      )}
+      {last?.status === 'failed' && (
+        <>
+          <p className="font-semibold text-red-700">{last.failure_reason === 'key' ? t.sozinho.chaveRecusada : t.sozinho.falhou}</p>
+          {last.failure_reason !== 'key' && <Link to="/sac" className={simpleSecondaryButton}>{t.ajuda}</Link>}
+        </>
+      )}
+    </div>
+  </div>
+);
+
 /** Plan QT-12: what is free in the receiving account and one button that sends it to the person's Pix key. */
 const PayoutCard: React.FC = () => {
   const loaded = useAsync(getPayoutSummary, 'saldo');
@@ -85,7 +106,9 @@ const PayoutCard: React.FC = () => {
   usePolling(loaded.reload, { enabled: isOpen(data?.last ?? null) && !busy, intervalMs: 10_000, slowIntervalMs: 60_000 });
 
   if (!data) return loaded.error ? <ErrorAlert error={loaded.error} withAction onRetry={loaded.reload} /> : <PageStatus />;
-  const { last, key } = data;
+  const { last, key, automatic } = data;
+  // Nothing to take out by hand: the money goes by itself
+  const alone = automatic !== null && data.available_cents === 0 && data.held_cents === 0 && last === null;
   const open = isOpen(last);
   const waiting = key !== null && !key.ready;
   const amount = formatCents(data.available_cents);
@@ -109,12 +132,15 @@ const PayoutCard: React.FC = () => {
   };
 
   return (
-    <section aria-labelledby="receber-pix" className={`${cardClassRoomy} space-y-4`}>
-      <div>
-        <h2 id="receber-pix" className="text-base text-gray-600">{t.titulo}</h2>
-        <p className="text-2xl font-bold text-gray-900">{amount}</p>
-        {data.held_cents > 0 && <p className="text-base text-gray-700">{t.guardado(formatCents(data.held_cents))}</p>}
-      </div>
+    <section aria-labelledby={alone && key ? 'pix-sozinho' : 'receber-pix'} className={`${cardClassRoomy} space-y-4`}>
+      {automatic && key && <AutomaticPart automatic={automatic} mask={key.mask} />}
+      {!alone && (
+        <div>
+          <h2 id="receber-pix" className="text-base text-gray-600">{t.titulo}</h2>
+          <p className="text-2xl font-bold text-gray-900">{amount}</p>
+          {data.held_cents > 0 && <p className="text-base text-gray-700">{t.guardado(formatCents(data.held_cents))}</p>}
+        </div>
+      )}
       {last && (
         <div role="status" className="space-y-3 text-base text-gray-800">
           {open && <p>{t.andamento(formatCents(last.amount_cents), last.key_mask)}</p>}
@@ -149,7 +175,7 @@ const PayoutCard: React.FC = () => {
       ) : (
         <>
           {waiting && key && <p className="text-base text-gray-700">{t.chave.espera(formatDateBR(key.usable_at))}</p>}
-          {data.available_cents < MINIMUM_CENTS && !open && <p className="text-base text-gray-700">{t.nada}</p>}
+          {!alone && data.available_cents < MINIMUM_CENTS && !open && <p className="text-base text-gray-700">{t.nada}</p>}
           {data.available_cents >= MINIMUM_CENTS && !open && !waiting && (
             <Button variant="simple" onClick={() => { setError(null); setStep(key ? 'confirm' : 'key'); }}>{t.botao}</Button>
           )}

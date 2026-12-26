@@ -116,7 +116,7 @@ describe('/pro/cobrancas on the simple screens: before the first charge', () => 
     account = null;
     open();
     expect(await screen.findByRole('heading', { name: t.semConta })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: t.cadastrar })).toHaveAttribute('href', '/pro/ganhos#recebimento');
+    expect(screen.getByRole('link', { name: t.cadastrar })).toHaveAttribute('href', '/pro/ganhos#conta');
     expect(screen.queryByRole('form')).not.toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/Asaas|dados fiscais|CRM|vencimento|fatura/i);
   });

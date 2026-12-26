@@ -9,7 +9,7 @@ import { accountState, earningTotals, listEarnings, type Earning, type EarningSt
 import FocusedStatus from '../../components/ui/FocusedStatus';
 import LegacyRenewal from '../../components/pro/LegacyRenewal';
 import MoreOptions from '../../components/pro/MoreOptions';
-import PayoutCard from '../../components/pro/PayoutCard';
+import PayoutCard, { KeyForm } from '../../components/pro/PayoutCard';
 import { useProvider } from '../../components/pro/proContext';
 import ProPage from '../../components/pro/ProPage';
 import ReceivingWizard from '../../components/pro/ReceivingWizard';
@@ -29,7 +29,7 @@ import { useWhenHere } from '../../lib/whenHere';
 import { usePolling } from '../../lib/usePolling';
 import { listMyEarnings } from '../../services/charges';
 import { listMyBookings } from '../../services/proAgenda';
-import { getMyPaymentAccount } from '../../services/proBilling';
+import { getMyPaymentAccount, getMyReceiving } from '../../services/proBilling';
 import { monthStartSaoPaulo } from '../../services/proFormat';
 import { listQuotes } from '../../services/quotes';
 import { serviceCommissionOptions } from '../../services/serviceCommission';
@@ -39,12 +39,12 @@ import { serviceCommissionOptions } from '../../services/serviceCommission';
 
 const SHOWN = 10;
 
-const load = async (providerId: string, approved: boolean) => {
+const load = async (providerId: string, approved: boolean, own: boolean) => {
   const [payments, bookings, options, account, settings] = await Promise.all([
     listMyEarnings(providerId),
     listMyBookings(providerId),
     serviceCommissionOptions(),
-    approved ? getMyPaymentAccount(providerId) : Promise.resolve(null),
+    approved ? (own ? getMyPaymentAccount : getMyReceiving)(providerId) : Promise.resolve(null),
     loadPublicSettings(),
   ]);
   const quotes = payments.some(item => item.quote_id) ? await listQuotes(providerId) : [];
@@ -59,7 +59,9 @@ const load = async (providerId: string, approved: boolean) => {
     totals: earningTotals(lines, monthStartSaoPaulo()),
     options,
     account: accountState(account, now),
-    payout: settings.payoutEnabled,
+    // The client's money waits for the confirmation, and the Pix key is all it takes to receive (DD240)
+    kept: settings.escrowEnabled,
+    payout: settings.payoutEnabled || settings.escrowEnabled,
     // The first job of the app that waits for the payment, late or not
     needsAccount: bookings.some(item => item.origin === 'platform' && item.status === 'accepted' && item.price_cents > 0),
   };
@@ -67,6 +69,7 @@ const load = async (providerId: string, approved: boolean) => {
 
 const STATE_LOOK: Record<EarningState, string> = {
   esperando: 'bg-amber-100 text-amber-800',
+  guardado: 'bg-blue-100 text-blue-800',
   pago: 'bg-blue-100 text-blue-800',
   recebido: 'bg-green-100 text-green-800',
   devolvido: 'bg-gray-100 text-gray-700',
@@ -77,7 +80,7 @@ const STATE_LOOK: Record<EarningState, string> = {
 const Amounts: React.FC<{ item: Earning }> = ({ item }) => {
   const charged = formatCents(item.chargedCents);
   if (item.state === 'devolvido') return <p>{t.cobrado(charged)}</p>;
-  const paid = item.state === 'pago' || item.state === 'recebido';
+  const paid = item.state === 'guardado' || item.state === 'pago' || item.state === 'recebido';
   const main = item.tariff ? (paid ? t.clientePagou : t.clientePaga)(charged) : t.recebe(formatCents(item.netCents));
   return (
     <>
@@ -108,10 +111,13 @@ const Content: React.FC = () => {
   const navigate = useNavigate();
   const { hash } = useLocation();
   const approved = provider.status === 'approved';
-  const { data, error, reload } = useAsync(() => load(provider.id, approved), `${provider.id}:${provider.status}`);
   // The questions are an entry of the history of their own, so the phone's Back returns from the first one to this
   // page. "Cadastrar" on the other screens comes straight to them, and who leaves them still finds the offer here
-  const filling = hash === '#recebimento';
+  // `#conta` is the full account, which only the charges to one's own clients ask for when the platform keeps the
+  // payments of the jobs (DD240)
+  const own = hash === '#conta';
+  const filling = own || hash === '#recebimento';
+  const { data, error, reload } = useAsync(() => load(provider.id, approved, own), `${provider.id}:${provider.status}:${own}`);
   const [asked] = useState(filling);
   // The data went in, before the next read of the account says so: never offers it again in between
   const [sent, setSent] = useState(false);
@@ -126,7 +132,11 @@ const Content: React.FC = () => {
     navigate('/pro/ganhos', { replace: true });
     reload();
   };
-  if (canFill && filling) return <ReceivingWizard onExit={leave} onDone={() => { setSent(true); whenHere(leave); }} />;
+  const done = () => {
+    setSent(true);
+    whenHere(leave);
+  };
+  if (canFill && filling) return data.kept && !own ? <div className={cardClassRoomy}><KeyForm onExit={leave} onSaved={done} /></div> : <ReceivingWizard onExit={leave} onDone={done} />;
 
   const offer = canFill && (data.needsAccount || asked || data.account === 'stuck');
   const toAccept = data.options.filter(option => option.charging_enabled && !option.accepted_at);
@@ -142,12 +152,12 @@ const Content: React.FC = () => {
       {offer && (
         <section aria-labelledby="ganhos-conta" className={`${cardClassRoomy} space-y-3`}>
           <h2 id="ganhos-conta" className={title}>{t.conta.titulo}</h2>
-          <p className="text-base text-gray-700">{data.account === 'stuck' ? t.conta.retomar : t.conta.texto}</p>
+          <p className="text-base text-gray-700">{data.account === 'stuck' ? t.conta.retomar : data.kept ? t.conta.textoChave : t.conta.texto}</p>
           <Button variant="simple" onClick={() => navigate('#recebimento')}>{t.conta.botao}</Button>
         </section>
       )}
       {(data.account === 'creating' || data.account === 'help') && <AccountNotice state={data.account} />}
-      {data.payout && data.account === 'active' && <PayoutCard />}
+      {((data.payout && data.account === 'active') || data.lines.some(item => item.kept)) && <PayoutCard />}
       <section aria-label={t.titulo} className={`${cardClassRoomy} space-y-3`}>
         <dl className="space-y-3">
           {([[t.aReceber, data.totals.toReceive], [t.recebidoMes, data.totals.receivedThisMonth]] as const).map(([label, cents]) => (
@@ -160,7 +170,7 @@ const Content: React.FC = () => {
         {data.lines.some(item => item.tariff) && <p className="text-base text-gray-600">{data.lines.every(item => item.tariff) ? t.tarifa : t.tarifaEmParte}</p>}
         {data.account === 'active' && !sent && <p className="text-base text-green-700">{t.conta.ativa}</p>}
         {!approved && <p className="text-base text-gray-700">{t.conta.aguarde}</p>}
-        {canFill && !offer && <p className="text-base text-gray-700">{t.conta.depois}</p>}
+        {canFill && !offer && <p className="text-base text-gray-700">{data.kept ? t.conta.depoisChave : t.conta.depois}</p>}
       </section>
       {data.account === 'active' && !data.payout && <AccountNotice state="active" />}
       {toAccept.length > 0 && (
@@ -184,6 +194,7 @@ const Content: React.FC = () => {
       </section>
       <MoreOptions label={t.como.titulo}>
         <ul className="list-disc space-y-2 pl-5 text-base text-gray-700">
+          {data.kept && <li>{t.como.confirmacao}</li>}
           {rules.map(line => <li key={line}>{line}</li>)}
         </ul>
         {others.length > 0 && <CommissionTerms options={others} onAccepted={reload} />}

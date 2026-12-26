@@ -22,6 +22,8 @@ export interface TextoChave {
 }
 
 const RESPOSTA_DO_ADVOGADO = 'tenho a resposta do advogado';
+/** The kept payment (DD240) is the owner's own decision. The same words are in ENABLE_PHRASES (services/admin.ts). */
+const ASSUMO_O_RISCO = 'assumo o risco sem advogado';
 
 export const chaves: Record<string, TextoChave> = {
   ui_journeys: {
@@ -55,6 +57,15 @@ export const chaves: Record<string, TextoChave> = {
     desligada: 'O saldo fica na conta de recebimento, e a tela não mostra o botão.',
     cuidado: 'Antes, faça um repasse de teste. O banco dos pagamentos precisa liberar o envio automático.',
     frase: RESPOSTA_DO_ADVOGADO,
+    onde: 'aqui',
+  },
+  escrow_enabled: {
+    titulo: 'Pagamento retido até a confirmação',
+    grupo: 'pessoas',
+    ligada: 'O pagamento fica na conta do WorkEasy. Quando o cliente confirma o serviço, a parte de quem trabalhou sai sozinha por Pix. Sem reclamação em 7 dias, sai do mesmo jeito.',
+    desligada: 'O pagamento novo segue direto para quem trabalha. O que já está retido continua esperando a confirmação.',
+    cuidado: 'Antes, tenha por escrito que o banco dos pagamentos aceita este uso. Há regra do Banco Central e efeito no imposto. Nunca retire da conta o valor retido.',
+    frase: ASSUMO_O_RISCO,
     onde: 'aqui',
   },
   call_now_enabled: {
@@ -293,14 +304,6 @@ export const chaves: Record<string, TextoChave> = {
     onde: 'leitura',
   },
 
-  escrow_enabled: {
-    titulo: 'Pagamento retido',
-    grupo: 'semEfeito',
-    ligada: 'O texto da tela de pagamento muda, mas nenhum valor fica retido.',
-    desligada: 'O pagamento segue direto para quem trabalha.',
-    cuidado: 'O sistema ainda não retém valores. Por isso esta chave não pode ser ligada.',
-    onde: 'leitura',
-  },
   commission_bps: {
     titulo: 'Percentual antigo de comissão',
     grupo: 'semEfeito',

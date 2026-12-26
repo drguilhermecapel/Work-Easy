@@ -136,6 +136,7 @@ function paymentsDeps(over: { customerId?: string | null; booking?: Partial<Book
     admin: {
       hasPaidPayment: async () => false,
       findOpenPayment: async () => null,
+      chargeTerms: async () => ({ hold: false, key: false }),
       getProviderWallet: async () => 'wal_provider',
       getCustomerId: async () => (over.customerId === undefined ? 'cus_1' : over.customerId),
       saveCustomerId: async () => undefined,

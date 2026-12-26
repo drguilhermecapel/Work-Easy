@@ -7,7 +7,7 @@ vi.mock('../../lib/supabase', async () => {
 });
 
 const { supabase } = await import('../../lib/supabase');
-const { allowedNext, canStillDispute } = await import('../../services/bookings');
+const { allowedNext, canStillDispute, keptReleaseAt } = await import('../../services/bookings');
 const { availableSlots, bookDirect, searchProviders } = await import('../../services/discovery');
 const { createCharge } = await import('../../services/payments');
 const { createRequest } = await import('../../services/requests');
@@ -33,6 +33,17 @@ describe('booking transitions by role', () => {
     expect(canStillDispute(booking, end.getTime() + 7 * 86_400_000)).toBe(true);
     expect(canStillDispute(booking, end.getTime() + 7 * 86_400_000 + 1)).toBe(false);
     expect(canStillDispute({ when: null }, 0)).toBe(false);
+    // With the payment kept, for as long as the money is here (DD240)
+    expect(canStillDispute(booking, end.getTime() + 30 * 86_400_000, true)).toBe(true);
+  });
+
+  it('dates the release of a kept payment from the end of the job or its mark as done, what comes last', () => {
+    const when = { start: new Date('2030-01-15T16:00:00Z'), end: new Date('2030-01-15T17:00:00Z') };
+    const done = (at: string) => ({ to_status: 'completed' as const, at });
+    expect(keptReleaseAt({ when }, [done('2030-01-15T16:30:00Z')])).toEqual(new Date('2030-01-22T17:00:00Z'));
+    expect(keptReleaseAt({ when }, [done('2030-01-16T10:00:00Z'), done('2030-02-01T10:00:00Z')])).toEqual(new Date('2030-02-08T10:00:00Z'));
+    expect(keptReleaseAt({ when }, [])).toBeNull();
+    expect(keptReleaseAt({ when: null }, [done('2030-01-16T10:00:00Z')])).toBeNull();
   });
 });
 

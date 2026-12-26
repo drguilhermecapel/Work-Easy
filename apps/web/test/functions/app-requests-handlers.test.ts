@@ -110,6 +110,7 @@ describe('payments-create takes the body the app sends', () => {
       admin: {
         hasPaidPayment: async () => false,
         findOpenPayment: async () => null,
+        chargeTerms: async () => ({ hold: false, key: false }),
         getProviderWallet: async () => 'wal_provider',
         getCustomerId: async () => null,
         saveCustomerId: async () => undefined,
