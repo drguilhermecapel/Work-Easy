@@ -24,9 +24,11 @@ Documento O37 · 26/12/2026. O dono decidiu não gastar com advogado. Este docum
 | **Há risco de vínculo doméstico?** (7) | O critério é mais de 2 dias por semana na mesma casa, somado a trabalho contínuo, pessoal e subordinado ([resumo da LC 150](https://calculojuridico.com.br/empregado-domestico/)). Nada achado sobre plataformas | Trava de 2 dias. A profissional define preço e agenda e recusa sem punição | Alta para o limite de dias; baixa para o papel da plataforma |
 | **Podemos pedir antecedentes?** (9) | O TST, no Tema 1, aceita a exigência quando a função pede confiança especial e cita empregados domésticos ([CNI](https://conexaotrabalho.portaldaindustria.com.br/noticias/detalhe/trabalhista/-geral/tst-e-legitima-exigencia-de-certidao-de-antecedentes-criminais-no-processo-admissional-desde-que-justificada-pela-natureza-da-atividade-ser-exercida/)). O caso trata de emprego, não de autônoma em plataforma | Pedir com consentimento, só pelo app, sem mostrar o conteúdo ao cliente. Com anotação: não recusar sozinho nem aprovar; deixar em espera | Média |
 
-## 3. A escolha do dono: como receber os 10%
+## 3. Como receber os 10%: opção A escolhida pelo dono
 
-| | A. Taxa quinzenal (recomendada) | B. Divisão no Pix | C. Pagamento retido (PR 270) |
+**Decisão do dono em 26/12/2026 (DD243): opção A, taxa quinzenal.** Nenhuma cobrança começou.
+
+| | A. Taxa quinzenal (escolhida) | B. Divisão no Pix | C. Pagamento retido (PR 270) |
 |---|---|---|---|
 | Como funciona | O cliente paga a profissional. A cada 15 dias ela paga ao WorkEasy 10% dos serviços concluídos | O Pix entra na conta do WorkEasy no Asaas e é dividido | O valor fica na conta do WorkEasy até o cliente confirmar |
 | Dinheiro de terceiros | Nenhum | Passa pela conta | Fica guardado |
@@ -43,7 +45,14 @@ Documento O37 · 26/12/2026. O dono decidiu não gastar com advogado. Este docum
 4. Sem multa, juros ou exposição do nome.
 5. **Medida:** se menos de 80% do valor for pago no prazo em 2 quinzenas, reavaliar B.
 
-A cobrança só começa com a escolha registrada. Até lá, `commission_enabled` e `escrow_enabled` ficam desligadas.
+**Antes da primeira cobrança, tudo isto:**
+
+- [ ] 20 serviços concluídos sem taxa.
+- [ ] O contador respondeu sobre CNPJ, nota e imposto.
+- [ ] Os Termos de Uso descrevem a taxa quinzenal. Hoje a seção "Recebimentos e comissão" só fala de desconto em serviço pago pelo site, e outras páginas dizem o mesmo.
+- [ ] Cada profissional aceitou por escrito (texto na seção 5).
+
+`commission_enabled` e `escrow_enabled` ficam desligadas: a opção A não usa nenhuma das duas. Ligar a comissão junto cobraria duas vezes.
 
 ## 4. Quando parar
 

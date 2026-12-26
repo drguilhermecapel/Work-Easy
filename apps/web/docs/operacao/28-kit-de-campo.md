@@ -35,7 +35,7 @@ VOCÊ É DIARISTA OU PASSADEIRA EM VILA MARIANA, SAÚDE OU MOEMA?
 
 Receba pedidos de clientes do bairro pelo WorkEasy.
 Você define seu preço e seus dias. Cadastro gratuito, sem mensalidade.
-Quando a cobrança começar, a taxa é de 10% do serviço pago no app, avisada antes.
+Quando a cobrança começar, a taxa é de 10% dos serviços que vierem pelo WorkEasy, avisada antes.
 
 Não é vaga de emprego. Não garantimos quantidade de pedidos.
 Pedimos documento e antecedentes, só pelo app.

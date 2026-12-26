@@ -35,14 +35,15 @@ Se 1 ou 2 falhar, adie a saída: a pessoa não conseguiria terminar o cadastro.
 ```text
 O cadastro é de graça e não tem mensalidade.
 Os primeiros 20 serviços do WorkEasy, somando todas as profissionais, são sem taxa. O cliente paga direto a você.
-Depois, a taxa é de 10% de cada serviço pago pelo app. Exemplo: serviço de R$ 200, você recebe R$ 180.
+Depois, a taxa é de 10% de cada serviço concluído que veio pelo WorkEasy. Exemplo: serviço de R$ 200, taxa de R$ 20.
+O cliente continua pagando direto a você. A cada 15 dias mandamos a lista dos serviços e o valor da taxa.
 Avisamos antes de começar a cobrar. Quem define o preço é você.
 Não prometemos quantidade de pedidos.
 ```
 
 Duas diferenças em relação ao texto do plano. "20 serviços" virou "somando todas as profissionais", para ninguém entender 20 por pessoa. "Cuida do Pix" saiu, porque na Fase 2 o pagamento é direto.
 
-**Se ela perguntar "por que 10%?"** "É o que paga o site, a conferência de quem entra e o atendimento. Se você não fizer serviço pelo app, não paga nada."
+**Se ela perguntar "por que 10%?"** "É o que paga o site, a conferência de quem entra e o atendimento. Se nenhum serviço vier pelo WorkEasy, você não paga nada."
 
 ## 4. Porteiro ou zelador (2 min por prédio)
 
@@ -86,7 +87,7 @@ Você é diarista ou passadeira e atende Vila Mariana, Saúde ou Moema?
 O WorkEasy está cadastrando as primeiras profissionais do bairro.
 • Cadastro grátis, sem mensalidade
 • Você define preço, dias e bairros
-• Os primeiros 20 serviços do site são sem taxa; depois, 10% do serviço pago no app
+• Os primeiros 20 serviços do site são sem taxa; depois, taxa de 10% dos serviços que vierem pelo WorkEasy
 
 Não é vaga de emprego e não garantimos quantidade de pedidos. Pedimos documento e antecedentes, só pelo site.
 
@@ -112,7 +113,7 @@ Diga antes: "Vou anotar as respostas só para o seu cadastro. Pode pular o que n
 | 6 | Trabalha com CPF ou MEI? | Qualquer um |
 | 7 | Tem em mãos documento com foto? Já tirou a certidão de antecedentes? | Tem, ou quer ajuda para tirar |
 | 8 | Usa o celular sozinha ou prefere ajuda no cadastro? | Qualquer resposta |
-| 9 | Se a taxa de 10% começar depois dos 20 primeiros serviços, continua? | Anote sim, não ou talvez |
+| 9 | Depois dos 20 primeiros serviços, você pagaria 10% a cada 15 dias, pelos serviços que vieram do WorkEasy? | Anote sim, não ou talvez |
 | 10 | Tem cliente que atende mais de 2 dias por semana? | Explique a trava: até 2 dias na mesma casa |
 | 11 | Como prefere que a gente avise você? | Anote o canal |
 
@@ -216,7 +217,7 @@ Cadastro grátis. Você define preço e dias.
 Aponte a câmera e comece.
 
 Não é vaga de emprego. Não garantimos quantidade de pedidos.
-Os primeiros 20 serviços do site são sem taxa. Depois, 10% do serviço pago no app.
+Os primeiros 20 serviços do site são sem taxa. Depois, taxa de 10% dos serviços que vierem pelo WorkEasy.
 [RAZÃO SOCIAL] · CNPJ [CNPJ] · [E-MAIL DO SAC]
 ```
 
