@@ -23,7 +23,8 @@ import { trackStep } from '../../lib/journey';
 import { lazyPiece } from '../../lib/lazyPiece';
 import { useAsync } from '../../lib/useAsync';
 import { latestConsents, listConsents } from '../../services/account';
-import { listMyNeighborhoodIds, listMyOccupations, submitForReview, uploadProviderDocument } from '../../services/providers';
+import { getPlaceName } from '../../services/neighborhoods';
+import { listMyOccupations, submitForReview, uploadProviderDocument } from '../../services/providers';
 import { getVerificationPlan, type VerificationPlan } from '../../services/verificationPlan';
 
 // Plan QT-04 (ui_journeys.trabalho): after the questions, one document per screen, taken with the camera. The last
@@ -43,21 +44,22 @@ const CadastroDocumentos: React.FC<{ justCreated: boolean }> = ({ justCreated })
   const [submitted, setSubmitted] = useState(false);
   const status = submitted && provider.status === 'draft' ? 'pending_review' : provider.status;
   const data = useAsync(async () => {
-    const [plan, consents, occupations, neighborhoods] = await Promise.all([
+    const [plan, consents, occupations, place] = await Promise.all([
       readPlan(provider.id),
       listConsents(userId),
       listMyOccupations(provider.id),
-      listMyNeighborhoodIds(provider.id),
+      // Only to show it back: without the answer the row says nothing
+      provider.base_neighborhood_id ? getPlaceName(provider.base_neighborhood_id).then(name => name ?? undefined, () => undefined) : null,
     ]);
     return {
       plan,
       consent: latestConsents(consents).background_check?.granted,
       registryRejected: occupations.some(item => item.registry_status === 'rejected'),
       someApproved: occupations.some(item => item.approved),
-      neighborhoods: neighborhoods.length,
+      place,
       work: occupations.map(item => findOccupation(item.occupation_slug)?.name ?? item.occupation_slug).join(', '),
     };
-  }, `${provider.id}:${status}`);
+  }, `${provider.id}:${status}:${provider.base_neighborhood_id ?? ''}`);
   // What an upload on this screen left, ahead of what was read when it opened
   const [fresh, setFresh] = useState<{ status: string; plan: VerificationPlan } | null>(null);
   // Sending the certificate records the consent, whatever was read before
@@ -73,7 +75,7 @@ const CadastroDocumentos: React.FC<{ justCreated: boolean }> = ({ justCreated })
   // What only another screen solves
   const pending = [
     ...(data.data?.registryRejected ? [{ title: t.registroTitulo, text: t.registroRecusado, action: t.corrigirRegistro, to: partHref('registro') }] : []),
-    ...(data.data?.neighborhoods === 0 ? [{ title: t.bairrosTitulo, text: t.semBairro, action: t.escolherBairros, to: partHref('bairros') }] : []),
+    ...(data.data && !provider.base_neighborhood_id ? [{ title: t.bairrosTitulo, text: t.semBairro, action: t.escolherBairros, to: partHref('bairros') }] : []),
   ];
   const plan = fresh?.status === status ? fresh.plan : data.data?.plan;
   const queue = plan ? documentQueue(plan, status, consent === false) : null;
@@ -260,7 +262,7 @@ const CadastroDocumentos: React.FC<{ justCreated: boolean }> = ({ justCreated })
         </section>
       )}
       {notes}
-      <RegistrationList neighborhoods={data.data.neighborhoods} allSent={queue.targets.length === 0} work={data.data.work} />
+      <RegistrationList place={data.data.place} allSent={queue.targets.length === 0} work={data.data.work} />
       <RegistrationHelp />
     </Frame>
   );

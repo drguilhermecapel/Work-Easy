@@ -148,7 +148,7 @@ const fakeSession = user => {
 // new edition of the terms does not make every journey stop at the terms screen.
 const consentRows = userId => {
   const source = readFileSync(join(APP, 'config', 'legal.ts'), 'utf8');
-  const edition = id => new RegExp(`legalDoc\\(\\s*'${id}'[^)]*?'(\\d{4}-\\d{2}(?:-\\d{2})?)'`).exec(source)?.[1];
+  const edition = id => new RegExp(`legalDoc\\(\\s*'${id}'[^)]*?'(\\d{4}-\\d{2}(?:-\\d{2})?(?:\\.\\d+)?)'`).exec(source)?.[1];
   const age = /age_declaration:\s*'([^']+)'/.exec(source)?.[1];
   const versions = { terms: edition('termos') && `${edition('termos')}-rascunho`, privacy: edition('privacidade') && `${edition('privacidade')}-rascunho`, age_declaration: age };
   return Object.entries(versions)

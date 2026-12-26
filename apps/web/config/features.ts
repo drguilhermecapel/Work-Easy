@@ -90,8 +90,6 @@ export interface PublicSettings {
   laborLockDaysPerWeek: number;
   /** Care line shown in the menu to everyone (D12); off = only accounts already in it. */
   careLineOpen: boolean;
-  /** Slugs of the neighborhoods the pilot serves; empty = every neighborhood. */
-  pilotNeighborhoods: string[];
   /** Mode of each journey's new screen (ui_journeys). */
   uiJourneys: Record<Journey, JourneyMode>;
   /** surface_* switches; true = shown. */
@@ -139,7 +137,6 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   proposalLimit: 3,
   laborLockDaysPerWeek: 2,
   careLineOpen: false,
-  pilotNeighborhoods: [],
   uiJourneys: { cliente: 'on', trabalho: 'on', corrida: 'on', motorista: 'on' },
   surfaces: { rides: false, staffing: false, rideExtras: false, ensaio: false, prototypes: false },
   minClientBuild: 0,
@@ -170,7 +167,6 @@ export const SETTING_KEYS: Record<string, keyof PublicSettings> = {
   proposal_limit: 'proposalLimit',
   labor_lock_days_per_week: 'laborLockDaysPerWeek',
   care_line_open: 'careLineOpen',
-  pilot_neighborhoods: 'pilotNeighborhoods',
   min_client_build: 'minClientBuild',
   journey_tracking_enabled: 'journeyTrackingEnabled',
   search_miss_log_enabled: 'searchMissLogEnabled',

@@ -51,7 +51,7 @@ describe('DistrictField', () => {
     expect(onPick).toHaveBeenCalledOnce();
     expect(field().value).toBe('Vila Madalena (Pinheiros)');
     const said = screen.getByRole('status');
-    expect(said.textContent).toBe('Bairro escolhido: Vila Madalena (Pinheiros).');
+    expect(said.textContent).toBe('Lugar escolhido: Vila Madalena (Pinheiros).');
     // The option is gone: a screen that stays here does not lose the place of who listens to it
     expect(document.activeElement).toBe(said);
   });
@@ -80,11 +80,11 @@ describe('DistrictField', () => {
   it('offers the whole list when nothing answers', async () => {
     const user = userEvent.setup();
     render(<Screen />);
-    await user.type(field(), 'osasco');
-    expect(screen.getByRole('status').textContent).toMatch(/^Não achamos esse bairro na cidade de São Paulo/);
-    await user.click(screen.getByRole('button', { name: 'Ver a lista de bairros' }));
-    const list = screen.getByRole('dialog', { name: 'Escolha o bairro mais perto de você' });
-    expect(list.querySelectorAll('li')).toHaveLength(96);
+    await user.type(field(), 'campinas');
+    expect(screen.getByRole('status').textContent).toMatch(/^Não achamos\. Escreva o bairro/);
+    await user.click(screen.getByRole('button', { name: 'Ver a lista de bairros e cidades' }));
+    const list = screen.getByRole('dialog', { name: 'Escolha o bairro ou a cidade' });
+    expect(list.querySelectorAll('li')).toHaveLength(134);
     await user.click(screen.getByRole('button', { name: 'Vila Leopoldina' }));
     expect(onChange).toHaveBeenLastCalledWith('id-vila-leopoldina', undefined);
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -101,10 +101,10 @@ describe('DistrictField', () => {
     const user = userEvent.setup();
     render(<Screen last="id-saude" />);
     await user.type(field(), 'pinh');
-    expect(screen.queryByRole('button', { name: 'Ver a lista de bairros' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ver a lista de bairros e cidades' })).toBeNull();
     await user.clear(field());
     expect(screen.getByRole('button', { name: /^Saúde/ })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Ver a lista de bairros' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Ver a lista de bairros e cidades' })).toBeTruthy();
   });
 
   it('shows the last one with the name the person used for it', async () => {
@@ -133,9 +133,9 @@ describe('DistrictField', () => {
 
   it('says that the list is loading, and stops saying it once the list failed', () => {
     const view = render(<Screen ready={false} initialText="moe" />);
-    expect(screen.getByText('Carregando os bairros…')).toBeTruthy();
+    expect(screen.getByText('Carregando a lista…')).toBeTruthy();
     view.rerender(<Screen ready={false} initialText="moe" failed />);
-    expect(screen.queryByText('Carregando os bairros…')).toBeNull();
+    expect(screen.queryByText('Carregando a lista…')).toBeNull();
   });
 
   it('ties a line of the screen to what answers it: the options, the list or the field', async () => {
@@ -148,8 +148,8 @@ describe('DistrictField', () => {
     expect(field().hasAttribute('aria-describedby')).toBe(false);
     // Nobody knows the name: what is left to do is to open the list
     await user.clear(field());
-    await user.type(field(), 'osasco');
-    expect(screen.getByRole('button', { name: 'Ver a lista de bairros' }).getAttribute('aria-describedby')).toBe('falta');
+    await user.type(field(), 'campinas');
+    expect(screen.getByRole('button', { name: 'Ver a lista de bairros e cidades' }).getAttribute('aria-describedby')).toBe('falta');
     expect(field().hasAttribute('aria-describedby')).toBe(false);
     view.unmount();
   });

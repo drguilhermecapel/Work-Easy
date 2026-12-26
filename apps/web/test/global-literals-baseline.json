@@ -3,7 +3,6 @@
   "components/ErrorBoundary.tsx": 1,
   "components/admin/format.ts": 3,
   "components/catalog/OccupationOptions.tsx": 2,
-  "components/cliente/ProvidersSection.tsx": 1,
   "components/cliente/format.ts": 6,
   "components/cuidado/HouseholdForm.tsx": 1,
   "components/cuidado/ShiftForm.tsx": 1,

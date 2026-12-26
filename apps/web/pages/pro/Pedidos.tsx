@@ -129,7 +129,7 @@ const Requests: React.FC = () => {
       {data.data && (
         <>
           <p className="text-sm text-gray-600">
-            Pedidos de clientes para as suas ocupações e os bairros que você atende. O telefone e o e-mail do cliente não aparecem aqui:
+            Pedidos de clientes para as suas ocupações, em São Paulo e região. O telefone e o e-mail do cliente não aparecem aqui:
             se ele escolher a sua proposta, o atendimento entra na sua agenda.
           </p>
           <p className="text-sm text-gray-600">
@@ -140,7 +140,7 @@ const Requests: React.FC = () => {
             <SectionTitle id="ped-abertos">Pedidos abertos</SectionTitle>
             {data.data.requests.length === 0 ? (
               <EmptyState>
-                Nenhum pedido aberto para você agora. Confira se os seus bairros estão marcados em{' '}
+                Nenhum pedido aberto para você agora. Confira se você disse onde está em{' '}
                 <Link to="/pro/cadastro" className={linkClass}>Cadastro</Link> e se a opção de receber pedidos novos está marcada em “Dados da página”.
               </EmptyState>
             ) : (

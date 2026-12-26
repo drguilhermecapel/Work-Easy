@@ -357,8 +357,8 @@ select results_eq(
   'with rating_ranking: rated providers by average, then the rest in the rotation of the day, not by name');
 select is((select rating_avg from public.search_providers('t-reparo') where slug = 't-davi'), 5.00::numeric,
           'search returns the average rating');
-select is((select count(*)::int from public.search_providers('t-reparo', tests.neighborhood('t-bairro-2'))), 0,
-          'neighborhood filter excludes providers that do not serve it');
+select is((select count(*)::int from public.search_providers('t-reparo', tests.neighborhood('t-bairro-2'))),
+          (select count(*)::int from public.search_providers('t-reparo')), 'the place asked for leaves nobody out (DD246)');
 select is((select rating_avg from public.search_providers('t-medico')), null,
           'without rating_ranking no rating is returned');
 select is((select count(*)::int from public.search_providers('t-domestica')), 1,

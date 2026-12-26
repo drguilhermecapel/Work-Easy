@@ -31,7 +31,7 @@
 |---|---|---|
 | Quem somos | O WorkEasy aproxima você de profissionais independentes. Quem presta o serviço é o profissional. | 2 |
 | Conta | Entrada por código de 6 dígitos, por e-mail ou SMS. Só maiores de 18 anos. Uma conta por pessoa. | 3 |
-| Pedidos | Profissionais aprovados do bairro mandam propostas. Não garantimos resposta nem prazo. | 4 |
+| Pedidos | Profissionais aprovados da região mandam propostas. Não garantimos resposta nem prazo. | 4 |
 | Agenda | O horário só vale quando o profissional aceita. No trabalho doméstico, o app limita a 2 dias por semana com o mesmo profissional na mesma casa. | 5 |
 | Preço e pagamento | O preço é do profissional. O pagamento pelo app usa o Asaas, quando disponível. O WorkEasy não soma taxa ao seu preço. O valor pode ficar guardado até você confirmar o serviço, e a tela avisa antes de pagar [CONDICIONAL: só com `escrow_enabled` ligada]. | 6 |
 | Cancelar | Até o pagamento, você cancela no app. Depois de pagar, fale com o SAC. O direito de arrependimento do CDC é respeitado, nos termos da lei. | 7 |
@@ -83,7 +83,7 @@ Estes Termos de Uso ("Termos") são um contrato entre você e [RAZÃO SOCIAL] (C
 - d) oferece ao profissional ferramentas de gestão: agenda, clientes, orçamentos e cobranças; e
 - e) quando estiver disponível, gera a cobrança do atendimento pelo Asaas (cláusula 6).
 
-Hoje só atendemos pedidos para bairros da cidade de São Paulo (SP).
+Hoje só atendemos pedidos na cidade de São Paulo (SP) e nas outras 38 cidades da região metropolitana.
 
 **2.2 O que não é.** O WorkEasy é intermediação e ferramenta de gestão. Isso significa que:
 
@@ -129,7 +129,7 @@ Estas frases descrevem o papel de cada um. Elas não retiram direitos que a lei 
 
 ### 4. Pedidos e propostas
 
-**4.1 Como funciona.** Você escolhe o serviço e o bairro, descreve o que precisa (de 10 a 2.000 caracteres) e diz quando e se é urgente. Profissionais aprovados nessa ocupação, que atendem o bairro, veem o pedido sem o seu nome, telefone e e-mail e podem enviar propostas. "Urgente" é só um aviso ao profissional: não garante atendimento rápido nem prazo.
+**4.1 Como funciona.** Você escolhe o serviço, diz onde é (o bairro da capital ou a cidade da região), descreve o que precisa (de 10 a 2.000 caracteres) e diz quando e se é urgente. Profissionais aprovados nessa ocupação, em toda a região, veem o pedido sem o seu nome, telefone e e-mail e podem enviar propostas. "Urgente" é só um aviso ao profissional: não garante atendimento rápido nem prazo.
 
 **4.2 Número de propostas.** Cada pedido recebe um número máximo de propostas, definido na configuração da plataforma (o valor inicial é 3). O valor pode mudar. Atingido o limite, outros profissionais não conseguem propor.
 
@@ -137,7 +137,7 @@ Estas frases descrevem o papel de cada um. Elas não retiram direitos que a lei 
 
 **4.4 Proposta.** A proposta é uma oferta do profissional, com preço, mensagem e validade. Não é uma oferta do WorkEasy. Para aceitar, você informa o dia e os horários (horário de Brasília). Ao aceitar, as outras propostas são recusadas, o pedido deixa de receber propostas e o atendimento é criado com esse profissional. A partir daí, o profissional passa a ver o nome, o telefone e a cidade do seu perfil, e você passa a ver os dados de contato do perfil dele. Antes de aceitar, leia a página do profissional, inclusive o selo do registro (item 2.4).
 
-**4.5 O que não escrever no pedido.** Não escreva telefone, endereço completo nem dados de saúde, seus ou de outra pessoa. A descrição pode ser vista pelos profissionais que atendem o bairro.
+**4.5 O que não escrever no pedido.** Não escreva telefone, endereço completo nem dados de saúde, seus ou de outra pessoa. A descrição pode ser vista pelos profissionais aprovados do serviço, em toda a região.
 
 **4.6 Inteligência artificial.** [PLANEJADO] O WorkEasy pode vir a oferecer um assistente que transforma o seu texto livre em um pedido organizado. Hoje o app não tem essa tela para o cliente. Hoje há dois recursos de IA, que só funcionam quando a plataforma tem o serviço de IA configurado: a sugestão de orçamento, para o profissional, e o resumo semanal da linha Cuidado, para a família. Quando estão ligados, o texto usado nesses recursos é enviado a um serviço de inteligência artificial de terceiros. O resultado pode ter erros: confira antes de enviar um orçamento ou de usar um resumo. [CONDICIONAL: depende da configuração do serviço e de parecer sobre o tratamento desses dados.]
 

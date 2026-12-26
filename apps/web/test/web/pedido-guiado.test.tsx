@@ -12,7 +12,7 @@ import { ERROR_ACTION_LABELS } from '../../copy/comum/erros';
 import { aceite } from '../../copy/conta/aceite';
 
 // The request in 3 decisions (plan SC-05), behind ui_journeys.cliente. The old screen stays when the switch is off.
-const state = vi.hoisted(() => ({ journey: 'opt_in' as 'off' | 'opt_in' | 'on', pilot: [] as string[], featured: [] as string[], measure: false, search: null as Promise<void> | null }));
+const state = vi.hoisted(() => ({ journey: 'opt_in' as 'off' | 'opt_in' | 'on', featured: [] as string[], measure: false, search: null as Promise<void> | null }));
 
 vi.mock('../../catalog/lexicalLoader', async importOriginal => {
   const original = await importOriginal<typeof import('../../catalog/lexicalLoader')>();
@@ -36,7 +36,6 @@ vi.mock('../../config/features', async importOriginal => {
       Promise.resolve({
         ...original.DEFAULT_SETTINGS,
         uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, cliente: state.journey },
-        pilotNeighborhoods: state.pilot,
         featuredOccupations: state.featured,
         journeyTrackingEnabled: state.measure,
         searchMissLogEnabled: state.measure,
@@ -196,7 +195,6 @@ beforeEach(() => {
   localStorage.setItem('we-ui-2', 'nova');
   localStorage.setItem('we-ui-journeys-2', JSON.stringify({ cliente: 'opt_in' }));
   state.journey = 'opt_in';
-  state.pilot = [];
   state.featured = [];
   state.measure = false;
   state.search = null;
@@ -620,29 +618,8 @@ describe('guided request (plan SC-05)', () => {
     expect(inserts()).toHaveLength(1);
   });
 
-  it('says that a district is outside the pilot and offers to write it down, instead of going on', async () => {
-    state.pilot = ['pinheiros'];
-    signIn();
-    fake.tables.waitlist = () => ({ data: null, error: null });
-    const user = userEvent.setup();
-    renderAt('/pedido?servico=diarista');
-    await user.type(await whereField(), 'lapa');
-    await tap(user, 'Lapa');
-    expect(await screen.findByText(t.foraDaLista('Lapa'))).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: t.onde })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Continuar' })).not.toBeInTheDocument();
-    await tap(user, t.anotarBairro);
-    expect(await screen.findByText(t.anotado('Lapa'))).toBeInTheDocument();
-    const joined = fake.tableCalls.find(call => call.op === 'insert' && JSON.stringify(call.payload).includes('nb-lapa'));
-    expect(joined?.payload).toMatchObject({ neighborhood_id: 'nb-lapa', occupation_slug: 'diarista' });
-    await user.clear(await whereField());
-    await user.type(await whereField(), 'pinh');
-    await tap(user, 'Pinheiros');
-    expect(await title(t.quando)).toBeInTheDocument();
-  });
-
-  it('takes only the waiting list for a service the launch has not opened, in an open district too', async () => {
-    state.pilot = ['pinheiros'];
+  it('takes only the waiting list for a service that has not opened, wherever it is', async () => {
+    state.featured = ['diarista'];
     signIn();
     fake.tables.waitlist = () => ({ data: null, error: null });
     const user = userEvent.setup();
@@ -674,7 +651,7 @@ describe('guided request (plan SC-05)', () => {
     const user = userEvent.setup();
     renderAt('/pedido?servico=diarista');
     await user.click(await screen.findByRole('button', { name: 'Continuar' }));
-    expect(await screen.findByLabelText(/Bairro onde/)).toBeInTheDocument();
+    expect(await screen.findByLabelText(/Onde o serviço/)).toBeInTheDocument();
     expect(screen.queryByText(t.onde)).not.toBeInTheDocument();
   });
 
@@ -928,14 +905,14 @@ describe('the confirmation', () => {
     expect(await screen.findByRole('button', { name: t.resumo.bairro.mudar('Lapa') })).toBeInTheDocument();
   });
 
-  it('says before the sign-in that nobody attends there yet, and still lets the request be sent', async () => {
+  it('says before the sign-in that nobody does it yet, and still lets the request be sent', async () => {
     fake.rpcs.search_providers = () => ({ data: [], error: null });
     const user = userEvent.setup();
     renderAt('/pedido?servico=diarista');
     await user.type(await whereField(), 'vila mad');
     await tap(user, 'Vila Madalena (Pinheiros)');
     await tap(user, t.quantoAntes);
-    expect(await screen.findByText(t.ninguem('Vila Madalena'))).toBeInTheDocument();
+    expect(await screen.findByText(t.ninguem)).toBeInTheDocument();
     expect(screen.getByText(t.ninguemAjuda)).toBeInTheDocument();
     expect(fake.rpcCalls.find(call => call.name === 'search_providers')?.args).toMatchObject({ p_occupation: 'diarista', p_neighborhood: 'nb-pinheiros', p_limit: 1 });
     expect(screen.getByRole('button', { name: t.entrarEnviar })).toBeEnabled();
@@ -952,7 +929,7 @@ describe('the confirmation', () => {
     await waitFor(() => expect(fake.rpcCalls.some(call => call.name === 'search_providers')).toBe(true));
     // The answer has arrived too
     await act(async () => {});
-    expect(screen.queryByText(t.ninguem('Pinheiros'))).not.toBeInTheDocument();
+    expect(screen.queryByText(t.ninguem)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: t.entrarEnviar })).toBeEnabled();
   });
 

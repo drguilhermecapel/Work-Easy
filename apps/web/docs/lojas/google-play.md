@@ -177,14 +177,14 @@ O WorkEasy conecta quem precisa de um serviço a profissionais e prestadores de 
 
 Para quem pede um serviço
 - Entre com um código de 6 dígitos enviado por e-mail ou SMS. Não há senha.
-- Escolha o serviço e o bairro e descreva o que precisa e quando.
+- Escolha o serviço, diga onde é e descreva o que precisa e quando.
 - Receba propostas de profissionais e aceite a que preferir.
 - Ou agende direto, em um horário livre, na página do profissional.
 - Acompanhe seus pedidos e atendimentos e avalie o serviço depois.
 - Se um profissional enviar um orçamento por link, você aceita ou recusa na própria página, sem precisar de conta.
 
 Para profissionais e prestadores
-- Cadastre seus serviços, os bairros que atende e seus horários.
+- Cadastre seus serviços, onde você está e seus horários.
 - Envie os documentos que a sua ocupação exige. A equipe do WorkEasy analisa o cadastro antes de você aparecer na busca.
 - Responda a pedidos abertos com propostas.
 - Monte orçamentos e envie por link.
@@ -407,7 +407,7 @@ Perfil: A = sem Cuidado, B = com Cuidado. Se o código ficar como hoje, use toda
 Por que cada escolha:
 
 - **Obrigatório** onde alguém precisa do dado para usar a função principal do seu papel (G01: não declare opcional se for obrigatório para qualquer usuário). E-mail e telefone: a pessoa entra por **um dos dois**; declarei os dois como obrigatórios por ser a leitura conservadora.
-- **Local aproximado:** o bairro escolhido no pedido, os bairros que o profissional atende e a cidade do perfil. Não vem do GPS. Escolhi declarar porque a definição inclui "cidade em que ele está" (G01).
+- **Local aproximado:** o bairro ou a cidade escolhidos no pedido, o lugar onde o profissional diz estar e a cidade do perfil. Não vem do GPS. Escolhi declarar porque a definição inclui "cidade em que ele está" (G01).
 - **Outras informações:** CPF/CNPJ, data de nascimento, tipo de empresa, número de registro em conselho (obrigatório nas ocupações regulamentadas) e, no perfil B, ano de nascimento da pessoa cuidada.
 - **Contatos:** o cadastro de clientes do profissional (Pro) guarda nome, telefone e e-mail digitados por ele. O app **não lê a agenda do aparelho**. Declarei por ser, literalmente, informação sobre contatos do usuário (G01). [CONDICIONAL: depende de parecer]
 - **Informações sobre saúde (perfil B):** preferências, contato de emergência e o relatório do dia (refeições, atividades, humor, observações) são texto livre sobre a pessoa cuidada. A tela avisa "O WorkEasy não pede dados de saúde" e que os campos livres podem receber esse tipo de informação (DD43); o campo aceita qualquer texto. Declarar evita divergência com o comportamento real, e o resumo da semana (`care-summary`) envia esses textos à Anthropic, o que também justifica a marcação de compartilhado; se o advogado concluir o contrário, retirar. Em qualquer dos casos, a frase do aviso (`components/cuidado/HealthDataNotice.tsx`) e a Política precisam dizer a mesma coisa que o formulário.
@@ -922,7 +922,7 @@ Roteiro a enviar aos testadores (pt-BR):
 ```text
 Obrigado por testar o WorkEasy. Instale pelo link de teste e use uma conta Google para entrar no teste.
 1. Entre com o seu e-mail (ou celular) e o código de 6 dígitos.
-2. Peça um serviço: escolha o serviço, o bairro e descreva o que precisa.
+2. Peça um serviço: escolha o serviço, diga onde é e descreva o que precisa.
 3. Se for profissional: faça o cadastro, envie os documentos pedidos e responda a um pedido com uma proposta.
 4. Agende um horário na página de um profissional.
 5. Abra Minha conta, toque em Privacidade e excluir conta, baixe os seus dados e teste Excluir minha conta com uma conta de teste.

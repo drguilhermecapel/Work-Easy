@@ -6,8 +6,8 @@ import { RIDE_DRIVERS } from '../../catalog/rideDrivers.mjs';
 import OccupationPicker from '../../components/catalog/OccupationPicker';
 import { useAuth } from '../../contexts/AuthContext';
 import { trackStep } from '../../lib/journey';
-import { features, loadPublicSettings } from '../../config/features';
-import { DEFAULT_CITY, LOCAL_NEIGHBORHOODS } from '../../config/neighborhoods';
+import { features } from '../../config/features';
+import { DEFAULT_CITY, METRO_ZONE, LOCAL_NEIGHBORHOODS } from '../../config/neighborhoods';
 import { backendEnabled } from '../../lib/supabase';
 import { AppError } from '../../lib/errors';
 import { toE164BR } from '../../lib/phone';
@@ -23,7 +23,6 @@ import TermsGate from '../../components/TermsGate';
 import RequestAssist from '../../components/cliente/RequestAssist';
 import RequestMediaStudy from '../../components/cliente/RequestMediaStudy';
 import { trackSuggestion } from '../../services/aiAssist';
-import PilotWaitlist from '../../components/cliente/PilotWaitlist';
 import { externalLinkProps } from '../../platform/external';
 import { buildConciergeMessage, conciergeLink } from './concierge';
 import { cardClassRoomy, inputClass } from '../../components/ui/classes';
@@ -34,7 +33,7 @@ import { pedido } from '../../copy/cliente/pedido';
 // Plan SC-05: with ui_journeys.cliente on for this device, the request is 3 decisions (pages/cliente/PedidoGuiado.tsx).
 const PedidoGuiado = lazy(() => import('./PedidoGuiado'));
 
-const STEPS = ['O que você precisa', 'Bairro', 'Descrição e quando', 'Contato'] as const;
+const STEPS = ['O que você precisa', 'Onde', 'Descrição e quando', 'Contato'] as const;
 /** The field each step validates: it takes the focus when the step is refused. */
 const FIELD_OF_STEP = ['pedido-busca', 'pedido-bairro', 'pedido-descricao'] as const;
 
@@ -115,18 +114,10 @@ const PedidoAntigo: React.FC = () => {
   }, [online]);
 
   const remote = useAsync(() => (online ? listNeighborhoods() : Promise.resolve([])), online ? 'remote' : 'local');
-  // The pilot serves a few neighborhoods (platform_settings.pilot_neighborhoods); empty = all of them.
-  // The filter is a convenience of this form: the operation can still register a request anywhere.
-  const settings = useAsync(() => (online ? loadPublicSettings() : Promise.resolve(null)), online ? 'settings' : 'none');
-  const pilot = settings.data?.pilotNeighborhoods;
-  const [options, outside] = useMemo((): [NeighborhoodOption[], NeighborhoodOption[]] => {
-    if (!online) return [LOCAL_OPTIONS, []];
-    const all = (remote.data ?? []).map(n => ({ value: n.id, name: n.name, zone: n.zone ?? '', slug: n.slug }));
-    if (!pilot || pilot.length === 0) return [all, []];
-    const served = all.filter(n => pilot.includes(n.slug));
-    // A list that matches nothing (a typo in the setting) must not empty the form
-    return served.length > 0 ? [served, all.filter(n => !pilot.includes(n.slug))] : [all, []];
-  }, [online, remote.data, pilot]);
+  const options = useMemo(
+    (): NeighborhoodOption[] => (online ? (remote.data ?? []).map(n => ({ value: n.id, name: n.name, zone: n.zone ?? '' })) : LOCAL_OPTIONS),
+    [online, remote.data],
+  );
 
   useEffect(() => saveRequestDraft(draft), [draft]);
 
@@ -167,7 +158,7 @@ const PedidoAntigo: React.FC = () => {
 
   const validate = (index: number): string | null => {
     if (index === 0 && !occupation) return 'Escolha o serviço que você precisa.';
-    if (index === 1 && !neighborhood) return 'Escolha o bairro onde o serviço será feito.';
+    if (index === 1 && !neighborhood) return 'Escolha onde o serviço será feito.';
     if (index === 2 && (descriptionLength < DESCRIPTION_MIN || descriptionLength > DESCRIPTION_MAX))
       return `Descreva o que precisa com ${DESCRIPTION_MIN} a ${DESCRIPTION_MAX} caracteres.`;
     return null;
@@ -241,7 +232,7 @@ const PedidoAntigo: React.FC = () => {
           buildConciergeMessage({
             occupationName: occupation.name,
             neighborhoodName: neighborhood.name,
-            city: DEFAULT_CITY,
+            city: neighborhood.zone === METRO_ZONE ? METRO_ZONE : DEFAULT_CITY,
             description: draft.description,
             when: draft.when,
             urgent: draft.urgent,
@@ -272,7 +263,7 @@ const PedidoAntigo: React.FC = () => {
         <h1 className="text-2xl font-bold text-gray-800">Pedir um serviço</h1>
         <p className="text-sm text-gray-500 mt-1">
           {online
-            ? 'Conte o que você precisa. Profissionais que atendem o seu bairro podem mandar propostas.'
+            ? 'Conte o que você precisa. Profissionais de São Paulo e região podem mandar propostas.'
             : 'Conte o que você precisa. O pedido vai pelo WhatsApp para a operação do WorkEasy.'}
         </p>
       </header>
@@ -334,10 +325,10 @@ const PedidoAntigo: React.FC = () => {
           <form onSubmit={goNext} className="space-y-4" noValidate>
             <div>
               <label htmlFor="pedido-bairro" className="block text-sm font-medium text-gray-700 mb-1">
-                Bairro onde o serviço será feito ({DEFAULT_CITY})
+                Onde o serviço será feito (bairro de {DEFAULT_CITY} ou cidade da região)
               </label>
               {online && remote.loading && !remote.data ? (
-                <p role="status" className="text-sm text-gray-500">Carregando bairros…</p>
+                <p role="status" className="text-sm text-gray-500">Carregando a lista…</p>
               ) : (
                 <select
                   id="pedido-bairro"
@@ -350,9 +341,9 @@ const PedidoAntigo: React.FC = () => {
                     setStepError(null);
                   }}
                 >
-                  <option value="">Escolha o bairro</option>
+                  <option value="">Escolha o bairro ou a cidade</option>
                   {groupByZone(options).map(([zone, list]) => (
-                    <optgroup key={zone} label={zone === 'Centro' || zone === 'Outros' ? zone : `Zona ${zone}`}>
+                    <optgroup key={zone} label={['Norte', 'Sul', 'Leste', 'Oeste'].includes(zone) ? `Zona ${zone}` : zone}>
                       {list.map(o => (
                         <option key={o.value} value={o.value}>{o.name}</option>
                       ))}
@@ -362,9 +353,6 @@ const PedidoAntigo: React.FC = () => {
               )}
               <ErrorAlert error={online ? remote.error : null} className="mt-2" />
             </div>
-            {outside.length > 0 && (
-              <PilotWaitlist options={outside} occupationSlug={occupation?.slug ?? null} userId={auth.authUser?.id ?? null} />
-            )}
             {stepAlert}
             <div className="flex justify-between gap-3">
               {backButton}
@@ -425,7 +413,7 @@ const PedidoAntigo: React.FC = () => {
             <dl className="text-sm grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 bg-gray-50 rounded-xl p-3">
               <dt className="text-gray-500">Serviço</dt>
               <dd className="text-gray-800">{occupation?.name}</dd>
-              <dt className="text-gray-500">Bairro</dt>
+              <dt className="text-gray-500">Onde</dt>
               <dd className="text-gray-800">{neighborhood?.name}</dd>
               {draft.when.trim() && (
                 <>

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { pedido } from '../../copy/cliente/pedido';
 import { MemoryRouter } from 'react-router-dom';
 import { profileRow, type FakeSupabase } from '../web/fakeSupabase';
 
@@ -141,31 +142,24 @@ describe('BlockButton', () => {
 });
 
 describe('PilotWaitlist', () => {
-  const OPTIONS = [
-    { value: 'n-lapa', name: 'Lapa' },
-    { value: 'n-mooca', name: 'Mooca' },
-  ];
+  const MOOCA = { value: 'n-mooca', name: 'Mooca' };
 
-  it('asks a visitor to sign in before joining the list', async () => {
-    const user = userEvent.setup();
-    show(<PilotWaitlist options={OPTIONS} occupationSlug="diarista" userId={null} />, '/pedido');
-    await user.click(screen.getByText('Meu bairro não está na lista'));
-    expect(screen.getByRole('link', { name: /Entre na sua conta/ })).toHaveAttribute('href', '/entrar?next=%2Fpedido');
+  it('asks a visitor to sign in before joining the list', () => {
+    show(<PilotWaitlist district={MOOCA} occupationSlug="encanador" soonService="Encanador" userId={null} />, '/pedido');
+    expect(screen.getByRole('link', { name: pedido.entrarEspera })).toHaveAttribute('href', '/entrar?next=%2Fpedido');
   });
 
-  it('records the neighborhood and the service wanted, and promises no date', async () => {
+  it('records the place and the service wanted, and promises no date', async () => {
     signIn();
     const user = userEvent.setup();
-    show(<PilotWaitlist options={OPTIONS} occupationSlug="diarista" userId={USER_ID} />, '/pedido');
-    await user.click(screen.getByText('Meu bairro não está na lista'));
-    expect(screen.getByText(/Ainda não há data/)).toBeInTheDocument();
-    await user.selectOptions(screen.getByLabelText('Seu bairro'), 'n-mooca');
-    await user.click(screen.getByRole('button', { name: 'Entrar na lista de espera' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('Mooca está na sua lista de espera');
+    show(<PilotWaitlist district={MOOCA} occupationSlug="encanador" soonService="Encanador" userId={USER_ID} />, '/pedido');
+    expect(screen.getByText(pedido.emBreveAjuda)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: pedido.anotarServico }));
+    expect(await screen.findByRole('status')).toHaveTextContent(pedido.anotadoServico('Encanador', 'Mooca'));
     expect(fake.tableCalls.find(call => call.table === 'waitlist_entries' && call.op === 'insert')?.payload).toEqual({
       user_id: USER_ID,
       neighborhood_id: 'n-mooca',
-      occupation_slug: 'diarista',
+      occupation_slug: 'encanador',
     });
   });
 
@@ -173,11 +167,9 @@ describe('PilotWaitlist', () => {
     signIn();
     fake.tables.waitlist_entries = () => ({ data: null, error: { code: '23505', message: 'duplicate key value' } });
     const user = userEvent.setup();
-    show(<PilotWaitlist options={OPTIONS} occupationSlug={null} userId={USER_ID} />, '/pedido');
-    await user.click(screen.getByText('Meu bairro não está na lista'));
-    await user.selectOptions(screen.getByLabelText('Seu bairro'), 'n-lapa');
-    await user.click(screen.getByRole('button', { name: 'Entrar na lista de espera' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('Lapa está na sua lista de espera');
+    show(<PilotWaitlist district={MOOCA} occupationSlug="encanador" soonService="Encanador" userId={USER_ID} />, '/pedido');
+    await user.click(screen.getByRole('button', { name: pedido.anotarServico }));
+    expect(await screen.findByRole('status')).toHaveTextContent(pedido.anotadoServico('Encanador', 'Mooca'));
   });
 });
 

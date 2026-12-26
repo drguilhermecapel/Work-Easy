@@ -20,7 +20,7 @@ export const naHora = {
   outro: 'Escolher outro horário',
 
   pagina: {
-    bairro: 'Em que bairro é o serviço?',
+    bairro: 'Onde vai ser o serviço?',
   },
 
   profissional: {

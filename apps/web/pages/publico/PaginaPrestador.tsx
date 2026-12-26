@@ -35,11 +35,11 @@ const average = (ratings: number[]): number => ratings.reduce((sum, r) => sum + 
 const foldBody = 'space-y-3 border-t border-gray-100 p-4';
 
 /**
- * Who the person is, how much it costs and one button (DD237); what only some people look for (week, districts,
+ * Who the person is, how much it costs and one button (DD237); what only some people look for (week,
  * reporting) opens in place at the end.
  */
 const Page: React.FC<{ page: ProviderPage }> = ({ page }) => {
-  const { provider, occupations, neighborhoods, services, availability, reviews } = page;
+  const { provider, occupations, services, availability, reviews } = page;
   const primary = occupations[0];
   const canBook = services.length > 0 && availability.length > 0;
   const schedule = scheduleByDay(availability);
@@ -165,11 +165,6 @@ const Page: React.FC<{ page: ProviderPage }> = ({ page }) => {
               </dl>
               {canBook && <p>{t.horariosAjuda}</p>}
             </div>
-          </FoldRow>
-        )}
-        {neighborhoods.length > 0 && (
-          <FoldRow title={t.bairros} icon={<MapPin size={20} aria-hidden="true" className="shrink-0 text-gray-500" />}>
-            <p className={foldBody}>{neighborhoods.map(n => n.name).join(', ')}</p>
           </FoldRow>
         )}
         <FoldRow title={t.denuncia} icon={<Flag size={20} aria-hidden="true" className="shrink-0 text-gray-500" />}>

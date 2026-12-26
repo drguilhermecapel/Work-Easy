@@ -1,6 +1,7 @@
 import { editDistance, foldText } from '../catalog/lexicalSearch';
 
-// People know their bairro by its popular name, and the city works with its 96 official districts: "Vila Madalena"
+// People know their bairro by its popular name, and the city works with its 96 official districts (the other cities of
+// the region are one place each): "Vila Madalena"
 // is in Pinheiros. This search answers with the official district and keeps the name the person knows, so the
 // screen can show both. Used by "Onde?" in the request and in the registration (components/address/DistrictField.tsx).
 
@@ -26,6 +27,7 @@ export const POPULAR_NAMES: Record<string, readonly string[]> = {
   'agua-rasa': ['Quarta Parada'],
   'alto-de-pinheiros': ['Boaçava', 'Praça Panamericana'],
   'barra-funda': ['Água Branca'],
+  barueri: ['Alphaville', 'Tamboré'],
   belem: ['Belenzinho', 'Quarta Parada'],
   'bela-vista': ['Bixiga', 'Avenida Paulista'],
   'bom-retiro': ['Luz'],
@@ -37,10 +39,12 @@ export const POPULAR_NAMES: Record<string, readonly string[]> = {
   'cidade-ademar': ['Americanópolis', 'Jardim Miriam'],
   'cidade-dutra': ['Interlagos'],
   consolacao: ['Higienópolis', 'Pacaembu', 'Cerqueira César', 'Vila Buarque'],
+  cotia: ['Granja Viana', 'Caucaia do Alto'],
   cursino: ['Bosque da Saúde', 'Jardim da Saúde', 'Vila Gumercindo'],
   'ermelino-matarazzo': ['USP Leste'],
   'freguesia-do-o': ['Itaberaba'],
   grajau: ['Cocaia', 'Varginha'],
+  guarulhos: ['Cumbica'],
   ipiranga: ['Alto do Ipiranga', 'Museu do Ipiranga'],
   'itaim-bibi': ['Vila Olímpia', 'Brooklin', 'Berrini', 'Faria Lima'],
   jabaquara: ['Conceição', 'Vila Guarani', 'Vila Mascote', 'Vila Santa Catarina', 'Cidade Vargas', 'Americanópolis', 'São Judas'],
@@ -52,6 +56,7 @@ export const POPULAR_NAMES: Record<string, readonly string[]> = {
   lapa: ['Alto da Lapa', 'Vila Romana', 'Vila Ipojuca'],
   liberdade: ['Aclimação', 'Glicério'],
   mandaqui: ['Lauzane Paulista', 'Horto Florestal'],
+  'mogi-das-cruzes': ['Braz Cubas'],
   moema: ['Vila Nova Conceição', 'Indianópolis', 'Ibirapuera'],
   morumbi: ['Cidade Jardim', 'Real Parque'],
   penha: ['Vila Esperança', 'Vila Ré', 'Cidade Patriarca'],
@@ -60,8 +65,10 @@ export const POPULAR_NAMES: Record<string, readonly string[]> = {
   republica: ['Centro', 'Santa Ifigênia', 'Arouche', 'Vila Buarque'],
   sacoma: ['Heliópolis', 'São João Clímaco'],
   'santa-cecilia': ['Campos Elíseos'],
+  'santana-de-parnaiba': ['Alphaville', 'Tamboré'],
   santana: ['Carandiru', 'Jardim São Paulo', 'Santa Teresinha', 'Água Fria', 'Imirim'],
   'santo-amaro': ['Chácara Santo Antônio', 'Granja Julieta', 'Alto da Boa Vista', 'Largo Treze', 'Brooklin'],
+  'sao-bernardo-do-campo': ['Rudge Ramos', 'Riacho Grande'],
   'sao-lucas': ['Vila Ema'],
   sapopemba: ['Fazenda da Juta'],
   saude: ['Mirandópolis', 'Planalto Paulista', 'Praça da Árvore', 'São Judas', 'Bosque da Saúde', 'Vila Gumercindo'],
@@ -107,7 +114,7 @@ const rankOf = (typed: string, name: string): number | null => {
 const near = (typed: string, word: string): boolean => {
   if (word.startsWith(typed)) return true;
   if (typed.length < 4) return false;
-  // Four letters, one of them wrong, begin too many names ("Mauá" is another city, not Matarazzo): only a whole word counts
+  // Four letters, one of them wrong, begin too many names ("Mauá" is not Matarazzo): only a whole word counts
   if (typed.length < 5 && word.length > typed.length + 1) return false;
   const budget = typed.length < 8 ? 1 : 2;
   return [-1, 0, 1].some(extra => editDistance(typed, word.slice(0, typed.length + extra), budget) <= budget);

@@ -11,7 +11,7 @@ import { kit } from '../../copy/comum/kit';
 import { cadastroRapido as t } from '../../copy/trabalho/cadastro';
 import { forgetRideNetwork } from '../../lib/useRideNetwork';
 
-const state = vi.hoisted(() => ({ journey: 'opt_in' as 'off' | 'opt_in' | 'on', pilot: [] as string[], featured: [] as string[] }));
+const state = vi.hoisted(() => ({ journey: 'opt_in' as 'off' | 'opt_in' | 'on', featured: [] as string[] }));
 vi.mock('../../lib/supabase', async () => {
   const { createProFake } = await import('./fake');
   return { supabase: createProFake(), backendEnabled: true };
@@ -23,7 +23,6 @@ vi.mock('../../config/features', async importOriginal => {
     loadPublicSettings: () =>
       Promise.resolve({
         ...original.DEFAULT_SETTINGS,
-        pilotNeighborhoods: state.pilot,
         featuredOccupations: state.featured,
         uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, trabalho: state.journey },
       }),
@@ -93,7 +92,6 @@ beforeEach(() => {
   localStorage.setItem('we-ui-2', 'nova');
   localStorage.setItem('we-ui-journeys-2', JSON.stringify({ trabalho: 'opt_in' }));
   state.journey = 'opt_in';
-  state.pilot = [];
   state.featured = [];
   forgetRideNetwork();
   provider = null;

@@ -34,7 +34,8 @@ export interface NextStepInput {
   /** The consent of the certificate was withdrawn. */
   consentWithdrawn: boolean;
   occupations: Pick<ProviderOccupationRow, 'occupation_slug' | 'approved' | 'registry_status'>[];
-  neighborhoodCount: number;
+  /** The person said where they are. */
+  hasPlace: boolean;
   availabilityCount: number;
   services: Pick<ServiceRow, 'active'>[];
   bookings: Pick<BookingView, 'status' | 'origin' | 'price_cents'>[];
@@ -91,7 +92,7 @@ export const nextStep = (input: NextStepInput): NextStep => {
   if (refused && !working) {
     return { id: 'registro', title: t.registro.titulo, text: t.registro.texto(nameOf(refused.occupation_slug)), button: t.registro.botao, to: `${REGISTRATION}?parte=registro` };
   }
-  if (input.neighborhoodCount === 0) {
+  if (!input.hasPlace) {
     return { id: 'bairros', title: t.bairros.titulo, text: t.bairros.texto, button: t.bairros.botao, to: `${REGISTRATION}?parte=bairros` };
   }
   if (status === 'draft') {

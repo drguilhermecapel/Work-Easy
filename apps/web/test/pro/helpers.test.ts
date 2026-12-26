@@ -181,7 +181,6 @@ describe('registration pendencies', () => {
       occupations,
       policies,
       documents: [doc('documento_selfie', 'submitted'), doc('cadastro_fiscal', 'rejected', 'Ilegível')],
-      neighborhoodCount: 0,
       services: [],
       availabilityCount: 0,
     });
@@ -189,7 +188,7 @@ describe('registration pendencies', () => {
     expect(text).toContain('Envie os documentos: Certidão de antecedentes criminais');
     expect(text).toContain('Documento recusado (CPF ou CNPJ');
     expect(text).toContain('Ilegível');
-    expect(text).toContain('bairros');
+    expect(text).toContain('Diga o bairro ou a cidade');
     expect(text).toContain('serviço');
     expect(text).toContain('dias e horários');
     expect(text).not.toContain('Envie o cadastro para análise');
@@ -206,9 +205,10 @@ describe('registration pendencies', () => {
 
   it('asks to submit once every document is in, and has nothing left when approved and complete', () => {
     const documents = (['documento_selfie', 'cadastro_fiscal', 'antecedentes'] as const).map(step => doc(step, 'submitted'));
-    const base = { occupations, policies, documents, neighborhoodCount: 2, services: [{ active: true }], availabilityCount: 3 };
-    expect(computePendencies({ ...base, provider }).map(item => item.id)).toEqual(['submit']);
-    expect(computePendencies({ ...base, provider: { ...provider, status: 'approved' } })).toEqual([]);
+    const base = { occupations, policies, documents, services: [{ active: true }], availabilityCount: 3 };
+    const placed = { ...provider, base_neighborhood_id: 'nb-lapa' };
+    expect(computePendencies({ ...base, provider: placed }).map(item => item.id)).toEqual(['submit']);
+    expect(computePendencies({ ...base, provider: { ...placed, status: 'approved' } })).toEqual([]);
   });
 });
 

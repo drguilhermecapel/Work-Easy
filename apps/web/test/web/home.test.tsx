@@ -49,7 +49,7 @@ describe('Home · entrada de corrida', () => {
     expect(screen.getAllByRole('button', { name: 'Ver opções de corrida' })).toHaveLength(1);
     expect(screen.queryByRole('link', { name: /corrida/i })).toBeNull();
     // The place is the served area, a fixed sentence: no permission prompt on load, nothing that differs from a first render
-    expect(screen.getByText('Serviços na cidade de São Paulo')).toBeVisible();
+    expect(screen.getByText('Serviços em São Paulo e região metropolitana')).toBeVisible();
     expect(screen.queryByText('São Paulo, SP')).toBeNull();
     expect(geolocation.getCurrentPosition).not.toHaveBeenCalled();
     expect(geolocation.watchPosition).not.toHaveBeenCalled();

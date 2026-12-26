@@ -104,7 +104,7 @@ export const providerRow = (overrides: Record<string, unknown> = {}) => ({
   avatar_path: null,
   status: 'approved',
   plan: 'free',
-  base_neighborhood_id: null,
+  base_neighborhood_id: 'nb-lapa',
   accepts_platform_requests: true,
   created_at: '2026-10-01T12:00:00Z',
   ...overrides,
@@ -171,7 +171,10 @@ export const baseTables = ({ provider }: ProTables): Record<string, TableHandler
   providers: () => ok(provider),
   consents: (call: TableCall) =>
     call.op === 'insert' ? ok({ id: 'c-new', at: '2026-10-22T12:00:00Z', ...(call.payload as object) }) : ok(acceptedConsents()),
-  neighborhoods: () => ok(NEIGHBORHOODS),
+  neighborhoods: call => {
+    const id = call.filters.find(filter => filter[1] === 'id')?.[2];
+    return ok(id === undefined ? NEIGHBORHOODS : NEIGHBORHOODS.find(item => item.id === id) ?? null);
+  },
 });
 
 export const signInProvider = (fake: FakeSupabase): void => {

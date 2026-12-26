@@ -37,7 +37,6 @@ let provider: Record<string, unknown>;
 let documents: Array<Record<string, unknown>>;
 let verification: string[];
 /** Ids of the neighborhoods of the person. */
-let mine: string[];
 let occupations: Array<Record<string, unknown>>;
 let consents: Array<Record<string, unknown>>;
 
@@ -101,7 +100,6 @@ beforeEach(() => {
     stored('documento_selfie', { id: 'doc-selfie', part: 'selfie' }),
     stored('cadastro_fiscal'),
   ];
-  mine = ['nb-lapa'];
   occupations = [occupationRow('diarista')];
   consents = acceptedConsents();
   fake.reset();
@@ -115,10 +113,6 @@ beforeEach(() => {
     consents: call => (call.op === 'insert' ? ok({ id: 'c-new', at: '2026-12-25T12:00:00Z', ...(call.payload as object) }) : ok(consents)),
     provider_occupations: () => ok(occupations),
     occupation_policies: () => ok([policyRow('diarista', { verification })]),
-    provider_neighborhoods: call => {
-      if (call.op === 'select') return ok(mine.map(id => ({ neighborhood_id: id })));
-      return ok(null);
-    },
     provider_documents: call => {
       if (call.op === 'delete') documents = documents.filter(doc => doc.id !== call.filters[0][2]);
       return ok(documents);
@@ -156,7 +150,7 @@ describe('the registration of who was approved: a short list and one screen for 
     const rows = within(screen.getByRole('region', { name: t.mudar })).getAllByRole('link');
     expect(rows.map(row => [row.getAttribute('href'), row.textContent])).toEqual([
       ['/pro/cadastro?parte=nome', `${t.partes.nome}Ana Souza`],
-      ['/pro/cadastro?parte=bairros', `${t.partes.bairros}${t.quantosBairros(1)}`],
+      ['/pro/cadastro?parte=bairros', `${t.partes.bairros}Lapa`],
       ['/pro/cadastro?parte=documentos', `${t.partes.documentos}${t.tudoEnviado}`],
       ['/p/ana-souza', t.verPagina],
     ]);
@@ -171,15 +165,14 @@ describe('the registration of who was approved: a short list and one screen for 
   });
 
   it('who waits for the answer has the same list, without a page that nobody sees yet', async () => {
-    provider = providerRow({ status: 'pending_review' });
+    provider = providerRow({ status: 'pending_review', base_neighborhood_id: null });
     documents = documents.map(doc => ({ ...doc, status: 'submitted' }));
-    mine = [];
     renderPro('/pro/cadastro');
     expect(await screen.findByRole('heading', { name: documentos.enviadoTitulo })).toBeInTheDocument();
     expect(screen.getByText(documentos.enviadoTexto)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: new RegExp(t.partes.bairros) })).toHaveTextContent(t.quantosBairros(0));
+    expect(screen.getByRole('link', { name: new RegExp(t.partes.bairros) })).toHaveTextContent(t.faltaLugar);
     expect(screen.queryByRole('link', { name: t.verPagina })).not.toBeInTheDocument();
-    // Without a neighborhood no request arrives
+    // Without a place no request arrives
     expect(screen.getByRole('link', { name: documentos.escolherBairros })).toHaveAttribute('href', '/pro/cadastro?parte=bairros');
   });
 
@@ -250,16 +243,16 @@ describe('the registration of who was approved: a short list and one screen for 
     documents = [];
     renderPro('/pro/cadastro?parte=bairros');
     expect(await part('bairros')).toBeInTheDocument();
-    expect(await screen.findByLabelText(t.bairros.procurar)).toBeInTheDocument();
+    expect(await screen.findByLabelText(t.lugar.rotulo)).toBeInTheDocument();
   });
 
   it('the screens from before, and the whole registration, ignore the part of the address', async () => {
     const whole = renderPro('/pro/cadastro?ver=tudo&parte=nome');
-    expect(await screen.findByText('2. Bairros atendidos')).toBeInTheDocument();
+    expect(await screen.findByText('2. Onde você está')).toBeInTheDocument();
     whole.unmount();
     setDeviceChoice('antiga');
     renderPro('/pro/cadastro?parte=nome');
-    expect(await screen.findByText('2. Bairros atendidos')).toBeInTheDocument();
+    expect(await screen.findByText('2. Onde você está')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Cadastro de profissional' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: t.partes.nome })).not.toBeInTheDocument();
   });
@@ -321,120 +314,51 @@ describe('name and presentation', () => {
   });
 });
 
-describe('the neighborhoods', () => {
-  it('each tap is saved by itself, zone by zone', async () => {
-    renderPro('/pro/cadastro?parte=bairros');
-    expect(await screen.findByText(t.bairros.marcados(1))).toHaveAttribute('role', 'status');
-    // Closed, a zone tells what is chosen in it
-    expect(fold('Zona Oeste')).toHaveTextContent('Zona OesteLapa');
-    expect(fold('Zona Norte')).toHaveTextContent(t.bairros.resumo([], 1));
-    expect(fold('Zona Norte')).not.toHaveAttribute('open');
-    await openFold('Zona Norte');
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Santana' }));
-    expect(await screen.findByText(t.bairros.marcados(2))).toBeInTheDocument();
-    expect(calls('provider_neighborhoods', 'insert')[0].payload).toMatchObject({ provider_id: 'prov-1', neighborhood_id: 'nb-santana' });
-    expect(fold('Zona Norte').querySelector('summary')).toHaveTextContent(t.bairros.resumo(['Santana'], 1));
+describe('where the person is (DD246)', () => {
+  const place = () => screen.findByLabelText<HTMLInputElement>(t.lugar.rotulo);
+  const save = () => userEvent.click(screen.getByRole('button', { name: t.nome.salvar }));
+  const another = async (typed: string, name: string) => {
+    await userEvent.clear(await place());
+    await userEvent.type(await place(), typed);
+    await userEvent.click(await screen.findByRole('button', { name }));
+  };
 
-    await openFold('Zona Oeste');
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Lapa' }));
-    expect(await screen.findByText(t.bairros.marcados(1))).toBeInTheDocument();
-    expect(calls('provider_neighborhoods', 'delete')[0].filters).toContainEqual(['eq', 'neighborhood_id', 'nb-lapa']);
+  it('shows the place kept, says that it limits nothing, and saves another one found by its popular name', async () => {
+    visit('/pro/cadastro', '/pro/cadastro?parte=bairros');
+    await waitFor(async () => expect(await place()).toHaveValue('Lapa'));
+    expect(screen.getByText(t.lugar.texto)).toBeInTheDocument();
+    await another('vila mada', 'Vila Madalena (Pinheiros)');
+    await save();
+    // Back to where the person was, with the new place on the list
+    expect(await screen.findByRole('region', { name: t.mudar })).toBeInTheDocument();
+    expect(calls('providers', 'update').map(call => call.payload)).toEqual([{ base_neighborhood_id: 'nb-pinheiros' }]);
+    expect(calls('provider_neighborhoods', 'insert')).toEqual([]);
   });
 
-  it('keeps the place in the list of who marks with the keyboard, and saves a double tap once', async () => {
-    let save!: () => void;
-    const works = fake.tables.provider_neighborhoods;
-    fake.tables.provider_neighborhoods = (call =>
-      call.op === 'insert' ? new Promise(resolve => { save = () => resolve(works(call)); }) : works(call)) as typeof works;
+  it('asks for the place next to the field, and saves nothing without it', async () => {
+    provider = providerRow({ status: 'approved', base_neighborhood_id: null });
     renderPro('/pro/cadastro?parte=bairros');
-    await screen.findByText(t.bairros.marcados(1));
-    await openFold('Zona Norte');
-    const box = screen.getByRole('checkbox', { name: 'Santana' });
-    box.focus();
-    await userEvent.keyboard(' ');
-    expect(box).toHaveFocus();
-    expect(box).toBeChecked();
-    expect(box).toHaveAttribute('aria-disabled', 'true');
-    await userEvent.keyboard(' ');
-    expect(box).toBeChecked();
-    await act(async () => save());
-    await waitFor(() => expect(box).not.toHaveAttribute('aria-disabled'));
-    expect(box).toHaveFocus();
-    expect(calls('provider_neighborhoods', 'insert')).toHaveLength(1);
-    expect(calls('provider_neighborhoods', 'delete')).toEqual([]);
+    await place();
+    await save();
+    expect(await screen.findByText(t.lugar.falta)).toBeInTheDocument();
+    expect(await place()).toBeInvalid();
+    expect(calls('providers', 'update')).toEqual([]);
   });
 
-  it('finds a district by the name people use', async () => {
-    renderPro('/pro/cadastro?parte=bairros');
-    await userEvent.type(await screen.findByLabelText(t.bairros.procurar), 'vila mada');
-    const found = await screen.findByRole('checkbox');
-    expect(found).toHaveAccessibleName('Vila Madalena (Pinheiros)');
-    await userEvent.click(found);
-    expect(await screen.findByText(t.bairros.marcados(2))).toBeInTheDocument();
-    expect(calls('provider_neighborhoods', 'insert')[0].payload).toMatchObject({ neighborhood_id: 'nb-pinheiros' });
-
-    await userEvent.clear(screen.getByLabelText(t.bairros.procurar));
-    await userEvent.type(screen.getByLabelText(t.bairros.procurar), 'xyzxyz');
-    expect(screen.getByText(t.bairros.naoAchamos)).toBeInTheDocument();
-  });
-
-  it('a tap that was not saved goes back and says why, next to that district', async () => {
-    const works = fake.tables.provider_neighborhoods;
-    fake.tables.provider_neighborhoods = call => (call.op === 'select' ? works(call) : offline);
-    renderPro('/pro/cadastro?parte=bairros');
-    await screen.findByText(t.bairros.marcados(1));
-    await openFold('Zona Oeste');
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Pinheiros' }));
-    const alert = await screen.findByRole('alert');
-    expect(alert.closest('li')).toHaveTextContent('Pinheiros');
-    expect(screen.getByRole('checkbox', { name: 'Pinheiros' })).not.toBeChecked();
-    expect(screen.getByText(t.bairros.marcados(1))).toBeInTheDocument();
-
-    // The answer of an earlier tap was lost: the database already has it
-    fake.tables.provider_neighborhoods = call => (call.op === 'select' ? works(call) : { data: null, error: { code: '23505', message: 'duplicate key' } });
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Pinheiros' }));
-    expect(await screen.findByText(t.bairros.marcados(2))).toBeInTheDocument();
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-  });
-
-  it('says when there is none, and tries again when the list does not load', async () => {
-    mine = [];
+  it('a failure keeps the answer on the screen, and the list can be tried again', async () => {
+    const works = fake.tables.providers;
+    fake.tables.providers = call => (call.op === 'update' ? offline : works(call));
     fake.tables.neighborhoods = () => offline;
     renderPro('/pro/cadastro?parte=bairros');
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    await screen.findByRole('alert');
     fake.tables.neighborhoods = () => ok(NEIGHBORHOODS);
     await userEvent.click(screen.getByRole('button', { name: /Tentar de novo/ }));
-    expect(await screen.findByText(t.bairros.marcados(0))).toBeInTheDocument();
-  });
-
-  it('"Pronto" goes back to where the person was', async () => {
-    visit('/pro/cadastro', '/pro/cadastro?parte=bairros');
-    await userEvent.click(await screen.findByRole('button', { name: t.bairros.pronto }));
-    expect(await screen.findByRole('region', { name: t.mudar })).toBeInTheDocument();
-  });
-
-  it('"Pronto" waits for the last tap, and stays to say when it was not saved', async () => {
-    let answer!: (works: boolean) => void;
-    const works = fake.tables.provider_neighborhoods;
-    fake.tables.provider_neighborhoods = (call =>
-      call.op === 'insert' ? new Promise(resolve => { answer = fine => resolve(fine ? works(call) : offline); }) : works(call)) as typeof works;
-    visit('/pro/cadastro', '/pro/cadastro?parte=bairros');
-    await screen.findByText(t.bairros.marcados(1));
-    await openFold('Zona Norte');
-    const mark = async () => {
-      await userEvent.click(screen.getByRole('checkbox', { name: 'Santana' }));
-      await userEvent.click(screen.getByRole('button', { name: t.bairros.pronto }));
-      expect(await screen.findByRole('button', { name: t.nome.salvando })).toBeDisabled();
-    };
-    await mark();
-    await act(async () => answer(false));
-    expect((await screen.findByRole('alert')).closest('li')).toHaveTextContent('Santana');
-    expect(screen.getByRole('checkbox', { name: 'Santana' })).not.toBeChecked();
-    expect(screen.getByRole('button', { name: t.bairros.pronto })).toBeEnabled();
-
-    await mark();
-    await act(async () => answer(true));
-    expect(await screen.findByRole('region', { name: t.mudar })).toBeInTheDocument();
+    await waitFor(async () => expect(await place()).toHaveValue('Lapa'));
+    await another('santana', 'Santana');
+    await save();
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(await place()).toHaveValue('Santana');
+    expect(screen.getByRole('button', { name: t.nome.salvar })).toBeEnabled();
   });
 });
 

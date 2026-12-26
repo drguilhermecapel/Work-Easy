@@ -78,7 +78,7 @@ const ACCEPTED_TERMS = (['terms', 'privacy', 'age_declaration'] as const).map(pu
 
 const fillRequest = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(await screen.findByRole('button', { name: 'Continuar' }));
-  await user.selectOptions(await screen.findByLabelText(/Bairro onde/), 'Pinheiros');
+  await user.selectOptions(await screen.findByLabelText(/Onde o serviço/), 'Pinheiros');
   await user.click(screen.getByRole('button', { name: 'Continuar' }));
   fireEvent.change(screen.getByLabelText('Descreva o que você precisa'), { target: { value: 'Faxina de apartamento de 2 quartos' } });
   await user.click(screen.getByRole('button', { name: 'Continuar' }));
@@ -139,7 +139,7 @@ describe('/pedido with a backend (simulated Supabase client)', () => {
     const user = userEvent.setup();
     renderAt('/pedido?servico=diarista');
     await user.click(await screen.findByRole('button', { name: 'Continuar' }));
-    await user.selectOptions(await screen.findByLabelText(/Bairro onde/), 'Pinheiros');
+    await user.selectOptions(await screen.findByLabelText(/Onde o serviço/), 'Pinheiros');
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
     fireEvent.change(screen.getByLabelText('Descreva o que você precisa'), { target: { value: 'Limpar o apartamento de dois quartos' } });
     await user.click(await screen.findByRole('radio', { name: 'Áudio e fotos' }));
@@ -191,7 +191,7 @@ describe('/pedido with a backend (simulated Supabase client)', () => {
     expect(fake.tableCalls.some(call => call.table === 'requests' && call.op === 'insert')).toBe(false);
     expect(fake.rpcCalls.filter(call => call.name === 'record_ai_pilot_event').map(call => call.args?.p_event)).toEqual(['shown', 'edited']);
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
-    await user.selectOptions(await screen.findByLabelText(/Bairro onde/), 'Pinheiros');
+    await user.selectOptions(await screen.findByLabelText(/Onde o serviço/), 'Pinheiros');
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(screen.getByLabelText('Descreva o que você precisa')).toHaveValue('Faxina de apartamento com 3 quartos\nEu forneço os produtos.');
     expect(screen.getByLabelText('É urgente')).not.toBeChecked();
@@ -216,7 +216,7 @@ describe('/pedido with a backend (simulated Supabase client)', () => {
     expect(await screen.findByText(/Continue o pedido manualmente/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Continuar manualmente' }));
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
-    await user.selectOptions(await screen.findByLabelText(/Bairro onde/), 'Pinheiros');
+    await user.selectOptions(await screen.findByLabelText(/Onde o serviço/), 'Pinheiros');
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(screen.getByLabelText('Descreva o que você precisa')).toHaveValue(REQUEST.description);
   });
@@ -277,7 +277,7 @@ describe('/pedido with a backend (simulated Supabase client)', () => {
     fireEvent.change(field, { target: { value: corrected } });
     await user.click(screen.getByRole('button', { name: 'Continuar manualmente' }));
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
-    await user.selectOptions(await screen.findByLabelText(/Bairro onde/), 'Pinheiros');
+    await user.selectOptions(await screen.findByLabelText(/Onde o serviço/), 'Pinheiros');
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(screen.getByLabelText('Descreva o que você precisa')).toHaveValue(corrected);
 
@@ -296,7 +296,7 @@ describe('/pedido with a backend (simulated Supabase client)', () => {
     renderAt('/pedido?servico=diarista');
 
     await user.click(await screen.findByRole('button', { name: 'Continuar' }));
-    await user.selectOptions(await screen.findByLabelText(/Bairro onde/), 'Pinheiros');
+    await user.selectOptions(await screen.findByLabelText(/Onde o serviço/), 'Pinheiros');
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
     fireEvent.change(screen.getByLabelText('Descreva o que você precisa'), { target: { value: 'Faxina de apartamento de 2 quartos' } });
     await user.type(screen.getByLabelText(/Quando\?/), 'sábado');

@@ -47,7 +47,7 @@ const Requirements: React.FC<{
 const OccupationNeighborhoodPage: React.FC = () => {
   const { slug, bairro } = useParams();
   const occupation = findOccupation(slug);
-  const neighborhood = LOCAL_NEIGHBORHOODS.find(n => n.slug === bairro);
+  const neighborhood = LOCAL_NEIGHBORHOODS.find(n => n.slug === bairro && n.city === DEFAULT_CITY);
   useDocumentTitle(
     occupation && neighborhood
       ? neighborhoodMeta({ label: labelOf(occupation), bairro: neighborhood.name, zone: neighborhood.zone, city: DEFAULT_CITY, units: '', places: '' }).title

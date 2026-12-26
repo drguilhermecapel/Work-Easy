@@ -79,8 +79,15 @@ describe('searchDistricts', () => {
     expect(shown('brooklin')).toEqual(['Brooklin (Campo Belo)', 'Brooklin (Itaim Bibi)', 'Brooklin (Santo Amaro)']);
   });
 
-  it('answers nothing to another city, to a blank and to words that are no place', () => {
-    for (const text of ['Osasco', 'Guarulhos', 'santo andré', 'diadema', '', '   ', 'constructor']) expect(shown(text)).toEqual([]);
+  it('takes the other cities of the region, by their names and the ones people use (DD246)', () => {
+    expect(shown('osasco')).toEqual(['Osasco']);
+    expect(shown('santo andre')[0]).toBe('Santo André');
+    expect(shown('granja viana')).toEqual(['Granja Viana (Cotia)']);
+    expect(shown('alphaville')).toEqual(['Alphaville (Barueri)', 'Alphaville (Santana de Parnaíba)']);
+  });
+
+  it('answers nothing to a city outside the region, to a blank and to words that are no place', () => {
+    for (const text of ['Campinas', 'Sorocaba', '', '   ', 'constructor']) expect(shown(text)).toEqual([]);
   });
 });
 
@@ -92,6 +99,6 @@ describe('namedDistrict', () => {
   });
 
   it('chooses nothing while the name is not whole or answers to two districts', () => {
-    for (const text of ['vila mad', 'centro', 'brooklin', 'osasco', '']) expect(chosen(text)).toBeNull();
+    for (const text of ['vila mad', 'centro', 'brooklin', 'alphaville', 'campinas', '']) expect(chosen(text)).toBeNull();
   });
 });

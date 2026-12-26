@@ -1,11 +1,10 @@
 // Rules of the registration of who wants to work (plan QT-02), apart from the components so the tests read them directly.
 import { foldText } from '../../catalog/lexicalSearch';
 import type { Occupation } from '../../catalog/types';
-import { LAUNCH_CELL } from '../../config/launchCell';
+import { openServices } from '../../config/launchCell';
 import { cadastroRapido as t } from '../../copy/trabalho/cadastro';
 import { toE164MobileBR } from '../../lib/phone';
 import type { Coverage } from '../../services/providers';
-import type { NeighborhoodRow } from '../../services/types';
 
 export interface WorkerDraft {
   /** null = not touched: the screen shows the name or phone of the account. */
@@ -14,9 +13,9 @@ export interface WorkerDraft {
   phrase: string;
   occupationSlug: string;
   neighborhoodId: string;
-  /** The popular name tapped for the district ("Vila Madalena" is in Pinheiros), only to show it back. */
+  /** The popular name tapped for the place ("Vila Madalena" is in Pinheiros), only to show it back. */
   neighborhoodKnown?: string;
-  /** Not asked: the zone of the district, and the person changes the districts later in the registration. */
+  /** Not asked: the person says one place, and the requests come from the whole region (DD246). */
   coverage: Coverage;
   registryNumber: string;
   registryUf: string;
@@ -32,7 +31,7 @@ export const EMPTY_WORKER: WorkerDraft = {
   phrase: '',
   occupationSlug: '',
   neighborhoodId: '',
-  coverage: 'zona',
+  coverage: 'bairro',
   registryNumber: '',
   registryUf: '',
   fromLink: '',
@@ -50,29 +49,8 @@ export const saysWork = (phrase: string): boolean => workPhrase(phrase).trim().l
 export const namedOccupation = (phrase: string, guesses: readonly Occupation[]): Occupation | undefined =>
   guesses.find(item => foldText(item.name) === foldText(workPhrase(phrase)));
 
-/** The districts a person would serve, by slug: the same rule start_provider applies in the database. */
-export const servedDistricts = (home: NeighborhoodRow, coverage: Coverage, all: readonly NeighborhoodRow[]): string[] =>
-  all
-    .filter(n => n.id === home.id || coverage === 'cidade' || (coverage === 'zona' && !!home.zone && n.zone === home.zone))
-    .map(n => n.slug);
-
-/**
- * Whether there are requests for this person (plan, decision 2): one of the cell's occupations and a district of the
- * cell within reach. Without a cell saved by the owner (pilot_neighborhoods empty, or matching nothing) every
- * district is open, as in the request form.
- */
-export const isOpenFor = (
-  occupationSlug: string,
-  districts: readonly string[],
-  pilot: readonly string[],
-  featured: readonly string[],
-  all: readonly NeighborhoodRow[],
-): boolean => {
-  const cell = pilot.filter(slug => all.some(n => n.slug === slug));
-  if (cell.length === 0) return true;
-  const occupations: readonly string[] = featured.length > 0 ? featured : LAUNCH_CELL.occupations;
-  return occupations.includes(occupationSlug) && districts.some(slug => cell.includes(slug));
-};
+/** Whether there are requests for this work: anywhere in the region, for the services that the owner has opened. */
+export const isOpenFor = (occupationSlug: string, featured: readonly string[]): boolean => openServices(featured)?.includes(occupationSlug) ?? true;
 
 type WorkerErrors = Partial<Record<'oque' | 'registro' | 'estado' | 'onde' | 'nome' | 'celular', string>>;
 

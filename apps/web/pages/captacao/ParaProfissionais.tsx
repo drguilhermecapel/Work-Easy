@@ -26,7 +26,7 @@ const FREE_TOOLS = [
   {
     icon: Briefcase,
     title: 'Página própria',
-    text: 'Um endereço seu no WorkEasy, com serviços, bairros atendidos e horários. Ela aparece depois da aprovação do cadastro.',
+    text: 'Um endereço seu no WorkEasy, com serviços, o lugar onde você está e horários. Ela aparece depois da aprovação do cadastro.',
   },
   {
     icon: ClipboardList,
@@ -41,7 +41,7 @@ const FREE_TOOLS = [
   {
     icon: Send,
     title: 'Pedidos e propostas',
-    text: 'Veja os pedidos nos bairros em que você atende e responda com o seu preço. Quem só enviou proposta não vê o telefone do cliente.',
+    text: 'Veja os pedidos de São Paulo e região e responda com o seu preço. Quem só enviou proposta não vê o telefone do cliente.',
   },
   {
     icon: FileText,

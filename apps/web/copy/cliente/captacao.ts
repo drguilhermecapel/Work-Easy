@@ -4,12 +4,12 @@
 export const perguntas = 'Perguntas frequentes';
 
 export const comoFunciona = {
-  resumo: 'Diga o que precisa e o seu bairro. Quem faz esse serviço pode responder com o preço, e você escolhe.',
+  resumo: 'Diga o que precisa e onde. Quem faz esse serviço pode responder com o preço, e você escolhe.',
   pedir: 'Fazer um pedido',
   passosTitulo: 'Passo a passo',
   passos: [
-    { title: 'Diga o que precisa', text: 'Escreva do seu jeito e escolha o bairro.' },
-    { title: 'Receba respostas', text: 'Profissionais aprovados que atendem o bairro podem responder com o preço.' },
+    { title: 'Diga o que precisa', text: 'Escreva do seu jeito e diga onde vai ser o serviço.' },
+    { title: 'Receba respostas', text: 'Profissionais aprovados de São Paulo e região podem responder com o preço.' },
     { title: 'Escolha uma', text: 'Compare as respostas e toque na que preferir. Você marca o dia e a hora.' },
     { title: 'Acompanhe', text: 'O serviço combinado fica em "Meus serviços".' },
   ],

@@ -478,5 +478,233 @@
     "name": "Vila Sônia",
     "slug": "vila-sonia",
     "zone": "Oeste"
+  },
+  {
+    "name": "Arujá",
+    "slug": "aruja",
+    "zone": "Grande São Paulo",
+    "city": "Arujá"
+  },
+  {
+    "name": "Barueri",
+    "slug": "barueri",
+    "zone": "Grande São Paulo",
+    "city": "Barueri"
+  },
+  {
+    "name": "Biritiba Mirim",
+    "slug": "biritiba-mirim",
+    "zone": "Grande São Paulo",
+    "city": "Biritiba Mirim"
+  },
+  {
+    "name": "Caieiras",
+    "slug": "caieiras",
+    "zone": "Grande São Paulo",
+    "city": "Caieiras"
+  },
+  {
+    "name": "Cajamar",
+    "slug": "cajamar",
+    "zone": "Grande São Paulo",
+    "city": "Cajamar"
+  },
+  {
+    "name": "Carapicuíba",
+    "slug": "carapicuiba",
+    "zone": "Grande São Paulo",
+    "city": "Carapicuíba"
+  },
+  {
+    "name": "Cotia",
+    "slug": "cotia",
+    "zone": "Grande São Paulo",
+    "city": "Cotia"
+  },
+  {
+    "name": "Diadema",
+    "slug": "diadema",
+    "zone": "Grande São Paulo",
+    "city": "Diadema"
+  },
+  {
+    "name": "Embu das Artes",
+    "slug": "embu-das-artes",
+    "zone": "Grande São Paulo",
+    "city": "Embu das Artes"
+  },
+  {
+    "name": "Embu-Guaçu",
+    "slug": "embu-guacu",
+    "zone": "Grande São Paulo",
+    "city": "Embu-Guaçu"
+  },
+  {
+    "name": "Ferraz de Vasconcelos",
+    "slug": "ferraz-de-vasconcelos",
+    "zone": "Grande São Paulo",
+    "city": "Ferraz de Vasconcelos"
+  },
+  {
+    "name": "Francisco Morato",
+    "slug": "francisco-morato",
+    "zone": "Grande São Paulo",
+    "city": "Francisco Morato"
+  },
+  {
+    "name": "Franco da Rocha",
+    "slug": "franco-da-rocha",
+    "zone": "Grande São Paulo",
+    "city": "Franco da Rocha"
+  },
+  {
+    "name": "Guararema",
+    "slug": "guararema",
+    "zone": "Grande São Paulo",
+    "city": "Guararema"
+  },
+  {
+    "name": "Guarulhos",
+    "slug": "guarulhos",
+    "zone": "Grande São Paulo",
+    "city": "Guarulhos"
+  },
+  {
+    "name": "Itapecerica da Serra",
+    "slug": "itapecerica-da-serra",
+    "zone": "Grande São Paulo",
+    "city": "Itapecerica da Serra"
+  },
+  {
+    "name": "Itapevi",
+    "slug": "itapevi",
+    "zone": "Grande São Paulo",
+    "city": "Itapevi"
+  },
+  {
+    "name": "Itaquaquecetuba",
+    "slug": "itaquaquecetuba",
+    "zone": "Grande São Paulo",
+    "city": "Itaquaquecetuba"
+  },
+  {
+    "name": "Jandira",
+    "slug": "jandira",
+    "zone": "Grande São Paulo",
+    "city": "Jandira"
+  },
+  {
+    "name": "Juquitiba",
+    "slug": "juquitiba",
+    "zone": "Grande São Paulo",
+    "city": "Juquitiba"
+  },
+  {
+    "name": "Mairiporã",
+    "slug": "mairipora",
+    "zone": "Grande São Paulo",
+    "city": "Mairiporã"
+  },
+  {
+    "name": "Mauá",
+    "slug": "maua",
+    "zone": "Grande São Paulo",
+    "city": "Mauá"
+  },
+  {
+    "name": "Mogi das Cruzes",
+    "slug": "mogi-das-cruzes",
+    "zone": "Grande São Paulo",
+    "city": "Mogi das Cruzes"
+  },
+  {
+    "name": "Osasco",
+    "slug": "osasco",
+    "zone": "Grande São Paulo",
+    "city": "Osasco"
+  },
+  {
+    "name": "Pirapora do Bom Jesus",
+    "slug": "pirapora-do-bom-jesus",
+    "zone": "Grande São Paulo",
+    "city": "Pirapora do Bom Jesus"
+  },
+  {
+    "name": "Poá",
+    "slug": "poa",
+    "zone": "Grande São Paulo",
+    "city": "Poá"
+  },
+  {
+    "name": "Ribeirão Pires",
+    "slug": "ribeirao-pires",
+    "zone": "Grande São Paulo",
+    "city": "Ribeirão Pires"
+  },
+  {
+    "name": "Rio Grande da Serra",
+    "slug": "rio-grande-da-serra",
+    "zone": "Grande São Paulo",
+    "city": "Rio Grande da Serra"
+  },
+  {
+    "name": "Salesópolis",
+    "slug": "salesopolis",
+    "zone": "Grande São Paulo",
+    "city": "Salesópolis"
+  },
+  {
+    "name": "Santa Isabel",
+    "slug": "santa-isabel",
+    "zone": "Grande São Paulo",
+    "city": "Santa Isabel"
+  },
+  {
+    "name": "Santana de Parnaíba",
+    "slug": "santana-de-parnaiba",
+    "zone": "Grande São Paulo",
+    "city": "Santana de Parnaíba"
+  },
+  {
+    "name": "Santo André",
+    "slug": "santo-andre",
+    "zone": "Grande São Paulo",
+    "city": "Santo André"
+  },
+  {
+    "name": "São Bernardo do Campo",
+    "slug": "sao-bernardo-do-campo",
+    "zone": "Grande São Paulo",
+    "city": "São Bernardo do Campo"
+  },
+  {
+    "name": "São Caetano do Sul",
+    "slug": "sao-caetano-do-sul",
+    "zone": "Grande São Paulo",
+    "city": "São Caetano do Sul"
+  },
+  {
+    "name": "São Lourenço da Serra",
+    "slug": "sao-lourenco-da-serra",
+    "zone": "Grande São Paulo",
+    "city": "São Lourenço da Serra"
+  },
+  {
+    "name": "Suzano",
+    "slug": "suzano",
+    "zone": "Grande São Paulo",
+    "city": "Suzano"
+  },
+  {
+    "name": "Taboão da Serra",
+    "slug": "taboao-da-serra",
+    "zone": "Grande São Paulo",
+    "city": "Taboão da Serra"
+  },
+  {
+    "name": "Vargem Grande Paulista",
+    "slug": "vargem-grande-paulista",
+    "zone": "Grande São Paulo",
+    "city": "Vargem Grande Paulista"
   }
 ]

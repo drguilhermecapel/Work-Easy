@@ -240,7 +240,7 @@ describe('live wait of a request (plan SC-06)', () => {
   it('with nobody attending there yet, says so once and offers a person, without steps or promises', async () => {
     status = live({ notified: 0, eligible: 'none' });
     renderDetail();
-    expect(await screen.findByRole('heading', { name: t.semOfertaTitulo('Pinheiros') })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: t.semOfertaTitulo })).toBeInTheDocument();
     expect(screen.getByText(t.semOfertaTexto('08/01'))).toBeInTheDocument();
     expect(times('08/01')).toBe(1);
     expect(screen.getByRole('link', { name: t.pessoa })).toHaveAttribute('href', expect.stringContaining('wa.me/5511900000000'));
@@ -251,13 +251,6 @@ describe('live wait of a request (plan SC-06)', () => {
     expect(screen.queryByRole('button', { name: /avise-me/i })).not.toBeInTheDocument();
     expect(fake.tableCalls.some(call => call.table === 'waitlist_entries')).toBe(false);
     expectAccessibleScreen();
-  });
-
-  it('calls the bairro by the name she chose when nobody attends there', async () => {
-    request = { ...REQUEST, description: `Diarista em Vila Madalena (Pinheiros).\n${REQUEST.description}` };
-    status = live({ notified: 0, eligible: 'none' });
-    renderDetail();
-    expect(await screen.findByRole('heading', { name: t.semOfertaTitulo('Vila Madalena (Pinheiros)') })).toBeInTheDocument();
   });
 
   it('with the chosen day gone and nobody who answered, the next step is another day', async () => {
@@ -306,12 +299,12 @@ describe('live wait of a request (plan SC-06)', () => {
   it('starts showing answers by itself when somebody starts attending there', async () => {
     status = live({ notified: 0, eligible: 'none' });
     renderDetail();
-    await screen.findByText(t.semOfertaTitulo('Pinheiros'));
+    await screen.findByText(t.semOfertaTitulo);
     proposals = [PROPOSAL];
     status = live({ notified: 0, eligible: 'few', proposals: 1 });
     await act(() => vi.advanceTimersByTimeAsync(10_000));
     expect(await screen.findByRole('button', { name: t.escolher })).toBeInTheDocument();
-    expect(screen.queryByText(t.semOfertaTitulo('Pinheiros'))).not.toBeInTheDocument();
+    expect(screen.queryByText(t.semOfertaTitulo)).not.toBeInTheDocument();
   });
 
   it('does not say who was told while that is not known, nor changes the story when one read fails', async () => {
@@ -324,10 +317,10 @@ describe('live wait of a request (plan SC-06)', () => {
 
     fake.rpcs.request_live_status = () => ({ data: live({ notified: 0, eligible: 'none' }), error: null });
     await act(() => vi.advanceTimersByTimeAsync(10_000));
-    expect(await screen.findByText(t.semOfertaTitulo('Pinheiros'))).toBeInTheDocument();
+    expect(await screen.findByText(t.semOfertaTitulo)).toBeInTheDocument();
     fake.rpcs.request_live_status = () => OFFLINE;
     await act(() => vi.advanceTimersByTimeAsync(30_000));
-    expect(screen.getByText(t.semOfertaTitulo('Pinheiros'))).toBeInTheDocument();
+    expect(screen.getByText(t.semOfertaTitulo)).toBeInTheDocument();
   });
 
   it('says it could not open the request and tries again', async () => {

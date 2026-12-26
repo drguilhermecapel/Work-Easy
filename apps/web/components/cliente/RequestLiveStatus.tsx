@@ -116,7 +116,7 @@ const RequestLiveStatus: React.FC<Props> = ({
   const until = shortDate(request.expires_at);
   const names = { occupationName, neighborhoodName };
   const title: Record<Moment, string> = {
-    nobody: t.semOfertaTitulo(neighborhoodName),
+    nobody: t.semOfertaTitulo,
     waiting: t.linhaTitulo,
     quiet: t.semRespostaTitulo,
     answered: t.linhaTitulo,

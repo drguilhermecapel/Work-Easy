@@ -7,7 +7,6 @@ import { RIDE_DRIVERS } from '../../catalog/rideDrivers.mjs';
 import OccupationPicker from '../../components/catalog/OccupationPicker';
 import { DOCUMENT_PART_LABELS, VERIFICATION_LABELS } from '../../catalog/labels';
 import type { VerificationStep } from '../../catalog/types';
-import { DEFAULT_CITY } from '../../config/neighborhoods';
 import { formatDateBR } from '../../lib/timezone';
 import { AppError } from '../../lib/errors';
 import { useAsync } from '../../lib/useAsync';
@@ -21,18 +20,14 @@ import { meuCadastro } from '../../copy/trabalho/meuCadastro';
 import { verificacao } from '../../copy/trabalho/verificacao';
 import { getVerificationPlan, type DocumentPart, type PlanState } from '../../services/verificationPlan';
 import { latestConsents, listConsents, recordConsent } from '../../services/account';
-import { listNeighborhoods } from '../../services/neighborhoods';
 import {
   DOCUMENT_TYPES,
-  addMyNeighborhood,
   becomeProvider,
   deleteProviderDocument,
   getPolicies,
   isSlugAvailable,
   listMyDocuments,
-  listMyNeighborhoodIds,
   listMyOccupations,
-  removeMyNeighborhood,
   slugify,
   submitForReview,
   updateMyProvider,
@@ -48,6 +43,7 @@ import { Badge, Card, ConfirmButton, Field, SectionTitle } from '../../component
 import ProPage from '../../components/pro/ProPage';
 import { useProvider, usePro } from '../../components/pro/proContext';
 import { WORKER_DRAFT, partOf, type RegistrationPart } from '../../components/pro/cadastro/registration';
+import PlacePart from '../../components/pro/cadastro/PlacePart';
 import ReviewForecast from '../../components/pro/ReviewForecast';
 import FocusedStatus from '../../components/ui/FocusedStatus';
 import {
@@ -298,93 +294,6 @@ const ProfileSummary: React.FC<{ provider: ProviderRow; onSaved: () => void }> =
           {busy ? 'Salvando…' : 'Salvar dados'}
         </button>
       </form>
-    </div>
-  );
-};
-
-// ---- Step 2: neighborhoods ----------------------------------------------------
-
-const NO_CHANGES: Map<string, boolean> = new Map();
-
-const NeighborhoodsStep: React.FC<{ providerId: string }> = ({ providerId }) => {
-  const all = useAsync(() => listNeighborhoods(), 'neighborhoods');
-  const mine = useAsync(() => listMyNeighborhoodIds(providerId), providerId);
-  const [filter, setFilter] = useState('');
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const [error, setError] = useState<unknown>(null);
-  // Escolha otimista: o checkbox reflete o clique na hora e o servidor confirma depois.
-  // A marca vale só para a lista de origem; quando o servidor devolve outra lista, ela deixa de valer.
-  const [optimistic, setOptimistic] = useState<{ base: unknown; changes: Map<string, boolean> }>({ base: undefined, changes: new Map() });
-  const pendingChanges = optimistic.base === mine.data ? optimistic.changes : NO_CHANGES;
-
-  const saved = useMemo(() => new Set(mine.data ?? []), [mine.data]);
-  const selected = useMemo(() => {
-    const effective = new Set(saved);
-    pendingChanges.forEach((on, id) => (on ? effective.add(id) : effective.delete(id)));
-    return effective;
-  }, [saved, pendingChanges]);
-  const visible = useMemo(() => {
-    const term = filter.trim().toLowerCase();
-    return (all.data ?? []).filter(item => !term || item.name.toLowerCase().includes(term) || (item.zone ?? '').toLowerCase().includes(term));
-  }, [all.data, filter]);
-
-  const toggle = async (id: string, on: boolean) => {
-    setBusyId(id);
-    setError(null);
-    setOptimistic(prev => {
-      const changes = new Map(prev.base === mine.data ? prev.changes : undefined);
-      changes.set(id, on);
-      return { base: mine.data, changes };
-    });
-    try {
-      if (on) await addMyNeighborhood(providerId, id);
-      else await removeMyNeighborhood(providerId, id);
-      mine.reload();
-    } catch (err) {
-      setOptimistic(prev => {
-        const changes = new Map(prev.changes);
-        changes.delete(id);
-        return { base: prev.base, changes };
-      });
-      setError(err);
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  return (
-    <div className="space-y-3">
-      <p className="text-sm text-gray-600">
-        Marque os bairros de {DEFAULT_CITY} em que você atende. Você só recebe pedidos desses bairros.
-      </p>
-      <ErrorAlert error={all.error ?? mine.error} />
-      <ErrorAlert error={error} />
-      <p role="status" className="text-sm font-medium text-gray-800">
-        {selected.size === 0 ? 'Nenhum bairro escolhido.' : `${selected.size} ${selected.size === 1 ? 'bairro escolhido' : 'bairros escolhidos'}.`}
-      </p>
-      <Field id="cad-filtro-bairro" label="Buscar bairro">
-        <input id="cad-filtro-bairro" className={inputClass} type="search" value={filter} onChange={e => setFilter(e.target.value)} />
-      </Field>
-      <fieldset className="border border-gray-100 rounded-xl p-3">
-        <legend className="text-sm font-medium text-gray-700 px-1">Bairros</legend>
-        <div className="max-h-72 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-x-4">
-          {visible.map(item => (
-            <label key={item.id} className="flex items-center gap-2 py-2 text-sm text-gray-800">
-              <input
-                type="checkbox"
-                checked={selected.has(item.id)}
-                disabled={busyId === item.id || mine.loading}
-                onChange={e => toggle(item.id, e.target.checked)}
-              />
-              <span>
-                {item.name}
-                {item.zone && <span className="text-gray-500"> · {item.zone}</span>}
-              </span>
-            </label>
-          ))}
-          {all.data && visible.length === 0 && <p className="text-sm text-gray-500 py-2">Nenhum bairro encontrado.</p>}
-        </div>
-      </fieldset>
     </div>
   );
 };
@@ -653,7 +562,7 @@ const ReviewStep: React.FC<{ provider: ProviderRow; onSubmitted: () => void }> =
       {provider.status === 'draft' ? (
         <>
           <p className="text-sm text-gray-600">
-            Quando os bairros e os documentos estiverem prontos, envie o cadastro. A equipe do WorkEasy analisa e você vê a situação aqui.
+            Quando o lugar e os documentos estiverem prontos, envie o cadastro. A equipe do WorkEasy analisa e você vê a situação aqui.
           </p>
           <ErrorAlert error={error} />
           {missing.length > 0 && (
@@ -704,8 +613,8 @@ const Steps: React.FC = () => {
         <ProfileSummary provider={provider} onSaved={refresh} />
       </Card>
       <Card as="section">
-        <SectionTitle id="cad-passo-bairros">2. Bairros atendidos</SectionTitle>
-        <NeighborhoodsStep providerId={provider.id} />
+        <SectionTitle id="cad-passo-bairros">2. Onde você está</SectionTitle>
+        <PlacePart onDone={() => undefined} />
       </Card>
       <Card as="section">
         <SectionTitle id="cad-passo-documentos">3. Documentos</SectionTitle>
@@ -745,7 +654,7 @@ const Content: React.FC<{ justCreated: boolean; simple: boolean; part: Registrat
     <Card as="section">
       <SectionTitle id="cad-passo-perfil">1. Seu perfil</SectionTitle>
       <p className="text-sm text-gray-600 mb-4">
-        Escolha como você aparece para os clientes e a sua ocupação principal. Depois você escolhe os bairros, envia os documentos que a
+        Escolha como você aparece para os clientes e a sua ocupação principal. Depois você diz onde está, envia os documentos que a
         sua ocupação exige e manda o cadastro para análise.
       </p>
       <BecomeProviderForm onCreated={refresh} />

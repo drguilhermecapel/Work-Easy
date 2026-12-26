@@ -1220,7 +1220,7 @@ export const getSearchMisses = async (fromDay: string, toDay: string): Promise<S
   unwrap<SearchMisses>(await db().rpc('admin_search_misses', { p_from: fromDay, p_to: toDay }));
 
 // ---------------------------------------------------------------------------
-// Launch controls (platform_settings care_line_open and pilot_neighborhoods)
+// Launch controls (platform_settings care_line_open)
 // ---------------------------------------------------------------------------
 
 /** Opens or closes the care line in the menu of every account (docs/DECISOES.md, D12). */
@@ -1237,14 +1237,6 @@ export const parsePilotSlugs = (text: string): string[] => [
       .filter(Boolean),
   ),
 ];
-
-/**
- * Neighborhoods the request form offers; the empty list offers all of them. The database refuses a
- * slug that is not a neighborhood, so a typo cannot quietly hide the filter.
- */
-export const setPilotNeighborhoods = async (slugs: string[]): Promise<void> => {
-  await guarded(async () => unwrapMaybe<unknown>(await db().rpc('admin_set_setting', { p_key: 'pilot_neighborhoods', p_value: slugs })));
-};
 
 // ---------------------------------------------------------------------------
 // "Hoje" (plan LO-05): what the owner has to do today, in one read.

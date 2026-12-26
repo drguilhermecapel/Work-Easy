@@ -216,7 +216,7 @@ describe('open requests', () => {
   it('says where and how many prices the client already has, in everyday words', async () => {
     requests = [request('r1'), request('r2', { proposal_count: 0, urgent: true })];
     renderPro('/pro/pedidos');
-    expect(await screen.findAllByText('Bairro: Lapa')).toHaveLength(2);
+    expect(await screen.findAllByText('Onde: Lapa')).toHaveLength(2);
     expect(screen.getByText('O cliente já tem 1 preço. O máximo é 3.')).toBeInTheDocument();
     expect(screen.getByText('Ninguém mandou preço ainda.')).toBeInTheDocument();
     expect(screen.queryByText(/proposta/i)).not.toBeInTheDocument();
@@ -475,7 +475,7 @@ describe('a call for now (plan SC-12)', () => {
     const card = within((await screen.findByRole('region', { name: 'Chamando agora' })) as HTMLElement);
     expect(card.getByText(/Você recebe R\$\s81,00/)).toBeInTheDocument();
     expect(card.getByText(/comissão de R\$\s9,00/)).toBeInTheDocument();
-    expect(card.getByText('Bairro: Lapa')).toBeInTheDocument();
+    expect(card.getByText('Onde: Lapa')).toBeInTheDocument();
     expect(screen.getAllByText('Faxina r1')).toHaveLength(1);
     expectAccessibleScreen();
     await userEvent.dblClick(card.getByRole('button', { name: 'Aceitar e chegar em até 1 hora' }));

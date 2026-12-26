@@ -16,7 +16,7 @@ vi.mock('../../config/features', async importOriginal => {
   const original = await importOriginal<typeof import('../../config/features')>();
   return {
     ...original,
-    loadPublicSettings: () => Promise.resolve({ ...original.DEFAULT_SETTINGS, pilotNeighborhoods: [], featuredOccupations: [], uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, trabalho: 'opt_in' as const } }),
+    loadPublicSettings: () => Promise.resolve({ ...original.DEFAULT_SETTINGS, featuredOccupations: [], uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, trabalho: 'opt_in' as const } }),
   };
 });
 const { supabase } = await import('../../lib/supabase');

@@ -4,7 +4,7 @@ Documento O36 · 26/12/2026 · fase de 28/12/2026 a 17/01/2027. Textos prontos p
 
 > **Rascunho. Não é parecer jurídico.** Troque o que está entre colchetes antes de usar. Nada daqui foi enviado ou publicado.
 
-**Portão da fase.** 8 diaristas aprovadas, 3 distritos gravados, 15 conversas de nicho.
+**Portão da fase.** 8 diaristas aprovadas, de qualquer lugar da região (DD246), 15 conversas de nicho.
 
 **Ordem.** Primeiro quem trabalha, depois quem contrata. Enquanto não houver as 8 aprovadas, não divulgue para clientes: o pedido terminaria em "Ainda não temos ninguém".
 
@@ -64,7 +64,7 @@ Quem autoriza cartaz no mural: o síndico ou a administradora? Como falo com ele
 Pedido ao síndico, a ser respondido por escrito:
 
 ```text
-Olá! Sou [NOME], do WorkEasy, site que reúne diaristas e passadeiras de Vila Mariana, Saúde e Moema.
+Olá! Sou [NOME], do WorkEasy, site que reúne diaristas e passadeiras de São Paulo e região.
 Posso deixar um cartaz A5 no mural do prédio por 30 dias? Ele convida profissionais a se cadastrar.
 Não peço lista nem contato de moradores. Se quiser que eu retire antes, é só avisar.
 Se concordar, responda "autorizo", com o nome do prédio.
@@ -83,11 +83,11 @@ Oi! Sou [NOME], do WorkEasy. Posso publicar uma vez no grupo um convite para dia
 O post:
 
 ```text
-Você é diarista ou passadeira e atende Vila Mariana, Saúde ou Moema?
+Você é diarista ou passadeira em São Paulo ou região?
 
-O WorkEasy está cadastrando as primeiras profissionais do bairro.
+O WorkEasy está cadastrando as primeiras profissionais.
 • Cadastro grátis, sem mensalidade
-• Você define preço, dias e bairros
+• Você define preço e dias, e escolhe quais pedidos responder
 • Os primeiros 20 serviços do site, somando todas as profissionais, são sem taxa; depois, 10% de cada serviço concluído que veio pelo WorkEasy
 
 Não é vaga de emprego e não garantimos quantidade de pedidos. Pedimos documento e antecedentes, só pelo site.
@@ -107,7 +107,7 @@ Diga antes: "Vou anotar as respostas só para o seu cadastro. Pode pular o que n
 | # | Pergunta | Segue se |
 |---|---|---|
 | 1 | Você faz faxina, passa roupa ou os dois? Há quanto tempo? | Faz pelo menos um |
-| 2 | Atende Vila Mariana, Saúde ou Moema? Quais? | Pelo menos um |
+| 2 | Em que bairro ou cidade você está? Até onde vai? | São Paulo ou região metropolitana |
 | 3 | Quais dias estão livres nas próximas 2 semanas? | Pelo menos 1 dia |
 | 4 | Quanto cobra por dia ou por hora? Inclui produto e transporte? | Sabe dizer o preço |
 | 5 | Tem 18 anos ou mais? | Sim |
@@ -182,7 +182,7 @@ As buscas levam uns 20 minutos. Anote nome, regra sobre divulgação e data da p
 | Nome | WorkEasy |
 | Categoria | Serviço de limpeza residencial, só se as diretrizes aceitarem intermediário |
 | Endereço | Não mostrar |
-| Área | Vila Mariana, Saúde e Moema, São Paulo |
+| Área | São Paulo e região metropolitana |
 | Site | https://workeasy.ia.br |
 | Telefone | [WHATSAPP DA OPERAÇÃO], nunca o da clínica |
 | Horário | [DIAS ÚTEIS E HORÁRIO EM QUE VOCÊ RESPONDE] |
@@ -190,13 +190,13 @@ As buscas levam uns 20 minutos. Anote nome, regra sobre divulgação e data da p
 Descrição:
 
 ```text
-O WorkEasy conecta moradores de Vila Mariana, Saúde e Moema a diaristas e passadeiras autônomas. Você diz o serviço, o bairro e o dia, e a profissional responde com o preço dela. Conferimos documento e antecedentes no cadastro. Estamos começando por esses três bairros. O WorkEasy intermedeia o contato; o serviço é feito por profissionais autônomas. É diarista ou passadeira? O cadastro é gratuito.
+O WorkEasy conecta moradores de São Paulo e região a diaristas e passadeiras autônomas. Você diz o serviço, onde é e o dia, e a profissional responde com o preço dela. Conferimos documento e antecedentes no cadastro. O WorkEasy intermedeia o contato; o serviço é feito por profissionais autônomas. É diarista ou passadeira? O cadastro é gratuito.
 ```
 
 Primeira publicação:
 
 ```text
-Estamos cadastrando diaristas e passadeiras de Vila Mariana, Saúde e Moema. Cadastro gratuito, você define preço e dias. Não é vaga de emprego.
+Estamos cadastrando diaristas e passadeiras de São Paulo e região. Cadastro gratuito, você define preço e dias. Não é vaga de emprego.
 ```
 
 Pedido de avaliação, só depois de um serviço concluído e igual para todos, sem brinde:
@@ -213,7 +213,7 @@ Obrigado por usar o WorkEasy. Se puder, conte no Google como foi, bom ou ruim: [
 
 ```text
 DIARISTA OU PASSADEIRA?
-Receba pedidos de Vila Mariana, Saúde e Moema.
+Receba pedidos de São Paulo e região.
 Cadastro grátis. Você define preço e dias.
 Aponte a câmera e comece.
 
@@ -226,7 +226,7 @@ Os primeiros 20 serviços do site, somando todas as profissionais, são sem taxa
 
 ```text
 PRECISA DE DIARISTA OU PASSADEIRA?
-Peça pelo celular, em Vila Mariana, Saúde e Moema.
+Peça pelo celular, em São Paulo e região metropolitana.
 Documento e antecedentes conferidos no cadastro.
 Você vê o preço antes de combinar.
 
