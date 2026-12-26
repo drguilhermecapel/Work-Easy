@@ -82,7 +82,7 @@ Conferir a cadência de um motorista de teste no ensaio, durante a prova da seç
 | Fim | 120 s. O servidor cancela o pedido, com a tela aberta ou não |
 | Preço | A mesma posição decide se a opção aparece disponível e em quantos minutos |
 
-**Tarefas:** `workeasy-offer-expiry-fast` roda a cada 5 s e não faz nada sem praça em `proximity`. `workeasy-offer-expiry-history` apaga todo dia o histórico dela com mais de 3 dias. A tarefa de 1 minuto continua e cobre a rápida se ela parar.
+**Tarefas:** `workeasy-offer-expiry-fast` roda a cada 5 s e não faz nada sem praça em `proximity`. `workeasy-cron-history` apaga todo dia o histórico do agendador com mais de 3 dias (30 dias, se a execução falhou). A tarefa de 1 minuto continua e cobre a rápida se ela parar.
 
 **Se uma busca não anda:** `select * from private.ride_dispatch_rounds where leg_id = '...'` mostra o estado e a próxima procura; `private.ride_driver_offers` mostra quem foi chamado. Um erro em uma corrida não para as outras e aparece no log do Postgres como `recover_proximity_dispatch`.
 

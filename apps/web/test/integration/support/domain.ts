@@ -173,6 +173,14 @@ export const registerProvider = async (
     await user.client.from('provider_neighborhoods').insert({ provider_id: user.id, neighborhood_id: options.neighborhood }).select('provider_id'),
     'área atendida',
   );
+  // A tela pede antes do cadastro; o servidor confere no envio para análise (DD239)
+  must(
+    await user.client
+      .from('consents')
+      .insert((['terms', 'privacy', 'age_declaration'] as const).map(purpose => ({ purpose, version: 'integração', granted: true })))
+      .select('purpose'),
+    'aceites',
+  );
   return slug;
 };
 

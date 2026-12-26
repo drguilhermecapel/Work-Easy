@@ -264,6 +264,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   booking_reschedule_linked: 'Este atendimento já tem cobrança ou transporte vinculado. Confira as condições com o suporte.',
   registry_required: 'Esta profissão exige o número de registro no conselho para continuar.',
   documents_missing: 'Faltam documentos obrigatórios para enviar o cadastro para análise.',
+  terms_required: 'Falta aceitar os termos e confirmar que você tem 18 anos ou mais. Abra o cadastro de novo e responda.',
   review_not_allowed: 'A avaliação só pode ser feita depois de um atendimento concluído e pago pelo app.',
   quote_expired: 'Este orçamento passou da validade ou já foi respondido.',
   quote_total_changed:
