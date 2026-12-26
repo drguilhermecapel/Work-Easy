@@ -52,7 +52,9 @@ const deps: DeleteDeps = {
         .select('id', { count: 'exact', head: true })
         .in('status', [...BLOCKING_BOOKING_STATUSES])
         .or(`client_id.eq.${userId},provider_id.eq.${userId}`);
-      return must({ data: count ?? 0, error });
+      // Money kept until a job is confirmed also has to reach its owner first (DD240)
+      const kept = must(await serviceClient().rpc('held_money_of_user', { p_user: userId })) as number;
+      return (must({ data: count ?? 0, error }) ?? 0) + kept;
     },
     async getActiveSubscriptionId(providerId) {
       const row = must(

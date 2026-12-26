@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import {
-  applyEscrow, bookingTransition, eventEffect, nextPaymentStatus, parseWebhookEvent, redactAsaasPayload, remoteConfirms,
+  bookingTransition, eventEffect, nextPaymentStatus, parseWebhookEvent, redactAsaasPayload, remoteConfirms,
   remoteConfirmsSubscription,
 } from '../../supabase/functions/_shared/asaas-events.ts';
 import { bearerToken, deriveSubaccountToken, isUuid, secretMatches, timingSafeEqual } from '../../supabase/functions/_shared/secrets.ts';
@@ -142,13 +142,7 @@ describe('redactAsaasPayload', () => {
   });
 });
 
-describe('applyEscrow and bookingTransition', () => {
-  it('holds received money when escrow is on', () => {
-    expect(applyEscrow('received', true)).toBe('held');
-    expect(applyEscrow('received', false)).toBe('received');
-    expect(applyEscrow('refunded', true)).toBe('refunded');
-  });
-
+describe('bookingTransition', () => {
   it('pays only accepted bookings and disputes any open one', () => {
     expect(bookingTransition('accepted', 'paid')).toBe('paid');
     expect(bookingTransition('paid', 'paid')).toBeNull();

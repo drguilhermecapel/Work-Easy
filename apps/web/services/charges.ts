@@ -68,12 +68,12 @@ export const listMyPayments = (providerId: string): Promise<PaymentRow[]> =>
   );
 
 /** What the earnings screen reads (plan QT-11): no Pix code or invoice, and the day the money came in. */
-export type EarningPaymentRow = Pick<Tables<'payments'>, 'id' | 'booking_id' | 'quote_id' | 'amount_cents' | 'platform_fee_cents' | 'status' | 'received_at' | 'created_at' | 'expected_credit_on'>;
+export type EarningPaymentRow = Pick<Tables<'payments'>, 'id' | 'booking_id' | 'quote_id' | 'amount_cents' | 'platform_fee_cents' | 'status' | 'received_at' | 'created_at' | 'updated_at' | 'expected_credit_on' | 'escrow'>;
 
 export const listMyEarnings = (providerId: string): Promise<EarningPaymentRow[]> =>
   guard(async () =>
     unwrap<EarningPaymentRow[]>(
-      await db().from('payments').select('id, booking_id, quote_id, amount_cents, platform_fee_cents, status, received_at, created_at, expected_credit_on').eq('provider_id', providerId).order('created_at', { ascending: false }),
+      await db().from('payments').select('id, booking_id, quote_id, amount_cents, platform_fee_cents, status, received_at, created_at, updated_at, expected_credit_on, escrow').eq('provider_id', providerId).order('created_at', { ascending: false }),
     ),
   );
 

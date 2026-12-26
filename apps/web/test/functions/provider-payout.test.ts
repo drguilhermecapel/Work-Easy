@@ -2,9 +2,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DbError } from '../../supabase/functions/_shared/handler-kit.ts';
 import { asaasWallet } from '../../supabase/functions/_shared/payment-provider/asaas.ts';
-import {
-  GIVE_UP_MS, handler, type Payout, type PayoutContext, type PayoutDeps, payoutReference, pixKey,
-} from '../../supabase/functions/provider-payout/handler.ts';
+import { GIVE_UP_MS, type Payout, payoutReference } from '../../supabase/functions/_shared/payouts.ts';
+import { handler, type PayoutContext, type PayoutDeps, pixKey } from '../../supabase/functions/provider-payout/handler.ts';
 import { AsaasClient } from '../../supabase/functions/_shared/asaas-client.ts';
 import { asaasWith, baseDeps, FIXED_NOW, post, PROVIDER, read, VALID_CPF } from './helpers.ts';
 
@@ -23,7 +22,7 @@ let approved: boolean;
 let now: Date;
 
 beforeEach(() => {
-  context = { enabled: true, account: true, held_cents: 1000, key: { type: 'cpf', mask: '***.982.247-**', usable_at: '2026-01-01T00:00:00Z' }, last: null };
+  context = { enabled: true, account: true, held_cents: 1000, key: { type: 'cpf', mask: '***.982.247-**', usable_at: '2026-01-01T00:00:00Z' }, last: null, automatic: null };
   keyValue = VALID_CPF;
   rows = [];
   approved = true;
@@ -68,6 +67,7 @@ const world = (routes: Routes) => {
   const { client, calls } = asaasWith({ 'GET /v3/finance/balance': { body: { balance: 100 } }, 'GET /v3/transfers': { body: { data: [], hasMore: false } }, ...routes });
   const deps = depsWith(client);
   return {
+    calls,
     sent: () => calls.filter(call => call.method === 'POST' && call.url.endsWith('/transfers')),
     ask: async (body: object) => read(await handler(post('provider-payout', body), deps)),
   };
@@ -79,7 +79,7 @@ describe('provider-payout: the balance', () => {
     const { ask } = world({});
     const { status, body } = await ask({ action: 'summary' });
     expect(status).toBe(200);
-    expect(body.data).toEqual({ available_cents: 9000, held_cents: 1000, key: { ...context.key, ready: true }, last: null });
+    expect(body.data).toEqual({ available_cents: 9000, held_cents: 1000, key: { ...context.key, ready: true }, automatic: null, last: null });
     expect(JSON.stringify(body)).not.toContain(VALID_CPF);
   });
 
@@ -93,6 +93,33 @@ describe('provider-payout: the balance', () => {
     approved = false;
     expect((await ask(request)).body.error.code).toBe('provider_not_approved');
     expect(sent()).toHaveLength(0);
+  });
+});
+
+describe('provider-payout: payments kept until the client confirms (DD240)', () => {
+  const automatic = { on: true, waiting_cents: 5000, released_cents: 0, last: null };
+
+  it('keeps the key without a receiving account, asks Asaas nothing and sends nothing by hand', async () => {
+    context = { enabled: false, account: false, held_cents: 0, key: null, last: null, automatic };
+    const { ask, calls } = world({});
+    const saved = await ask({ action: 'save_key', key_type: 'cpf', key: VALID_CPF });
+    expect(saved.status).toBe(200);
+    expect(saved.body.data).toMatchObject({ available_cents: 0, held_cents: 0, key: { type: 'cpf', ready: true }, automatic: { waiting_cents: 5000 }, last: null });
+    expect(JSON.stringify(saved.body)).not.toContain(VALID_CPF);
+    expect((await ask(request)).status).toBe(403);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('does not show the reference of the transfer', async () => {
+    const last: Payout = {
+      id: PAYOUT, amount_cents: 5000, fee_cents: 0, key_type: 'cpf', key_mask: '***', provider_ref: 'tr-9', status: 'paid', failure_reason: null,
+      created_at: '2026-01-01T00:00:00Z', finished_at: '2026-01-01T00:00:00Z',
+    };
+    context = { ...context, enabled: false, automatic: { ...automatic, last } };
+    const { ask } = world({});
+    const { body } = await ask({ action: 'summary' });
+    expect(body.data.automatic.last).toMatchObject({ status: 'paid', amount_cents: 5000 });
+    expect(JSON.stringify(body)).not.toContain('tr-9');
   });
 });
 

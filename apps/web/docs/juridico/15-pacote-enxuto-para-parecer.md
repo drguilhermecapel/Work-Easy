@@ -44,7 +44,7 @@
 
 ### 2. Instituição de pagamento (A02)
 
-**Pergunta.** Quando a cobrança entra na conta da plataforma e o valor é dividido com o profissional, o Work Easy passa a ser instituição de pagamento (Lei 12.865/2013, art. 6º, III), também com comissão zero? Como dizer ao consumidor quem cobra?
+**Pergunta.** Quando a cobrança entra na conta da plataforma e o valor é dividido com o profissional, o Work Easy passa a ser instituição de pagamento (Lei 12.865/2013, art. 6º, III), também com comissão zero? E quando o valor inteiro fica na conta da plataforma até o cliente confirmar o serviço, e só então a parte do profissional sai por Pix (DD240, pronto e desligado)? Como dizer ao consumidor quem cobra?
 
 **O que propomos.** Manter a divisão no próprio provedor de pagamento, sem saldo guardado pelo Work Easy, e mostrar o nome de quem recebe antes do Pix.
 

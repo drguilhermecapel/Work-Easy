@@ -186,6 +186,7 @@ describe('payments-create com o provedor simulado, sem rede', () => {
       admin: {
         hasPaidPayment: async () => false,
         findOpenPayment: async () => open(),
+        chargeTerms: async () => ({ hold: false, key: false }),
         getProviderWallet: async () => 'wallet',
         getCustomerId: async () => customer,
         saveCustomerId: async (_user, ref) => void (customer = ref),

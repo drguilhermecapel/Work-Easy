@@ -32,9 +32,8 @@ export const BOOLEAN_DEFS: BooleanDef[] = [
   {
     key: 'escrow_enabled',
     title: 'Pagamento retido',
-    what: 'Quando ligado, o valor pago fica retido até o atendimento ser liberado.',
-    whileOff: 'Enquanto estiver desligado, nenhum valor é retido: o pagamento segue direto para o profissional.',
-    locked: 'Sem efeito hoje: o sistema ainda não retém valores. Por isso esta chave não pode ser ligada.',
+    what: 'O valor pago fica na conta Asaas da plataforma. Quando o cliente confirma o atendimento, a parte do profissional é enviada por Pix, sem nenhum toque seu.',
+    whileOff: 'Desligado, o pagamento novo segue direto para o profissional. O que já está retido continua esperando a confirmação do cliente.',
   },
 ];
 

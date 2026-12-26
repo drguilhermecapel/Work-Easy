@@ -77,7 +77,8 @@ describe('supabase client sign-in callbacks', () => {
         setTimeout(() => resolve(new Response('"book-1"', { status: 200, headers: { 'content-type': 'application/json' } })), 25_000);
       })));
       const { supabase } = await import('../lib/supabase');
-      const rpc = supabase!.rpc.bind(supabase) as (name: string) => PromiseLike<{ data: unknown; error: unknown }>;
+      const client = supabase as unknown as { rpc(name: string): PromiseLike<{ data: unknown; error: unknown }> };
+      const rpc = (name: string) => client.rpc(name);
       const saves = ['book_direct', 'book_instant', 'accept_proposal', 'accept_request_offer', 'create_own_booking', 'transition_booking'].map(name => rpc(name).then(answer => answer));
       const line = supabase!.from('quotes').insert({} as never).select('id').then(answer => answer);
       const read = rpc('available_slots').then(answer => answer);

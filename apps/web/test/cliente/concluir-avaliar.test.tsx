@@ -102,6 +102,19 @@ describe('finishing and reviewing in one screen (plan SC-10)', () => {
     expect(screen.queryByText('O que você pode fazer')).not.toBeInTheDocument();
   });
 
+  it('says that the answer sends the money, only when the payment is kept (DD240)', async () => {
+    start('2030-01-16T12:00:00Z');
+    world.bookings = [bookingRow({ status: 'completed' })];
+    world.payments = [paymentRow({ escrow: true })];
+    const { unmount } = renderDetail();
+    expect(await screen.findByText(t.foiFeitoRetido)).toBeInTheDocument();
+    unmount();
+    world.payments = [paymentRow()];
+    renderDetail();
+    expect(await screen.findByRole('heading', { name: t.foiFeitoTitulo })).toBeInTheDocument();
+    expect(screen.queryByText(t.foiFeitoRetido)).not.toBeInTheDocument();
+  });
+
   it('"Tive um problema" sends the reason and marks the booking as with a problem', async () => {
     start('2030-01-16T12:00:00Z');
     world.bookings = [bookingRow({ status: 'completed' })];

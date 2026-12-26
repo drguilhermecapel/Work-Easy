@@ -23,6 +23,8 @@ Campos livres e arquivos podem conter informações pessoais ou sensíveis. Não
 
 A hospedagem do site utiliza Cloudflare. A conta, o banco de dados, os arquivos e as funções do aplicativo utilizam Supabase. O envio dos e-mails de acesso utiliza Resend. Esses serviços participam do funcionamento dos recursos correspondentes.
 
+Quem trabalha pode informar uma chave Pix para receber. Ela é guardada no servidor, enviada ao Asaas a cada pagamento e apagada com a conta.
+
 Outras integrações dependem de ativação e uso: Asaas para pagamentos, Resend e WhatsApp Cloud API para notificações, Anthropic para assistentes de IA e Sentry para relato de erros. Abrir o WhatsApp de atendimento também leva você a um serviço externo.
 
 Os assistentes de IA pedem uma escolha específica antes de enviar conteúdo. A recusa mantém disponível o uso manual do recurso. Não trate o texto enviado como anônimo: os filtros não eliminam necessariamente nomes, endereços ou todos os dados pessoais.

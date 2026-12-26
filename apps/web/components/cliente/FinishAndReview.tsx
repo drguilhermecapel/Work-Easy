@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { atendimento as t } from '../../copy/cliente/atendimento';
 import { trackStep } from '../../lib/journey';
 import { canStillDispute, transitionBooking, type BookingView } from '../../services/bookings';
-import type { PaymentRow } from '../../services/payments';
+import { isPaid, type PaymentRow } from '../../services/payments';
 import { COMMENT_MAX, createReview, type ReviewRow } from '../../services/reviews';
 import ErrorAlert from '../ErrorAlert';
 import FieldError from '../FieldError';
@@ -134,6 +134,7 @@ const FinishAndReview: React.FC<Props> = ({ booking, payments, review, publicRat
       <section aria-labelledby="servico-feito" className="space-y-3">
         <h2 id="servico-feito" ref={headingRef} tabIndex={-1} className="text-lg font-bold text-gray-800">{t.foiFeitoTitulo}</h2>
         <p className="text-base text-gray-700">{t.foiFeitoTexto}</p>
+        {payments.some(item => item.escrow && isPaid(item)) && <p className="text-base text-gray-700">{t.foiFeitoRetido}</p>}
         <ErrorAlert error={error} />
         <Button
           variant="simple"

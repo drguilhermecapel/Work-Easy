@@ -953,17 +953,29 @@ isOneToOne: true
                   ]
                 },"provider_payouts": {
                   Row: {
-                    "amount_cents": number,"created_at": string,"failure_reason": string | null,"fee_cents": number | null,"finished_at": string | null,"id": string,"key_mask": string,"key_type": string,"provider_id": string | null,"provider_ref": string | null,"request_id": string,"status": string
+                    "amount_cents": number,"created_at": string,"failure_reason": string | null,"fee_cents": number | null,"finished_at": string | null,"id": string,"key_mask": string,"key_type": string,"payment_id": string | null,"provider_id": string | null,"provider_ref": string | null,"request_id": string,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_cents": number,"created_at"?: string,"failure_reason"?: string | null,"fee_cents"?: number | null,"finished_at"?: string | null,"id"?: string,"key_mask": string,"key_type": string,"provider_id"?: string | null,"provider_ref"?: string | null,"request_id": string,"status"?: string
+                    "amount_cents": number,"created_at"?: string,"failure_reason"?: string | null,"fee_cents"?: number | null,"finished_at"?: string | null,"id"?: string,"key_mask": string,"key_type": string,"payment_id"?: string | null,"provider_id"?: string | null,"provider_ref"?: string | null,"request_id": string,"status"?: string
                   }
                   Update: {
-                    "amount_cents"?: number,"created_at"?: string,"failure_reason"?: string | null,"fee_cents"?: number | null,"finished_at"?: string | null,"id"?: string,"key_mask"?: string,"key_type"?: string,"provider_id"?: string | null,"provider_ref"?: string | null,"request_id"?: string,"status"?: string
+                    "amount_cents"?: number,"created_at"?: string,"failure_reason"?: string | null,"fee_cents"?: number | null,"finished_at"?: string | null,"id"?: string,"key_mask"?: string,"key_type"?: string,"payment_id"?: string | null,"provider_id"?: string | null,"provider_ref"?: string | null,"request_id"?: string,"status"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "provider_payouts_payment_id_fkey"
+      columns: ["payment_id"]
+isOneToOne: false
+      referencedRelation: "admin_payments_attention"
+      referencedColumns: ["payment_id"]
+    },{
+      foreignKeyName: "provider_payouts_payment_id_fkey"
+      columns: ["payment_id"]
+isOneToOne: false
+      referencedRelation: "payments"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "provider_payouts_provider_id_fkey"
       columns: ["provider_id"]
 isOneToOne: false
@@ -2442,6 +2454,18 @@ isOneToOne: true
 "get_quote_by_token":
 { Args: { "p_token": string }; Returns: Json
                            },
+"held_charge_terms":
+{ Args: { "p_provider": string }; Returns: Json
+                           },
+"held_money_of_user":
+{ Args: { "p_user": string }; Returns: number
+                           },
+"held_payout_open":
+{ Args: { "p_net_cents": number,"p_payment": string,"p_refunded_cents": number }; Returns: Json
+                           },
+"held_payout_queue":
+{ Args: never; Returns: Json
+                           },
 "instant_options":
 { Args: { "p_day": string,"p_neighborhood": string,"p_occupation": string,"p_period"?: string }; Returns: {
               "avatar_path": string,"display_name": string,"duration_minutes": number,"price_cents": number,"provider_id": string,"rating_avg": number,"rating_count": number,"service_id": string,"slots": (unknown)[],"slug": string,"title": string
@@ -2496,6 +2520,9 @@ isOneToOne: true
                            },
 "my_private_records":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_receiving_key":
+{ Args: never; Returns: Json
                            },
 "my_request_offers":
 { Args: Record<PropertyKey, never>; Returns: {

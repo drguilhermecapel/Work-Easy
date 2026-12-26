@@ -469,7 +469,7 @@ Revisão documental de 20/12/2026 das condições comerciais, sem teste de pagam
 | 11.5 | Estorno desfaz o repasse; pagamento de atendimento cancelado é reembolsado | `asaas-webhook/handler.ts`; F27; `ARQUITETURA.md`, "Webhook" |
 | 11.6 | O orçamento por link mostra nome do cliente, itens, valores e observações | `get_quote_by_token` (07) |
 | 11.7 | Contestação em até 7 dias; decisão da equipe | `transition_booking` (05); `admin_resolve_dispute` (11) |
-| 11.8, 12.4 | Sem pagamento retido; "Liberar" não move dinheiro | `escrow: false` em `payments-create`; `platform_settings` (02 e 12) |
+| 11.8, 12.4 | Sem pagamento retido enquanto `escrow_enabled` estiver desligada. Ligada (DD240), "Liberar" envia o valor por Pix: 11.8 e 12.4 precisam mudar antes | `payments-create`; `held-payouts`; `platform_settings` |
 | 12.1 a 12.3 | Comissão por serviço, exceções e devoluções | `content/legal/termos.md`, `docs/operacao/25-plantoes-e-servicos.md`, `supabase/tests/database/retirement_service_refunds.test.sql` |
 | 13.5 | Preço sempre público; a política não tem campo de preço | `search_providers`, `get_provider_page`; `OccupationPolicy` em `catalog/types.ts` |
 | 13.6 | O que a equipe consegue ocultar hoje | `reviews_admin_update` (07); `admin_set_occupation_approval` e `admin_set_provider_status` (11) |

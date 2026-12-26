@@ -40,7 +40,7 @@ describe('configurações', () => {
   it('does not promise held payments or commission while the features are off', async () => {
     await open();
     expect(screen.getByText('Desligada, novos aceites ficam sem comissão. Atendimentos já aceitos preservam o valor contratado.')).toBeInTheDocument();
-    expect(screen.getByText('Enquanto estiver desligado, nenhum valor é retido: o pagamento segue direto para o profissional.')).toBeInTheDocument();
+    expect(screen.getByText(/Desligado, o pagamento novo segue direto para o profissional/)).toBeInTheDocument();
     expect(screen.getByText(/Comissão e pagamento retido dependem de parecer jurídico e de conta Asaas configurada/)).toBeInTheDocument();
   });
 
@@ -52,7 +52,7 @@ describe('configurações', () => {
     expect(screen.getByRole('button', { name: 'Desligar comissão da plataforma' })).toBeInTheDocument();
     // The "while off" sentence is gone for the feature that is on, and stays for the other
     expect(screen.queryByText('Desligada, novos aceites ficam sem comissão. Atendimentos já aceitos preservam o valor contratado.')).not.toBeInTheDocument();
-    expect(screen.getByText(/Enquanto estiver desligado, nenhum valor é retido/)).toBeInTheDocument();
+    expect(screen.getByText(/Desligado, o pagamento novo segue direto/)).toBeInTheDocument();
   });
 
   it('turns a money feature on only after the confirmation phrase', async () => {
@@ -82,13 +82,17 @@ describe('configurações', () => {
     expect(await screen.findByRole('button', { name: 'Desligar comissão da plataforma' })).toBeInTheDocument();
   });
 
-  it('keeps the held payment locked, because no rule of the system uses it yet (plan FD-12)', async () => {
+  it('turns the held payment on only with the phrase typed (DD240)', async () => {
     await open();
-    const button = screen.getByRole('button', { name: 'Ligar pagamento retido' });
-    expect(button).toBeDisabled();
-    expect(screen.getByText(/Sem efeito hoje: o sistema ainda não retém valores/)).toBeInTheDocument();
-    await user.click(button);
-    expect(screen.queryByRole('form', { name: /Pagamento retido/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Ligar pagamento retido' }));
+    const form = screen.getByRole('form', { name: 'Ligar: Pagamento retido' });
+    await user.type(within(form).getByRole('textbox'), 'sim');
+    await user.click(within(form).getByRole('button', { name: 'Ligar' }));
+    expect(callsOf('admin_set_setting')).toHaveLength(0);
+    await user.clear(within(form).getByRole('textbox'));
+    await user.type(within(form).getByRole('textbox'), 'ligar pagamento retido');
+    await user.click(within(form).getByRole('button', { name: 'Ligar' }));
+    await waitFor(() => expect(callsOf('admin_set_setting')[0]?.args).toEqual({ p_key: 'escrow_enabled', p_value: true }));
     expect(within(screen.getByText(/As demais chaves/)).getByRole('link', { name: 'O que está ligado' })).toHaveAttribute('href', '/admin/ligado');
   });
 

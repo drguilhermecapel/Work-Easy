@@ -17,7 +17,7 @@
 
 import { AsaasError, type AsaasClient, type AsaasPayment } from '../_shared/asaas-client.ts';
 import {
-  applyEscrow, bookingTransition, type EventEffect, eventEffect, isPaidStatus, nextPaymentStatus, parseWebhookEvent,
+  bookingTransition, type EventEffect, eventEffect, isPaidStatus, nextPaymentStatus, parseWebhookEvent,
   redactAsaasPayload, remoteConfirms, remoteConfirmsSubscription,
 } from '../_shared/asaas-events.ts';
 import { saoPauloDate } from '../_shared/dates.ts';
@@ -302,8 +302,7 @@ async function applyPaymentEffect(
   eventName: string,
   result: Result,
 ): Promise<void> {
-  const proposed = applyEscrow(effect.paymentStatus, local.escrow);
-  const next = nextPaymentStatus(local.status, proposed, effect.revert === true);
+  const next = nextPaymentStatus(local.status, effect.paymentStatus, effect.revert === true);
   const patch: { status?: PaymentStatus; raw?: unknown } = {};
   if (next) patch.status = next;
   patch.raw = redactAsaasPayload(remote);
