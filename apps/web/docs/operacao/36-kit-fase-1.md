@@ -12,7 +12,7 @@ Documento O36 · 26/12/2026 · fase de 28/12/2026 a 17/01/2027. Textos prontos p
 
 1. Entre no site com um e-mail que nunca usou e confirme que o código chega.
 2. Mande um "oi" de outro celular para o WhatsApp da operação e responda por ele.
-3. Confira se o e-mail do SAC aparece no rodapé, em "Ajuda (SAC)".
+3. O rodapé do site mostra o WhatsApp do SAC, mas não um e-mail (visto em 26/12/2026). Confirme que esse número é só do WorkEasy e defina o e-mail.
 4. Administração > Configurações > Bairros do piloto > "Marcar só a célula de lançamento" > Salvar.
 
 Se 1 ou 2 falhar, adie a saída: a pessoa não conseguiria terminar o cadastro.
@@ -204,6 +204,8 @@ Obrigado por usar o WorkEasy. Se puder, conte no Google como foi, bom ou ruim: [
 ```
 
 ## 10. Cartazes com QR
+
+**Antes de imprimir.** A empresa no rodapé do site é a clínica. O cartaz precisa identificar a empresa responsável, e isso junta as duas marcas. Pergunte ao contador se a atividade cabe nesse CNPJ e ao advogado como identificar a empresa. Os dois endereços dos QR abriram no site publicado em 26/12/2026.
 
 **Cartaz A, para profissionais (usar já).** QR: `https://workeasy.ia.br/para-profissionais?origem=portaria`
 
