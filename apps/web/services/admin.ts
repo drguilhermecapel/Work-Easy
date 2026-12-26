@@ -990,7 +990,8 @@ export const setSetting = async (key: BooleanSettingKey | NumberSettingKey, valu
 export const ENABLE_PHRASES: Record<BooleanSettingKey, string> = {
   commission_enabled: 'ligar comissão',
   service_recurring_commission_enabled: 'ligar comissão recorrente',
-  escrow_enabled: 'ligar pagamento retido',
+  // Same words as copy/admin/ligado.ts: the switch is on two screens and neither is the easy way in (DD240)
+  escrow_enabled: 'assumo o risco sem advogado',
 };
 
 const normalizePhrase = (text: string): string =>

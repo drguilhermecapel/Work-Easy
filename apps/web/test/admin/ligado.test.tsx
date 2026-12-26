@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { SETTING_KEYS, SURFACE_KEYS } from '../../config/features';
 import { validade } from '../../copy/admin/hoje';
 import { chaves, ligado as t } from '../../copy/admin/ligado';
-import { CHANNELS } from '../../services/admin';
+import { CHANNELS, ENABLE_PHRASES } from '../../services/admin';
 import { CHANNELS as REPORTED } from '../../supabase/functions/_shared/channel-status';
 import { expectAccessibleScreen } from '../a11y/contract';
 
@@ -128,6 +128,13 @@ describe('O que está ligado (plan FD-12)', () => {
     await user.type(form.getByRole('textbox'), chaves.device_push_enabled.frase!);
     await user.click(form.getByRole('button', { name: t.confirmarLigar }));
     await waitFor(() => expect(callsOf('admin_set_setting')).toHaveLength(1));
+  });
+
+  it('asks for the same words for the kept payment on both screens (DD240)', () => {
+    expect(chaves.escrow_enabled.frase).toBe('assumo o risco sem advogado');
+    expect(ENABLE_PHRASES.escrow_enabled).toBe(chaves.escrow_enabled.frase);
+    // Only this switch: the others still wait for the lawyer
+    expect(Object.keys(chaves).filter(key => chaves[key].frase === chaves.escrow_enabled.frase)).toEqual(['escrow_enabled']);
   });
 
   it('changes one path of the new screens, one address help and the review days without touching the rest', async () => {

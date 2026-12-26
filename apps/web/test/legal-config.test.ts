@@ -99,7 +99,7 @@ describe('CONSENT_VERSIONS', () => {
     expect(CONSENT_VERSIONS.terms).toBe(legalDocById('termos').version);
     expect(CONSENT_VERSIONS.privacy).toBe(legalDocById('privacidade').version);
     // the factual pilot notices are a new edition; previous placeholder acceptances are not current
-    expect(CONSENT_VERSIONS.terms).toBe('2026-12-19-rascunho');
+    expect(CONSENT_VERSIONS.terms).toBe('2026-12-26-rascunho');
     expect(CONSENT_VERSIONS.privacy).toBe('2026-12-26-rascunho');
   });
 
@@ -128,6 +128,13 @@ describe('content/legal', () => {
     expect(privacy).toContain('api.geoapify.com');
     expect(privacy).toMatch(/Versões anteriores.*Photon/);
     expect(privacy).not.toContain('GEOAPIFY_API_KEY');
+  });
+
+  it('says when a kept payment leaves, what stops it and that the right to complain stays (DD240)', () => {
+    const terms = read('termos');
+    expect(terms).toMatch(/a tela avisa antes do pagamento/);
+    expect(terms).toMatch(/passam 7 dias sem confirmação e sem reclamação/);
+    expect(terms).toMatch(/não perde o direito de reclamar/);
   });
 
   it.each(LEGAL_DOCS.map(doc => doc.id))('%s has a text that opens with its title', id => {

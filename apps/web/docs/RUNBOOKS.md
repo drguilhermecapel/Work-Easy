@@ -1452,7 +1452,7 @@ Para encerrar, registrar o desfecho estruturado após prestar atendimento, reage
 
 Com `escrow_enabled` ligada, o cliente paga na conta Asaas da plataforma e a parte do profissional sai por Pix, sozinha, depois que o cliente toca em "Confirmar que foi feito" ou depois de 7 dias sem reclamação.
 
-**Antes de ligar.** Resposta escrita do advogado (pergunta 2 do pacote), termos de uso e do prestador revisados (hoje as minutas dizem que nada fica retido: `docs/juridico/01`, itens 6.6 e 7.5, e `02`, itens 11.8 e 12.4), contador avisado de que o valor cheio passa pela conta da empresa, autorização de saque configurada no Asaas (DD232) e um serviço de teste de R$ 5,00 pago, confirmado e recebido em outra conta.
+**Antes de ligar.** Resposta por escrito do Asaas de que a conta pode guardar o valor e repassar por Pix, Termos de Uso com a seção "Pagamento guardado até a confirmação" publicados (edição 2026-12-26 ou posterior), contador avisado de que o valor cheio passa pela conta da empresa, autorização de saque configurada no Asaas (DD232) e um serviço de teste de R$ 5,00 pago, confirmado e recebido em outra conta.
 
 **Regra de caixa.** "Hoje" mostra quanto da conta é de clientes e profissionais. Nunca retire esse valor nem o use para tarifas ou estornos de outros serviços: sem saldo, o Pix falha.
 

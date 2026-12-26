@@ -41,7 +41,7 @@ describe('configurações', () => {
     await open();
     expect(screen.getByText('Desligada, novos aceites ficam sem comissão. Atendimentos já aceitos preservam o valor contratado.')).toBeInTheDocument();
     expect(screen.getByText(/Desligado, o pagamento novo segue direto para o profissional/)).toBeInTheDocument();
-    expect(screen.getByText(/Comissão e pagamento retido dependem de parecer jurídico e de conta Asaas configurada/)).toBeInTheDocument();
+    expect(screen.getByText(/A comissão depende de parecer jurídico\. O pagamento retido depende da resposta por escrito do Asaas/)).toBeInTheDocument();
   });
 
   it('keeps the notice when a feature is on', async () => {
@@ -90,7 +90,7 @@ describe('configurações', () => {
     await user.click(within(form).getByRole('button', { name: 'Ligar' }));
     expect(callsOf('admin_set_setting')).toHaveLength(0);
     await user.clear(within(form).getByRole('textbox'));
-    await user.type(within(form).getByRole('textbox'), 'ligar pagamento retido');
+    await user.type(within(form).getByRole('textbox'), 'assumo o risco sem advogado');
     await user.click(within(form).getByRole('button', { name: 'Ligar' }));
     await waitFor(() => expect(callsOf('admin_set_setting')[0]?.args).toEqual({ p_key: 'escrow_enabled', p_value: true }));
     expect(within(screen.getByText(/As demais chaves/)).getByRole('link', { name: 'O que está ligado' })).toHaveAttribute('href', '/admin/ligado');

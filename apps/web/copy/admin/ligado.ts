@@ -22,6 +22,8 @@ export interface TextoChave {
 }
 
 const RESPOSTA_DO_ADVOGADO = 'tenho a resposta do advogado';
+/** The kept payment (DD240) is the owner's own decision. The same words are in ENABLE_PHRASES (services/admin.ts). */
+const ASSUMO_O_RISCO = 'assumo o risco sem advogado';
 
 export const chaves: Record<string, TextoChave> = {
   ui_journeys: {
@@ -62,8 +64,8 @@ export const chaves: Record<string, TextoChave> = {
     grupo: 'pessoas',
     ligada: 'O pagamento fica na conta do WorkEasy. Quando o cliente confirma o serviço, a parte de quem trabalhou sai sozinha por Pix. Sem reclamação em 7 dias, sai do mesmo jeito.',
     desligada: 'O pagamento novo segue direto para quem trabalha. O que já está retido continua esperando a confirmação.',
-    cuidado: 'Guardar dinheiro de outras pessoas tem regra do Banco Central e efeito no imposto. Nunca retire da conta o valor retido.',
-    frase: RESPOSTA_DO_ADVOGADO,
+    cuidado: 'Antes, tenha por escrito que o banco dos pagamentos aceita este uso. Há regra do Banco Central e efeito no imposto. Nunca retire da conta o valor retido.',
+    frase: ASSUMO_O_RISCO,
     onde: 'aqui',
   },
   call_now_enabled: {
