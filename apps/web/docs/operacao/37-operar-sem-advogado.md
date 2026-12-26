@@ -26,7 +26,7 @@ Documento O37 · 26/12/2026. O dono decidiu não gastar com advogado. Este docum
 
 ## 3. Como receber os 10%: opção A escolhida pelo dono
 
-**Decisão do dono em 26/12/2026 (DD243): opção A, taxa quinzenal.** Nenhuma cobrança começou.
+**Decisão do dono em 26/12/2026 (DD244): opção A, taxa quinzenal.** Nenhuma cobrança começou.
 
 | | A. Taxa quinzenal (escolhida) | B. Divisão no Pix | C. Pagamento retido (PR 270) |
 |---|---|---|---|
