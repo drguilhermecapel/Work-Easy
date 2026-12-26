@@ -12,7 +12,7 @@ import { ERROR_ACTION_LABELS } from '../../copy/comum/erros';
 import { aceite } from '../../copy/conta/aceite';
 
 // The request in 3 decisions (plan SC-05), behind ui_journeys.cliente. The old screen stays when the switch is off.
-const state = vi.hoisted(() => ({ journey: 'opt_in' as 'off' | 'opt_in' | 'on', pilot: [] as string[], measure: false, search: null as Promise<void> | null }));
+const state = vi.hoisted(() => ({ journey: 'opt_in' as 'off' | 'opt_in' | 'on', pilot: [] as string[], featured: [] as string[], measure: false, search: null as Promise<void> | null }));
 
 vi.mock('../../catalog/lexicalLoader', async importOriginal => {
   const original = await importOriginal<typeof import('../../catalog/lexicalLoader')>();
@@ -37,6 +37,7 @@ vi.mock('../../config/features', async importOriginal => {
         ...original.DEFAULT_SETTINGS,
         uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, cliente: state.journey },
         pilotNeighborhoods: state.pilot,
+        featuredOccupations: state.featured,
         journeyTrackingEnabled: state.measure,
         searchMissLogEnabled: state.measure,
       }),
@@ -196,6 +197,7 @@ beforeEach(() => {
   localStorage.setItem('we-ui-journeys-2', JSON.stringify({ cliente: 'opt_in' }));
   state.journey = 'opt_in';
   state.pilot = [];
+  state.featured = [];
   state.measure = false;
   state.search = null;
   fake.reset();
@@ -634,6 +636,33 @@ describe('guided request (plan SC-05)', () => {
     const joined = fake.tableCalls.find(call => call.op === 'insert' && JSON.stringify(call.payload).includes('nb-lapa'));
     expect(joined?.payload).toMatchObject({ neighborhood_id: 'nb-lapa', occupation_slug: 'diarista' });
     await user.clear(await whereField());
+    await user.type(await whereField(), 'pinh');
+    await tap(user, 'Pinheiros');
+    expect(await title(t.quando)).toBeInTheDocument();
+  });
+
+  it('takes only the waiting list for a service the launch has not opened, in an open district too', async () => {
+    state.pilot = ['pinheiros'];
+    signIn();
+    fake.tables.waitlist = () => ({ data: null, error: null });
+    const user = userEvent.setup();
+    const { unmount } = renderAt('/pedido?servico=encanador');
+    expect(await screen.findByText(t.emBreveBairro)).toBeInTheDocument();
+    await user.type(await whereField(), 'pinh');
+    await tap(user, 'Pinheiros');
+    expect(await screen.findByText(t.emBreve('Encanador'))).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Continuar' })).not.toBeInTheDocument();
+    await tap(user, t.anotarServico);
+    expect(await screen.findByText(t.anotadoServico('Encanador', 'Pinheiros'))).toBeInTheDocument();
+    const joined = fake.tableCalls.find(call => call.op === 'insert' && JSON.stringify(call.payload).includes('nb-pinheiros'));
+    expect(joined?.payload).toMatchObject({ neighborhood_id: 'nb-pinheiros', occupation_slug: 'encanador' });
+    unmount();
+    sessionStorage.clear();
+    localStorage.removeItem(DRAFT);
+
+    // The owner's list of shortcuts opens it
+    state.featured = ['diarista', 'encanador'];
+    renderAt('/pedido?servico=encanador');
     await user.type(await whereField(), 'pinh');
     await tap(user, 'Pinheiros');
     expect(await title(t.quando)).toBeInTheDocument();

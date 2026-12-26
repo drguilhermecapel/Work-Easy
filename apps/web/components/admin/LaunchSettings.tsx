@@ -71,7 +71,8 @@ const PilotNeighborhoods: React.FC<{ row: SettingRow | undefined; onSaved: () =>
     <Card>
       <h3 className="font-bold text-gray-900">Bairros do piloto</h3>
       <p className="text-sm text-gray-600 mt-1">
-        O formulário de pedido oferece só estes bairros; os outros ficam na lista de espera. Com a lista vazia, o formulário oferece todos. O
+        O formulário de pedido oferece só estes bairros; os outros ficam na lista de espera. Com bairros salvos, só os serviços do
+        lançamento recebem pedidos, e os demais aparecem como “em breve”. Com a lista vazia, o formulário oferece todos. O
         filtro vale para o formulário: um pedido registrado pela operação continua aceito em qualquer bairro.
       </p>
       <p className="text-sm text-gray-800 mt-2">

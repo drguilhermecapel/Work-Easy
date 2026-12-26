@@ -5,7 +5,7 @@ export const pedido = {
   titulo: 'Pedir um serviço',
 
   oQue: 'O que você precisa?',
-  oQueAjuda: 'Ex.: minha pia está vazando',
+  oQueAjuda: 'Ex.: preciso de uma faxina',
   opcoes: 'Toque no serviço certo',
   nenhumServe: 'Nenhum destes? Ver todos os serviços',
   procurando: 'Procurando…',
@@ -19,6 +19,14 @@ export const pedido = {
   anotando: 'Anotando…',
   entrarAnotar: 'Entrar para anotar meu interesse',
   anotado: (bairro: string) => `Anotado: você quer o serviço em ${bairro}.`,
+
+  /** The service is not open yet, in any district (config/launchCell.ts). */
+  emBreve: (servico: string) => `${servico}: em breve.`,
+  emBreveBairro: 'Diga o seu bairro para entrar na lista de espera.',
+  emBreveAjuda: 'Começamos por outros serviços. Ainda não há data para este.',
+  anotarServico: 'Entrar na lista de espera',
+  entrarEspera: 'Entrar na conta para a lista de espera',
+  anotadoServico: (servico: string, bairro: string) => `Anotado: ${servico} em ${bairro}.`,
 
   quando: 'Quando você precisa?',
   quantoAntes: 'O quanto antes',
