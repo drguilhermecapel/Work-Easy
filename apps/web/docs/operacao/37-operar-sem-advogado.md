@@ -10,7 +10,7 @@ Documento O37 · 26/12/2026. O dono decidiu não gastar com advogado. Este docum
 |---|---|---|
 | Recrutar e aprovar diaristas | Segue | Não envolve dinheiro de terceiros |
 | 20 serviços sem taxa, com pagamento direto | Segue | O cliente paga a profissional; nada passa pelo WorkEasy |
-| Receber 10% | Depende de uma escolha do dono (seção 3) | É aqui que a forma de cobrar muda o risco |
+| Receber 10% | Taxa quinzenal, escolhida em 26/12/2026 (DD244, seção 3) | O dinheiro do serviço não passa pelo WorkEasy |
 | Pagamento retido na conta da plataforma | Parado nesta fase | É o desenho com mais dinheiro de terceiros nas mãos do WorkEasy |
 | Trava de 2 dias por semana na mesma casa | Fica | Não desligar |
 
@@ -43,7 +43,11 @@ Documento O37 · 26/12/2026. O dono decidiu não gastar com advogado. Este docum
 4. Sem multa, juros ou exposição do nome.
 5. **Medida:** se menos de 80% do valor for pago no prazo em 2 quinzenas, reavaliar B.
 
-A cobrança só começa com a escolha registrada. Até lá, `commission_enabled` e `escrow_enabled` ficam desligadas.
+**Escolha do dono em 26/12/2026: A** ([DD244](../DECISOES.md)). `commission_enabled` e `escrow_enabled` continuam desligadas.
+
+**Antes da primeira conta:** 20 serviços concluídos na plataforma, resposta do contador e aceite escrito de cada profissional (textos na seção 5).
+
+**Registro.** O serviço pago direto não aparece como pago no painel e ainda não permite avaliação. Anote cada um na planilha do funil: data, profissional, valor e confirmação do cliente. É dessa lista que saem a contagem dos 20 e a conta quinzenal.
 
 ## 4. Quando parar
 
