@@ -44,6 +44,8 @@ Duas diferenças em relação ao texto do plano. "20 serviços" virou "somando t
 
 **Se ela perguntar "por que 10%?"** "É o que paga o site, a conferência de quem entra e o atendimento. Se você não fizer serviço pelo app, não paga nada."
 
+**Se ela perguntar "como eu pago?"** "O cliente paga direto a você, o valor inteiro. A cada 15 dias eu mando a lista dos serviços concluídos e você paga 10% por Pix. Num serviço de R$ 200, são R$ 20. Se algo estiver errado na lista, você me diz antes de pagar." (DD244)
+
 ## 4. Porteiro ou zelador (2 min por prédio)
 
 ```text
