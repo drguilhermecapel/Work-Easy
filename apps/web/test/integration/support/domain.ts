@@ -152,7 +152,7 @@ export interface ProviderSetup {
   documents: UploadedDocument[];
 }
 
-/** become_provider + área atendida (bairro). Ainda sem documentos nem aprovação. */
+/** become_provider + onde a pessoa está (DD246). Ainda sem documentos nem aprovação. */
 export const registerProvider = async (
   world: World,
   user: TestUser,
@@ -170,8 +170,8 @@ export const registerProvider = async (
     'become_provider',
   );
   must(
-    await user.client.from('provider_neighborhoods').insert({ provider_id: user.id, neighborhood_id: options.neighborhood }).select('provider_id'),
-    'área atendida',
+    await user.client.from('providers').update({ base_neighborhood_id: options.neighborhood }).eq('id', user.id).select('id'),
+    'onde a pessoa está',
   );
   // A tela pede antes do cadastro; o servidor confere no envio para análise (DD239)
   must(
