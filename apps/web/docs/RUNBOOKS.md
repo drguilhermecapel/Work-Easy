@@ -1474,7 +1474,7 @@ from public.provider_payouts o where o.payment_id is not null order by o.created
 
 Nunca pague à mão um serviço que tem envio em `requested` ou `sent`: o dinheiro sai duas vezes. Pagou à mão por outro motivo? O sistema não sabe e vai enviar: resolva a disputa ou desligue a tarefa antes.
 
-**L08, cliente não respondeu.** O valor não sai sozinho. Falar com o cliente. Se ele confirmar por escrito, ou não houver dúvida de que o serviço foi feito, uma das partes marca "Tive um problema" no atendimento e a administração resolve em `/admin/disputas`, com o motivo. O que fazer quando ninguém responde ainda é decisão do dono (DD240).
+**L08, cliente não respondeu.** O valor não sai sozinho. Falar com o cliente. Ele confirma ou marca "Tive um problema" no atendimento; o problema a administração resolve em `/admin/disputas`, com o motivo. **Limite conhecido:** se ele nunca responde, nenhuma tela libera o valor: o profissional não abre disputa de serviço feito, e a administração só resolve disputa aberta. O que fazer nesse caso é decisão do dono, a tomar antes de ligar a chave (DD240).
 
 **Devolver ao cliente.** No painel do Asaas, na cobrança, como nos outros. Devolução parcial diminui a parte do profissional, na mesma proporção. Depois que o Pix saiu para o profissional, a devolução sai do caixa da plataforma.
 
