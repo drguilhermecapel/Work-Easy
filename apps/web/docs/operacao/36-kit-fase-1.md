@@ -35,12 +35,12 @@ Se 1 ou 2 falhar, adie a saída: a pessoa não conseguiria terminar o cadastro.
 ```text
 O cadastro é de graça e não tem mensalidade.
 Os primeiros 20 serviços do WorkEasy, somando todas as profissionais, são sem taxa. O cliente paga direto a você.
-Depois, a taxa é de 10% de cada serviço pago pelo app. Exemplo: serviço de R$ 200, você recebe R$ 180.
+Depois, a taxa é de 10% de cada serviço concluído que veio pelo WorkEasy. Exemplo: serviço de R$ 200, taxa de R$ 20.
 Avisamos antes de começar a cobrar. Quem define o preço é você.
 Não prometemos quantidade de pedidos.
 ```
 
-Duas diferenças em relação ao texto do plano. "20 serviços" virou "somando todas as profissionais", para ninguém entender 20 por pessoa. "Cuida do Pix" saiu, porque na Fase 2 o pagamento é direto.
+Três diferenças em relação ao texto do plano. "Pago pelo app" virou "concluído que veio pelo WorkEasy", que vale para as três formas de receber em estudo ([O37](37-operar-sem-advogado.md), seção 3). "20 serviços" virou "somando todas as profissionais", para ninguém entender 20 por pessoa. "Cuida do Pix" saiu, porque na Fase 2 o pagamento é direto.
 
 **Se ela perguntar "por que 10%?"** "É o que paga o site, a conferência de quem entra e o atendimento. Se você não fizer serviço pelo app, não paga nada."
 
@@ -88,7 +88,7 @@ Você é diarista ou passadeira e atende Vila Mariana, Saúde ou Moema?
 O WorkEasy está cadastrando as primeiras profissionais do bairro.
 • Cadastro grátis, sem mensalidade
 • Você define preço, dias e bairros
-• Os primeiros 20 serviços do site são sem taxa; depois, 10% do serviço pago no app
+• Os primeiros 20 serviços do site, somando todas as profissionais, são sem taxa; depois, 10% de cada serviço concluído que veio pelo WorkEasy
 
 Não é vaga de emprego e não garantimos quantidade de pedidos. Pedimos documento e antecedentes, só pelo site.
 
@@ -218,7 +218,7 @@ Cadastro grátis. Você define preço e dias.
 Aponte a câmera e comece.
 
 Não é vaga de emprego. Não garantimos quantidade de pedidos.
-Os primeiros 20 serviços do site são sem taxa. Depois, 10% do serviço pago no app.
+Os primeiros 20 serviços do site, somando todas as profissionais, são sem taxa. Depois, 10% de cada serviço concluído que veio pelo WorkEasy.
 [RAZÃO SOCIAL] · CNPJ [CNPJ] · [E-MAIL DO SAC]
 ```
 

@@ -24,11 +24,25 @@ Use as opções da tela para acompanhar ou cancelar um atendimento quando essa a
 
 A área profissional não tem mensalidade nem limite mensal de propostas. Cada pedido pode receber um número limitado de propostas.
 
+### Quando o cliente paga direto ao profissional
+
+Hoje o Work Easy não cobra taxa. Os primeiros 20 serviços concluídos na plataforma, somando todos os profissionais, são sem taxa.
+
+Depois disso, nas ocupações com taxa, o profissional que aceitar as condições por escrito paga ao Work Easy 10% do valor de cada serviço concluído que veio pela plataforma, inclusive nas contratações recorrentes. O Work Easy avisa antes de começar a cobrar. Sem esse aceite, não há taxa.
+
+A cada quinzena, o Work Easy envia ao profissional a lista dos serviços concluídos e o valor da taxa. Se algo estiver errado, o profissional pode contestar pelo [SAC](/sac) antes de pagar. Não há multa nem juros por atraso. O cliente paga o preço combinado, sem acréscimo.
+
+Cada serviço tem uma única taxa: ou a da conta quinzenal, ou a comissão descontada no pagamento pelo aplicativo.
+
+### Quando o pagamento é feito pelo aplicativo
+
 Nos serviços e plantões contratados e pagos pelo Work Easy, a comissão depende da liberação da ocupação e do aceite dos termos específicos pelo profissional. Quando aplicável, o Work Easy desconta 10% do valor de cada serviço, inclusive nas contratações recorrentes, sem teto. O profissional recebe os 90% restantes. O Work Easy cobre as tarifas desse pagamento. O cliente paga o preço combinado, sem acréscimo de comissão.
 
 O cálculo é feito em centavos por serviço, descartando frações de centavo da comissão. Em uma devolução parcial, a comissão é recalculada sobre o valor restante. A devolução integral estorna a comissão.
 
-Não há comissão sobre clientes próprios, escalas contratadas fora do aplicativo ou serviços sem liberação. As cobranças de clientes próprios podem ter tarifas do provedor de pagamentos.
+### Quando não há taxa nem comissão
+
+Não há taxa nem comissão sobre clientes próprios, escalas contratadas fora do aplicativo ou serviços sem liberação. As cobranças de clientes próprios podem ter tarifas do provedor de pagamentos.
 
 ## Pagamento guardado até a confirmação
 
