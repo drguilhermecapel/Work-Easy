@@ -121,11 +121,11 @@ as $$
 $$;
 
 -- When a job marked as done is released without the client's answer: 7 days after it ended or was marked as done, what
--- comes last. Written at that moment; `warned_at` is the last warning.
+-- comes last. Written at that moment. `warning_id` is the last warning: null when none could be written.
 create table private.kept_release_dates (
   booking_id uuid primary key references public.bookings (id) on delete cascade,
   release_at timestamptz not null,
-  warned_at timestamptz
+  warning_id uuid references public.notifications (id) on delete set null
 );
 revoke all on private.kept_release_dates from public, anon, authenticated, service_role;
 
@@ -610,7 +610,7 @@ begin
   if exists (select 1 from private.kept_payments() k where k.booking_id = new.id) then
     insert into private.kept_release_dates as w (booking_id, release_at)
     values (new.id, greatest(upper(new.period), now()) + interval '7 days')
-    on conflict (booking_id) do update set release_at = excluded.release_at, warned_at = null
+    on conflict (booking_id) do update set release_at = excluded.release_at, warning_id = null
     returning w.release_at into v_release;
     perform private.notify(new.client_id, 'confirmar_servico', jsonb_build_object('booking_id', new.id, 'release_at', v_release));
   end if;
@@ -622,7 +622,9 @@ create trigger bookings_90_ask_client after update of status on public.bookings
   for each row when (new.status = 'completed' and old.status is distinct from 'completed' and new.client_id is not null)
   execute function private.ask_client_to_confirm();
 
--- No answer is a yes after 7 days without a complaint, with a second warning 2 days before (never less than 1 day).
+-- No answer is a yes after 7 days without a complaint, with a second warning 2 days before. The money leaves only when
+-- that warning was sent, at least 1 day ago: private.notify may write nothing (daily cap, no channel) and a sending may
+-- fail. Nothing written: it tries again each hour. Failed: each day. Until then the money stays and L08 tells a person.
 -- A dispute, an open report against who worked, a suspended account or a payment under review leave it to a person.
 create function private.release_unanswered_jobs(p_now timestamptz default now())
 returns integer
@@ -632,24 +634,32 @@ set search_path = ''
 as $$
 declare
   r record;
-  v_release timestamptz;
+  v_before uuid[];
   v_done integer := 0;
 begin
   for r in
-    select b.id, b.client_id from private.kept_release_dates w join public.bookings b on b.id = w.booking_id
-     where w.warned_at is null and w.release_at <= p_now + interval '2 days' and b.status = 'completed' and b.client_id is not null
+    select b.id, b.client_id, w.release_at from private.kept_release_dates w
+      join public.bookings b on b.id = w.booking_id
+      left join public.notifications n on n.id = w.warning_id
+     where w.release_at <= p_now + interval '2 days' and b.status = 'completed' and b.client_id is not null
+       and (n.id is null or (n.status in ('failed', 'skipped') and n.created_at <= p_now - interval '1 day'))
        and exists (select 1 from private.kept_payments() k where k.booking_id = b.id)
   loop
-    update private.kept_release_dates w set warned_at = p_now, release_at = greatest(w.release_at, p_now + interval '1 day')
-     where w.booking_id = r.id returning w.release_at into v_release;
-    perform private.notify(r.client_id, 'confirmar_servico', jsonb_build_object('booking_id', r.id, 'release_at', v_release));
+    v_before := array(select n.id from public.notifications n where n.user_id = r.client_id and n.template = 'confirmar_servico');
+    perform private.notify(r.client_id, 'confirmar_servico',
+      jsonb_build_object('booking_id', r.id, 'release_at', greatest(r.release_at, p_now + interval '1 day')));
+    update private.kept_release_dates w
+       set warning_id = (select n.id from public.notifications n
+                          where n.user_id = r.client_id and n.template = 'confirmar_servico' and n.id <> all (v_before) limit 1)
+     where w.booking_id = r.id;
   end loop;
 
   for r in
     select b.id from private.kept_release_dates w
       join public.bookings b on b.id = w.booking_id
       join public.providers pr on pr.id = b.provider_id and pr.status <> 'suspended'
-     where w.warned_at is not null and w.release_at <= p_now and b.status = 'completed'
+      join public.notifications n on n.id = w.warning_id and n.status = 'sent' and n.sent_at <= p_now - interval '1 day'
+     where w.release_at <= p_now and b.status = 'completed'
        and exists (select 1 from private.kept_payments() k where k.booking_id = b.id)
        and not exists (select 1 from public.payments p where p.booking_id = b.id and p.service_split_review_required)
        and not exists (select 1 from public.content_reports c

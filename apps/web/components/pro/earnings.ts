@@ -52,6 +52,9 @@ const keptState = (state: EarningState, status: EarningPaymentRow['status'], job
   return job === 'released' ? 'pago' : job === 'canceled' ? 'devolvido' : 'guardado';
 };
 
+/** The day the transfer of a kept payment arrived: the payment itself changes later, with a refund for instance. */
+const arrivedAt = (row: EarningPaymentRow) => row.provider_payouts?.find(item => item.status === 'paid')?.finished_at ?? row.received_at;
+
 /** One line per job, newest first: the payments, and the booked jobs the client has not started to pay yet. */
 export const listEarnings = (payments: readonly EarningPaymentRow[], bookings: readonly Booking[], now: number): Earning[] => {
   const disputed = new Set(bookings.filter(item => item.status === 'disputed').map(item => item.id));
@@ -67,7 +70,7 @@ export const listEarnings = (payments: readonly EarningPaymentRow[], bookings: r
       ...earning(row.amount_cents, row.platform_fee_cents),
       state: state !== 'devolvido' && row.booking_id && disputed.has(row.booking_id) ? 'problema' : state,
       // The day the money reached the account; a card payment is received weeks after it was made. Noon UTC keeps the day
-      receivedAt: state !== 'recebido' ? null : row.escrow ? row.updated_at : row.expected_credit_on ? `${row.expected_credit_on}T12:00:00Z` : row.received_at,
+      receivedAt: state !== 'recebido' ? null : row.escrow ? arrivedAt(row) : row.expected_credit_on ? `${row.expected_credit_on}T12:00:00Z` : row.received_at,
       // The day is the one the platform receives a kept payment, not the person
       expectedOn: state === 'pago' && !row.escrow ? row.expected_credit_on ?? null : null,
       kept: row.escrow && (state === 'guardado' || state === 'pago'),

@@ -1483,6 +1483,7 @@ Nunca pague à mão um serviço que tem envio em `requested` ou `sent`: o dinhei
 | Pago ou em andamento | O profissional não marcou como feito. Falar com ele; ao marcar, o cliente ganha 7 dias para responder. Se o serviço não aconteceu, cancelar e devolver |
 | Feito, com denúncia aberta do cliente contra o profissional | Resolver a denúncia em `/admin`. Descartada, o valor sai na hora seguinte. Se ela procede, devolver ao cliente |
 | Feito, com o profissional suspenso | O valor fica até a suspensão acabar ou você devolver |
+| Feito, e o segundo aviso não foi enviado (limite diário, canal fora do ar) | O sistema tenta de novo sozinho e só libera 1 dia depois de conseguir. Ver em `public.notifications` o modelo `confirmar_servico` do cliente; se nada sai, falar com o cliente e corrigir o canal |
 | Feito, sem nada disso | Conferir a tarefa `workeasy-release-unanswered` e os registros do banco (`release_unanswered_jobs`) |
 
 **Devolver ao cliente.** No painel do Asaas, na cobrança, como nos outros. Devolução parcial diminui a parte do profissional, na mesma proporção. Depois que o Pix saiu para o profissional, a devolução sai do caixa da plataforma.

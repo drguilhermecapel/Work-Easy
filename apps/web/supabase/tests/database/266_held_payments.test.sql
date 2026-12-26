@@ -1,6 +1,6 @@
 -- DD240: the client's payment is kept and leaves only after the client says the job was done.
 begin;
-select plan(91);
+select plan(101);
 select tests.setup_fixture();
 
 create temp table ids (name text primary key, id uuid);
@@ -157,6 +157,11 @@ select is(pg_temp.asked(), 1::bigint, 'not even a warning');
 select is(private.release_unanswered_jobs(now() + interval '5 days 1 hour'), 0, 'two days before it only warns');
 select is(private.release_unanswered_jobs(now() + interval '6 days'), 0, 'once');
 select is(pg_temp.asked(), 2::bigint, 'the client was warned again');
+select is(private.release_unanswered_jobs(now() + interval '7 days'), 0, 'a warning that did not leave does not count');
+create function pg_temp.warning(p_status public.notification_status, p_at interval) returns void language sql as $$
+  update public.notifications set status = p_status, sent_at = case when p_status = 'sent' then now() + p_at end
+   where id = (select warning_id from private.kept_release_dates where booking_id = pg_temp.id('job3')) $$;
+select pg_temp.warning('sent', '5 days 1 hour');
 -- Each complaint stops it
 savepoint before_release;
 select tests.authenticate_as('client_a');
@@ -173,9 +178,26 @@ update public.providers set status = 'suspended' where id = tests.uid('provider_
 select is(private.release_unanswered_jobs(now() + interval '9 days'), 0, 'a suspended account stops it');
 rollback to savepoint before_release;
 -- A scheduler that was stopped never releases without a warning first
-update private.kept_release_dates set warned_at = null where booking_id = pg_temp.id('job3');
+update private.kept_release_dates set warning_id = null where booking_id = pg_temp.id('job3');
 select is(private.release_unanswered_jobs(now() + interval '30 days'), 0, 'late, it warns first');
+select pg_temp.warning('sent', '30 days');
 select is(private.release_unanswered_jobs(now() + interval '30 days 23 hours'), 0, 'gives one day');
+select is(private.release_unanswered_jobs(now() + interval '31 days'), 1, 'and then releases');
+rollback to savepoint before_release;
+-- The daily cap swallows a warning: the money stays, a person sees it, and it tries again
+update private.kept_release_dates set warning_id = null where booking_id = pg_temp.id('job3');
+insert into public.platform_settings (key, value) values ('notification_daily_cap', '0') on conflict (key) do update set value = excluded.value;
+select is(private.release_unanswered_jobs(now() + interval '30 days'), 0, 'no warning could be written');
+select is(private.release_unanswered_jobs(now() + interval '40 days'), 0, 'so the money never leaves by itself');
+select is(pg_temp.asked(), 2::bigint, 'nobody was told');
+select is(private.kept_payments_late(now() + interval '40 days'), 1::bigint, 'and a person sees it');
+update public.platform_settings set value = '50' where key = 'notification_daily_cap';
+select is(private.release_unanswered_jobs(now() + interval '41 days'), 0, 'it tries again');
+select is(pg_temp.asked(), 3::bigint, 'and now the client is told');
+rollback to savepoint before_release;
+select pg_temp.warning('failed', '0');
+select is(private.release_unanswered_jobs(now() + interval '7 days'), 0, 'a warning that failed releases nothing');
+select is(pg_temp.asked(), 3::bigint, 'and another one is written');
 rollback to savepoint before_release;
 select is(private.release_unanswered_jobs(now() + interval '7 days'), 1, 'after 7 days without a complaint it is released');
 select is((select status::text from public.bookings where id = pg_temp.id('job3')), 'released', 'the job is closed');
