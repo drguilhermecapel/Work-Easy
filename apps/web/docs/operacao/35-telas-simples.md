@@ -92,7 +92,7 @@ O atendimento pago ficou maior (de 37 para 79 palavras), porque agora traz o end
 | Quem atende | Nenhum profissional aprovado: todo pedido termina em "Ainda não temos ninguém" | Recrutar e aprovar as primeiras pessoas |
 | Aviso de aprovação | Quem se cadastra precisa voltar ao site para ver a resposta | Ligar `notify_failover_enabled` (DD169) |
 | Saber onde as pessoas param | Nada é medido | Ligar `journey_tracking_enabled` |
-| Bairros do lançamento | Nenhum marcado: só na tela de conferir a pessoa lê que ninguém atende ali | Marcar `pilot_neighborhoods`: o aviso passa a vir na pergunta "Onde?", e os serviços fora do lançamento ficam "em breve", com lista de espera (DD240) |
+| Bairros do lançamento | Nenhum marcado: só na tela de conferir a pessoa lê que ninguém atende ali | Marcar `pilot_neighborhoods`: o aviso passa a vir na pergunta "Onde?", e os serviços fora do lançamento ficam "em breve", com lista de espera (DD241) |
 | Lista de espera de motoristas | Desligada: a tela só diz que não abriu | Ligar `driver_waitlist_enabled` só se alguém for mandar o aviso (DD219) |
 | Dinheiro do trabalho | Passar o valor da conta de recebimento para o banco não tem botão: a tela manda falar com a gente | Ligar `provider_payout_enabled` antes do primeiro serviço pago |
 | Documentos | O cadastro pede 4 ou 5 arquivos de uma vez | Pedir por etapa depende da pergunta 15 ao advogado (DD183) |
