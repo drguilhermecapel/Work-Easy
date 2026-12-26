@@ -10,6 +10,7 @@ import Button from '../components/ui/Button';
 import Skeleton from '../components/ui/Skeleton';
 import { simpleButton, simpleInput } from '../components/ui/classes';
 import { loadPublicSettings } from '../config/features';
+import { LAUNCH_CELL, openServices } from '../config/launchCell';
 import { useAuth } from '../contexts/AuthContext';
 import { home as t } from '../copy/cliente/home';
 import { lazyPiece } from '../lib/lazyPiece';
@@ -238,6 +239,10 @@ const HomeSimples: React.FC = () => {
   const asksWork = engine?.isWork(query) ?? false;
   useEffect(() => whenIdle(prime), [prime]);
   const shortcuts = shortcutsOf(settings.data?.featuredOccupations ?? [], lexical);
+  // The owner saved the districts of the launch: these services are open, and the others are still to come
+  const pilot = settings.data?.pilotNeighborhoods ?? [];
+  const cell = openServices(pilot, settings.data?.featuredOccupations ?? []) !== null;
+  const wholeCell = pilot.length === LAUNCH_CELL.districts.length && LAUNCH_CELL.districts.every(slug => pilot.includes(slug));
   const userId = auth.mode === 'backend' && auth.session ? auth.authUser?.id : undefined;
 
   return (
@@ -248,8 +253,9 @@ const HomeSimples: React.FC = () => {
       {shortcuts.length > 0 && (
         <section aria-labelledby="home-atalhos" className="space-y-2">
           <h2 id="home-atalhos" className="text-lg font-semibold text-gray-800">
-            {t.shortcutsTitle}
+            {cell ? t.cellTitle : t.shortcutsTitle}
           </h2>
+          {cell && <p className="text-base text-gray-600">{wholeCell ? t.cellPlace : t.cellSomePlace}</p>}
           <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-3">
             {shortcuts.map(({ slug, name }) => (
               <li key={slug}>
@@ -276,10 +282,13 @@ const HomeSimples: React.FC = () => {
         {!asksWork && <WorkShortcut />}
       </div>
 
-      <Link to="/categorias" className="flex min-h-12 items-center gap-2 text-base font-semibold text-primary">
-        <LayoutGrid size={20} aria-hidden="true" />
-        {t.all}
-      </Link>
+      <div>
+        <Link to="/categorias" className="flex min-h-12 items-center gap-2 text-base font-semibold text-primary">
+          <LayoutGrid size={20} aria-hidden="true" />
+          {cell ? t.soon : t.all}
+        </Link>
+        {cell && <p className="text-base text-gray-600">{t.soonHelp}</p>}
+      </div>
 
       {/* The served area, said as what it is: the catalogue covers one city. Never the device's position. */}
       <div className="space-y-1 text-base text-gray-600">

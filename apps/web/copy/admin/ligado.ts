@@ -81,7 +81,7 @@ export const chaves: Record<string, TextoChave> = {
   pilot_neighborhoods: {
     titulo: 'Bairros atendidos',
     grupo: 'pessoas',
-    efeito: 'Só estes bairros recebem pedidos. Lista vazia significa todos os bairros.',
+    efeito: 'Só estes bairros recebem pedidos, e só dos serviços do lançamento. Os outros serviços ficam em breve, com lista de espera. Lista vazia abre todos os bairros e serviços.',
     onde: 'configuracoes',
   },
   journey_tracking_enabled: {

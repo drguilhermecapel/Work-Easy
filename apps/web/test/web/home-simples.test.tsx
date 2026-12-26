@@ -15,6 +15,7 @@ import { onOldScreens } from '../fixtures/telasAntigas';
 const state = vi.hoisted(() => ({
   journey: 'opt_in' as 'off' | 'opt_in' | 'on',
   featured: [] as string[],
+  pilot: [] as string[],
   auth: { mode: 'backend', session: null, authUser: null } as { mode: string; session: object | null; authUser: { id: string } | null; provider?: { id: string } },
   requests: [] as Array<{ id: string; occupation_slug: string; status: string; created_at: string }>,
   answers: (() => Promise.resolve([])) as () => Promise<Array<{ request_id: string; valid_until: string | null }>>,
@@ -36,6 +37,7 @@ vi.mock('../../config/features', async importOriginal => {
         ...original.DEFAULT_SETTINGS,
         uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, cliente: state.journey },
         featuredOccupations: state.featured,
+        pilotNeighborhoods: state.pilot,
       }),
   };
 });
@@ -94,6 +96,7 @@ beforeEach(() => {
   localStorage.setItem('we-ui-journeys-2', JSON.stringify({ cliente: 'opt_in' }));
   state.journey = 'opt_in';
   state.featured = [];
+  state.pilot = [];
   state.auth = { mode: 'backend', session: null, authUser: null };
   state.requests = [];
   state.answers = () => Promise.resolve([]);
@@ -120,6 +123,25 @@ describe('simple Home (plan SC-03)', () => {
     expect(geolocation.getCurrentPosition).not.toHaveBeenCalled();
     expect(geolocation.watchPosition).not.toHaveBeenCalled();
     expectAccessibleScreen();
+  });
+
+  it('says where it starts and that the rest is still to come, once the owner saves the districts', async () => {
+    state.pilot = [...LAUNCH_CELL.districts];
+    const { container, unmount } = renderHome();
+    const cell = await screen.findByRole('region', { name: t.cellTitle });
+    expect(within(cell).getByText(t.cellPlace)).toBeInTheDocument();
+    expect(within(cell).getAllByRole('link').map(link => link.getAttribute('href'))).toEqual(['/pedido?servico=diarista', '/pedido?servico=passadeira']);
+    expect(screen.getByRole('link', { name: t.soon })).toHaveAttribute('href', '/categorias');
+    expect(screen.queryByRole('link', { name: t.all })).not.toBeInTheDocument();
+    expect(container.querySelectorAll('a, button, input, select, textarea').length).toBeLessThanOrEqual(12);
+    expectAccessibleScreen();
+    unmount();
+
+    // Another list of districts: the three names would not be true
+    state.pilot = ['moema'];
+    renderHome();
+    expect(await screen.findByText(t.cellSomePlace)).toBeInTheDocument();
+    expect(screen.queryByText(t.cellPlace)).not.toBeInTheDocument();
   });
 
   it('puts what is going on first for a signed-in client, with one action', async () => {
@@ -214,7 +236,7 @@ describe('what is typed on the simple Home', () => {
       if (text) await user.type(field, text);
       await user.click(screen.getByRole('button', { name: t.search }));
       expect(field).toHaveFocus();
-      expect(screen.getByRole('alert')).toHaveTextContent('Escreva o que você precisa. Ex.: minha pia está vazando');
+      expect(screen.getByRole('alert')).toHaveTextContent('Escreva o que você precisa. Ex.: preciso de uma faxina');
       expect(field).toHaveAccessibleDescription(t.missing);
       expectAccessibleScreen();
     }

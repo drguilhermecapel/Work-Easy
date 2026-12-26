@@ -8,3 +8,13 @@ export const LAUNCH_CELL = {
   occupations: ['diarista', 'passadeira'],
   nextDistricts: ['campo-belo', 'cursino', 'ipiranga', 'jabaquara'],
 } as const;
+
+/**
+ * The services open now, or null while the launch cell is off. It turns on with the owner's list of districts
+ * (pilot_neighborhoods): from then on, every other service is "em breve" and takes only the waiting list.
+ * The owner's shortcuts (featured_occupations) are the list of open services when there are any.
+ */
+export const openServices = (pilotNeighborhoods: readonly string[], featuredOccupations: readonly string[]): readonly string[] | null => {
+  if (pilotNeighborhoods.length === 0) return null;
+  return featuredOccupations.length > 0 ? featuredOccupations : LAUNCH_CELL.occupations;
+};

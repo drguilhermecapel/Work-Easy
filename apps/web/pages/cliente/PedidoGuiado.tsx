@@ -16,6 +16,7 @@ import StepFlow, { type FlowState, type FlowStep } from '../../components/ui/Ste
 import { simpleInput, simpleLabel } from '../../components/ui/classes';
 import { simpleScope } from '../../components/ui/simpleScope';
 import { loadPublicSettings } from '../../config/features';
+import { openServices } from '../../config/launchCell';
 import { useAuth } from '../../contexts/AuthContext';
 import { chamarAgora } from '../../copy/cliente/chamarAgora';
 import { naHora } from '../../copy/cliente/naHora';
@@ -189,6 +190,10 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
   const served = remote.data?.filter(item => pilot.includes(item.slug)) ?? [];
   const isOutside = (id: string) => served.length > 0 && !served.some(item => item.id === id);
   const outside = !!listed && isOutside(listed.id);
+  // With the launch cell on, a service it has not opened takes only the waiting list, in any district
+  const open = served.length > 0 ? openServices(pilot, settings.data?.featuredOccupations ?? []) : null;
+  const soon = !!occupation && open !== null && !open.includes(occupation.slug);
+  const waits = outside || (soon && !!district);
   /** "Qual é a sua cidade?" is open: "Continuar" would look like the button of that question. */
   const [cityOpen, setCityOpen] = useState(false);
 
@@ -374,13 +379,19 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
   const whereStep: FlowStep = {
     id: 'onde',
     title: t.onde,
-    canContinue: !!district && !outside,
+    canContinue: !!district && !waits,
     // Kept by its id only, in a draft of the version before this one: the name comes with the list
     answered: !!draft.neighborhood && !remote.data,
-    ownActions: outside || cityOpen,
+    ownActions: waits || cityOpen,
     missing: missingPlace(),
     content: ({ next, missingId }) => (
       <div className="space-y-4">
+        {soon && !district && (
+          <div className="rounded-2xl border border-amber-100 bg-amber-50 p-5 text-base text-gray-800">
+            <p className="font-semibold">{t.emBreve(occupation.name)}</p>
+            <p>{t.emBreveBairro}</p>
+          </div>
+        )}
         <DistrictField
           id="pedido-onde"
           label={t.onde}
@@ -397,7 +408,7 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
           onText={setDistrictText}
           onChange={(id, known) => update({ neighborhood: id, neighborhoodName: remote.data?.find(item => item.id === id)?.name, known })}
           onPick={id => {
-            if (!isOutside(id)) next();
+            if (!soon && !isOutside(id)) next();
           }}
         />
         {!!remote.error && (
@@ -405,8 +416,14 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
             <ErrorAlert error={remote.error} withAction onRetry={remote.reload} />
           </div>
         )}
-        {outside && district && (
-          <PilotWaitlist district={{ value: district.id, name: district.label }} occupationSlug={occupation?.slug ?? null} userId={auth.authUser?.id ?? null} />
+        {waits && district && (
+          <PilotWaitlist
+            key={`${occupation?.slug}:${district.id}`}
+            district={{ value: district.id, name: district.label }}
+            occupationSlug={occupation?.slug ?? null}
+            soonService={soon ? occupation.name : undefined}
+            userId={auth.authUser?.id ?? null}
+          />
         )}
         <CityInterest onOpen={setCityOpen} />
       </div>
