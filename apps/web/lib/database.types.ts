@@ -2464,7 +2464,7 @@ isOneToOne: true
 { Args: { "p_net_cents": number,"p_payment": string,"p_refunded_cents": number }; Returns: Json
                            },
 "held_payout_queue":
-{ Args: never; Returns: Json
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "instant_options":
 { Args: { "p_day": string,"p_neighborhood": string,"p_occupation": string,"p_period"?: string }; Returns: {
@@ -2522,7 +2522,7 @@ isOneToOne: true
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "my_receiving_key":
-{ Args: never; Returns: Json
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "my_request_offers":
 { Args: Record<PropertyKey, never>; Returns: {
