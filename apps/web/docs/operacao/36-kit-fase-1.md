@@ -27,7 +27,7 @@ Se 1 ou 2 falhar, adie a saída: a pessoa não conseguiria terminar o cadastro.
 6. Está certo: "Aceitar". Falta algo: "Devolver", com o motivo pronto. A pessoa corrige só aquele item.
 7. Em "Confirmar registro", escreva como e quando conferiu.
 8. Toque em "Aprovar cadastro" e libere só a ocupação conferida.
-9. Se a certidão trouxer anotação, não decida sozinho: guarde o caso para o advogado (pergunta 9).
+9. Se a certidão trouxer anotação, não decida sozinho: não aprove nem recuse: deixe em espera ([O37](37-operar-sem-advogado.md), seção 2).
 10. Avise a pessoa pelo canal que ela escolheu.
 
 ## 3. Taxa: o texto que a diarista ouve
@@ -205,7 +205,7 @@ Obrigado por usar o WorkEasy. Se puder, conte no Google como foi, bom ou ruim: [
 
 ## 10. Cartazes com QR
 
-**Antes de imprimir.** A empresa no rodapé do site é a clínica. O cartaz precisa identificar a empresa responsável, e isso junta as duas marcas. Pergunte ao contador se a atividade cabe nesse CNPJ e ao advogado como identificar a empresa. Os dois endereços dos QR abriram no site publicado em 26/12/2026.
+**Antes de imprimir.** A empresa no rodapé do site é a clínica. O cartaz precisa identificar a empresa responsável, e isso junta as duas marcas. Pergunte ao contador se a atividade cabe nesse CNPJ (texto pronto no [O37](37-operar-sem-advogado.md)). Os dois endereços dos QR abriram no site publicado em 26/12/2026.
 
 **Cartaz A, para profissionais (usar já).** QR: `https://workeasy.ia.br/para-profissionais?origem=portaria`
 
@@ -253,7 +253,7 @@ As três perguntas, iguais para todos:
 | Nicho | Pergunta extra | Cuidado |
 |---|---|---|
 | Anfitrião de temporada | Quanto tempo tem entre a saída e a entrada do hóspede? | Prazo curto; não prometa |
-| Escritório ou consultório | Precisa de nota fiscal? Quem aprova o gasto? | Exige MEI e nota; é pergunta nova para o advogado |
+| Escritório ou consultório | Precisa de nota fiscal? Quem aprova o gasto? | Exige MEI e nota; pergunte ao contador |
 | Mudança | Quem escolheu a limpeza: você, a imobiliária ou o proprietário? | Serviço único; pouca recompra |
 
 Fecho, com a mesma frase para todos:

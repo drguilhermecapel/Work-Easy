@@ -4,6 +4,8 @@
 
 **Versão 1 de 21/12/2026.** Meta: enviar ao advogado até 04/01/2027 e receber resposta escrita das perguntas marcadas como **prioridade 1** em até 3 semanas depois do envio. As de **prioridade 2** podem vir em até 6 semanas.
 
+> **26/12/2026: envio suspenso.** O dono decidiu não gastar com advogado. As perguntas continuam sem resposta e os padrões de cada linha continuam valendo. O caminho sem gasto está no [O37](../operacao/37-operar-sem-advogado.md).
+
 ## Como usar
 
 1. O dono contrata o advogado (seção 7 do plano) e envia o e-mail da seção "Texto de envio", com este arquivo e os anexos listados.
