@@ -28,7 +28,7 @@ import { ContactLinks } from './ContactBlock';
 import FinishAndReview, { SentReview } from './FinishAndReview';
 import HumanHelpLink from './HumanHelpLink';
 import PixPayNow from './PixPayNow';
-import { CLIENT_CANCELABLE, REASON_MAX, bookingNumber } from './clientBookingModel';
+import { CLIENT_CANCELABLE, REASON_MAX, bookingNumber, canReview } from './clientBookingModel';
 import { formatPeriod } from './format';
 import { isAgreed, useAgreement } from './useAgreement';
 
@@ -255,7 +255,7 @@ const ClientBooking: React.FC<Props> = ({ data, userId, error, reload }) => {
       <div className={`${cardSurface} divide-y divide-gray-100`}>
         <FoldRow title={t.etapasTitulo} icon={<ListChecks size={20} aria-hidden="true" className="text-gray-500" />}>
           <div className="px-4 pb-4">
-            <BookingProgress status={status} payments={payments} reviewed={review !== null} events={events} />
+            <BookingProgress status={status} payments={payments} reviewed={review !== null} reviewable={canReview(booking, payments, events)} events={events} />
           </div>
         </FoldRow>
         {/* When the job is done the button is in the question above; with a problem open, the person is */}

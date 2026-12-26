@@ -273,7 +273,7 @@ Nota baixa não é motivo. Discordância do profissional também não é motivo.
 ### 8.2 Procedimento hoje (sem tela)
 
 1. Receber a denúncia ou contestação pelo SAC. O app não tem botão de denúncia de avaliação (documento 10, T7 e lacuna L4).
-2. Conferir a avaliação e o atendimento: nota, texto, `published`, situação `completed` ou `released`, e pagamento pelo app. A avaliação só existe se o atendimento foi pago pelo app (ARQUITETURA, Orçamentos e avaliações).
+2. Conferir a avaliação e o atendimento: nota, texto, `published`, situação `completed` ou `released`, e pagamento pelo app ou confirmação do cliente. A avaliação só existe se o atendimento foi pago pelo app ou confirmado pelo próprio cliente (DD245; ARQUITETURA, Orçamentos e avaliações).
 3. Decidir pelos motivos a) a d). Sinais de fraude estão na seção 7.1 do documento 05. Hoje nenhum sinal é calculado (documento 05, seção 7.3).
 4. Ocultar: trocar `reviews.published` para falso, pela política `reviews_admin_update`, direto no banco (documento 05, seção 6.2). Não há tela nem registro de motivo (pendência G-5). Anote na planilha: motivo, data e quem fez.
 5. Avisar o autor e o profissional com o motivo, o trecho da regra e o modo de contestar (macro M16). O aviso é manual, porque não há modelo de notificação para avaliação (documento 05, seção 8.1, `[PLANEJADO]`).

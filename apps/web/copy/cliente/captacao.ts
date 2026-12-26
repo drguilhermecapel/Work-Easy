@@ -24,7 +24,7 @@ export const comoFunciona = {
   ],
   nota: 'Posso dar nota para o profissional?',
   notaTexto: [
-    'Sim, depois de um atendimento concluído e pago pelo app.',
+    'Sim, depois de pagar pelo app ou de confirmar que o serviço foi feito.',
     'Em algumas profissões a nota não aparece para todos. Só você, o profissional e a equipe veem a sua.',
   ],
   regras: 'Cada serviço tem regras próprias?',

@@ -890,6 +890,23 @@ describe('/pro/agenda: review link', () => {
     expect(screen.getAllByRole('group', GROUP)).toHaveLength(1);
   });
 
+  it('offers it for a job paid directly only when the client confirmed it (DD245)', async () => {
+    bookings = [
+      finished('b-client', { status: 'released' }),
+      finished('b-team', { status: 'released' }),
+      finished('b-refunded', { status: 'released' }),
+    ];
+    const clientId = bookings[0].client_id;
+    fake.tables.payments = () => ok([payment('b-refunded', 'refunded')]);
+    fake.tables.booking_events = call =>
+      ok([{ booking_id: 'b-client', actor_id: clientId }, { booking_id: 'b-team', actor_id: 'admin-1' }, { booking_id: 'b-refunded', actor_id: clientId }]
+        .filter(row => inValues(call).includes(row.booking_id)));
+    fake.tables.occupation_policies = policy(true);
+    renderPro('/pro/agenda');
+    const group = await screen.findByRole('group', GROUP);
+    expect(decodeURIComponent(within(group).getByRole('link', { name: 'Enviar por WhatsApp' }).getAttribute('href') as string)).toMatch(/b-client$/);
+  });
+
   it('offers nothing when the occupation does not allow public ratings', async () => {
     bookings = [finished('b-done')];
     fake.tables.payments = () => ok([payment('b-done')]);
