@@ -48,6 +48,18 @@ as $$
   select id from auth.users where email = p_key || '@test.local';
 $$;
 
+-- The person accepts the terms and the privacy policy and declares the age, as the screens ask before a registration.
+create or replace function tests.accept_terms(p_key text)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  insert into public.consents (user_id, purpose, version, granted)
+  select tests.uid(p_key), r.purpose, 'test', true
+    from unnest('{terms,privacy,age_declaration}'::public.consent_purpose[]) as r(purpose);
+$$;
+
 -- SET ROLE is not allowed inside security definer functions, so these are invoker.
 create or replace function tests.authenticate_as(p_key text)
 returns void
@@ -263,6 +275,7 @@ $$;
 grant execute on all functions in schema tests to anon, authenticated, service_role;
 -- Helpers that write to auth.users, the catalog or the bookings stay with the test session.
 revoke execute on function tests.create_user(text, text, text) from public, anon, authenticated, service_role;
+revoke execute on function tests.accept_terms(text) from public, anon, authenticated, service_role;
 revoke execute on function tests.setup_fixture() from public, anon, authenticated, service_role;
 revoke execute on function tests.make_booking(text, text, text, tstzrange, public.booking_status, int, public.booking_origin)
   from public, anon, authenticated, service_role;

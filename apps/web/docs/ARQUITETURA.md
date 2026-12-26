@@ -669,7 +669,7 @@ Os horários são os do banco (UTC no Supabase). A remoção de antecedentes ret
 Funções e triggers sinalizam regras com `raise exception` e mensagens-código:
 `labor_lock`, `proposal_limit`, `request_not_open`, `not_allowed`,
 `invalid_transition`, `slot_unavailable`, `registry_required`,
-`documents_missing`, `review_not_allowed`, `quote_expired`, `unit_not_allowed`,
+`documents_missing`, `terms_required`, `review_not_allowed`, `quote_expired`, `unit_not_allowed`,
 `quote_items_invalid` (itens do orçamento), `quote_daily_limit` (30 orçamentos criados no dia),
 `slug_taken` (endereço da página já usado),
 `checkin_window` (check-in/out fora de ±2 h), `booking_limit` (pedidos de agendamento

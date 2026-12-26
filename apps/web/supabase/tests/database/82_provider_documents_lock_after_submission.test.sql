@@ -6,6 +6,7 @@ begin;
 select plan(12);
 select has_function('tests', 'setup_fixture', 'test helpers are installed (run 00_helpers first)');
 select tests.setup_fixture();
+select tests.accept_terms('provider_e');
 -- Direct deletes reach the storage policies in this transaction only (the Storage API guard is
 -- what the policy is checked against here).
 set local storage.allow_delete_query = 'true';

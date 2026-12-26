@@ -3,6 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(39);
 select tests.setup_fixture();
+select tests.accept_terms('client_b');
 
 update public.occupation_policies set verification = '{documento_selfie,cadastro_fiscal,antecedentes}'
  where occupation_slug = 't-domestica';

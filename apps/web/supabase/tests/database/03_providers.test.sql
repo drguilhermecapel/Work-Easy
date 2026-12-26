@@ -110,6 +110,7 @@ select tests.clear_authentication();
 select is((select public from storage.buckets where id = 'provider-documents'), false, 'the documents bucket is private');
 
 -- ---------------------------------------------------------------- submit for review
+select tests.accept_terms('client_b');
 select tests.authenticate_as('client_b');
 select lives_ok($$select public.become_provider('Faxina B', 't-faxina-b', 't-domestica')$$, 'client B becomes a provider');
 select throws_ok($$select public.submit_provider_for_review()$$, 'P0001', 'documents_missing',
