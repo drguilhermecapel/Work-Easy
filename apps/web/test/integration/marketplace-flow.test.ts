@@ -640,7 +640,7 @@ describe('fluxo do produto contra o Supabase real', () => {
       expect(page.reviews).toHaveLength(policy.rating_ranking ? 1 : 0);
     });
 
-    it('concluído sem pagamento no app, o atendimento não pode ser avaliado', async () => {
+    it('concluído sem pagamento no app e sem confirmação do cliente, o atendimento não pode ser avaliado', async () => {
       expect(must(await provider.client.rpc('transition_booking', { p_booking: tuesdayBookingId, p_to: 'in_progress' }), 'iniciar')).toBe('in_progress');
       expect(must(await provider.client.rpc('transition_booking', { p_booking: tuesdayBookingId, p_to: 'completed' }), 'concluir')).toBe('completed');
       await expectRule(client.client.from('reviews').insert({ booking_id: tuesdayBookingId, rating: 5 }), 'review_not_allowed');

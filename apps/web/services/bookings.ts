@@ -123,6 +123,16 @@ export const listBookingEvents = async (bookingId: string): Promise<BookingEvent
     await db().from('booking_events').select(EVENT_COLUMNS).eq('booking_id', bookingId).order('at', { ascending: true }),
   );
 
+/** Of these bookings, the ones confirmed as done by the client ("Sim, foi feito"), not closed by the team. */
+export const listClientConfirmed = async (bookings: Pick<BookingRow, 'id' | 'client_id'>[]): Promise<Set<string>> => {
+  if (bookings.length === 0) return new Set();
+  const rows = unwrap<Pick<BookingEventRow, 'booking_id' | 'actor_id'>[]>(
+    await db().from('booking_events').select('booking_id, actor_id').in('booking_id', bookings.map(b => b.id)).eq('to_status', 'released'),
+  );
+  const clientOf = new Map(bookings.map(b => [b.id, b.client_id]));
+  return new Set(rows.filter(row => row.actor_id !== null && row.actor_id === clientOf.get(row.booking_id)).map(row => row.booking_id));
+};
+
 /** Shown when the open charge of a canceled booking could not be canceled right away. */
 export const CHARGE_VOID_NOTICE = 'A cobrança em aberto será cancelada em breve.';
 

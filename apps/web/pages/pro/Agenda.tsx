@@ -38,6 +38,7 @@ import {
   type BookingView,
   type RepeatInterval,
 } from '../../services/proAgenda';
+import { listClientConfirmed } from '../../services/bookings';
 import { listTeamAgenda } from '../../services/teamShifts';
 import { listClients } from '../../services/proClients';
 import { WEEKDAY_LABELS, formatDaysBR, formatPeriodBR, parseReaisToCents, periodForDuration, toPeriod } from '../../services/proFormat';
@@ -72,14 +73,21 @@ const BookingTravelEstimate = lazyPiece(() => import('../../components/pro/Booki
 const PAID_IN_APP: PaymentRow['status'][] = ['received', 'confirmed', 'released'];
 
 /**
- * Finished jobs the client can review: they came through the platform, were paid in the app and the occupation's policy
- * allows public ratings (regulated professions that may not be ranked are not nudged to ask for reviews).
+ * Finished jobs the client can review: they came through the platform, were paid in the app or, paid directly, confirmed
+ * by the client (DD245), and the occupation's policy allows public ratings (regulated professions that may not be ranked
+ * are not nudged to ask for reviews). `payments` null: they could not be read, so nothing is offered.
  */
-const reviewableBookings = async (bookings: BookingView[], payments: PaymentRow[]): Promise<Set<string>> => {
+const reviewableBookings = async (bookings: BookingView[], payments: PaymentRow[] | null): Promise<Set<string>> => {
+  if (!payments) return new Set();
   const paid = new Set(payments.filter(item => PAID_IN_APP.includes(item.status)).map(item => item.booking_id));
-  const candidates = bookings.filter(
-    item => item.origin === 'platform' && item.client_id !== null && FINISHED_STATUSES.includes(item.status) && paid.has(item.id),
+  const blocked = new Set(payments.filter(item => item.status === 'held' || item.status === 'refunded').map(item => item.booking_id));
+  const finished = bookings.filter(
+    item => item.origin === 'platform' && item.client_id !== null && FINISHED_STATUSES.includes(item.status),
   );
+  const confirmed = await listClientConfirmed(
+    finished.filter(item => item.status === 'released' && !paid.has(item.id) && !blocked.has(item.id)),
+  ).catch(() => new Set<string>());
+  const candidates = finished.filter(item => paid.has(item.id) || confirmed.has(item.id));
   const allowed = await listRatingAllowedSlugs(candidates.map(item => item.occupation_slug));
   return new Set(candidates.filter(item => allowed.has(item.occupation_slug)).map(item => item.id));
 };
@@ -93,14 +101,14 @@ const load = async (providerId: string) => {
     listMyOccupations(providerId),
     loadPublicSettings(),
     // Only tells which jobs were paid in the app: when it fails no review link is offered
-    listMyPayments(providerId).catch((): PaymentRow[] => []),
+    listMyPayments(providerId).catch(() => null),
     listTeamAgenda().catch(() => null),
     // Without a receiving account the client cannot pay in the app; not knowing counts as having one
     getMyReceiving(providerId).then(canReceive).catch(() => true),
   ]);
   const policies = await getPolicies(occupations.map(item => item.occupation_slug));
   const reviewable = await reviewableBookings(bookings, payments);
-  const chargedBookings = new Set(payments.map(item => item.booking_id));
+  const chargedBookings = new Set((payments ?? []).map(item => item.booking_id));
   // Keep holds separate from editable time off. The server also checks both on every write.
   const unavailable = [...timeOff, ...(shifts ?? [])];
   return { bookings, availability, shifts, unavailable, timeOff, clients, occupations, policies, settings, reviewable, chargedBookings, receives, now: Date.now(), today: todayInSaoPaulo() };

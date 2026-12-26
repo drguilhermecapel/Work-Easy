@@ -440,7 +440,8 @@ citadas pelo número completo (109 arquivos em 25/11/2026).
 - `reviews` (`id`, `booking_id unique`, `client_id`, `provider_id`,
   `rating smallint 1-5`, `comment text <= 1000`, `published bool default true`).
   Insert só se o atendimento é do cliente, é de origem `platform`, está
-  `completed`/`released` e tem pagamento `received`/`confirmed`/`released` pelo app. Se a
+  `completed`/`released` e tem pagamento `received`/`confirmed`/`released` pelo app; ou, pago
+  direto, está `released` por confirmação do próprio cliente e sem pagamento `held`/`refunded` (DD245). Se a
   ocupação tem `rating_ranking = false`, `published` é forçado a false (fica só para o
   prestador e o admin). O autor edita `rating` e `comment`; só o admin muda `published`
   (uma avaliação ocultada pela moderação continua oculta).

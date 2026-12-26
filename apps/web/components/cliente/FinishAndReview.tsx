@@ -171,7 +171,7 @@ const FinishAndReview: React.FC<Props> = ({ booking, payments, events, review, p
     );
   }
 
-  if (!canReview(booking, payments)) {
+  if (!canReview(booking, payments, events)) {
     return (
       <section aria-labelledby="servico-concluido" className="space-y-3">
         <h2 id="servico-concluido" className="text-lg font-bold text-gray-800">{t.concluidoTitulo}</h2>

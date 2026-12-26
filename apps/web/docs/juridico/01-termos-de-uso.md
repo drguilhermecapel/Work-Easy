@@ -35,7 +35,7 @@
 | Agenda | O horário só vale quando o profissional aceita. No trabalho doméstico, o app limita a 2 dias por semana com o mesmo profissional na mesma casa. | 5 |
 | Preço e pagamento | O preço é do profissional. O pagamento pelo app usa o Asaas, quando disponível. O WorkEasy não soma taxa ao seu preço. O valor pode ficar guardado até você confirmar o serviço, e a tela avisa antes de pagar [CONDICIONAL: só com `escrow_enabled` ligada]. | 6 |
 | Cancelar | Até o pagamento, você cancela no app. Depois de pagar, fale com o SAC. O direito de arrependimento do CDC é respeitado, nos termos da lei. | 7 |
-| Avaliações | Só quem pagou pelo app avalia. Em algumas profissões não há avaliação pública. Hoje não existe posição paga na busca. | 8 |
+| Avaliações | Só o cliente avalia, depois de pagar pelo app ou de confirmar que o serviço foi feito. Em algumas profissões não há avaliação pública. Hoje não existe posição paga na busca. | 8 |
 | Profissões reguladas | O registro aparece como "informado" ou "confirmado". O WorkEasy não substitui o conselho e não dá aconselhamento. Sem telemedicina nem prontuário. | 9 |
 | Regras de uso | Nada de fraude, ofensa, dados de saúde ou dados de terceiros nos campos livres. | 10 |
 | Responsabilidade | Cada um responde pelo que faz. Seus direitos de consumidor continuam valendo. | 11 |
@@ -192,7 +192,7 @@ Estas frases descrevem o papel de cada um. Elas não retiram direitos que a lei 
 
 **6.4 Quem cobra e quem recebe.** [CONDICIONAL: depende de parecer] A cobrança é emitida na conta do WorkEasy no Asaas, com a descrição genérica "WorkEasy: atendimento", sem o nome do serviço nem a categoria da ocupação, porque esse texto aparece para quem paga e no extrato. O Asaas divide o valor: a parte do profissional vai para a conta de recebimento dele no Asaas. [Nota ao advogado: se o parecer permitir, acrescentar aqui "O WorkEasy não é instituição de pagamento." Ver ponto P3.]
 
-**6.5 Pagamento fora do app.** Você pode combinar o pagamento direto com o profissional. **Nesse caso, o WorkEasy não recebe, não confere e não registra o pagamento, e os recursos de pagamento, reembolso e avaliação do app não se aplicam a ele.** Atendimentos de "cliente próprio" do profissional são cobrados por ele.
+**6.5 Pagamento fora do app.** Você pode combinar o pagamento direto com o profissional. **Nesse caso, o WorkEasy não recebe, não confere e não registra o pagamento, e os recursos de pagamento e reembolso do app não se aplicam a ele.** A avaliação segue o item 8.1. Atendimentos de "cliente próprio" do profissional são cobrados por ele.
 
 **6.6 Pagamento retido, "Liberar" e comissão.** [CONDICIONAL: só com `escrow_enabled` ligada] O valor pago pode ficar guardado na conta do WorkEasy até você confirmar que o serviço foi feito, e a tela avisa antes de pagar. A sua confirmação envia a parte do profissional por Pix. Passados 7 dias sem confirmação e sem reclamação, ela é enviada do mesmo jeito, depois de dois avisos. Uma reclamação sua para o envio. O fim do prazo não tira o seu direito de reclamar. A regra completa está na seção "Pagamento guardado até a confirmação" de `content/legal/termos.md`. Sem o aviso na tela, a confirmação só registra que o serviço foi feito e não move dinheiro. Hoje o WorkEasy não cobra comissão do profissional. Se houver comissão, ela não será somada ao preço que você paga.
 
@@ -227,7 +227,7 @@ Resumo. As regras completas estão na Política de Cancelamento, Reembolso e Gar
 
 Resumo. As regras completas estão na Política de Avaliações e Moderação (documento 05).
 
-**8.1 Quem pode avaliar.** Só o cliente do atendimento, depois que ele estiver "Concluído" ou "Liberado" e tiver sido pago pelo app. Cada atendimento pode ter uma avaliação, com nota de 1 a 5 e um comentário opcional de até 1.000 caracteres. O profissional não avalia o cliente.
+**8.1 Quem pode avaliar.** Só o cliente do atendimento, depois que ele estiver "Concluído" ou "Liberado" e tiver sido pago pelo app ou, se foi pago direto ao profissional, depois que o próprio cliente confirmar que o serviço foi feito. Cada atendimento pode ter uma avaliação, com nota de 1 a 5 e um comentário opcional de até 1.000 caracteres. O profissional não avalia o cliente.
 
 **8.2 Onde aparecem.** Na página pública do profissional, se a política da ocupação permitir. Em algumas profissões, a política não permite ranking por nota (por regra do conselho profissional) [incerto: depende da matriz por conselho]. Nelas, a avaliação não é exibida ao público e só você, o profissional e a equipe a veem. A tela avisa quando é assim.
 
