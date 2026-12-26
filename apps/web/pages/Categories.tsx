@@ -82,7 +82,7 @@ const Categories: React.FC = () => {
           value={filter}
           onFocus={prime}
           onChange={e => setFilter(e.target.value)}
-          placeholder="Ex.: minha pia está vazando"
+          placeholder="Ex.: preciso de uma faxina"
           aria-label="Procure um serviço ou profissão"
           className={`${simpleInput} pl-11`}
         />

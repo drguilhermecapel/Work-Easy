@@ -18,16 +18,19 @@ interface Props {
   /** The simple screen already knows the neighborhood: nothing to choose, only the answer. */
   district?: Option;
   occupationSlug: string | null;
+  /** With `district`: the service itself is still to come, wherever it is (config/launchCell.ts). */
+  soonService?: string;
   /** Null when nobody is signed in: the list needs an account to know who to tell. */
   userId: string | null;
 }
 
 /**
- * Waiting list for the neighborhoods outside the pilot (platform_settings.pilot_neighborhoods).
+ * Waiting list for the neighborhoods outside the pilot (platform_settings.pilot_neighborhoods), and for the
+ * services the launch has not opened.
  * It records the account, the neighborhood and the service wanted, so the owner sees where the
  * demand is before opening a district. Nothing is promised: no date and no notice by itself.
  */
-const PilotWaitlist: React.FC<Props> = ({ options = [], district, occupationSlug, userId }) => {
+const PilotWaitlist: React.FC<Props> = ({ options = [], district, occupationSlug, soonService, userId }) => {
   const [chosen, setChosen] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(null);
@@ -49,20 +52,23 @@ const PilotWaitlist: React.FC<Props> = ({ options = [], district, occupationSlug
   };
 
   if (district) {
+    const texts = soonService
+      ? { title: t.emBreve(soonService), help: t.emBreveAjuda, join: t.anotarServico, signIn: t.entrarEspera, done: t.anotadoServico(soonService, district.name) }
+      : { title: t.foraDaLista(district.name), help: t.foraDaListaAjuda, join: t.anotarBairro, signIn: t.entrarAnotar, done: t.anotado(district.name) };
     return (
       <div className="space-y-3 rounded-2xl border border-amber-100 bg-amber-50 p-5 text-base text-gray-800">
         <p role="status" className="font-semibold">
-          {done === district.name ? t.anotado(done) : t.foraDaLista(district.name)}
+          {done === district.name ? texts.done : texts.title}
         </p>
-        <p>{t.foraDaListaAjuda}</p>
+        <p>{texts.help}</p>
         <ErrorAlert error={error} />
         {done === district.name ? null : userId ? (
           <Button variant="simple" disabled={busy} onClick={() => void join()}>
-            {busy ? t.anotando : t.anotarBairro}
+            {busy ? t.anotando : texts.join}
           </Button>
         ) : (
           <Link to={`/entrar?next=${encodeURIComponent('/pedido')}`} className={simpleButton}>
-            {t.entrarAnotar}
+            {texts.signIn}
           </Link>
         )}
       </div>
