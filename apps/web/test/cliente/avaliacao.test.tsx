@@ -51,14 +51,14 @@ describe('review of a booking', () => {
 
   it('is blocked while the booking was not paid through the app', async () => {
     renderDetail();
-    expect(await screen.findByText('A avaliação só pode ser feita depois de um atendimento concluído e pago pelo app.')).toBeInTheDocument();
+    expect(await screen.findByText('A avaliação só pode ser feita depois de o serviço ser pago pelo app ou de você confirmar que ele foi feito.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Enviar avaliação' })).not.toBeInTheDocument();
   });
 
   it('stays blocked when the only charge is still pending', async () => {
     world.payments = [paymentRow({ status: 'pending' })];
     renderDetail();
-    expect(await screen.findByText(/só pode ser feita depois de um atendimento concluído e pago pelo app/)).toBeInTheDocument();
+    expect(await screen.findByText(/só pode ser feita depois de o serviço ser pago pelo app/)).toBeInTheDocument();
   });
 
   it('is not offered before the booking is completed', async () => {
@@ -102,7 +102,7 @@ describe('review of a booking', () => {
         : { data: null, error: null };
     await user.click(await screen.findByLabelText('5 estrelas'));
     await user.click(screen.getByRole('button', { name: 'Enviar avaliação' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('A avaliação só pode ser feita depois de um atendimento concluído e pago pelo app.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('A avaliação só pode ser feita depois de o serviço ser pago pelo app ou de você confirmar que ele foi feito.');
   });
 
   it('warns that ratings are not public when the occupation does not allow it', async () => {

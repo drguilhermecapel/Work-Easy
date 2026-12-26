@@ -44,7 +44,7 @@
     "lead": "Diga o que precisa e o seu bairro. Quem faz esse serviço pode responder com o preço, e você escolhe.",
     "paragraphs": [
       "Você descreve o serviço de que precisa e o bairro. O pedido chega aos profissionais aprovados naquela ocupação que atendem esse bairro, e cada um pode responder com uma proposta de preço e condições. Você compara as propostas, escolhe uma e combina o atendimento com o profissional escolhido.",
-      "O pagamento pelo app e a avaliação só aparecem quando estão habilitados na plataforma. O pagamento depende de o profissional ter ativado o recebimento, e a avaliação só pode ser feita depois de um atendimento concluído e pago pelo app. Sem isso, valor e forma de pagamento são combinados direto com o profissional.",
+      "O pagamento pelo app e a avaliação só aparecem quando estão habilitados na plataforma. O pagamento depende de o profissional ter ativado o recebimento, e a avaliação só pode ser feita depois de um atendimento concluído, pago pelo app ou confirmado por você. Sem isso, valor e forma de pagamento são combinados direto com o profissional.",
       "Cada ocupação tem regras próprias, que aparecem na página do serviço: o que se pede de quem presta, se a profissão é regulamentada e como a plataforma cobra. Em algumas ocupações, a regra não permite ordenar os profissionais por nota.",
       "O WorkEasy não escolhe o profissional por você, não fixa preços e não garante que haverá proposta, nem quantas serão, nem o prazo de resposta. O serviço em si é combinado e feito entre você e o profissional."
     ],

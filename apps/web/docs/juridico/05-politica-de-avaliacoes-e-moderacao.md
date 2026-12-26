@@ -27,7 +27,7 @@
 
 ## Resumo em uma tela
 
-1. Só quem contratou pelo app avalia, depois que o atendimento foi concluído ou liberado e pago pelo app. Uma avaliação por atendimento.
+1. Só quem contratou pelo app avalia, depois que o atendimento foi concluído e pago pelo app, ou, pago direto ao profissional, depois que o próprio cliente confirmou que o serviço foi feito (DD245). Uma avaliação por atendimento.
 2. A avaliação é uma nota de 1 a 5 e um comentário opcional de até 1.000 caracteres.
 3. Em profissões em que o WorkEasy não classifica por nota, a avaliação fica oculta do público. Ela aparece só para o autor, para o profissional e para a equipe.
 4. A busca ordena por nota só onde a ocupação permite. O plano Pro não muda a posição de ninguém.
@@ -44,7 +44,7 @@
 |---|---|---|---|
 | a | O atendimento foi combinado pelo app (origem `platform`), e não lançado pelo próprio profissional no CRM | `private.check_review()`, trigger `reviews_check` | Conferido no banco |
 | b | O atendimento está `completed` ou `released` | idem | Conferido no banco |
-| c | Existe pagamento do atendimento com status `received`, `confirmed` ou `released` | idem | Conferido no banco. Os status `pending`, `held`, `refunded`, `failed` e `canceled` não bastam. |
+| c | Existe pagamento do atendimento com status `received`, `confirmed` ou `released`; ou o atendimento está `released` por confirmação do próprio cliente, sem pagamento `held` ou `refunded` (DD245) | idem | Conferido no banco. Os status `pending`, `held`, `refunded`, `failed` e `canceled` não bastam. |
 | d | Quem avalia é o cliente do atendimento | política `reviews_insert_own` e `check_review` | Conferido no banco |
 | e | Cliente e profissional não são a mesma pessoa | `check_review` | Conferido no banco |
 | f | Uma avaliação por atendimento | `reviews.booking_id` é único | Conferido no banco |
@@ -53,7 +53,7 @@
 
 1.1 Uma avaliação é uma nota inteira de 1 a 5. O cliente pode acrescentar um comentário de até 1.000 caracteres.
 
-1.2 Só pode avaliar quem contratou pelo app. O atendimento precisa estar concluído ou liberado e ter pagamento recebido pelo app (tabela 1.1, itens a a c).
+1.2 Só pode avaliar quem contratou pelo app. O atendimento precisa estar concluído ou liberado e ter pagamento recebido pelo app ou, se foi pago direto, a confirmação do próprio cliente (tabela 1.1, itens a a c).
 
 1.3 O profissional não avalia o cliente. Não existe essa função hoje.
 
@@ -260,7 +260,7 @@ Em 17/06/2026, o STF concluiu o julgamento dos embargos de declaração e fixou 
 
 > **Avaliações no WorkEasy**
 >
-> Quem contratou um profissional pelo WorkEasy pode avaliar o serviço depois que ele for concluído e pago pelo app. Cada serviço pode ter uma avaliação.
+> Quem contratou um profissional pelo WorkEasy pode avaliar o serviço depois de pagar pelo app ou de confirmar que ele foi feito. Cada serviço pode ter uma avaliação.
 >
 > - A avaliação tem uma nota de 1 a 5 e um comentário opcional de até 1.000 caracteres.
 > - Escreva sobre o serviço que você recebeu. Não coloque dados pessoais, ofensas, ameaças, discriminação, nem pedidos de dinheiro ou vantagem em troca de nota.

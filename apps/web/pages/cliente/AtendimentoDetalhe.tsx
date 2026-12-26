@@ -182,6 +182,7 @@ const BookingDetail: React.FC<{ id: string; userId: string }> = ({ id, userId })
       <ReviewPanel
         booking={booking}
         payments={payments}
+        events={events}
         review={review}
         publicRatings={publicRatings}
         userId={userId}

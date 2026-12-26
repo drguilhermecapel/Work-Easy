@@ -1,16 +1,18 @@
 import React, { useState } from 'react';
 import { Info } from 'lucide-react';
-import type { BookingView } from '../../services/bookings';
-import { isPaid, type PaymentRow } from '../../services/payments';
+import type { BookingEventRow, BookingView } from '../../services/bookings';
+import type { PaymentRow } from '../../services/payments';
 import { COMMENT_MAX, createReview, type ReviewRow } from '../../services/reviews';
 import ErrorAlert from '../ErrorAlert';
 import { Stars, RatingInput } from './Stars';
+import { canReview } from './clientBookingModel';
 import { inputClass, primaryButton } from './styles';
 import { cardClassRoomy } from '../ui/classes';
 
 interface Props {
   booking: BookingView;
   payments: PaymentRow[];
+  events: BookingEventRow[];
   review: ReviewRow | null;
   /** From the occupation's rules: false = ratings are not shown publicly; undefined = unknown. */
   publicRatings: boolean | undefined;
@@ -21,7 +23,7 @@ interface Props {
 const PRIVATE_NOTE =
   'Nesta profissão, as avaliações não são exibidas publicamente: só você e o profissional veem a sua.';
 
-const ReviewPanel: React.FC<Props> = ({ booking, payments, review, publicRatings, userId, onSent }) => {
+const ReviewPanel: React.FC<Props> = ({ booking, payments, events, review, publicRatings, userId, onSent }) => {
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
@@ -40,11 +42,11 @@ const ReviewPanel: React.FC<Props> = ({ booking, payments, review, publicRatings
         {!review.published && <p className="text-xs text-gray-500">{PRIVATE_NOTE}</p>}
       </div>
     );
-  } else if (!payments.some(isPaid) || booking.origin !== 'platform') {
+  } else if (!canReview(booking, payments, events)) {
     body = (
       <p className="text-sm text-gray-600 flex items-start gap-2">
         <Info size={16} className="shrink-0 mt-0.5 text-gray-500" aria-hidden="true" />
-        <span>A avaliação só pode ser feita depois de um atendimento concluído e pago pelo app.</span>
+        <span>A avaliação só pode ser feita depois de o serviço ser pago pelo app ou de você confirmar que ele foi feito.</span>
       </p>
     );
   } else {

@@ -155,6 +155,10 @@ A exposição começa pela coorte definida em O08. As hipóteses de plano e cons
 
 Nenhuma dessas perguntas foi respondida. O aceite de 13/12/2026 autoriza ligar a lista em produção sem estimativa; não autoriza gasto, conta nova nem contato comercial com os operadores, e não autoriza o WorkEasy a pedir ou pagar viagem em nome do passageiro (DD148).
 
+### DD245. Avaliação de serviço pago direto
+
+**Decisão de 26/12/2026, pedida pelo dono.** Com a taxa quinzenal, o cliente paga direto à profissional e o app não vê o dinheiro. A avaliação passa a valer também quando o próprio cliente toca em "Sim, foi feito". **Não abre a avaliação:** a palavra só da profissional, o encerramento pela equipe, pagamento retido ou devolvido. **O que não muda:** uma nota por atendimento, só do cliente, só de pedido feito pelo site, e publicada só onde a ocupação permite. **Risco aceito:** sem pagamento como prova, fica mais fácil combinar uma nota falsa entre conhecidos. A defesa é a denúncia, a retirada pelo administrador e a conferência na planilha dos primeiros serviços; se aparecer abuso, a regra anterior volta com uma migração. **Limite de tela:** quem ativou o recebimento pelo app só começa o serviço depois do Pix; para o pagamento direto, a profissional não ativa o recebimento.
+
 ## 4. Portões para ligar o que está desligado
 
 **Comissão (`commission_enabled`).** Só liga quando todos forem verdade:

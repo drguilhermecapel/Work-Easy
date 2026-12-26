@@ -49,7 +49,7 @@ Documento O37 · 26/12/2026. O dono decidiu não gastar com advogado. Este docum
 
 **Antes da primeira conta:** 20 serviços concluídos na plataforma, resposta do contador e aceite escrito de cada profissional (textos na seção 5).
 
-**Registro.** O serviço pago direto não aparece como pago no painel e ainda não permite avaliação. Anote cada um na planilha do funil: data, profissional, valor e confirmação do cliente. É dessa lista que saem a contagem dos 20 e a conta quinzenal.
+**Registro.** O serviço pago direto não aparece como pago no painel. A avaliação abre quando o próprio cliente toca em "Sim, foi feito" (DD245); enquanto o pagamento for direto, a profissional não ativa o recebimento pelo app, porque com ele ativo o botão "Começar" espera o Pix. Anote cada um na planilha do funil: data, profissional, valor e confirmação do cliente. É dessa lista que saem a contagem dos 20 e a conta quinzenal.
 
 ## 4. Quando parar
 

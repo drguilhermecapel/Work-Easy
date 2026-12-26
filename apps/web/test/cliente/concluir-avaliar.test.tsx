@@ -4,8 +4,9 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { CLIENT_ID, bookingRow, newWorld, noAdmin, paymentRow, worldTables, type FakeSupabase, type World } from './fake';
 import { atendimento as t, situacaoCliente } from '../../copy/cliente/atendimento';
-import { bookingNumber, bookingSteps } from '../../components/cliente/clientBookingModel';
+import { bookingNumber, bookingSteps, canReview } from '../../components/cliente/clientBookingModel';
 import { forgetRideNetwork } from '../../lib/useRideNetwork';
+import type { BookingEventRow } from '../../services/bookings';
 import type { PaymentRow } from '../../services/payments';
 
 // Finish, review, problem and cancel in one screen (plan SC-10), behind ui_journeys.cliente.
@@ -162,7 +163,23 @@ describe('finishing and reviewing in one screen (plan SC-10)', () => {
     expect(screen.getByRole('link', { name: t.sac })).toHaveAttribute('href', '/sac');
   });
 
-  it('a booking not paid through the app gets no stars, only "Chamar de novo"', async () => {
+  it('paid straight to the professional, the confirmation of the client opens the stars (DD245)', async () => {
+    start('2030-01-16T12:00:00Z');
+    world.bookings = [bookingRow({ status: 'completed' })];
+    renderDetail();
+    const confirmed = fake.rpcs.transition_booking;
+    fake.rpcs.transition_booking = call => {
+      world.events = [{ id: 'e1', booking_id: 'book-1', from_status: 'completed', to_status: 'released', actor_id: CLIENT_ID, reason: null, at: '2030-01-16T12:00:00Z' }];
+      return confirmed(call);
+    };
+    await userEvent.click(await screen.findByRole('button', { name: t.sim }));
+    await userEvent.click(await screen.findByLabelText(/5/));
+    await userEvent.click(screen.getByRole('button', { name: t.enviar }));
+    expect(await screen.findByRole('heading', { name: t.obrigado })).toBeInTheDocument();
+    expect(world.reviews[0]).toMatchObject({ booking_id: 'book-1', client_id: CLIENT_ID, rating: 5 });
+  });
+
+  it('a booking neither paid through the app nor confirmed by the client gets no stars, only "Chamar de novo"', async () => {
     start('2030-01-16T12:00:00Z');
     world.bookings = [bookingRow({ status: 'released' })];
     renderDetail();
@@ -322,6 +339,21 @@ describe('client booking rules (plan SC-10)', () => {
     expect(bookingSteps('in_progress', [], false)?.[1]).toBe('todo');
     expect(bookingSteps('completed', paid, true)?.[4]).toBe('todo');
     expect(bookingSteps('released', paid, true)).toEqual(['done', 'done', 'done', 'done', 'done']);
+  });
+
+  it('reviews what the database reviews: paid in the app, or confirmed by the client (DD245)', () => {
+    const booking = { origin: 'platform', status: 'released', client_id: CLIENT_ID } as const;
+    const by = (actor: string | null) => [{ to_status: 'released', actor_id: actor }] as unknown as BookingEventRow[];
+    const pay = (status: string) => [paymentRow({ status })] as unknown as PaymentRow[];
+    expect(canReview({ ...booking, status: 'completed' }, pay('received'), [])).toBe(true);
+    expect(canReview(booking, [], by(CLIENT_ID))).toBe(true);
+    expect(canReview(booking, pay('pending'), by(CLIENT_ID))).toBe(true);
+    expect(canReview(booking, [], by('admin'))).toBe(false);
+    expect(canReview(booking, pay('refunded'), by(CLIENT_ID))).toBe(false);
+    expect(canReview(booking, pay('held'), by(CLIENT_ID))).toBe(false);
+    expect(canReview({ ...booking, origin: 'own' }, pay('received'), by(CLIENT_ID))).toBe(false);
+    expect(bookingSteps('released', [], false, true)?.[4]).toBe('current');
+    expect(bookingSteps('released', [], false)?.[4]).toBe('todo');
   });
 
   it('the booking number is short', () => {

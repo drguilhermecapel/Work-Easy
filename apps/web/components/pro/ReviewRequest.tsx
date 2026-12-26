@@ -5,7 +5,7 @@ import { secondaryButton } from './styles';
 import { CopyButton } from './ui';
 
 /**
- * For a finished job paid in the app: the link that takes the client to the booking page, where the
+ * For a finished job paid in the app, or confirmed by the client: the link that takes the client to the booking page, where the
  * review form is. The review is the client's; the provider only passes the link along.
  */
 const ReviewRequest: React.FC<{ bookingId: string; clientName: string | null }> = ({ bookingId, clientName }) => (
