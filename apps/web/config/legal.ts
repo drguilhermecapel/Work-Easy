@@ -54,7 +54,7 @@ const privacidade = legalDoc(
   'Política de Privacidade',
   'Privacidade',
   '/privacidade',
-  '2026-12-24',
+  '2026-12-26',
   'Quais dados são tratados, para quê, por quanto tempo e como exercer os seus direitos.',
 );
 const sac = legalDoc(
