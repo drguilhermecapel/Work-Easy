@@ -22,7 +22,7 @@ const DEMO_STEPS = [
 ];
 
 const BACKEND_STEPS = [
-  { title: 'Conte o que você precisa', text: 'Escolha o serviço, informe o bairro e descreva o pedido.' },
+  { title: 'Conte o que você precisa', text: 'Escolha o serviço, diga onde é e descreva o pedido.' },
   { title: 'Receba propostas', text: 'Profissionais que atendem esse serviço podem responder com preço e condições.' },
   { title: 'Combine e avalie', text: 'Você escolhe a proposta, combina os detalhes e, depois do atendimento, pode avaliar.' },
 ];
@@ -216,7 +216,7 @@ const HomeAntiga: React.FC = () => {
               It is not the visitor's position, and this page never asks the device for one. */}
           <p className="flex items-center justify-center mt-4 text-white text-sm">
             <MapPin size={14} className="mr-1" aria-hidden="true" />
-            Serviços na cidade de São Paulo
+            Serviços em São Paulo e região metropolitana
           </p>
         </div>
       </section>

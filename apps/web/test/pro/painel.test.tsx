@@ -126,14 +126,14 @@ describe('/pro (panel)', () => {
   });
 
   it('lists what is pending in the registration and does not ask for requests before the approval', async () => {
-    setup(providerRow({ status: 'draft' }), { provider_neighborhoods: () => ok([]), services: () => ok([]), availability: () => ok([]) });
+    setup(providerRow({ status: 'draft', base_neighborhood_id: null }), { services: () => ok([]), availability: () => ok([]) });
     renderPro('/pro');
 
     expect(await screen.findByText('Rascunho', { selector: 'span.inline-block' })).toBeInTheDocument();
     expect(screen.queryByText('Plano grátis')).not.toBeInTheDocument();
     const pending = (await screen.findByRole('heading', { name: /Pendências do cadastro/ })).closest('section') as HTMLElement;
     expect(within(pending).getByText(/Envie os documentos: Documento com foto e selfie; CPF ou CNPJ/)).toBeInTheDocument();
-    expect(within(pending).getByText(/Escolha os bairros em que você atende/)).toBeInTheDocument();
+    expect(within(pending).getByText(/Diga o bairro ou a cidade em que você está/)).toBeInTheDocument();
     expect(within(pending).getByText(/Cadastre ao menos um serviço/)).toBeInTheDocument();
     expect(within(pending).getByText(/Defina os dias e horários/)).toBeInTheDocument();
     expect(screen.getByText(/Os pedidos aparecem aqui depois que o seu cadastro for aprovado/)).toBeInTheDocument();

@@ -55,7 +55,7 @@ const REQUEST = {
 };
 // The consent versions of the current texts, as in run.mjs
 const legal = readFileSync(join(APP, 'config', 'legal.ts'), 'utf8');
-const edition = id => `${new RegExp(`legalDoc\\(\\s*'${id}'[^)]*?'(\\d{4}-\\d{2}(?:-\\d{2})?)'`).exec(legal)?.[1]}-rascunho`;
+const edition = id => `${new RegExp(`legalDoc\\(\\s*'${id}'[^)]*?'(\\d{4}-\\d{2}(?:-\\d{2})?(?:\\.\\d+)?)'`).exec(legal)?.[1]}-rascunho`;
 const versions = { terms: edition('termos'), privacy: edition('privacidade'), age_declaration: /age_declaration:\s*'([^']+)'/.exec(legal)?.[1] };
 
 // One database for both: mockNetwork copies the list of tables, so the arrays that both sides write are shared by hand

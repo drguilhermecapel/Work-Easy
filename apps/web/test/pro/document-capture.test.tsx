@@ -283,11 +283,11 @@ describe('the document and the selfie with the camera (plan QT-04)', () => {
   it('shows one step at a time, and the whole registration stays at its own address', async () => {
     const view = renderPro('/pro/cadastro');
     expect(await screen.findByRole('heading', { name: t.partes.documento.titulo })).toBeInTheDocument();
-    expect(screen.queryByText('2. Bairros atendidos')).not.toBeInTheDocument();
+    expect(screen.queryByText('2. Onde você está')).not.toBeInTheDocument();
     expect(view.container.querySelector('a[href*="ver=tudo"]')).toBeNull();
     view.unmount();
     renderPro('/pro/cadastro?ver=tudo');
-    expect(await screen.findByText('2. Bairros atendidos')).toBeInTheDocument();
+    expect(await screen.findByText('2. Onde você está')).toBeInTheDocument();
     expect(screen.getByText('4. Enviar para análise')).toBeInTheDocument();
   });
 
@@ -297,7 +297,7 @@ describe('the document and the selfie with the camera (plan QT-04)', () => {
     renderPro('/pro/cadastro');
     expect(await screen.findByRole('heading', { name: t.aprovadoTitulo })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: new RegExp(meuCadastro.partes.bairros) })).toHaveAttribute('href', '/pro/cadastro?parte=bairros');
-    expect(screen.queryByText('2. Bairros atendidos')).not.toBeInTheDocument();
+    expect(screen.queryByText('2. Onde você está')).not.toBeInTheDocument();
     expect(screen.queryByText('4. Enviar para análise')).not.toBeInTheDocument();
   });
 
@@ -323,7 +323,7 @@ describe('the document and the selfie with the camera (plan QT-04)', () => {
 
   it('does not send by itself a registration without a neighborhood', async () => {
     documents = [stored('documento_selfie', { part: 'documento' })];
-    fake.tables.provider_neighborhoods = () => ok([]);
+    provider = providerRow({ status: 'draft', base_neighborhood_id: null });
     renderPro('/pro/cadastro');
     // One thing at a time: while a file is missing, only the file
     expect(await screen.findByRole('heading', { name: t.partes.selfie.titulo })).toBeInTheDocument();
@@ -359,10 +359,9 @@ describe('the document and the selfie with the camera (plan QT-04)', () => {
   });
 
   it('a refused file comes first: what is also pending stays below, and there is one main button', async () => {
-    provider = providerRow({ status: 'pending_review' });
     documents = [stored('documento_selfie', { id: 'a', part: 'documento' }), stored('documento_selfie', { id: 'b', part: 'selfie', status: 'rejected', rejection_reason: 'Rosto coberto' })];
     fake.tables.provider_occupations = () => ok([{ ...occupationRow('diarista'), registry_status: 'rejected' }]);
-    fake.tables.provider_neighborhoods = () => ok([]);
+    provider = providerRow({ status: 'pending_review', base_neighborhood_id: null });
     const mainButtons = () => [...document.querySelectorAll('.bg-primary.min-h-12')].map(button => button.textContent!.trim());
     const view = renderPro('/pro/cadastro');
     expect(await screen.findByRole('link', { name: t.corrigirRegistro })).toBeInTheDocument();

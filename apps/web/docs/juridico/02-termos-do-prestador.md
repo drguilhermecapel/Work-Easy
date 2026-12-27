@@ -120,13 +120,13 @@ Estes Termos do Prestador ("Termos") são um contrato entre você e [RAZÃO SOCI
 
 **4.3** O WorkEasy tem regras de plataforma. Elas não são ordens sobre o seu trabalho: cadastro e documentos (cláusulas 5 e 6), limites de propostas (cláusulas 7 e 9), trava de dias do trabalho doméstico (cláusula 15) e regras de conduta (cláusula 16).
 
-**4.4** O preço, a agenda, os bairros e os serviços que você oferece são decisões suas (cláusula 7). Os seus tributos, a sua previdência e os seus seguros também são seus (cláusulas 14 e 19).
+**4.4** O preço, a agenda, os pedidos que você responde e os serviços que você oferece são decisões suas (cláusula 7). Os seus tributos, a sua previdência e os seus seguros também são seus (cláusulas 14 e 19).
 
 ### 5. Cadastro, conferências e aprovação
 
 **5.1 Entrada.** Você entra com um código enviado ao seu e-mail ou celular, sem senha. Mantenha esse e-mail ou celular sob seu controle e avise o SAC se perder o acesso. Os avisos do WorkEasy vão para o contato confirmado no login.
 
-**5.2 Passos.** O cadastro tem quatro passos: (1) perfil: nome de exibição, endereço da sua página, ocupação principal e, quando a ocupação exige, o número do registro e a UF; (2) bairros que você atende; (3) documentos que a política da ocupação pede; (4) envio para análise. Até você enviar, a situação é "Rascunho" e você não aparece nas buscas, não recebe pedidos e não cobra clientes.
+**5.2 Passos.** O cadastro tem quatro passos: (1) perfil: nome de exibição, endereço da sua página, ocupação principal e, quando a ocupação exige, o número do registro e a UF; (2) onde você está (bairro da capital ou cidade da região); (3) documentos que a política da ocupação pede; (4) envio para análise. Até você enviar, a situação é "Rascunho" e você não aparece nas buscas, não recebe pedidos e não cobra clientes.
 
 **5.3 Política da ocupação.** Cada ocupação tem uma política, mostrada nas páginas da ocupação. Ela diz: se a profissão é regulamentada e por qual conselho; que registro e documentos se pedem; se há certidão de antecedentes; o modelo de cobrança (cláusula 12); se as notas aparecem (cláusula 8); se vale a trava do trabalho doméstico (cláusula 15); se o serviço atende crianças ou adolescentes; as unidades de preço; e os locais de atendimento.
 
@@ -162,9 +162,9 @@ Estes Termos do Prestador ("Termos") são um contrato entre você e [RAZÃO SOCI
 
 **7.3 Agenda.** Você cadastra os dias e horários em que atende e as suas folgas. O app não deixa dois atendimentos ativos se sobreporem na sua agenda. O agendamento direto só aceita horário livre, dentro da sua agenda e fora das folgas. O pedido de horário fica "Solicitado" até você aceitar ou recusar.
 
-**7.4 Bairros.** Você escolhe os bairros de São Paulo que atende e só recebe pedidos desses bairros.
+**7.4 Onde você está.** Você diz o bairro da cidade de São Paulo ou a cidade da região metropolitana onde está. Os pedidos podem vir de toda a região, com o lugar escrito, e você escolhe quais responder. O lugar informado serve para mostrar e avisar primeiro quem está mais perto.
 
-**7.5 Pedidos e propostas.** Você vê os pedidos abertos da sua ocupação aprovada, nos bairros que atende, sem o nome, o telefone nem o e-mail do cliente. Cada pedido tem um limite de propostas ativas (Anexo I). Depois de enviada, você pode retirar a proposta.
+**7.5 Pedidos e propostas.** Você vê os pedidos abertos da sua ocupação aprovada, de toda a região, com o lugar de cada um e sem o nome, o telefone nem o e-mail do cliente. Cada pedido tem um limite de propostas ativas (Anexo I). Depois de enviada, você pode retirar a proposta.
 
 **7.6 Recusa sem penalidade.** Você pode ignorar um pedido, recusar um pedido de horário que ainda não aceitou, retirar uma proposta e desligar "Receber pedidos novos de clientes pelo WorkEasy" quando quiser. Nada disso gera multa, desconto, perda de posição na busca ou suspensão. Desligar essa opção não tira sua página do ar nem cancela atendimentos já combinados.
 
@@ -174,7 +174,7 @@ Estes Termos do Prestador ("Termos") são um contrato entre você e [RAZÃO SOCI
 
 ### 8. Como você aparece nas buscas
 
-**8.1 Quem aparece.** Aparece quem tem o cadastro aprovado na ocupação buscada, com o registro dessa ocupação não recusado, e atende o bairro buscado.
+**8.1 Quem aparece.** Aparece quem tem o cadastro aprovado na ocupação buscada, com o registro dessa ocupação não recusado. Quem está mais perto do lugar buscado aparece primeiro.
 
 **8.2 Ordem.** Quando a política da ocupação permite ordenar por nota, quem tem pelo menos 3 avaliações publicadas vem primeiro, pela média das notas; os demais vêm depois, em ordem de nome. Quando a política não permite, a ordem é embaralhada a cada dia, igual durante o dia para quem pesquisa, e as notas não entram.
 

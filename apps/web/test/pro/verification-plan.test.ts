@@ -33,7 +33,7 @@ const provider = (status: ProviderRow['status']): ProviderRow => ({
   avatar_path: null,
   status,
   plan: 'free',
-  base_neighborhood_id: null,
+  base_neighborhood_id: 'nb-lapa',
   accepts_platform_requests: true,
   created_at: '2026-10-01T00:00:00Z',
 });
@@ -51,7 +51,6 @@ const pendencies = (status: ProviderRow['status'], current: VerificationPlan | n
     policies: { diarista: policy },
     documents: [],
     plan: current,
-    neighborhoodCount: 1,
     services: [{ active: true }],
     availabilityCount: 1,
   });

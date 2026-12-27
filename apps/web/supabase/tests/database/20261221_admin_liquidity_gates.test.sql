@@ -64,10 +64,14 @@ insert into board select public.admin_liquidity_gates('2026-12-21', array['t-rep
 select is((pg_temp.district('t-bairro-1') ->> 'ok')::boolean, false, 'com 7 pedidos na semana, o portão do distrito fecha');
 select tests.clear_authentication();
 
--- Without a saved cell there is no district to measure.
+-- Without a saved list the whole region is measured as one place (DD246).
 update public.platform_settings set value = '[]' where key = 'pilot_neighborhoods';
 select tests.authenticate_as('admin');
-select is(jsonb_array_length(public.admin_liquidity_gates('2026-12-21') -> 'districts'), 0, 'sem célula gravada, nenhum distrito');
+delete from board;
+insert into board select public.admin_liquidity_gates('2026-12-21', array['t-reparo']);
+select is((select jsonb_array_length(v -> 'districts') from board), 1, 'sem lista gravada, uma linha só: a região');
+select is((select v -> 'districts' -> 0 ->> 'district_name' from board), 'São Paulo e região', 'com o nome da região');
+select ok((select (v -> 'districts' -> 0 ->> 'approved')::int from board) >= 4, 'e os aprovados de qualquer bairro');
 select tests.clear_authentication();
 
 select * from finish();

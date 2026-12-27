@@ -2,12 +2,12 @@
 // who works. Convention in docs/arquitetura/textos.md.
 
 export const bairro = {
-  exemplo: 'Ex.: Vila Madalena',
-  toque: 'Toque no seu bairro',
-  carregando: 'Carregando os bairros…',
+  exemplo: 'Ex.: Vila Madalena ou Guarulhos',
+  toque: 'Toque no lugar certo',
+  carregando: 'Carregando a lista…',
   usado: 'Usado da última vez',
-  escolhido: (nome: string) => `Bairro escolhido: ${nome}.`,
-  naoAchamos: 'Não achamos esse bairro na cidade de São Paulo. Só atendemos nessa cidade. Escolha na lista o mais perto de você.',
-  lista: 'Ver a lista de bairros',
-  listaTitulo: 'Escolha o bairro mais perto de você',
+  escolhido: (nome: string) => `Lugar escolhido: ${nome}.`,
+  naoAchamos: 'Não achamos. Escreva o bairro, se for na cidade de São Paulo, ou o nome da cidade da região. Ou escolha na lista.',
+  lista: 'Ver a lista de bairros e cidades',
+  listaTitulo: 'Escolha o bairro ou a cidade',
 } as const;

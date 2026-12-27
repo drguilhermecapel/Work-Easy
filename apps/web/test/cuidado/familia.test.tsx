@@ -476,7 +476,7 @@ describe('family screens of the care line', () => {
       renderCare('/cuidado/plantoes/shift-1');
       expect(await screen.findByText('Cuidado de Lúcia · Valor R$ 280,00')).toBeInTheDocument();
       expect(await screen.findByLabelText('Tipo de cuidador')).toHaveDisplayValue('Cuidador de idosos');
-      expect(screen.getByLabelText('Bairro de atendimento')).toHaveDisplayValue('Lapa');
+      expect(screen.getByLabelText('Mostrar primeiro quem está perto de')).toHaveDisplayValue('Lapa');
 
       const ana = await screen.findByRole('checkbox', { name: /Ana Cuidadora/ });
       expect(screen.getByText(/R\$ 280,00 a R\$ 320,00 por plantão/)).toBeInTheDocument();

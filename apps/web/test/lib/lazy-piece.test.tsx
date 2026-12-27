@@ -55,7 +55,7 @@ describe('a piece of the screen whose file does not arrive', () => {
   it('leaves the Home with its question and with the city it serves', async () => {
     await draw(<HomeSimples />);
     expect(screen.getByRole('combobox', { name: 'O que você precisa?' })).toBeInTheDocument();
-    expect(screen.getByText('Não é de São Paulo? Por enquanto atendemos só aqui.')).toBeInTheDocument();
+    expect(screen.getByText('É de outra cidade? Por enquanto atendemos só aqui.')).toBeInTheDocument();
   });
 
   it('keeps what is typed in the search', async () => {

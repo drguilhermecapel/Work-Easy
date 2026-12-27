@@ -185,15 +185,10 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
   // The answer in the draft holds while the list loads, and when it fails
   const districtName = listed?.name ?? (remote.data || !draft.neighborhood ? undefined : draft.neighborhoodName);
   const district = districtName ? { id: draft.neighborhood, name: districtName, label: districtLabel(districtName, draft.known) } : null;
-  const pilot = settings.data?.pilotNeighborhoods ?? [];
-  // A list of the owner that names no district (a typo) must not close the whole city
-  const served = remote.data?.filter(item => pilot.includes(item.slug)) ?? [];
-  const isOutside = (id: string) => served.length > 0 && !served.some(item => item.id === id);
-  const outside = !!listed && isOutside(listed.id);
-  // With the launch cell on, a service it has not opened takes only the waiting list, in any district
-  const open = served.length > 0 ? openServices(pilot, settings.data?.featuredOccupations ?? []) : null;
+  // A service that the owner has not opened takes only the waiting list, wherever it is
+  const open = openServices(settings.data?.featuredOccupations ?? []);
   const soon = !!occupation && open !== null && !open.includes(occupation.slug);
-  const waits = outside || (soon && !!district);
+  const waits = soon && !!district;
   /** "Qual é a sua cidade?" is open: "Continuar" would look like the button of that question. */
   const [cityOpen, setCityOpen] = useState(false);
 
@@ -407,8 +402,8 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
           initialText={districtText}
           onText={setDistrictText}
           onChange={(id, known) => update({ neighborhood: id, neighborhoodName: remote.data?.find(item => item.id === id)?.name, known })}
-          onPick={id => {
-            if (!soon && !isOutside(id)) next();
+          onPick={() => {
+            if (!soon) next();
           }}
         />
         {!!remote.error && (
@@ -421,7 +416,7 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
             key={`${occupation?.slug}:${district.id}`}
             district={{ value: district.id, name: district.label }}
             occupationSlug={occupation?.slug ?? null}
-            soonService={soon ? occupation.name : undefined}
+            soonService={occupation?.name ?? ''}
             userId={auth.authUser?.id ?? null}
           />
         )}
@@ -517,7 +512,7 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
         />
         {alone && district && (
           <div role="status" className="space-y-1 rounded-xl border border-amber-100 bg-amber-50 p-3 text-base text-gray-800">
-            <p className="font-semibold">{t.ninguem(draft.known ?? district.name)}</p>
+            <p className="font-semibold">{t.ninguem}</p>
             <p>{t.ninguemAjuda}</p>
           </div>
         )}

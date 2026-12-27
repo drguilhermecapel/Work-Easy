@@ -28,7 +28,6 @@ export default function GateBoard() {
     {gates.loading && !gates.data ? <Loading label={t.carregando} lines={3} />
       : !gates.data ? <ErrorAlert error={gates.error} />
       : <>
-        {gates.data.districts.length === 0 && <p role="status" className="text-sm text-gray-700">{t.semCelula}</p>}
         <div className="grid gap-4 md:grid-cols-2">
           {gateLevels(gates.data).map(level => <div key={level.key} className="rounded-xl border border-gray-200 bg-white p-4">
             <h3 className="font-bold text-gray-800">{level.titulo}</h3>

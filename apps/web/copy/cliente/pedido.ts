@@ -12,17 +12,11 @@ export const pedido = {
   escolhido: (nome: string) => `Serviço escolhido: ${nome}.`,
 
   onde: 'Onde vai ser o serviço?',
-  /** The owner opened only some districts, and this is not one of them (components/cliente/PilotWaitlist.tsx). */
-  foraDaLista: (bairro: string) => `Ainda não atendemos em ${bairro}.`,
-  foraDaListaAjuda: 'Estamos começando por outros bairros. Ainda não há data para este.',
-  anotarBairro: 'Anotar meu interesse neste bairro',
   anotando: 'Anotando…',
-  entrarAnotar: 'Entrar para anotar meu interesse',
-  anotado: (bairro: string) => `Anotado: você quer o serviço em ${bairro}.`,
 
-  /** The service is not open yet, in any district (config/launchCell.ts). */
+  /** The service is not open yet, anywhere (config/launchCell.ts). */
   emBreve: (servico: string) => `${servico}: em breve.`,
-  emBreveBairro: 'Diga o seu bairro para entrar na lista de espera.',
+  emBreveBairro: 'Diga onde você está para entrar na lista de espera.',
   emBreveAjuda: 'Começamos por outros serviços. Ainda não há data para este.',
   anotarServico: 'Entrar na lista de espera',
   entrarEspera: 'Entrar na conta para a lista de espera',
@@ -45,11 +39,11 @@ export const pedido = {
     outrasPalavras: 'Escreva com outras palavras o que você precisa.',
     semBusca: 'A busca não abriu. Toque em "Tentar de novo".',
     tocarServico: 'Toque na opção certa para continuar.',
-    escreverBairro: 'Escreva o nome do seu bairro.',
-    tocarBairro: 'Toque no nome do seu bairro.',
-    listaDeBairros: 'Escolha na lista o bairro mais perto de você.',
-    esperarBairros: 'Espere a lista de bairros abrir.',
-    semBairros: 'A lista de bairros não abriu. Tente de novo.',
+    escreverBairro: 'Escreva o bairro ou a cidade.',
+    tocarBairro: 'Toque no lugar certo.',
+    listaDeBairros: 'Escolha na lista o bairro ou a cidade.',
+    esperarBairros: 'Espere a lista abrir.',
+    semBairros: 'A lista não abriu. Tente de novo.',
     tocarDia: 'Toque no dia.',
     calendario: 'Escolha no calendário um dia de hoje em diante.',
   },
@@ -58,12 +52,12 @@ export const pedido = {
   mudar: 'Mudar',
   resumo: {
     servico: { nome: 'Serviço', mudar: (valor: string) => `Mudar o serviço: ${valor}`, falta: 'Falta dizer o serviço' },
-    bairro: { nome: 'Bairro', mudar: (valor: string) => `Mudar o bairro: ${valor}`, falta: 'Falta dizer o bairro' },
+    bairro: { nome: 'Onde', mudar: (valor: string) => `Mudar o lugar: ${valor}`, falta: 'Falta dizer onde' },
     quando: { nome: 'Quando', mudar: (valor: string) => `Mudar o dia: ${valor}`, falta: 'Falta dizer o dia' },
   },
-  /** Nobody attends this service there yet. The request stays open for 7 days (requests.expires_at). */
-  ninguem: (bairro: string) => `Ainda não temos ninguém para este serviço em ${bairro}.`,
-  ninguemAjuda: 'Você pode deixar o pedido guardado por 7 dias. Ele aparece para quem começar a atender aí.',
+  /** Nobody does this service yet. The request stays open for 7 days (requests.expires_at). */
+  ninguem: 'Ainda não temos ninguém para este serviço.',
+  ninguemAjuda: 'Você pode deixar o pedido guardado por 7 dias. Ele aparece para quem começar a atender.',
   contou: 'O que você contou',
   mais: 'Quer contar mais? (opcional)',
   perguntaOpcional: (pergunta: string) => `${pergunta} (opcional)`,

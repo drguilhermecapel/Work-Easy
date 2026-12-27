@@ -22,6 +22,8 @@ Documento O08 · métricas do concierge de 08/11 e protocolo de mobilidade propo
 
 ## Adendo de 21/12/2026: portões de partida e ciclo v2 (plano LO-02)
 
+> **Desde 26/12/2026 (DD246)** não há mais distritos: o atendimento é na cidade de São Paulo e na região metropolitana inteiras. Onde esta página diz "distrito", leia "a região"; a partida são 8 diaristas aprovadas, de qualquer lugar dela, e o portão de cidade pede a região verde por 8 semanas.
+
 **Célula de lançamento (plano, decisão 2).** Distritos: **Vila Mariana, Saúde e Moema** (slugs `vila-mariana`, `saude`, `moema`). Ocupações: **diarista e passadeira**, as duas com política conferida em `catalog/policies.json`. Ordem de abertura seguinte, sempre por portão: Campo Belo (`campo-belo`), Cursino (`cursino`), Ipiranga (`ipiranga`) e Jabaquara (`jabaquara`). Fora da célula, cliente e quem quer trabalhar vão para a lista de espera que já existe (`waitlist_entries`); a fila por distrito aparece ao lado de cada distrito em Administração > Configurações > Bairros do piloto e é o sinal de expansão. A referência no código é `config/launchCell.ts`; o filtro só vale quando você grava os 3 distritos ali (um toque em "Marcar só a célula de lançamento").
 
 **Ciclo v2, por portões e não por datas (plano, seção 5, Fase 4).** Substitui G1 a G4 da seção de portões para a célula; o ritmo é o seu (seção 7 do plano), e a partida prevista fica entre as semanas 8 e 12 do plano. As definições de pedido válido, proposta qualificada, serviço pago e o que não conta continuam as de antes.

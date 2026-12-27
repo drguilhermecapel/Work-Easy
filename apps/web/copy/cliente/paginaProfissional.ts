@@ -6,7 +6,7 @@ export const paginaProfissional = {
   agendar: 'Agendar',
   outros: 'Pedir a outros profissionais',
   pedir: 'Pedir este serviço',
-  pedirAjuda: 'O pedido vai para quem faz este serviço no seu bairro.',
+  pedirAjuda: 'O pedido vai para quem faz este serviço em São Paulo e região.',
 
   servicos: 'Serviços e preços',
   semServicos: 'Os preços ainda não estão aqui. Faça um pedido e veja o preço antes de escolher.',
@@ -21,7 +21,6 @@ export const paginaProfissional = {
 
   horarios: 'Horários de atendimento',
   horariosAjuda: 'Os horários livres de cada dia aparecem ao agendar.',
-  bairros: 'Bairros que atende',
   denuncia: 'Denunciar ou bloquear',
   denunciarPerfil: 'Denunciar este perfil',
   denunciarAvaliacao: 'Denunciar esta avaliação',

@@ -27,7 +27,7 @@ export const vitrine = {
   sheetText: 'Escape ou o botão Fechar devolvem o foco para quem abriu.',
   stepsTitle: 'Uma pergunta por tela',
   whatLabel: 'O que você precisa?',
-  whereLabel: 'Em qual bairro?',
+  whereLabel: 'Onde?',
   whenLabel: 'Quando?',
   whatOptions: [
     { value: 'diarista', label: 'Diarista' },

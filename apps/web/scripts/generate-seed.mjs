@@ -6,7 +6,9 @@
 // areas, occupations, occupation_policies; data/neighborhoods.json -> neighborhoods).
 // Run with `npm run db:seed`; test/seed.test.ts fails when either file is out of date.
 //
-// data/neighborhoods.json holds the 96 districts of the city of São Paulo, grouped in
+// data/neighborhoods.json holds the places served: the 96 districts of the city of São Paulo and
+// the other 38 cities of its metropolitan region (DD246), one row each with `city` (Lei Complementar
+// estadual 1.139/2011; zone "Grande São Paulo"). The districts are grouped in
 // zones by the region of their subprefeitura, as published by the Prefeitura de São
 // Paulo (SMUL/Infocidade, table "Área, população e densidade demográfica por
 // subprefeitura e distrito, 1970-2022"):
@@ -103,7 +105,7 @@ const policyValues = (slug, p) => [
  * @param {{ areas: { areas: Array<{slug: string, name: string, description?: string, icon?: string,
  *   occupations: Array<{slug: string, name: string, synonyms?: string[]}>}> },
  *   policies: Record<string, object>,
- *   neighborhoods: Array<{name: string, slug: string, zone: string}> }} input
+ *   neighborhoods: Array<{name: string, slug: string, zone: string, city?: string}> }} input
  * @returns {{ counts: Record<'areas' | 'occupations' | 'policies' | 'neighborhoods', number>, statements: string[] }}
  */
 function buildCatalog({ areas, policies, neighborhoods }) {
@@ -135,7 +137,7 @@ function buildCatalog({ areas, policies, neighborhoods }) {
   const policyRows = occupations.map(o => policyValues(o.slug, policies[o.slug]));
   const neighborhoodRows = [...neighborhoods]
     .sort((a, b) => a.slug.localeCompare(b.slug))
-    .map(n => [sqlString('São Paulo'), sqlString(n.name), sqlString(n.slug), sqlString(n.zone)]);
+    .map(n => [sqlString(n.city ?? 'São Paulo'), sqlString(n.name), sqlString(n.slug), sqlString(n.zone)]);
 
   const counts = {
     areas: areaRows.length,

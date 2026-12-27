@@ -5,7 +5,7 @@ import { todayInSaoPaulo } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
 import { useJourney } from '../../lib/useJourney';
 import { inicio } from '../../copy/trabalho/inicio';
-import { getPolicies, listMyDocuments, listMyNeighborhoodIds, listMyOccupations } from '../../services/providers';
+import { getPolicies, listMyDocuments, listMyOccupations } from '../../services/providers';
 import { listAvailability, listMyBookings } from '../../services/proAgenda';
 import { listOpenRequests } from '../../services/proMarketplace';
 import { listMyServices } from '../../services/proServices';
@@ -40,10 +40,9 @@ const settle = async <T,>(read: () => Promise<T>, fallback: T, errors: unknown[]
 const loadPanel = async (provider: ProviderRow) => {
   const errors: unknown[] = [];
   const approved = provider.status === 'approved';
-  const [bookings, occupations, neighborhoodIds, documents, services, availability, requests] = await Promise.all([
+  const [bookings, occupations, documents, services, availability, requests] = await Promise.all([
     settle(() => listMyBookings(provider.id), [], errors),
     settle(() => listMyOccupations(provider.id), [], errors),
-    settle(() => listMyNeighborhoodIds(provider.id), [], errors),
     settle(() => listMyDocuments(provider.id), [], errors),
     settle(() => listMyServices(provider.id), [], errors),
     settle(() => listAvailability(provider.id), [], errors),
@@ -67,7 +66,6 @@ const loadPanel = async (provider: ProviderRow) => {
       policies,
       documents,
       plan,
-      neighborhoodCount: neighborhoodIds.length,
       services,
       availabilityCount: availability.length,
     }),
@@ -123,7 +121,7 @@ const Panel: React.FC = () => {
                 {approved ? (
                   <p className="text-sm text-gray-700">
                     {panel.data.openRequests === 0
-                      ? 'Nenhum pedido novo para os seus bairros e ocupações agora.'
+                      ? 'Nenhum pedido novo para as suas ocupações agora.'
                       : `${panel.data.openRequests} ${panel.data.openRequests === 1 ? 'pedido espera' : 'pedidos esperam'} a sua proposta.`}{' '}
                     <Link to="/pro/pedidos" className={linkClass}>Ver pedidos</Link>
                   </p>

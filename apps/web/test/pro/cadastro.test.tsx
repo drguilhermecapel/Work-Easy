@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { meuCadastro } from '../../copy/trabalho/meuCadastro';
 import {
   NEIGHBORHOODS,
   baseTables,
@@ -182,7 +183,7 @@ describe('/pro/cadastro: becoming a provider', () => {
     await user.click(screen.getByRole('button', { name: 'Criar cadastro' }));
 
     // The form gives way to the steps, with the status always shown
-    expect(await screen.findByRole('heading', { name: '2. Bairros atendidos' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '2. Onde você está' })).toBeInTheDocument();
     const calls = fake.rpcCalls.filter(call => call.name === 'become_provider');
     expect(calls.at(-1)?.args).toEqual({
       p_display_name: 'Ana Souza',
@@ -251,40 +252,17 @@ describe('/pro/cadastro: steps of a draft provider', () => {
     expect(provider?.accepts_platform_requests).toBe(false);
   });
 
-  it('marks and unmarks the neighborhoods served', async () => {
+  it('keeps where the person is', async () => {
     draft();
     fake.tables.neighborhoods = () => ok(NEIGHBORHOODS);
     const user = userEvent.setup();
     renderPro('/pro/cadastro');
-
-    expect(await screen.findByText('Nenhum bairro escolhido.')).toBeInTheDocument();
-    await user.click(await screen.findByRole('checkbox', { name: /Lapa/ }));
-    expect(await screen.findByText('1 bairro escolhido.')).toBeInTheDocument();
-    const insert = fake.tableCalls.find(call => call.table === 'provider_neighborhoods' && call.op === 'insert');
-    expect(insert?.payload).toEqual({ provider_id: 'prov-1', neighborhood_id: 'nb-lapa' });
-
-    await user.click(screen.getByRole('checkbox', { name: /Pinheiros/ }));
-    expect(await screen.findByText('2 bairros escolhidos.')).toBeInTheDocument();
-    await user.click(screen.getByRole('checkbox', { name: /Lapa/ }));
-    expect(await screen.findByText('1 bairro escolhido.')).toBeInTheDocument();
-
-    await user.type(screen.getByLabelText('Buscar bairro'), 'santa');
-    expect(screen.getByRole('checkbox', { name: /Santana/ })).toBeInTheDocument();
-    expect(screen.queryByRole('checkbox', { name: /Pinheiros/ })).not.toBeInTheDocument();
-  });
-
-  it('reverts a neighborhood the server refuses to save, so the list shows what was saved', async () => {
-    draft();
-    fake.tables.neighborhoods = () => ok(NEIGHBORHOODS);
-    fake.tables.provider_neighborhoods = (call: TableCall) =>
-      call.op === 'insert' ? ruleError('neighborhood_unavailable') : ok(selected.map(id => ({ neighborhood_id: id })));
-    const user = userEvent.setup();
-    renderPro('/pro/cadastro');
-
-    expect(await screen.findByText('Nenhum bairro escolhido.')).toBeInTheDocument();
-    await user.click(await screen.findByRole('checkbox', { name: /Lapa/ }));
-    expect(await screen.findByText('Nenhum bairro escolhido.')).toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: /Lapa/ })).not.toBeChecked();
+    const place = await screen.findByLabelText(meuCadastro.lugar.rotulo);
+    await user.clear(place);
+    await user.type(place, 'santa');
+    await user.click(await screen.findByRole('button', { name: 'Santana' }));
+    await user.click(screen.getByRole('button', { name: meuCadastro.nome.salvar }));
+    await waitFor(() => expect(fake.tableCalls.find(call => call.table === 'providers' && call.op === 'update')?.payload).toEqual({ base_neighborhood_id: 'nb-santana' }));
   });
 
   it('asks for the documents the policy requires, sends them to the upload function and lists them', async () => {

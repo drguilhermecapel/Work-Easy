@@ -11,14 +11,13 @@ export const home = {
   shortcutsTitle: 'Comece por aqui',
   work: 'Quero trabalhar',
   all: 'Ver todos os serviços',
-  /** While the launch cell is on (config/launchCell.ts): where it starts, and what is still to come. */
+  /** While the launch cell is on (config/launchCell.ts): where they are, and what is still to come. */
   cellTitle: 'Começamos por aqui',
-  cellPlace: 'Em Vila Mariana, Saúde e Moema.',
-  cellSomePlace: 'Em alguns bairros de São Paulo.',
+  cellPlace: 'Em toda a cidade de São Paulo e na região metropolitana.',
   soon: 'Outros serviços: em breve',
   soonHelp: 'Escolha o serviço e entre na lista de espera.',
-  city: 'Serviços na cidade de São Paulo',
-  otherCity: 'Não é de São Paulo? Por enquanto atendemos só aqui.',
+  city: 'Serviços em São Paulo e região metropolitana',
+  otherCity: 'É de outra cidade? Por enquanto atendemos só aqui.',
   ongoingTitle: 'Em andamento',
   ongoingKinds: { pedido: 'Pedido', atendimento: 'Serviço' },
   /** The one action of the "Em andamento" card. */

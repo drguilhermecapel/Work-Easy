@@ -1,8 +1,8 @@
 // Texts of the city question (components/cliente/CityInterest.tsx, plan SC-07).
-// Convention in docs/arquitetura/textos.md. Nothing may suggest the service exists outside São Paulo.
+// Convention in docs/arquitetura/textos.md. Nothing may suggest the service exists outside the region of São Paulo.
 
 export const cidade = {
-  abrir: 'Não é de São Paulo?',
+  abrir: 'É de outra cidade?',
   titulo: 'Qual é a sua cidade?',
   estado: 'Estado',
   cidade: 'Cidade',
@@ -11,8 +11,8 @@ export const cidade = {
   registrando: 'Anotando…',
   faltaEstado: 'Escolha o estado.',
   faltaCidade: 'Escreva o nome da cidade.',
-  honesto: 'Hoje atendemos só a cidade de São Paulo. Sua cidade ficou anotada.',
-  servida: 'Você está em São Paulo: pode pedir aqui mesmo.',
+  honesto: 'Hoje atendemos só São Paulo e a região metropolitana. Sua cidade ficou anotada.',
+  servida: 'A gente atende a sua cidade: pode pedir aqui mesmo.',
   semDado: 'Guardamos só o nome da cidade, nada sobre você.',
   fechar: 'Fechar',
   estados: {

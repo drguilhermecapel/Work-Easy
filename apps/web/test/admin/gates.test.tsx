@@ -53,7 +53,7 @@ describe('gate scoreboard (plan LO-06)', () => {
       renderAdmin('/admin/painel');
       const section = await screen.findByRole('region', { name: t.titulo });
       const cell = await within(section).findByRole('table', { name: 'Diarista · Moema' });
-      for (const level of ['Categoria', 'Distrito', 'Cidade', 'País']) {
+      for (const level of ['Categoria', 'Região', 'Cidade', 'País']) {
         expect(within(section).getByRole('heading', { name: level, level: 3 })).toBeInTheDocument();
       }
       expect(row(cell, /Profissionais aprovados/)).toHaveTextContent(/352/);
@@ -63,10 +63,5 @@ describe('gate scoreboard (plan LO-06)', () => {
       expect(row(city, /Segunda pessoa operando/)).toHaveTextContent(t.aMao);
     });
 
-    it('says when the cell was not saved yet', async () => {
-      resetWorld({ tables: { admin_liquidity_gates: [{ ...gates, cell: [], districts: [] }] } });
-      renderAdmin('/admin/painel');
-      expect(await screen.findByText(t.semCelula)).toBeInTheDocument();
-    });
   });
 });

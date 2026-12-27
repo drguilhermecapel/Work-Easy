@@ -10,7 +10,7 @@ import Button from '../components/ui/Button';
 import Skeleton from '../components/ui/Skeleton';
 import { simpleButton, simpleInput } from '../components/ui/classes';
 import { loadPublicSettings } from '../config/features';
-import { LAUNCH_CELL, openServices } from '../config/launchCell';
+import { openServices } from '../config/launchCell';
 import { useAuth } from '../contexts/AuthContext';
 import { home as t } from '../copy/cliente/home';
 import { lazyPiece } from '../lib/lazyPiece';
@@ -239,10 +239,8 @@ const HomeSimples: React.FC = () => {
   const asksWork = engine?.isWork(query) ?? false;
   useEffect(() => whenIdle(prime), [prime]);
   const shortcuts = shortcutsOf(settings.data?.featuredOccupations ?? [], lexical);
-  // The owner saved the districts of the launch: these services are open, and the others are still to come
-  const pilot = settings.data?.pilotNeighborhoods ?? [];
-  const cell = openServices(pilot, settings.data?.featuredOccupations ?? []) !== null;
-  const wholeCell = pilot.length === LAUNCH_CELL.districts.length && LAUNCH_CELL.districts.every(slug => pilot.includes(slug));
+  // The owner named the open services: the others are still to come
+  const cell = openServices(settings.data?.featuredOccupations ?? []) !== null;
   const userId = auth.mode === 'backend' && auth.session ? auth.authUser?.id : undefined;
 
   return (
@@ -255,7 +253,7 @@ const HomeSimples: React.FC = () => {
           <h2 id="home-atalhos" className="text-lg font-semibold text-gray-800">
             {cell ? t.cellTitle : t.shortcutsTitle}
           </h2>
-          {cell && <p className="text-base text-gray-600">{wholeCell ? t.cellPlace : t.cellSomePlace}</p>}
+          {cell && <p className="text-base text-gray-600">{t.cellPlace}</p>}
           <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-3">
             {shortcuts.map(({ slug, name }) => (
               <li key={slug}>
@@ -290,7 +288,7 @@ const HomeSimples: React.FC = () => {
         {cell && <p className="text-base text-gray-600">{t.soonHelp}</p>}
       </div>
 
-      {/* The served area, said as what it is: the catalogue covers one city. Never the device's position. */}
+      {/* The served area, said as what it is: the city and its region. Never the device's position. */}
       <div className="space-y-1 text-base text-gray-600">
         <p className="flex items-center gap-2">
           <MapPin size={16} aria-hidden="true" />

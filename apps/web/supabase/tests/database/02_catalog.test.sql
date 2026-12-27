@@ -6,7 +6,7 @@
 -- saved another value in the shared local database. Every other file starts from the
 -- pinned values of tests.setup_fixture().
 begin;
-select plan(29);
+select plan(30);
 select has_function('tests', 'setup_fixture', 'test helpers are installed (run 00_helpers first)');
 create temp table saved_settings as select key, value from public.platform_settings;
 select tests.setup_fixture();
@@ -24,6 +24,8 @@ select is((select value from saved_settings where key = 'labor_lock_days_per_wee
           'labor lock 2 days per week');
 select is((select count(*)::int from public.neighborhoods where city = 'São Paulo' and slug not like 't-%'), 96,
           'seed has the 96 districts of São Paulo');
+select is((select count(*)::int from public.neighborhoods where zone = 'Grande São Paulo' and city <> 'São Paulo' and city = name), 38,
+          'and the other 38 cities of the metropolitan region (DD246)');
 
 -- anon
 select tests.authenticate_anon();

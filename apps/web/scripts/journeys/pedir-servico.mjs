@@ -17,7 +17,7 @@ const newScreens = async j => {
   await page.getByRole('link', { name: /^Diarista/ }).first().click();
   await question('Onde vai ser o serviço?');
   await j.step('bairro');
-  await tap('Não é de São Paulo?');
+  await tap('É de outra cidade?');
   await j.step('outra-cidade');
   if (j.mock) {
     await tap(/^Estado/);
@@ -28,7 +28,7 @@ const newScreens = async j => {
     await j.step('outra-cidade-anotada');
   }
   await tap('Fechar');
-  // A popular name, which is not one of the 96 districts
+  // A popular name, which is not one of the places of the list
   await field('Onde vai ser o serviço?').fill('vila madalena');
   await j.step('bairro-digitado');
   await tap('Vila Madalena (Pinheiros)');
@@ -73,7 +73,7 @@ export const journey = {
     await j.step('servico-escolhido');
     await page.getByRole('button', { name: 'Continuar' }).click();
     await j.step('bairro');
-    await page.getByLabel(/Bairro/).first().selectOption({ index: 1 });
+    await page.getByLabel(/Onde o serviço/).first().selectOption({ index: 1 });
     await page.getByRole('button', { name: 'Continuar' }).click();
     await j.step('descricao-e-quando');
     await page.getByLabel(/Descreva o que você precisa/).fill('Limpeza de apartamento de 2 quartos, com janelas e banheiro.');

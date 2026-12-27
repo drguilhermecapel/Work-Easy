@@ -76,7 +76,6 @@ export interface PendencyInput {
   documents: ProviderDocumentRow[];
   /** The server's plan (QT-03). It only changes the list when the documents are asked for by stage. */
   plan?: VerificationPlan | null;
-  neighborhoodCount: number;
   services: Pick<ServiceRow, 'active'>[];
   availabilityCount: number;
 }
@@ -105,7 +104,7 @@ interface Asked {
 
 /** What is still missing in the registration, each item with the screen that fixes it. */
 export const computePendencies = (input: PendencyInput): Pendency[] => {
-  const { provider, occupations, policies, documents, neighborhoodCount, services, availabilityCount } = input;
+  const { provider, occupations, policies, documents, services, availabilityCount } = input;
   const list: Pendency[] = [];
   const byStage = input.plan?.progressive ? input.plan : null;
   const asked: Asked[] = byStage
@@ -142,8 +141,8 @@ export const computePendencies = (input: PendencyInput): Pendency[] => {
   if (canActivatePayout(provider, occupations) && wanted('missing', 'repasse').length > 0) {
     list.push({ id: 'payout', text: verificacao.faltaRepasse, to: '/pro/recebimentos' });
   }
-  if (neighborhoodCount === 0) {
-    list.push({ id: 'neighborhoods', text: 'Escolha os bairros em que você atende. Sem isso você não recebe pedidos.', to: '/pro/cadastro' });
+  if (!provider.base_neighborhood_id) {
+    list.push({ id: 'neighborhoods', text: 'Diga o bairro ou a cidade em que você está. Sem isso você não recebe pedidos.', to: '/pro/cadastro' });
   }
   if (provider.status === 'draft' && missing.length === 0 && rejected.length === 0) {
     list.push({ id: 'submit', text: 'Envie o cadastro para análise.', to: '/pro/cadastro' });

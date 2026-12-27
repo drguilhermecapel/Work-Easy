@@ -145,7 +145,7 @@ describe('ocupação regulamentada contra o Supabase real', () => {
     }
   });
 
-  it('recebe pedidos da ocupação, e só dos bairros que atende', async () => {
+  it('recebe pedidos da ocupação, de qualquer lugar da região, depois de dizer onde está', async () => {
     const request = must(
       await client.client
         .from('requests')
@@ -164,13 +164,16 @@ describe('ocupação regulamentada contra o Supabase real', () => {
     const proposal = await provider.client.from('proposals').insert({ request_id: request.id, price_cents: 25000 });
     expect(proposal.error).toBeNull();
 
-    // sem o bairro na área atendida, o pedido some para ele
-    must(await provider.client.from('provider_neighborhoods').delete().eq('provider_id', provider.id).select('provider_id'), 'sair do bairro');
-    expect(must(await provider.client.rpc('open_requests_for_me'), 'open_requests_for_me').map(row => row.id)).not.toContain(request.id);
-    must(
-      await provider.client.from('provider_neighborhoods').insert({ provider_id: provider.id, neighborhood_id: hood.id }).select('provider_id'),
-      'voltar ao bairro',
-    );
+    // o lugar só ordena (DD246): em outra cidade, o pedido continua; sem lugar nenhum, some
+    const moveTo = async (place: string | null) =>
+      expect(must(await provider.client.from('providers').update({ base_neighborhood_id: place }).eq('id', provider.id).select('id'), 'onde está')).toHaveLength(1);
+    const seen = async () => must(await provider.client.rpc('open_requests_for_me'), 'open_requests_for_me').map(row => row.id);
+    const city = must(await world.anon.from('neighborhoods').select('id').eq('slug', 'guarulhos').single(), 'Guarulhos');
+    await moveTo(city.id);
+    expect(await seen()).toContain(request.id);
+    await moveTo(null);
+    expect(await seen()).not.toContain(request.id);
+    await moveTo(hood.id);
   });
 
   it('rejeitar um documento tira a aprovação, a ocupação sai da busca e só o admin devolve', async () => {

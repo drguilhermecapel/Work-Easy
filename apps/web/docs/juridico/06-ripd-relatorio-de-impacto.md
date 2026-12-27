@@ -222,7 +222,7 @@ Cada tratamento tem o fluxo, da coleta à eliminação, e a tabela de dados. Tud
 4. **Envio ao fornecedor.** Manda a instrução de sistema, a lista de candidatos e o texto do cliente. **Não manda** nome, e-mail, telefone nem o id do usuário. Esta descrição vale para `request-assist`. `quote-assist` manda a descrição do serviço e dados da ocupação do catálogo; `care-summary` manda relatórios (3.2, item 9).
 5. **Resposta.** Estrutura fixa: ocupação (só entre os candidatos, ou "nenhuma"), urgente (sim ou não) e resumo de até 3 frases (até 500 caracteres). A função valida e devolve ao aplicativo. Não grava o texto nem o resumo. Grava só o horário de cada chamada concedida, sem texto (`assist_usage_events`). O expurgo diário apaga o que tem mais de 1 dia; a função também apaga, a cada chamada, as do próprio usuário com mais de 2 horas.
 6. **No fornecedor** (páginas do fornecedor lidas em 23/10/2026): entradas e saídas são apagadas automaticamente em 30 dias, com exceções (acordo de retenção zero; retenção maior para aplicar a política de uso, até 2 anos, e 7 anos para notas de classificação; exigência legal); clientes pagos de API não têm exclusão pontual; os dados ficam armazenados nos EUA e o tráfego pode ser roteado a EUA, Europa, Ásia e Austrália; os termos comerciais dizem que o fornecedor "may not train models on Customer Content", ou seja, não pode treinar modelos com o conteúdo do cliente (lido em 08/11/2026).
-7. **Depois.** Se o cliente aproveitar o resumo no pedido, ele vira `requests.description`, que os prestadores aprovados da ocupação e do bairro leem, sem telefone nem e-mail do cliente.
+7. **Depois.** Se o cliente aproveitar o resumo no pedido, ele vira `requests.description`, que os prestadores aprovados da ocupação, em toda a região, leem, sem telefone nem e-mail do cliente.
 
 **Dados**
 
@@ -267,7 +267,7 @@ Cada tratamento tem o fluxo, da coleta à eliminação, e a tabela de dados. Tud
 | Cliente do prestador | Terceiro cobrado por prestador Pro | Do prestador | Não | Nem sempre |
 | Administrador | Pessoa do controlador | Criado só pela service role (`admins`) | Não | Sim |
 
-**Volume.** Zero titulares reais hoje. Não há projeção `[incerto]`. O catálogo tem 1.710 ocupações e o seed de bairros cobre a cidade de São Paulo (96 bairros). O critério de partida do Cuidado em `docs/DECISOES.md` é um piloto com pelo menos 3 famílias em modo concierge, o que é uma condição, não uma estimativa de volume.
+**Volume.** Zero titulares reais hoje. Não há projeção `[incerto]`. O catálogo tem 1.710 ocupações e o seed de lugares cobre a cidade de São Paulo (96 distritos) e as outras 38 cidades da região metropolitana. O critério de partida do Cuidado em `docs/DECISOES.md` é um piloto com pelo menos 3 famílias em modo concierge, o que é uma condição, não uma estimativa de volume.
 
 **Crianças.** Das 1.710 ocupações do catálogo, 165 estão marcadas `audienceMinors` (público de menores) e todas exigem certidão de antecedentes. Entre as 67 ocupações com unidade de preço `plantao`, 9 são marcadas para menores (por exemplo babá e cuidadora de recém-nascido). Pela regra do produto, a pessoa assistida tem 18 anos completos, declarado por quem cadastra (migração 20261110500005); o sistema não verifica a declaração. Essas ocupações para menores conflitam com essa regra, e o conflito fica em aberto (Pontos para o advogado, item 4).
 
@@ -458,7 +458,7 @@ Cada tratamento tem o fluxo, da coleta à eliminação, e a tabela de dados. Tud
 |---|---|---|
 | R11 | **3.** Ao ligar a tela, todo uso envia texto livre. A instrução do modelo até prevê relato de emergência de saúde. Não há aviso, consentimento nem mecanismo do art. 33 demonstrado | **3.** Dado pessoal, possivelmente sensível, fora do Brasil, sem controle do titular e difícil de reverter |
 | R12 | **3.** Os termos do fornecedor dizem 30 dias de retenção automática e que não há exclusão pontual para clientes pagos de API | **2.** O titular pede exclusão (art. 18) e o controlador não consegue antecipar o prazo. O apagamento automático é curto, o que limita o dano |
-| R13 | **2.** Só se o cliente escrever isso. O modelo costuma seguir a instrução de omitir nome e telefone, mas isso não é garantia | **2.** Todos os prestadores aprovados da ocupação e do bairro leem o pedido |
+| R13 | **2.** Só se o cliente escrever isso. O modelo costuma seguir a instrução de omitir nome e telefone, mas isso não é garantia | **2.** Os prestadores aprovados da ocupação, em toda a região, leem o pedido |
 | R14 | **2.** Modelos erram e podem ser induzidos por texto malicioso | **2.** Sem validação, a saída poderia carregar conteúdo arbitrário. Com o esquema fixo, o pior caso é uma categoria errada ou um resumo estranho |
 
 **T4. Pagamentos**

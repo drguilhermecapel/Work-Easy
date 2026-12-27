@@ -47,8 +47,8 @@ describe('/pedido in concierge mode (no backend)', () => {
 
     // Step 2: a neighborhood is required
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
-    expect(screen.getByRole('alert')).toHaveTextContent('Escolha o bairro');
-    await user.selectOptions(screen.getByLabelText(/Bairro onde o serviço será feito/), 'Pinheiros');
+    expect(screen.getByRole('alert')).toHaveTextContent('Escolha onde o serviço será feito');
+    await user.selectOptions(screen.getByLabelText(/Onde o serviço será feito/), 'Pinheiros');
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
 
     // Step 3: description with at least 10 characters
@@ -74,7 +74,7 @@ describe('/pedido in concierge mode (no backend)', () => {
         'Olá! Quero fazer um pedido pelo WorkEasy.',
         '',
         'Serviço: Diarista',
-        'Bairro: Pinheiros (São Paulo)',
+        'Onde: Pinheiros (São Paulo)',
         'Quando: sábado de manhã',
         'É urgente.',
         'Descrição: Faxina de apartamento de 2 quartos & janelas',

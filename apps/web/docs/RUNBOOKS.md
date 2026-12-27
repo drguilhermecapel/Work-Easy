@@ -1122,6 +1122,8 @@ Conferidos contra o banco local desta rodada (migrações `20261124100001` a `20
 
 ### 1. Abrir ou fechar a linha Cuidado e definir os bairros do piloto
 
+> Desde 26/12/2026 (DD246), `pilot_neighborhoods` não muda mais nada nas telas: o atendimento é na cidade de São Paulo e na região metropolitana inteiras. A lista gravada só separa o placar dos portões por distrito. Deixe em `[]`.
+
 **O que são.** Duas chaves públicas de `platform_settings`: `care_line_open` (booleano; `false` deixa a linha fora do menu de quem ainda não está nela) e `pilot_neighborhoods` (lista JSON de slugs de `neighborhoods`; `[]` oferece todos os bairros no formulário de pedido).
 
 **Logado como admin** (grava `audit_log` pela função):

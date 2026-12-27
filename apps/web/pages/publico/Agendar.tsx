@@ -11,6 +11,8 @@ import { useAsync } from '../../lib/useAsync';
 import { clearDraft, readDraft, useDraft } from '../../lib/useDraft';
 import { useGoOn, useWhenHere } from '../../lib/whenHere';
 import { INSTANT_LEAD_MS, NOTES_MAX, bookDirect, getProviderPage, type ProviderPage } from '../../services/discovery';
+import { listNeighborhoods } from '../../services/neighborhoods';
+import DistrictField from '../../components/address/DistrictField';
 import BackendNotice from '../../components/BackendNotice';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
@@ -18,7 +20,6 @@ import TermsGate from '../../components/TermsGate';
 import SlotPicker from '../../components/cliente/SlotPicker';
 import { formatDuration, formatLongDay, formatPriceRange, formatTime } from '../../components/cliente/format';
 import LargeChoice from '../../components/ui/LargeChoice';
-import Select from '../../components/ui/Select';
 import StepFlow, { type FlowStep } from '../../components/ui/StepFlow';
 import { cardClassRoomy, simpleButton, simpleInput, simpleLabel, simpleSecondaryButton } from '../../components/ui/classes';
 import { simpleScope } from '../../components/ui/simpleScope';
@@ -44,7 +45,7 @@ const EMPTY: Draft = { serviceId: '', start: '', end: '', where: '', notes: '' }
  * whoever signs in on the way comes back to the last screen.
  */
 const BookingFlow: React.FC<{ page: ProviderPage; onStale: () => void }> = ({ page, onStale }) => {
-  const { provider, services, neighborhoods } = page;
+  const { provider, services } = page;
   const auth = useAuth();
   const navigate = useNavigate();
   const draftKey = `agendar:${provider.slug}`;
@@ -62,7 +63,9 @@ const BookingFlow: React.FC<{ page: ProviderPage; onStale: () => void }> = ({ pa
   const instant = service?.instant_booking === true;
   const chosen: Period | null = draft.start ? { start: new Date(draft.start), end: new Date(draft.end) } : null;
   const slot = chosen && chosen.start.getTime() > after ? chosen : null;
-  const where = neighborhoods.length === 1 ? neighborhoods[0].id : neighborhoods.find(item => item.id === draft.where)?.id;
+  // The place is asked only when the time is confirmed at once: otherwise it comes with the address, after the yes
+  const places = useAsync(() => (instant ? listNeighborhoods() : Promise.resolve(undefined)), `lugares:${instant}`);
+  const where = places.data?.find(item => item.id === draft.where)?.id;
   const signedIn = auth.isAuthenticated ? auth.authUser : null;
   const toOthers = `/pedido?servico=${encodeURIComponent(service?.occupation_slug ?? services[0].occupation_slug)}`;
 
@@ -184,13 +187,18 @@ const BookingFlow: React.FC<{ page: ProviderPage; onStale: () => void }> = ({ pa
           </dd>
         </dl>
         <p>{instant ? naHora.depois : `${t.aceite(provider.display_name)} ${t.precoAjuda}`}</p>
-        {instant && neighborhoods.length > 1 && (
-          <Select
-            label={naHora.pagina.bairro}
-            options={neighborhoods.map(item => ({ value: item.id, label: item.name }))}
-            value={where ?? null}
-            onChange={value => update({ where: value })}
-          />
+        {instant && (
+          <>
+            <DistrictField
+              id="agendar-lugar"
+              label={naHora.pagina.bairro}
+              districts={places.data}
+              failed={!!places.error}
+              value={where ?? ''}
+              onChange={id => update({ where: id })}
+            />
+            <ErrorAlert error={places.error} withAction onRetry={places.reload} />
+          </>
         )}
         <div>
           <label htmlFor="agendar-recado" className={simpleLabel}>{t.recado}</label>

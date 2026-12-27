@@ -14,14 +14,14 @@ import { baseTables, functionData, NEIGHBORHOODS, occupationRow, ok, policyRow, 
 // Saving takes seconds on a weak network, and the person may go to another screen meanwhile: the answer that arrives
 // then must not take them out of there. With the router of the site, as the one in memory has no history of the browser.
 
-let pilotNeighborhoods: string[];
+let featuredOccupations: string[];
 vi.mock('../../lib/supabase', async () => {
   const { createProFake } = await import('./fake');
   return { supabase: createProFake(), backendEnabled: true };
 });
 vi.mock('../../config/features', async importOriginal => {
   const original = await importOriginal<typeof import('../../config/features')>();
-  return { ...original, loadPublicSettings: () => Promise.resolve({ ...original.DEFAULT_SETTINGS, pilotNeighborhoods, featuredOccupations: [] }) };
+  return { ...original, loadPublicSettings: () => Promise.resolve({ ...original.DEFAULT_SETTINGS, featuredOccupations }) };
 });
 const { supabase } = await import('../../lib/supabase');
 const { AuthProvider } = await import('../../contexts/AuthContext');
@@ -88,7 +88,7 @@ beforeEach(() => {
   onTheirWay.clear();
   latest.clear();
   answer = null;
-  pilotNeighborhoods = [];
+  featuredOccupations = [];
   fake.tables = { ...baseTables({ provider: providerRow() }), provider_clients: () => ok([]) };
 });
 
@@ -245,45 +245,21 @@ it('a quote written by hand keeps the phone of the client whose name is correcte
   expect(screen.getByLabelText('Celular do cliente (opcional)')).toHaveValue('11 91234-5678');
 });
 
-it('a district being saved leaves in another screen who went there, and "Pronto" ends when they come back before it opens', async () => {
+it('a place being saved leaves in another screen who went there, and ends when they come back before it opens', async () => {
   const t = meuCadastro;
-  fake.tables.provider_neighborhoods = (call: TableCall) => (call.op === 'insert' ? later(() => ok(null)) : ok([]));
+  const works = fake.tables.providers;
+  fake.tables.providers = (call: TableCall) => (call.op === 'update' ? later(() => works(call) as ReturnType<typeof ok>) : works(call));
   visit('/pro/cadastro?parte=bairros');
-  await userEvent.type(await screen.findByLabelText(t.bairros.procurar), 'Santana');
-  await userEvent.click(await screen.findByRole('checkbox', { name: 'Santana' }));
-  await userEvent.click(screen.getByRole('button', { name: t.bairros.pronto }));
+  await waitFor(() => expect(screen.getByLabelText(t.lugar.rotulo)).toHaveValue('Lapa'));
+  await userEvent.click(screen.getByRole('button', { name: t.nome.salvar }));
   await onItsWay();
   await userEvent.click(screen.getByRole('link', { name: 'tela que demora' }));
   expect(screen.getByRole('button', { name: t.nome.salvando })).toBeDisabled();
   await arrives();
   expect(where()).toBe('/demora');
-  expect(screen.getByRole('button', { name: t.bairros.pronto })).toBeEnabled();
   await phoneBack();
-  await waitFor(() => expect(screen.queryByLabelText(t.bairros.procurar)).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByLabelText(t.lugar.rotulo)).not.toBeInTheDocument());
   expect(where()).toBe('/pro/cadastro');
-});
-
-it('a district marked after "Pronto" keeps the person there until "Pronto" again', async () => {
-  const t = meuCadastro;
-  const waiting: Array<() => void> = [];
-  fake.tables.provider_neighborhoods = (call: TableCall) => (call.op === 'insert' ? new Promise(resolve => { waiting.push(() => resolve(ok(null))); }) as never : ok([]));
-  visit('/pro/cadastro?parte=bairros');
-  const mark = async (name: string) => {
-    await userEvent.clear(await screen.findByLabelText(t.bairros.procurar));
-    await userEvent.type(screen.getByLabelText(t.bairros.procurar), name);
-    await userEvent.click(await screen.findByRole('checkbox', { name }));
-  };
-  await mark('Santana');
-  await userEvent.click(screen.getByRole('button', { name: t.bairros.pronto }));
-  await mark('Lapa');
-  await act(async () => {
-    waiting.forEach(answered => answered());
-    await new Promise(resolve => setTimeout(resolve, 100));
-  });
-  expect(waiting).toHaveLength(2);
-  expect(screen.getByRole('checkbox', { name: 'Lapa' })).toBeChecked();
-  await userEvent.click(screen.getByRole('button', { name: t.bairros.pronto }));
-  await waitFor(() => expect(screen.queryByLabelText(t.bairros.procurar)).not.toBeInTheDocument());
 });
 
 it('a receiving account being opened leaves in another screen who went there', async () => {
@@ -352,7 +328,7 @@ describe('a place in the waiting list being saved', () => {
   const tap = async (name: string) => userEvent.click(await screen.findByRole('button', { name }));
   const place = (occupation: string) => ({ occupation_slug: occupation, neighborhood_id: 'nb-lapa', coverage: 'zona' });
   beforeEach(() => {
-    pilotNeighborhoods = ['santana'];
+    featuredOccupations = ['encanador'];
     fake.tables = {
       ...baseTables({ provider: null }),
       profiles: () => ok(profileRow(USER_ID, { role: 'client', full_name: 'Joana Lima', phone: '+5511912345678' })),
@@ -377,6 +353,8 @@ describe('a place in the waiting list being saved', () => {
     fake.rpcs.my_worker_waitlist = () => ok(place('diarista'));
     visit('/pro/cadastro');
     await tap(t.mudar);
+    await userEvent.clear(await screen.findByLabelText(t.oQue));
+    await userEvent.type(screen.getByLabelText(t.oQue), 'passadeira');
     await tap('Passadeira');
     await screen.findByLabelText(t.onde);
     await tap('Continuar');

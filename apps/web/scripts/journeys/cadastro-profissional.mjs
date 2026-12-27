@@ -26,7 +26,7 @@ const mockRegistration = async page => {
   const state = key => ({ state: sent.has(key) ? 'submitted' : 'missing', rejection_reason: null });
   const on = (path, build) => page.route(url => url.pathname.includes(path), route => (route.request().method() === 'OPTIONS' ? route.fulfill(answer({})) : route.fulfill(answer(build(route.request())))));
   await on('/rest/v1/providers', () =>
-    started ? { id, user_id: id, display_name: started.p_display_name, slug: 'diarista-de-teste', bio: null, avatar_path: null, status, plan: 'free', base_neighborhood_id: null, accepts_platform_requests: true, created_at: new Date().toISOString(), review_due_at: status === 'pending_review' ? '2099-12-24' : null } : null,
+    started ? { id, user_id: id, display_name: started.p_display_name, slug: 'diarista-de-teste', bio: null, avatar_path: null, status, plan: 'free', base_neighborhood_id: started.p_neighborhood, accepts_platform_requests: true, created_at: new Date().toISOString(), review_due_at: status === 'pending_review' ? '2099-12-24' : null } : null,
   );
   await on('/rest/v1/rpc/start_provider', request => {
     started = request.postDataJSON();
@@ -73,9 +73,9 @@ const newScreens = async j => {
   await j.step('o-que-voce-faz-escrito');
   // A tap on an option goes on by itself
   await page.getByRole('button', { name: 'Diarista', exact: true }).click();
-  await question('Em que bairro você trabalha?');
+  await question('Onde você está?');
   await j.step('bairro');
-  await page.getByLabel('Em que bairro você trabalha?').fill('saude');
+  await page.getByLabel('Onde você está?').fill('saude');
   await page.getByRole('button', { name: 'Saúde', exact: true }).waitFor();
   await j.step('bairro-escrito');
   await page.getByRole('button', { name: 'Saúde', exact: true }).click();

@@ -261,6 +261,8 @@ export interface ProviderChanges {
   display_name?: string;
   bio?: string | null;
   accepts_platform_requests?: boolean;
+  /** Where the person is (neighborhoods.id). */
+  base_neighborhood_id?: string;
 }
 
 export const updateMyProvider = (providerId: string, changes: ProviderChanges): Promise<ProviderRow> =>
@@ -278,6 +280,7 @@ export const updateMyProvider = (providerId: string, changes: ProviderChanges): 
       if (bio.length > 2000) throw new AppError('invalid_input', { message: 'A apresentação pode ter até 2000 caracteres.' });
       row.bio = bio || null;
     }
+    if (changes.base_neighborhood_id !== undefined) row.base_neighborhood_id = changes.base_neighborhood_id;
     if (changes.accepts_platform_requests !== undefined) row.accepts_platform_requests = changes.accepts_platform_requests;
     return unwrap<ProviderRow>(await db().from('providers').update(row).eq('id', providerId).select(PROVIDER_COLUMNS).single());
   });
@@ -297,28 +300,6 @@ export const listMyOccupations = (providerId: string): Promise<ProviderOccupatio
       await db().from('provider_occupations').select(OCCUPATION_COLUMNS).eq('provider_id', providerId).order('is_primary', { ascending: false }),
     ),
   );
-
-// ---- Service area -------------------------------------------------------------
-
-export const listMyNeighborhoodIds = (providerId: string): Promise<string[]> =>
-  guard(async () => {
-    const rows = unwrap<Array<{ neighborhood_id: string }>>(
-      await db().from('provider_neighborhoods').select('neighborhood_id').eq('provider_id', providerId),
-    );
-    return rows.map(row => row.neighborhood_id);
-  });
-
-export const addMyNeighborhood = (providerId: string, neighborhoodId: string): Promise<void> =>
-  guard(async () => {
-    unwrapMaybe<unknown>(await db().from('provider_neighborhoods').insert({ provider_id: providerId, neighborhood_id: neighborhoodId }));
-  });
-
-export const removeMyNeighborhood = (providerId: string, neighborhoodId: string): Promise<void> =>
-  guard(async () => {
-    unwrapMaybe<unknown>(
-      await db().from('provider_neighborhoods').delete().eq('provider_id', providerId).eq('neighborhood_id', neighborhoodId),
-    );
-  });
 
 // ---- Documents ----------------------------------------------------------------
 

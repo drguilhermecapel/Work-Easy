@@ -7,7 +7,7 @@ export const chamarAgora = {
   opcao: 'Agora',
   confirmar: 'Confira e chame',
   faixa: (de: string, ate: string) => (de === ate ? `O serviço custa ${de}.` : `O serviço custa de ${de} a ${ate}.`),
-  comoFunciona: 'Avisamos quem está livre no bairro. A primeira pessoa que aceitar fica com o serviço.',
+  comoFunciona: 'Avisamos quem está livre. A primeira pessoa que aceitar fica com o serviço.',
   semNinguem: 'Ninguém está livre agora. Você pode enviar o pedido e receber propostas.',
   chamar: 'Chamar agora',
   entrarChamar: 'Entrar e chamar',

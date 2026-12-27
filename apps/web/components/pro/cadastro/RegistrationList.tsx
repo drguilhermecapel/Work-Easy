@@ -8,7 +8,7 @@ import { useProvider } from '../proContext';
 import { partHref } from './registration';
 
 /** What can be changed after the registration was sent: a row for each part, with where it stands when that is known. */
-const RegistrationList: React.FC<{ neighborhoods?: number; allSent?: boolean; work?: string }> = ({ neighborhoods, allSent, work }) => {
+const RegistrationList: React.FC<{ place?: string | null; allSent?: boolean; work?: string }> = ({ place, allSent, work }) => {
   const { provider } = useProvider();
   return (
     <section aria-labelledby="cad-mudar" className="space-y-3">
@@ -19,7 +19,7 @@ const RegistrationList: React.FC<{ neighborhoods?: number; allSent?: boolean; wo
         to={partHref('bairros')}
         icon={<MapPin size={24} />}
         label={t.partes.bairros}
-        description={neighborhoods === undefined ? undefined : t.quantosBairros(neighborhoods)}
+        description={place === undefined ? undefined : place ?? t.faltaLugar}
       />
       <LargeChoice
         to={partHref('documentos')}

@@ -104,7 +104,7 @@ export const approvedProvider = (id: string): Row => ({
   avatar_path: null,
   status: 'approved',
   plan: 'free',
-  base_neighborhood_id: null,
+  base_neighborhood_id: 'nb-lapa',
   accepts_platform_requests: true,
   created_at: '2030-01-01T00:00:00Z',
 });

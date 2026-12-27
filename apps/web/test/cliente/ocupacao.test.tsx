@@ -70,22 +70,6 @@ describe('providers section of /servicos/:slug with a backend', () => {
     expect(screen.queryByLabelText('Bairro')).not.toBeInTheDocument();
   });
 
-  it('filters by neighborhood with the id from the database, once the list is long', async () => {
-    const people = Array.from({ length: 6 }, (_, i) => provider({ provider_id: `p-${i}`, display_name: `Profissional ${i}`, slug: `p-${i}` }));
-    fake.rpcs.search_providers = args => ({ data: args?.p_neighborhood ? [] : people, error: null });
-    const user = userEvent.setup();
-    await renderPage();
-    await screen.findByText('Profissional 0');
-    const select = await screen.findByLabelText('Bairro');
-    await screen.findByRole('option', { name: 'Moema' });
-    await user.selectOptions(select, 'Moema');
-    await vi.waitFor(() => expect(searchCalls().at(-1)?.args).toMatchObject({ p_neighborhood: 'nb-moema' }));
-    // Nobody there: the filter stays, to choose another one
-    expect(await screen.findByText(/Ninguém neste bairro ainda/)).toBeInTheDocument();
-    await user.selectOptions(screen.getByLabelText('Bairro'), 'Todos os bairros');
-    expect(await screen.findByText('Profissional 0')).toBeInTheDocument();
-  });
-
   it('shows no rating when the occupation does not rank by rating (the database returns null)', async () => {
     fake.rpcs.search_providers = () => ({ data: [provider({ rating_avg: null, rating_count: null })], error: null });
     await renderPage();

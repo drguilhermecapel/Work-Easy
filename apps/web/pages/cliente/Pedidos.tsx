@@ -33,7 +33,7 @@ const RequestList: React.FC<{ userId: string }> = ({ userId }) => {
       <ErrorAlert error={requests.error} />
       {requests.data && requests.data.length === 0 && (
         <p className={`${panelFlat} text-sm text-gray-500 p-5`}>
-          Você ainda não fez pedidos. Conte o que precisa e receba propostas de profissionais que atendem o seu bairro.
+          Você ainda não fez pedidos. Conte o que precisa e receba propostas de profissionais de São Paulo e região.
         </p>
       )}
       <ul className="space-y-3">

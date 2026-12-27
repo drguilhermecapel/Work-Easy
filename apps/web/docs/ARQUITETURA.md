@@ -154,7 +154,8 @@ citadas pelo número completo (109 arquivos em 25/11/2026).
   `price_units price_unit[]`, `locations service_location[]`, `notes text`,
   `confidence text check in ('conferido','a_confirmar')`, `sources text[]`).
 - `neighborhoods` (`id uuid pk`, `city text`, `name text`, `slug text unique`,
-  `zone text`). Semente: bairros de São Paulo (`data/neighborhoods.json`).
+  `zone text`). Semente: os 96 distritos de São Paulo e as outras 38 cidades da região metropolitana
+  (`data/neighborhoods.json`, DD246).
 - `platform_settings` (`key text pk`, `value jsonb`, `internal bool default false`
   (chave interna: só admin lê), `updated_at`). Chaves:
   `commission_enabled` (false), `commission_bps` (1200), `escrow_enabled` (false),
@@ -217,7 +218,9 @@ citadas pelo número completo (109 arquivos em 25/11/2026).
   `private.occupation_missing_steps` devolve vazio sem política, por isso quem a chama confere
   antes `private.occupation_has_policy`. `scripts/generate-seed.mjs` recusa um catálogo com
   ocupação sem política, para o seed dar uma política a toda ocupação.
-- `provider_neighborhoods` (`provider_id`, `neighborhood_id`, pk composta).
+- `provider_neighborhoods` (`provider_id`, `neighborhood_id`, pk composta). Desde a DD246 não limita nada: quem disse onde
+  está (`providers.base_neighborhood_id`) atende a região inteira (`private.provider_serves`), e `private.place_order` mostra e
+  avisa primeiro quem está mais perto.
 - `provider_documents` (`id`, `provider_id`, `step verification_step`,
   `storage_path`, `status document_status default 'submitted'`, `reviewed_by`,
   `reviewed_at`, `expires_at date`, `rejection_reason`). Arquivos no bucket

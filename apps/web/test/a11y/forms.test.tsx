@@ -264,7 +264,7 @@ describe('/pedido on the old screens', () => {
     expectAccessibleScreen();
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(within(steps).getAllByRole('listitem')[1]).toHaveAttribute('aria-current', 'step');
-    expect(await screen.findByLabelText(/Bairro onde/)).toBeInTheDocument();
+    expect(await screen.findByLabelText(/Onde o serviço/)).toBeInTheDocument();
     expectAccessibleScreen();
   });
 
@@ -284,9 +284,9 @@ describe('/pedido on the old screens', () => {
     const user = userEvent.setup();
     renderAt('/pedido?servico=diarista');
     await user.click(await screen.findByRole('button', { name: 'Continuar' }));
-    const select = await screen.findByLabelText(/Bairro onde/);
+    const select = await screen.findByLabelText(/Onde o serviço/);
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Escolha o bairro onde o serviço será feito.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Escolha onde o serviço será feito.');
     expect(select).toHaveAttribute('aria-invalid', 'true');
     expect(select).toHaveFocus();
     await user.selectOptions(select, 'Pinheiros');
@@ -298,7 +298,7 @@ describe('/pedido on the old screens', () => {
     const user = userEvent.setup();
     renderAt('/pedido?servico=diarista');
     await user.click(await screen.findByRole('button', { name: 'Continuar' }));
-    await user.selectOptions(await screen.findByLabelText(/Bairro onde/), 'Pinheiros');
+    await user.selectOptions(await screen.findByLabelText(/Onde o serviço/), 'Pinheiros');
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
     const description = await screen.findByLabelText('Descreva o que você precisa');
     expect(description).toHaveAccessibleDescription(/caracteres, mínimo/);

@@ -7,7 +7,7 @@ import { palpite, pedido as t } from '../../copy/cliente/pedido';
 import { REQUEST_CLARIFICATION_LABELS } from '../../supabase/functions/_shared/assist';
 
 // Plan SC-13: the assistant gives a second opinion on the service only when the words did not settle it.
-const state = vi.hoisted(() => ({ journey: 'opt_in' as 'off' | 'opt_in' | 'on', pilot: [] as string[], consent: true, open: true }));
+const state = vi.hoisted(() => ({ journey: 'opt_in' as 'off' | 'opt_in' | 'on', consent: true, open: true }));
 
 vi.mock('../../lib/supabase', async () => {
   const { createFakeSupabase } = await import('./fakeSupabase');
@@ -21,7 +21,6 @@ vi.mock('../../config/features', async importOriginal => {
       Promise.resolve({
         ...original.DEFAULT_SETTINGS,
         uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, cliente: state.journey },
-        pilotNeighborhoods: state.pilot,
       }),
   };
 });
@@ -89,7 +88,6 @@ beforeEach(() => {
   localStorage.setItem('we-ui-2', 'nova');
   localStorage.setItem('we-ui-journeys-2', JSON.stringify({ cliente: 'opt_in' }));
   state.journey = 'opt_in';
-  state.pilot = [];
   state.consent = true;
   state.open = true;
   fake.reset();

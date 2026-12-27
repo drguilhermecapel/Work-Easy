@@ -1,17 +1,13 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarPlus, Star } from 'lucide-react';
 import { useAsync } from '../../lib/useAsync';
-import { listNeighborhoods } from '../../services/neighborhoods';
 import { SEARCH_PAGE_SIZE, searchProviders } from '../../services/discovery';
 import Avatar from '../Avatar';
 import ErrorAlert from '../ErrorAlert';
 import RegistryNote from './RegistryNote';
 import { formatPriceRange } from './format';
-import { cardClassCompact, simpleInput, simpleLabel, simpleSecondaryButton } from '../ui/classes';
-
-/** With fewer people than this, the list is short enough to read without a filter. */
-const FILTER_FROM = 6;
+import { cardClassCompact, simpleSecondaryButton } from '../ui/classes';
 
 /**
  * Who offers the service (search_providers), used with a backend only. It is extra help on the page, so it shows
@@ -19,62 +15,23 @@ const FILTER_FROM = 6;
  * request button above it (DD237).
  */
 const ProvidersSection: React.FC<{ occupationSlug: string }> = ({ occupationSlug }) => {
-  const [neighborhoodId, setNeighborhoodId] = useState('');
   const [limit, setLimit] = useState(SEARCH_PAGE_SIZE);
 
   const providers = useAsync(
-    () => searchProviders({ occupation: occupationSlug, neighborhoodId: neighborhoodId || null, limit }),
-    `${occupationSlug}:${neighborhoodId}:${limit}`,
+    () => searchProviders({ occupation: occupationSlug, limit }),
+    `${occupationSlug}:${limit}`,
   );
-  // What was on the screen stays there while more, or another neighborhood, is read
+  // What was on the screen stays there while more is read
   const [last, setLast] = useState<Awaited<ReturnType<typeof searchProviders>>>([]);
   if (providers.data && providers.data !== last) setLast(providers.data);
   const list = providers.data ?? last;
-  const filtered = neighborhoodId !== '';
-  const withFilter = filtered || list.length >= FILTER_FROM;
-  const neighborhoods = useAsync(() => (withFilter ? listNeighborhoods() : Promise.resolve([])), `neighborhoods:${withFilter}`);
-
-  const zones = useMemo(() => {
-    const groups = new Map<string, Array<{ id: string; name: string }>>();
-    for (const n of neighborhoods.data ?? []) {
-      const zone = n.zone || 'Outros';
-      groups.set(zone, [...(groups.get(zone) ?? []), { id: n.id, name: n.name }]);
-    }
-    return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b, 'pt-BR'));
-  }, [neighborhoods.data]);
-
-  if (list.length === 0 && !filtered) return null;
+  if (list.length === 0) return null;
 
   return (
     <section aria-labelledby="ocupacao-profissionais" className="space-y-4">
       <h2 id="ocupacao-profissionais" className="text-lg font-semibold text-gray-800">Quem faz este serviço</h2>
 
-      {withFilter && (
-        <div>
-          <label htmlFor="profissionais-bairro" className={simpleLabel}>Bairro</label>
-          <select
-            id="profissionais-bairro"
-            className={simpleInput}
-            value={neighborhoodId}
-            onChange={e => {
-              setNeighborhoodId(e.target.value);
-              setLimit(SEARCH_PAGE_SIZE);
-            }}
-          >
-            <option value="">Todos os bairros</option>
-            {zones.map(([zone, items]) => (
-              <optgroup key={zone} label={zone}>
-                {items.map(n => (
-                  <option key={n.id} value={n.id}>{n.name}</option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-        </div>
-      )}
-
       <ErrorAlert error={providers.error} withAction onRetry={providers.reload} />
-      {providers.data && list.length === 0 && <p className="text-base text-gray-600">Ninguém neste bairro ainda. Faça o pedido e veja quem responde.</p>}
 
       {list.length > 0 && (
         <ul className="space-y-3" aria-busy={providers.loading}>

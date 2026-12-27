@@ -53,8 +53,8 @@ select is((select array_agg(k order by k) from public.instant_options('t-reparo'
 select is((select array_agg(lower(s)) from public.instant_options('t-reparo',
              (select id from public.neighborhoods where slug = 't-bairro-1'), tests.future_monday(4), 'tarde') o, unnest(o.slots) s),
           array[tests.sp(tests.at(4, 0, '12:00')), tests.sp(tests.at(4, 0, '14:00'))], 'the hours follow the period asked, two hours apart');
-select is_empty($$select * from public.instant_options('t-reparo', (select id from public.neighborhoods where slug = 't-bairro-2'), tests.future_monday(4))$$,
-                'a district not served has none');
+select is_empty($$select * from public.instant_options('t-reparo', gen_random_uuid(), tests.future_monday(4))$$,
+                'a place that does not exist has none');
 select is_empty($$select * from public.instant_options('t-reparo', null, tests.future_monday(4))$$, 'nor without a district');
 select is_empty($$select * from public.instant_options('t-reparo', (select id from public.neighborhoods where slug = 't-bairro-1'), tests.future_monday(4) + 1)$$,
                 'nor a day without agenda');
@@ -68,7 +68,7 @@ select is((select count(*)::int from pg_temp.options() as o(a text, b int, c int
 -- Booking
 select tests.authenticate_as('client_a');
 select throws_ok($$select pg_temp.book('09:00', 'provider_d')$$, 'P0001', 'not_allowed', 'nor booked');
-select throws_ok($$select pg_temp.book('09:00', p_where => 't-bairro-3')$$, 'P0001', 'not_allowed', 'nor in a neighborhood the provider does not serve');
+select throws_ok($$select pg_temp.book('09:00', p_where => 't-nao-existe')$$, 'P0001', 'not_allowed', 'nor in a place that does not exist');
 select throws_ok($$select pg_temp.book('09:00', p_where => null)$$, 'P0001', 'not_allowed', 'nor without saying where');
 select throws_ok($$select pg_temp.book('09:00', p_price => 8000)$$, 'P0001', 'price_changed', 'another price than the published one is refused');
 select throws_ok($$select pg_temp.book('09:10')$$, 'P0001', 'slot_unavailable', 'an hour the agenda does not offer is refused');
