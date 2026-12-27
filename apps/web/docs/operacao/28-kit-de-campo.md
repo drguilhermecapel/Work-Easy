@@ -31,9 +31,9 @@ Troque `POR` pelo código do canal. Ao fazer o cadastro assistido de quem chegou
 ## 2. Cartão (frente e verso, 9 × 5 cm)
 
 ```text
-VOCÊ É DIARISTA OU PASSADEIRA EM VILA MARIANA, SAÚDE OU MOEMA?
+VOCÊ É DIARISTA OU PASSADEIRA EM SÃO PAULO OU REGIÃO?
 
-Receba pedidos de clientes do bairro pelo WorkEasy.
+Receba pedidos de clientes pelo WorkEasy e escolha quais responder.
 Você define seu preço e seus dias. Cadastro gratuito, sem mensalidade.
 Quando a cobrança começar, a taxa é de 10% de cada serviço concluído que veio pelo WorkEasy, avisada antes.
 
@@ -60,7 +60,7 @@ A pessoa faz no próprio celular, com você ao lado. Você não digita senha, c�
 
 1. Ela lê o QR do canal no próprio celular (assim a origem fica gravada).
 2. Ela cria a conta com o e-mail dela e digita o código que chegou.
-3. Ela preenche o cadastro: nome, ocupação, bairros e foto do documento pela câmera do app.
+3. Ela preenche o cadastro: nome, ocupação, bairro ou cidade onde está e foto do documento pela câmera do app.
 4. Diga a data prevista de resposta que aparece na tela e como ela será avisada.
 5. Anote na planilha do O02 (seção 13): data, canal, minutos gastos. Nada de foto ou cópia de documento fora do app.
 

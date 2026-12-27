@@ -13,7 +13,7 @@ Documento O36 · 26/12/2026 · fase de 28/12/2026 a 17/01/2027. Textos prontos p
 1. Entre no site com um e-mail que nunca usou e confirme que o código chega.
 2. Mande um "oi" de outro celular para o WhatsApp da operação e responda por ele.
 3. O rodapé do site mostra o WhatsApp do SAC, mas não um e-mail (visto em 26/12/2026). Confirme que esse número é só do WorkEasy e defina o e-mail.
-4. Administração > Configurações > Bairros do piloto > "Marcar só a célula de lançamento" > Salvar.
+4. Confira que a DD246 já foi publicada. Em Administração > Configurações, a lista "Bairros do piloto" deve estar vazia: assim o serviço vale em toda a região. Não marque a célula de lançamento.
 
 Se 1 ou 2 falhar, adie a saída: a pessoa não conseguiria terminar o cadastro.
 
@@ -40,7 +40,7 @@ Avisamos antes de começar a cobrar. Quem define o preço é você.
 Não prometemos quantidade de pedidos.
 ```
 
-Três diferenças em relação ao texto do plano. "Pago pelo app" virou "concluído que veio pelo WorkEasy", que vale para as três formas de receber em estudo ([O37](37-operar-sem-advogado.md), seção 3). "20 serviços" virou "somando todas as profissionais", para ninguém entender 20 por pessoa. "Cuida do Pix" saiu, porque na Fase 2 o pagamento é direto.
+Três diferenças em relação ao texto do plano. "Pago pelo app" virou "concluído que veio pelo WorkEasy", que vale para a taxa quinzenal escolhida na DD244 ([O37](37-operar-sem-advogado.md), seção 3). "20 serviços" virou "somando todas as profissionais", para ninguém entender 20 por pessoa. "Cuida do Pix" saiu, porque na Fase 2 o pagamento é direto.
 
 **Se ela perguntar "por que 10%?"** "É o que paga o site, a conferência de quem entra e o atendimento. Se você não fizer serviço pelo app, não paga nada."
 
@@ -118,7 +118,7 @@ Diga antes: "Vou anotar as respostas só para o seu cadastro. Pode pular o que n
 | 10 | Tem cliente que atende mais de 2 dias por semana? | Explique a trava: até 2 dias na mesma casa |
 | 11 | Como prefere que a gente avise você? | Anote o canal |
 
-**Resultado:** pronta (1 a 7 certas), falta documento, ou fora da célula (lista de espera). Marque o canal: POR, IND, COM, GRU.
+**Resultado:** pronta (1 a 7 certas), falta documento, ou fora da região ou da ocupação (lista de espera). Marque o canal: POR, IND, COM, GRU.
 
 A pergunta 9 já mede o portão da Fase 2 (5 aceitando a taxa), mas é intenção. Vale o que ela fizer depois.
 
