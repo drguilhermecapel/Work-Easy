@@ -6,6 +6,7 @@ import { AppError } from '../../lib/errors';
 import { currencySymbol, formatCents } from '../../lib/money';
 import { newId } from '../../lib/newId';
 import { formatPhoneBR } from '../../lib/phone';
+import { nameWords, samePerson } from '../../lib/samePerson';
 import { formatDateBR, todayInSaoPaulo } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
 import { clearDraft, draftKeys, readDraft, writeDraft } from '../../lib/useDraft';
@@ -85,23 +86,21 @@ const typedOf = (quote: QuoteRow | null, preset: ClientRow | undefined, simple: 
   };
 };
 
-const TITLES = new Set(['seu', 'dona', 'sr', 'sra', 'dr', 'dra']);
-const wordsOf = (name: string): string[] => {
-  const words = name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\./g, ' ').trim().split(/\s+/);
-  const own = words.filter(word => !TITLES.has(word));
-  return own.length > 0 ? own : words;
-};
 /**
  * The link and the phone of a client go with the name: under another one they stay out, or the quote of one client
  * would go to the WhatsApp of another. The same first name with the rest of the name ("João Silva", "Dona Maria Lima"
- * for "Maria", and not "Ana Maria") is the same person; in a saved quote, so is a corrected surname. The name typed
- * back brings them back. The rule goes with the client: a quote tried and opened again still speaks of the same person.
+ * for "Maria", and not "Ana Maria") is the same person; in a saved quote, so is a name made shorter or corrected, and
+ * not another surname (lib/samePerson.ts). The name typed back brings them back. The rule goes with the client: a quote
+ * tried and opened again still speaks of the same person.
  */
 const clientOf = ({ client, clientName }: QuoteTyped): QuoteClient | null => {
   if (!client?.name) return client;
-  const [typed, own] = [wordsOf(clientName), wordsOf(client.name)];
-  return typed[0] === own[0] && (client.settled || own.every(word => typed.includes(word))) ? client : null;
+  const [typed, own] = [nameWords(clientName), nameWords(client.name)];
+  const same = client.settled ? samePerson(clientName, client.name) : typed[0] === own[0] && own.every(word => typed.includes(word));
+  return same ? client : null;
 };
+/** The number typed by hand was for somebody else, and not for the client of the card with a slip in the name. */
+const forAnother = (typed: QuoteTyped): boolean => !clientOf(typed) && !samePerson(typed.clientName, typed.client?.name ?? '');
 
 /** Items typed as text → items for the server; null fields are reported to the user, never guessed. */
 const parseItems = (drafts: ItemDraft[]): QuoteItem[] =>
@@ -224,7 +223,7 @@ const Editor: React.FC<{
   const { title, clientName, items, short, validUntil, notes } = values;
   const client = clientOf(values);
   // A number brought back that was typed for somebody else does not go with the name of the client of the card
-  const [others, setOthers] = useState(kept?.clientPhone && !clientOf(kept) ? kept.clientPhone : null);
+  const [others, setOthers] = useState(kept?.clientPhone && forAnother(kept) ? kept.clientPhone : null);
   const clientPhone = (client && values.clientPhone === others ? null : values.clientPhone) ?? client?.phone ?? '';
   const [unfolded] = useState(Boolean((kept && ((!preset && (client?.id || clientPhone)) || notes || validUntil)) || (validUntil && validUntil < today)));
   const [busy, setBusy] = useState(mine !== undefined && !mine.failed);
