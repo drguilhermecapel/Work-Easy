@@ -56,14 +56,6 @@ select ok((select jsonb_typeof(v -> 'city') = 'object' and jsonb_typeof(v -> 'co
 delete from board;
 select tests.clear_authentication();
 
--- One request less in the last week: 7, and the gate closes.
-delete from public.proposals where request_id = (select id from gate_req where tag = '1-8');
-delete from public.requests where id = (select id from gate_req where tag = '1-8');
-select tests.authenticate_as('admin');
-insert into board select public.admin_liquidity_gates('2026-12-21', array['t-reparo']);
-select is((pg_temp.district('t-bairro-1') ->> 'ok')::boolean, false, 'com 7 pedidos na semana, o portão do distrito fecha');
-select tests.clear_authentication();
-
 -- Without a saved list the whole region is measured as one place (DD246).
 update public.platform_settings set value = '[]' where key = 'pilot_neighborhoods';
 select tests.authenticate_as('admin');
@@ -71,7 +63,62 @@ delete from board;
 insert into board select public.admin_liquidity_gates('2026-12-21', array['t-reparo']);
 select is((select jsonb_array_length(v -> 'districts') from board), 1, 'sem lista gravada, uma linha só: a região');
 select is((select v -> 'districts' -> 0 ->> 'district_name' from board), 'São Paulo e região', 'com o nome da região');
-select ok((select (v -> 'districts' -> 0 ->> 'approved')::int from board) >= 4, 'e os aprovados de qualquer bairro');
+select is((select (v -> 'districts' -> 0 ->> 'approved')::int from board), 5, 'a região conta os aprovados de qualquer bairro');
+select is((select (c ->> 'approved')::int from board, jsonb_array_elements(v -> 'cell') c), 5, 'a célula regional conta os cinco aprovados');
+select is((pg_temp.district('grande-sao-paulo') ->> 'ok')::boolean, true, 'com demanda suficiente e cinco aptos, portão regional verde');
+select tests.clear_authentication();
+
+-- DD246: an approved provider with neither a base nor a legacy location cannot receive a request.
+-- There are still five approved providers for t-reparo, but only four can serve the region.
+delete from public.provider_neighborhoods where provider_id = tests.uid('provider_e');
+update public.providers set base_neighborhood_id = null where id = tests.uid('provider_e');
+select ok(not private.provider_serves(tests.uid('provider_e'), tests.neighborhood('t-bairro-1')),
+          'sem lugar informado, o quinto aprovado não atende');
+select tests.authenticate_as('admin');
+delete from board;
+insert into board select public.admin_liquidity_gates('2026-12-21', array['t-reparo']);
+select is((pg_temp.district('grande-sao-paulo') ->> 'approved')::int, 4, 'distrito regional exclui aprovado sem localização');
+select is((select (c ->> 'approved')::int from board, jsonb_array_elements(v -> 'cell') c), 4,
+          'célula regional exclui aprovado sem localização');
+select is((pg_temp.district('grande-sao-paulo') ->> 'ok')::boolean, false, 'mesmo com demanda suficiente, quatro aptos não liberam o portão');
+select tests.clear_authentication();
+
+-- The legacy form by itself is sufficient, even in a different neighborhood.
+insert into public.provider_neighborhoods (provider_id, neighborhood_id)
+values (tests.uid('provider_e'), tests.neighborhood('t-bairro-2'));
+select ok(private.provider_serves(tests.uid('provider_e'), tests.neighborhood('t-bairro-1')),
+          'uma localização legada basta para atender a região');
+select tests.authenticate_as('admin');
+delete from board;
+insert into board select public.admin_liquidity_gates('2026-12-21', array['t-reparo']);
+select is((pg_temp.district('grande-sao-paulo') ->> 'approved')::int, 5, 'distrito regional inclui o quinto com lugar legado');
+select is((select (c ->> 'approved')::int from board, jsonb_array_elements(v -> 'cell') c), 5,
+          'célula regional inclui o quinto com lugar legado');
+select is((pg_temp.district('grande-sao-paulo') ->> 'ok')::boolean, true, 'o quinto com lugar legado libera a condição de oferta');
+select tests.clear_authentication();
+
+-- The new form (base only) also qualifies.
+delete from public.provider_neighborhoods where provider_id = tests.uid('provider_e');
+update public.providers set base_neighborhood_id = tests.neighborhood('t-bairro-2') where id = tests.uid('provider_e');
+select tests.authenticate_as('admin');
+delete from board;
+insert into board select public.admin_liquidity_gates('2026-12-21', array['t-reparo']);
+select is((pg_temp.district('grande-sao-paulo') ->> 'approved')::int, 5, 'distrito regional aceita lugar base sem bairro legado');
+select is((select (c ->> 'approved')::int from board, jsonb_array_elements(v -> 'cell') c), 5,
+          'célula regional aceita lugar base sem bairro legado');
+select tests.clear_authentication();
+
+-- Restore the named district and its fifth provider before testing a demand failure.
+update public.platform_settings set value = '["t-bairro-1"]' where key = 'pilot_neighborhoods';
+update public.providers set base_neighborhood_id = tests.neighborhood('t-bairro-1') where id = tests.uid('provider_e');
+delete from board;
+
+-- One request less in the last week: 7, and the gate closes.
+delete from public.proposals where request_id = (select id from gate_req where tag = '1-8');
+delete from public.requests where id = (select id from gate_req where tag = '1-8');
+select tests.authenticate_as('admin');
+insert into board select public.admin_liquidity_gates('2026-12-21', array['t-reparo']);
+select is((pg_temp.district('t-bairro-1') ->> 'ok')::boolean, false, 'com 7 pedidos na semana, o portão do distrito fecha');
 select tests.clear_authentication();
 
 select * from finish();
