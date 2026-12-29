@@ -11,7 +11,6 @@ import { rideSearchView, stopRideSearch } from '../../../services/rideSearch';
 import { consentToRide } from '../../../services/rides';
 import Button from '../../ui/Button';
 import RideNoticeChoice from './RideNoticeChoice';
-import RidePrivacyNote from './RidePrivacyNote';
 import '../journey.css';
 
 // The biggest file of the ride: without it the search goes on, without the map
@@ -174,6 +173,6 @@ export default function RideSearchingStep({ userId, leg, noDriver, ended, loadin
       {!late && !asking && <RideNoticeChoice />}
       {late && !asking && <Button type="button" variant="simple" disabled={!!busy} onClick={() => void retry()}>{busy === 'retry' ? t.pedindo : t.deNovo}</Button>}
       {ended && <Button type="button" variant="simpleSecondary" disabled={!!busy} onClick={() => leave(false)}>{t.trocar}</Button>}
-    </div><RidePrivacyNote withSearch /></div>
+    </div></div>
   </section>;
 }

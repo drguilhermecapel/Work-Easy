@@ -186,7 +186,7 @@ function DriverPanel(actions: ConsoleActions) {
       </div>
       {driver && !dashboard.simulation ? <Suspense fallback={toggle}><DriverOnline userId={userId} onChange={reload}>{toggle}</DriverOnline></Suspense> : toggle}
       {driver?.status === 'approved' && !valid && <p className="mt-4 text-sm text-amber-200">Cadastro vencido. Peça a revisão da validade à operação.</p>}
-      {needsShift && <p className="mt-3 text-sm text-slate-200">Cadastre um turno abaixo para receber ofertas.</p>}
+      {needsShift && <p className="mt-3 text-sm text-slate-200">Escolha um horário abaixo para receber corridas.</p>}
       {driver && !dashboard.dispatch_enabled && <p role="status" className="mt-3 text-sm text-slate-200">O recebimento de novas ofertas está pausado neste ambiente.</p>}
       {receiving && dashboard.offers.length === 0 && <p className="mt-3 text-sm text-slate-200">Nenhuma oferta disponível agora.</p>}
       {receiving && !dashboard.simulation && <div className="mt-4 rounded-xl bg-white p-3 text-slate-900"><DriverAlerts /></div>}

@@ -9,11 +9,13 @@ import { pointHere, positionAllowed } from '../address/pointHere';
 import { holdRideDraft, type RideDraft, type RideEnd } from '../../lib/rideDraft';
 import { externalLinkProps } from '../../platform/external';
 import { locate } from '../../platform/geolocation';
+import { consentToRide } from '../../services/rides';
 import Button from '../ui/Button';
 import RideOptionsStep from './screen/RideOptionsStep';
 import RidePickupStep from './screen/RidePickupStep';
 import RidePrivacyNote from './screen/RidePrivacyNote';
 import { useRideEstimate } from './screen/useRideEstimate';
+import { useTrail } from './screen/useTrail';
 import { WorldPointInput, type WorldPoint } from './WorldPointInput';
 import './journey.css';
 
@@ -69,13 +71,32 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
   // The option being asked for: the sheet shows the pickup step while the two points are there.
   const [asking, setAsking] = useState('');
   const picking = !!picker;
+  /** The higher price that waits on the pickup step. Whoever goes back or changes the pickup refused it. */
+  const waiting = useRef('');
+  const refuse = () => {
+    if (waiting.current) void consentToRide(waiting.current, false).catch(() => undefined);
+    waiting.current = '';
+  };
+  const trail = useTrail(simple, { draft, asking, picker }, before => {
+    refuse();
+    setDraft(before.draft);
+    setAsking(before.asking);
+    setPicker(before.picker);
+    setRevision(r => r + 1);
+    setChosen(c => c + 1);
+  });
   const signedIn = !guest && !offlineDemo;
   const ready = origin && destination && !same(origin, destination);
   const estimate = useRideEstimate(priced && ready ? origin : null, priced && ready ? destination : null, !guest);
   const routeLine = estimate?.data?.network ? estimate.data.route.geometry.coordinates : undefined;
   const pickup = asking && estimate && origin && destination && onRequested ? { origin, destination, estimate } : null;
   const points = (pickup ? [origin] : [origin, destination]).filter((p): p is WorldPoint => !!p);
-  const login = () => navigate('/entrar?next=' + encodeURIComponent(holdRideDraft(draft)));
+  const login = () => {
+    const held = holdRideDraft(draft);
+    // Who comes back without signing in finds the points here
+    if (simple) trail.replace(held);
+    navigate('/entrar?next=' + encodeURIComponent(held));
+  };
   const query = draft[active] || picking ? '' : draft.text[active].trim();
   useEffect(() => {
     if (!picking) return;
@@ -97,7 +118,10 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
       const place = allowed && current ? await locate() : null;
       if (!place?.coords || !current) return;
       const here = await pointHere(place.coords, reverse);
-      if (current) setDraft(old => old.origin || old.text.origin ? old : { ...old, origin: here, active: old.destination ? 'origin' : 'destination' });
+      if (!current) return;
+      const from = (old: RideDraft): RideDraft => old.origin || old.text.origin ? old : { ...old, origin: here, active: old.destination ? 'origin' : 'destination' };
+      setDraft(from);
+      trail.amend(screen => ({ ...screen, draft: from(screen.draft) }));
     });
     return () => { current = false; };
     // Only when the screen opens: a pickup the person cleared stays empty.
@@ -105,6 +129,8 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
   }, []);
 
   const choose = (end: RideEnd, p: WorldPoint | null) => {
+    // A point of the map takes the entry that the map opened
+    if (p && !picker) trail.push();
     setDraft(old => ({
       ...old, [end]: p,
       active: p && !old[other(end)] ? other(end) : end,
@@ -119,18 +145,31 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
     if (!picker) return;
     if (accept && picker.candidate) {
       const { end, candidate } = picker;
+      // An address only moved is the same question: no earlier screen brings the old one again
+      const old = draft[end];
+      if (old) {
+        trail.close();
+        trail.amend(screen => screen.draft[end] === old
+          ? { ...screen, draft: { ...screen.draft, [end]: candidate, instruction: end === 'origin' ? '' : screen.draft.instruction } } : screen);
+      }
       choose(end, candidate);
       // A pin becomes a street name only where the switch allows it, and only with an account.
-      if (reverse) {
-        void pointHere(candidate, true).then(found => setDraft(old => old[end] === candidate && found.label !== busca.minhaPosicao ? { ...old, [end]: found } : old));
+      // Without it, the street comes from the list of the app.
+      if (simple) {
+        void pointHere(candidate, reverse, busca.pontoNoMapa).then(found => {
+          const named = (old: RideDraft): RideDraft => old[end] === candidate ? { ...old, [end]: found } : old;
+          setDraft(named);
+          trail.amend(screen => ({ ...screen, draft: named(screen.draft) }));
+        });
       }
-    }
+    } else if (!accept && trail.back()) return;
     setPicker(null);
     setRevision(r => r + 1);
     requestAnimationFrame(() => root.current?.querySelector<HTMLElement>('.journey-heading')?.focus({ preventScroll: true }));
   };
   const pick = ({ lat, lng }: { lat: number; lng: number }) => {
-    const candidate = { lat, lng, label: 'Ponto no mapa', context: '' };
+    const candidate = { lat, lng, label: busca.pontoNoMapa, context: '' };
+    if (!picker) trail.push();
     setPicker(old => old ? { ...old, candidate } : { end: active, center: candidate, candidate });
   };
   const field = (end: RideEnd) => simple && addressFlags ? <AddressSearch key={end + revision} label={endName[end]} value={draft[end]}
@@ -141,6 +180,7 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
     tools={active !== end ? 'none' : end === 'origin' ? 'all' : 'map'}
     onActivate={() => setDraft(old => old.active === end ? old : { ...old, active: end })}
     onMap={() => {
+      trail.push();
       setExpanded(false);
       setMapOpen(true);
       setPicker({ end, center: draft[end] ?? draft[other(end)] ?? undefined, candidate: draft[end] ?? undefined });
@@ -199,13 +239,16 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
           <MapPin size={19} aria-hidden="true" /> Usar este ponto
         </button>
         <button type="button" className="journey-sub" onClick={() => closePicker(false)}>Voltar sem alterar</button>
-      </div> : pickup ? <><RidePickupStep key={JSON.stringify([asking, pickup.origin.lat, pickup.origin.lng, pickup.destination.lat, pickup.destination.lng])}
-        {...pickup} option={asking} notice={notice} onRequested={() => onRequested?.()} onOther={() => onContinue?.(draft)} onBack={() => setAsking('')}
+      </div> : pickup ? <RidePickupStep key={JSON.stringify([asking, pickup.origin.lat, pickup.origin.lng, pickup.destination.lat, pickup.destination.lng])}
+        {...pickup} option={asking} notice={notice} onRequested={() => { trail.end(); onRequested?.(); }} onOther={() => { trail.end(); onContinue?.(draft); }} onBack={() => { if (!trail.back()) { refuse(); setAsking(''); } }} waitingRef={waiting}
+        onLatePrice={quote => { if (root.current) void consentToRide(quote, false).catch(() => undefined); }}
         onAdjust={() => {
+          refuse();
+          trail.push();
           setExpanded(false);
           setMapOpen(true);
           setPicker({ end: 'origin', center: pickup.origin, candidate: pickup.origin });
-        }} /><RidePrivacyNote withSearch /></> : <>
+        }} /> : <>
         <div className="journey-title">
           {!simple && <span><CarFront size={18} aria-hidden="true" /> {ready ? 'Seu trajeto' : 'Planejar corrida'}</span>}
           {(!simple || (origin && destination)) && <button className="journey-icon journey-swap" type="button" aria-label={t.inverter}
@@ -229,7 +272,11 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
         </div>
         {expanded && !mapOpen && !simple && mapInfo}
         {origin && destination && !ready && <p role="alert" className="text-red-700">{t.mesmoPonto}</p>}
-        {estimate && <RideOptionsStep estimate={estimate} guest={guest} onContinue={option => guest ? login() : option && onRequested ? setAsking(option) : onContinue?.(draft)} />}
+        {estimate && <RideOptionsStep estimate={estimate} guest={guest} onContinue={option => {
+          if (guest) login();
+          else if (option && onRequested) { trail.push(); setAsking(option); }
+          else { trail.end(); onContinue?.(draft); }
+        }} />}
         {simple && guest && !estimate && ready && <Button type="button" variant="simple" className="w-full" onClick={login}>{preco.entrarParaVer}</Button>}
         {simple && ready && !mapOpen && <Button type="button" variant="simpleSecondary" aria-describedby="journey-map-info" onClick={() => setMapOpen(true)}><Compass size={20} aria-hidden="true" /> {t.verMapa}</Button>}
         {!simple && guest && !estimate && <>

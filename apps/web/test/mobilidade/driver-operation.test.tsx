@@ -237,12 +237,12 @@ describe('rede de motoristas', () => {
     renderDriver();
     expect(await screen.findByText(/Aproximação estimada pela área: 12 min/)).toBeInTheDocument();
     await userEvent.click(screen.getByText('Turnos e oportunidades'));
-    await userEvent.selectOptions(screen.getByLabelText('Área de partida do turno'), 'Saúde');
-    fireEvent.change(screen.getByLabelText('Início do turno (São Paulo)'), { target: { value: '2030-05-02T09:00' } });
-    fireEvent.change(screen.getByLabelText('Fim do turno (São Paulo)'), { target: { value: '2030-05-02T23:00' } });
-    expect(screen.getByRole('button', { name: 'Cadastrar turno' })).toBeDisabled();
-    fireEvent.change(screen.getByLabelText('Fim do turno (São Paulo)'), { target: { value: '2030-05-02T15:00' } });
-    await userEvent.click(screen.getByRole('button', { name: 'Cadastrar turno' }));
+    await userEvent.selectOptions(screen.getByLabelText('Bairro onde você começa'), 'Saúde');
+    fireEvent.change(screen.getByLabelText('Começo'), { target: { value: '2030-05-02T09:00' } });
+    fireEvent.change(screen.getByLabelText('Fim'), { target: { value: '2030-05-02T23:00' } });
+    expect(screen.getByRole('button', { name: 'Salvar horário' })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Fim'), { target: { value: '2030-05-02T15:00' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar horário' }));
     expect(rides.configureDriverShift).toHaveBeenCalledWith('Saúde', '2030-05-02T12:00:00.000Z', '2030-05-02T18:00:00.000Z');
   });
 

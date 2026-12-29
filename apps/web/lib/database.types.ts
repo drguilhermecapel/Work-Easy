@@ -2439,6 +2439,9 @@ isOneToOne: true
 "driver_stop_leg":
 { Args: { "p_key": string,"p_leg": string,"p_reason": string,"p_to": string }; Returns: Json
                            },
+"driver_waitlist_open":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "drop_ride_device":
 { Args: { "p_device": string,"p_token": string }; Returns: undefined
                            },

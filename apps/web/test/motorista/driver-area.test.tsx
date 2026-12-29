@@ -101,7 +101,14 @@ describe('a resposta antes da conta', () => {
     ]);
     // Nothing to repeat: the same question would have the same answer
     expect(screen.queryByRole('button')).toBeNull();
-    expect(world.calls).toEqual(['ride_network_open']);
+    expect(world.calls).toEqual(['ride_network_open', 'driver_waitlist_open']);
+    expectAccessibleScreen();
+  });
+
+  it('com a lista de espera aberta, o visitante sabe antes de entrar', async () => {
+    world.answers.driver_waitlist_open = true;
+    open('/motorista');
+    expect(await screen.findByRole('link', { name: t.fechado.entrarNaLista })).toHaveAttribute('href', '/entrar?next=%2Fmotorista');
     expectAccessibleScreen();
   });
 

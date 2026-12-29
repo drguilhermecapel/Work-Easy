@@ -112,4 +112,17 @@ describe('a piece of the screen whose file does not arrive', () => {
     render(page);
     expect(await screen.findByText('Olá, Ana')).toBeInTheDocument();
   });
+
+  it('is asked for again in place, by a button of what shows instead', async () => {
+    let online = false;
+    const Piece = lazyPiece(async () => {
+      if (!online) throw new TypeError('Failed to fetch dynamically imported module');
+      return { default: () => <p>Chegou</p> };
+    }, (_, retry) => <button type="button" onClick={retry}>De novo</button>);
+    render(<Suspense fallback={null}><Piece /></Suspense>);
+    const again = await screen.findByRole('button', { name: 'De novo' });
+    online = true;
+    await userEvent.click(again);
+    expect(await screen.findByText('Chegou')).toBeInTheDocument();
+  });
 });

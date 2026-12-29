@@ -6,9 +6,10 @@ import { useAsync } from '../../../lib/useAsync';
 import { usePolling } from '../../../lib/usePolling';
 import type { AddressPoint } from '../../../services/addressSearch';
 import { amendmentState, decideAmendment, priceTripChange, type RideAmendment } from '../../../services/rideAmendments';
-import type { RideRequestPoint } from '../../../services/rideRequest';
+import { forDriver, type RideRequestPoint } from '../../../services/rideRequest';
 import AddressSearch from '../../address/AddressSearch';
 import Button from '../../ui/Button';
+import { SearchCredit } from './RidePrivacyNote';
 
 interface Props {
   leg: string;
@@ -23,7 +24,7 @@ interface Props {
 
 const MAX_STOPS = 5;
 const WAIT_MS = 5000;
-const place = ({ label, lat, lng }: AddressPoint | RideRequestPoint) => ({ label, lat, lng });
+const place = ({ label, lat, lng }: AddressPoint | RideRequestPoint) => ({ label: forDriver(label), lat, lng });
 const difference = (now: number, before: number) => now === before ? t.igual
   : now > before ? t.aMais(formatCents(now - before)) : t.aMenos(formatCents(before - now));
 
@@ -108,6 +109,7 @@ export default function RideChangeTrip({ leg, trip, stops, flags, riding = false
         <AddressSearch key={editing} autoFocus signedIn label={editing === 'stop' ? t.ondeParar : t.novoDestino} value={null} near={trip.destination} flags={flags}
           onChange={point => { if (point) void price(point); }} />
         <Button type="button" variant="simpleSecondary" onClick={() => setEditing(null)}>{t.voltar}</Button>
+        <SearchCredit />
       </> : <div className="grid gap-2 sm:grid-cols-2">
         <Button type="button" variant="simpleSecondary" onClick={() => open('destination')}>{t.mudarDestino}</Button>
         {stops.length < MAX_STOPS && <Button type="button" variant="simpleSecondary" onClick={() => open('stop')}>{t.adicionarParada}</Button>}

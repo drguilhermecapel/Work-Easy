@@ -13,6 +13,15 @@ export const cadastro = {
   fechado: 'O cadastro de motoristas ainda não abriu.',
   teste: 'Teste: nenhuma corrida é real e nenhum documento é pedido.',
 
+  autorizacao: 'Você já tem a autorização da prefeitura para dirigir por aplicativo?',
+  autorizacaoDica: 'Ela se chama CONDUAPP. Você vai precisar do número e de uma foto.',
+  jaTenho: 'Já tenho',
+  aindaNaoTenho: 'Ainda não tenho',
+  semAutorizacao: [
+    'Em São Paulo, você não pede essa autorização na prefeitura. Quem pede é o aplicativo onde você já dirige.',
+    'O WorkEasy ainda não faz esse pedido. Quando você tiver o número, volte aqui.',
+  ],
+  outrosServicos: 'Enquanto isso, prestar outros serviços',
   carro: 'Qual é o tipo do seu carro?',
   nome: 'Que nome o passageiro deve ver?',
   nomeDica: 'Seu nome e um sobrenome bastam.',
@@ -35,6 +44,8 @@ export const cadastro = {
   lerTudo: 'Ler os textos de privacidade',
   /** Said when "Continuar" comes too early. */
   falta: {
+    autorizacao: 'Toque em "Já tenho" ou "Ainda não tenho".',
+    semAutorizacao: 'Sem essa autorização, o cadastro não pode seguir.',
     name: 'Escreva o seu nome.',
     number: 'Escreva o seu número na prefeitura.',
     model: 'Escreva a marca e o modelo do carro.',

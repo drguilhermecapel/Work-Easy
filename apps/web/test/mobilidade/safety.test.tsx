@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { setUiSize } from '../../lib/uiSize';
 import { BoardingPin, RideCommunication } from '../../components/mobility/safety/RideCommunication';
 import { Incident } from '../../components/mobility/safety/Incident';
+import SimpleIncident from '../../components/mobility/safety/SimpleIncident';
+import { ocorrencia } from '../../copy/corrida/ajuda';
 import { RideSafetyAdmin } from '../../components/mobility/safety/RideSafetyAdmin';
 import { RideDisplayMode } from '../../components/mobility/safety/common';
 import { RideTrust } from '../../components/mobility/safety/Trust';
@@ -123,6 +125,21 @@ describe('Segurança por trecho', () => {
     expect(screen.getByText(/Nenhuma chamada foi iniciada/)).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Preciso de ajuda do plantão' }));
     expect(await screen.findByText(/PROTOCOLO-TESTE/)).toBeVisible();
+  });
+  it('na tela simples pergunta o que aconteceu, sem segundo discador, coordenadas nem apólice (O35)', async () => {
+    vi.mocked(safety.report).mockResolvedValue('PROTOCOLO-TESTE');
+    const { container } = render(<SimpleIncident leg="leg-a" refresh={refresh} status={{
+      ...status, simulation: false, wellness: null, dial: '190', location: { lat: -23.5, lng: -46.6, at: '2026-12-03T12:00:00Z' } as SafetyStatus['location'],
+    }} />);
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(container.textContent).not.toMatch(/-23|apólice|bem-estar/i);
+    fireEvent.click(screen.getByRole('button', { name: ocorrencia.avisar }));
+    expect(screen.getByText(ocorrencia.escolha)).toBeVisible();
+    expect(safety.report).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('radio', { name: ocorrencia.tipos.harassment }));
+    fireEvent.click(screen.getByRole('button', { name: ocorrencia.avisar }));
+    expect(await screen.findByText(ocorrencia.avisado('PROTOCOLO-TESTE'))).toBeVisible();
+    expect(safety.report).toHaveBeenCalledWith('leg-a', 'harassment', expect.any(String));
   });
   it('só oferece a atribuição autorizada e oculta as ocorrências se a releitura falhar', async () => {
     const available: SafetyAdminCase = {

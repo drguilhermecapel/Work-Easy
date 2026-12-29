@@ -6,6 +6,8 @@ select tests.setup_fixture();
 select tests.authenticate_as('client_a');
 select is(public.my_driver_waitlist(), '{"open": false, "entry": null}'::jsonb, 'the list starts closed');
 select throws_ok($$select public.join_driver_waitlist('SP', 'São Paulo', true)$$, 'P0001', 'not_allowed', 'and closed, it takes nobody');
+select tests.authenticate_anon();
+select is(public.driver_waitlist_open(), false, 'a visitor is told that it is closed');
 select tests.clear_authentication();
 update public.platform_settings set value = 'true'::jsonb where key = 'driver_waitlist_enabled';
 
@@ -29,6 +31,7 @@ select is((select jsonb_agg(e - 'city_name') from jsonb_array_elements(public.ad
   '[{"uf": "SP", "waiting": 2, "with_vehicle": 1}, {"uf": "MG", "waiting": 1, "with_vehicle": 1}]'::jsonb, 'the administrator reads one line per city, never who');
 select tests.authenticate_anon();
 select throws_ok('select public.my_driver_waitlist()', '42501', null, 'a visitor has no list');
+select is(public.driver_waitlist_open(), true, 'and is told only that it takes names');
 select tests.clear_authentication();
 
 -- ── The ends ──

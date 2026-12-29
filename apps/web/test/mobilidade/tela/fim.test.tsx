@@ -5,6 +5,7 @@ import { documento, fim as t, gorjeta, historico } from '../../../copy/corrida/f
 import { pagar } from '../../../copy/corrida/pagar';
 import { pix } from '../../../copy/corrida/pix';
 import { preco, viagem } from '../../../copy/corrida/tela';
+import { ajuda } from '../../../copy/corrida/ajuda';
 import { expectAccessibleScreen } from '../../a11y/contract';
 import { simpleSecondaryButton } from '../../../components/ui/classes';
 import { openNetwork } from './network';
@@ -153,10 +154,10 @@ describe('stars and receipt', () => {
     expect(container.textContent).not.toContain('R$');
   });
 
-  it('opens the existing help, already unfolded', async () => {
+  it('asks for help in place', async () => {
     await openTrip();
-    await tap(t.ajuda);
-    expect(screen.getByRole('button', { name: 'Registrar pedido de ajuda' })).toBeInTheDocument();
+    await tap(ajuda.botao);
+    expect(screen.getByRole('button', { name: ajuda.pedir })).toBeInTheDocument();
   });
 
   it('a failed read offers another try', async () => {
@@ -260,7 +261,24 @@ describe('list of trips', () => {
     await tap(/Centro → Moema/);
     expect(calls('ride_aftercare').at(-1)?.args).toEqual({ p_leg: 'antiga' });
     await tap(t.voltarLista);
+    // The scheduled and the cancelled ones show in place (O35)
     await tap(historico.outras);
+    expect(screen.getByRole('heading', { name: historico.marcadas })).toHaveFocus();
+    expect(screen.getByText(historico.semMarcadas)).toBeInTheDocument();
+    expect(screen.getByRole('listitem')).toHaveTextContent('Lapa → Moema');
+    expectAccessibleScreen(container);
+    await tap(historico.voltarViagens);
+    expect(screen.getByRole('heading', { name: historico.titulo })).toHaveFocus();
+  });
+
+  it('a ride with a day set is listed, and changing it opens its page', async () => {
+    state.answers.ride_dashboard = board({ rides: [ride('marcada', { status: 'scheduled', pickup_at: '2027-01-04T12:00:00Z', origin: 'Lapa' }, { status: 'scheduled', scheduled_at: '2027-01-04T12:00:00Z', passenger_id: 'outra' })] });
+    await open();
+    await tap(preco.minhasCorridas);
+    await tap(historico.outras);
+    expect(screen.getByText('Lapa → Moema')).toBeInTheDocument();
+    expect(screen.getByText(historico.semCanceladas)).toBeInTheDocument();
+    await tap(historico.mudarMarcadas);
     expect(screen.getByText('Página completa')).toBeInTheDocument();
   });
 

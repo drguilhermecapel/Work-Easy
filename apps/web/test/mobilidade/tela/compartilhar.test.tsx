@@ -203,7 +203,7 @@ describe('the emergency button (plan CP-09)', () => {
   it('keeps the call when the file of the panel does not arrive', async () => {
     state.noPanel = true;
     state.answers.ride_trip_view = { status: 'boarded', eta: null, arrived_at: null, simulation: false, driver: null, position: null };
-    render(<MemoryRouter><RideTripStep leg="l9" map={map} addressFlags={flags} onChanged={() => undefined} onDetails={() => undefined} /></MemoryRouter>);
+    render(<MemoryRouter><RideTripStep leg="l9" map={map} addressFlags={flags} onChanged={() => undefined} /></MemoryRouter>);
     await settle();
     await tap(emergencia.botao);
     expect(screen.getByRole('link', { name: emergencia.ligar('190') })).toHaveAttribute('href', 'tel:190');
@@ -214,16 +214,25 @@ describe('the emergency button (plan CP-09)', () => {
   it.each(['accepted', 'boarded'] as const)('is there while the ride is %s: one tap shows the call and the panel', async status => {
     state.answers.ride_trip_view = { status, eta: null, arrived_at: null, simulation: false, driver: null, position: null };
     const Step = steps[status];
-    render(<MemoryRouter><Step leg="l9" map={map} addressFlags={flags} canCancel onCancelled={() => undefined} onChanged={() => undefined} onDetails={() => undefined} /></MemoryRouter>);
+    render(<MemoryRouter><Step leg="l9" map={map} addressFlags={flags} canCancel onCancelled={() => undefined} onChanged={() => undefined} /></MemoryRouter>);
     await settle();
     await tap(emergencia.botao);
     expect(screen.getByRole('link', { name: emergencia.ligar('190') })).toHaveAttribute('href', 'tel:190');
     expect(screen.getByText('Painel de l9')).toBeInTheDocument();
   });
 
+  it('offers the call while the ride was not read yet (O35)', async () => {
+    state.answers.ride_trip_view = new Error('network');
+    render(<MemoryRouter><RideTripStep leg="l9" map={map} addressFlags={flags} onChanged={() => undefined} /></MemoryRouter>);
+    await settle();
+    await tap(emergencia.botao);
+    expect(screen.getByRole('link', { name: emergencia.ligar('190') })).toHaveAttribute('href', 'tel:190');
+    expect(screen.queryByText(emergencia.ensaio)).not.toBeInTheDocument();
+  });
+
   it('a test ride never offers the call', async () => {
     state.answers.ride_trip_view = { status: 'boarded', eta: null, arrived_at: null, simulation: true, driver: null, position: null };
-    render(<MemoryRouter><RideTripStep leg="l9" map={map} addressFlags={flags} onChanged={() => undefined} onDetails={() => undefined} /></MemoryRouter>);
+    render(<MemoryRouter><RideTripStep leg="l9" map={map} addressFlags={flags} onChanged={() => undefined} /></MemoryRouter>);
     await settle();
     await tap(emergencia.botao);
     expect(screen.getByText(emergencia.ensaio)).toBeInTheDocument();

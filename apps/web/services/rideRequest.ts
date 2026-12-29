@@ -1,4 +1,5 @@
 import { avisoCorrida } from '../copy/corrida/tela';
+import { busca } from '../copy/endereco/busca';
 import { toAppError } from '../lib/errors';
 import { db, invokeFunction, unwrapMaybe } from './client';
 
@@ -20,8 +21,10 @@ export const answerLost = (error: unknown) => LOST.includes(toAppError(error).co
 
 // Up to two routers of 8 s each, and the database around them
 const REQUEST_TIMEOUT_MS = 30000;
+/** The driver reads this name: "Minha posição" would be their own (O35). */
+export const forDriver = (label: string) => ([busca.minhaPosicao, busca.pontoNoMapa] as string[]).includes(label) ? busca.pontoMarcado : label;
 // eslint-disable-next-line no-control-regex
-const named = ({ lat, lng, label }: RideRequestPoint) => ({ lat, lng, label: label.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, 180) });
+const named = ({ lat, lng, label }: RideRequestPoint) => ({ lat, lng, label: forDriver(label.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim()).slice(0, 180) });
 
 /**
  * Asks for the ride in one call (plan CP-05). The same `key` never makes a second ride, so a lost answer is solved by

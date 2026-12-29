@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { searchLocalStreets } from '../../lib/rideStreetIndex';
+import { nearestStreet, searchLocalStreets } from '../../lib/rideStreetIndex';
 
 const file = '/maps/sp-20261218.json.gz';
 const compressed = readFileSync('public' + file);
@@ -38,6 +38,14 @@ describe('índice distribuído de São Paulo', () => {
     expect(await searchLocalStreets('Aratãs', options[1])).toEqual([...options].reverse());
     expect(await searchLocalStreets('Av. Aratãs, 150 - Moema, São Paulo - SP')).toEqual([options[0]]);
     expect(download).toHaveBeenCalledExactlyOnceWith(file, expect.objectContaining({ credentials: 'omit' }));
+  });
+
+  it('diz a rua mais perto de um ponto, e nada longe de qualquer rua', async () => {
+    vi.stubGlobal('fetch', download);
+    const [street] = await searchLocalStreets('Avenida Aratãs');
+    expect(await nearestStreet(street)).toEqual({ label: 'Avenida Aratãs', district: 'Moema' });
+    // In the sea
+    expect(await nearestStreet({ lat: -24.3, lng: -46.2 })).toBeNull();
   });
 
   it('prioriza a via ou o endereço completo e encontra referências públicas', async () => {

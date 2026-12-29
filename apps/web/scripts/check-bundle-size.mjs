@@ -281,6 +281,11 @@
 //
 // DD240 (26/12/2026): the Terms of Use tell how a kept payment works, 1.4 kB more in a text that only the page of the
 // Terms downloads. 812.4 kB; the ceiling goes from 812 to 815 kB, with room for what moves between builds, same exit.
+//
+// DD249 (29/12/2026): help, emergency and the changed price on the simple ride screens, instead of the old page, and the
+// ride under way on the Home of who has one. The pieces that load only with a ride were
+// named in their group, which goes from 370.5 to 381.1 kB (2.5 of them were already there, inside another file). The
+// ceiling goes from 374 to 384 kB. Nobody without the rides downloads any of it.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -296,7 +301,7 @@ export const BUDGETS_KB = {
   css: 16,
   theme: 3,
   maps: 470,
-  mobility: 374,
+  mobility: 384,
   shifts: 105,
   busca: 10,
   total: 815,
@@ -423,7 +428,10 @@ export const summarize = ({ files, initial }) => {
     // Plan DM-11: the driver's registration in steps
     'Signup',
     // DD237: pieces of the ride screens that the bundler cut out of them once the simple driver area shared them
-    'RideSafety', 'RideSupport', 'RideOptionCard', 'rideLabels', 'useRideLive', 'rideOrders', 'rideDraft', 'rideAftercare']);
+    'RideSafety', 'RideSupport', 'RideOptionCard', 'rideLabels', 'useRideLive', 'rideOrders', 'rideDraft', 'rideAftercare',
+    // DD249: what the ride screens gained before the rides open, and the pieces the bundler cut out with it
+    'RideNow', 'RideHelpButton', 'RideHelpHere', 'RideNewPriceStep', 'RideNoNetwork', 'rideScreenState', 'rideSupport',
+    'ajuda', 'caminho', 'espera']);
   // Include styles shipped only with lazy ride screens in the same 300 kB envelope.
   // Styles linked by index.html remain in the shell and CSS budgets.
   const mobilityAssets = new Set([...files.keys()].filter(file =>
