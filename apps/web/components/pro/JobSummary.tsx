@@ -23,6 +23,7 @@ const JobSummary: React.FC<Props> = ({ job, today, title: Title = 'h3', alwaysRe
   // Before the accept, the value comes with its commission next to the button (AcceptBooking)
   const priced = job.price_cents > 0 && job.status !== 'requested';
   const fee = job.platform_fee_cents ?? 0;
+  const read = alwaysRead || isNear(job.period, today);
   return (
     <div className="space-y-3">
       <div>
@@ -32,12 +33,13 @@ const JobSummary: React.FC<Props> = ({ job, today, title: Title = 'h3', alwaysRe
           {priced && ` · ${formatCents(job.price_cents)}`}
         </p>
         {priced && fee > 0 && <p className="text-base text-gray-700">{pedidos.recebe(formatCents(job.price_cents - fee))}</p>}
-        {job.neighborhoods && <p className="text-base text-gray-700">{pedidos.bairro(job.neighborhoods.name)}</p>}
+        {/* Once accepted and near, the address itself is right below */}
+        {job.neighborhoods && (job.status === 'requested' || !read) && <p className="text-base text-gray-700">{pedidos.bairro(job.neighborhoods.name)}</p>}
         <p aria-live="polite" className="mt-2">
           <span className={`rounded-full px-3 py-1 text-base font-semibold ${BOOKING_STATUS_STYLES[job.status]}`}>{t.situacao[job.status]}</span>
         </p>
       </div>
-      <JobPlace job={job} occupationName={occupationName} read={alwaysRead || isNear(job.period, today)} />
+      <JobPlace job={job} occupationName={occupationName} read={read} />
     </div>
   );
 };

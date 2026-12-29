@@ -31,6 +31,16 @@ export interface ProFake extends FakeSupabase {
   };
 }
 
+/** public.resend_quote (20261229050000): back to a draft with the new offer, and sent, in one step. */
+export const resendQuote = (quotes: TableHandler, args: Record<string, unknown> | undefined): Result => {
+  const { p_quote, ...rest } = args as Record<string, unknown>;
+  const change = (payload: unknown) =>
+    quotes({ table: 'quotes', op: 'update', payload, filters: [['eq', 'id', p_quote]] } as unknown as TableCall) as Result;
+  const columns = Object.fromEntries(Object.entries(rest).map(([name, value]) => [name === 'p_provider_client' ? 'provider_client_id' : name.slice(2), value]));
+  const draft = change({ ...columns, status: 'draft' });
+  return draft.error ? draft : change({ status: 'sent' });
+};
+
 export const createProFake = (): ProFake => {
   const base = createFakeSupabase();
   const fake = base as ProFake;
@@ -59,6 +69,7 @@ export const createProFake = (): ProFake => {
     baseReset();
     fake.rpcs.service_commission_options = () => ok([]);
     fake.rpcs.compute_platform_fee = () => ok(0);
+    fake.rpcs.resend_quote = args => resendQuote(fake.tables.quotes, args);
     fake.uploads = [];
     fake.removed = [];
     fake.uploadError = null;

@@ -73,8 +73,9 @@ export const TEMPLATES: Record<TemplateName, TemplateSpec> = {
   },
   proposta_recebida: {
     params: ['provider_name', 'occupation_name', 'price_cents'],
-    subject: 'Você recebeu uma proposta',
-    body: '{provider_name} enviou uma proposta de {price_cents} para o seu pedido de {occupation_name}. Abra o WorkEasy para ver e responder.',
+    // The WhatsApp template of this name keeps the words approved by Meta (docs/operacao/05-templates-whatsapp.md)
+    subject: 'Você recebeu uma resposta',
+    body: '{provider_name} respondeu ao seu pedido de {occupation_name}. O preço é {price_cents}. Abra o WorkEasy para ver e escolher.',
   },
   atendimento_confirmado: {
     params: ['occupation_name', 'starts_at', 'other_party_name'],

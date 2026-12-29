@@ -200,8 +200,8 @@ Esperado: `status` = `APPROVED`, `category` = `UTILITY`, `correct_category` vazi
 | Categoria | **UTILITY** |
 | Corpo | `Olá! {{1}} enviou uma proposta para o seu pedido de {{2}}, no valor de {{3}}. Abra o WorkEasy para ver e responder.` |
 | Aparece assim | Olá! Ana Ferreira enviou uma proposta para o seu pedido de Eletricista, no valor de R$ 150,00. Abra o WorkEasy para ver e responder. |
-| E-mail, assunto | `Você recebeu uma proposta` |
-| E-mail, corpo | `Ana Ferreira enviou uma proposta de R$ 150,00 para o seu pedido de Eletricista. Abra o WorkEasy para ver e responder.` |
+| E-mail, assunto | `Você recebeu uma resposta` |
+| E-mail, corpo | `Ana Ferreira respondeu ao seu pedido de Eletricista. O preço é R$ 150,00. Abra o WorkEasy para ver e escolher.` |
 
 | Variável | Chave no código | Exemplo para a Meta |
 |---|---|---|

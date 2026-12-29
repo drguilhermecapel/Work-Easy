@@ -244,8 +244,8 @@ describe('/pro/cobrancas on the simple screens: charging', () => {
 
     await user.click(send());
     await screen.findByText(t.pronta(R4500));
-    expect(writes()).toEqual([['insert', { name: 'Marta Lima', phone: '+5511988887777', email: null, notes: null, cpf_cnpj: '52998224725', provider_id: 'prov-1' }]]);
-    expect(fake.functionCalls.map(call => call.body)).toEqual(Array(2).fill({ quote_id: 'q-1', method: 'pix', provider_client_id: 'cli-new' }));
+    expect(writes()).toEqual([['insert', { id: expect.any(String), name: 'Marta Lima', phone: '+5511988887777', email: null, notes: null, cpf_cnpj: '52998224725', provider_id: 'prov-1' }]]);
+    expect(fake.functionCalls.map(call => call.body)).toEqual(Array(2).fill({ quote_id: 'q-1', method: 'pix', provider_client_id: clients[0].id }));
   });
 
   it('asks who pays when the list already has somebody with the name of the quote', async () => {

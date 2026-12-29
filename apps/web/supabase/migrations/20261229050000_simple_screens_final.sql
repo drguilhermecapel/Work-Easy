@@ -20,6 +20,7 @@ create function public.book_direct(p_provider uuid, p_service uuid, p_period tst
  SET search_path TO ''
 AS $function$
 declare
+  v_zone text := private.market_timezone('sao-paulo');
   v_uid uuid := auth.uid();
   v_service public.services;
   v_client public.profiles;
@@ -71,8 +72,8 @@ begin
     raise exception 'slot_unavailable' using errcode = 'P0001';
   end if;
 
-  v_start := lower(p_period) at time zone 'America/Sao_Paulo';
-  v_end := upper(p_period) at time zone 'America/Sao_Paulo';
+  v_start := lower(p_period) at time zone v_zone;
+  v_end := upper(p_period) at time zone v_zone;
   if v_start::date <> v_end::date
      or not exists (
        select 1 from public.availability a

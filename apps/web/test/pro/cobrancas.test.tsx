@@ -139,6 +139,9 @@ describe('/pro/cobrancas: who can charge', () => {
   });
 });
 
+/** The app chooses the id of a client it registers, so a lost answer never makes a second one (DD248). */
+const newClientId = () => (fake.tableCalls.find(call => call.table === 'provider_clients' && call.op === 'insert')?.payload as { id: string }).id;
+
 describe('/pro/cobrancas: charging', () => {
   onOldScreens();
 
@@ -213,7 +216,7 @@ describe('/pro/cobrancas: charging', () => {
     expect(screen.getByText(/O WorkEasy não recebe nem guarda dados de cartão/)).toBeInTheDocument();
     const created = fake.tableCalls.find(call => call.table === 'provider_clients' && call.op === 'insert');
     expect(created?.payload).toMatchObject({ name: 'Marta Lima', phone: null, cpf_cnpj: '11222333000181', provider_id: 'prov-1' });
-    expect(fake.functionCalls[0].body).toEqual({ quote_id: 'q-1', method: 'credit_card', provider_client_id: 'cli-new' });
+    expect(fake.functionCalls[0].body).toEqual({ quote_id: 'q-1', method: 'credit_card', provider_client_id: newClientId() });
     expect(JSON.stringify(fake.functionCalls)).not.toMatch(/card_number|cvv|creditCard|customer|cpf/i);
     expect(screen.queryByLabelText(/número do cartão|cvv/i)).not.toBeInTheDocument();
   });
@@ -235,7 +238,7 @@ describe('/pro/cobrancas: charging', () => {
     expect(await screen.findByRole('heading', { name: 'Cobrança criada' })).toBeInTheDocument();
 
     expect(fake.tableCalls.filter(call => call.table === 'provider_clients' && call.op === 'insert')).toHaveLength(1);
-    expect(fake.functionCalls[1].body).toMatchObject({ provider_client_id: 'cli-new' });
+    expect(fake.functionCalls[1].body).toMatchObject({ provider_client_id: newClientId() });
   });
 
   describe('after a charge that fails, the CRM list is read again (not the whole page)', () => {
@@ -306,7 +309,7 @@ describe('/pro/cobrancas: charging', () => {
       await user.click(screen.getByRole('button', { name: 'Criar cobrança' }));
       await screen.findByRole('alert');
 
-      await waitFor(() => expect(screen.getByLabelText('Cliente do seu CRM')).toHaveValue('cli-new'));
+      await waitFor(() => expect(screen.getByLabelText('Cliente do seu CRM')).toHaveValue(newClientId()));
       expect(within(screen.getByLabelText('Cliente do seu CRM')).getByRole('option', { name: 'Marta Lima' })).toBeInTheDocument();
       expect(screen.getByLabelText('Trocar o CPF ou CNPJ (opcional)')).toHaveValue('');
 
@@ -314,7 +317,7 @@ describe('/pro/cobrancas: charging', () => {
       expect(await screen.findByRole('heading', { name: 'Cobrança criada' })).toBeInTheDocument();
       expect(fake.tableCalls.filter(call => call.table === 'provider_clients' && call.op === 'insert')).toHaveLength(1);
       expect(fake.tableCalls.filter(call => call.table === 'provider_clients' && call.op === 'update')).toHaveLength(0);
-      expect(fake.functionCalls[1].body).toEqual({ quote_id: 'q-1', method: 'pix', provider_client_id: 'cli-new' });
+      expect(fake.functionCalls[1].body).toEqual({ quote_id: 'q-1', method: 'pix', provider_client_id: newClientId() });
     });
 
     it('a failure that changed nothing in the CRM does not read it again', async () => {

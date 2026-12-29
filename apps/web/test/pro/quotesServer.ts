@@ -1,6 +1,6 @@
 // A stand-in of the quotes table that keeps the rules of the database (private.guard_quote, 20261109000002) and answers
 // when the test says so: the answer arrives, is lost after the server did it, or the call never got there.
-import { isEq, ok, ruleError, type Result, type TableCall } from './fake';
+import { isEq, ok, resendQuote, ruleError, type Result, type TableCall } from './fake';
 
 export type Row = Record<string, unknown>;
 type Item = { quantity: number; unit_price_cents: number };
@@ -54,13 +54,19 @@ export class QuotesServer {
     return ok(next);
   }
 
-  handler = (call: TableCall): Result => {
-    if (!this.hold(call)) return this.run(call);
+  handler = (call: TableCall): Result => this.answer(call, () => this.run(call));
+
+  /** The function of the database that changes the offer of a sent quote: one call, all of it or nothing. */
+  resend = (args: Record<string, unknown> | undefined): Result =>
+    this.answer({ table: 'quotes', op: 'update', payload: args } as unknown as TableCall, () => resendQuote(call => this.run(call), args));
+
+  private answer(call: TableCall, run: () => Result): Result {
+    if (!this.hold(call)) return run();
     return new Promise<Result>(resolve => {
       this.waiting.push((how = 'ok') => {
-        const done = how === 'fail' ? OFFLINE : this.run(call);
+        const done = how === 'fail' ? OFFLINE : run();
         resolve(how === 'ok' ? done : OFFLINE);
       });
     }) as never;
-  };
+  }
 }

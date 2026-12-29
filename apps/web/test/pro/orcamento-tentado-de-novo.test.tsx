@@ -155,7 +155,7 @@ it('kept draft, price 250 on its way, leaves and comes back: what is shown', asy
   await lost(); list(); await reload(); await tap('Abrir Faxina'); await screen.findByLabelText(PRICE);
   world.server.hold = c => c.op === 'update'; await retype(PRICE, '250'); await tap(t.enviar); await settle();
   await tap(t.voltar); await tap('Abrir Faxina'); await screen.findByLabelText(PRICE);
-  await answer(1); await answer(2); await answer(3);
+  await answer(1); await answer(2);
   expect(field(PRICE)).toHaveValue('250');
 });
 

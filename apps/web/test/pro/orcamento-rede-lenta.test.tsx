@@ -41,6 +41,7 @@ const boot = async () => {
   fake.reset();
   signInProvider(fake);
   fake.tables = { ...baseTables({ provider: providerRow() }), provider_clients: () => ok(CLIENTS), quotes: server.handler };
+  fake.rpcs.resend_quote = server.resend;
 };
 const open = async () => {
   const { AuthProvider } = await import('../../contexts/AuthContext');
@@ -245,7 +246,7 @@ describe('a quote the client already has', () => {
     await tap('Abrir Reforma');
     expect(field(PRICE)).toHaveValue('450');
     expect(field(PRICE)).toBeDisabled();
-    for (const step of [0, 1, 2]) await answer(step);
+    for (const step of [0, 1]) await answer(step);
     expect(field(PRICE)).toHaveValue('450');
     only({ status: 'sent', total_cents: 45000 });
     await tap(t.voltar);
