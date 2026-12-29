@@ -16,6 +16,10 @@ updates:
       - web
     groups:
       web-minor-and-patch:
+        # The CLI's version is also written in the workflows, which Dependabot does not edit: in the group it
+        # would break the whole update (test/ops/workflows.test.ts). Its own PR needs the workflows by hand.
+        exclude-patterns:
+          - supabase
         update-types:
           - minor
           - patch

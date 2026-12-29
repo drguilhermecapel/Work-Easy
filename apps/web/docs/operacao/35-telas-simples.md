@@ -110,7 +110,7 @@ O atendimento pago ficou maior (de 37 para 79 palavras), porque agora traz o end
 **O que ainda depende de código ou de texto**
 
 - Um cliente com conta e sem CPF não pode ser cobrado pelo app: o CPF que ele escreve no primeiro Pix vai só para a empresa de pagamento, não para o cadastro que a cobrança lê.
-- Com "Letras e botões maiores" em um celular de 360 x 640, é preciso rolar para chegar ao botão nas telas que pedem leitura antes: o aceite dos termos, a conferência do cadastro e da corrida, e os cartões de "Pedidos". Medido em 29/12/2026 nos nove caminhos; nas telas de uma pergunta só, o botão aparece sem rolar, menos no formulário de cliente e na tela da câmera.
+- Com "Letras e botões maiores" em um celular de 360 x 640, é preciso rolar para chegar ao botão nas telas que pedem leitura antes: o aceite dos termos, a conferência do cadastro e da corrida, e os cartões de "Pedidos". Medido em 29/12/2026 nos nove caminhos; nas telas de uma pergunta só, o botão aparece sem rolar, menos no formulário de cliente e na tela da câmera. Um botão preso embaixo foi avaliado em 29/12/2026 e não entrou: ele cobriria o que se lê antes de tocar, como "Esse preço é: por dia".
 - Em janela anônima, ou depois de 24 horas, recarregar no meio do pedido perde as respostas.
 - Em um orçamento já salvo, trocar o nome por outro muito parecido ("Carlos Lima" para "Carlos Lira") ainda conta como correção e mantém o celular (DD247). Na dúvida maior, o celular sai e a tela avisa.
 - `/para-familias` termina em um pedido comum de "Cuidador de idosos"; não há caminho próprio para plantão.

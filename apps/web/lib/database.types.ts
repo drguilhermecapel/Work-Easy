@@ -1714,7 +1714,7 @@ isOneToOne: false
           Views: {
             "admin_metrics": {
                   Row: {
-                    "amount_cents": number | null,"entity": string | null,"last_30_days": number | null,"last_7_days": number | null,"month_amount_cents": number | null,"status": string | null,"this_month": number | null,"this_week": number | null,"total": number | null
+                    "amount_cents": number | null,"entity": string | null,"last_30_days": number,"last_7_days": number,"month_amount_cents": number | null,"status": string | null,"this_month": number,"this_week": number,"total": number
                   }
                   ComputedFields: never
                   Relationships: [
