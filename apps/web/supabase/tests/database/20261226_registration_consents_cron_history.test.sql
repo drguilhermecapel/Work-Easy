@@ -3,9 +3,12 @@ begin;
 select plan(9);
 select tests.setup_fixture();
 
+-- Registrations from before the rule on the registration itself (DD248) have no answers
+alter table public.providers disable trigger providers_05_consents;
 select tests.authenticate_as('client_b');
 select lives_ok($$select public.become_provider('Faxina B', 't-faxina-b', 't-domestica')$$, 'client B becomes a provider');
 select tests.clear_authentication();
+alter table public.providers enable trigger providers_05_consents;
 insert into public.provider_documents (provider_id, step, storage_path)
 select tests.uid('client_b'), s.step, tests.uid('client_b') || '/' || s.step || '.pdf'
   from (select unnest(p.verification) as step from public.occupation_policies p where p.occupation_slug = 't-domestica') s;

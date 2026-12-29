@@ -11,6 +11,7 @@
 //  * Cada arquivo cria os próprios usuários e os remove no fim.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
+  acceptTerms,
   expectDenied,
   expectRule,
   loadPolicies,
@@ -56,6 +57,7 @@ describe('ocupação regulamentada contra o Supabase real', () => {
     hood = await pickNeighborhood(world.anon);
     admin = await world.createAdmin('admin');
     provider = await world.createUser('regulado');
+    await acceptTerms(provider);
     client = await world.createUser('cliente');
   });
 

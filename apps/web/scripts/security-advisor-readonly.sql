@@ -60,7 +60,7 @@ session_expected AS (
     ('public.driver_preferences()'),
     ('public.driver_release_reservation(uuid,uuid,boolean)'),
     ('public.accept_proposal(uuid,tstzrange)'),
-    ('public.book_direct(uuid,uuid,tstzrange,text)'),
+    ('public.book_direct(uuid,uuid,tstzrange,text,uuid)'),
     ('public.book_instant(uuid,uuid,tstzrange,integer,uuid,text)'),
     ('public.accept_request_offer(uuid,integer)'),
     ('public.call_now(uuid,integer)'),

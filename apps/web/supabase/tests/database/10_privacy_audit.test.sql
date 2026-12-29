@@ -193,7 +193,7 @@ select is(
                            'public.quotes'::regclass, 'public.subscriptions'::regclass, 'public.data_requests'::regclass,
                            'public.provider_clients'::regclass, 'public.notifications'::regclass, 'public.consents'::regclass)
    ) q),
-  array['booking_events.booking_id=c', 'bookings.client_id=n', 'bookings.household_id=n', 'bookings.market_id=a', 'bookings.occupation_slug=a', 'bookings.proposal_id=n',
+  array['booking_events.booking_id=c', 'bookings.client_id=n', 'bookings.household_id=n', 'bookings.market_id=a', 'bookings.neighborhood_id=n', 'bookings.occupation_slug=a', 'bookings.proposal_id=n',
         'bookings.provider_client_id=n', 'bookings.provider_id=n', 'bookings.request_id=n', 'bookings.service_id=n',
         'checkins.provider_id=n', 'checkins.shift_id=c', 'consents.user_id=c', 'daily_reports.provider_id=n',
         'daily_reports.shift_id=c', 'data_requests.user_id=n', 'households.neighborhood_id=a', 'households.owner_id=c', 'notifications.user_id=c',
