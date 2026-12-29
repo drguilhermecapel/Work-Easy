@@ -18,6 +18,7 @@ export const agendar = {
   recado: 'Quer deixar um recado? (opcional)',
   bairro: 'Em que bairro vai ser? (opcional)',
   faltaBairro: 'Diga onde vai ser o serviço.',
+  bairroPelaMetade: 'Toque no bairro na lista, ou apague o que escreveu.',
   aceite: (nome: string) => `Você pede o horário e ${nome} responde se pode.`,
   pedir: 'Pedir este horário',
   entrarPedir: 'Entrar e pedir',

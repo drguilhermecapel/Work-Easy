@@ -14,12 +14,14 @@ import { simpleInput, simpleLabel } from '../ui/classes';
  * district (lib/districtSearch.ts); `known` keeps the name the person used, for the screens to show back.
  */
 const DistrictField = <T extends DistrictLike & { id: string }>({
-  id, label, hideLabel = false, districts, failed = false, value, chosenName, known, last, lastKnown, error, messageId, initialText, onChange, onPick, onText,
+  id, label, hideLabel = false, optional = false, districts, failed = false, value, chosenName, known, last, lastKnown, error, messageId, initialText, onChange, onPick, onText,
 }: {
   id: string;
   /** The question. With `hideLabel` the screen already shows it as its title and this only names the field. */
   label: string;
   hideLabel?: boolean;
+  /** The form can go without it: Enter here never sends the form. */
+  optional?: boolean;
   /** Undefined while the list loads; the screen shows the failure and the way to try again. */
   districts: readonly T[] | undefined;
   /** The list did not come: the field stops saying that it is loading. */
@@ -114,9 +116,10 @@ const DistrictField = <T extends DistrictLike & { id: string }>({
           onChange={event => type(event.target.value)}
           onKeyDown={event => {
             // Enter on the only answer takes it, instead of sending an unanswered form
-            if (event.key !== 'Enter' || text === null || hits.length !== 1) return;
-            event.preventDefault();
-            pick(hits[0].district, hits[0].known);
+            if (event.key !== 'Enter') return;
+            const only = text !== null && hits.length === 1;
+            if (only || optional) event.preventDefault();
+            if (only) pick(hits[0].district, hits[0].known);
           }}
         />
         {error && <FieldError id={`${id}-erro`}>{error}</FieldError>}

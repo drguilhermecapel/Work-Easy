@@ -67,6 +67,8 @@ export interface KeptCharge {
   payer: string;
   method: PaymentMethod;
   dueDate: string;
+  /** The id the client of the quote was registered with, for a next try after the page was left. */
+  newId?: string;
 }
 const draftKeyOf = (providerId: string) => `cobranca:${providerId}`;
 
@@ -120,14 +122,14 @@ export const useCharge = ({ data, initialTarget, problems, namedPays = false, ke
   // Two quick taps come before the button is drawn as disabled, and would register the client of a quote twice
   const sending = useRef(false);
   // The id each quote registers its client with: a try whose answer was lost never makes a second one
-  const newIds = useRef(new Map<string, string>());
+  const newIds = useRef(new Map<string, string>(kept?.newId ? [[kept.target, kept.newId]] : []));
   const late = useLateNotice();
   const draftKey = draftKeyOf(provider.id);
   const written = useRef(kept !== null);
   useEffect(() => {
     if (!keeps || result) return;
     const chosen = pickedClient !== '' || method !== 'pix' || dueDate !== '' || target !== initialTarget;
-    if (target && chosen) writeDraft<KeptCharge>(draftKey, { target, payer: pickedClient, method, dueDate });
+    if (target && chosen) writeDraft<KeptCharge>(draftKey, { target, payer: pickedClient, method, dueDate, newId: newIds.current.get(target) });
     else if (written.current) clearDraft(draftKey);
     if (target && chosen) written.current = true;
   }, [keeps, result, draftKey, initialTarget, target, pickedClient, method, dueDate]);
@@ -217,6 +219,7 @@ export const useCharge = ({ data, initialTarget, problems, namedPays = false, ke
         }
       } else if (creating) {
         if (!newIds.current.has(target)) newIds.current.set(target, newId());
+        if (keeps) writeDraft<KeptCharge>(draftKey, { target, payer: chosenId, method, dueDate, newId: newIds.current.get(target) });
         const created = await saveClient({
           newId: newIds.current.get(target),
           providerId: provider.id,

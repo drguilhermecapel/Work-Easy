@@ -105,8 +105,8 @@ const ClientesSimples: React.FC = () => {
 
   if (!data) return error ? <div className={frame}><ErrorAlert error={error} withAction onRetry={reload} /></div> : <PageStatus />;
   const known = changed ?? data.list;
-  const late = arrived.filter(client => !known.some(item => item.id === client.id));
-  const list = late.length > 0 ? sorted([...known, ...late]) : known;
+  // One already in the list was corrected by a second try: what arrived last goes over it
+  const list = arrived.length > 0 ? sorted([...new Map([...known, ...arrived].map(client => [client.id, client])).values()]) : known;
 
   const say = (text: string) => setNotice(before => ({ id: (before?.id ?? 0) + 1, text }));
   // Over the list as it is by then: two answers may arrive in any order
@@ -121,7 +121,10 @@ const ClientesSimples: React.FC = () => {
     setFilter('');
     say(t.salvo(client.name));
   };
-  const changedOne = (client: ClientRow) => finish(rows => sorted([...rows.filter(item => item.id !== client.id), client]), t.salvo(client.name));
+  const changedOne = (client: ClientRow) => {
+    dropSaved(provider.id, client.id);
+    finish(rows => sorted([...rows.filter(item => item.id !== client.id), client]), t.salvo(client.name));
+  };
   const remove = async (id: string) => {
     await deleteClient(id);
     dropSaved(provider.id, id);

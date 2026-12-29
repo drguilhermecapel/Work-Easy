@@ -121,27 +121,54 @@ describe('a client', () => {
     expect(toasts()).toBeEmptyDOMElement();
   });
 
-  it('is only one when the first answer was lost', async () => {
+  /** The first new client arrives and its answer is lost. */
+  const losing = () => {
     let lost = true;
     fake.tables.provider_clients = (call: TableCall) => {
-      if (call.op === 'select') return ok(clients);
+      if (call.op === 'select') return ok(clients.find(item => isEq(call, 'id', item.id)) ?? clients);
       const row = call.payload as Record<string, unknown>;
       if (call.op === 'update') {
         clients = clients.map(item => (isEq(call, 'id', item.id) ? { ...item, ...row } : item));
-        return ok(clients[0]);
+        return ok(clients.find(item => isEq(call, 'id', item.id)));
       }
       if (clients.some(item => item.id === row.id)) return { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint "provider_clients_pkey"' } };
-      clients = [{ ...CLIENT, ...row }];
-      if (!lost) return ok(clients[0]);
+      const added = { ...CLIENT, ...row, id: (row.id as string | undefined) ?? 'c-novo' };
+      clients = [...clients, added];
+      if (!lost) return ok(added);
       lost = false;
       return OFFLINE;
     };
+  };
+
+  it('is only one when the first answer was lost', async () => {
+    losing();
     await write();
     await screen.findByRole('alert');
     await userEvent.type(screen.getByLabelText(clientes.nome), ' Souza');
     await tap(clientes.salvar);
     expect(await screen.findByText(clientes.salvo('Ana Lima Souza'))).toBeInTheDocument();
     expect(clients.map(item => item.name)).toEqual(['Ana Lima Souza']);
+  });
+
+  it('never goes over another one, saved before without an answer', async () => {
+    losing();
+    await write();
+    await screen.findByRole('alert');
+    await userEvent.clear(screen.getByLabelText(clientes.nome));
+    await userEvent.type(screen.getByLabelText(clientes.nome), 'Bruno Reis');
+    await tap(clientes.salvar);
+    expect(await screen.findByText(clientes.salvo('Bruno Reis'))).toBeInTheDocument();
+    expect(clients.map(item => item.name)).toEqual(['Ana Lima', 'Bruno Reis']);
+  });
+
+  it('is told to nobody else who enters on the same phone', async () => {
+    fake.tables.provider_clients = (call: TableCall) => (call.op === 'insert' ? later(() => OFFLINE) : ok(clients));
+    await write();
+    await leave();
+    await arrives();
+    expect(within(toasts()).getByText(said(falha.oQue.cliente('Ana Lima')))).toBeInTheDocument();
+    await act(async () => { await (supabase as unknown as { auth: { signOut: () => Promise<unknown> } }).auth.signOut(); });
+    await waitFor(() => expect(toasts()).toBeEmptyDOMElement());
   });
 });
 
@@ -279,4 +306,17 @@ it("the phone's Back leaves the registration at once after it is made, and no qu
   await waitFor(() => expect(window.location.pathname).toBe('/outra'));
   expect(await screen.findByText('outra coisa')).toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: documentos.partes.documento.titulo })).not.toBeInTheDocument();
+});
+
+it("a part of the registration opened again after a reload goes back to the registration, not out of it", async () => {
+  fake.tables = { ...fake.tables, provider_documents: () => ok([]), neighborhoods: () => ok(NEIGHBORHOODS), occupation_policies: () => ok([policyRow('passadeira')]) };
+  fake.rpcs.provider_verification_plan = () => ok(verificationPlanOf(['documento_selfie'], [], true));
+  window.history.replaceState({ idx: 0 }, '', '/antes');
+  // As the sign-in leaves it (EntrarSimples), and then a part of it, where the page was loaded again
+  window.history.pushState({ usr: { entrou: true }, key: 'k1', idx: 1 }, '', '/pro/cadastro');
+  window.history.pushState({ usr: null, key: 'k2', idx: 2 }, '', '/pro/cadastro?parte=nome');
+  open();
+  await screen.findByRole('heading', { level: 1 });
+  await phoneBack();
+  expect(window.location.pathname).toBe('/pro/cadastro');
 });

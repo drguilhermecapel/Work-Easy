@@ -688,8 +688,8 @@ const Cadastro: React.FC = () => {
   const navigate = useNavigate();
   const back = useNavigationType() === 'POP';
   const [opened] = useState(key);
-  const answered = (state ?? {}) as { passo?: string; entrou?: boolean };
-  const over = Boolean(auth.provider) && simple && !part && back && key !== opened && (answered.passo !== undefined || answered.entrou !== undefined);
+  const question = (state as { passo?: string } | null)?.passo;
+  const over = Boolean(auth.provider) && simple && !part && back && key !== opened && question !== undefined;
   useEffect(() => {
     if (over && (window.history.state as { idx?: number } | null)?.idx) navigate(-1);
   }, [over, key, navigate]);

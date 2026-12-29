@@ -1,5 +1,6 @@
 import { AppError, toAppError } from '../lib/errors';
 import { toE164BR } from '../lib/phone';
+import { samePerson } from '../lib/samePerson';
 import type { Tables } from '../lib/database.types';
 import { db, unwrap, unwrapMaybe } from './client';
 import type { BookingStatus, BookingView } from './proAgenda';
@@ -70,9 +71,13 @@ export const saveClient = (input: ClientInput): Promise<ClientRow> =>
       row.cpf_cnpj = document;
     }
     if (!input.id) {
-      const added = await db().from('provider_clients').insert({ ...row, id: input.newId, provider_id: input.providerId }).select(CLIENT_COLUMNS).single();
-      // Already there: the first try arrived, and only its answer was lost
+      const add = (id?: string) => db().from('provider_clients').insert({ ...row, id, provider_id: input.providerId }).select(CLIENT_COLUMNS).single();
+      const added = await add(input.newId);
       if (!input.newId || toAppError(added.error).code !== 'duplicate') return unwrap<ClientRow>(added);
+      // Already there: the first try arrived, and only its answer was lost. With another name written since then, it is
+      // another client, and the one already saved stays as it is
+      const there = unwrap<{ name: string }>(await db().from('provider_clients').select('name').eq('id', input.newId).single());
+      if (!samePerson(there.name, name)) return unwrap<ClientRow>(await add());
     }
     return unwrap<ClientRow>(await db().from('provider_clients').update(row).eq('id', input.id ?? input.newId ?? '').select(CLIENT_COLUMNS).single());
   });

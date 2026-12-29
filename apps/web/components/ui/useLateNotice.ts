@@ -1,5 +1,6 @@
 import { useCallback, useContext, useLayoutEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
+import { useAuth } from '../../contexts/AuthContext';
 import { falha } from '../../copy/comum/falha';
 import { errorMessage } from '../../lib/errors';
 import { atPath, stillAt } from '../../lib/whenHere';
@@ -12,6 +13,7 @@ import { ToastContext } from './toastContext';
 export const useLateNotice = () => {
   const toasts = useContext(ToastContext);
   const { key } = useLocation();
+  const of = useAuth().authUser?.id;
   const drawn = useRef<string | null>(null);
   useLayoutEffect(() => {
     drawn.current = key;
@@ -22,9 +24,9 @@ export const useLateNotice = () => {
   const show = useCallback(
     (message: string, options: Parameters<NonNullable<typeof toasts>['show']>[1], path?: string) => {
       if ((drawn.current !== null && stillAt(drawn.current)) || (path !== undefined && atPath(path))) return;
-      toasts?.show(message, options);
+      toasts?.show(message, { ...options, of });
     },
-    [toasts],
+    [toasts, of],
   );
   return {
     /** `what` completes "Não deu certo …". It stays until it is closed: nothing else would tell. */

@@ -68,6 +68,11 @@ const BookingFlow: React.FC<{ page: ProviderPage; onStale: () => void }> = ({ pa
   const slot = chosen && chosen.start.getTime() > after ? chosen : null;
   const places = useAsync(listNeighborhoods, 'lugares');
   const where = places.data?.find(item => item.id === draft.where)?.id;
+  /** While the list has not come, the one chosen before goes as it was: the server checks it. */
+  const told = where ?? (places.data ? undefined : draft.where || undefined);
+  /** Written and not chosen: without a word, the booking would go without it. */
+  const [typed, setTyped] = useState('');
+  const halfWritten = !instant && !where && !places.error && typed.trim() !== '';
   const signedIn = auth.isAuthenticated ? auth.authUser : null;
   const toOthers = `/pedido?servico=${encodeURIComponent(service?.occupation_slug ?? services[0].occupation_slug)}`;
 
@@ -88,7 +93,7 @@ const BookingFlow: React.FC<{ page: ProviderPage; onStale: () => void }> = ({ pa
         serviceId: service.id,
         period: slot,
         notes: draft.notes,
-        neighborhoodId: where,
+        neighborhoodId: told,
         ...(instant ? { instantPriceCents: service.price_min_cents } : {}),
       });
       // Who left and came back before this answer sees it as not sent. Another service begun meanwhile is left alone
@@ -104,7 +109,7 @@ const BookingFlow: React.FC<{ page: ProviderPage; onStale: () => void }> = ({ pa
       return true;
     } catch (err) {
       setError(err);
-      late.failed(falha.oQue.horario, err, `/agendar/${encodeURIComponent(provider.slug)}`);
+      late.failed(falha.oQue.horario, err);
       // Someone was faster: back to the hours, read again
       if (toAppError(err).code === 'slot_unavailable') update({ start: '', end: '' });
       else if (toAppError(err).code === 'price_changed') onStale();
@@ -176,8 +181,8 @@ const BookingFlow: React.FC<{ page: ProviderPage; onStale: () => void }> = ({ pa
   const confirmStep: FlowStep = {
     id: 'confirmar',
     title: instant ? naHora.confirmar : t.confira,
-    canContinue: !!service && !!slot && (!instant || !!where) && !auth.loading,
-    missing: instant && !where ? t.faltaBairro : undefined,
+    canContinue: !!service && !!slot && (!instant || !!where) && !halfWritten && !auth.loading,
+    missing: halfWritten ? t.bairroPelaMetade : instant && !where ? t.faltaBairro : undefined,
     content: service && slot && (
       <div className="space-y-4">
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 rounded-xl bg-gray-50 p-4">
@@ -198,6 +203,8 @@ const BookingFlow: React.FC<{ page: ProviderPage; onStale: () => void }> = ({ pa
               label={instant ? naHora.pagina.bairro : t.bairro}
               districts={places.data}
               failed={!!places.error}
+              optional={!instant}
+              onText={setTyped}
               value={where ?? ''}
               onChange={id => update({ where: id })}
             />

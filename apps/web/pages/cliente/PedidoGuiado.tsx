@@ -282,7 +282,7 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
       return true;
     } catch (err) {
       setError(err);
-      late.failed(falha.oQue.pedido, err, '/pedido');
+      late.failed(falha.oQue.pedido, err);
       onError?.(toAppError(err));
       return false;
     } finally {

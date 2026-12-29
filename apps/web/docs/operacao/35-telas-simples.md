@@ -111,7 +111,7 @@ O atendimento pago ficou maior (de 37 para 79 palavras), porque agora traz o end
 **O que ainda depende de código ou de texto**
 
 - Um cliente com conta e sem CPF não pode ser cobrado pelo app: o CPF que ele escreve no primeiro Pix vai só para a empresa de pagamento, não para o cadastro que a cobrança lê.
-- Com "Letras e botões maiores" em um celular de 360 x 640, o botão principal de algumas telas fica abaixo da primeira tela.
+- Com "Letras e botões maiores" em um celular de 360 x 640, é preciso rolar para chegar ao botão nas telas que pedem leitura antes: o aceite dos termos, a conferência do cadastro e da corrida, e os cartões de "Pedidos". Medido em 29/12/2026 nos nove caminhos; nas telas de uma pergunta só, o botão aparece sem rolar, menos no formulário de cliente e na tela da câmera.
 - Em janela anônima, ou depois de 24 horas, recarregar no meio do pedido perde as respostas.
 - Em um orçamento já salvo, trocar o nome por outro muito parecido ("Carlos Lima" para "Carlos Lira") ainda conta como correção e mantém o celular (DD247). Na dúvida maior, o celular sai e a tela avisa.
 - `/para-familias` termina em um pedido comum de "Cuidador de idosos"; não há caminho próprio para plantão.
@@ -139,14 +139,14 @@ O atendimento pago ficou maior (de 37 para 79 palavras), porque agora traz o end
 
 | O que | Resultado |
 |---|---|
-| Suíte de testes do site | 7.113 testes passam, nenhum falha |
+| Suíte de testes do site | 7.210 testes passam em 29/12/2026, nenhum falha |
 | Banco (pgTAP) da migração nova | 9 verificações; aplicar duas vezes não muda nada |
 | Funções do servidor (Deno) | 143 testes, sem falha |
 | Nove caminhos completos com navegador de verdade, em 390 x 844, em 360 x 640 e com "Letras e botões maiores" | 402 capturas, nenhum passo com problema |
 | 47 endereços percorridos em 360 x 640 e em 390 x 844 | Nenhuma letra menor que 16 px (fora os nomes da barra de baixo, de 14 px) nem alvo de toque menor que 44 px, com os textos legais e a página de "Sem conexão" incluídos |
 | Contraste, tela clara e escura, novas e antigas | Nenhuma falha |
 | Internet que cai no meio: pedido, agenda, cadastro, termos, conta | A tela diz o que houve, tem "Tentar de novo" e volta sem perder o que foi escrito |
-| Páginas prontas para buscadores | As mesmas 13.011 páginas e 1.358 endereços no mapa do site |
+| Páginas prontas para buscadores | As mesmas 13.011 páginas e 1.358 endereços no mapa do site (em 29/12/2026, com Diarista e Passadeira no mapa: 13.008 e 1.357) |
 | Leitura das telas por cinco leitores independentes, cada um com um conferente | 100 pontos apontados e conferidos um a um. O que era do código foi consertado; o que ficou está em "O que ainda não está resolvido" |
 | Leitura do código por quatro engenheiros independentes, cada um com um conferente | 31 pontos: 30 consertados, quase todos com teste, e 1 era decisão que faltava escrever ("Planejar vários serviços") |
 | Sete leituras seguidas com respostas atrasadas de propósito: código, navegador de verdade e instruções de publicação | 105 pontos. Quase todos consertados, com teste; o que ficou está em "O que ainda não está resolvido". Os mais sérios: quem saía e voltava no meio do envio podia mandar o mesmo pedido duas vezes, e o orçamento de um cliente podia levar o telefone de outro ou ser escrito por cima do dele |

@@ -179,7 +179,7 @@ const CadastroRapido: React.FC<{ onCreated?: () => void }> = ({ onCreated }) => 
       // The registration that appears here takes this screen's place (pages/pro/Cadastro.tsx)
       auth.refreshProfile?.();
     } catch (err) {
-      late.failed(falha.oQue.cadastro, err, '/pro/cadastro');
+      late.failed(falha.oQue.cadastro, err);
       // Only a sending by itself has something to put back. After a tap, the person may have corrected an answer meanwhile
       if (byItself) update({});
       setStage(null);
