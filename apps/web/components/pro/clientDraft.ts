@@ -7,6 +7,8 @@ import { listQuotes, type QuoteRow } from '../../services/quotes';
 
 export interface ClientDraft {
   id?: string;
+  /** The id a new client was sent with (services/proClients.ts). */
+  newId?: string;
   name: string;
   phone: string;
   email: string;

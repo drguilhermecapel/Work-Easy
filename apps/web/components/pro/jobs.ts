@@ -16,8 +16,9 @@ export interface Job {
   period: Period;
   clientName: string | null;
   price_cents: number;
-  /** Only the agenda reads it. */
   platform_fee_cents?: number;
+  /** The district the client told when booking (DD248). */
+  neighborhoods?: { name: string } | null;
   notes: string | null;
   canceled_reason: string | null;
 }

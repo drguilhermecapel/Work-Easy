@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Download, Pencil, Plus } from 'lucide-react';
 import { findOccupation } from '../../catalog';
 import { formatCents } from '../../lib/money';
+import { newId } from '../../lib/newId';
 import { formatPhoneBR } from '../../lib/phone';
 import { formatDateBR, todayInSaoPaulo } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
@@ -33,6 +34,7 @@ const ClientForm: React.FC<{ providerId: string; initial: ClientDraft; onDone: (
   const [error, setError] = useState<unknown>(null);
   const [documentError, setDocumentError] = useState<string | null>(null);
   const documentInput = useRef<HTMLInputElement>(null);
+  const [newOne] = useState(newId);
   const set = (key: 'name' | 'phone' | 'email' | 'notes' | 'cpfCnpj', value: string) => setDraft(current => ({ ...current, [key]: value }));
 
   const submit = async (event: React.FormEvent) => {
@@ -50,6 +52,7 @@ const ClientForm: React.FC<{ providerId: string; initial: ClientDraft; onDone: (
     try {
       await saveClient({
         id: draft.id,
+        newId: newOne,
         providerId,
         name: draft.name,
         phone: draft.phone,

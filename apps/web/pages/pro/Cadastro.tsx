@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { trackStep } from '../../lib/journey';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom';
 import { Camera, CheckCircle2, FileUp } from 'lucide-react';
 import { findOccupation } from '../../catalog';
 import { RIDE_DRIVERS } from '../../catalog/rideDrivers.mjs';
@@ -682,6 +682,17 @@ const Cadastro: React.FC = () => {
     title?.setAttribute('tabindex', '-1');
     title?.focus({ preventScroll: true });
   }, [part]);
+  // The questions that made the registration are over, and each one is an entry of the history that would show the
+  // documents once more: the phone's Back goes past them. The entry this page opened at stays: it may be a reload
+  const { key, state } = useLocation();
+  const navigate = useNavigate();
+  const back = useNavigationType() === 'POP';
+  const [opened] = useState(key);
+  const answered = (state ?? {}) as { passo?: string; entrou?: boolean };
+  const over = Boolean(auth.provider) && simple && !part && back && key !== opened && (answered.passo !== undefined || answered.entrou !== undefined);
+  useEffect(() => {
+    if (over && (window.history.state as { idx?: number } | null)?.idx) navigate(-1);
+  }, [over, key, navigate]);
   // A visitor fills the new screen before signing in, so it stands outside ProPage, which asks for a session
   if (backendEnabled && auth.mode === 'backend' && journey.isNew) {
     if (auth.loading && !auth.provider) return <PageStatus />;

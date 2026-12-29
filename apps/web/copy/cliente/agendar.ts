@@ -16,6 +16,7 @@ export const agendar = {
   precoInicial: (preco: string) => `A partir de ${preco}`,
   precoAjuda: 'O valor final você combina com o profissional.',
   recado: 'Quer deixar um recado? (opcional)',
+  bairro: 'Em que bairro vai ser? (opcional)',
   faltaBairro: 'Diga onde vai ser o serviço.',
   aceite: (nome: string) => `Você pede o horário e ${nome} responde se pode.`,
   pedir: 'Pedir este horário',

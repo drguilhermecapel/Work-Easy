@@ -32,6 +32,7 @@ const JobSummary: React.FC<Props> = ({ job, today, title: Title = 'h3', alwaysRe
           {priced && ` · ${formatCents(job.price_cents)}`}
         </p>
         {priced && fee > 0 && <p className="text-base text-gray-700">{pedidos.recebe(formatCents(job.price_cents - fee))}</p>}
+        {job.neighborhoods && <p className="text-base text-gray-700">{pedidos.bairro(job.neighborhoods.name)}</p>}
         <p aria-live="polite" className="mt-2">
           <span className={`rounded-full px-3 py-1 text-base font-semibold ${BOOKING_STATUS_STYLES[job.status]}`}>{t.situacao[job.status]}</span>
         </p>

@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { falha } from '../../copy/comum/falha';
 import { proposta as t } from '../../copy/trabalho/proposta';
 import { AppError } from '../../lib/errors';
 import { trackStep } from '../../lib/journey';
@@ -6,6 +7,7 @@ import { quoteSuggestionNotes, suggestionDrafts, trackSuggestion, type QuoteSugg
 import { centsToInput, parseReaisToCents } from '../../services/proFormat';
 import { MESSAGE_MAX, sendProposal, type OpenRequest } from '../../services/proMarketplace';
 import { quoteTotalCents } from '../../services/quotes';
+import { useLateNotice } from '../ui/useLateNotice';
 
 export interface ProposalProps {
   providerId: string;
@@ -18,10 +20,11 @@ export interface ProposalProps {
 }
 
 /** What both proposal forms do (the old one and the simple one of plan QT-10): fields, AI draft, fee and sending. */
-export const useProposal = ({ providerId, request, recurring, onSent }: Pick<ProposalProps, 'providerId' | 'request' | 'recurring' | 'onSent'>, uiVersion: 'atual' | 'nova') => {
-  const [price, setPriceText] = useState('');
-  const [message, setMessageText] = useState('');
-  const [validUntil, setValidUntil] = useState('');
+export const useProposal = ({ providerId, request, recurring, onSent }: Pick<ProposalProps, 'providerId' | 'request' | 'recurring' | 'onSent'>, uiVersion: 'atual' | 'nova', kept?: { price: string; message: string; validUntil: string }) => {
+  const [price, setPriceText] = useState(kept?.price ?? '');
+  const [message, setMessageText] = useState(kept?.message ?? '');
+  const [validUntil, setValidUntil] = useState(kept?.validUntil ?? '');
+  const late = useLateNotice();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const enteredPrice = parseReaisToCents(price);
@@ -69,6 +72,7 @@ export const useProposal = ({ providerId, request, recurring, onSent }: Pick<Pro
       onSent(priceCents);
     } catch (err) {
       setError(err);
+      late.failed(falha.oQue.resposta, err);
       setBusy(false);
     }
   };

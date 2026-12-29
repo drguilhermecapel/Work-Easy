@@ -29,6 +29,7 @@ export const simples = {
     salvando: (oQue: string, cliente: string) => `Salvando: ${oQue}${cliente && `, para ${cliente}`}…`,
     falhou: (oQue: string, cliente: string) => `Não deu certo salvar: ${oQue}${cliente && `, para ${cliente}`}.`,
     tentar: 'Abrir e tentar de novo',
+    semCelular: (nome: string) => `O celular de ${nome} não vai junto, porque o nome mudou. Se quiser, escreva o celular em "Mais opções".`,
     vencido: 'A validade deste orçamento já passou. Escolha outro dia em "Válido até".',
     voltar: 'Voltar à lista',
     pronto: 'Orçamento pronto. Se o WhatsApp não abriu, toque no botão abaixo.',

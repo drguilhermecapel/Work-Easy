@@ -1,4 +1,4 @@
-import { AppError } from '../lib/errors';
+import { AppError, toAppError } from '../lib/errors';
 import { toE164BR } from '../lib/phone';
 import type { Tables } from '../lib/database.types';
 import { db, unwrap, unwrapMaybe } from './client';
@@ -13,6 +13,8 @@ const CLIENT_COLUMNS = 'id, client_id, name, phone, email, notes, origin, create
 
 export interface ClientInput {
   id?: string;
+  /** The id of a new entry, chosen here before the first try: one whose answer was lost never makes a second client. */
+  newId?: string;
   providerId: string;
   name: string;
   phone?: string;
@@ -67,12 +69,12 @@ export const saveClient = (input: ClientInput): Promise<ClientRow> =>
       if (typedDocument && !document) throw new AppError('cpf_cnpj_required', { message: 'Informe um CPF ou CNPJ válido.' });
       row.cpf_cnpj = document;
     }
-    if (input.id) {
-      return unwrap<ClientRow>(await db().from('provider_clients').update(row).eq('id', input.id).select(CLIENT_COLUMNS).single());
+    if (!input.id) {
+      const added = await db().from('provider_clients').insert({ ...row, id: input.newId, provider_id: input.providerId }).select(CLIENT_COLUMNS).single();
+      // Already there: the first try arrived, and only its answer was lost
+      if (!input.newId || toAppError(added.error).code !== 'duplicate') return unwrap<ClientRow>(added);
     }
-    return unwrap<ClientRow>(
-      await db().from('provider_clients').insert({ ...row, provider_id: input.providerId }).select(CLIENT_COLUMNS).single(),
-    );
+    return unwrap<ClientRow>(await db().from('provider_clients').update(row).eq('id', input.id ?? input.newId ?? '').select(CLIENT_COLUMNS).single());
   });
 
 /** Saves only the billing document of a CRM entry (CPF or CNPJ, validated), leaving the contact data as it is. */
