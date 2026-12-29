@@ -30,6 +30,8 @@ export interface BookingRow {
   notes: string | null;
   canceled_reason: string | null;
   created_at: string;
+  /** Where the client said it will be, when they booked (DD248). */
+  neighborhoods?: { name: string } | null;
 }
 
 /** A booking with its parsed period and the client's name, when readable. */
@@ -88,7 +90,7 @@ export function recurringBookingOptions(
 }
 
 const BOOKING_COLUMNS =
-  'id, client_id, provider_client_id, occupation_slug, period, price_cents, status, origin, platform_fee_cents, notes, canceled_reason, created_at';
+  'id, client_id, provider_client_id, occupation_slug, period, price_cents, status, origin, platform_fee_cents, notes, canceled_reason, created_at, neighborhoods(name)';
 
 // ---- Weekly availability ------------------------------------------------------
 

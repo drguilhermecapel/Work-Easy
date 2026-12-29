@@ -88,11 +88,11 @@ describe('/pro/clientes on the simple screens', () => {
     expect(status).toHaveAttribute('role', 'status');
     expect(status).toHaveFocus();
     // The origin and the account belong to the server, and a CPF nobody wrote is not sent
-    expect(saved('insert')).toEqual([{ name: 'Carlos Dias', phone: '+5511987654321', email: null, notes: null, provider_id: 'prov-1' }]);
+    expect(saved('insert')).toEqual([{ id: expect.any(String), name: 'Carlos Dias', phone: '+5511987654321', email: null, notes: null, provider_id: 'prov-1' }]);
     const card = await cardOf('Carlos Dias');
     expect(within(card).getByText('(11) 98765-4321')).toBeInTheDocument();
-    expect(within(card).getByRole('link', { name: t.marcar })).toHaveAttribute('href', '/pro/agenda?cliente=cli-1');
-    expect(within(card).getByRole('link', { name: t.orcamento })).toHaveAttribute('href', '/pro/orcamentos?cliente=cli-1');
+    expect(within(card).getByRole('link', { name: t.marcar })).toHaveAttribute('href', `/pro/agenda?cliente=${clients[0].id}`);
+    expect(within(card).getByRole('link', { name: t.orcamento })).toHaveAttribute('href', `/pro/orcamentos?cliente=${clients[0].id}`);
     // The words of the old page do not come here
     expect(document.body.textContent).not.toMatch(/CRM|Exportar|Editar|Documento|dados fiscais/);
     expectAccessibleScreen();
@@ -198,7 +198,7 @@ describe('/pro/clientes on the simple screens', () => {
     expect(cpf).toHaveValue('529.982.247-25');
     await user.click(screen.getByRole('button', { name: t.salvar }));
     await screen.findByText(t.salvo('Carlos Dias'));
-    expect(saved('insert')).toEqual([{ name: 'Carlos Dias', phone: null, email: null, notes: null, cpf_cnpj: CPF, provider_id: 'prov-1' }]);
+    expect(saved('insert')).toEqual([{ id: expect.any(String), name: 'Carlos Dias', phone: null, email: null, notes: null, cpf_cnpj: CPF, provider_id: 'prov-1' }]);
     // The number is only in the form, never in the list
     expect((await cardOf('Carlos Dias')).textContent).not.toMatch(/529|247-25/);
   });
@@ -221,7 +221,7 @@ describe('/pro/clientes on the simple screens', () => {
     await user.type(email, 'exemplo.com');
     await user.click(screen.getByRole('button', { name: t.salvar }));
     await screen.findByText(t.salvo('Carlos Dias'));
-    expect(saved('insert')).toEqual([{ name: 'Carlos Dias', phone: null, email: 'carlos@exemplo.com', notes: 'Tem cachorro.', provider_id: 'prov-1' }]);
+    expect(saved('insert')).toEqual([{ id: expect.any(String), name: 'Carlos Dias', phone: null, email: 'carlos@exemplo.com', notes: 'Tem cachorro.', provider_id: 'prov-1' }]);
   });
 
   it('keeps what was typed when the connection drops, and one quick double tap saves one client', async () => {

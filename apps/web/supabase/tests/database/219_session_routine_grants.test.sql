@@ -13,7 +13,7 @@ select ok(has_function_privilege('authenticated', signature, 'execute')
                ('public.driver_preferences()'),
                ('public.driver_release_reservation(uuid,uuid,boolean)'),
                ('public.accept_proposal(uuid,tstzrange)'),
-               ('public.book_direct(uuid,uuid,tstzrange,text)'),
+               ('public.book_direct(uuid,uuid,tstzrange,text,uuid)'),
                ('public.create_own_booking(uuid,text,tstzrange,integer,text)'),
                ('public.mark_quote_completed(uuid,boolean)'),
                ('public.open_requests_for_me()'),

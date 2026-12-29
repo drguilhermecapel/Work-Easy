@@ -281,6 +281,42 @@ describe('/agendar/:slug', () => {
     });
   });
 
+  it('takes the district along when the person says it, so that the professional sees it before the answer', async () => {
+    const user = userEvent.setup();
+    renderAt('/agendar/ana-diarista');
+    await pickSlot(user);
+    await user.type(await screen.findByLabelText(agendar.bairro), 'Lapa');
+    await user.click(await screen.findByRole('button', { name: /^Lapa/ }));
+    await user.click(screen.getByRole('button', { name: agendar.pedir }));
+    expect(await screen.findByText('Tela do atendimento')).toBeInTheDocument();
+    expect(fake.rpcCalls.find(c => c.name === 'book_direct')?.args).toMatchObject({ p_neighborhood: 'nb-lapa' });
+  });
+
+  it('never sends the booking with Enter in the district, nor drops one written by half without a word', async () => {
+    const user = userEvent.setup();
+    renderAt('/agendar/ana-diarista');
+    await pickSlot(user);
+    const field = await screen.findByLabelText(agendar.bairro);
+    await user.type(field, '{Enter}');
+    await user.type(field, 'Zzz{Enter}');
+    await user.click(screen.getByRole('button', { name: agendar.pedir }));
+    expect(await screen.findByText(agendar.bairroPelaMetade)).toBeInTheDocument();
+    expect(fake.rpcCalls.filter(c => c.name === 'book_direct')).toHaveLength(0);
+    await user.clear(field);
+    await user.click(screen.getByRole('button', { name: agendar.pedir }));
+    expect(await screen.findByText('Tela do atendimento')).toBeInTheDocument();
+  });
+
+  it('asks for no district when the list did not come, and books all the same', async () => {
+    fake.tables.neighborhoods = () => ({ data: null, error: { message: 'Failed to fetch' } });
+    const user = userEvent.setup();
+    renderAt('/agendar/ana-diarista');
+    await pickSlot(user);
+    await user.click(await screen.findByRole('button', { name: agendar.pedir }));
+    expect(await screen.findByText('Tela do atendimento')).toBeInTheDocument();
+    expect(screen.queryByLabelText(agendar.bairro)).not.toBeInTheDocument();
+  });
+
   describe('left while the booking is being sent, and opened again', () => {
     const DRAFT = 'workeasy:rascunho:agendar:ana-diarista';
     const booked = () => fake.rpcCalls.filter(call => call.name === 'book_direct');

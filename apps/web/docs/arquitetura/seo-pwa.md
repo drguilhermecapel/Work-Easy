@@ -104,7 +104,7 @@ página com `noindex,follow`, a deixa fora do sitemap e avisa no console (não d
 mudam por outras frentes). O texto próprio de uma ocupação vem de duas fontes: a frase de "também procurado como"
 (a lista de sinônimos é única por ocupação) e o campo `notes` da política (texto escrito à mão sobre o escopo).
 
-Números do catálogo atual (1.710 ocupações): **1.144 passam** (3 ou mais frases próprias) e **566 ficam `noindex`**,
+Números do build de 29/12/2026 (1.707 páginas de ocupação): **1.308 passam** (3 ou mais frases próprias) e **399 ficam `noindex`**,
 quase todas porque o `notes` tem uma ou duas frases. A saída é editorial: escrever mais frases próprias em `notes`
 (o que cada serviço faz e o que não faz); a página volta ao sitemap no build seguinte, sem mexer em código.
 

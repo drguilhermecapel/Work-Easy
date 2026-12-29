@@ -1,6 +1,6 @@
 -- Plan SC-12: an urgent request offered to several providers at once; the first who accepts takes it.
 begin;
-select plan(46);
+select plan(47);
 select has_function('tests', 'setup_fixture', 'test helpers are installed (run 00_helpers first)');
 select tests.setup_fixture();
 create temp table ids (name text primary key, id uuid);
@@ -143,6 +143,14 @@ select is_empty($$select * from public.call_now_range('t-reparo', pg_temp.bairro
 delete from public.time_off where provider_id = tests.uid('provider_d');
 update public.services set instant_booking = false where provider_id = tests.uid('provider_d');
 select is_empty($$select * from public.call_now_range('t-reparo', pg_temp.bairro())$$, 'nor who did not choose closed prices');
+
+-- The same tap hours later: the call is over, and nobody is said to be called
+select tests.clear_authentication();
+update public.requests set status = 'open' where id = pg_temp.id('many');
+update public.request_offers set status = 'expired', expires_at = now() - interval '3 hours' where request_id = pg_temp.id('many');
+select tests.authenticate_as('client_b');
+select is(public.call_now(pg_temp.id('many'), 10000), 0, 'a call that is over is not told as one that went out');
+select tests.clear_authentication();
 
 select has_function('private', 'advance_request_calls', array[]::text[], 'the routine exists');
 select is((select count(*)::int from cron.job where jobname in ('workeasy-request-calls', 'workeasy-request-offers-retention')), 2, 'the two routines are scheduled');

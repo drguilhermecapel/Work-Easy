@@ -9,6 +9,7 @@ select tests.create_user('novo_a', 'Pessoa Nova A');
 select tests.create_user('novo_b', 'Pessoa Nova B');
 select tests.create_user('novo_c', 'Pessoa Nova C');
 select tests.create_user('novo_d', 'Pessoa Nova D');
+select tests.accept_terms(key) from unnest(array['novo_b', 'novo_c', 'novo_d']) as key;
 create temp table bairros as select slug, id from public.neighborhoods where slug like 't-bairro-%';
 grant select on bairros to authenticated, anon;
 
@@ -29,6 +30,13 @@ select throws_ok($$select public.start_provider('Joana Lima', 't-reparo', (selec
                  'P0001', 'invalid_input', 'the reach comes from the list');
 select throws_ok($$select public.start_provider('Joana Lima', 'nao-existe', (select id from bairros where slug = 't-bairro-1'), 'zona')$$,
                  'P0001', 'invalid_input', 'the occupation comes from the catalog');
+
+select throws_ok($$select public.start_provider('Joana Lima', 't-reparo', (select id from bairros where slug = 't-bairro-1'), 'zona')$$,
+                 'P0001', 'terms_required', 'no registration without the terms, the privacy policy and the age');
+select is((select count(*)::int from public.providers where id = tests.uid('novo_a')), 0, 'and none is left behind');
+select tests.clear_authentication();
+select tests.accept_terms('novo_a');
+select tests.authenticate_as('novo_a');
 select throws_ok($$select public.start_provider('Joana Lima', 't-medico', (select id from bairros where slug = 't-bairro-1'), 'zona')$$,
                  'P0001', 'registry_required', 'an occupation with a registry still asks for the number');
 select is((select count(*)::int from public.providers where id = tests.uid('novo_a')), 0, 'a refusal leaves no registration');
@@ -104,6 +112,7 @@ select ok(not public.leave_worker_waitlist(), 'leaving again changes nothing');
 select lives_ok($$select public.join_worker_waitlist('t-reparo', (select id from bairros where slug = 't-bairro-3'), 'zona')$$, 'and joins again');
 select tests.clear_authentication();
 select tests.create_user('novo_e', 'Pessoa Nova E');
+select tests.accept_terms('novo_e');
 select tests.authenticate_as('novo_e');
 select public.join_worker_waitlist('t-reparo', (select id from bairros where slug = 't-bairro-3'), 'zona');
 select public.join_city_waitlist('MG', 'Belo Horizonte');

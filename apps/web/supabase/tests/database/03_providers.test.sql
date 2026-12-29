@@ -135,6 +135,8 @@ select throws_ok($$insert into public.provider_occupations (provider_id, occupat
 select tests.clear_authentication();
 select tests.create_user('client_c', 'Cliente C');
 select tests.create_user('client_d', 'Cliente D');
+select tests.accept_terms('client_c');
+select tests.accept_terms('client_d');
 select tests.authenticate_as('client_c');
 select throws_ok($$select public.become_provider('Outra Ana', 't-ana', 't-domestica')$$, 'P0001', 'slug_taken',
                  'a slug already in use is refused with its own code');

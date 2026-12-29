@@ -225,6 +225,8 @@ const Editor: React.FC<{
   // A number brought back that was typed for somebody else does not go with the name of the client of the card
   const [others, setOthers] = useState(kept?.clientPhone && forAnother(kept) ? kept.clientPhone : null);
   const clientPhone = (client && values.clientPhone === others ? null : values.clientPhone) ?? client?.phone ?? '';
+  /** Whose number stayed out with a change of name, while no other was written. */
+  const phoneOf = !client && !clientPhone && values.clientPhone !== '' && clientName.trim() && values.client?.phone ? values.client.name : null;
   const [unfolded] = useState(Boolean((kept && ((!preset && (client?.id || clientPhone)) || notes || validUntil)) || (validUntil && validUntil < today)));
   const [busy, setBusy] = useState(mine !== undefined && !mine.failed);
   const [message, setMessage] = useState('');
@@ -490,7 +492,7 @@ const Editor: React.FC<{
           )}
           {/* A price changed while it is on its way would show here, and not to the client */}
           <fieldset disabled={busy} className="min-w-0 space-y-5">
-            <Field id="orc-nome" label={t.cliente}>
+            <Field id="orc-nome" label={t.cliente} hint={phoneOf ? t.semCelular(phoneOf) : undefined}>
               <input id="orc-nome" className={simpleInput} autoComplete="off" value={clientName} onChange={e => update({ clientName: e.target.value })} />
             </Field>
             <Field id="orc-titulo" label={t.oQue}>

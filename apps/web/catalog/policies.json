@@ -2217,7 +2217,7 @@
   "locations": [
    "domicilio"
   ],
-  "notes": "Limpeza residencial por diária, até 2 dias por semana na mesma casa (LC 150/2015); acima disso há vínculo de empregado doméstico, e o app limita a recorrência por cliente.",
+  "notes": "Limpeza da casa por diária, nos cômodos combinados antes. No pedido, diga o tamanho da casa e se os produtos são seus. Até 2 dias por semana na mesma casa; acima disso há vínculo doméstico (LC 150/2015), e o app limita a recorrência.",
   "confidence": "conferido",
   "sources": [
    "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp150.htm"
@@ -2380,7 +2380,7 @@
    "domicilio",
    "estabelecimento"
   ],
-  "notes": "Passar roupas na casa do cliente ou no local do profissional. Em domicílio, mais de 2 dias por semana na mesma casa gera vínculo doméstico (LC 150/2015); a recorrência é limitada.",
+  "notes": "Passar roupas na casa do cliente ou no local do profissional. No pedido, diga quantas peças são e se há tecido delicado. Em domicílio, mais de 2 dias por semana na mesma casa gera vínculo doméstico (LC 150/2015); a recorrência é limitada.",
   "confidence": "conferido",
   "sources": [
    "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp150.htm"

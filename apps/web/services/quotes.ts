@@ -3,7 +3,7 @@ import { AppError, toAppError } from '../lib/errors';
 import { formatCents } from '../lib/money';
 import { toE164BR } from '../lib/phone';
 import type { Tables } from '../lib/database.types';
-import { db, unwrap, unwrapMaybe } from './client';
+import { db, nullable, unwrap, unwrapMaybe } from './client';
 import { guard } from './proErrors';
 import { MAX_TOTAL_CENTS, itemsTotalCents } from './quoteMath';
 
@@ -129,6 +129,23 @@ const rowOf = (input: QuoteInput) => {
 const change = (id: string, columns: Partial<ReturnType<typeof rowOf>> & { status: 'draft' | 'sent' }): Promise<QuoteRow> =>
   guard(async () => unwrap<QuoteRow>(await db().from('quotes').update(columns).eq('id', id).select(QUOTE_COLUMNS).single()));
 
+/** A sent quote with another offer, in one step: the client never opens the link while it is a draft (DD248). */
+const resend = (id: string, row: ReturnType<typeof rowOf>): Promise<QuoteRow> =>
+  guard(async () =>
+    unwrap<QuoteRow>(
+      await db().rpc('resend_quote', {
+        p_quote: id,
+        p_title: row.title,
+        p_items: row.items,
+        p_provider_client: nullable(row.provider_client_id),
+        p_client_name: nullable(row.client_name),
+        p_client_phone: nullable(row.client_phone),
+        p_valid_until: nullable(row.valid_until),
+        p_notes: nullable(row.notes),
+      }),
+    ),
+  );
+
 /** The provider moves a quote between draft and sent; accepted/declined come from the client's link. */
 export const setQuoteStatus = (id: string, status: 'draft' | 'sent'): Promise<QuoteRow> => change(id, { status });
 
@@ -154,11 +171,16 @@ export const saveAndSendQuote = (input: QuoteInput, send: boolean): Promise<Quot
       try {
         quote = await guard(() => save(send ? 'sent' : 'draft'));
       } catch (error) {
-        // The offer of a sent quote only changes back as a draft (guard_quote, 20261109000002); and who may not send
-        // still keeps what was written
-        if (!send || !['invalid_transition', 'not_allowed'].includes(toAppError(error).code)) throw error;
-        quote = await guard(() => save('draft'));
-        quote = await setQuoteStatus(quote.id, 'sent');
+        // The offer of a sent quote does not change by itself (guard_quote, 20261109000002); and who may not send still
+        // keeps what was written
+        const { code } = toAppError(error);
+        if (!send || (code !== 'invalid_transition' && code !== 'not_allowed')) throw error;
+        if (code === 'invalid_transition') {
+          quote = await resend(input.id, row);
+        } else {
+          quote = await guard(() => save('draft'));
+          quote = await setQuoteStatus(quote.id, 'sent');
+        }
       }
       return { quote, error: null };
     } catch (error) {

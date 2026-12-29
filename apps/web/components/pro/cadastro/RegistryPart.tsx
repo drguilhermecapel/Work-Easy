@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useRef, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { findOccupation } from '../../../catalog';
 import { cidade } from '../../../copy/cliente/cidade';
+import { falha } from '../../../copy/comum/falha';
 import { meuCadastro } from '../../../copy/trabalho/meuCadastro';
 import { useAsync } from '../../../lib/useAsync';
 import { correctRegistry } from '../../../services/providerRegistry';
@@ -13,6 +14,7 @@ import ActionBar from '../../ui/ActionBar';
 import Button from '../../ui/Button';
 import Select from '../../ui/Select';
 import { simpleInput, simpleLabel } from '../../ui/classes';
+import { useLateNotice } from '../../ui/useLateNotice';
 import { useProvider } from '../proContext';
 import { REGISTRATION, showField } from './registration';
 
@@ -31,6 +33,7 @@ const RegistryPart: React.FC<{ onDone: () => void }> = ({ onDone }) => {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const late = useLateNotice();
   const field = useRef<HTMLInputElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => {
@@ -71,6 +74,7 @@ const RegistryPart: React.FC<{ onDone: () => void }> = ({ onDone }) => {
       setSent(true);
     } catch (err) {
       setError(err);
+      late.failed(falha.oQue.registro, err);
     } finally {
       setSending(false);
     }

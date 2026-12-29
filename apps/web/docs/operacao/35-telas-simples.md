@@ -69,6 +69,14 @@ O atendimento pago ficou maior (de 37 para 79 palavras), porque agora traz o end
 - O telefone já salvo na conta não se perde quando o pedido é enviado com a internet falhando.
 - O preço de um orçamento já enviado pode ser corrigido: o cliente vê o valor novo no mesmo link. Antes o banco recusava.
 - Dá para começar um orçamento enquanto outro ainda está sendo salvo. Se um deles falhar, a lista diz qual e tem "Abrir e tentar de novo".
+- Em 29/12/2026 (DD248), o que faltava de programa entrou em um pacote só:
+  - Quem agenda um horário pode dizer o bairro, e quem trabalha lê o bairro antes de aceitar.
+  - A resposta com preço e a cobrança ficam guardadas por 24 horas se a página fechar. O CPF nunca fica no aparelho.
+  - O que falha depois que a pessoa saiu da tela é avisado onde ela estiver.
+  - Tentar de novo não cria um segundo cliente igual.
+  - Corrigir o preço de um orçamento enviado é um passo só: o link do cliente continua aberto.
+  - O Voltar do celular sai do cadastro terminado de uma vez, sem mostrar os documentos a cada toque.
+  - O banco também recusa um cadastro novo sem os aceites.
 
 ## Como publicar
 
@@ -100,27 +108,15 @@ O atendimento pago ficou maior (de 37 para 79 palavras), porque agora traz o end
 | Começar sem receber | Quem trabalha pode tocar em "Começar" antes do Pix; a tela avisa e pergunta | Bloquear ou só avisar? |
 | Palavras da política de cancelamento | `docs/juridico/04` diz "Iniciar" e "Concluir"; a tela diz "Começar" e "Terminar" | Revisão com o advogado |
 
-**Depende de código, para um próximo pacote**
+**O que ainda depende de código ou de texto**
 
-- Em um agendamento direto, quem trabalha não vê o bairro antes de aceitar: `bookings` não guarda esse dado.
 - Um cliente com conta e sem CPF não pode ser cobrado pelo app: o CPF que ele escreve no primeiro Pix vai só para a empresa de pagamento, não para o cadastro que a cobrança lê.
-- Com "Letras e botões maiores" em um celular de 360 x 640, o botão principal de algumas telas fica abaixo da primeira tela.
+- Com "Letras e botões maiores" em um celular de 360 x 640, é preciso rolar para chegar ao botão nas telas que pedem leitura antes: o aceite dos termos, a conferência do cadastro e da corrida, e os cartões de "Pedidos". Medido em 29/12/2026 nos nove caminhos; nas telas de uma pergunta só, o botão aparece sem rolar, menos no formulário de cliente e na tela da câmera.
 - Em janela anônima, ou depois de 24 horas, recarregar no meio do pedido perde as respostas.
-- Na cobrança e na resposta com preço, o que foi escrito não fica guardado se a página recarregar.
-- Na lista de bairros, "Pronto" espera o último toque ser gravado; o Voltar do celular não espera nem avisa se falhou.
-- Quem sai de um formulário antes da resposta só é avisado de uma falha nos orçamentos e em "Novo cliente", na lista. No pedido, no cadastro e em "Novo cliente" (menos o CPF), o que escreveu fica guardado por 24 horas. Ao mudar um cliente, no preço, na cobrança, na resposta com preço e na correção do registro, não fica.
-- Corrigir o preço de um orçamento já enviado são dois passos no banco. Se a página fechar no meio, ele volta a "Rascunho" e o link do cliente só abre depois de um novo envio. Uma função única no banco resolve.
-- Em um orçamento já salvo, trocar o nome por outro muito parecido ("Carlos Lima" para "Carlos Lira") ainda conta como correção e mantém o celular. Na dúvida maior (outro sobrenome, ou só o primeiro nome com erro), o celular sai e a tela não avisa: o WhatsApp abre para a pessoa escolher o contato (DD247).
-- "Novo cliente": quem vai a outra tela antes da resposta não lê "salvo"; o cliente aparece na lista. Se a resposta se perde depois de gravado, tentar de novo cria um segundo cliente igual.
-- Antes de ligar "Chamar agora" (hoje desligado): quem perdeu a resposta e toca de novo horas depois abre a chamada que já acabou.
-- Quando a comissão ligar, a página do atendimento de quem trabalha ainda não mostra o valor líquido.
-- O aceite dos termos, da privacidade e da idade no cadastro é cobrado só pela tela: `start_provider` não recusa um cadastro sem eles.
+- Em um orçamento já salvo, trocar o nome por outro muito parecido ("Carlos Lima" para "Carlos Lira") ainda conta como correção e mantém o celular (DD247). Na dúvida maior, o celular sai e a tela avisa.
 - `/para-familias` termina em um pedido comum de "Cuidador de idosos"; não há caminho próprio para plantão.
 - "Ver detalhes" mostra "(a confirmar)" nas ocupações cuja regra ainda não foi conferida em `catalog/policies.json`.
-- Depois que o cadastro existe, o Voltar do celular mostra a página de documentos uma vez para cada pergunta respondida, até sair dela.
 - Quem errou a profissão no cadastro não troca sozinho: o banco recusa a mudança (`private.apply_registry_rule`). A tela manda falar com uma pessoa.
-- As páginas de Diarista e Passadeira, os dois atalhos da página inicial, ficam fora do Google: têm menos de 3 frases próprias em `catalog/policies.json` (`notes`), como manda `docs/arquitetura/seo-pwa.md`. Falta texto, não programa.
-- O e-mail diz "Você recebeu uma proposta" e a tela diz "resposta". Trocar o assunto do e-mail exige publicar os modelos junto.
 
 **Antes de abrir as corridas (O34, etapa 3).** As telas de corrida aberta foram percorridas e ainda têm pontos que travam:
 
@@ -143,14 +139,14 @@ O atendimento pago ficou maior (de 37 para 79 palavras), porque agora traz o end
 
 | O que | Resultado |
 |---|---|
-| Suíte de testes do site | 7.113 testes passam, nenhum falha |
+| Suíte de testes do site | 7.210 testes passam em 29/12/2026, nenhum falha |
 | Banco (pgTAP) da migração nova | 9 verificações; aplicar duas vezes não muda nada |
 | Funções do servidor (Deno) | 143 testes, sem falha |
 | Nove caminhos completos com navegador de verdade, em 390 x 844, em 360 x 640 e com "Letras e botões maiores" | 402 capturas, nenhum passo com problema |
 | 47 endereços percorridos em 360 x 640 e em 390 x 844 | Nenhuma letra menor que 16 px (fora os nomes da barra de baixo, de 14 px) nem alvo de toque menor que 44 px, com os textos legais e a página de "Sem conexão" incluídos |
 | Contraste, tela clara e escura, novas e antigas | Nenhuma falha |
 | Internet que cai no meio: pedido, agenda, cadastro, termos, conta | A tela diz o que houve, tem "Tentar de novo" e volta sem perder o que foi escrito |
-| Páginas prontas para buscadores | As mesmas 13.011 páginas e 1.358 endereços no mapa do site |
+| Páginas prontas para buscadores | As mesmas 13.011 páginas e 1.358 endereços no mapa do site (em 29/12/2026, com Diarista e Passadeira no mapa: 13.008 e 1.357) |
 | Leitura das telas por cinco leitores independentes, cada um com um conferente | 100 pontos apontados e conferidos um a um. O que era do código foi consertado; o que ficou está em "O que ainda não está resolvido" |
 | Leitura do código por quatro engenheiros independentes, cada um com um conferente | 31 pontos: 30 consertados, quase todos com teste, e 1 era decisão que faltava escrever ("Planejar vários serviços") |
 | Sete leituras seguidas com respostas atrasadas de propósito: código, navegador de verdade e instruções de publicação | 105 pontos. Quase todos consertados, com teste; o que ficou está em "O que ainda não está resolvido". Os mais sérios: quem saía e voltava no meio do envio podia mandar o mesmo pedido duas vezes, e o orçamento de um cliente podia levar o telefone de outro ou ser escrito por cima do dele |

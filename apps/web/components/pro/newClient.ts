@@ -48,6 +48,8 @@ export const keepClient = (providerId: string, draft: ClientDraft) => {
 
 /** The draft stays on the phone until the answer: a page closed meanwhile offers it again. */
 export const sendClient = (providerId: string, draft: ClientDraft, answer: Promise<ClientRow>, entry: string): Promise<ClientRow> => {
+  // With the id it goes with: a page closed now tries again with the same one
+  writeDraft<ClientDraft>(CLIENT_DRAFT, stored(draft));
   const sent: NewClient = { providerId, draft, answer, failed: false, entries: new Set([entry]) };
   set({ sent });
   answer.then(

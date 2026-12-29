@@ -1,8 +1,9 @@
 import React, { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
+import { useAuth } from '../../contexts/AuthContext';
 import { ToastContext, type ToastApi, type ToastTone } from './toastContext';
 
-type Toast = { id: number; message: string; tone: ToastTone };
+type Toast = { id: number; message: string; tone: ToastTone; of?: string };
 
 const tones: Record<ToastTone, string> = {
   info: 'border-gray-200 text-gray-800',
@@ -21,7 +22,9 @@ const DEFAULT_DURATION = 5000;
  * the answer to what the person just did must not be hidden behind a notice that can wait.
  */
 const ToastProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [toasts, setToasts] = useState<Toast[]>([]);
+  const who = useAuth().authUser?.id;
+  const [all, setToasts] = useState<Toast[]>([]);
+  const toasts = all.filter(toast => toast.of === undefined || toast.of === who);
   const nextId = useRef(1);
   const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
 
@@ -32,9 +35,9 @@ const ToastProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   }, []);
 
   const show = useCallback<ToastApi['show']>(
-    (message, { tone = 'info', duration = DEFAULT_DURATION } = {}) => {
+    (message, { tone = 'info', duration = DEFAULT_DURATION, of } = {}) => {
       const id = nextId.current++;
-      setToasts(list => [...list, { id, message, tone }]);
+      setToasts(list => [...list, { id, message, tone, of }]);
       if (duration > 0) timers.current.set(id, setTimeout(() => dismiss(id), duration));
       return id;
     },

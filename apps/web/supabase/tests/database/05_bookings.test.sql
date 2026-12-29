@@ -513,6 +513,7 @@ select is(cardinality(public.available_slots(tests.uid('provider_c'), tests.futu
 -- user and schedules an own job to become that user's "counterpart".
 select tests.clear_authentication();
 select tests.create_user('attacker', 'Atacante', '5511977770001');
+select tests.accept_terms('attacker');
 select tests.authenticate_as('attacker');
 select is((select count(*)::int from public.profiles where id = tests.uid('provider_a')), 0,
           'before: the attacker cannot read the victim profile');

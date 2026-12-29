@@ -98,10 +98,12 @@ const comeBack = () => act(async () => void document.dispatchEvent(new Event('vi
 
 describe('to accept now', () => {
   it('shows what the person receives and accepts in one tap, once', async () => {
-    bookings = [booking('b1')];
+    bookings = [booking('b1', { neighborhoods: { name: 'Lapa' } })];
     renderPro('/pro/pedidos');
     const card = within((await screen.findByRole('region', { name: 'Para aceitar agora' })) as HTMLElement);
     expect(card.getByText('15/01/2030, 09:00 às 13:00')).toBeInTheDocument();
+    // Where it will be, before the yes (DD248)
+    expect(card.getByText(t.bairro('Lapa'))).toBeInTheDocument();
     expect(await card.findByText(/Você recebe R\$\s135,00/)).toBeInTheDocument();
     expect(card.getByText(/comissão de R\$\s15,00/)).toBeInTheDocument();
     expectAccessibleScreen();

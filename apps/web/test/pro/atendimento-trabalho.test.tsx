@@ -119,6 +119,16 @@ describe('/atendimentos/:id for who works', () => {
     expectAccessibleScreen();
   });
 
+  it('says the district before the accept, and what is left after the commission once accepted', async () => {
+    const asked = await open({ status: 'requested', neighborhoods: { name: 'Lapa' } });
+    expect(screen.getByText(textos.bairro('Lapa'))).toBeInTheDocument();
+    asked.unmount();
+    await open({ status: 'accepted', neighborhoods: { name: 'Lapa' }, platform_fee_cents: 1800 });
+    expect(screen.getByText(/^Você recebe R\$\s162,00$/)).toBeInTheDocument();
+    // The address of the client is on this page now
+    expect(screen.queryByText(textos.bairro('Lapa'))).not.toBeInTheDocument();
+  });
+
   it('says how much was paid', async () => {
     world.payments = [paymentRow()];
     await open({ status: 'paid' });

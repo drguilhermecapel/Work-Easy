@@ -29,6 +29,10 @@ export interface BookingRow {
   notes: string | null;
   canceled_reason: string | null;
   created_at: string;
+  /** Read only with a single booking (getBooking). */
+  platform_fee_cents?: number;
+  /** Where the client said it will be, when they booked; null when nobody asked or answered. */
+  neighborhoods?: { name: string } | null;
 }
 
 export interface BookingEventRow {
@@ -111,7 +115,7 @@ export const listMyBookings = async (userId: string): Promise<BookingView[]> => 
 };
 
 export const getBooking = async (id: string, userId: string): Promise<BookingView> => {
-  const row = unwrapMaybe<BookingRow>(await db().from('bookings').select(BOOKING_COLUMNS).eq('id', id).maybeSingle());
+  const row = unwrapMaybe<BookingRow>(await db().from('bookings').select(`${BOOKING_COLUMNS}, platform_fee_cents, neighborhoods(name)`).eq('id', id).maybeSingle());
   if (!row) throw new AppError('not_found');
   const [view] = await withParties([row], userId);
   return view;

@@ -77,6 +77,7 @@ describe('/pro/clientes (CRM)', () => {
     expect(within(card).getByText('Cliente próprio')).toBeInTheDocument();
     // client_id and origin belong to the server: never sent
     expect(fake.tableCalls.find(call => call.table === 'provider_clients' && call.op === 'insert')?.payload).toEqual({
+      id: expect.any(String),
       name: 'Carlos Dias',
       phone: '+5511987654321',
       email: 'carlos@example.com',
@@ -313,7 +314,7 @@ describe('/pro/clientes: CPF or CNPJ for charges', () => {
     await user.click(screen.getByRole('button', { name: 'Salvar cliente' }));
 
     const card = (await screen.findByRole('heading', { name: 'Carlos Dias' })).closest('li') as HTMLElement;
-    expect(inserts()).toEqual([{ name: 'Carlos Dias', phone: null, email: null, notes: null, cpf_cnpj: CPF, provider_id: 'prov-1' }]);
+    expect(inserts()).toEqual([{ id: expect.any(String), name: 'Carlos Dias', phone: null, email: null, notes: null, cpf_cnpj: CPF, provider_id: 'prov-1' }]);
     expect(within(card).getByText('Documento cadastrado: sim')).toBeInTheDocument();
     // The list never prints the number, masked or not
     expect(card.textContent).not.toMatch(/529|98224725|\d{3}\.\d{3}/);

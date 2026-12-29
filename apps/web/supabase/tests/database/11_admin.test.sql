@@ -248,6 +248,8 @@ select throws_ok($$insert into public.provider_occupations (provider_id, occupat
 select tests.authenticate_as('provider_new');
 select throws_ok($$insert into public.provider_occupations (provider_id, occupation_slug) values (auth.uid(), 't-semregra')$$,
                  'P0001', 'not_allowed', 'a provider cannot add an occupation without a policy');
+select tests.clear_authentication();
+select tests.accept_terms('client_b');
 select tests.authenticate_as('client_b');
 select throws_ok($$select public.become_provider('Sem Regra', 'sem-regra', 't-semregra')$$,
                  'P0001', 'not_allowed', 'become_provider refuses an occupation without a policy');

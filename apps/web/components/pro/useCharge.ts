@@ -1,13 +1,17 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { falha } from '../../copy/comum/falha';
 import { AppError, errorMessage } from '../../lib/errors';
+import { newId } from '../../lib/newId';
 import { formatPhoneBR } from '../../lib/phone';
 import { todayInSaoPaulo } from '../../lib/timezone';
+import { clearDraft, readDraft, writeDraft } from '../../lib/useDraft';
 import { createCharge, listMyPayments, type ChargeResult, type PaymentMethod, type PaymentRow, type PaymentStatus } from '../../services/charges';
 import { listMyBookings, type BookingView } from '../../services/proAgenda';
 import { getMyPaymentAccount } from '../../services/proBilling';
 import { listClients, saveClient, saveClientDocument, type ClientRow } from '../../services/proClients';
 import { csvFileName, downloadCsv, paymentsCsv } from '../../services/proExport';
 import { listQuotes } from '../../services/quotes';
+import { useLateNotice } from '../ui/useLateNotice';
 import { accountState } from './earnings';
 import { useProvider } from './proContext';
 
@@ -57,6 +61,30 @@ interface Problem {
   message: string;
 }
 
+/** What was chosen in a charge not made yet, for who leaves in the middle. The CPF or CNPJ never stays on the phone. */
+export interface KeptCharge {
+  target: string;
+  payer: string;
+  method: PaymentMethod;
+  dueDate: string;
+  /** The id the client of the quote was registered with, for a next try after the page was left. */
+  newId?: string;
+}
+const draftKeyOf = (providerId: string) => `cobranca:${providerId}`;
+
+/** The kept one, while what it charges, who pays and the last day are still there. */
+export const keptCharge = (providerId: string, data: ChargesData): KeptCharge | null => {
+  const kept = readDraft<KeptCharge>(draftKeyOf(providerId));
+  if (!kept) return null;
+  const known = [...data.bookings.map(item => `booking:${item.id}`), ...data.quotes.map(item => `quote:${item.id}`)];
+  if (!known.includes(kept.target)) return null;
+  return {
+    ...kept,
+    payer: kept.payer === NEW_CLIENT || data.clients.some(item => item.id === kept.payer) ? kept.payer : '',
+    dueDate: kept.dueDate < data.today ? '' : kept.dueDate,
+  };
+};
+
 interface Options {
   data: ChargesData;
   /** "booking:<id>" or "quote:<id>"; empty while the person has not chosen. */
@@ -65,16 +93,19 @@ interface Options {
   problems: { target: string; payer: string; document: string; wrongDocument?: string };
   /** The person named in the quote pays, without another question, unless the list has someone with that same name. */
   namedPays?: boolean;
+  /** Keeps the choices on this phone until the charge is made; `kept` are the ones to go on with. */
+  keeps?: boolean;
+  kept?: KeptCharge | null;
   onCreated: () => void;
 }
 
-export const useCharge = ({ data, initialTarget, problems, namedPays = false, onCreated }: Options) => {
+export const useCharge = ({ data, initialTarget, problems, namedPays = false, keeps = false, kept = null, onCreated }: Options) => {
   const { provider } = useProvider();
-  const [target, setTarget] = useState(initialTarget);
-  const [method, setMethod] = useState<PaymentMethod>('pix');
-  const [dueDate, setDueDate] = useState('');
+  const [target, setTarget] = useState(kept?.target ?? initialTarget);
+  const [method, setMethod] = useState<PaymentMethod>(kept?.method ?? 'pix');
+  const [dueDate, setDueDate] = useState(kept?.dueDate ?? '');
   const [description, setDescription] = useState('');
-  const [pickedClient, setPickedClient] = useState('');
+  const [pickedClient, setPickedClient] = useState(kept?.payer ?? '');
   // The CRM client registered for a quote by an attempt that failed later, kept with the target it belongs to: the
   // next try uses it instead of registering the client again
   const [createdClient, setCreatedClient] = useState<{ target: string; id: string } | null>(null);
@@ -90,6 +121,18 @@ export const useCharge = ({ data, initialTarget, problems, namedPays = false, on
   const [freshClients, setFreshClients] = useState<ClientRow[] | null>(null);
   // Two quick taps come before the button is drawn as disabled, and would register the client of a quote twice
   const sending = useRef(false);
+  // The id each quote registers its client with: a try whose answer was lost never makes a second one
+  const newIds = useRef(new Map<string, string>(kept?.newId ? [[kept.target, kept.newId]] : []));
+  const late = useLateNotice();
+  const draftKey = draftKeyOf(provider.id);
+  const written = useRef(kept !== null);
+  useEffect(() => {
+    if (!keeps || result) return;
+    const chosen = pickedClient !== '' || method !== 'pix' || dueDate !== '' || target !== initialTarget;
+    if (target && chosen) writeDraft<KeptCharge>(draftKey, { target, payer: pickedClient, method, dueDate, newId: newIds.current.get(target) });
+    else if (written.current) clearDraft(draftKey);
+    if (target && chosen) written.current = true;
+  }, [keeps, result, draftKey, initialTarget, target, pickedClient, method, dueDate]);
   const clients = freshClients ?? data.clients;
 
   const [kind, targetId] = target.split(':');
@@ -175,7 +218,10 @@ export const useCharge = ({ data, initialTarget, problems, namedPays = false, on
           changedClient = createdClientId;
         }
       } else if (creating) {
+        if (!newIds.current.has(target)) newIds.current.set(target, newId());
+        if (keeps) writeDraft<KeptCharge>(draftKey, { target, payer: chosenId, method, dueDate, newId: newIds.current.get(target) });
         const created = await saveClient({
+          newId: newIds.current.get(target),
           providerId: provider.id,
           name: quote?.client_name ?? '',
           phone: formatPhoneBR(quote?.client_phone),
@@ -188,15 +234,15 @@ export const useCharge = ({ data, initialTarget, problems, namedPays = false, on
         await saveClientDocument(chosenId, cpfCnpj);
         changedClient = chosenId;
       }
-      setResult(
-        await createCharge({
-          target: { kind, id: targetId },
-          method,
-          dueDate,
-          description,
-          providerClientId: linkedId ? undefined : clientId,
-        }),
-      );
+      const made = await createCharge({
+        target: { kind, id: targetId },
+        method,
+        dueDate,
+        description,
+        providerClientId: linkedId ? undefined : clientId,
+      });
+      if (keeps) clearDraft(draftKey);
+      setResult(made);
       setCpfCnpj('');
       setFreshClients(null);
       onCreated();
@@ -205,6 +251,7 @@ export const useCharge = ({ data, initialTarget, problems, namedPays = false, on
       // below the form
       if (err instanceof AppError && err.code === 'cpf_cnpj_required') reject('cob-documento', problems.wrongDocument ?? errorMessage(err));
       else setError(err);
+      late.failed(falha.oQue.cobranca, err);
       if (changedClient) await refreshClients(changedClient);
     } finally {
       sending.current = false;

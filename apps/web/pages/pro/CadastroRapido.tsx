@@ -14,10 +14,12 @@ import { WORKER_DRAFT } from '../../components/pro/cadastro/registration';
 import LinkButton from '../../components/ui/LinkButton';
 import StepFlow, { type FlowStep } from '../../components/ui/StepFlow';
 import { simpleInput } from '../../components/ui/classes';
+import { useLateNotice } from '../../components/ui/useLateNotice';
 import { simpleScope } from '../../components/ui/simpleScope';
 import { loadPublicSettings } from '../../config/features';
 import { LAUNCH_CELL } from '../../config/launchCell';
 import { useAuth } from '../../contexts/AuthContext';
+import { falha } from '../../copy/comum/falha';
 import { kit } from '../../copy/comum/kit';
 import { cadastroRapido as t } from '../../copy/trabalho/cadastro';
 import { toAppError } from '../../lib/errors';
@@ -83,6 +85,7 @@ const CadastroRapido: React.FC<{ onCreated?: () => void }> = ({ onCreated }) => 
   const sending = useRef(false);
   const page = useRef<HTMLDivElement>(null);
   const whenHere = useWhenHere();
+  const late = useLateNotice();
   // The waiting list: what this screen itself saved or removed goes ahead of what was read when it opened
   const [saved, setSaved] = useState<WorkerWaitlistEntry | null>();
   const [leaving, setLeaving] = useState(false);
@@ -161,6 +164,8 @@ const CadastroRapido: React.FC<{ onCreated?: () => void }> = ({ onCreated }) => 
         });
         setStage('created');
         onCreated?.();
+        // The entry of the last question is the one of the documents now: Back takes it as such (Cadastro.tsx)
+        whenHere(() => navigate(here, { replace: true, state: null }));
       } else {
         await joinWorkerWaitlist(answer);
         setSaved(answer);
@@ -174,6 +179,7 @@ const CadastroRapido: React.FC<{ onCreated?: () => void }> = ({ onCreated }) => 
       // The registration that appears here takes this screen's place (pages/pro/Cadastro.tsx)
       auth.refreshProfile?.();
     } catch (err) {
+      late.failed(falha.oQue.cadastro, err);
       // Only a sending by itself has something to put back. After a tap, the person may have corrected an answer meanwhile
       if (byItself) update({});
       setStage(null);

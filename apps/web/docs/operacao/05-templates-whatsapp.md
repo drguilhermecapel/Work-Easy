@@ -200,8 +200,8 @@ Esperado: `status` = `APPROVED`, `category` = `UTILITY`, `correct_category` vazi
 | Categoria | **UTILITY** |
 | Corpo | `Olá! {{1}} enviou uma proposta para o seu pedido de {{2}}, no valor de {{3}}. Abra o WorkEasy para ver e responder.` |
 | Aparece assim | Olá! Ana Ferreira enviou uma proposta para o seu pedido de Eletricista, no valor de R$ 150,00. Abra o WorkEasy para ver e responder. |
-| E-mail, assunto | `Você recebeu uma proposta` |
-| E-mail, corpo | `Ana Ferreira enviou uma proposta de R$ 150,00 para o seu pedido de Eletricista. Abra o WorkEasy para ver e responder.` |
+| E-mail, assunto | `Você recebeu uma resposta` |
+| E-mail, corpo | `Ana Ferreira respondeu ao seu pedido de Eletricista. O preço é R$ 150,00. Abra o WorkEasy para ver e escolher.` |
 
 | Variável | Chave no código | Exemplo para a Meta |
 |---|---|---|
@@ -211,7 +211,7 @@ Esperado: `status` = `APPROVED`, `category` = `UTILITY`, `correct_category` vazi
 
 **Por que utilidade.** É a notícia de que alguém respondeu ao pedido que a própria pessoa criou, com dados dele (quem, serviço, valor). Não tem oferta nossa. Encaixa no grupo "Order Management" [M4]; a frase de exemplo "Confirm, update, or cancel an order..." não foi reconfirmada nesta revisão `[incerto]`. **Risco:** "proposta" com preço pode ser lida como comercial; se a Meta aprovar como MARKETING, ver 4.8.
 
-**Por que o corpo difere do código.** O texto do código (`{provider_name} enviou uma proposta de {price_cents} para o seu pedido de {occupation_name}...`) abre com variável e traz as variáveis na ordem 1, 3, 2: a Meta reprova as duas coisas [M6][M3]. A ordem dos **valores** enviados não muda (`provider_name`, `occupation_name`, `price_cents`).
+**Por que o corpo difere do código.** O texto do código (`{provider_name} respondeu ao seu pedido de {occupation_name}. O preço é {price_cents}...`) abre com variável, e a Meta reprova isso [M6][M3]. O e-mail diz "resposta", como as telas (DD248); aqui fica "proposta" até a Meta aprovar outro texto. A ordem dos **valores** enviados não muda (`provider_name`, `occupation_name`, `price_cents`).
 
 ### 4.2 `atendimento_confirmado`
 

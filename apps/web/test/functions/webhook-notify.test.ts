@@ -746,7 +746,7 @@ describe('notify-dispatch', () => {
     expect(calls[0].body).toMatchObject({ to: '5511987654321', template: { name: 'pagamento_recebido', language: { code: 'pt_BR' } } });
     expect(calls[1].url).toBe('https://api.resend.com/emails');
     expect(calls[1].headers['Idempotency-Key']).toBe('notification-n2');
-    expect(calls[1].body).toMatchObject({ to: ['a@example.com'], subject: 'Você recebeu uma proposta' });
+    expect(calls[1].body).toMatchObject({ to: ['a@example.com'], subject: 'Você recebeu uma resposta' });
     expect(updates.every(([, u]) => u.status === 'sent' && u.attempts === 1)).toBe(true);
   });
 

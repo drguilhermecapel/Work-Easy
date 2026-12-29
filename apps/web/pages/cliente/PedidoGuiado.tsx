@@ -14,6 +14,7 @@ import WhenQuestion from '../../components/cliente/WhenQuestion';
 import Button from '../../components/ui/Button';
 import StepFlow, { type FlowState, type FlowStep } from '../../components/ui/StepFlow';
 import { simpleInput, simpleLabel } from '../../components/ui/classes';
+import { useLateNotice } from '../../components/ui/useLateNotice';
 import { simpleScope } from '../../components/ui/simpleScope';
 import { loadPublicSettings } from '../../config/features';
 import { openServices } from '../../config/launchCell';
@@ -22,6 +23,7 @@ import { chamarAgora } from '../../copy/cliente/chamarAgora';
 import { naHora } from '../../copy/cliente/naHora';
 import { pedido as t } from '../../copy/cliente/pedido';
 import { bairro } from '../../copy/comum/bairro';
+import { falha } from '../../copy/comum/falha';
 import { districtLabel, searchDistricts } from '../../lib/districtSearch';
 import { AppError, toAppError } from '../../lib/errors';
 import { trackStep, type JourneyStep, type StepPhase } from '../../lib/journey';
@@ -173,6 +175,7 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
   const attempt = useRef<{ key: string; id: string } | null>(null);
   const sending = useRef(false);
   const whenHere = useWhenHere();
+  const late = useLateNotice();
   const { goOn, goOnSent, going, sent, setSent } = useGoOn();
 
   // The first field shows the phrase, or the service that a link named
@@ -279,6 +282,7 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
       return true;
     } catch (err) {
       setError(err);
+      late.failed(falha.oQue.pedido, err);
       onError?.(toAppError(err));
       return false;
     } finally {
