@@ -59,6 +59,26 @@ const withoutCity = (value: string) => {
   return roadType.test(short) ? value : short;
 };
 
+/** How far the point of a street may be and still help a driver to find somebody. */
+const NEAR_M = 250;
+const streetName = /^(rua|avenida|alameda|praca|rodovia|travessa|estrada|viela|passagem|largo|viaduto) /;
+
+/** The street of the index nearest to a point, or null. Nothing leaves the device (O35). */
+export async function nearestStreet({ lat, lng }: Reference): Promise<{ label: string; district: string } | null> {
+  const { districts, places } = await index();
+  let best: Row | undefined;
+  let least = NEAR_M ** 2;
+  for (const row of places) {
+    const north = (row[2] / 1e5 - lat) * 111_195;
+    // Most rows are far away: the second sum only for the ones in the same strip
+    if (Math.abs(north) > NEAR_M || !streetName.test(row[4])) continue;
+    const east = (row[3] / 1e5 - lng) * 111_195 * Math.cos(lat * Math.PI / 180);
+    const distance = north ** 2 + east ** 2;
+    if (distance < least) [best, least] = [row, distance];
+  }
+  return best ? { label: best[0], district: districts[best[1]] } : null;
+}
+
 /** Representative points only. A missing house number is never inferred. */
 export async function searchLocalStreets(query: string, near?: Reference | null): Promise<LocalPlace[]> {
   if (query.trim().length < 3) return [];

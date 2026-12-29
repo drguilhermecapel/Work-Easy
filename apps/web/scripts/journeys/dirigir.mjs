@@ -67,7 +67,7 @@ export const journey = {
     await j.goto('/motorista');
     await title('Seu cadastro de motorista');
     await j.step('cadastro');
-    // Plan DM-11: seven questions, seven photos, the check and the answer. Only outside the rehearsal are documents asked
+    // Plan DM-11: eight questions, seven photos, the check and the answer. Only outside the rehearsal are documents asked
     const signup = { dossier: null, due: null };
     world.signup = signup;
     await on('ride_dossier', () => ({ open: true, version: 'teste-1', retention_days: 30, dossier: signup.dossier }));
@@ -98,6 +98,11 @@ export const journey = {
     };
     await page.reload();
     await page.getByRole('link', { name: 'Fazer meu cadastro' }).click();
+    await question('Você já tem a autorização da prefeitura para dirigir por aplicativo?');
+    await page.getByRole('radio', { name: 'Ainda não tenho' }).check({ force: true });
+    await j.step('cadastro-sem-autorizacao');
+    await page.getByRole('radio', { name: 'Já tenho' }).check({ force: true });
+    await tap('Continuar');
     await answer('Qual é o tipo do seu carro?', 'cadastro-carro');
     await answer('Que nome o passageiro deve ver?', 'cadastro-nome', 'Motorista de Teste');
     await answer('Qual é o seu número de motorista na prefeitura?', 'cadastro-numero', 'TESTE-1');

@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { avisosCorrida } from '../../../copy/corrida/avisos';
+import { ajuda } from '../../../copy/corrida/ajuda';
 import { caminho as t } from '../../../copy/corrida/caminho';
 import { viagem } from '../../../copy/corrida/tela';
 import { cancelar } from '../../../copy/corrida/mudar';
@@ -290,12 +291,26 @@ describe('the driver on the way (plan CP-07)', () => {
     expect(screen.getByText(avisosCorrida.ligado)).toBeInTheDocument();
   });
 
-  it('opens help, safety and cancelling, and comes back', async () => {
+  it('asks the team for help without leaving the ride (O35)', async () => {
+    state.answers.ride_support_contact = { environment: 'live', channel: 'phone', address: '+551100000000', team: null, from: null, until: null, on_duty: false, requests: [] };
+    state.answers.ride_open_help = 'ABC-123';
     await open();
-    await tap(t.detalhes);
-    expect(screen.getByText('Página completa')).toBeInTheDocument();
-    await tap(viagem.voltar);
+    await tap(ajuda.botao);
+    await act(async () => { await vi.dynamicImportSettled(); });
+    await pass(0);
     expect(screen.getByRole('heading', { name: t.confirmado })).toBeInTheDocument();
+    expect(screen.getByText(ajuda.semPlantao)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '+551100000000' })).toHaveAttribute('href', 'tel:+551100000000');
+    await tap(ajuda.pedir);
+    expect(screen.getByText(ajuda.escolha)).toBeInTheDocument();
+    expect(calls('ride_open_help')).toHaveLength(0);
+    fireEvent.click(screen.getByRole('radio', { name: ajuda.motivos.no_show }));
+    await tap(ajuda.pedir);
+    expect(calls('ride_open_help')[0].args).toEqual({ p_leg: leg, p_reason: 'no_show' });
+    expect(screen.getByText(ajuda.pedido('ABC-123'))).toBeInTheDocument();
+    expectAccessibleScreen();
+    await tap(ajuda.esconder);
+    expect(screen.queryByRole('region', { name: ajuda.titulo })).not.toBeInTheDocument();
   });
 });
 
@@ -388,9 +403,7 @@ describe('the car on the map (plan CP-08)', () => {
     expect(screen.queryByText(t.confira)).not.toBeInTheDocument();
     expect(screen.queryByRole('group', { name: t.codigo })).not.toBeInTheDocument();
     expectAccessibleScreen();
-    await tap(t.ajudaNaViagem);
-    expect(screen.getByText('Página completa')).toBeInTheDocument();
-    await tap(viagem.voltarViagem);
+    expect(screen.getByRole('button', { name: ajuda.botao })).toBeInTheDocument();
 
     state.answers.ride_trip_view = trip({ status: 'completed', driver: null });
     state.answers.ride_dashboard = board(leg, 'completed');

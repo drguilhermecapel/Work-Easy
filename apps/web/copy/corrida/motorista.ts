@@ -13,6 +13,8 @@ export const motorista = {
     servicos: 'Prestar outros serviços',
     inicio: 'Voltar ao início',
     jaSou: 'Já sou motorista',
+    avisar: 'Quer dirigir? Entre na sua conta e deixe seu nome na lista de espera.',
+    entrarNaLista: 'Entrar para deixar meu nome',
   },
   teste: 'Corridas de teste: nada aqui é cobrado.',
   passageiroCancelou: 'O passageiro cancelou a corrida.',

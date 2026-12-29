@@ -8,10 +8,10 @@ import Button from '../../ui/Button';
 import { simpleButton } from '../../ui/classes';
 
 // Without its file the sheet keeps the button that calls
-const SafetyPanel = lazyPiece<{ leg: string }>(() => import('../safety/RideSafety').then(module => ({ default: module.SafetyPanel })));
+const SafetyPanel = lazyPiece<{ leg: string; simple?: boolean }>(() => import('../safety/RideSafety').then(module => ({ default: module.SafetyPanel })));
 
 /** Always in reach while the ride is under way: one tap opens the call and the safety panel (plan CP-09). */
-export default function RideEmergencyButton({ leg, simulation }: { leg: string; /** Also while it is not known: a test ride never calls. */ simulation: boolean }) {
+export default function RideEmergencyButton({ leg, simulation }: { leg: string; /** A test ride never calls. Undefined while the ride was not read: whoever may be in danger has the call. */ simulation?: boolean }) {
   const [open, setOpen] = useState(false);
   const { emergencyPhone } = currentMarket();
   return <>
@@ -26,7 +26,7 @@ export default function RideEmergencyButton({ leg, simulation }: { leg: string; 
           <a className={simpleButton} href={`tel:${emergencyPhone}`}><Phone size={20} aria-hidden="true" /> {t.ligar(emergencyPhone)}</a>
           <p>{t.explica}</p>
         </>}
-        <Suspense fallback={<p role="status">{t.carregando}</p>}><SafetyPanel leg={leg} /></Suspense>
+        <Suspense fallback={<p role="status">{t.carregando}</p>}><SafetyPanel simple leg={leg} /></Suspense>
       </div>
     </BottomSheet>
   </>;

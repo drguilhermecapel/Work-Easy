@@ -36,6 +36,9 @@ const SUGGESTIONS = 4;
 // Plan SC-07: the city question loads on demand; until then the line says what is served.
 const CityInterest = lazyPiece(() => import('../components/cliente/CityInterest'), <p>{t.otherCity}</p>);
 
+// The ride going on, only while rides show on the site
+const RideNow = lazyPiece<{ userId: string }>(() => import('../components/cliente/RideNow'));
+
 /** Once the screen is drawn and the device is free. Safari has no requestIdleCallback. */
 const whenIdle = (work: () => void): (() => void) => {
   if (typeof window.requestIdleCallback !== 'function') {
@@ -245,6 +248,7 @@ const HomeSimples: React.FC = () => {
 
   return (
     <div className="mx-auto w-full max-w-xl space-y-6 px-4 py-6">
+      {userId && ridesShown && <Suspense fallback={null}><RideNow userId={userId} /></Suspense>}
       {userId && <Ongoing userId={userId} lexical={lexical} />}
       <QuestionSearch lexical={lexical} query={query} onType={setQuery} asksRide={asksRide} asksWork={asksWork} />
 

@@ -4,9 +4,12 @@ import { externalLinkProps } from '../../../platform/external';
 const OSM = externalLinkProps('https://www.openstreetmap.org/copyright');
 const GEOAPIFY = externalLinkProps('https://www.geoapify.com/');
 
+/** Whoever shows an address search without the line below still names who answers it. */
+export const SearchCredit = () => GEOAPIFY && <p className="journey-foot"><a {...GEOAPIFY}>{t.creditoGeoapify}</a></p>;
+
 /**
  * The one privacy line of the single ride screen (plan CP-01). The full list (addresses, map,
- * credits) opens under "Saiba mais". The line carries the id the map button points to.
+ * credits) opens under "Saiba mais". It shows where the addresses are chosen, and not again on the steps that follow (O35). The line carries the id the map button points to.
  */
 export default function RidePrivacyNote({ withSearch = false }: { withSearch?: boolean }) {
   return <details className="journey-foot block">

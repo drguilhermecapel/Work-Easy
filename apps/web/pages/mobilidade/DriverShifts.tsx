@@ -21,12 +21,12 @@ export default function DriverShifts({ dashboard, run, busy }: Pick<ConsoleActio
   const shifts = dashboard.driver?.shifts ?? [];
   return (
     <Card className="space-y-3">
-      <h2 className="text-lg font-semibold">Seus turnos</h2>
+      <h2 className="text-lg font-semibold">Seus horários</h2>
       {!shifts.length && (
         <p className="text-sm">
           {dashboard.simulation
-            ? 'O ensaio permite experimentar ofertas sem um turno declarado.'
-            : 'Informe uma área de partida e um turno para receber ofertas.'}
+            ? 'No teste, você recebe corridas sem escolher um horário.'
+            : 'Escolha o bairro onde você começa e o horário para receber corridas.'}
         </p>
       )}
       <ul className="space-y-2">
@@ -41,7 +41,7 @@ export default function DriverShifts({ dashboard, run, busy }: Pick<ConsoleActio
               disabled={busy}
               onClick={() => void run(`remove-shift:${shift.id}`, () => removeDriverShift(shift.id))}
             >
-              Remover turno
+              Remover horário
             </button>
           </li>
         ))}
@@ -55,16 +55,16 @@ export default function DriverShifts({ dashboard, run, busy }: Pick<ConsoleActio
               void run(`shift:${area}:${from}:${until}`, () => configureDriverShift(area, start.toISOString(), end.toISOString()));
           }}
         >
-          <Field id="turno-area" label="Área de partida do turno">
+          <Field id="turno-area" label="Bairro onde você começa">
             <select id="turno-area" required value={area} onChange={(e) => setArea(e.target.value)} className={inputClass}>
-              <option value="">Escolha a área</option>
+              <option value="">Escolha o bairro</option>
               {dashboard.areas.map((option) => (
                 <option key={option}>{option}</option>
               ))}
             </select>
           </Field>
           <div className="grid gap-2 sm:grid-cols-2">
-            <Field id="turno-inicio" label="Início do turno (São Paulo)">
+            <Field id="turno-inicio" label="Começo">
               <input
                 className={inputClass}
                 type="datetime-local"
@@ -74,7 +74,7 @@ export default function DriverShifts({ dashboard, run, busy }: Pick<ConsoleActio
                 onChange={(e) => setFrom(e.target.value)}
               />
             </Field>
-            <Field id="turno-fim" label="Fim do turno (São Paulo)" hint="Até 12 horas por turno.">
+            <Field id="turno-fim" label="Fim" hint="Até 12 horas seguidas, no horário de São Paulo.">
               <input
                 className={inputClass}
                 type="datetime-local"
@@ -87,7 +87,7 @@ export default function DriverShifts({ dashboard, run, busy }: Pick<ConsoleActio
             </Field>
           </div>
           <button type="submit" className={primaryButton} disabled={busy || !area || hours <= 0 || hours > 12}>
-            Cadastrar turno
+            Salvar horário
           </button>
         </form>
       )}

@@ -1,6 +1,7 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { Star } from 'lucide-react';
 import { fim as t } from '../../../copy/corrida/fim';
+import { lazyPiece } from '../../../lib/lazyPiece';
 import { formatCents } from '../../../lib/money';
 import { useAsync } from '../../../lib/useAsync';
 import { getRideAftercare, rateRide, type ReceiptMoney, type RideReceipt } from '../../../services/rideAftercare';
@@ -9,12 +10,13 @@ import { Stars } from '../../cliente/Stars';
 import ErrorAlert from '../../ErrorAlert';
 import Button from '../../ui/Button';
 import Loading from '../../ui/Loading';
+import PieceMissing from './PieceMissing';
+import RideHelpButton from './RideHelpButton';
 import RideTip from './RideTip';
 import '../journey.css';
 
-// The accounting document and the support form load only when asked for
-const Details = lazy(() => import('../RideAftercare').then(m => ({ default: m.RideReceiptDetails })));
-const RideHelp = lazy(() => import('../RideSupport').then(m => ({ default: m.RideHelp })));
+// The accounting document loads only when asked for
+const Details = lazyPiece<{ receipt: RideReceipt }>(() => import('../RideAftercare').then(m => ({ default: m.RideReceiptDetails })), (_, retry) => <PieceMissing what={t.detalhes} onRetry={retry} />);
 
 interface Props {
   leg: string;
@@ -68,7 +70,6 @@ export default function RideEndStep({ leg, paid = false, onDetails, onLeave, lis
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<unknown>();
   const [details, setDetails] = useState(false);
-  const [help, setHelp] = useState(false);
   const { data } = read;
   useEffect(() => {
     title.current?.focus({ preventScroll: true });
@@ -119,8 +120,7 @@ export default function RideEndStep({ leg, paid = false, onDetails, onLeave, lis
       <Button type="button" variant={payment === t.faltaPagar || listed ? 'simpleSecondary' : 'simple'} onClick={onLeave}>{listed ? t.voltarLista : t.outra}</Button>
       {receipt && <Button type="button" variant="simpleSecondary" aria-expanded={details} onClick={() => setDetails(!details)}>{details ? t.esconder : t.detalhes}</Button>}
       {details && receipt && <Suspense fallback={wait}><Details receipt={receipt} /></Suspense>}
-      {!help ? <Button type="button" variant="simpleSecondary" onClick={() => setHelp(true)}>{t.ajuda}</Button>
-        : <Suspense fallback={wait}><RideHelp legId={leg} shown /></Suspense>}
+      <RideHelpButton leg={leg} />
     </div>
   </section>;
 }

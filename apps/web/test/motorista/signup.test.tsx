@@ -86,8 +86,19 @@ describe('os dados, uma pergunta por tela', () => {
       fireEvent.change(screen.getByLabelText(title), { target: { value } });
       next();
     };
+    await question(t.autorizacao);
+    expect(screen.getByText(kit.progress(1, 8))).toBeVisible();
+    next();
+    expect(screen.getByText(t.falta.autorizacao)).toBeVisible();
+    fireEvent.click(screen.getByRole('radio', { name: t.aindaNaoTenho }));
+    expect(screen.getByText(t.semAutorizacao[0])).toBeVisible();
+    next();
+    expect(screen.getByText(t.falta.semAutorizacao)).toBeVisible();
+    expectAccessibleScreen();
+    fireEvent.click(screen.getByRole('radio', { name: t.jaTenho }));
+    expect(screen.queryByText(t.semAutorizacao[0])).not.toBeInTheDocument();
+    next();
     await question(t.carro);
-    expect(screen.getByText(kit.progress(1, 7))).toBeVisible();
     next();
     await type(t.nome, 'Nome Fictício');
     await type(t.numero, 'TESTE-1');
@@ -125,6 +136,9 @@ describe('os dados, uma pergunta por tela', () => {
   it('sair e voltar mantém a pergunta e a resposta', async () => {
     server(null);
     const first = open();
+    await question(t.autorizacao);
+    fireEvent.click(screen.getByRole('radio', { name: t.jaTenho }));
+    press(kit.next);
     await question(t.carro);
     press(kit.next);
     fireEvent.change(await screen.findByLabelText(t.nome), { target: { value: 'Nome Fictício' } });

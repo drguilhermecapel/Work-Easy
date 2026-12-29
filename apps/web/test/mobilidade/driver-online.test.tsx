@@ -56,7 +56,7 @@ describe('botão Ficar online', () => {
     phone.state = state({ status: 'online', until: '2026-12-23T03:00:00Z', notice: 'gps' });
     const view = await open({ available: true, consented: true, online: true, shift_until: null });
     expect(screen.getByRole('status')).toHaveTextContent(/Você está online.*GPS fraco/);
-    expect(screen.getByText('Seu turno vai até 00:00.')).toBeInTheDocument();
+    expect(screen.getByText('Você recebe corridas até 00:00.')).toBeInTheDocument();
     expect(screen.getByText(/ainda não está ligado/)).toBeInTheDocument();
     phone.state = state({ status: 'online', offer: 'leg-1' });
     view.rerender(screenOf());

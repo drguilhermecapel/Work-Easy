@@ -125,7 +125,7 @@ describe('price before the request (plan CP-04)', () => {
     await screen.findByText(p.calculando);
     await waitFor(() => expect(estimates()).toHaveLength(1));
     await settle(estimates()[0], estimate());
-    await userEvent.click(screen.getByRole('button', { name: p.pedir('Comum') }));
+    await userEvent.click(screen.getByRole('button', { name: p.continuar }));
     expect(await screen.findByText('Pedido de Rua A, 10 a Rua B, 20')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: p.voltarAoPreco }));
     await waitFor(() => expect(estimates()).toHaveLength(2));

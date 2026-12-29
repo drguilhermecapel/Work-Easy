@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { busca as t } from '../../copy/endereco/busca';
+import { LOCATION_MESSAGES } from '../../platform/geolocation';
 import type { AddressPoint } from '../../services/addressSearch';
 import { expectAccessibleScreen } from '../a11y/contract';
 
@@ -12,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   reverse: vi.fn(),
   locate: vi.fn(),
   local: vi.fn(),
+  near: vi.fn(),
   saved: vi.fn(),
 }));
 
@@ -20,8 +22,8 @@ vi.mock('../../services/addressSearch', async importOriginal => ({
   searchAddresses: mocks.search,
   reverseAddress: mocks.reverse,
 }));
-vi.mock('../../platform/geolocation', () => ({ locate: mocks.locate }));
-vi.mock('../../lib/rideStreetIndex', () => ({ searchLocalStreets: mocks.local }));
+vi.mock('../../platform/geolocation', async importOriginal => ({ ...(await importOriginal<typeof import('../../platform/geolocation')>()), locate: mocks.locate }));
+vi.mock('../../lib/rideStreetIndex', () => ({ searchLocalStreets: mocks.local, nearestStreet: mocks.near }));
 vi.mock('../../services/rideLocalMap', () => ({ listMyRidePlaces: mocks.saved }));
 
 const { default: AddressSearch } = await import('../../components/address/AddressSearch');
@@ -45,6 +47,7 @@ beforeEach(() => {
   mocks.reverse.mockReset().mockResolvedValue(null);
   mocks.locate.mockReset().mockResolvedValue({ coords: { lat: -23.5901, lng: -46.6402 } });
   mocks.local.mockReset().mockResolvedValue([]);
+  mocks.near.mockReset().mockResolvedValue(null);
   mocks.saved.mockReset().mockResolvedValue([]);
 });
 afterEach(() => vi.useRealTimers());
@@ -129,6 +132,85 @@ describe('single address field (plan CP-02)', () => {
     await userEvent.click(screen.getByRole('button', { name: t.usarPosicao }));
     expect(await screen.findByText(t.minhaPosicao)).toBeInTheDocument();
     expect(mocks.reverse).not.toHaveBeenCalled();
+  });
+
+  it('without the reverse switch, the street comes from the list of the app (O35)', async () => {
+    mocks.near.mockResolvedValue({ label: 'Rua Pedro de Toledo', district: 'Saúde' });
+    render(<Field flags={off} />);
+    await userEvent.click(screen.getByRole('button', { name: t.usarPosicao }));
+    expect(await screen.findByText('Perto da Rua Pedro de Toledo — Saúde')).toBeInTheDocument();
+    expect(mocks.reverse).not.toHaveBeenCalled();
+  });
+
+  it.each([[undefined, t.bloqueada], [() => undefined, t.bloqueadaComMapa]])('says what to do when the position is blocked', async (onMap, words) => {
+    mocks.locate.mockResolvedValue({ coords: null, error: LOCATION_MESSAGES.denied });
+    render(<Field onMap={onMap} />);
+    await userEvent.click(screen.getByRole('button', { name: t.usarPosicao }));
+    expect(await screen.findByText(words)).toBeInTheDocument();
+  });
+
+  it.each([['Rua Sena Madureira 1500'], ['rua sena madureira, nº 1500 - Vila Mariana']])('does not ask again for the number already typed in "%s"', async typed => {
+    mocks.local.mockResolvedValue([rua('Rua Sena Madureira', { approximate: true })]);
+    const seen = vi.fn();
+    render(<Field flags={off} seen={seen} signedIn={false} />);
+    await userEvent.type(field(), typed);
+    await userEvent.click(await screen.findByRole('option', { name: /Rua Sena Madureira/ }));
+    await waitFor(() => expect(seen).toHaveBeenLastCalledWith(expect.objectContaining({ label: 'Rua Sena Madureira, 1500', approximate: true })));
+    expect(screen.queryByLabelText(t.qualNumero)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['Avenida 9 de Julho 1500', 'Avenida Nove de Julho', '1500'], ['Rua 25 de Março 500', 'Rua Vinte e Cinco de Março', '500'],
+    ['Rua 13 de Maio 100', 'Rua 13 de Maio', '100'], ['Rua 3 1500', 'Rua 3', '1500'], ['Rua Vergueiro 1000 apto 12', 'Rua Vergueiro', '1000'],
+  ])('"%s" keeps the number of the house, not the one of the name', async (typed, street, number) => {
+    mocks.local.mockResolvedValue([rua(street, { approximate: true })]);
+    const seen = vi.fn();
+    render(<Field flags={off} seen={seen} signedIn={false} />);
+    await userEvent.type(field(), typed);
+    await userEvent.click(await screen.findByRole('option', { name: new RegExp(street) }));
+    await waitFor(() => expect(seen).toHaveBeenLastCalledWith(expect.objectContaining({ label: `${street}, ${number}` })));
+  });
+
+  it.each([['Praça 8 de Setembro', 'Praça Oito de Setembro', ''], ['Rua Vergueiro 1000 04101-000 20', 'Rua Vergueiro', '1000'], ['Rodovia Raposo Tavares km 15', 'Rodovia Raposo Tavares', ''],
+    ['Avenida Paulista 01310 100', 'Avenida Paulista', ''], ['Parque Ibirapuera portão 3', 'Parque Ibirapuera', '']])('asks for the number of "%s"', async (typed, street, filled) => {
+    mocks.local.mockResolvedValue([rua(street, { approximate: true })]);
+    render(<Field flags={off} signedIn={false} />);
+    await userEvent.type(field(), typed);
+    await userEvent.click(await screen.findByRole('option', { name: new RegExp(street) }));
+    expect(await screen.findByLabelText(t.qualNumero)).toHaveValue(filled);
+  });
+
+  it('keeps the exact address of the provider, also with a letter in the number', async () => {
+    mocks.local.mockResolvedValue([rua('Rua Augusta', { approximate: true })]);
+    mocks.search.mockResolvedValue({ places: [rua('Rua Augusta, 500-A', { lat: -23.55, lng: -46.65 })], capped: false });
+    const seen = vi.fn();
+    render(<Field flags={off} seen={seen} />);
+    await userEvent.type(field(), 'Rua Augusta 500');
+    await userEvent.click(await screen.findByRole('option', { name: /Rua Augusta/ }));
+    await waitFor(() => expect(seen).toHaveBeenLastCalledWith(expect.objectContaining({ label: 'Rua Augusta, 500-A', lat: -23.55 })));
+  });
+
+  it('a position that arrives after the field left the screen changes nothing', async () => {
+    let arrive: (at: unknown) => void = () => undefined;
+    mocks.locate.mockReturnValue(new Promise(resolve => { arrive = resolve; }));
+    const seen = vi.fn();
+    const view = render(<Field flags={off} seen={seen} />);
+    await userEvent.click(screen.getByRole('button', { name: t.usarPosicao }));
+    view.unmount();
+    seen.mockClear();
+    await act(async () => arrive({ coords: { lat: -23.59, lng: -46.64 }, error: null }));
+    expect(seen).not.toHaveBeenCalled();
+  });
+
+  it('says that nothing was found, and when the list itself did not come', async () => {
+    const view = render(<Field flags={off} signedIn={false} />);
+    await userEvent.type(field(), 'Rua Xyzzy');
+    expect(await screen.findByText(t.nada, undefined, { timeout: 2000 })).toBeInTheDocument();
+    view.unmount();
+    mocks.local.mockRejectedValue(new Error('down'));
+    render(<Field flags={off} signedIn={false} />);
+    await userEvent.type(field(), 'Rua Sena');
+    expect(await screen.findByText(t.semLista, undefined, { timeout: 2000 })).toBeInTheDocument();
   });
 
   it('"Alterar" clears the point, so an edited address never keeps the old one', async () => {
