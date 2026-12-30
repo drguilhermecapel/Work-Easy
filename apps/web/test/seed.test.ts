@@ -20,7 +20,7 @@ interface SeedModule {
   generateCatalogSql: (input: SeedInputs) => string;
   readSeedInputs: (root?: string) => SeedInputs;
   sqlString: (value: unknown) => string;
-  sqlArray: (values: string[], type: string) => string;
+  sqlArray: (values: string[]) => string;
 }
 
 const ROOT = process.cwd();
@@ -121,12 +121,16 @@ describe('supabase/seed.sql', () => {
     expect(() => generateSeedSql({ ...inputs, areas })).toThrow(/aulas-de-ingles/);
   });
 
-  it('escapes quotes and builds typed arrays', async () => {
+  it('escapes quotes and writes arrays without the type, which the column gives', async () => {
     const { sqlString, sqlArray } = await loadGenerator();
     expect(sqlString("Pingo d'Água")).toBe("'Pingo d''Água'");
     expect(sqlString(null)).toBe('null');
-    expect(sqlArray([], 'public.price_unit')).toBe("'{}'::public.price_unit[]");
-    expect(sqlArray(['hora', "d'x"], 'text')).toBe("array['hora', 'd''x']::text[]");
+    expect(sqlArray([])).toBe("'{}'");
+    expect(sqlArray(['hora', 'https://www.gov.br/a_b?c=1&d=2#e'])).toBe("'{hora,https://www.gov.br/a_b?c=1&d=2#e}'");
+    // What would break or change inside '{...}': spaces, quotes, commas, braces, backslashes, the empty text and the word null
+    for (const item of ['a b', "d'x", 'a,b', '{a}', 'a"b', 'a\\b', '', 'NULL', 'é']) {
+      expect(sqlArray(['hora', item])).toBe(`array['hora', '${item.replace("'", "''")}']`);
+    }
   });
 
   it('scales to a large catalog and stays idempotent', async () => {
@@ -146,7 +150,7 @@ describe('supabase/seed.sql', () => {
     expect(sql.match(/insert into public\.occupations /g)).toHaveLength(3);
     expect(sql.match(/insert into public\.occupation_policies /g)).toHaveLength(3);
     expect(sql.match(/on conflict \(/g)).toHaveLength(7);
-    expect(sql).toContain("('ocupacao-1199', 'grande', 'Ocupação 1199', '{}'::text[], true, null)");
+    expect(sql).toContain("('ocupacao-1199', 'grande', 'Ocupação 1199', '{}', true, null)");
   });
 });
 

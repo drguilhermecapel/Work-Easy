@@ -116,7 +116,7 @@ export function RideCommunication({ leg, data, refresh }: { leg: string; data: C
         </label>
         <label>
           Duração{' '}
-          <select className={inputClass} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))}>
+          <select className={`${inputClass} min-h-11`} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))}>
             {[5, 15, 30, 60].map((n) => (
               <option key={n} value={n}>
                 {n} minutos

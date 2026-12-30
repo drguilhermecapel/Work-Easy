@@ -60,7 +60,7 @@ function Steps({ userId }: { userId: string }) {
         : state === 'fotos' ? <SignupPhotos dossier={data.dossier!} onChanged={refresh} onBack={() => setDetails(true)} onDetails={openDetails} />
           : <SignupStatus state={state} reading={data} onChanged={refresh} onDetails={openDetails} />}
     {(state === 'fechado' || state === 'analise' || state === 'devolvido') && !details
-      && <p><Link to="/motorista" className={`${linkClass} inline-flex min-h-11 items-center`}>{t.voltar}</Link></p>}
+      && <p><Link to="/motorista" className={`${linkClass} inline-flex min-h-11 min-w-11 items-center`}>{t.voltar}</Link></p>}
   </div>;
 }
 

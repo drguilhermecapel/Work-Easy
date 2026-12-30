@@ -53,10 +53,18 @@ const sqlDegrees = (value, limit) => {
   return String(value);
 };
 
-/** Postgres array literal of a given element type, e.g. text[] or public.price_unit[]. */
-export const sqlArray = (values, type) => {
-  if (!Array.isArray(values)) throw new Error(`expected an array for ${type}[]`);
-  return values.length === 0 ? `'{}'::${type}[]` : `array[${values.map(sqlString).join(', ')}]::${type}[]`;
+/** Items a Postgres array written as text takes without quotes: the enum values and almost every link. */
+const PLAIN_ITEM = /^[\w:/.?=&%#~+@-]+$/;
+
+/**
+ * Postgres array, without its type: in an INSERT the column gives it. The casts alone were 230 kB of a catalog that has to fit
+ * in one request (MAX_REQUEST in scripts/check-catalog-sql.mjs). Plain items go as '{a,b}', which any column reads; the others
+ * as array['a b', 'c'], which is text[].
+ */
+export const sqlArray = values => {
+  if (!Array.isArray(values)) throw new Error('expected an array');
+  if (values.every(item => PLAIN_ITEM.test(item) && item.toLowerCase() !== 'null')) return `'{${values.join(',')}}'`;
+  return `array[${values.map(sqlString).join(', ')}]`;
 };
 
 const chunks = (rows, size) => {
@@ -102,18 +110,18 @@ const policyValues = (slug, p) => [
   sqlString(p.regulatorBody ?? ''),
   sqlString(p.registryName ?? ''),
   sqlString(p.legalBasis ?? ''),
-  sqlArray(p.verification ?? [], 'public.verification_step'),
+  sqlArray(p.verification ?? []),
   sqlBool(p.backgroundCheck),
-  `${sqlString(p.billing)}::public.billing_model`,
+  sqlString(p.billing),
   sqlBool(p.ratingRanking),
   sqlBool(p.laborLock),
-  `${sqlString(p.providerType)}::public.provider_kind`,
+  sqlString(p.providerType),
   sqlBool(p.audienceMinors),
-  sqlArray(p.priceUnits ?? [], 'public.price_unit'),
-  sqlArray(p.locations ?? [], 'public.service_location'),
+  sqlArray(p.priceUnits ?? []),
+  sqlArray(p.locations ?? []),
   sqlString(p.notes ?? ''),
   sqlString(p.confidence ?? 'a_confirmar'),
-  sqlArray(p.sources ?? [], 'text'),
+  sqlArray(p.sources ?? []),
 ];
 
 /**
@@ -160,7 +168,7 @@ function buildCatalog({ areas, policies, neighborhoods, coordinates = {} }) {
     sqlString(o.slug),
     sqlString(o.areaSlug),
     sqlString(o.name),
-    sqlArray([...new Set([...(o.synonyms ?? []), ...(names.get(o.slug) ?? [])])], 'text'),
+    sqlArray([...new Set([...(o.synonyms ?? []), ...(names.get(o.slug) ?? [])])]),
     sqlBool(o.active !== false),
     sqlString(o.into),
   ]);

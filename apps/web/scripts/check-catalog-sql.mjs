@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Checks supabase/catalog.sql before .github/workflows/deploy-supabase.yml applies it to production.
 //
-// Two independent checks, both must pass:
+// Three independent checks, all must pass:
 //   1. The file is, byte for byte, what scripts/generate-seed.mjs makes from catalog/*.json and
 //      data/neighborhoods.json (with data/neighborhood-coordinates.json). A hand edit, or a JSON change without `npm run db:seed`, fails here.
 //   2. The file has nothing but the expected shape: header comments, `begin;`, upserts into the four
@@ -9,9 +9,10 @@
 //      read token by token (string literals, integer or decimal numbers, booleans, null, `array[...]::type[]`, casts to
 //      `text` or a `public.` type), so a second statement hidden in a row, a `;` outside a string or a
 //      table outside the catalog fails even if the generator itself were changed to emit it.
+//   3. The file fits in a request that the Supabase API has already taken (MAX_REQUEST).
 //
 // Usage: node scripts/check-catalog-sql.mjs [supabase/catalog.sql]
-// Exit code: 0 = both checks pass, 1 = a check failed (the reasons go to stderr, as ::error lines).
+// Exit code: 0 = every check passes, 1 = a check failed (the reasons go to stderr, as ::error lines).
 // No dependencies: the deploy job runs it without `npm ci`.
 
 import { readFileSync } from 'node:fs';
@@ -20,6 +21,13 @@ import { pathToFileURL } from 'node:url';
 import { catalogPath, generateCatalogSql, readSeedInputs } from './generate-seed.mjs';
 
 export const CATALOG_TABLES = ['areas', 'occupations', 'occupation_policies', 'neighborhoods'];
+
+/**
+ * The largest catalog the Supabase API has taken, in bytes of the request: the one of the publications of 29 and 30/12/2026.
+ * `supabase db query --remote` sends the whole file in one HTTP request. The limit of the API is not documented, and a refusal
+ * would come after the migrations, with the publication halfway (DD254). Raise it only to a size that went through.
+ */
+export const MAX_REQUEST = 2_002_732;
 
 const IDENT = /^[a-z_][a-z0-9_]*$/;
 const TYPE = /^(?:text|public\.[a-z_][a-z0-9_]*)(?:\[\])?$/;
@@ -156,7 +164,7 @@ export const checkCatalogShape = text => {
 };
 
 /**
- * Both checks: same bytes as the generator, and the expected shape.
+ * Every check: same bytes as the generator, a size the API takes, and the expected shape.
  * @param {string} text the file's content
  * @param {string} generated what scripts/generate-seed.mjs makes from the repository's JSON
  * @returns {string[]}
@@ -165,6 +173,10 @@ export const checkCatalogSql = (text, generated) => {
   const errors = [];
   if (text !== generated) {
     errors.push('supabase/catalog.sql difere do gerado por scripts/generate-seed.mjs (rode `npm run db:seed` e faça o commit).');
+  }
+  const request = Buffer.byteLength(JSON.stringify({ query: text }));
+  if (request > MAX_REQUEST) {
+    errors.push(`o envio do catálogo tem ${request} bytes, e o maior que o Supabase já aceitou tem ${MAX_REQUEST}. Encurte o arquivo antes de publicar (DD254).`);
   }
   return [...errors, ...checkCatalogShape(text)];
 };
