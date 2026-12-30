@@ -21,7 +21,6 @@ const row = (key: string, value: unknown, over: Record<string, unknown> = {}) =>
   ({ key, value, internal: false, has_effect: true, changed_at: null, changed_by: null, ...over });
 const board = (over: Record<string, unknown> = {}) => ({
   settings: [
-    row('ui_journeys', { cliente: 'opt_in', trabalho: 'off', corrida: 'off', motorista: 'off' }),
     row('notify_failover_enabled', false, { internal: true }),
     row('commission_enabled', false),
     row('device_push_enabled', false),
@@ -69,10 +68,10 @@ describe('O que está ligado (plan FD-12)', () => {
         // A row of the statement opens its parenthesis on its own; one stuck to a name belongs to a function, not to a key
         .flatMap(([statement]) => [...statement.matchAll(/(?<!\w)\(\s*'([a-z_]+)'/g)].map(match => match[1])));
     expect(created.length).toBeGreaterThan(20);
-    // The list of other ride apps left the product (DD235): its migration deletes the key
-    const deleted = 'ride_guest_external_enabled';
-    expect(chaves[deleted]).toBeUndefined();
-    const missing = new Set([...created, ...Object.keys(SETTING_KEYS), ...Object.keys(SURFACE_KEYS), 'ui_journeys', 'ride_address'].filter(key => key !== deleted && !chaves[key]));
+    // Their migrations delete them: the list of other ride apps (DD235) and the choice of the old screens (DD250)
+    const deleted = ['ride_guest_external_enabled', 'ui_journeys'];
+    for (const key of deleted) expect(chaves[key]).toBeUndefined();
+    const missing = new Set([...created, ...Object.keys(SETTING_KEYS), ...Object.keys(SURFACE_KEYS), 'ride_address'].filter(key => !deleted.includes(key) && !chaves[key]));
     expect([...missing]).toEqual([]);
     for (const [key, text] of Object.entries(chaves)) expect(Boolean(text.efeito || (text.ligada && text.desligada)), key).toBe(true);
   });
@@ -137,28 +136,23 @@ describe('O que está ligado (plan FD-12)', () => {
     expect(Object.keys(chaves).filter(key => chaves[key].frase === chaves.escrow_enabled.frase)).toEqual(['escrow_enabled']);
   });
 
-  it('changes one path of the new screens, one address help and the review days without touching the rest', async () => {
+  it('changes one address help and the review days without touching the rest', async () => {
     await open();
-    const journeys = within(screen.getByRole('group', { name: t.caminhos.trabalho }));
-    await user.click(journeys.getByRole('radio', { name: t.modos.opt_in }));
-    await user.click(screen.getByRole('button', { name: t.confirmar }));
-    await waitFor(() => expect(callsOf('admin_set_setting')).toHaveLength(1));
     await user.click(screen.getByRole('button', { name: t.desligar(t.ajudasEndereco.reverse) }));
     await user.click(screen.getByRole('button', { name: t.confirmarDesligar }));
-    await waitFor(() => expect(callsOf('admin_set_setting')).toHaveLength(2));
+    await waitFor(() => expect(callsOf('admin_set_setting')).toHaveLength(1));
     await user.click(within(line(chaves.provider_review_sla_days.titulo)).getByRole('button', { name: /3 dias úteis/ }));
     await user.click(screen.getByRole('button', { name: '5 dias úteis' }));
     await user.click(screen.getByRole('button', { name: t.confirmar }));
-    await waitFor(() => expect(callsOf('admin_set_setting')).toHaveLength(3));
+    await waitFor(() => expect(callsOf('admin_set_setting')).toHaveLength(2));
     expect(callsOf('admin_set_setting').map(c => c.args)).toEqual([
-      { p_key: 'ui_journeys', p_value: { cliente: 'opt_in', trabalho: 'opt_in', corrida: 'off', motorista: 'off' } },
       { p_key: 'ride_address', p_value: { autosearch: false, reverse: false, guest: false } },
       { p_key: 'provider_review_sla_days', p_value: 5 },
     ]);
   });
 
-  it('keeps each path of the new screens when all are turned off in a row, on a slow network', async () => {
-    const setting = row('ui_journeys', { cliente: 'on', trabalho: 'on', corrida: 'on', motorista: 'on' });
+  it('keeps each address help when all are turned off in a row, on a slow network', async () => {
+    const setting = row('ride_address', { autosearch: true, reverse: true, guest: true });
     resetWorld({ tables: { admin_switchboard: [board({ settings: [setting] })] } });
     const { admin_switchboard: read, admin_set_setting: write } = fake.rpcs;
     const slowly = <T,>(answer: () => T) => new Promise(done => setTimeout(() => done(structuredClone(answer())), 20)) as never;
@@ -168,13 +162,11 @@ describe('O que está ligado (plan FD-12)', () => {
       return write(args);
     });
     await open();
-    for (const name of Object.values(t.caminhos)) {
-      await user.click(within(screen.getByRole('group', { name })).getByRole('radio', { name: t.modos.off }));
-    }
-    for (const button of screen.getAllByRole('button', { name: t.confirmar })) fireEvent.click(button);
-    await waitFor(() => expect(callsOf('admin_set_setting')).toHaveLength(4));
-    await waitFor(() => expect(setting.value).toEqual({ cliente: 'off', trabalho: 'off', corrida: 'off', motorista: 'off' }));
-    await waitFor(() => expect(screen.queryByRole('button', { name: t.confirmar })).not.toBeInTheDocument());
+    for (const name of Object.values(t.ajudasEndereco)) await user.click(screen.getByRole('button', { name: t.desligar(name) }));
+    for (const button of screen.getAllByRole('button', { name: t.confirmarDesligar })) fireEvent.click(button);
+    await waitFor(() => expect(callsOf('admin_set_setting')).toHaveLength(3));
+    await waitFor(() => expect(setting.value).toEqual({ autosearch: false, reverse: false, guest: false }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: t.confirmarDesligar })).not.toBeInTheDocument());
   });
 
   it('opens the assistant for part of the accounts, with the spending and the ceiling in money (plan FD-14)', async () => {

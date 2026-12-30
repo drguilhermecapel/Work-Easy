@@ -11,8 +11,8 @@ import { bairro } from '../../copy/comum/bairro';
 import { ERROR_ACTION_LABELS } from '../../copy/comum/erros';
 import { aceite } from '../../copy/conta/aceite';
 
-// The request in 3 decisions (plan SC-05), behind ui_journeys.cliente. The old screen stays when the switch is off.
-const state = vi.hoisted(() => ({ journey: 'opt_in' as 'off' | 'opt_in' | 'on', featured: [] as string[], measure: false, search: null as Promise<void> | null }));
+// The request in 3 decisions (plan SC-05).
+const state = vi.hoisted(() => ({ featured: [] as string[], measure: false, search: null as Promise<void> | null }));
 
 vi.mock('../../catalog/lexicalLoader', async importOriginal => {
   const original = await importOriginal<typeof import('../../catalog/lexicalLoader')>();
@@ -35,7 +35,6 @@ vi.mock('../../config/features', async importOriginal => {
     loadPublicSettings: () =>
       Promise.resolve({
         ...original.DEFAULT_SETTINGS,
-        uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, cliente: state.journey },
         featuredOccupations: state.featured,
         journeyTrackingEnabled: state.measure,
         searchMissLogEnabled: state.measure,
@@ -192,9 +191,6 @@ beforeEach(() => {
   window.history.replaceState(null, '', '/');
   sessionStorage.clear();
   localStorage.clear();
-  localStorage.setItem('we-ui-2', 'nova');
-  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ cliente: 'opt_in' }));
-  state.journey = 'opt_in';
   state.featured = [];
   state.measure = false;
   state.search = null;
@@ -643,16 +639,6 @@ describe('guided request (plan SC-05)', () => {
     await user.type(await whereField(), 'pinh');
     await tap(user, 'Pinheiros');
     expect(await title(t.quando)).toBeInTheDocument();
-  });
-
-  it('keeps the old screen when the switch is off', async () => {
-    state.journey = 'off';
-    localStorage.setItem('we-ui-journeys-2', JSON.stringify({ cliente: 'off' }));
-    const user = userEvent.setup();
-    renderAt('/pedido?servico=diarista');
-    await user.click(await screen.findByRole('button', { name: 'Continuar' }));
-    expect(await screen.findByLabelText(/Onde o serviço/)).toBeInTheDocument();
-    expect(screen.queryByText(t.onde)).not.toBeInTheDocument();
   });
 
   it('measures each question seen and answered, without what was answered (plan SC-14)', async () => {

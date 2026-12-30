@@ -3,7 +3,7 @@ import { listMyBookings, type BookingView } from '../../services/proAgenda';
 import { countBookingsByClient, formatCpfCnpj, listClients, type ClientRow } from '../../services/proClients';
 import { listQuotes, type QuoteRow } from '../../services/quotes';
 
-// What both screens of "Clientes" use (the old one and the simple one).
+// The form of one client, with what the list of "Clientes" reads.
 
 export interface ClientDraft {
   id?: string;

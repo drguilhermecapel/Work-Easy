@@ -33,7 +33,7 @@ describe('trackStep (FD-01)', () => {
 
   it('sends the step without any personal data when the switch is on', async () => {
     withSwitch(true);
-    trackStep('corrida', 'preco', 'done', { hasAccount: true, uiVersion: 'nova' });
+    trackStep('corrida', 'preco', 'done', { hasAccount: true });
     await settle();
     expect(fake.rpcCalls).toHaveLength(1);
     const { name, args } = fake.rpcCalls[0];

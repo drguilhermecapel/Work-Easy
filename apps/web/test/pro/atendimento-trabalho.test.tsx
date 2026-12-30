@@ -24,7 +24,7 @@ const { default: AtendimentoDetalhe } = await import('../../pages/cliente/Atendi
 const { default: BottomNav } = await import('../../components/BottomNav');
 const fake = supabase as unknown as FakeSupabase;
 
-// /atendimentos/:id for who works, on the simple screens. The old page is in test/cliente/atendimentos.test.tsx.
+// /atendimentos/:id for who works, on the page of the job.
 
 const t = simples.trabalho;
 let world: World;
@@ -99,7 +99,7 @@ describe('/atendimentos/:id for who works', () => {
     expectAccessibleScreen();
   });
 
-  it('uses the words of the agenda, never the ones of the old page', async () => {
+  it('uses the words of the agenda, never the ones of the database', async () => {
     await open({ status: 'accepted' });
     expect(screen.getByText(t.situacao.accepted)).toBeInTheDocument();
     expect(screen.queryByText(/Aceito$|Iniciar atendimento|O que você pode fazer|Marcar como concluído/)).not.toBeInTheDocument();

@@ -31,10 +31,10 @@ export function useRideEstimate(origin: EstimatePoint | null, destination: Estim
     if (!token) return;
     const [lat, lng, toLat, toLng] = JSON.parse(trip) as number[];
     const controller = new AbortController();
-    trackStep('corrida', 'preco', 'start', { hasAccount, uiVersion: 'nova' });
+    trackStep('corrida', 'preco', 'start', { hasAccount });
     estimateRide({ lat, lng }, { lat: toLat, lng: toLng }, controller.signal).then(data => {
       if (controller.signal.aborted) return;
-      if (data.network && data.options.some(option => option.available)) trackStep('corrida', 'preco', 'done', { hasAccount, uiVersion: 'nova' });
+      if (data.network && data.options.some(option => option.available)) trackStep('corrida', 'preco', 'done', { hasAccount });
       setSettled({ token, at: Date.now(), data });
     }, (error: unknown) => {
       if (!controller.signal.aborted) setSettled({ token, at: Date.now(), error: toAppError(error) });

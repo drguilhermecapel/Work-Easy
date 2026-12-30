@@ -69,7 +69,7 @@ const FinishAndReview: React.FC<Props> = ({ booking, payments, events, review, p
     setAttempts(0);
     try {
       await action();
-      if (step) trackStep('contratar', step, 'done', { hasAccount: true, uiVersion: 'nova' });
+      if (step) trackStep('contratar', step, 'done', { hasAccount: true });
       onChanged(message);
     } catch (err) {
       setError(err);

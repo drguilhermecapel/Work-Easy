@@ -65,13 +65,6 @@ export const features = {
   },
 };
 
-/** The four journeys that get a new, simpler screen behind their own switch. */
-export const JOURNEYS = ['cliente', 'trabalho', 'corrida', 'motorista'] as const;
-export type Journey = (typeof JOURNEYS)[number];
-/** off = old screen for everyone; opt_in = new screen only on devices that asked for it; on = new screen by default. */
-export type JourneyMode = 'off' | 'opt_in' | 'on';
-const JOURNEY_MODES: readonly JourneyMode[] = ['off', 'opt_in', 'on'];
-
 /** Parts of the product that can leave the menu without being deleted. */
 export interface Surfaces {
   /** Everything about rides (DD238); off = the site does not mention them. */
@@ -90,8 +83,6 @@ export interface PublicSettings {
   laborLockDaysPerWeek: number;
   /** Care line shown in the menu to everyone (D12); off = only accounts already in it. */
   careLineOpen: boolean;
-  /** Mode of each journey's new screen (ui_journeys). */
-  uiJourneys: Record<Journey, JourneyMode>;
   /** surface_* switches; true = shown. */
   surfaces: Surfaces;
   /** Oldest native build allowed to run; 0 = no floor. */
@@ -127,8 +118,7 @@ export interface RideAddressFlags {
 
 /**
  * What the site does when the server says nothing: no network on a first visit, a failed read, no backend. Only
- * explicit server switches can enable service commissions. The simple screens are the site (DD237): the old ones
- * appear only when the server (ui_journeys) or the device (?ui=antiga) asks for them.
+ * explicit server switches can enable service commissions.
  */
 export const DEFAULT_SETTINGS: PublicSettings = {
   commissionEnabled: false,
@@ -137,7 +127,6 @@ export const DEFAULT_SETTINGS: PublicSettings = {
   proposalLimit: 3,
   laborLockDaysPerWeek: 2,
   careLineOpen: false,
-  uiJourneys: { cliente: 'on', trabalho: 'on', corrida: 'on', motorista: 'on' },
   surfaces: { rides: false, staffing: false, rideExtras: false, ensaio: false, prototypes: false },
   minClientBuild: 0,
   journeyTrackingEnabled: false,
@@ -179,24 +168,10 @@ export const SETTING_KEYS: Record<string, keyof PublicSettings> = {
   featured_occupations: 'featuredOccupations',
 };
 
-const parseJourneys = (value: unknown): Record<Journey, JourneyMode> => {
-  const modes = { ...DEFAULT_SETTINGS.uiJourneys };
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return modes;
-  for (const journey of JOURNEYS) {
-    const mode = (value as Record<string, unknown>)[journey];
-    if (typeof mode === 'string' && (JOURNEY_MODES as readonly string[]).includes(mode)) modes[journey] = mode as JourneyMode;
-  }
-  return modes;
-};
-
 /** Turns platform_settings rows into typed settings, ignoring unknown keys and wrong types. */
 export const parseSettings = (rows: Array<{ key: string; value: unknown }>): PublicSettings => {
   const settings: PublicSettings = { ...DEFAULT_SETTINGS, surfaces: { ...DEFAULT_SETTINGS.surfaces } };
   for (const { key, value } of rows) {
-    if (key === 'ui_journeys') {
-      settings.uiJourneys = parseJourneys(value);
-      continue;
-    }
     if (key === 'ride_address') {
       const flags = value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
       settings.rideAddress = { autosearch: flags.autosearch === true, reverse: flags.reverse === true, guest: flags.guest === true };

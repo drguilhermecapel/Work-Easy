@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AREAS, OCCUPATIONS, CATEGORIES, findOccupation, loadPolicies } from '../catalog';
 import { groupFamilies } from '../catalog/groups.mjs';
-import { searchCatalog, suggestionHref } from '../catalog/search';
+import { searchCatalog } from '../catalog/search';
 import { MOCK_PROVIDERS } from '../constants';
 import { searchOccupations } from '../utils/search';
 
@@ -78,9 +78,6 @@ describe('catalog index', () => {
       'conserto-de-ar-condicionado', 'instalacao-de-ar-condicionado',
       'manutencao-e-higienizacao-de-ar-condicionado', 'pmoc-e-climatizacao-de-edificacoes',
     ]);
-    expect(suggestionHref(air)).toBe('/categorias/eletricista?grupo=Ar-condicionado');
-    expect(suggestionHref(searchCatalog('Instalação de ar condicionado', 1)[0])).toBe('/servicos/instalacao-de-ar-condicionado');
-    expect(suggestionHref(searchCatalog('faxina', 1)[0])).toBe('/servicos/diarista');
   });
 
   it('points every demo service at an existing area', () => {

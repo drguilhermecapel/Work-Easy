@@ -30,7 +30,7 @@ const { AuthProvider } = await import('../../contexts/AuthContext');
 const { default: RequestLiveStatus } = await import('../../components/cliente/RequestLiveStatus');
 const { default: TermsGate } = await import('../../components/TermsGate');
 const { default: Conta } = await import('../../pages/conta/Conta');
-const { default: HomeSimples } = await import('../../pages/HomeSimples');
+const { default: HomeSimples } = await import('../../pages/Home');
 const fake = supabase as unknown as FakeSupabase;
 
 /** Each piece the screen has asked for has given its answer. */

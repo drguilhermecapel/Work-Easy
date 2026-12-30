@@ -16,7 +16,7 @@ vi.mock('../../config/features', async importOriginal => {
   const original = await importOriginal<typeof import('../../config/features')>();
   return {
     ...original,
-    loadPublicSettings: () => Promise.resolve({ ...original.DEFAULT_SETTINGS, featuredOccupations: [], uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, trabalho: 'opt_in' as const } }),
+    loadPublicSettings: () => Promise.resolve({ ...original.DEFAULT_SETTINGS, featuredOccupations: [] }),
   };
 });
 const { supabase } = await import('../../lib/supabase');
@@ -28,8 +28,6 @@ const NUTRITION = policyRow('nutricionista', { regulated: true, registry_name: '
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
-  localStorage.setItem('we-ui-2', 'nova');
-  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ trabalho: 'opt_in' }));
   forgetRideNetwork();
   fake.reset();
   signInProvider(fake);

@@ -1,4 +1,4 @@
-// Texts of the simple Home (pages/HomeSimples.tsx, plan SC-03): one question, the cell's shortcuts and the work
+// Texts of the simple Home (pages/Home.tsx, plan SC-03): one question, the cell's shortcuts and the work
 // door. The words of the search and of the way to the rides are in busca.ts. Convention in docs/arquitetura/textos.md.
 
 export const home = {

@@ -64,7 +64,6 @@ const seed = {
   requests: [REQUEST],
   consents: [cliente, profissional].flatMap(user => Object.entries(versions).map(([purpose, version], i) => ({ id: `${user.id}-${i}`, user_id: user.id, purpose, version, granted: true, at: '2026-12-01T12:00:00Z' }))),
   platform_settings: [
-    { key: 'ui_journeys', value: { cliente: 'opt_in', trabalho: 'opt_in' } },
     { key: 'live_updates_enabled', value: true },
   ],
 };
@@ -96,7 +95,6 @@ const session = async (browser, origin, user, { channel }) => {
   const own = { ...fixtures, routes: [{ method: 'GET', path: '/auth/v1/user', body: user }, ...fixtures.routes] };
   await context.addInitScript(
     ([auth]) => {
-      localStorage.setItem('we-ui-2', 'nova');
       localStorage.setItem('sb-journeys-mock-auth-token', auth);
     },
     [JSON.stringify({ access_token: token, token_type: 'bearer', expires_in: 86400, expires_at: exp, refresh_token: 'renovacao-falsa', user })],

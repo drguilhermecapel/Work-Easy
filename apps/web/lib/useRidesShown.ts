@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, loadPublicSettings } from '../config/features';
+import { DEFAULT_SETTINGS, loadPublicSettings, type Surfaces } from '../config/features';
 import { backendEnabled } from './supabase';
 import { useAsync } from './useAsync';
 import { useRideNetwork } from './useRideNetwork';
@@ -20,4 +20,11 @@ export const useRidesShown = (): RidesShown => {
   const network = useRideNetwork();
   const shown = !backendEnabled || network.open || (settings.data ?? DEFAULT_SETTINGS).surfaces.rides;
   return { shown, loading: !shown && ((settings.loading && !settings.data) || network.loading) };
+};
+
+/** Whether the advanced screens of the rides answer (plan CP-13): only while the server shows them. The demo keeps its own. */
+export const useRideSurface = (surface: Extract<keyof Surfaces, 'rideExtras' | 'ensaio'>): RidesShown => {
+  const settings = useAsync(loadPublicSettings, 'public-settings');
+  const shown = !backendEnabled || (settings.data ?? DEFAULT_SETTINGS).surfaces[surface];
+  return { shown, loading: !shown && settings.loading && !settings.data };
 };

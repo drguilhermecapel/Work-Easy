@@ -158,26 +158,6 @@ it('kept draft, price 250 on its way, leaves and comes back: what is shown', asy
   await answer(1); await answer(2);
   expect(field(PRICE)).toHaveValue('250');
 });
-
-it('old screens: another Carlos picked, name shortened, fails, opened again', async () => {
-  world.clients = [...CLIENTS, SOUZA]; world.server.quotes = [quoteRow({ status: 'draft' })];
-  await visit('/pro/orcamentos?ui=antiga'); await tap('Abrir Reforma');
-  await userEvent.selectOptions(await screen.findByLabelText('Cliente cadastrado'), 'cli-9');
-  await retype('Nome do cliente', 'Carlos');
-  world.server.hold = c => c.op === 'update'; await tap('Salvar e enviar ao cliente'); await answer(0, 'fail'); world.server.hold = () => false;
-  await tap('Voltar à lista'); await tap(TENTAR); await screen.findByLabelText('Título');
-  await tap('Salvar e enviar ao cliente'); await screen.findByText(/Orçamento enviado/);
-  expect(world.server.quotes[0].client_phone).toBe(SOUZA.phone);
-});
-it('old screens: insert lost, price changed, tried again from the list, once, nothing on the phone', async () => {
-  await visit('/pro/orcamentos?ui=antiga'); await tap(NEW); await screen.findByLabelText('Título');
-  await retype('Título', 'Faxina'); await retype('Nome do cliente', 'Ana'); await retype('Item 1: descrição', 'x'); await retype('Item 1: preço unitário (R$)', '180');
-  world.server.hold = c => c.op === 'insert'; await tap('Salvar rascunho'); await answer(0, 'lost'); world.server.hold = () => false;
-  await tap('Voltar à lista'); await tap(TENTAR); await screen.findByLabelText('Título');
-  await retype('Item 1: preço unitário (R$)', '250'); await tap('Salvar alterações'); await screen.findByText('Orçamento salvo.');
-  expect(world.server.quotes).toHaveLength(1); expect(world.server.quotes[0].total_cents).toBe(25000);
-  expect(Object.keys(localStorage).filter(k => k.includes('orcamento:'))).toEqual([]);
-});
 it('insert of Carlos Dias lost, Carlos Souza picked and shortened (no number shown), opened from the list after reload', async () => {
   world.clients = [...CLIENTS, SOUZA];
   world.server.hold = c => c.op === 'insert';

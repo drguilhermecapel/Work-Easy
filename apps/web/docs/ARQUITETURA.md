@@ -987,12 +987,11 @@ banco. Mudou aqui, muda `supabase/functions` no mesmo commit.
 
 - Textos de tela em `copy/<área>/<tela>.ts`, erros com próxima ação em
   `copy/comum/erros.ts` e `ERROR_ACTIONS`: [textos.md](arquitetura/textos.md).
-- Tela nova ao lado da antiga, por jornada: `ui_journeys` em `platform_settings`
-  (`off`, `opt_in`, `on`; desde DD237, as quatro em `on`, no banco e no padrão do
-  código), escolha do aparelho com `?ui=nova`, `?ui=antiga` (só naquela aba) ou
-  `?ui=padrao` (`lib/uiMode.ts`, `lib/useJourney.ts`). Chaves `surface_*` tiram
-  partes do menu sem apagar nada (`components/navItems.ts`). O lado do menu (quem
-  precisa ou quem trabalha) segue a página aberta (`sideOf`).
+- Cada tela tem uma versão só. A escolha entre a antiga e a nova (`ui_journeys`,
+  `?ui=`) saiu com as telas antigas (DD250). Chaves `surface_*` em
+  `platform_settings` tiram partes do menu sem apagar nada
+  (`components/navItems.ts`, `lib/useRidesShown.ts`). O lado do menu (quem precisa
+  ou quem trabalha) segue a página aberta (`sideOf`).
 
 ### Rotas novas
 

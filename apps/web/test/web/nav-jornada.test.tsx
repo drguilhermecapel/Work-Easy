@@ -4,8 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import type { Session } from '@supabase/supabase-js';
 import type { AuthContextType, BackendAuth } from '../../contexts/AuthContext';
 import { WORK_MENU, WORK_NAV, bottomNavFor, isNavActive, isWorking, navModelFor } from '../../components/navItems';
-import { DEFAULT_SETTINGS } from '../../config/features';
-import type { NavMode } from '../../lib/useSimpleNav';
+import type { NavMode } from '../../lib/useNavMode';
 import { buildServiceList } from '../../pages/cliente/meusServicosList';
 import { UserType } from '../../types';
 import { isPrototypePath } from '../../pages/prototype/paths';
@@ -19,19 +18,18 @@ const backend = (patch: Partial<BackendAuth> = {}) =>
 const demo = { mode: 'demo', user: persona, switchRole: () => {}, isAuthenticated: true, loading: false } as AuthContextType;
 const session = {} as Session;
 const provider = { id: 'p' } as BackendAuth['provider'];
-const everything = { ...DEFAULT_SETTINGS.surfaces, staffing: true, ensaio: true };
 const HIDDEN = ['/plantoes', '/cuidado', '/pro/plantoes', '/admin', '/pedidos/projeto', '/dashboard', '/search', '/register-provider', '/corridas/ensaio'];
 
-/** The simple menus as the server and the device ask for them; rides closed unless the test opens them. */
-const SIMPLE: NavMode = { simple: true, work: true, role: null, rides: false, ridesShown: false };
+/** The menus with a backend; rides closed unless the test opens them. */
+const SIMPLE: NavMode = { role: null, rides: false, ridesShown: false };
 const OPEN: NavMode = { ...SIMPLE, rides: true, ridesShown: true };
 const bottom = (auth: AuthContextType, mode = SIMPLE) => bottomNavFor(auth, mode).map(item => [item.label, item.to]);
 const top = (auth: AuthContextType, mode = SIMPLE) => {
-  const nav = navModelFor(auth, everything, mode);
+  const nav = navModelFor(auth, mode);
   return [...nav.items, ...(nav.cta ? [nav.cta] : [])].map(item => item.to);
 };
 
-describe('simple menu (plan SC-01, ui_journeys.cliente)', () => {
+describe('menu (plan SC-01)', () => {
   it('gives a visitor the request, and the ride only while rides are being taken (DD237)', () => {
     expect(bottom(backend())).toEqual([['Início', '/'], ['Pedir', '/pedido'], ['Entrar', '/entrar']]);
     expect(top(backend())).toEqual(['/pedido', '/para-profissionais']);
@@ -58,27 +56,36 @@ describe('simple menu (plan SC-01, ui_journeys.cliente)', () => {
     for (const auth of accounts) {
       for (const mode of [SIMPLE, OPEN]) {
         expect(bottomNavFor(auth, mode).length).toBeLessThanOrEqual(4);
-        expect(navModelFor(auth, everything, mode).items.length).toBeLessThanOrEqual(4);
+        expect(navModelFor(auth, mode).items.length).toBeLessThanOrEqual(4);
         expect(top(auth, mode).filter(to => HIDDEN.includes(to) || isPrototypePath(to))).toEqual([]);
       }
     }
   });
 
-  it('leaves the demo and the switch off exactly as before', () => {
+  it('never changes the demo menu', () => {
     expect(bottomNavFor(demo, OPEN)).toEqual(bottomNavFor(demo));
-    expect(navModelFor(backend({ session }), everything, { ...OPEN, simple: false })).toEqual(navModelFor(backend({ session }), everything));
+    expect(navModelFor(demo, OPEN)).toEqual(navModelFor(demo));
+  });
+
+  it('never links to an address of another shape, nor to a screen of the demo', () => {
+    for (const auth of [backend(), backend({ session }), backend({ session, provider })]) {
+      for (const to of [...top(auth, OPEN), ...bottomNavFor(auth, OPEN).map(item => item.to)]) {
+        expect(to).toMatch(/^\/[a-z-/]*$/);
+        expect(isPrototypePath(to), to).toBe(false);
+      }
+    }
   });
 });
 
 describe('menus of who works (plan QT-08 and DD237)', () => {
   const pro = backend({ session, provider });
-  const working = (path: string, mode: Partial<NavMode> = {}, auth: AuthContextType = pro) => isWorking(auth, { ...SIMPLE, ...mode }, path);
+  const working = (path: string, role: NavMode['role'] = null, auth: AuthContextType = pro) => isWorking(auth, role, path);
 
   it('are the ones of the side the page belongs to, whatever was used last', () => {
     for (const role of [null, 'cliente', 'profissional'] as const) {
-      for (const path of ['/pro', '/pro/agenda', '/pro/mais']) expect(working(path, { role }), path).toBe(true);
+      for (const path of ['/pro', '/pro/agenda', '/pro/mais']) expect(working(path, role), path).toBe(true);
       for (const path of ['/', '/pedido', '/pedidos/42', '/meus-servicos', '/search', '/categorias/limpeza', '/servicos/diarista', '/corridas']) {
-        expect(working(path, { role }), path).toBe(false);
+        expect(working(path, role), path).toBe(false);
       }
     }
   });
@@ -86,17 +93,14 @@ describe('menus of who works (plan QT-08 and DD237)', () => {
   it('stay on the pages both sides share for whoever came from the work area', () => {
     for (const path of ['/conta', '/atendimentos/42', '/motorista', '/corridas/motorista', '/corridas/frota', '/sac', '/profissoes']) {
       expect(working(path), path).toBe(true);
-      expect(working(path, { role: 'profissional' }), path).toBe(true);
-      expect(working(path, { role: 'cliente' }), path).toBe(false);
+      expect(working(path, 'profissional'), path).toBe(true);
+      expect(working(path, 'cliente'), path).toBe(false);
     }
   });
 
-  it('are never shown without a registration, nor with the journey of who works off', () => {
-    expect(working('/pro', {}, backend({ session }))).toBe(false);
-    expect(working('/pro', {}, demo)).toBe(false);
-    expect(working('/pro', { work: false })).toBe(false);
-    // With the old menus, only inside the work area, as before
-    expect([working('/pro', { simple: false }), working('/conta', { simple: false })]).toEqual([true, false]);
+  it('are never shown without a registration', () => {
+    expect(working('/pro', null, backend({ session }))).toBe(false);
+    expect(working('/pro', null, demo)).toBe(false);
   });
 
   it('have one "Início", which is only its own page, and the account at the top', () => {

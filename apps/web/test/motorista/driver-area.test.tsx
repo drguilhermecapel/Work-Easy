@@ -3,7 +3,6 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { leitura } from '../../copy/corrida/leitura';
 import { motorista as t } from '../../copy/corrida/motorista';
-import { setDeviceChoice } from '../../lib/uiMode';
 import { forgetRideNetwork, WAIT_MS } from '../../lib/useRideNetwork';
 import DriverArea from '../../pages/motorista/DriverArea';
 import { expectAccessibleScreen } from '../a11y/contract';
@@ -21,7 +20,7 @@ vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => world.auth }));
 vi.mock('../../lib/supabase', () => ({ supabase: null, backendEnabled: true }));
 vi.mock('../../config/features', async importOriginal => {
   const original = await importOriginal<typeof import('../../config/features')>();
-  return { ...original, loadPublicSettings: async () => ({ ...original.DEFAULT_SETTINGS, uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, motorista: world.mode } }) };
+  return { ...original, loadPublicSettings: async () => ({ ...original.DEFAULT_SETTINGS }) };
 });
 vi.mock('../../services/client', async importOriginal => ({
   ...(await importOriginal<typeof import('../../services/client')>()),
@@ -142,33 +141,5 @@ describe('a resposta antes da conta', () => {
     } finally {
       vi.useRealTimers();
     }
-  });
-});
-
-describe('com as telas de antes', () => {
-  it.each(['/motorista', '/motorista/cadastro', '/corridas/motorista'])('?ui=antiga: %s abre o painel, sem ida e volta', async at => {
-    setDeviceChoice('antiga');
-    open(at);
-    expect(await full()).toBeVisible();
-    await settled();
-    expect(passed).toEqual(at === '/corridas/motorista' ? [at] : [at, '/corridas/motorista?completo=1']);
-  });
-
-  it('desligadas no servidor, um aparelho que já sabe disso não lê nada antes de abrir o painel', async () => {
-    world.mode = 'off';
-    localStorage.setItem('we-ui-journeys-2', JSON.stringify({ motorista: 'off' }));
-    Object.assign(world.auth, { authUser: null, isAuthenticated: false });
-    open('/motorista');
-    expect(await screen.findByText('entrar')).toBeVisible();
-    expect(passed).toEqual(['/motorista', '/corridas/motorista?completo=1', '/entrar?next=%2Fcorridas%2Fmotorista%3Fcompleto%3D1']);
-    expect(world.calls).toEqual([]);
-  });
-
-  it('desligadas no servidor numa primeira visita, a tela para no painel', async () => {
-    world.mode = 'off';
-    open('/corridas/motorista');
-    expect(await full()).toBeVisible();
-    await settled();
-    expect(passed).toEqual(['/corridas/motorista', '/motorista', '/corridas/motorista?completo=1']);
   });
 });

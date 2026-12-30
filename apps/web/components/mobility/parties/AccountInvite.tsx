@@ -4,6 +4,7 @@ import ErrorAlert from '../../ErrorAlert';
 import { useAuth } from '../../../contexts/AuthContext';
 import { formatCents } from '../../../lib/money';
 import { useAsync } from '../../../lib/useAsync';
+import { useRideSurface } from '../../../lib/useRidesShown';
 import {
   parties,
   type AccountInviteView,
@@ -48,7 +49,7 @@ const KINDS: Record<AccountKind, { title: string; body: string; done: string; to
 };
 const COMPANION = {
   title: 'Convite para acompanhar uma pessoa',
-  done: 'Acompanhamento registrado. As pessoas que você acompanha aparecem em Grupos.',
+  done: 'Acompanhamento registrado.',
   to: '/corridas/grupos',
   open: 'Abrir grupos e pessoas de confiança',
 };
@@ -64,6 +65,8 @@ function Answer({
 }) {
   const [answered, setAnswered] = useState<'accepted' | 'declined' | ''>('');
   const action = useAction();
+  // Groups, company and fleet may be closed (surface_ride_extras): their address would only lead back to the rides
+  const { shown: extras } = useRideSurface('rideExtras');
   const decide = (yes: boolean) =>
     action.run(yes ? 'accept' : 'decline', async () => {
       await answer(yes);
@@ -88,12 +91,12 @@ function Answer({
         </div>
       )}
       {action.message}
-      {answered === 'accepted' && (
+      {answered === 'accepted' && extras && (
         <Link className="text-primary underline" to={copy.to}>
           {copy.open}
         </Link>
       )}
-      {answered === 'declined' && (
+      {(answered === 'declined' || (answered === 'accepted' && !extras)) && (
         <Link className="text-primary underline" to="/corridas">
           Voltar às corridas
         </Link>

@@ -21,7 +21,7 @@ vi.mock('../../../config/features', async importOriginal => {
   const original = await importOriginal<typeof import('../../../config/features')>();
   return {
     ...original,
-    loadPublicSettings: () => Promise.resolve({ ...original.DEFAULT_SETTINGS, uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, corrida: 'opt_in' } }),
+    loadPublicSettings: () => Promise.resolve({ ...original.DEFAULT_SETTINGS }),
   };
 });
 vi.mock('../../../services/client', async importOriginal => ({
@@ -71,8 +71,6 @@ const price = /R\$\s23,50/;
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
-  localStorage.setItem('we-ui-2', 'nova');
-  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ corrida: 'opt_in' }));
   state.auth = { mode: 'backend', loading: false, isAuthenticated: true, authUser: { id: 'eu' } };
   state.answers = { ride_network_open: true, ride_dashboard: network, ride_passenger_updates: { external_available: false, forward: false, items: [] } };
   state.rpcs = [];

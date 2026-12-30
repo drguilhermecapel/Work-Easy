@@ -2,14 +2,11 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { findArea } from '../../catalog';
-import { searchCatalog, searchServices } from '../../catalog/search';
+import { searchServices } from '../../catalog/search';
 import { useLexicalEngine } from '../../catalog/useLexicalEngine';
-import CatalogResults from '../../components/catalog/CatalogResults';
 import ServiceAnswers from '../../components/catalog/ServiceAnswers';
 import { phraseState, useTypedPhrase } from '../../lib/requestEntry';
 import { pageTitle, useDocumentTitle } from '../../lib/useDocumentTitle';
-
-const LIMIT = 30;
 
 const SearchBox: React.FC<{ initial: string; onSearch: (query: string) => void; onFocus: () => void }> = ({ initial, onSearch, onFocus }) => {
   const [value, setValue] = useState(initial);
@@ -44,37 +41,7 @@ const SearchBox: React.FC<{ initial: string; onSearch: (query: string) => void; 
   );
 };
 
-/** The old journey (?ui=antiga): names and synonyms, in groups that open the page about each service. */
-const GroupedResults: React.FC<{ query: string }> = ({ query }) => {
-  const results = useMemo(() => searchCatalog(query, LIMIT), [query]);
-  if (results.length === 0) {
-    return (
-      <div role="status" className="text-gray-600 space-y-2">
-        <p>Nenhum serviço encontrado para "{query}". Tente outra palavra.</p>
-        <p>
-          Veja <Link to="/categorias" className="text-primary font-medium hover:underline">todas as categorias</Link> ou{' '}
-          <Link to="/pedido" className="text-primary font-medium hover:underline">descreva o que você precisa</Link>.
-        </p>
-      </div>
-    );
-  }
-  return (
-    <>
-      <p role="status" className="text-sm text-gray-500 mb-4">
-        {results.length === LIMIT
-          ? `Mostrando os ${LIMIT} resultados mais próximos.`
-          : `${results.length} ${results.length === 1 ? 'resultado encontrado' : 'resultados encontrados'}.`}
-      </p>
-      <CatalogResults key={query} matches={results} />
-    </>
-  );
-};
-
-/**
- * /search with a backend: the services and professions of the catalog that match the words typed. On the simple client
- * journey the phrase is understood and each service opens its request; on the old one, names and synonyms are searched
- * and each result opens the page about the service.
- */
+/** /search with a backend: the phrase is understood, and each service of the catalog that answers it opens its request. */
 const CatalogSearch: React.FC = () => {
   useDocumentTitle(pageTitle('Buscar serviço'));
   const [params] = useSearchParams();
@@ -83,7 +50,7 @@ const CatalogSearch: React.FC = () => {
   const typed = useTypedPhrase();
   const query = (params.get('q') ?? typed).trim();
   const category = params.get('category');
-  const lexical = useLexicalEngine('cliente');
+  const lexical = useLexicalEngine();
   const { engine, prime, waiting } = lexical;
   const services = useMemo(() => (waiting ? [] : searchServices(query, engine)), [query, engine, waiting]);
   const ready = query.length >= 2;
@@ -105,7 +72,7 @@ const CatalogSearch: React.FC = () => {
   if (category && findArea(category)) return <Navigate to={`/categorias/${encodeURIComponent(category)}`} replace />;
 
   return (
-    <div className={`${lexical.on ? 'max-w-xl' : 'max-w-4xl'} mx-auto px-4 py-8 min-h-screen`}>
+    <div className="max-w-xl mx-auto px-4 py-8 min-h-screen">
       <h1 ref={title} tabIndex={-1} className="text-2xl md:text-3xl font-bold text-gray-800 mb-4 outline-hidden">
         {ready ? `Resultados para "${query}"` : 'Buscar serviço'}
       </h1>
@@ -116,10 +83,8 @@ const CatalogSearch: React.FC = () => {
         <p className="text-gray-600">
           Digite pelo menos duas letras para buscar. Ou veja <Link to="/categorias" className="inline-flex min-h-11 items-center text-primary font-medium hover:underline">todos os serviços</Link>.
         </p>
-      ) : lexical.on ? (
-        <ServiceAnswers query={query} services={services} lexical={lexical} />
       ) : (
-        <GroupedResults query={query} />
+        <ServiceAnswers query={query} services={services} lexical={lexical} />
       )}
     </div>
   );

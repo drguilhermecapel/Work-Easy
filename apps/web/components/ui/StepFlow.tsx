@@ -92,7 +92,7 @@ const StepFlow: React.FC<{
   useEffect(() => {
     if (!track || tracked.current) return;
     tracked.current = true;
-    trackStep(track.journey, 'jornada', 'start', { hasAccount: track.hasAccount, uiVersion: track.uiVersion ?? 'nova' });
+    trackStep(track.journey, 'jornada', 'start', { hasAccount: track.hasAccount });
   }, [track]);
 
   const onStep = track?.onStep;
@@ -173,7 +173,7 @@ const StepFlow: React.FC<{
     setBusy(true);
     try {
       const ended = await onFinish();
-      if (track && ended !== false) trackStep(track.journey, 'jornada', 'done', { hasAccount: track.hasAccount, uiVersion: track.uiVersion ?? 'nova' });
+      if (track && ended !== false) trackStep(track.journey, 'jornada', 'done', { hasAccount: track.hasAccount });
     } finally {
       setBusy(false);
     }

@@ -119,57 +119,6 @@ export const getPolicies = async (slugs: string[]): Promise<Record<string, Polic
 
 // ---- Provider record ----------------------------------------------------------
 
-export const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-
-/** "Ana Souza Eletricista" → "ana-souza-eletricista" (a suggestion for the page address). */
-export const slugify = (text: string): string =>
-  text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 80)
-    .replace(/-+$/, '');
-
-export interface BecomeProviderInput {
-  displayName: string;
-  slug: string;
-  occupation: string;
-  registryNumber?: string;
-  registryUf?: string;
-}
-
-/** Creates the provider record (status draft) and its primary occupation; the user's role changes with it. */
-export const becomeProvider = (input: BecomeProviderInput): Promise<string | null> =>
-  guard(async () => {
-    const displayName = input.displayName.trim();
-    const slug = input.slug.trim().toLowerCase();
-    if (displayName.length < 2 || displayName.length > 120) {
-      throw new AppError('invalid_input', { message: 'O nome de exibição precisa ter de 2 a 120 caracteres.' });
-    }
-    if (!SLUG_PATTERN.test(slug) || slug.length > 80) {
-      throw new AppError('invalid_input', {
-        message: 'O endereço da página usa só letras minúsculas, números e hífens (até 80 caracteres), sem hífen no começo ou no fim.',
-      });
-    }
-    if (!input.occupation) throw new AppError('invalid_input', { message: 'Escolha a sua ocupação principal.' });
-    const uf = input.registryUf?.trim().toUpperCase() ?? '';
-    if (uf && !/^[A-Z]{2}$/.test(uf)) throw new AppError('invalid_input', { message: 'Informe a UF do registro com duas letras.' });
-    const data = unwrapMaybe<unknown>(
-      await db().rpc('become_provider', {
-        p_display_name: displayName,
-        p_slug: slug,
-        p_occupation: input.occupation,
-        p_registry_number: nullable(input.registryNumber?.trim() || null),
-        p_registry_uf: nullable(uf || null),
-      }),
-    );
-    const id = typeof data === 'string' ? data : null;
-    if (id) await recordSignupSource();
-    return id;
-  });
-
 /** How far from the home district the person works (plan QT-02). */
 export type Coverage = 'bairro' | 'zona' | 'cidade';
 
@@ -245,17 +194,6 @@ export const recordSignupSource = async (): Promise<boolean> => {
     return false;
   }
 };
-
-/**
- * Whether the page address is free (slug_available: every provider counts, approved or not,
- * and the answer never says who holds it). Someone may still take it before the record is
- * created, and then the database answers `slug_taken`.
- */
-export const isSlugAvailable = (slug: string): Promise<boolean> =>
-  guard(async () => {
-    const data = unwrapMaybe<unknown>(await db().rpc('slug_available', { p_slug: slug.trim().toLowerCase() }));
-    return data === true;
-  });
 
 export interface ProviderChanges {
   display_name?: string;
@@ -394,7 +332,7 @@ export const deleteProviderDocument = (document: Pick<ProviderDocumentRow, 'id' 
 
 // ---- Review -------------------------------------------------------------------
 
-/** Moves the draft to the review queue; `documents_missing` lists what is lacking (see missingStepsOf). */
+/** Moves the draft to the review queue; `documents_missing` when something is lacking. */
 export const submitForReview = (): Promise<string | null> =>
   guard(async () => {
     const data = unwrapMaybe<unknown>(await db().rpc('submit_provider_for_review'));

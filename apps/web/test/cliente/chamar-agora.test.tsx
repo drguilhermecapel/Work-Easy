@@ -22,7 +22,6 @@ vi.mock('../../config/features', async importOriginal => {
     loadPublicSettings: () =>
       Promise.resolve({
         ...original.DEFAULT_SETTINGS,
-        uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, cliente: 'opt_in' },
         callNowEnabled: state.on,
         instantBookingEnabled: true,
       }),
@@ -64,8 +63,6 @@ const renderAt = (path: string) =>
 beforeEach(() => {
   sessionStorage.clear();
   localStorage.clear();
-  localStorage.setItem('we-ui-2', 'nova');
-  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ cliente: 'opt_in' }));
   state.on = true;
   request = REQUEST;
   call = calling;

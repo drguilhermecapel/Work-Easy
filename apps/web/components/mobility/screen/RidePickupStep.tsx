@@ -70,12 +70,12 @@ export default function RidePickupStep({ origin, destination, option: code, esti
     requestKey.current ||= crypto.randomUUID();
     setBusy(true);
     setProblem(null);
-    trackStep('corrida', 'pedida', 'start', { hasAccount: true, uiVersion: 'nova' });
+    trackStep('corrida', 'pedida', 'start', { hasAccount: true });
     try {
       const answer = await requestRide({ key: requestKey.current, origin, destination, option: code, expectedCents: changed?.cents ?? option.fare_cents, agreed: mustAgree });
       if (answer.status === 'requested') {
-        trackStep('corrida', 'pedida', 'done', { hasAccount: true, uiVersion: 'nova' });
-        trackStep('corrida', 'jornada', 'done', { hasAccount: true, uiVersion: 'nova' });
+        trackStep('corrida', 'pedida', 'done', { hasAccount: true });
+        trackStep('corrida', 'jornada', 'done', { hasAccount: true });
         setSent(true);
         onRequested();
       } else if (answer.status === 'price_changed') {

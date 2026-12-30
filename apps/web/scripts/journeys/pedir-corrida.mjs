@@ -1,5 +1,5 @@
 // Journey "pedir a corrida" (plan CP-05): with an account and the position already allowed, from the destination to
-// the request in three taps on the new screen (--ui nova). First ride of the account, so the notice shows. In --mock
+// the request in three taps. First ride of the account, so the notice shows. In --mock
 // the search that follows is answered by this file (plan CP-06). The first answer says that the price went up, to picture that step, and the second one that the ride exists.
 // The network closes right after the request: the ride stays on the screen to its end, and only then the closed answer shows.
 export const journey = {
@@ -9,7 +9,6 @@ export const journey = {
   limit: 'Rede e preços inventados. A rede própria está desligada em produção.',
   async run(j) {
     const { page } = j;
-    if (j.ui !== 'nova') return j.stop('o pedido em um toque existe só na tela nova (--ui nova)');
     if (!j.mock) return j.stop('em endereço real, criaria uma corrida');
     const answer = (name, body) => page.route(`**/rest/v1/rpc/${name}`, route => route.fulfill({
       status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, contentType: 'application/json', body: JSON.stringify(body()),

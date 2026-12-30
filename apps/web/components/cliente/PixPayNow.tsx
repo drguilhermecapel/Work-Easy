@@ -113,7 +113,7 @@ const PixPayNow: React.FC<{
     try {
       const rows = await listBookingPayments(booking.id);
       if (rows.some(p => isPaid(p) || p.status === 'held')) {
-        if (!measured.current) trackStep('contratar', 'pago', 'done', { hasAccount: true, uiVersion: 'nova' });
+        if (!measured.current) trackStep('contratar', 'pago', 'done', { hasAccount: true });
         measured.current = true;
         // The booking page may fail to read again: while this screen is still here, the next check asks once more
         onPaid();
@@ -130,8 +130,8 @@ const PixPayNow: React.FC<{
   const shown = charge !== null;
   useEffect(() => {
     if (!shown) return;
-    trackStep('contratar', 'qr', 'done', { hasAccount: true, uiVersion: 'nova' });
-    trackStep('contratar', 'pago', 'start', { hasAccount: true, uiVersion: 'nova' });
+    trackStep('contratar', 'qr', 'done', { hasAccount: true });
+    trackStep('contratar', 'pago', 'start', { hasAccount: true });
   }, [shown]);
 
   usePolling(() => void check(), { enabled: charge !== null, ...POLL });

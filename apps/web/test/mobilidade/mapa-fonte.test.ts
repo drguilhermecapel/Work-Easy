@@ -176,10 +176,3 @@ describe('gerador do arquivo', () => {
     expect(/^LAYERS='(.+)'$/m.exec(script)?.[1].split(',')).toEqual([...new Set(drawn)].sort());
   });
 });
-
-it('nenhuma tela usa o mapa antigo', () => {
-  const screens = import.meta.glob(['../../pages/**/*.{ts,tsx}', '../../components/**/*.{ts,tsx}'], { query: '?raw', import: 'default', eager: true });
-  const users = Object.entries(screens).filter(([, source]) => /from '.*\/LocalRideMap'|import\('.*\/LocalRideMap'\)/.test(source as string));
-  expect(Object.keys(screens).length).toBeGreaterThan(100);
-  expect(users).toEqual([]);
-});

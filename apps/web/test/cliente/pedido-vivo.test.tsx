@@ -12,8 +12,8 @@ import { ERROR_ACTION_LABELS } from '../../copy/comum/erros';
 import { EMPTY_GUIDED, whenToKeep } from '../../pages/cliente/pedidoGuiadoModel';
 import type { WantedPeriod } from '../../services/requests';
 
-// The live wait of a request (plan SC-06), behind ui_journeys.cliente.
-const state = vi.hoisted(() => ({ journey: 'opt_in' as 'off' | 'opt_in' | 'on', live: false }));
+// The live wait of a request (plan SC-06).
+const state = vi.hoisted(() => ({ live: false }));
 
 vi.mock('../../lib/supabase', async () => {
   const { createFakeSupabase } = await import('../web/fakeSupabase');
@@ -24,7 +24,7 @@ vi.mock('../../config/features', async importOriginal => {
   return {
     ...original,
     loadPublicSettings: () =>
-      Promise.resolve({ ...original.DEFAULT_SETTINGS, uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, cliente: state.journey }, liveUpdatesEnabled: state.live }),
+      Promise.resolve({ ...original.DEFAULT_SETTINGS, liveUpdatesEnabled: state.live }),
   };
 });
 
@@ -151,9 +151,6 @@ beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true, now: NOW });
   localStorage.clear();
   sessionStorage.clear();
-  localStorage.setItem('we-ui-2', 'nova');
-  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ cliente: 'opt_in' }));
-  state.journey = 'opt_in';
   state.live = false;
   request = REQUEST;
   bookings = [];
@@ -435,6 +432,14 @@ describe('the answers', () => {
     expect(screen.getByText(t.esperando)).toBeInTheDocument();
   });
 
+  it('an answer is still good on its last day, whatever the hour', async () => {
+    vi.setSystemTime(new Date('2030-01-06T23:00:00-03:00'));
+    proposals = [{ ...PROPOSAL, valid_until: '2030-01-06' }];
+    renderDetail();
+    expect(await screen.findByText(t.cartao.vale('06/01'))).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t.escolher })).toBeInTheDocument();
+  });
+
   it('choosing and giving up leaves the focus on the button that was touched', async () => {
     fake.rpcs.available_slots = () => ({ data: [], error: null });
     proposals = [PROPOSAL];
@@ -594,16 +599,5 @@ describe('canceling and editing', () => {
     await openEdit(user);
     expect(screen.getByText(t.descricaoTravada)).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-  });
-});
-
-describe('the screen from before', () => {
-  it('stays when the switch is off', async () => {
-    state.journey = 'off';
-    localStorage.setItem('we-ui-journeys-2', JSON.stringify({ cliente: 'off' }));
-    renderDetail();
-    expect(await screen.findByText('Propostas recebidas (0)')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Meus pedidos' })).toHaveAttribute('href', '/pedidos');
-    expect(statusCalls()).toBe(0);
   });
 });

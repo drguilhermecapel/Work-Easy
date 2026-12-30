@@ -19,8 +19,8 @@ export interface ProposalProps {
   onCancel: () => void;
 }
 
-/** What both proposal forms do (the old one and the simple one of plan QT-10): fields, AI draft, fee and sending. */
-export const useProposal = ({ providerId, request, recurring, onSent }: Pick<ProposalProps, 'providerId' | 'request' | 'recurring' | 'onSent'>, uiVersion: 'atual' | 'nova', kept?: { price: string; message: string; validUntil: string }) => {
+/** The work behind the form that sends a price (plan QT-10): fields, AI draft, fee and sending. */
+export const useProposal = ({ providerId, request, recurring, onSent }: Pick<ProposalProps, 'providerId' | 'request' | 'recurring' | 'onSent'>, kept?: { price: string; message: string; validUntil: string }) => {
   const [price, setPriceText] = useState(kept?.price ?? '');
   const [message, setMessageText] = useState(kept?.message ?? '');
   const [validUntil, setValidUntil] = useState(kept?.validUntil ?? '');
@@ -65,10 +65,10 @@ export const useProposal = ({ providerId, request, recurring, onSent }: Pick<Pro
       const priceCents = parseReaisToCents(price);
       if (priceCents === null) throw new AppError('invalid_input', { message: t.precoInvalido });
       const availableFromDay = availableFrom();
-      trackStep('resposta', 'proposta_enviada', 'start', { hasAccount: true, uiVersion });
+      trackStep('resposta', 'proposta_enviada', 'start', { hasAccount: true });
       await sendProposal({ providerId, requestId: request.id, priceCents, message, validUntilDay: validUntil, availableFromDay });
-      trackStep('resposta', 'proposta_enviada', 'done', { hasAccount: true, uiVersion });
-      trackStep('resposta', 'jornada', 'done', { hasAccount: true, uiVersion });
+      trackStep('resposta', 'proposta_enviada', 'done', { hasAccount: true });
+      trackStep('resposta', 'jornada', 'done', { hasAccount: true });
       onSent(priceCents);
     } catch (err) {
       setError(err);

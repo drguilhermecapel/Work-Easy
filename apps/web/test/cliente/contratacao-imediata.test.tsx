@@ -7,7 +7,7 @@ import { naHora } from '../../copy/cliente/naHora';
 import { pedido as t } from '../../copy/cliente/pedido';
 
 // Booking at once for a closed price, inside the guided request (plan SC-11).
-const state = vi.hoisted(() => ({ journey: 'opt_in' as 'off' | 'opt_in' | 'on', instant: true }));
+const state = vi.hoisted(() => ({ instant: true }));
 
 vi.mock('../../lib/supabase', async () => {
   const { createFakeSupabase } = await import('../web/fakeSupabase');
@@ -20,7 +20,6 @@ vi.mock('../../config/features', async importOriginal => {
     loadPublicSettings: () =>
       Promise.resolve({
         ...original.DEFAULT_SETTINGS,
-        uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, cliente: state.journey },
         instantBookingEnabled: state.instant,
       }),
   };
@@ -103,9 +102,6 @@ const slotButton = () => screen.findByRole('button', { name: /^Ana Souza, .*às 
 beforeEach(() => {
   sessionStorage.clear();
   localStorage.clear();
-  localStorage.setItem('we-ui-2', 'nova');
-  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ cliente: 'opt_in' }));
-  state.journey = 'opt_in';
   state.instant = true;
   fake.reset();
   fake.tables = tables();

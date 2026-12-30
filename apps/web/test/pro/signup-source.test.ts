@@ -10,14 +10,14 @@ vi.mock('../../lib/supabase', () => ({
   supabase: {
     rpc: async (name: string, args: unknown) => {
       calls.push({ name, args });
-      if (name === 'become_provider') return { data: 'prov-1', error: null };
+      if (name === 'start_provider') return { data: 'prov-1', error: null };
       return answer;
     },
   },
 }));
 
-const { becomeProvider, recordSignupSource } = await import('../../services/providers');
-const input = { displayName: 'Ana Souza', slug: 'ana-souza', occupation: 'diarista' };
+const { recordSignupSource, startProvider } = await import('../../services/providers');
+const input = { displayName: 'Ana Souza', occupation: 'diarista', neighborhoodId: 'nb-lapa', coverage: 'bairro' as const };
 
 describe('signup source (plan LO-07)', () => {
   beforeEach(() => {
@@ -31,7 +31,7 @@ describe('signup source (plan LO-07)', () => {
     expect(storedSignupSource()).toBeNull();
     expect(captureSignupSource('', '#/para-profissionais?origem=escola')).toBe('escola');
     expect(storedSignupSource()).toBe('escola');
-    expect(captureSignupSource('?origem=portaria&ui=nova')).toBe('portaria');
+    expect(captureSignupSource('?origem=portaria&outro=1')).toBe('portaria');
     expect(storedSignupSource()).toBe('portaria');
   });
 
@@ -43,21 +43,21 @@ describe('signup source (plan LO-07)', () => {
 
   it('records the channel of the link when the registration is created, once', async () => {
     captureSignupSource('?origem=portaria');
-    await expect(becomeProvider(input)).resolves.toBe('prov-1');
-    expect(calls.map(call => call.name)).toEqual(['become_provider', 'record_signup_source']);
+    await startProvider(input);
+    expect(calls.map(call => call.name)).toEqual(['start_provider', 'record_signup_source']);
     expect(calls[1].args).toEqual({ p_source: 'portaria' });
     expect(storedSignupSource()).toBeNull();
   });
 
   it('records nothing without a channel in the link', async () => {
-    await expect(becomeProvider(input)).resolves.toBe('prov-1');
-    expect(calls.map(call => call.name)).toEqual(['become_provider']);
+    await startProvider(input);
+    expect(calls.map(call => call.name)).toEqual(['start_provider']);
   });
 
   it('never blocks the registration when recording fails', async () => {
     captureSignupSource('?origem=escola');
     answer = { data: null, error: { code: 'P0001', message: 'invalid_input' } };
-    await expect(becomeProvider(input)).resolves.toBe('prov-1');
+    await startProvider(input);
     await expect(recordSignupSource()).resolves.toBe(false);
   });
 });

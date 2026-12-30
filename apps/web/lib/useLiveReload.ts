@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { loadPublicSettings } from '../config/features';
 import type { InboxTopic } from './liveInbox';
-import { watchSwitches } from './uiMode';
+import { watchSwitches } from './watchSwitches';
 import { usePolling } from './usePolling';
 
 // Plan FD-07: rereads a waiting screen when the person's inbox says one of its topics changed. With

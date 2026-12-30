@@ -1,8 +1,8 @@
 // Journey "dirigir" (plan DM-04): the driver's own screen in its 8 states, a whole ride in five taps, and at the end the
 // same address with the rides closed.
 //
-// Only in --mock with --ui nova: the ride network is answered here, one step at a time, with invented figures. The old
-// panel opens for everyone else, and a real ride is driven on two phones in the rehearsal (docs/operacao/32).
+// Only in --mock: the ride network is answered here, one step at a time, with invented figures.
+// A real ride is driven on two phones in the rehearsal (docs/operacao/32).
 const ME = '00000000-0000-4000-8000-000000000002';
 const LEG = '00000000-0000-4000-8000-0000000e0001';
 
@@ -20,7 +20,7 @@ export const journey = {
   limit: 'A rede de corridas é inventada e respondida pela própria jornada: o GPS e os aplicativos de mapa ficam para o ensaio com aparelhos.',
   async run(j) {
     const { page } = j;
-    if (!j.mock || j.ui !== 'nova') return j.stop('A tela do motorista só é percorrida em --mock com --ui nova.');
+    if (!j.mock) return j.stop('A tela do motorista só é percorrida em --mock.');
     // Two rides of today, one of them cancelled and still without a value, over what was left from before
     const entry = (leg_id, kind, income) => ({ operation_id: `${leg_id}${kind}`, leg_id, kind, at_time: new Date().toISOString(), gross: income || null, income,
       reward: 0, paid: 0, fee: 0, extras: 0, toll_cents: 0, status: 'completed', protocol: null });

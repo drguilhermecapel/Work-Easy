@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { baseTables, ok, providerRow, signInProvider, type ProFake } from './fake';
 
 vi.mock('../../lib/supabase', async () => {
@@ -8,13 +8,11 @@ vi.mock('../../lib/supabase', async () => {
 });
 vi.mock('../../config/features', async importOriginal => {
   const original = await importOriginal<typeof import('../../config/features')>();
-  const uiJourneys = { ...original.DEFAULT_SETTINGS.uiJourneys, trabalho: 'opt_in' as const };
-  return { ...original, loadPublicSettings: () => Promise.resolve({ ...original.DEFAULT_SETTINGS, uiJourneys }) };
+  return { ...original, loadPublicSettings: () => Promise.resolve({ ...original.DEFAULT_SETTINGS }) };
 });
 
 const { supabase } = await import('../../lib/supabase');
 const { renderPro } = await import('./render');
-const { default: BookingActions } = await import('../../components/cliente/BookingActions');
 const { waitsForPayment } = await import('../../components/pro/paymentGate');
 const fake = supabase as unknown as ProFake;
 
@@ -28,8 +26,6 @@ const booking = (id: string, overrides: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('we-ui-2', 'nova');
-  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ trabalho: 'opt_in' }));
   fake.reset();
   signInProvider(fake);
 });
@@ -73,30 +69,6 @@ describe('agenda', () => {
   it('does not wait for a payment the client has no way to make', async () => {
     setup(null);
     expect((await item('15/01/2030, 09:00 às 13:00')).getByRole('button', { name: 'Começar' })).toBeInTheDocument();
-    expect(screen.queryByText(/O cliente ainda não pagou/)).not.toBeInTheDocument();
-  });
-
-  it('keeps the old agenda as it was', async () => {
-    localStorage.setItem('we-ui-2', 'atual');
-    setup();
-    expect((await item('15/01/2030, 09:00 às 13:00')).getByRole('button', { name: 'Iniciar' })).toBeInTheDocument();
-    expect(screen.queryByText(/O cliente ainda não pagou/)).not.toBeInTheDocument();
-  });
-});
-
-// The page of the simple screens is in atendimento-trabalho.test.tsx
-describe('old booking page', () => {
-  type Props = React.ComponentProps<typeof BookingActions>;
-
-  it.each(['accepted', 'paid'])('keeps its own button for a job that is %s', status => {
-    render(
-      <BookingActions
-        booking={{ ...booking('b-1', { status }), role: 'provider', period: { start: new Date('2030-01-15T12:00:00Z'), end: new Date('2030-01-15T16:00:00Z') } } as unknown as Props['booking']}
-        now={Date.parse('2030-01-15T12:00:00Z')}
-        onDone={() => undefined}
-      />,
-    );
-    expect(screen.getByRole('button', { name: 'Iniciar atendimento' })).toBeInTheDocument();
     expect(screen.queryByText(/O cliente ainda não pagou/)).not.toBeInTheDocument();
   });
 });

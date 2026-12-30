@@ -87,7 +87,7 @@ numéricos, do primeiro serviço pago até outra cidade e outro país.
 2. **Tela ao vivo no lugar de formulário e espera.** Toda espera diz o que está acontecendo, quando muda e como falar com uma pessoa.
 3. **Subtrair antes de somar.** O que não é caminho principal sai do menu; nada é apagado do banco.
 4. **Motor intacto.** As funções de pedido, proposta, pagamento e despacho não são reescritas. Regra nova entra em migração nova, por função nova ou versão nova. Migração já publicada nunca é editada.
-5. **Tela nova ao lado da antiga, atrás de uma chave por jornada.** A fase avança quando 4 de 5 leigos da rodada mais recente concluem a tarefa sem ajuda. A jornada vira padrão (`on`), com a sua aprovação, quando 8 de 10, somados em duas rodadas seguidas, concluem sem ajuda. **Mudou em 25/12/2026 (DD237):** o dono mandou ligar as quatro jornadas para todos sem esperar as rodadas, que continuam para corrigir. A tela antiga sai 2 semanas depois, sem regressão, com a tabela "teste antigo, teste novo ou aposentado". A nota SUS acompanha a tendência (alvo de 68 nas primeiras rodadas, 75 a partir da terceira) e, sozinha, não trava portão.
+5. **Tela nova ao lado da antiga, atrás de uma chave por jornada.** A fase avança quando 4 de 5 leigos da rodada mais recente concluem a tarefa sem ajuda. A jornada vira padrão (`on`), com a sua aprovação, quando 8 de 10, somados em duas rodadas seguidas, concluem sem ajuda. **Mudou em 25/12/2026 (DD237):** o dono mandou ligar as quatro jornadas para todos sem esperar as rodadas, que continuam para corrigir. A tela antiga sai 2 semanas depois, sem regressão, com a tabela "teste antigo, teste novo ou aposentado". **Mudou em 30/12/2026 (DD250):** o dono pediu o fim do plano, e ela saiu antes disso. A nota SUS acompanha a tendência (alvo de 68 nas primeiras rodadas, 75 a partir da terceira) e, sozinha, não trava portão.
 6. **Um mecanismo de chaves, não uma chave por pacote.** Uma chave de interface por jornada (cliente, trabalho, corrida, motorista) e poucas chaves de regra no servidor. Tudo aparece na tela "O que está ligado", inclusive os sinais da corrida (`location_enabled`, `push_enabled`), que ganham função administrativa auditada.
 7. **Honestidade.** Sem promessa que o sistema não cumpre (`test/claims-guard.test.ts` continua valendo). Sem rede, a tela diz e oferece saída.
 8. **Pronto para o mundo sem lançar fora.** Moeda, fuso, praça e provedor de pagamento viram parâmetro com padrão São Paulo; idioma fica preparado só nas telas novas (textos em módulo por tela), sem tradução.
@@ -131,7 +131,7 @@ A faixa B usa no máximo metade da capacidade até a Fase 2 fechar. São 88 paco
 **O que o público vê.** No fim da Fase 1, as chaves `surface_*` ligam em produção (plantões, extras de corrida, ensaio e
 protótipos somem do menu de todos) e as páginas públicas mudam (QT-01, SC-03b). Cada jornada nova fica em `opt_in` (só
 quem abre o link com `?ui=nova`: você, os testadores e quem recebe o kit de campo) até cumprir a regra 5; aí vai a `on`,
-com a sua aprovação. A tela antiga só é retirada (SC-14, QT-14, CP-13) depois de 2 semanas em `on` sem regressão.
+com a sua aprovação. A tela antiga só é retirada (SC-14, QT-14, CP-13) depois de 2 semanas em `on` sem regressão. **Feito em 30/12/2026, a pedido do dono (DD250); a chave e o parâmetro saíram junto.**
 **Desde 25/12/2026 (DD237)** as quatro jornadas vão a `on` de uma vez, por decisão do dono.
 
 **Ponto de controle (semana 10, depois a cada 4 semanas).** Você decide por escrito: segue, reduz ou pausa a faixa B.

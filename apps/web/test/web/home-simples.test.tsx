@@ -10,11 +10,9 @@ import { home as t } from '../../copy/cliente/home';
 import { corridaAgora } from '../../copy/corrida/agora';
 import { forgetRideNetwork } from '../../lib/useRideNetwork';
 import { expectAccessibleScreen } from '../a11y/contract';
-import { onOldScreens } from '../fixtures/telasAntigas';
 
-// The simple Home (plan SC-03): ui_journeys.cliente in opt_in and this device asked for the new screens.
+// The simple Home (plan SC-03).
 const state = vi.hoisted(() => ({
-  journey: 'opt_in' as 'off' | 'opt_in' | 'on',
   featured: [] as string[],
   auth: { mode: 'backend', session: null, authUser: null } as { mode: string; session: object | null; authUser: { id: string } | null; provider?: { id: string } },
   requests: [] as Array<{ id: string; occupation_slug: string; status: string; created_at: string }>,
@@ -36,7 +34,6 @@ vi.mock('../../config/features', async importOriginal => {
     loadPublicSettings: () =>
       Promise.resolve({
         ...original.DEFAULT_SETTINGS,
-        uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, cliente: state.journey },
         featuredOccupations: state.featured,
       }),
   };
@@ -93,9 +90,6 @@ const geolocation = { getCurrentPosition: vi.fn(), watchPosition: vi.fn(), clear
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
-  localStorage.setItem('we-ui-2', 'nova');
-  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ cliente: 'opt_in' }));
-  state.journey = 'opt_in';
   state.featured = [];
   state.auth = { mode: 'backend', session: null, authUser: null };
   state.requests = [];
@@ -416,15 +410,5 @@ describe('the question does not wait for the catalogue', () => {
     renderHome();
     expect(await screen.findByRole('link', { name: 'Encanador' })).toHaveAttribute('href', '/pedido?servico=encanador');
     expect(screen.queryByRole('link', { name: 'Diarista' })).not.toBeInTheDocument();
-  });
-});
-
-describe('the old Home', () => {
-  onOldScreens();
-
-  it('stays on the device that asked for it', async () => {
-    renderHome();
-    expect(await screen.findByRole('combobox', { name: 'O que você precisa?' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { level: 1, name: t.question })).not.toBeInTheDocument();
   });
 });

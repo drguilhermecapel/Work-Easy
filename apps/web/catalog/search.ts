@@ -10,7 +10,7 @@ export interface CatalogMatch extends Family<Occupation> {
   direct: boolean;
 }
 
-/** The search of before plan SC-02, by name and synonym: for the old journey, or when the engine did not load. */
+/** The search of before plan SC-02, by name and synonym: for when the engine did not load. */
 const byName = (query: string): Occupation[] => searchOccupations(OCCUPATIONS, query, OCCUPATIONS.length);
 
 /**
@@ -23,8 +23,8 @@ export const searchServices = (query: string, engine?: LexicalEngine): Occupatio
 };
 
 /**
- * Apply the limit to groups, never cut off the choices inside a group. With `engine` (plan SC-02, loaded when
- * the journey's switch is on) lay phrases are understood; without it the old name and synonym search answers.
+ * Apply the limit to groups, never cut off the choices inside a group. With `engine` (plan SC-02) lay
+ * phrases are understood; without it the name and synonym search answers.
  */
 export const searchCatalog = (query: string, limit: number, engine?: LexicalEngine): CatalogMatch[] => {
   const q = normalize(query.trim());
@@ -36,7 +36,3 @@ export const searchCatalog = (query: string, limit: number, engine?: LexicalEngi
     return { ...group, direct };
   });
 };
-
-export const suggestionHref = ({ direct, items, name }: CatalogMatch) => direct
-  ? `/servicos/${items[0].slug}`
-  : `/categorias/${items[0].areaSlug}?grupo=${encodeURIComponent(name)}`;

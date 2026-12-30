@@ -4,7 +4,6 @@ import { act, cleanup, configure, render, screen, waitFor } from '@testing-libra
 import userEvent from '@testing-library/user-event';
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { simples } from '../../copy/trabalho/simples';
-import { setDeviceChoice } from '../../lib/uiMode';
 import { baseTables, ok, providerRow, signInProvider, type ProFake } from './fake';
 import { QuotesServer, quoteRow, type How } from './quotesServer';
 
@@ -267,8 +266,7 @@ describe('a quote the client already has', () => {
     expect(screen.queryByText(/Não deu certo salvar/)).not.toBeInTheDocument();
   });
 
-  it.each(['nova', 'antiga'] as const)('past its validity asks for another day before anything (screens "%s")', async choice => {
-    setDeviceChoice(choice);
+  it('past its validity asks for another day before anything', async () => {
     server.quotes = [quoteRow({ status: 'sent', valid_until: '2020-01-01' })];
     await visit();
     await tap('Abrir Reforma');
@@ -276,7 +274,6 @@ describe('a quote the client already has', () => {
     await tap('Salvar alterações');
     expect(await screen.findByRole('alert')).toHaveTextContent(t.vencido);
     only({ status: 'sent', valid_until: '2020-01-01' });
-    setDeviceChoice(null);
   });
 });
 

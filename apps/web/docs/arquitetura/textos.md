@@ -1,6 +1,6 @@
 # Textos de tela
 
-Convenção do plano de 21/12/2026 (pacote FD-04). Vale para toda tela nova e para toda tela antiga que for reescrita.
+Convenção do plano de 21/12/2026 (pacote FD-04). Vale para toda tela.
 
 ## Regras
 
@@ -22,7 +22,7 @@ Convenção do plano de 21/12/2026 (pacote FD-04). Vale para toda tela nova e pa
 ## Lint e catraca
 
 - O ESLint recusa texto solto em JSX e literal em `aria-label`, `placeholder`, `title` e `alt` nos arquivos `.tsx`.
-- `eslint.legacy-text.json` lista as telas anteriores à convenção (266 em 21/12/2026). `test/legacy-text-ratchet.test.ts` só deixa a lista diminuir: ao migrar uma tela, tire-a da lista e baixe o número no mesmo PR.
+- `eslint.legacy-text.json` lista as telas anteriores à convenção (266 em 21/12/2026, 243 em 30/12/2026). `test/legacy-text-ratchet.test.ts` só deixa a lista diminuir: ao migrar uma tela, tire-a da lista e baixe o número no mesmo PR.
 - Telas já migradas: `pages/conta/Entrar.tsx` e `components/ErrorAlert.tsx`. As demais migram com a frente dona de cada tela.
 
 ## Outro idioma, depois

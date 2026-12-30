@@ -2,10 +2,9 @@
 // the open requests of the area, writes a price and sends it.
 //
 // In --mock the account is a fake approved professional and the requests are fixed (fixtures/responder-pedido.json).
-// In --base it needs --storage-state of the approved test professional of the rehearsal project, and an open request
-// in the area; without the state it stops at the sign-in screen.
+// Only in --mock: in a real address it would answer a real request.
 //
-// With --ui nova (plan QT-09) the account also has one booking to accept in one tap; after it, a request arrives with
+// The account also has (plan QT-09) one booking to accept in one tap; after it, a request arrives with
 // the screen open, and the agenda shows what still waits for the payment.
 // Plan QT-10 goes on: the price with two answers, the working hours in one tap and the short quote.
 // Then what is behind "Mais": the first price of the page, a client put in the list and charged.
@@ -19,9 +18,9 @@ const BOOKING = {
 // A job for a client of the person's own, already done and still not charged
 const OWN = { ...BOOKING, id: '00000000-0000-4000-8000-0000000d0002', status: 'completed', origin: 'own' };
 
-const newScreens = async j => {
+const screens = async j => {
   const { page } = j;
-  if (!j.mock) return j.stop('Com a tela nova, a resposta só é percorrida em --mock.');
+  if (!j.mock) return j.stop('A resposta só é percorrida em --mock.');
   let status = 'requested';
   let arrived = false;
   let charging = false;
@@ -156,25 +155,5 @@ const newScreens = async j => {
 export const journey = {
   title: 'Responder a um pedido',
   session: 'profissional',
-  async run(j) {
-    if (j.ui === 'nova') return newScreens(j);
-    const { page } = j;
-    await j.goto('/pro');
-    await j.step('painel');
-    await j.goto('/pro/pedidos');
-    if (/\/entrar/.test(page.url())) {
-      await j.step('entrar');
-      j.stop('precisa de uma conta de profissional aprovado (--storage-state)');
-      return;
-    }
-    await j.step('pedidos-abertos');
-    await page.getByRole('button', { name: 'Enviar proposta' }).first().click();
-    await j.step('proposta');
-    await page.getByLabel('Seu preço (R$)').first().fill('180');
-    await page.getByLabel(/Mensagem para o cliente/).first().fill('Levo os produtos de limpeza. Posso ir no sábado às 8h.');
-    await j.step('proposta-preenchida');
-    await page.locator('form[aria-label="Enviar proposta"]').getByRole('button', { name: /Enviar/ }).click();
-    await page.locator('form[aria-label="Enviar proposta"]').waitFor({ state: 'detached' });
-    await j.step('proposta-enviada');
-  },
+  run: screens,
 };

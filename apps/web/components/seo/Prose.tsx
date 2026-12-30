@@ -6,7 +6,7 @@ import { NOTICE, RIDES_CLOSED, RULE_NOTE, SECTION, SERVICE_LEAD, groupByZone } f
 import type { OccupationSentences, ProseNeighborhood } from '../../catalog/prose.mjs';
 import { RIDE_DRIVERS } from '../../catalog/rideDrivers.mjs';
 import type { Occupation } from '../../catalog/types';
-import { phraseState, requestWorks, useServiceHref, useTypedPhrase } from '../../lib/requestEntry';
+import { phraseState, requestWorks, serviceHref, useTypedPhrase } from '../../lib/requestEntry';
 import { useRideNetwork } from '../../lib/useRideNetwork';
 import { useRidesShown } from '../../lib/useRidesShown';
 import PageStatus from '../PageStatus';
@@ -195,9 +195,8 @@ export const rowItem = 'border-t border-gray-100';
  * service opens its request; the static page links to the page about it, which is what a search engine follows.
  */
 export const ServiceGroup: React.FC<{ group: Family<Occupation>; open?: boolean }> = ({ group, open }) => {
-  const hrefOf = useServiceHref();
   const state = phraseState(useTypedPhrase());
-  const service = ({ slug, name }: Occupation) => <RowLink to={hrefOf(slug)} state={state} label={name} />;
+  const service = ({ slug, name }: Occupation) => <RowLink to={serviceHref(slug)} state={state} label={name} />;
   return (
     <li className={rowCard}>
       {group.items.length === 1 ? service(group.items[0]) : (

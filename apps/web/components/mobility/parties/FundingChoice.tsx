@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { Link } from 'react-router-dom';
 import { formatCents } from '../../../lib/money';
 import { useAsync } from '../../../lib/useAsync';
+import { useRideSurface } from '../../../lib/useRidesShown';
 import { SELF_FUNDING, parties, type Funding, type FundedProgram, type PayerMandate } from '../../../services/rideParties';
 import { field } from './common';
 
@@ -27,6 +28,8 @@ function ProgramDetail({
   value: Extract<Funding, { kind: 'funded' }>;
   onChange: (value: Funding) => void;
 }) {
+  // The company page may be closed (surface_ride_extras): its address would only lead back to the rides
+  const { shown: extras } = useRideSurface('rideExtras');
   return (
     <div className={detail}>
       <label className="block">
@@ -67,9 +70,13 @@ function ProgramDetail({
         ) : (
           <p>
             Este programa pede aprovação antes da viagem.{' '}
-            <Link className="text-primary underline" to="/corridas/empresa">
-              Pedir autorização em Empresa
-            </Link>
+            {extras ? (
+              <Link className="text-primary underline" to="/corridas/empresa">
+                Pedir autorização em Empresa
+              </Link>
+            ) : (
+              'O pedido de autorização ainda não está aberto.'
+            )}
           </p>
         ))}
       <p>{excess(program)} O gestor vê data, centro de custo e valor, sem o trajeto.</p>

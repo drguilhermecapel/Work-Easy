@@ -10,13 +10,6 @@ export const REQUEST_STATUS_LABELS: Record<RequestStatus, string> = {
   canceled: 'Cancelado',
 };
 
-export const REQUEST_STATUS_STYLES: Record<RequestStatus, string> = {
-  open: 'bg-blue-100 text-blue-800',
-  matched: 'bg-green-100 text-green-800',
-  closed: 'bg-gray-100 text-gray-600',
-  canceled: 'bg-gray-100 text-gray-600',
-};
-
 export const PROPOSAL_STATUS_LABELS: Record<ProposalStatus, string> = {
   sent: 'Recebida',
   accepted: 'Aceita',

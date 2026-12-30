@@ -47,12 +47,6 @@ export const dayRange = (day: string): Period => {
   return { start, end };
 };
 
-/** The ISO week (Monday to Sunday) that contains the day, as a half-open period. */
-export const weekRange = (day: string): Period => {
-  const monday = addDays(day, -((weekdayOf(day) + 6) % 7));
-  return { start: dayRange(monday).start, end: dayRange(addDays(monday, 6)).end };
-};
-
 export const overlaps = (a: Period, b: Period): boolean => a.start < b.end && b.start < a.end;
 
 /**

@@ -36,8 +36,3 @@ export async function getServiceProjectNotice(bookingId: string) {
   const result = await db().from('service_project_notices').select('created_at').eq('booking_id', bookingId).maybeSingle();
   return unwrapMaybe<NonNullable<typeof result.data>>(result);
 }
-
-export async function listServiceProjectNoticeIds() {
-  const rows = unwrap<Array<{ booking_id: string }>>(await db().from('service_project_notices').select('booking_id'));
-  return new Set(rows.map(row => row.booking_id));
-}

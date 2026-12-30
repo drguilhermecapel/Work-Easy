@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import type { Occupation } from '../../catalog/types';
 import { SearchExits, type LexicalSearchState } from '../../catalog/useLexicalEngine';
 import { busca } from '../../copy/cliente/busca';
-import { phraseState, useServiceHref } from '../../lib/requestEntry';
+import { phraseState, serviceHref } from '../../lib/requestEntry';
 import { useRidesShown } from '../../lib/useRidesShown';
 import Button from '../ui/Button';
 import RowLink from '../ui/RowLink';
@@ -27,7 +27,6 @@ const AllServices: React.FC<{ query: string }> = ({ query }) => (
 
 /** At most 3 services, then 10 more at a time; after the last one, the way to all of them. */
 const Answers: React.FC<Props> = ({ query, services, onAll }) => {
-  const hrefOf = useServiceHref();
   const list = useRef<HTMLUListElement>(null);
   const [shown, setShown] = useState(FIRST);
   const state = phraseState(query);
@@ -43,7 +42,7 @@ const Answers: React.FC<Props> = ({ query, services, onAll }) => {
       <ul ref={list} aria-label={busca.found} className="space-y-2">
         {services.slice(0, shown).map(({ slug, name }) => (
           <li key={slug} className="rounded-xl border border-gray-200 bg-white">
-            <RowLink to={hrefOf(slug)} state={state} label={name} />
+            <RowLink to={serviceHref(slug)} state={state} label={name} />
           </li>
         ))}
       </ul>

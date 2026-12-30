@@ -3,7 +3,6 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DATABASE_ERROR_CODES, ERROR_MESSAGES, toAppError } from '../../lib/errors';
 import { expectAccessibleScreen } from '../a11y/contract';
-import { onOldScreens } from '../fixtures/telasAntigas';
 
 // How stage 5 (who rides and who pays) is wired into the pages that already existed: the quote
 // form, the ride page and the invite page. The services are the real ones; only the transport is
@@ -18,6 +17,11 @@ vi.mock('../../lib/supabase', () => ({ backendEnabled: true, supabase: null }));
 vi.mock('../../contexts/AuthContext', () => ({
   useAuth: () => ({ mode: 'backend', loading: false, isAuthenticated: world.signedIn, authUser: world.signedIn ? { id: 'pessoa' } : null }),
 }));
+// The advanced screens of the rides are on here; what happens without them is in test/web/corridas-extras.test.tsx
+vi.mock('../../lib/useRidesShown', () => ({
+  useRidesShown: () => ({ shown: true, loading: false }),
+  useRideSurface: () => ({ shown: true, loading: false }),
+}));
 vi.mock('../../services/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../services/client')>()),
   db: () => ({
@@ -30,7 +34,7 @@ vi.mock('../../services/client', async (importOriginal) => ({
   }),
 }));
 
-const { default: Corridas } = await import('../../pages/mobilidade/Corridas');
+const { default: PassengerArea } = await import('../../pages/mobilidade/PassengerArea');
 const { default: Convite } = await import('../../pages/mobilidade/Convite');
 const { default: QuoteForm } = await import('../../pages/mobilidade/QuoteForm');
 
@@ -121,7 +125,7 @@ const openRides = () =>
   render(
     <MemoryRouter initialEntries={['/corridas']}>
       <Routes>
-        <Route path="/corridas" element={<Corridas />} />
+        <Route path="/corridas" element={<PassengerArea id={null} userId="pessoa" />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -238,7 +242,6 @@ describe('formulário de cotação · quem viaja e quem paga', () => {
 });
 
 describe('página de corridas · quem viaja e quem paga', () => {
-  onOldScreens();
 
   it('prioriza o trecho embarcado do passageiro e só consulta a sua geometria', async () => {
     world.answers.ride_dashboard = {

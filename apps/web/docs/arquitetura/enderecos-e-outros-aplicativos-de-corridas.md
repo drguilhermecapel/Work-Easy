@@ -43,7 +43,7 @@ Para versões anteriores, `GEOCODER_URL` define a base HTTPS compatível com Pho
 
 ## Campo único de endereço (plano CP-02)
 
-Na tela única de corrida (`ui_journeys.corrida`), `components/address/AddressSearch.tsx` substitui o campo antigo dentro de `DirectRideRequest simple`. Um campo, com sugestões locais do índice de ruas do pacote (sem rede), "Qual o número?" para rua sem número, "Usar minha posição", "Escolher no mapa", Casa, Trabalho e recentes com o campo vazio. Coordenadas nunca aparecem na tela (nem no confirmar do pino). Ler `services/addressSearch.ts` para as chamadas.
+Na tela única de corrida, `components/address/AddressSearch.tsx` é o campo de endereço de `DirectRideRequest simple`. Um campo, com sugestões locais do índice de ruas do pacote (sem rede), "Qual o número?" para rua sem número, "Usar minha posição", "Escolher no mapa", Casa, Trabalho e recentes com o campo vazio. Coordenadas nunca aparecem na tela (nem no confirmar do pino). Ler `services/addressSearch.ts` para as chamadas.
 
 A decisão 18 do plano dá chave própria a cada ajuste que manda mais ao fornecedor. As três ficam numa linha pública, `platform_settings.ride_address`, todas desligadas:
 

@@ -5,7 +5,6 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { isEq, profileRow, type FakeSupabase } from '../web/fakeSupabase';
 import { projectDraftKey } from '../../lib/requestDraft';
-import { onOldScreens } from '../fixtures/telasAntigas';
 
 vi.mock('../../lib/supabase', async () => {
   const { createFakeSupabase } = await import('../web/fakeSupabase');
@@ -66,13 +65,11 @@ describe('/pedidos/projeto', () => {
       care_access: () => ({ data: false, error: null }),
     };
   });
-  // The way in is a link of the old list; "Meus serviços" does not offer it
-  onOldScreens();
+  // No link leads here any more: the address goes on working for the plans already saved
 
-  it('starts from Meus pedidos, keeps dependency order and restores the plan on return', async () => {
+  it('keeps dependency order and restores the plan on return', async () => {
     const user = userEvent.setup();
-    const { unmount } = renderAt('/pedidos');
-    await user.click(await screen.findByRole('link', { name: 'Planejar vários serviços' }));
+    const { unmount } = renderAt('/pedidos/projeto');
     expect(await screen.findByRole('heading', draftHeading)).toBeVisible();
     await add(user, 'encanador', 'Encanador');
     await add(user, 'diarista', 'Diarista');

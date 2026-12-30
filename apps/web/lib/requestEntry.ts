@@ -1,7 +1,6 @@
 import { useLocation } from 'react-router-dom';
 import { RIDE_DRIVERS } from '../catalog/rideDrivers.mjs';
 import { features } from '../config/features';
-import { useJourney } from './useJourney';
 
 // The ways into the request (/pedido) from the Home, the search and the lists of services.
 //
@@ -14,11 +13,8 @@ export const requestPath = (slug: string): string => `/pedido?servico=${slug}`;
 /** A demo without the concierge number has nobody to take a request. */
 export const requestWorks = (): boolean => features.backendEnabled || features.conciergeWhatsApp !== null;
 
-/** Where a service of a list goes: straight to its request on the simple journey, to the page about it otherwise (and always for who drives). */
-export const useServiceHref = (): ((slug: string) => string) => {
-  const { isNew } = useJourney('cliente');
-  return slug => (isNew && requestWorks() && !RIDE_DRIVERS.has(slug) ? requestPath(slug) : `/servicos/${slug}`);
-};
+/** Where a service of a list goes: straight to its request, or to the page about it when nobody can take one (and always for who drives). */
+export const serviceHref = (slug: string): string => (requestWorks() && !RIDE_DRIVERS.has(slug) ? requestPath(slug) : `/servicos/${slug}`);
 
 /** The `state` of a link that leaves a search; nothing when nothing was typed. */
 export const phraseState = (typed: string): { frase: string } | undefined => {

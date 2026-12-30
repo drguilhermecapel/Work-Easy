@@ -4,7 +4,6 @@ import { Route } from 'react-router-dom';
 import RidesGate from '../../components/RidesGate';
 
 const Convite = lazy(() => import('../mobilidade/Convite'));
-const Ensaio = lazy(() => import('../mobilidade/Ensaio'));
 const Corridas = lazy(() => import('../mobilidade/Corridas'));
 const RideExtras = lazy(() => import('../mobilidade/RideExtras'));
 const DriverArea = lazy(() => import('../motorista/DriverArea'));
@@ -22,7 +21,7 @@ export const clienteRoutes = (
     <Route element={<RidesGate />}>
       <Route path="/corridas/convite" element={<Convite />} />
       <Route path="/corridas" element={<Corridas />} />
-      <Route path="/corridas/ensaio" element={<Ensaio />} />
+      <Route path="/corridas/ensaio" element={<RideExtras screen="ensaio" />} />
       <Route path="/corridas/motorista" element={<DriverArea screen="painel" />} />
       <Route path="/motorista" element={<DriverArea />} />
       <Route path="/motorista/cadastro" element={<DriverArea screen="cadastro" />} />

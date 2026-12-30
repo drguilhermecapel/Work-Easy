@@ -40,7 +40,7 @@ import {
 } from '../../services/providers';
 import { EMPTY_WORKER, checkWorker, isOpenFor, type WorkerDraft } from './cadastroRapidoModel';
 
-// Plan QT-02 (ui_journeys.trabalho): what the person does, where, the name and the phone, one question per screen, that
+// Plan QT-02: what the person does, where, the name and the phone, one question per screen, that
 // a visitor answers before signing in. Back from there the answers create the registration by themselves and the first
 // document opens. Outside the launch cell it keeps a place in the waiting list and asks for no document.
 

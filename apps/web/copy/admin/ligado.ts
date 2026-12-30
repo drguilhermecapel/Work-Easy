@@ -26,12 +26,6 @@ const RESPOSTA_DO_ADVOGADO = 'tenho a resposta do advogado';
 const ASSUMO_O_RISCO = 'assumo o risco sem advogado';
 
 export const chaves: Record<string, TextoChave> = {
-  ui_journeys: {
-    titulo: 'Telas novas',
-    grupo: 'pessoas',
-    efeito: 'Escolhe quem vê as telas novas em cada caminho do site.',
-    onde: 'aqui',
-  },
   progressive_verification_enabled: {
     titulo: 'Documentos pedidos por etapa',
     grupo: 'pessoas',
@@ -372,8 +366,6 @@ export const ligado = {
   confirmarLigar: 'Ligar',
   confirmarDesligar: 'Desligar',
   confirmar: 'Confirmar mudança',
-  caminhos: { cliente: 'Quem precisa de um serviço', trabalho: 'Quem quer trabalhar', corrida: 'Quem pede corrida', motorista: 'Quem dirige' },
-  modos: { off: 'Ninguém', opt_in: 'Só quem tem o link de teste', on: 'Todos' },
   ajudasEndereco: {
     autosearch: 'Buscar o endereço ao digitar',
     reverse: 'Mostrar o nome da rua da posição',

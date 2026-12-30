@@ -21,6 +21,7 @@ import { dangerButton, inputClass, primaryButton, secondaryButton } from '../../
 import { Field } from '../../components/admin/ui';
 import { formatCents } from '../../lib/money';
 import { formatDateBR, todayInSaoPaulo } from '../../lib/timezone';
+import { useRideSurface } from '../../lib/useRidesShown';
 import { applyDriver, setDriverOnline, transitionRide, type RideLeg } from '../../services/rides';
 import { markAtPickup } from '../../services/driverDossier';
 import DriverDossier from './DriverDossier';
@@ -134,6 +135,7 @@ function DriverLegCard({ leg, actions }: { leg: RideLeg; actions: ConsoleActions
 }
 
 function DriverPanel(actions: ConsoleActions) {
+  const { shown: extras } = useRideSurface('rideExtras');
   const { dashboard, userId, busy, run, reload } = actions;
   const [vehicle, setVehicle] = useState<Vehicle>('compact');
   const driver = dashboard.driver;
@@ -236,7 +238,7 @@ function DriverPanel(actions: ConsoleActions) {
       <nav aria-label="Alternar modo" className="flex flex-wrap items-center gap-x-5 gap-y-1 px-5 py-2 text-sm font-semibold text-slate-700">
         <Link className="inline-flex min-h-11 items-center gap-1" to="/corridas">Passageiro <ArrowUpRight size={15} aria-hidden="true"/></Link>
         <Link className="inline-flex min-h-11 items-center gap-1" to="/pro">Prestador <ArrowUpRight size={15} aria-hidden="true"/></Link>
-        <Link className="inline-flex min-h-11 items-center gap-1" to="/corridas/frota">Frota <ArrowUpRight size={15} aria-hidden="true"/></Link>
+        {extras && <Link className="inline-flex min-h-11 items-center gap-1" to="/corridas/frota">Frota <ArrowUpRight size={15} aria-hidden="true"/></Link>}
       </nav>
     </section>
   </div>;

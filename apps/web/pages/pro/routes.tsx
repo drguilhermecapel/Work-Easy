@@ -25,10 +25,10 @@ export const proRoutes = (
     <Route path="/pro/orcamentos" element={<Orcamentos />} />
     <Route path="/pro/clientes" element={<Clientes />} />
     <Route path="/pro/cobrancas" element={<Cobrancas />} />
-    <Route path="/pro/recebimentos" element={<Recebimentos />} />
     <Route path="/pro/mais" element={<Mais />} />
     <Route path="/pro/ganhos" element={<Ganhos />} />
-    {/* The old address: the page itself sends it on */}
+    {/* The addresses from before are sent to the earnings */}
+    <Route path="/pro/recebimentos" element={<Recebimentos />} />
     <Route path="/pro/assinatura" element={<Recebimentos />} />
   </>
 );
