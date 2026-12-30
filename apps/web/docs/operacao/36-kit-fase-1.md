@@ -30,14 +30,14 @@ Se 1, 2 ou 5 falhar, adie a saída: a pessoa não conseguiria terminar o cadastr
 7. Em "Confirmar registro", escreva como e quando conferiu.
 8. Toque em "Aprovar cadastro" e libere só a ocupação conferida.
 9. Se a certidão trouxer anotação, não decida sozinho: não aprove nem recuse: deixe em espera ([O37](37-operar-sem-advogado.md), seção 2).
-10. Avise a pessoa pelo canal que ela escolheu.
+10. Avise a pessoa: o site não avisa. Use as mensagens 8 (documento devolvido) e 9 (aprovado) da seção 12.
 
 ## 3. Taxa: o texto que a diarista ouve
 
 ```text
 O cadastro é de graça e não tem mensalidade.
 Os primeiros 20 serviços do WorkEasy, somando todas as profissionais, são sem taxa. O cliente paga direto a você.
-Depois, a taxa é de 10% de cada serviço concluído que veio pelo WorkEasy. Exemplo: serviço de R$ 200, taxa de R$ 20.
+Depois, você paga 10% de cada serviço concluído que veio pelo WorkEasy, também quando o cliente repete. Num serviço de R$ 200, você paga R$ 20 e fica com R$ 180.
 Avisamos antes de começar a cobrar. Quem define o preço é você.
 Não prometemos quantidade de pedidos.
 ```
@@ -51,25 +51,19 @@ Três diferenças em relação ao texto do plano. "Pago pelo app" virou "conclu�
 ## 4. Porteiro ou zelador (2 min por prédio)
 
 ```text
-Bom dia! Meu nome é [NOME], sou do WorkEasy, um site de diaristas aqui do bairro.
-Estou cadastrando diaristas e passadeiras que já trabalham por aqui. É de graça para elas.
-Você conhece alguém que limpa bem aqui no prédio? Pode entregar este cartão a ela?
-Se ela quiser, ela mesma me chama. Não preciso do nome nem do telefone dela.
+Bom dia! Sou [NOME], do WorkEasy, um site em que clientes pedem faxina ou alguém para passar roupa. Você conhece uma diarista ou passadeira de confiança? Pode entregar este cartão a ela? Não preciso do nome nem do telefone dela. E quem autoriza cartaz aqui: o síndico ou a administradora?
 ```
 
-Depois, para o mural:
+Pedido ao síndico ou à administradora. Por WhatsApp, só se vocês já conversam ou se a própria pessoa te deu o número. Se não, peça na portaria o e-mail da administradora e mande por lá. Anexe o cartaz (seção 10) e guarde a resposta. Se o quadro for pequeno, há a versão de meia folha.
 
 ```text
-Quem autoriza cartaz no mural: o síndico ou a administradora? Como falo com eles?
-```
+Olá! Aqui é [NOME], do WorkEasy. É um site em que clientes pedem faxina ou alguém para passar roupa, em São Paulo e região.
 
-Pedido ao síndico, a ser respondido por escrito:
+Posso deixar este cartaz, de uma folha, no quadro de avisos da área de serviço, por 30 dias? Ele convida diaristas e passadeiras a se cadastrar. Não é anúncio para moradores e não custa nada ao prédio.
 
-```text
-Olá! Sou [NOME], do WorkEasy, site que reúne diaristas e passadeiras de São Paulo e região.
-Posso deixar um cartaz A5 no mural do prédio por 30 dias? Ele convida profissionais a se cadastrar.
-Não peço lista nem contato de moradores. Se quiser que eu retire antes, é só avisar.
-Se concordar, responda "autorizo", com o nome do prédio.
+Não peço lista nem contato de ninguém, e retiro antes se você pedir.
+
+Se concordar, responda "autorizo" e o nome do prédio.
 ```
 
 O plano sugeria perguntar o nome de quem limpa. O kit não faz isso: a regra é não coletar contato de terceiros. Não ofereça dinheiro ou brinde ao porteiro.
@@ -79,28 +73,28 @@ O plano sugeria perguntar o nome de quem limpa. O kit não faz isso: a regra é 
 Ao administrador:
 
 ```text
-Oi! Sou [NOME], do WorkEasy. Posso publicar uma vez no grupo um convite para diaristas e passadeiras do bairro? O texto está abaixo. Se não puder, sem problema.
+Oi! Sou [NOME], do WorkEasy. Posso publicar uma vez no grupo um convite para diaristas e passadeiras? Se não puder, sem problema.
 ```
 
 O post:
 
 ```text
-Você é diarista ou passadeira em São Paulo ou região?
+*Você faz faxina ou passa roupa em São Paulo ou região? Ou conhece quem faz?*
 
-O WorkEasy está cadastrando as primeiras profissionais.
+O WorkEasy é um site em que clientes pedem esses serviços. Estamos cadastrando as primeiras profissionais.
+
 • Cadastro grátis, sem mensalidade
-• Você define preço e dias, e escolhe quais pedidos responder
-• Os primeiros 20 serviços do site, somando todas as profissionais, são sem taxa; depois, 10% de cada serviço concluído que veio pelo WorkEasy
+• Você escolhe os pedidos, o preço e os dias
+• Os primeiros 20 serviços do site, somando todo mundo, são sem taxa. Depois, você paga 10% de cada serviço concluído que veio pelo site, também quando o cliente repete
 
-Não é vaga de emprego e não garantimos quantidade de pedidos. Pedimos documento e antecedentes, só pelo site.
+Não é vaga de emprego e não prometemos quantidade de pedidos. O site pede documento e certidão de antecedentes.
 
-Cadastro: https://workeasy.ia.br/para-profissionais?origem=grupo-bairro
-Dúvidas: [WHATSAPP DA OPERAÇÃO]
+https://workeasy.ia.br/para-profissionais?origem=grupo-bairro
 
-Publicado com autorização do administrador.
+Publicado com autorização da administração do grupo. Dúvidas: WhatsApp [WHATSAPP DA OPERAÇÃO].
 ```
 
-Não chame no privado quem só reagiu.
+Responda às dúvidas no grupo. Não chame no privado quem só reagiu.
 
 ## 6. Ficha de triagem (5 min, com quem procurou você)
 
@@ -209,34 +203,55 @@ Obrigado por usar o WorkEasy. Se puder, conte no Google como foi, bom ou ruim: [
 
 ## 10. Cartazes com QR
 
-**Antes de imprimir.** A empresa no rodapé do site é a clínica. O cartaz precisa identificar a empresa responsável, e isso junta as duas marcas. A atividade cabe nesse CNPJ, segundo resposta que o dono recebeu e informou em 30/12/2026: pode imprimir. Os dois endereços dos QR abriram no site publicado em 26/12/2026.
+**Antes de imprimir.** A empresa no rodapé do site é a clínica. O cartaz precisa identificar a empresa responsável, e isso junta as duas marcas. A atividade cabe nesse CNPJ, segundo resposta que o dono recebeu e informou em 30/12/2026: pode imprimir. As duas páginas dos QR ("Quero trabalhar" e a inicial) abriram no site publicado em 30/12/2026.
 
-**Cartaz A, para profissionais (usar já).** QR: `https://workeasy.ia.br/para-profissionais?origem=portaria`
+**Prontos em 30/12/2026.** Cartaz para prédios (A4 com tirinhas e meia folha), cartaz para comércio, cartões para o porteiro e para indicação, imagem para WhatsApp e cartaz para clientes. A fonte e o modo de gerar estão em [impressos](impressos/LEIA-ME.md).
+
+| Peça | Endereço do QR | Canal |
+|---|---|---|
+| Cartaz A em prédio e cartão do porteiro | `https://workeasy.ia.br/para-profissionais?origem=portaria` | POR |
+| Cartaz A em comércio | `https://workeasy.ia.br/para-profissionais?origem=comercio` | COM |
+| Cartão de indicação | `https://workeasy.ia.br/para-profissionais?origem=indicacao` | IND |
+| Cartaz B, para clientes | `https://workeasy.ia.br/`: a página inicial tem um botão para diarista e outro para passadeira | CLI |
+
+**Cartaz A, para profissionais (usar já).**
 
 ```text
-DIARISTA OU PASSADEIRA?
-Receba pedidos de São Paulo e região.
-Cadastro grátis. Você define preço e dias.
-Aponte a câmera e comece.
+Diarista ou passadeira?
+Receba pedidos de clientes de São Paulo e região.
+• Cadastro grátis, sem mensalidade
+• Você define seu preço e seus dias
+• Você escolhe quais pedidos responder
+Aponte a câmera e toque no link.
+Ou entre em workeasy.ia.br e toque em “Quero trabalhar”.
 
-Não é vaga de emprego. Não garantimos quantidade de pedidos.
-Os primeiros 20 serviços do site, somando todas as profissionais, são sem taxa. Depois, 10% de cada serviço concluído que veio pelo WorkEasy.
-[RAZÃO SOCIAL] · CNPJ [CNPJ] · [E-MAIL DO SAC]
+Separe o RG ou a CNH, o CPF e a certidão de antecedentes. A certidão é grátis e o site mostra como tirar.
+Estamos começando: não garantimos quantidade de pedidos. Não é vaga de emprego.
+Os primeiros 20 serviços do site, somando todo mundo, são sem taxa. Depois, você paga 10% de cada serviço concluído que veio pelo site, também quando o cliente repete. Avisamos antes de começar a cobrar.
+
+Dúvida? WhatsApp [WHATSAPP DA OPERAÇÃO]
+Site da empresa [RAZÃO SOCIAL] · CNPJ [CNPJ]
 ```
 
-**Cartaz B, para moradores (só depois das 8 aprovadas).** QR: `https://workeasy.ia.br/pedido?servico=diarista`
+**Cartaz B, para moradores (só depois das 8 aprovadas e com um "autorizo" novo do prédio).**
 
 ```text
-PRECISA DE DIARISTA OU PASSADEIRA?
+Precisa de diarista ou passadeira?
 Peça pelo celular, em São Paulo e região metropolitana.
-Documento e antecedentes conferidos no cadastro.
-Você vê o preço antes de combinar.
+Aponte a câmera e toque no link.
+Ou entre em workeasy.ia.br e diga o que você precisa.
+• Documento e antecedentes conferidos no cadastro
+• Você vê o preço antes de combinar
+• Você escolhe a profissional
 
 Profissionais autônomas. Prazo e disponibilidade dependem da agenda delas.
-[RAZÃO SOCIAL] · CNPJ [CNPJ] · [E-MAIL DO SAC]
+Dúvida? WhatsApp [WHATSAPP DA OPERAÇÃO]
+Site da empresa [RAZÃO SOCIAL] · CNPJ [CNPJ]
 ```
 
-Imprima um e teste o QR com dois celulares antes de imprimir os outros.
+Imprima um e teste com dois celulares o código grande e uma tirinha: tem que abrir "Quero trabalhar". Só depois imprima os outros.
+
+**Validade.** A frase da taxa muda no 20º serviço da plataforma. No 15º, peça a versão nova e recolha a antiga.
 
 ## 11. Quinze conversas de nicho (10 min cada)
 
@@ -273,3 +288,153 @@ Conta como **aceite** só "sim" com data e endereço do bairro. "Me avisa" é n�
 | | | | | | |
 
 **Decisão.** O nicho com 2 aceites em 5 vira a segunda frente. Dois nichos empatados: fica o de maior valor por mês (preço × limpezas). Nenhum: não abra segunda frente. Cinco conversas mostram direção, não provam mercado.
+
+## 12. Mensagens de indicação e de cadastro
+
+Só para quem já conhece você, escreveu primeiro ou começou o cadastro. Nada de lista de transmissão. Nunca pacientes nem contatos da clínica. A 2 e a 3 (com a imagem) saem do WhatsApp em que já há conversa; as outras, do número da operação. O pedido ao síndico está na seção 4 e o post de grupo, na 5.
+
+### 1. Para quem começou o cadastro e parou
+
+Para quem está em rascunho há mais de um dia. Em Administração > Prestadores, escolha Situação: Rascunhos e toque no nome. Salve o "Telefone da conta" nos contatos e só então escreva. **Uma vez só:** se você já escreveu para a pessoa sobre o cadastro, não mande.
+
+```text
+Oi! Aqui é [NOME], do WorkEasy. Escrevo porque você deixou este número no cadastro do site.
+
+Vi que o seu cadastro não terminou. O site pede fotos: RG ou CNH, uma selfie, CPF e certidão de antecedentes. A certidão é grátis, e o site mostra como tirar.
+
+Pedimos porque você vai entrar na casa do cliente. Ele não vê os arquivos: só você e a equipe que confere.
+
+Para continuar de onde parou, entre com o mesmo e-mail:
+https://workeasy.ia.br/pro
+
+Travou em alguma parte? Me diga onde, que eu ajudo. Só não mande foto de documento por aqui.
+
+Se não quiser seguir, responda SAIR e eu não escrevo mais.
+```
+
+### 2. Para a diarista ou passadeira que você já conhece
+
+Só para quem já tem conversa com você. Uma pessoa por vez, sem lembrete depois.
+
+```text
+Oi, tudo bem? Tenho um convite, e você pode dizer não, sem problema.
+
+Estou começando o WorkEasy, um site em que clientes pedem faxina ou alguém para passar roupa. Você escolhe os pedidos, põe o preço e recebe direto do cliente.
+
+O cadastro é grátis. Os primeiros 20 serviços do site, somando todo mundo, são sem taxa. Depois, você paga 10% de cada serviço concluído que veio pelo site, também quando o cliente repete. Eu aviso antes. Os seus clientes de hoje ficam fora disso.
+
+O site pede fotos: RG ou CNH, selfie, CPF e certidão de antecedentes, que é grátis. Tudo pelo site, nada por aqui. Quem confere sou eu. Não prometo quantidade de pedidos.
+
+Veja com calma:
+https://workeasy.ia.br/para-profissionais?origem=indicacao
+
+Se não quiser, nem precisa responder. Entre a gente continua tudo igual.
+```
+
+### 3. Para um amigo, vizinho ou parente
+
+Logo depois, na mesma conversa, mande a imagem com o texto 4 na legenda. Se a pessoa passar um telefone, não use: peça que ela encaminhe.
+
+```text
+Oi! Estou começando o WorkEasy, um site em que clientes pedem faxina ou alguém para passar roupa.
+
+Você conhece uma diarista ou passadeira de confiança? Se conhecer, pode encaminhar para ela a imagem que vou mandar aqui embaixo? Diga que você me conhece, para ela não achar que é golpe.
+
+Não precisa me dizer quem é nem passar telefone. Só peço que não mande em grupos. Se não lembrar de ninguém, tudo bem.
+```
+
+### 4. A que será encaminhada (legenda da imagem)
+
+Anexe a imagem e cole este texto na legenda. Assim, quem encaminha leva os dois juntos.
+
+```text
+*Você faz faxina ou passa roupa em São Paulo ou região?*
+
+O WorkEasy é um site em que clientes pedem esses serviços. Você escolhe os pedidos, o preço e os dias. O cliente paga direto a você.
+
+https://workeasy.ia.br/para-profissionais?origem=indicacao
+
+O cadastro é grátis, sem mensalidade, e pede um e-mail. Como você vai entrar na casa do cliente, o site também pede fotos: RG ou CNH, selfie, CPF e certidão de antecedentes. A certidão é grátis, e o site mostra como tirar.
+
+*Taxa:* os primeiros 20 serviços do site, somando todo mundo, são sem taxa. Depois, você paga 10% de cada serviço concluído que veio pelo site, também quando o cliente repete. Num serviço de R$ 200, você paga R$ 20 e fica com R$ 180. Avisamos antes.
+
+O site está começando: não é vaga de emprego e não prometemos quantidade de pedidos.
+
+Documento, só pelo site, nunca por WhatsApp. Dúvidas: WhatsApp [WHATSAPP DA OPERAÇÃO].
+```
+
+### 5. Resposta a quem escreveu primeiro
+
+No mesmo dia. Se a pessoa já começou o cadastro, não mande esta: tire a dúvida e mande workeasy.ia.br/pro. Se ela te deu o número pessoalmente e disse que podia, troque "Que bom que você escreveu" por "Você disse que eu podia te chamar". Quer ajuda? Ligue: ela preenche no celular dela, você só orienta.
+
+```text
+Oi! Que bom que você escreveu. Aqui é [NOME], do WorkEasy.
+
+É um site em que clientes pedem faxina ou alguém para passar roupa, em São Paulo e região. Você vê o pedido e manda o seu preço. Não prometo quantidade de pedidos.
+
+O cadastro é grátis. Os primeiros 20 serviços do site, somando todo mundo, são sem taxa. Depois, você paga 10% de cada serviço concluído que veio pelo site, também quando o cliente repete.
+
+Separe RG ou CNH, CPF e um e-mail que você abre no celular. O site também pede a certidão de antecedentes, que é grátis, e mostra como tirar. Envie tudo pelo site, nada por aqui:
+https://workeasy.ia.br/para-profissionais
+
+Guardo seu nome e telefone só para falar do cadastro. Se quiser que eu pare, responda SAIR.
+
+Quer ajuda enquanto preenche?
+```
+
+### 6. O único lembrete
+
+De 3 a 5 dias depois da 5, uma vez só, mesmo que a pessoa não tenha respondido. Quem já recebeu a 1 não recebe esta.
+
+```text
+Oi! Aqui é [NOME], do WorkEasy. Você ainda quer fazer o cadastro?
+
+Para começar:
+https://workeasy.ia.br/para-profissionais
+
+Se já começou, continue por aqui:
+https://workeasy.ia.br/pro
+
+Se travou em alguma parte, me diga onde, que eu ajudo. Só mando este lembrete uma vez. Se não for o momento, responda SAIR.
+```
+
+### 7. Quando a pessoa responder SAIR ou disser não
+
+Responda, anote só o número e a data numa lista "não contatar" e apague a conversa e o contato. Olhe essa lista antes de mandar a 1 ou a 6: quem tem cadastro continua em Rascunhos. A quem você já conhecia (mensagem 2), só agradeça.
+
+```text
+Combinado, não escrevo mais. Vou apagar a nossa conversa e guardar só o seu número, para não chamar de novo por engano.
+
+Se você começou o cadastro, ele continua no site. Para apagar também:
+https://workeasy.ia.br/excluir-conta
+
+Um abraço!
+```
+
+### 8. Documento devolvido
+
+O site não avisa a pessoa. Mande no dia em que você devolver.
+
+```text
+Oi! Aqui é [NOME], do WorkEasy. Um documento do seu cadastro precisa ser enviado de novo. O motivo aparece aqui:
+https://workeasy.ia.br/pro
+
+Se travar, me diga onde, que eu ajudo. Só não mande o documento por WhatsApp.
+```
+
+### 9. Cadastro aprovado
+
+No mesmo dia. Logo depois, mande a imagem com o texto 4 na legenda.
+
+```text
+Oi! Aqui é [NOME], do WorkEasy. Seu cadastro foi aprovado.
+
+Agora coloque o seu preço e os seus dias, se ainda falta. Depois, olhe os pedidos uma vez por dia:
+https://workeasy.ia.br/pro
+
+Ao pôr o preço, lembre da taxa: depois dos primeiros 20 serviços do site, você paga 10%. Eu aviso antes.
+
+O site está começando, então pode demorar a aparecer pedido. Qualquer dúvida, me chame aqui.
+
+Você conhece outra diarista ou passadeira de confiança? Se quiser, encaminhe para ela a imagem que vou mandar aqui embaixo. Não preciso do telefone de ninguém.
+```

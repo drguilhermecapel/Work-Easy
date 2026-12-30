@@ -1,0 +1,87 @@
+{
+  "marca": "WorkEasy",
+  "empresa": "Site da empresa [EMPRESA]",
+  "qr": {
+    "portaria": "https://workeasy.ia.br/para-profissionais?origem=portaria",
+    "comercio": "https://workeasy.ia.br/para-profissionais?origem=comercio",
+    "indicacao": "https://workeasy.ia.br/para-profissionais?origem=indicacao",
+    "clientes": "https://workeasy.ia.br/"
+  },
+  "sigla": {
+    "portaria": "POR",
+    "comercio": "COM",
+    "indicacao": "IND",
+    "clientes": "CLI"
+  },
+  "cartaz_profissional": {
+    "titulo": "Diarista ou passadeira?",
+    "chamada": "Receba pedidos de clientes de São Paulo e região.",
+    "pontos": [
+      "Cadastro grátis, sem mensalidade",
+      "Você define seu preço e seus dias",
+      "Você escolhe quais pedidos responder"
+    ],
+    "acao": "Aponte a câmera e toque no link",
+    "digite": "Ou entre em workeasy.ia.br e toque em “Quero trabalhar”.",
+    "separe": "Separe o RG ou a CNH, o CPF e a certidão de antecedentes. A certidão é grátis e o site mostra como tirar.",
+    "taxa": "Os primeiros 20 serviços do site, somando todo mundo, são sem taxa. Depois, você paga 10% de cada serviço concluído que veio pelo site, também quando o cliente repete. Avisamos antes de começar a cobrar.",
+    "aviso": "Estamos começando: não garantimos quantidade de pedidos. Não é vaga de emprego."
+  },
+  "tirinha": {
+    "linha1": "Diarista ou passadeira?",
+    "linha2": "workeasy.ia.br",
+    "linha3": "Quero trabalhar"
+  },
+  "cartao_frente": {
+    "titulo": "Diarista ou passadeira?",
+    "chamada": "Receba pedidos de clientes de São Paulo e região.",
+    "pontos": [
+      "Cadastro grátis, sem mensalidade",
+      "Você define seu preço e seus dias"
+    ],
+    "acao": "Aponte a câmera",
+    "digite": "workeasy.ia.br",
+    "miudo": "Os primeiros 20 serviços do site, somando todo mundo, são sem taxa. Depois, você paga 10% de cada serviço concluído que veio pelo site, também se o cliente repetir. Não é emprego nem garantia de pedidos."
+  },
+  "cartao_verso": {
+    "titulo": "Como funciona",
+    "passos": [
+      "Vire o cartão, aponte a câmera e toque em “Prestar serviços”.",
+      "Responda 4 perguntas e entre com o seu e-mail.",
+      "Envie as fotos: RG ou CNH, selfie, CPF e certidão de antecedentes (grátis).",
+      "Com o cadastro aprovado, veja os pedidos e mande o seu preço."
+    ],
+    "taxa": "A taxa está na frente do cartão. Avisamos antes de começar a cobrar e pedimos o seu aceite por escrito. Cliente que já é seu não tem taxa.",
+    "duvida": "Dúvida? Escreva no WhatsApp (11) 99759-4545.",
+    "passe": "Conhece alguém de confiança? Passe este cartão.",
+    "digite": "Sem câmera? Entre em workeasy.ia.br e toque em “Quero trabalhar”."
+  },
+  "imagem_whatsapp": {
+    "titulo": "Diarista ou passadeira?",
+    "chamada": "Receba pedidos de clientes de São Paulo e região.",
+    "pontos": [
+      "Cadastro grátis, sem mensalidade",
+      "Você define seu preço e seus dias",
+      "Você escolhe quais pedidos responder"
+    ],
+    "acao": "Toque no link da mensagem",
+    "digite": "ou entre em workeasy.ia.br e toque em “Quero trabalhar”",
+    "separe": "Separe o RG ou a CNH, o CPF e a certidão de antecedentes.",
+    "taxa": "Os primeiros 20 serviços do site, somando todo mundo, são sem taxa. Depois, você paga 10% de cada serviço concluído que veio pelo site, também quando o cliente repete. Avisamos antes.",
+    "aviso": "Estamos começando: não garantimos quantidade de pedidos. Não é vaga de emprego.",
+    "empresa": "Site da [EMPRESA]"
+  },
+  "cartaz_clientes": {
+    "titulo": "Precisa de diarista ou passadeira?",
+    "chamada": "Peça pelo celular, em São Paulo e região metropolitana.",
+    "pontos": [
+      "Documento e antecedentes conferidos no cadastro",
+      "Você vê o preço antes de combinar",
+      "Você escolhe a profissional"
+    ],
+    "acao": "Aponte a câmera e toque no link",
+    "digite": "Ou entre em workeasy.ia.br e diga o que você precisa.",
+    "aviso": "Profissionais autônomas. Prazo e disponibilidade dependem da agenda delas."
+  },
+  "contato": "Dúvida? WhatsApp (11) 99759-4545"
+}
