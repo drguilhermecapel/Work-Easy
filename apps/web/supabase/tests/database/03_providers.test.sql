@@ -343,20 +343,22 @@ begin
 end;
 $$;
 
--- Providers with fewer than 3 reviews rotate by day (never by name), so the test derives the
--- expected order of the two of them from the same key the function uses.
+-- Providers with fewer than 3 reviews rotate by day (never by name), after who has this as the main service
+-- (DD252), so the test derives the expected order of the two of them from the same keys the function uses.
 create temp table expected_order as
   select row_number() over () as position, slug
     from (select 't-davi' as slug union all select 't-carla' union all
-          (select pr.slug from public.providers pr where pr.slug in ('t-ana', 't-eva')
-            order by md5(pr.id::text || private.sp_date(now())::text), pr.id)) o;
+          (select pr.slug from public.providers pr
+             join public.provider_occupations po on po.provider_id = pr.id and po.occupation_slug = 't-reparo'
+            where pr.slug in ('t-ana', 't-eva')
+            order by po.is_primary desc, md5(pr.id::text || private.sp_date(now())::text), pr.id)) o;
 grant select on expected_order to anon, authenticated;
 
 select tests.authenticate_anon();
 select results_eq(
   $$select slug from public.search_providers('t-reparo', tests.neighborhood('t-bairro-1'))$$,
   $$select slug from expected_order order by position$$,
-  'with rating_ranking: rated providers by average, then the rest in the rotation of the day, not by name');
+  'with rating_ranking: rated providers by average, then the rest by main service and the rotation of the day, not by name');
 select is((select rating_avg from public.search_providers('t-reparo') where slug = 't-davi'), 5.00::numeric,
           'search returns the average rating');
 select is((select count(*)::int from public.search_providers('t-reparo', tests.neighborhood('t-bairro-2'))),
