@@ -52,7 +52,7 @@ export const ganhos = {
     titulo: 'Como funciona o pagamento',
     gratis: 'Usar o WorkEasy e mandar o seu preço é grátis.',
     nada: 'Hoje o WorkEasy não desconta nada dos seus trabalhos.',
-    soAceitando: 'Isso só muda se você aceitar, aqui nesta página.',
+    soAceitando: 'Isso só muda com o seu aceite por escrito.',
     confirmacao: 'O valor pago pelo cliente fica guardado com o WorkEasy. Quando ele confirma que o serviço foi feito, a sua parte vai sozinha para a sua chave Pix. Se ele não responder em 7 dias, ela vai do mesmo jeito.',
     soTarifa: 'Quando o cliente paga pelo aplicativo, a tarifa do pagamento é descontada.',
     comissao: 'Quando a comissão vale para a sua ocupação, o WorkEasy fica com 10% de cada serviço pago pelo aplicativo.',

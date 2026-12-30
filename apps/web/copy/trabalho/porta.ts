@@ -2,21 +2,28 @@
 export const porta = {
   pergunta: 'O que você quer fazer?',
   servicos: 'Prestar serviços',
-  servicosDetalhe: 'Diarista, eletricista, aulas e outros serviços',
+  servicosDetalhe: 'Diarista, passadeira e outros serviços',
   dirigir: 'Dirigir',
   dirigirDetalhe: 'Levar passageiros de carro em São Paulo',
   /** Second line of "Dirigir" while the network takes no rides (DD235), and until the server answers. */
   dirigirFechado: 'Ainda não abriu',
   /** The way back in for who registered before and has no session on this phone. */
   jaTenho: 'Já tenho cadastro',
+  /** What it costs, in sight and before the registration. The rule is the one of the terms (DD244); the folded page has it in full. */
+  custoTitulo: 'Quanto custa',
+  custo: [
+    'O cadastro é grátis e não tem mensalidade.',
+    'Os primeiros 20 serviços do site, somando todo mundo, são sem taxa.',
+    'Depois, você paga 10% de cada serviço concluído que veio pelo site, também quando o cliente repete.',
+    'Antes de cobrar, avisamos e pedimos o seu aceite por escrito. Algumas profissões não têm essa taxa.',
+  ],
   fatosTitulo: 'Antes de começar',
   fatos: [
-    'Cadastro e pedidos sem mensalidade.',
     'Separe o RG ou a CNH, o CPF e a certidão de antecedentes.',
     'A certidão é grátis e mostramos como tirar.',
     'A equipe confere o seu cadastro antes de você receber pedidos.',
   ],
-  saibaMais: 'Saiba mais sobre ferramentas, comissão e cadastro',
+  saibaMais: 'Saiba mais sobre ferramentas, taxa e cadastro',
   /** The registration as it is today, in the order it happens. */
   passos: [
     { titulo: 'Responda 4 perguntas', texto: 'O que você faz, onde você está, o seu nome e o seu celular. Depois você entra com o seu e-mail.' },

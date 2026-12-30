@@ -37,6 +37,18 @@ describe('the "Quero trabalhar" door of /para-profissionais (plan QT-01)', () =>
     for (const link of links) expect(link).toHaveClass('min-h-11');
   });
 
+  // The owner's rule: no hidden fee. Whoever scans the poster reads it here, before the registration and without a tap
+  it('says what it costs in sight, outside the folded page', async () => {
+    renderCaptacao('/para-profissionais');
+    const cost = await screen.findByRole('region', { name: porta.custoTitulo });
+    expect(cost.closest('details')).toBeNull();
+    expect(within(cost).getAllByRole('listitem').map(item => item.textContent)).toEqual([...porta.custo]);
+    // Free sign-up, the 20 without a fee counted for everyone, who pays, how much, on repeats too, and nothing before a yes
+    for (const said of ['grátis', 'primeiros 20 serviços', 'somando todo mundo', 'você paga 10%', 'quando o cliente repete', 'aceite por escrito']) {
+      expect(porta.custo.join(' ')).toContain(said);
+    }
+  });
+
   it('says the facts in plain words, with every document to have at hand', async () => {
     renderCaptacao('/para-profissionais');
     const facts = within(await screen.findByRole('region', { name: porta.fatosTitulo })).getAllByRole('listitem');

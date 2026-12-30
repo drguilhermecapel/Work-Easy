@@ -14,6 +14,7 @@ import { aceite } from '../../copy/conta/aceite';
 import { entrarSimples } from '../../copy/conta/entrarSimples';
 import { cadastroRapido as t } from '../../copy/trabalho/cadastro';
 import { documentos } from '../../copy/trabalho/documentos';
+import { storedSignupSource } from '../../lib/signupSource';
 import { forgetRideNetwork } from '../../lib/useRideNetwork';
 import { EMPTY_WORKER, checkWorker, isOpenFor, namedOccupation, workPhrase, type WorkerDraft } from '../../pages/pro/cadastroRapidoModel';
 
@@ -460,6 +461,14 @@ describe('registration, one question per screen (plan QT-02)', () => {
     } finally {
       window.history.replaceState(null, '');
     }
+  });
+
+  it('keeps the channel of the QR card when "Criar meu cadastro" was tapped before the app loaded', async () => {
+    const referrer = vi.spyOn(document, 'referrer', 'get').mockReturnValue(`${window.location.origin}/para-profissionais/?origem=portaria`);
+    visit();
+    await question(t.oQue);
+    expect(storedSignupSource()).toBe('portaria');
+    referrer.mockRestore();
   });
 
   it('a reload opens the question the person was on, with what was typed', async () => {

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { captureSignupSource, storedSignupSource } from '../../lib/signupSource';
+import { captureSignupSource, captureSignupSourceOfLink, storedSignupSource } from '../../lib/signupSource';
 
 // Plan LO-07: the recruiting channel comes from ?origem= in the QR link and is recorded once, at registration.
 const calls: Array<{ name: string; args: unknown }> = [];
@@ -32,6 +32,16 @@ describe('signup source (plan LO-07)', () => {
     expect(captureSignupSource('', '#/para-profissionais?origem=escola')).toBe('escola');
     expect(storedSignupSource()).toBe('escola');
     expect(captureSignupSource('?origem=portaria&outro=1')).toBe('portaria');
+    expect(storedSignupSource()).toBe('portaria');
+  });
+
+  it('takes the channel from the page of ours whose link was tapped before the app loaded', () => {
+    const site = 'https://workeasy.ia.br';
+    for (const other of ['', 'https://exemplo.com/?origem=portaria', 'https://workeasy.ia.br.exemplo.com/?origem=portaria', `${site}/para-profissionais/`]) {
+      expect(captureSignupSourceOfLink(other, site)).toBeNull();
+    }
+    expect(storedSignupSource()).toBeNull();
+    expect(captureSignupSourceOfLink(`${site}/para-profissionais/?origem=portaria`, site)).toBe('portaria');
     expect(storedSignupSource()).toBe('portaria');
   });
 
