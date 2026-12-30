@@ -76,10 +76,6 @@ export const joinWaitlist = async (input: { userId: string; neighborhoodId: stri
   if (error && (error as { code?: string }).code !== '23505') throw toAppError(error);
 };
 
-/** The signed-in client's requests (RLS returns only theirs), newest first. */
-export const listMyRequests = async (): Promise<RequestRow[]> =>
-  unwrap<RequestRow[]>(await db().from('requests').select(REQUEST_COLUMNS).order('created_at', { ascending: false }));
-
 /** The account's requests for a list: the service, the day wanted and the status, without descriptions or contact details. */
 export const listMyRequestSummaries = async (clientId: string) =>
   unwrap<Array<Pick<RequestRow, 'id' | 'occupation_slug' | 'status' | 'created_at' | 'wanted_day' | 'wanted_period'>>>(

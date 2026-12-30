@@ -29,6 +29,10 @@ export interface BookingRow {
   notes: string | null;
   canceled_reason: string | null;
   created_at: string;
+  /** Read only with a single booking (getBooking). */
+  platform_fee_cents?: number;
+  /** Where the client said it will be, when they booked; null when nobody asked or answered. */
+  neighborhoods?: { name: string } | null;
 }
 
 export interface BookingEventRow {
@@ -111,7 +115,7 @@ export const listMyBookings = async (userId: string): Promise<BookingView[]> => 
 };
 
 export const getBooking = async (id: string, userId: string): Promise<BookingView> => {
-  const row = unwrapMaybe<BookingRow>(await db().from('bookings').select(BOOKING_COLUMNS).eq('id', id).maybeSingle());
+  const row = unwrapMaybe<BookingRow>(await db().from('bookings').select(`${BOOKING_COLUMNS}, platform_fee_cents, neighborhoods(name)`).eq('id', id).maybeSingle());
   if (!row) throw new AppError('not_found');
   const [view] = await withParties([row], userId);
   return view;
@@ -122,6 +126,16 @@ export const listBookingEvents = async (bookingId: string): Promise<BookingEvent
   unwrap<BookingEventRow[]>(
     await db().from('booking_events').select(EVENT_COLUMNS).eq('booking_id', bookingId).order('at', { ascending: true }),
   );
+
+/** Of these bookings, the ones confirmed as done by the client ("Sim, foi feito"), not closed by the team. */
+export const listClientConfirmed = async (bookings: Pick<BookingRow, 'id' | 'client_id'>[]): Promise<Set<string>> => {
+  if (bookings.length === 0) return new Set();
+  const rows = unwrap<Pick<BookingEventRow, 'booking_id' | 'actor_id'>[]>(
+    await db().from('booking_events').select('booking_id, actor_id').in('booking_id', bookings.map(b => b.id)).eq('to_status', 'released'),
+  );
+  const clientOf = new Map(bookings.map(b => [b.id, b.client_id]));
+  return new Set(rows.filter(row => row.actor_id !== null && row.actor_id === clientOf.get(row.booking_id)).map(row => row.booking_id));
+};
 
 /** Shown when the open charge of a canceled booking could not be canceled right away. */
 export const CHARGE_VOID_NOTICE = 'A cobrança em aberto será cancelada em breve.';
@@ -180,24 +194,6 @@ export const keptReleaseAt = (booking: Pick<BookingView, 'when'>, events: Pick<B
   if (!booking.when || marked.length === 0) return null;
   return new Date(Math.max(booking.when.end.getTime(), ...marked) + DISPUTE_WINDOW_DAYS * 24 * 60 * 60 * 1000);
 };
-
-/** Transitions each role may ask for, from the rules in docs/ARQUITETURA.md (the database has the last word). */
-export const ALLOWED_TRANSITIONS: Record<BookingRole, Partial<Record<BookingStatus, BookingStatus[]>>> = {
-  provider: {
-    requested: ['accepted', 'canceled'],
-    accepted: ['in_progress', 'canceled'],
-    paid: ['in_progress'],
-    in_progress: ['completed'],
-  },
-  client: {
-    requested: ['canceled'],
-    accepted: ['canceled'],
-    completed: ['released', 'disputed'],
-  },
-};
-
-export const allowedNext = (role: BookingRole | null, status: BookingStatus): BookingStatus[] =>
-  role ? (ALLOWED_TRANSITIONS[role][status] ?? []) : [];
 
 /** Plan SC-08: where the job happens, asked once after the accept (public.booking_address). */
 export interface BookingAddress {

@@ -14,13 +14,14 @@ import { WORKER_DRAFT } from '../../components/pro/cadastro/registration';
 import LinkButton from '../../components/ui/LinkButton';
 import StepFlow, { type FlowStep } from '../../components/ui/StepFlow';
 import { simpleInput } from '../../components/ui/classes';
+import { useLateNotice } from '../../components/ui/useLateNotice';
 import { simpleScope } from '../../components/ui/simpleScope';
 import { loadPublicSettings } from '../../config/features';
 import { LAUNCH_CELL } from '../../config/launchCell';
 import { useAuth } from '../../contexts/AuthContext';
+import { falha } from '../../copy/comum/falha';
 import { kit } from '../../copy/comum/kit';
 import { cadastroRapido as t } from '../../copy/trabalho/cadastro';
-import { districtLabel } from '../../lib/districtSearch';
 import { toAppError } from '../../lib/errors';
 import { formatPhoneBR } from '../../lib/phone';
 import { useAsync } from '../../lib/useAsync';
@@ -37,9 +38,9 @@ import {
   startProvider,
   type WorkerWaitlistEntry,
 } from '../../services/providers';
-import { EMPTY_WORKER, checkWorker, isOpenFor, servedDistricts, type WorkerDraft } from './cadastroRapidoModel';
+import { EMPTY_WORKER, checkWorker, isOpenFor, type WorkerDraft } from './cadastroRapidoModel';
 
-// Plan QT-02 (ui_journeys.trabalho): what the person does, where, the name and the phone, one question per screen, that
+// Plan QT-02: what the person does, where, the name and the phone, one question per screen, that
 // a visitor answers before signing in. Back from there the answers create the registration by themselves and the first
 // document opens. Outside the launch cell it keeps a place in the waiting list and asks for no document.
 
@@ -84,6 +85,7 @@ const CadastroRapido: React.FC<{ onCreated?: () => void }> = ({ onCreated }) => 
   const sending = useRef(false);
   const page = useRef<HTMLDivElement>(null);
   const whenHere = useWhenHere();
+  const late = useLateNotice();
   // The waiting list: what this screen itself saved or removed goes ahead of what was read when it opened
   const [saved, setSaved] = useState<WorkerWaitlistEntry | null>();
   const [leaving, setLeaving] = useState(false);
@@ -114,13 +116,9 @@ const CadastroRapido: React.FC<{ onCreated?: () => void }> = ({ onCreated }) => 
     return () => window.clearTimeout(timer);
   }, [asking, slug]);
 
-  const pilot = settings.data?.pilotNeighborhoods ?? [];
   const featured = settings.data?.featuredOccupations ?? [];
   const all = districts.data ?? [];
-  const isOpen = (answer: Pick<WorkerWaitlistEntry, 'occupationSlug' | 'neighborhoodId' | 'coverage'>): boolean => {
-    const home = all.find(n => n.id === answer.neighborhoodId);
-    return !home || !answer.occupationSlug || isOpenFor(answer.occupationSlug, servedDistricts(home, answer.coverage, all), pilot, featured, all);
-  };
+  const isOpen = (answer: Pick<WorkerWaitlistEntry, 'occupationSlug'>): boolean => !answer.occupationSlug || isOpenFor(answer.occupationSlug, featured);
 
   const home = all.find(n => n.id === draft.neighborhoodId);
   const open = isOpen(draft);
@@ -128,9 +126,9 @@ const CadastroRapido: React.FC<{ onCreated?: () => void }> = ({ onCreated }) => 
   // The policy did not answer in time and the database refused the registration without the registry. One that arrives
   // after the wait asks nothing by itself: the page would turn while the person answers the next question
   const [refused, setRefused] = useState('');
-  // Where the occupation has no district at all there is only the waiting list, which asks for no registry
+  // For an occupation that has not opened there is only the waiting list, which asks for no registry
   const asksRegistry =
-    slug !== '' && ((requirement?.requiresRegistry === true && gaveUp !== slug) || refused === slug) && isOpenFor(slug, all.map(n => n.slug), pilot, featured, all);
+    slug !== '' && ((requirement?.requiresRegistry === true && gaveUp !== slug) || refused === slug) && isOpenFor(slug, featured);
   const name = draft.name ?? auth.profile?.full_name ?? '';
   const phone = draft.phone ?? formatPhoneBR(auth.profile?.phone);
   const missing = checkWorker({ ...draft, name, phone, occupation: !!occupation, district: !!home }, asksRegistry);
@@ -166,6 +164,8 @@ const CadastroRapido: React.FC<{ onCreated?: () => void }> = ({ onCreated }) => 
         });
         setStage('created');
         onCreated?.();
+        // The entry of the last question is the one of the documents now: Back takes it as such (Cadastro.tsx)
+        whenHere(() => navigate(here, { replace: true, state: null }));
       } else {
         await joinWorkerWaitlist(answer);
         setSaved(answer);
@@ -179,6 +179,7 @@ const CadastroRapido: React.FC<{ onCreated?: () => void }> = ({ onCreated }) => 
       // The registration that appears here takes this screen's place (pages/pro/Cadastro.tsx)
       auth.refreshProfile?.();
     } catch (err) {
+      late.failed(falha.oQue.cadastro, err);
       // Only a sending by itself has something to put back. After a tap, the person may have corrected an answer meanwhile
       if (byItself) update({});
       setStage(null);
@@ -256,7 +257,7 @@ const CadastroRapido: React.FC<{ onCreated?: () => void }> = ({ onCreated }) => 
       {!open && occupation && home && (
         <div className="space-y-2 rounded-xl bg-amber-50 p-4 text-base text-amber-900">
           <p className="font-semibold">{t.esperaTitulo}</p>
-          <p>{t.esperaTexto(occupation.name, districtLabel(home.name, draft.neighborhoodKnown))}</p>
+          <p>{t.esperaTexto(occupation.name)}</p>
           <p>{t.esperaSemDocumento}</p>
         </div>
       )}
@@ -329,9 +330,9 @@ const CadastroRapido: React.FC<{ onCreated?: () => void }> = ({ onCreated }) => 
               initialText={districtText}
               onText={setDistrictText}
               onChange={(neighborhoodId, neighborhoodKnown) => update({ neighborhoodId, neighborhoodKnown })}
-              // A district that has not opened stays on the screen, with what that means
-              onPick={neighborhoodId => {
-                if (isOpen({ ...draft, neighborhoodId })) next();
+              // A service that has not opened stays on the screen, with what that means
+              onPick={() => {
+                if (open) next();
                 else toTitle();
               }}
             />

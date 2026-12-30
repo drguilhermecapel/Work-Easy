@@ -4,7 +4,7 @@ import { Briefcase, CalendarDays, CirclePlus, ClipboardList, House, Route, User,
 import { useAuth } from '../contexts/AuthContext';
 import { WORK_NAV, bottomNavFor, isNavActive, isWorking, sideOf } from './navItems';
 import { setRoleMode } from '../lib/roleMode';
-import { useSimpleNav } from '../lib/useSimpleNav';
+import { useNavMode } from '../lib/useNavMode';
 
 const icons = { home: House, ask: CirclePlus, rides: Route, work: Briefcase, orders: ClipboardList, account: User, agenda: CalendarDays, money: Wallet };
 
@@ -16,7 +16,7 @@ const icons = { home: House, ask: CirclePlus, rides: Route, work: Briefcase, ord
 const BottomNav: React.FC = () => {
   const { pathname } = useLocation();
   const auth = useAuth();
-  const mode = useSimpleNav();
+  const mode = useNavMode();
   const side = auth.mode === 'backend' && auth.provider ? sideOf(pathname) : null;
   useEffect(() => {
     if (side) setRoleMode(side);
@@ -29,7 +29,7 @@ const BottomNav: React.FC = () => {
       className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden print:hidden"
     >
       <ul className="mx-auto flex max-w-md">
-        {(isWorking(auth, mode, pathname) ? WORK_NAV : bottomNavFor(auth, mode)).map(item => {
+        {(isWorking(auth, mode.role, pathname) ? WORK_NAV : bottomNavFor(auth, mode)).map(item => {
           const active = isNavActive(pathname, item.to, item.exact);
           const Icon = icons[item.icon];
           return (

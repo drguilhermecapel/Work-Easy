@@ -3,7 +3,6 @@ import { Suspense } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DATABASE_ERROR_CODES, ERROR_MESSAGES, toAppError } from '../../lib/errors';
-import { onOldScreens } from '../fixtures/telasAntigas';
 
 // How stage 6 (modalities) is wired into the pages that already existed: the routes, the admin
 // menu, the quote form, the ride page and the driver page. The services are the real ones; only the
@@ -15,7 +14,10 @@ const world = vi.hoisted(() => ({
   calls: [] as [name: string, args: Record<string, unknown> | undefined][],
 }));
 // The rides are part of the site here (surface_rides); what the site is without them is in test/web/sem-mobilidade.test.tsx
-vi.mock('../../lib/useRidesShown', () => ({ useRidesShown: () => ({ shown: true, loading: false }) }));
+vi.mock('../../lib/useRidesShown', () => ({
+  useRidesShown: () => ({ shown: true, loading: false }),
+  useRideSurface: () => ({ shown: true, loading: false }),
+}));
 vi.mock('../../lib/supabase', () => ({ backendEnabled: true, supabase: null }));
 vi.mock('../../contexts/AuthContext', () => ({
   useAuth: () => ({ mode: 'backend', loading: false, isAuthenticated: true, isAdmin: true, authUser: { id: 'pessoa' } }),
@@ -34,7 +36,7 @@ vi.mock('../../services/client', async (importOriginal) => ({
 
 const { clienteRoutes } = await import('../../pages/cliente/routes');
 const { adminRoutes } = await import('../../pages/admin/routes');
-const { default: Corridas } = await import('../../pages/mobilidade/Corridas');
+const { default: PassengerArea } = await import('../../pages/mobilidade/PassengerArea');
 const { default: QuoteForm } = await import('../../pages/mobilidade/QuoteForm');
 const { DRIVER_VEHICLES, VEHICLES, mobilityLabel } = await import('../../pages/mobilidade/driverLabels');
 const { PassengerRideUpdates } = await import('../../components/mobility/PassengerRideUpdates');
@@ -263,7 +265,6 @@ describe('formulário de cotação · assistência pela porta do servidor', () =
 });
 
 describe('Corridas · reserva, bloco por hora e entre municípios', () => {
-  onOldScreens();
 
   const leg = {
     id: 'trecho',
@@ -284,7 +285,7 @@ describe('Corridas · reserva, bloco por hora e entre municípios', () => {
   const ride = (scheduled: string | null) => ({ id: 'viagem', passenger_id: 'pessoa', in_my_journeys: true, kind: 'standalone', status: 'requested', scheduled_at: scheduled, booking_id: null, legs: [leg] });
 
   it('Corridas leva ao catálogo de modalidades', async () => {
-    at('/corridas', <Route path="/corridas" element={<Corridas />} />);
+    at('/corridas', <Route path="/corridas" element={<PassengerArea id={null} userId="pessoa" />} />);
     expect(await screen.findByRole('link', { name: 'Modalidades e disponibilidade' })).toHaveAttribute('href', '/corridas/modalidades');
   });
 
@@ -294,7 +295,7 @@ describe('Corridas · reserva, bloco por hora e entre municípios', () => {
       state: 'awaiting_driver', confirm_by: '2090-12-01T13:00:00Z', pickup_at: leg.pickup_at, original_pickup: leg.pickup_at,
       airport: null, terminal: null, flight_ref: null, max_shift_minutes: 120, can_shift: true, can_decide: false, shift: null,
     };
-    const first = at('/corridas', <Route path="/corridas" element={<Corridas />} />);
+    const first = at('/corridas', <Route path="/corridas" element={<PassengerArea id={null} userId="pessoa" />} />);
     const reserve = await screen.findByRole('region', { name: 'Reserva agendada' });
     expect(reserve).toHaveTextContent('Um motorista precisa confirmar até 01/12/2090 10:00');
     expect(within(reserve).getByRole('button', { name: 'Mudar o horário da reserva' })).toBeInTheDocument();
@@ -303,7 +304,7 @@ describe('Corridas · reserva, bloco por hora e entre municípios', () => {
 
     world.calls = [];
     world.answers.ride_dashboard = { ...dashboard, rides: [ride(null)] };
-    at('/corridas', <Route path="/corridas" element={<Corridas />} />);
+    at('/corridas', <Route path="/corridas" element={<PassengerArea id={null} userId="pessoa" />} />);
     expect(await screen.findByRole('heading', { level: 3, name: 'Corrida avulsa' })).toBeInTheDocument();
     await waitFor(() => expect(called('ride_block_state')).toHaveLength(1));
     expect(called('ride_reserve_state')).toHaveLength(0);
@@ -320,7 +321,7 @@ describe('Corridas · reserva, bloco por hora e entre municípios', () => {
         { ...base, id: 'municipios', total_cents: 9000, legs: [{ ...leg, id: undefined, destination: 'Município vizinho (ensaio)', fare_cents: 9000, limit_cents: 9000, intercity: true, empty_return_cents: 3000 }] },
       ],
     };
-    at('/corridas', <Route path="/corridas" element={<Corridas />} />);
+    at('/corridas', <Route path="/corridas" element={<PassengerArea id={null} userId="pessoa" />} />);
     expect(await screen.findByText('Por hora · bloco de 180 min · excedente só com extensão aceita')).toBeInTheDocument();
     expect(screen.getByText(/^Entre municípios · retorno do motorista sem passageiro R\$\s30,00, incluído no preço$/)).toBeInTheDocument();
   });

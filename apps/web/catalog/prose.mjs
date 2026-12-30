@@ -70,7 +70,7 @@ export const PROVIDER_KIND_TEXT = {
 
 export const BILLING_TEXT = {
   comissao_primeiro_servico: name =>
-    `Para ${name}, o WorkEasy desconta 10% de cada serviço intermediado somente quando a cobrança está habilitada para a ocupação e o profissional aceitou os termos. Não há mensalidade.`,
+    `Para ${name}, a taxa é de 10% de cada serviço intermediado, somente quando a cobrança está habilitada para a ocupação e o profissional aceitou os termos. Não há mensalidade.`,
   so_assinatura: name =>
     `O WorkEasy não cobra comissão nem mensalidade de quem presta ${name}.`,
   sob_consulta_juridica: name => `Não há comissão nem mensalidade para ${name} enquanto a cobrança estiver em análise jurídica.`,

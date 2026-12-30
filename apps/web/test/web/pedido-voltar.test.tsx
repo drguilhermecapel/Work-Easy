@@ -14,7 +14,7 @@ vi.mock('../../config/features', async importOriginal => {
   const original = await importOriginal<typeof import('../../config/features')>();
   return {
     ...original,
-    loadPublicSettings: () => Promise.resolve({ ...original.DEFAULT_SETTINGS, uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, cliente: 'opt_in' } }),
+    loadPublicSettings: () => Promise.resolve({ ...original.DEFAULT_SETTINGS }),
   };
 });
 
@@ -116,8 +116,6 @@ beforeEach(() => {
   window.history.replaceState(null, '', '/');
   sessionStorage.clear();
   localStorage.clear();
-  localStorage.setItem('we-ui-2', 'nova');
-  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ cliente: 'opt_in' }));
   written = new Map();
   made = 0;
   fake.reset();

@@ -17,6 +17,13 @@ export const busca = {
   pegandoPosicao: 'Pegando sua posição…',
   noMapa: 'Escolher no mapa',
   pontoNoMapa: 'Ponto no mapa',
+  /** What the driver reads when no street is known: "Minha posição" would be the driver's own. */
+  pontoMarcado: 'Ponto marcado no mapa',
+  pertoDe: (lugar: string) => `Perto ${/^(Rua|Avenida|Alameda|Praça|Travessa|Estrada|Rodovia|Viela|Passagem)\b/.test(lugar) ? 'da' : 'de'} ${lugar}`,
+  bloqueada: 'A localização está bloqueada neste aparelho. Escreva o endereço.',
+  bloqueadaComMapa: 'A localização está bloqueada neste aparelho. Escreva o endereço ou escolha no mapa.',
+  semLista: 'A lista de ruas não carregou. Confira a internet e escreva de novo.',
+  conferindoNumero: 'Conferindo o número…',
   buscarMais: 'Buscar mais endereços',
   buscando: 'Buscando endereços…',
   entrarParaBuscar: 'Entrar para buscar mais endereços',

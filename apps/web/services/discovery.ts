@@ -174,7 +174,8 @@ export const NOTES_MAX = 2000;
 
 /**
  * Asks for a booking in a free slot; the provider still has to accept it. With `instantPriceCents`, the price the
- * person saw, the booking is confirmed at once instead (plan SC-11), in a neighborhood the provider serves.
+ * person saw, the booking is confirmed at once instead (plan SC-11), in a neighborhood the provider serves. Without it the
+ * neighborhood is optional, and the provider reads it before accepting.
  * Returns the booking id.
  */
 export const bookDirect = async (input: DirectBooking & { instantPriceCents?: number; neighborhoodId?: string }): Promise<string> => {
@@ -190,7 +191,7 @@ export const bookDirect = async (input: DirectBooking & { instantPriceCents?: nu
     const args = { p_provider: input.providerId, p_service: input.serviceId, p_period: range, p_notes: nullable(notes || null) };
     const data = unwrapMaybe<unknown>(
       input.instantPriceCents === undefined
-        ? await db().rpc('book_direct', args)
+        ? await db().rpc('book_direct', input.neighborhoodId ? { ...args, p_neighborhood: input.neighborhoodId } : args)
         : await db().rpc('book_instant', { ...args, p_price_cents: input.instantPriceCents, p_neighborhood: input.neighborhoodId ?? '' }),
     );
     if (typeof data !== 'string') throw new AppError('server_error');

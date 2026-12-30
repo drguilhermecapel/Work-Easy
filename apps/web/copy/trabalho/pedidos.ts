@@ -29,7 +29,7 @@ export const pedidos = {
   novo: 'Novo',
   urgente: 'Urgente',
   chegou: (n: number) => (n === 1 ? 'Chegou um pedido novo.' : `Chegaram ${n} pedidos novos.`),
-  bairro: (nome: string) => `Bairro: ${nome}`,
+  bairro: (nome: string) => `Onde: ${nome}`,
   quando: (texto: string) => `Quando: ${texto}`,
   recebidos: (enviados: number, limite: number) =>
     enviados === 0 ? 'Ninguém mandou preço ainda.' : `O cliente já tem ${enviados === 1 ? '1 preço' : `${enviados} preços`}. O máximo é ${limite}.`,

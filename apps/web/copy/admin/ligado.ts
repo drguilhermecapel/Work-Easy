@@ -26,12 +26,6 @@ const RESPOSTA_DO_ADVOGADO = 'tenho a resposta do advogado';
 const ASSUMO_O_RISCO = 'assumo o risco sem advogado';
 
 export const chaves: Record<string, TextoChave> = {
-  ui_journeys: {
-    titulo: 'Telas novas',
-    grupo: 'pessoas',
-    efeito: 'Escolhe quem vê as telas novas em cada caminho do site.',
-    onde: 'aqui',
-  },
   progressive_verification_enabled: {
     titulo: 'Documentos pedidos por etapa',
     grupo: 'pessoas',
@@ -73,7 +67,7 @@ export const chaves: Record<string, TextoChave> = {
     grupo: 'pessoas',
     ligada: 'Quem tem urgência chama até 10 pessoas ao mesmo tempo. A primeira que aceita fica com o serviço.',
     desligada: 'O pedido urgente espera propostas, como os outros.',
-    cuidado: 'Só funciona com “Contratar na hora” ligada. Espera a pergunta A08 e gente livre no bairro.',
+    cuidado: 'Só funciona com “Contratar na hora” ligada. Espera a pergunta A08 e gente livre.',
     frase: RESPOSTA_DO_ADVOGADO,
     onde: 'aqui',
   },
@@ -84,16 +78,16 @@ export const chaves: Record<string, TextoChave> = {
     onde: 'aqui',
   },
   featured_occupations: {
-    titulo: 'Atalhos da página inicial',
+    titulo: 'Serviços abertos',
     grupo: 'pessoas',
-    efeito: 'Serviços mostrados como atalho. Lista vazia mostra os serviços do lançamento.',
+    efeito: 'Só estes serviços recebem pedidos e aparecem como atalho. Os outros ficam em breve, com lista de espera. Lista vazia abre todos.',
     onde: 'leitura',
   },
   pilot_neighborhoods: {
-    titulo: 'Bairros atendidos',
+    titulo: 'Bairros do começo (sem uso)',
     grupo: 'pessoas',
-    efeito: 'Só estes bairros recebem pedidos, e só dos serviços do lançamento. Os outros serviços ficam em breve, com lista de espera. Lista vazia abre todos os bairros e serviços.',
-    onde: 'configuracoes',
+    efeito: 'Não muda mais nada nas telas: atendemos a cidade de São Paulo e toda a região metropolitana.',
+    onde: 'leitura',
   },
   journey_tracking_enabled: {
     titulo: 'Medição dos passos',
@@ -360,7 +354,7 @@ export const ligado = {
   nuncaMudou: 'Ninguém mudou por aqui ainda.',
   valor: 'Valor atual',
   vazio: 'Vazio',
-  todosBairros: 'Todos os bairros',
+  todosBairros: 'Toda a região',
   gerada: 'Criada',
   naoGerada: 'Ainda não criada',
   dias: (n: number) => (n === 1 ? '1 dia útil' : `${n} dias úteis`),
@@ -372,8 +366,6 @@ export const ligado = {
   confirmarLigar: 'Ligar',
   confirmarDesligar: 'Desligar',
   confirmar: 'Confirmar mudança',
-  caminhos: { cliente: 'Quem precisa de um serviço', trabalho: 'Quem quer trabalhar', corrida: 'Quem pede corrida', motorista: 'Quem dirige' },
-  modos: { off: 'Ninguém', opt_in: 'Só quem tem o link de teste', on: 'Todos' },
   ajudasEndereco: {
     autosearch: 'Buscar o endereço ao digitar',
     reverse: 'Mostrar o nome da rua da posição',

@@ -85,7 +85,7 @@ const EntrarSimples: React.FC = () => {
   // FD-01: the sign-in journey starts when the screen opens for someone who is not signed in
   const measuring = !auth.isAuthenticated;
   useEffect(() => {
-    if (measuring) trackStep('entrar', 'jornada', 'start', { hasAccount: false, uiVersion: 'nova' });
+    if (measuring) trackStep('entrar', 'jornada', 'start', { hasAccount: false });
   }, [measuring]);
 
   // The countdown ticks only while the code step is on screen and there is something left to wait
@@ -127,9 +127,9 @@ const EntrarSimples: React.FC = () => {
   };
 
   const deliver = async (to: OtpTarget) => {
-    trackStep('entrar', 'codigo_enviado', 'start', { hasAccount: false, uiVersion: 'nova' });
+    trackStep('entrar', 'codigo_enviado', 'start', { hasAccount: false });
     await auth.signInWithOtp?.(to);
-    trackStep('entrar', 'codigo_enviado', 'done', { hasAccount: false, uiVersion: 'nova' });
+    trackStep('entrar', 'codigo_enviado', 'done', { hasAccount: false });
     const at = Date.now();
     setSentAt(at);
     setNow(at);
@@ -187,10 +187,10 @@ const EntrarSimples: React.FC = () => {
     setBusy(true);
     setJustIn(true);
     try {
-      trackStep('entrar', 'entrou', 'start', { hasAccount: false, uiVersion: 'nova' });
+      trackStep('entrar', 'entrou', 'start', { hasAccount: false });
       await auth.verifyOtp?.(target, typed);
-      trackStep('entrar', 'entrou', 'done', { hasAccount: true, uiVersion: 'nova' });
-      trackStep('entrar', 'jornada', 'done', { hasAccount: true, uiVersion: 'nova' });
+      trackStep('entrar', 'entrou', 'done', { hasAccount: true });
+      trackStep('entrar', 'jornada', 'done', { hasAccount: true });
       clearLoginDraft();
     } catch (err) {
       setJustIn(false);

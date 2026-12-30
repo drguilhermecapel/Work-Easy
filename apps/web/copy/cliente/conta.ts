@@ -120,7 +120,6 @@ export const demonstracao = {
 /** What is not in the menu, each link only for whoever has access to it. */
 export const mais = {
   preciso: 'Preciso de um serviço',
-  pedidos: 'Meus pedidos',
   plantoes: 'Plantões de equipe',
   cuidado: 'Cuidado',
   admin: 'Administração',

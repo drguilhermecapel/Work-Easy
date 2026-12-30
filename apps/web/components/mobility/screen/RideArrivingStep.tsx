@@ -1,6 +1,8 @@
-import { lazy, Suspense, useEffect, useRef } from 'react';
+import { Suspense, useEffect, useRef, type ComponentProps } from 'react';
 import type { RideAddressFlags } from '../../../config/features';
 import { caminho as t } from '../../../copy/corrida/caminho';
+import { cancelar, mudar } from '../../../copy/corrida/mudar';
+import { lazyPiece } from '../../../lib/lazyPiece';
 import { clockTime } from '../../../lib/market';
 import { rideDraftOf, type RideDraft } from '../../../lib/rideDraft';
 import { useAsync } from '../../../lib/useAsync';
@@ -8,19 +10,21 @@ import { useRideFeed } from '../../../lib/useRideLive';
 import { cancelPreview } from '../../../services/rideCancel';
 import { rideSearchView } from '../../../services/rideSearch';
 import { rideTripView } from '../../../services/rideTrip';
-import Button from '../../ui/Button';
+import PieceMissing from './PieceMissing';
 import RideBoardingCode from './RideBoardingCode';
+import type CancelDialog from './RideCancelDialog';
+import type ChangeTrip from './RideChangeTrip';
 import RideChat from './RideChat';
 import RideDriverCard from './RideDriverCard';
 import RideEmergencyButton from './RideEmergencyButton';
 import RideForecast from './RideForecast';
+import RideHelpButton from './RideHelpButton';
 import RideNoticeChoice from './RideNoticeChoice';
-import RidePrivacyNote from './RidePrivacyNote';
 import RideTripMap, { type MapChoice } from './RideTripMap';
 import '../journey.css';
 
-const RideChangeTrip = lazy(() => import('./RideChangeTrip'));
-const RideCancelDialog = lazy(() => import('./RideCancelDialog'));
+const RideChangeTrip = lazyPiece<ComponentProps<typeof ChangeTrip>>(() => import('./RideChangeTrip'), (_, retry) => <PieceMissing what={mudar.mudarDestino} onRetry={retry} />);
+const RideCancelDialog = lazyPiece<ComponentProps<typeof CancelDialog>>(() => import('./RideCancelDialog'), (_, retry) => <PieceMissing what={cancelar.botao} onRetry={retry} />);
 
 interface Props {
   leg: string;
@@ -31,12 +35,10 @@ interface Props {
   onCancelled: (trip: RideDraft | undefined) => void;
   /** The ride left this state: somebody got in, or it was cancelled. */
   onChanged: (status: string) => void;
-  /** The full page of the ride: help, safety and cancelling. */
-  onDetails: () => void;
 }
 
 /** State "a caminho" of the ride screen (plan CP-07): who comes, in which car and the code to say. Mount it with the leg as key. */
-export default function RideArrivingStep({ leg, map, addressFlags, canCancel, onCancelled, onChanged, onDetails }: Props) {
+export default function RideArrivingStep({ leg, map, addressFlags, canCancel, onCancelled, onChanged }: Props) {
   const title = useRef<HTMLHeadingElement>(null);
   const points = useAsync(() => rideSearchView(leg), leg);
   // Each change arrives by the channel of the ride; without it, a read every 5 seconds
@@ -70,8 +72,8 @@ export default function RideArrivingStep({ leg, map, addressFlags, canCancel, on
         {canCancel && <RideCancelDialog leg={leg} onChanged={onChanged} onCancelled={() => onCancelled(rideDraftOf(points.data?.trip))} />}
       </Suspense>
       <RideNoticeChoice />
-      <Button type="button" variant="simpleSecondary" onClick={onDetails}>{t.detalhes}</Button>
-    </div><RidePrivacyNote withSearch />
-      <RideEmergencyButton leg={leg} simulation={trip?.simulation !== false} /></div>
+      <RideHelpButton leg={leg} />
+    </div>
+      <RideEmergencyButton leg={leg} simulation={trip?.simulation} /></div>
   </section>;
 }

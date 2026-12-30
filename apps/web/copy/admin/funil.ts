@@ -17,7 +17,7 @@ export const funil = {
     busca: 'Usar a busca',
     sem_resultado: 'Busca sem resultado',
     oque: 'Dizer o serviço',
-    onde: 'Dizer o bairro',
+    onde: 'Dizer onde',
     quando: 'Dizer quando',
     confirmar: 'Conferir',
     novidade: 'Ver a primeira resposta',

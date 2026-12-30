@@ -48,14 +48,14 @@ select is((select count(*)::int from public.requests), 0, 'client B cannot read 
 
 select tests.authenticate_as('provider_a');
 select is((select count(*)::int from public.requests), 0, 'providers cannot read the requests table');
-select is((select count(*)::int from public.open_requests_for_me()), 1,
-          'open_requests_for_me lists only matching occupation and neighborhood');
-select is((select id from public.open_requests_for_me()), (select id from ids where name = 'req1'),
-          'provider A sees the t-reparo request in bairro 1');
+select is((select count(*)::int from public.open_requests_for_me()), 2,
+          'open_requests_for_me lists the open requests of the occupation, wherever they are (DD246)');
+select is((select array_agg(neighborhood_name order by neighborhood_name) from public.open_requests_for_me()), array['Bairro Dois', 'Bairro Um'],
+          'and each one says where it is');
 
 select tests.authenticate_as('provider_b');
-select is((select count(*)::int from public.open_requests_for_me()), 0,
-          'provider B (other occupation and neighborhood) sees no request');
+select is((select array_agg(occupation_slug) from public.open_requests_for_me()), array['t-medico'],
+          'provider B sees only the request of the own occupation');
 
 select tests.authenticate_as('admin');
 select is((select count(*)::int from public.requests), 4, 'admin reads every request');
@@ -73,8 +73,18 @@ select lives_ok($$insert into public.proposals (request_id, price_cents, message
                   values ((select id from ids where name = 'req1'), 12000, 'Posso ir amanhã')$$, 'provider A proposes');
 select throws_ok($$update public.proposals set status = 'accepted' where provider_id = auth.uid()$$, 'P0001',
                  'invalid_transition', 'provider cannot accept the own proposal');
+select tests.clear_authentication();
+create temp table place_a as select base_neighborhood_id as id from public.providers where id = tests.uid('provider_a');
+create temp table marks_a as select * from public.provider_neighborhoods where provider_id = tests.uid('provider_a');
+update public.providers set base_neighborhood_id = null where id = tests.uid('provider_a');
+delete from public.provider_neighborhoods where provider_id = tests.uid('provider_a');
+select tests.authenticate_as('provider_a');
 select throws_ok($$insert into public.proposals (request_id, price_cents) values ((select id from ids where name = 'req_n2'), 9000)$$,
-                 'P0001', 'not_allowed', 'provider cannot propose outside the served neighborhoods');
+                 'P0001', 'not_allowed', 'who never said where they are cannot propose');
+select tests.clear_authentication();
+update public.providers set base_neighborhood_id = (select id from place_a) where id = tests.uid('provider_a');
+insert into public.provider_neighborhoods select * from marks_a;
+select tests.authenticate_as('provider_a');
 select throws_ok($$insert into public.proposals (request_id, price_cents) values ((select id from ids where name = 'req_med'), 9000)$$,
                  'P0001', 'not_allowed', 'provider cannot propose for an occupation not offered');
 select throws_ok($$insert into public.proposals (request_id, price_cents) values ((select id from ids where name = 'req_cancel'), 9000)$$,

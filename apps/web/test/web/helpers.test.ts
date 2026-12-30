@@ -87,7 +87,7 @@ describe('web helpers', () => {
       name: '',
     });
     expect(message).toBe(
-      'Olá! Quero fazer um pedido pelo WorkEasy.\n\nServiço: Diarista\nBairro: Pinheiros (São Paulo)\nQuando: sábado\nÉ urgente.\nDescrição: Faxina de apartamento & janelas',
+      'Olá! Quero fazer um pedido pelo WorkEasy.\n\nServiço: Diarista\nOnde: Pinheiros (São Paulo)\nQuando: sábado\nÉ urgente.\nDescrição: Faxina de apartamento & janelas',
     );
     const link = conciergeLink('+55 (11) 99999-9999', message);
     expect(link.startsWith('https://wa.me/5511999999999?text=')).toBe(true);

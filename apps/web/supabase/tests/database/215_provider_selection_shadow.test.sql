@@ -67,8 +67,8 @@ select is((select count(*) from pg_temp.shadow_providers('t-reparo', tests.neigh
             where reasons = array['ocupacao_aprovada','bairro_atendido','pedidos_ativos','servico_ativo','janela_compativel']),
           2::bigint, 'the output contains only the positive checks that qualified each candidate');
 
-select is_empty($$select * from pg_temp.shadow_providers('t-reparo', tests.neighborhood('t-bairro-2'), tests.future_monday(2), 60)$$,
-                'a neighborhood with no offer returns an empty list');
+select is_empty($$select * from pg_temp.shadow_providers('t-reparo', gen_random_uuid(), tests.future_monday(2), 60)$$,
+                'a place that does not exist returns an empty list');
 select is_empty($$select * from pg_temp.shadow_providers('t-reparo', null, tests.future_monday(2), 60)$$,
                 'a missing neighborhood does not expand the selection');
 

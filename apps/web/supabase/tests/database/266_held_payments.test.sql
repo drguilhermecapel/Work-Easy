@@ -34,7 +34,8 @@ select is(public.held_charge_terms(tests.uid('provider_a')), '{"hold": true, "ke
 select throws_ok($$select public.payout_start(tests.uid('provider_a'), gen_random_uuid(), 10000)$$, 'P0001', 'not_allowed', 'but nobody takes a balance out by hand');
 select tests.authenticate_as('provider_a');
 select ok(public.my_receiving_key() ->> 'saved_at' is not null, 'who works sees the day of the key');
-select ok(public.my_receiving_key()::text not like '%529%', 'and not the key');
+-- Field by field: digits looked for in the whole text would also be found, now and then, in the time it was saved
+select is(public.my_receiving_key() - 'saved_at', '{"kept": true}'::jsonb, 'and nothing else: not the key');
 select tests.clear_authentication();
 
 -- One job, from the payment to the transfer

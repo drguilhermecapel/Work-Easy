@@ -50,7 +50,7 @@ export function gateLevels(g: LiquidityGates) {
   }));
   const c = g.city;
   const cidade = [{ title: t.niveis.cidade.titulo, items: [
-    count('distritos', t.itens.distritosVerdes, c.districts_green_8w, 3),
+    count('distritos', t.itens.distritosVerdes, c.districts_green_8w, 1),
     count('pagosTotal', t.itens.pagosTotal, c.paid_total, 200),
     count('pagos30', t.itens.pagos30, c.paid_30d, 100),
     percent('recompra', t.itens.recompra, c.repurchase.again, c.repurchase.clients, 30),

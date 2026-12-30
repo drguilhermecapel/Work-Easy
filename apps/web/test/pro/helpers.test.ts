@@ -9,17 +9,14 @@ import {
   parseCpfCnpj,
   parseReaisToCents,
   toPeriod,
-  weekRange,
   weekdayOf,
 } from '../../services/proFormat';
 import { quoteShareText, quoteShareUrl, quoteTotalCents, quoteWhatsAppUrl } from '../../services/quotes';
 import { reviewUrl, reviewWhatsAppUrl } from '../../services/proAgenda';
 import { centsToReais, clientsCsv, paymentsCsv, toCsv } from '../../services/proExport';
 import { NFSE_HELP, NFSE_ISSUER_URL } from '../../services/proNfse';
-import { slugify } from '../../services/providers';
-import { canRemoveDocument, computePendencies, requiredSteps, summarizeSteps } from '../../components/pro/pendencies';
+import { canRemoveDocument } from '../../components/pro/pendencies';
 import { AppError } from '../../lib/errors';
-import type { VerificationStep } from '../../catalog/types';
 
 describe('money typed in reais', () => {
   it('turns what people type into integer cents', () => {
@@ -51,13 +48,6 @@ describe('São Paulo days and weeks', () => {
     const { start, end } = dayRange('2026-10-22');
     expect(start.toISOString()).toBe('2026-10-22T03:00:00.000Z');
     expect(end.toISOString()).toBe('2026-10-23T03:00:00.000Z');
-  });
-
-  it('builds the ISO week from Monday, also when the day is a Sunday', () => {
-    expect(weekRange('2026-10-22').start.toISOString()).toBe('2026-10-19T03:00:00.000Z');
-    expect(weekRange('2026-10-22').end.toISOString()).toBe('2026-10-26T03:00:00.000Z');
-    expect(weekRange('2026-10-25').start.toISOString()).toBe('2026-10-19T03:00:00.000Z');
-    expect(weekRange('2026-10-19').start.toISOString()).toBe('2026-10-19T03:00:00.000Z');
   });
 
   it('reads typed times as São Paulo time and rejects an end before the start', () => {
@@ -118,97 +108,14 @@ describe('quotes', () => {
   });
 });
 
-describe('page address', () => {
-  it('suggests a valid slug from the name', () => {
-    expect(slugify('Ana Souza — Eletricista')).toBe('ana-souza-eletricista');
-    expect(slugify('  João & Cia  ')).toBe('joao-cia');
-    expect(slugify('')).toBe('');
-  });
-});
-
-describe('registration pendencies', () => {
-  const policy = {
-    slug: 'diarista',
-    verification: ['documento_selfie', 'cadastro_fiscal', 'antecedentes'] as const,
-    priceUnits: ['dia' as const],
-    laborLock: true,
-    regulated: false,
-    registryName: '',
-    regulatorBody: '',
-    requiresRegistry: false,
-  };
-  const policies = { diarista: { ...policy, verification: [...policy.verification] } };
-  const occupations = [{ occupation_slug: 'diarista', is_primary: true, registry_number: null, registry_uf: null, registry_status: 'not_required' as const, approved: false }];
-  const provider = {
-    id: 'p',
-    display_name: 'Ana',
-    slug: 'ana',
-    bio: null,
-    avatar_path: null,
-    status: 'draft' as const,
-    plan: 'free' as const,
-    base_neighborhood_id: null,
-    accepts_platform_requests: true,
-    created_at: '2026-10-01T00:00:00Z',
-  };
-  const doc = (step: VerificationStep, status: 'submitted' | 'accepted' | 'rejected', reason: string | null = null) => ({
-    id: `${step}-${status}`,
-    step,
-    storage_path: `p/${step}.pdf`,
-    status,
-    rejection_reason: reason,
-    expires_at: null,
-    created_at: '2026-10-02T00:00:00Z',
-  });
-
-  it('lists the steps of the policies of all occupations once', () => {
-    const steps = requiredSteps([...occupations, { occupation_slug: 'outra' }], { ...policies, outra: { ...policy, slug: 'outra', verification: ['cnh', 'documento_selfie'] } });
-    expect(steps).toEqual(['documento_selfie', 'cadastro_fiscal', 'antecedentes', 'cnh']);
-  });
-
-  it('ranks accepted over submitted over rejected, as the database counts them', () => {
-    const summary = summarizeSteps(
-      ['documento_selfie', 'cadastro_fiscal', 'antecedentes', 'cnh'],
-      [doc('documento_selfie', 'rejected', 'Foto escura'), doc('documento_selfie', 'submitted'), doc('cadastro_fiscal', 'rejected', 'Ilegível'), doc('antecedentes', 'accepted')],
-    );
-    expect(summary.map(item => item.state)).toEqual(['submitted', 'rejected', 'accepted', 'missing']);
-    expect(summary[1].rejectionReason).toBe('Ilegível');
-  });
-
-  it('points to what is missing, with the reason of a rejection', () => {
-    const list = computePendencies({
-      provider,
-      occupations,
-      policies,
-      documents: [doc('documento_selfie', 'submitted'), doc('cadastro_fiscal', 'rejected', 'Ilegível')],
-      neighborhoodCount: 0,
-      services: [],
-      availabilityCount: 0,
-    });
-    const text = list.map(item => item.text).join('\n');
-    expect(text).toContain('Envie os documentos: Certidão de antecedentes criminais');
-    expect(text).toContain('Documento recusado (CPF ou CNPJ');
-    expect(text).toContain('Ilegível');
-    expect(text).toContain('bairros');
-    expect(text).toContain('serviço');
-    expect(text).toContain('dias e horários');
-    expect(text).not.toContain('Envie o cadastro para análise');
-  });
-
-  it('allows removing a document only while the registration is a draft and the document is unreviewed', () => {
-    expect(canRemoveDocument(provider, doc('documento_selfie', 'submitted'))).toBe(true);
+describe('taking a document back', () => {
+  it('only while the registration is a draft and the document is unreviewed', () => {
+    expect(canRemoveDocument({ status: 'draft' }, { status: 'submitted' })).toBe(true);
     for (const status of ['pending_review', 'approved', 'suspended'] as const) {
-      expect(canRemoveDocument({ status }, doc('documento_selfie', 'submitted'))).toBe(false);
+      expect(canRemoveDocument({ status }, { status: 'submitted' })).toBe(false);
     }
-    expect(canRemoveDocument(provider, doc('documento_selfie', 'accepted'))).toBe(false);
-    expect(canRemoveDocument(provider, doc('documento_selfie', 'rejected', 'Ilegível'))).toBe(false);
-  });
-
-  it('asks to submit once every document is in, and has nothing left when approved and complete', () => {
-    const documents = (['documento_selfie', 'cadastro_fiscal', 'antecedentes'] as const).map(step => doc(step, 'submitted'));
-    const base = { occupations, policies, documents, neighborhoodCount: 2, services: [{ active: true }], availabilityCount: 3 };
-    expect(computePendencies({ ...base, provider }).map(item => item.id)).toEqual(['submit']);
-    expect(computePendencies({ ...base, provider: { ...provider, status: 'approved' } })).toEqual([]);
+    expect(canRemoveDocument({ status: 'draft' }, { status: 'accepted' })).toBe(false);
+    expect(canRemoveDocument({ status: 'draft' }, { status: 'rejected' })).toBe(false);
   });
 });
 

@@ -2,7 +2,6 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi, afterEach } from 'vitest';
 import { setUiSize } from '../../lib/uiSize';
-import { onOldScreens } from '../fixtures/telasAntigas';
 import { expectAccessibleScreen } from './contract';
 
 // The accessibility contract of the ride screens (O17 PAR-501..508). Every service is the real one:
@@ -26,6 +25,11 @@ vi.mock('../../contexts/AuthContext', () => ({
     authUser: world.signedIn ? { id: 'pessoa' } : null,
   }),
 }));
+// The advanced screens of the rides are on here; what happens without them is in test/web/corridas-extras.test.tsx
+vi.mock('../../lib/useRidesShown', () => ({
+  useRidesShown: () => ({ shown: true, loading: false }),
+  useRideSurface: () => ({ shown: true, loading: false }),
+}));
 vi.mock('../../services/client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../services/client')>()),
   db: () => ({
@@ -37,7 +41,7 @@ vi.mock('../../services/client', async (importOriginal) => ({
   }),
 }));
 
-const { default: Corridas } = await import('../../pages/mobilidade/Corridas');
+const { default: PassengerArea } = await import('../../pages/mobilidade/PassengerArea');
 const { default: Grupos } = await import('../../pages/mobilidade/Grupos');
 const { default: Empresa } = await import('../../pages/mobilidade/Empresa');
 const { default: Frota } = await import('../../pages/mobilidade/Frota');
@@ -145,14 +149,13 @@ beforeEach(() => {
 });
 
 describe('Corridas in the simplified mode keeps the accessibility contract', () => {
-  onOldScreens();
   beforeEach(() => setUiSize('large'));
   afterEach(() => setUiSize('normal'));
 
   it('asks for a quote paid by the family group, from the first field to the confirmation', async () => {
     world.answers.ride_my_accounts = [memberOfFamily];
     world.answers.ride_quote_sponsored = { id: 'cotacao', expires_at: '2090-12-01T14:00:00Z', total_cents: null, legs: [] };
-    open('/corridas', '/corridas', <Corridas />);
+    open('/corridas', '/corridas', <><RideDisplayMode /><PassengerArea id={null} userId="pessoa" /></>);
     expect(await screen.findByRole('heading', { level: 1, name: 'Corridas' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Modo simplificado ativado' })).toHaveAttribute('aria-pressed', 'true');
     expect(document.documentElement).toHaveAttribute('data-ui-size', 'large');
@@ -191,7 +194,7 @@ describe('Corridas in the simplified mode keeps the accessibility contract', () 
     };
     world.answers.ride_my_accounts = [family];
     world.answers.ride_transition = { status: 'cancelled' };
-    open('/corridas', '/corridas', <Corridas />);
+    open('/corridas', '/corridas', <><RideDisplayMode /><PassengerArea id={null} userId="pessoa" /></>);
     expect(await screen.findByRole('heading', { level: 3, name: 'Corrida avulsa' })).toBeInTheDocument();
     const current = screen.getByRole('region', { name: 'Viagem atual' });
     expect(within(current).getByRole('heading', { name: 'Aguardando motorista' })).toBeVisible();
@@ -236,7 +239,7 @@ describe('Corridas in the simplified mode keeps the accessibility contract', () 
       ],
     };
     world.answers.ride_invite_rider = { id: 'convite-1', token: TOKEN, expires_at: '2090-12-01T13:30:00Z' };
-    open('/corridas', '/corridas', <Corridas />);
+    open('/corridas', '/corridas', <><RideDisplayMode /><PassengerArea id={null} userId="pessoa" /></>);
     fireEvent.click(await screen.findByRole('button', { name: 'Pedir para outra pessoa' }));
     fireEvent.change(screen.getByLabelText('E-mail de quem vai viajar'), { target: { value: 'ana@exemplo.test' } });
     expectAccessibleScreen();
@@ -259,7 +262,7 @@ describe('Corridas in the simplified mode keeps the accessibility contract', () 
       code: '3h', minutes: 180, included_km: 60, extra_15min_cents: 1500, extra_km_cents: 200, extended_minutes: 0, extended_km: 0, extension_cents: 0,
       ends_at: '2090-12-01T18:00:00Z', can_propose: false, extensions: [],
     };
-    open('/corridas', '/corridas', <Corridas />);
+    open('/corridas', '/corridas', <><RideDisplayMode /><PassengerArea id={null} userId="pessoa" /></>);
     const reserve = await screen.findByRole('region', { name: 'Reserva agendada' });
     expect(within(reserve).getByRole('button', { name: 'Continuar buscando motorista' })).toBeInTheDocument();
     expect(await screen.findByRole('region', { name: 'Bloco por hora' })).toBeInTheDocument();

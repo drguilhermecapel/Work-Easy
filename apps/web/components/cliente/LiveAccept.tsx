@@ -34,7 +34,7 @@ const LiveAccept: React.FC<{
   const [error, setError] = useState<unknown>(null);
   const [round, setRound] = useState(0);
   const phoneField = useRef<HTMLInputElement>(null);
-  useEffect(() => trackStep('contratar', 'horario', 'start', { hasAccount: true, uiVersion: 'nova' }), []);
+  useEffect(() => trackStep('contratar', 'horario', 'start', { hasAccount: true }), []);
   // A second tap while the first is on its way must not accept twice
   const sending = useRef(false);
 
@@ -61,7 +61,7 @@ const LiveAccept: React.FC<{
         auth.refreshProfile();
       }
       const booking = await acceptProposal(proposal.id, period);
-      trackStep('contratar', 'horario', 'done', { hasAccount: true, uiVersion: 'nova' });
+      trackStep('contratar', 'horario', 'done', { hasAccount: true });
       onAccepted(booking);
     } catch (err) {
       setError(err);

@@ -99,7 +99,7 @@ describe('CONSENT_VERSIONS', () => {
     expect(CONSENT_VERSIONS.terms).toBe(legalDocById('termos').version);
     expect(CONSENT_VERSIONS.privacy).toBe(legalDocById('privacidade').version);
     // the factual pilot notices are a new edition; previous placeholder acceptances are not current
-    expect(CONSENT_VERSIONS.terms).toBe('2026-12-26-rascunho');
+    expect(CONSENT_VERSIONS.terms).toBe('2026-12-26.1-rascunho');
     expect(CONSENT_VERSIONS.privacy).toBe('2026-12-26-rascunho');
   });
 

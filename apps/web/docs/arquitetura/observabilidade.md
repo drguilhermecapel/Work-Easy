@@ -99,10 +99,10 @@ Mede onde a pessoa desiste dentro de 5 jornadas, sem saber quem ela é. Começa 
 
 | Jornada | Passos (cada um com início e fim) | Onde é chamado |
 |---|---|---|
-| `pedido` | `jornada`, `enviado`; só nas telas novas: `busca`, `sem_resultado`, `oque`, `onde`, `quando`, `confirmar` | `pages/cliente/Pedido.tsx`, `pages/cliente/PedidoGuiado.tsx`, `components/catalog/SearchFallback.tsx` |
-| `contratar` | `novidade`, `horario`, `qr`, `pago`, `confirmado`, `avaliado` (telas novas; alguns só com fim) | `pages/cliente/PedidoDetalhe.tsx`, `components/cliente/{LiveAccept,PixPayNow,FinishAndReview}.tsx` |
+| `pedido` | `jornada`, `enviado`, `busca`, `sem_resultado`, `oque`, `onde`, `quando`, `confirmar` | `pages/cliente/Pedido.tsx`, `pages/cliente/PedidoGuiado.tsx`, `components/catalog/SearchFallback.tsx` |
+| `contratar` | `novidade`, `horario`, `qr`, `pago`, `confirmado`, `avaliado` (alguns só com fim) | `pages/cliente/PedidoDetalhe.tsx`, `components/cliente/{LiveAccept,PixPayNow,FinishAndReview}.tsx` |
 | `corrida` | `jornada`, `preco`, `pedida` | `pages/mobilidade/Corridas.tsx`, `services/rides.ts` |
-| `entrar` | `jornada`, `codigo_enviado`, `entrou` | `pages/conta/EntrarSimples.tsx`, `pages/conta/EntrarAntiga.tsx` |
+| `entrar` | `jornada`, `codigo_enviado`, `entrou` | `pages/conta/EntrarSimples.tsx` |
 | `cadastro` | `jornada`, `enviado` | `pages/pro/Cadastro.tsx` |
 | `resposta` | `jornada`, `proposta_enviada` | `pages/pro/Pedidos.tsx` |
 

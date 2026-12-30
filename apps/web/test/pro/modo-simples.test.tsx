@@ -14,15 +14,14 @@ vi.mock('../../lib/supabase', async () => {
 });
 vi.mock('../../config/features', async importOriginal => {
   const original = await importOriginal<typeof import('../../config/features')>();
-  const uiJourneys = { ...original.DEFAULT_SETTINGS.uiJourneys, trabalho: 'opt_in' as const };
-  return { ...original, loadPublicSettings: () => Promise.resolve({ ...original.DEFAULT_SETTINGS, uiJourneys }) };
+  return { ...original, loadPublicSettings: () => Promise.resolve({ ...original.DEFAULT_SETTINGS }) };
 });
 const { supabase } = await import('../../lib/supabase');
 const { latest, onTheirWay } = await import('../../services/quoteDrafts');
 const { phoneBack, renderPro } = await import('./render');
 const fake = supabase as unknown as ProFake;
 
-// Plan QT-10: proposal, quote and agenda with one question and one action; nothing of the old screens is lost.
+// Plan QT-10: proposal, quote and agenda with one question and one action.
 
 type Row = Record<string, unknown>;
 const TOKEN = '3f1c2b64-7a8e-4d2b-9a43-0c6f1d5e8a10';
@@ -46,8 +45,6 @@ let refuseHours: number;
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('we-ui-2', 'nova');
-  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ trabalho: 'opt_in' }));
   fake.reset();
   signInProvider(fake);
   onTheirWay.clear();
@@ -437,10 +434,9 @@ describe('quote', () => {
 
   it('changes the price of a quote the client already has, and tries again when it does not go', async () => {
     quotes = [saved({ status: 'sent', items: [{ description: 'Reforma', quantity: 1, unit_price_cents: 30000 }] })];
-    const { quotes: answers } = fake.tables;
+    const { resend_quote: resend } = fake.rpcs;
     let fails = 1;
-    // It goes back to a draft to change (guard_quote), and then does not get there when it is sent again
-    fake.tables.quotes = call => (call.op === 'update' && !('items' in (call.payload as Row)) && fails-- > 0 ? { data: null, error: { message: 'Failed to fetch' } } : answers(call));
+    fake.rpcs.resend_quote = args => (fails-- > 0 ? { data: null, error: { message: 'Failed to fetch' } } : resend(args));
     renderPro('/pro/orcamentos');
     await userEvent.click(await screen.findByRole('button', { name: 'Abrir Reforma' }));
     const price = screen.getByLabelText('Quanto custa (R$)');
@@ -448,8 +444,8 @@ describe('quote', () => {
     await userEvent.type(price, '450');
     await userEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
     expect(await screen.findByRole('alert')).toBeInTheDocument();
-    expect(quotes[0]).toMatchObject({ status: 'draft', total_cents: 45000 });
-    // The client already has it: the same button ends what was begun
+    // One step in the database (DD248): the link of the client goes on open, with the old price
+    expect(quotes[0]).toMatchObject({ status: 'sent', total_cents: 30000 });
     await userEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
     expect(await screen.findByText('Orçamento salvo.')).toBeInTheDocument();
     expect(quotes).toEqual([expect.objectContaining({ status: 'sent', total_cents: 45000, public_token: TOKEN })]);

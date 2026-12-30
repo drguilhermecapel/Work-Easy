@@ -7,7 +7,7 @@ vi.mock('../../lib/supabase', async () => {
 });
 
 const { supabase } = await import('../../lib/supabase');
-const { allowedNext, canStillDispute, keptReleaseAt } = await import('../../services/bookings');
+const { canStillDispute, keptReleaseAt } = await import('../../services/bookings');
 const { availableSlots, bookDirect, searchProviders } = await import('../../services/discovery');
 const { createCharge } = await import('../../services/payments');
 const { createRequest } = await import('../../services/requests');
@@ -15,18 +15,7 @@ const { createReview } = await import('../../services/reviews');
 const { getQuoteByToken, isQuoteToken, lineTotalCents, respondQuote } = await import('../../services/publicQuotes');
 const fake = supabase as unknown as FakeSupabase;
 
-describe('booking transitions by role', () => {
-  it('follows docs/ARQUITETURA.md', () => {
-    expect(allowedNext('provider', 'requested')).toEqual(['accepted', 'canceled']);
-    expect(allowedNext('provider', 'paid')).toEqual(['in_progress']);
-    expect(allowedNext('provider', 'in_progress')).toEqual(['completed']);
-    expect(allowedNext('client', 'requested')).toEqual(['canceled']);
-    expect(allowedNext('client', 'completed')).toEqual(['released', 'disputed']);
-    expect(allowedNext('client', 'in_progress')).toEqual([]);
-    expect(allowedNext('client', 'released')).toEqual([]);
-    expect(allowedNext(null, 'requested')).toEqual([]);
-  });
-
+describe('the window of a dispute', () => {
   it('closes the dispute 7 days after the end of the period', () => {
     const end = new Date('2030-01-15T17:00:00Z');
     const booking = { when: { start: new Date('2030-01-15T16:00:00Z'), end } };

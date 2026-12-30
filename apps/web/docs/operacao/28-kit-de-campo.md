@@ -4,7 +4,7 @@ Documento O28 · plano LO-07 · 21/12/2026. Uma página para levar ao campo. Reg
 
 > **Rascunho para revisão de advogado. Não é parecer jurídico.** Os números de meta são `[estimativa]` de trabalho, não dado medido.
 
-**Meta.** 8 diaristas aprovadas, com pelo menos 5 atendendo cada distrito da célula (Vila Mariana, Saúde e Moema), e 5 passadeiras. É a partida da Fase 4 (O08, adendo LO-02). Gasto com anúncio ou lista: R$ 0 (D11).
+**Meta.** 8 diaristas e 5 passadeiras aprovadas, de qualquer lugar da cidade de São Paulo ou da região metropolitana (DD246). Quanto mais perto umas das outras elas estiverem, mais rápido o cliente é atendido. É a partida da Fase 4 (O08, adendo LO-02). Gasto com anúncio ou lista: R$ 0 (D11).
 
 ## 1. Um link por canal
 
@@ -31,11 +31,11 @@ Troque `POR` pelo código do canal. Ao fazer o cadastro assistido de quem chegou
 ## 2. Cartão (frente e verso, 9 × 5 cm)
 
 ```text
-VOCÊ É DIARISTA OU PASSADEIRA EM VILA MARIANA, SAÚDE OU MOEMA?
+VOCÊ É DIARISTA OU PASSADEIRA EM SÃO PAULO OU REGIÃO?
 
-Receba pedidos de clientes do bairro pelo WorkEasy.
+Receba pedidos de clientes pelo WorkEasy e escolha quais responder.
 Você define seu preço e seus dias. Cadastro gratuito, sem mensalidade.
-Quando a cobrança começar, a taxa é de 10% dos serviços que vierem pelo WorkEasy, avisada antes.
+Quando a cobrança começar, a taxa é de 10% de cada serviço concluído que veio pelo WorkEasy, avisada antes.
 
 Não é vaga de emprego. Não garantimos quantidade de pedidos.
 Pedimos documento e antecedentes, só pelo app.
@@ -46,8 +46,8 @@ Pedimos documento e antecedentes, só pelo app.
 
 ## 3. Roteiro de 60 segundos
 
-1. "Oi, eu sou do WorkEasy, um aplicativo de pedidos de limpeza aqui do bairro." (10 s)
-2. "Quem trabalha recebe pedidos de casas de Vila Mariana, Saúde e Moema, com o preço e os dias que escolher." (15 s)
+1. "Oi, eu sou do WorkEasy, um site de pedidos de limpeza." (10 s)
+2. "Quem trabalha recebe pedidos de São Paulo e região, escolhe quais responder e põe o próprio preço." (15 s)
 3. "O cadastro é de graça e sem mensalidade. Peço documento e antecedentes pelo próprio app." (15 s)
 4. "Não é emprego e não prometo quantidade de pedidos. Quer que eu deixe o cartão?" (10 s)
 5. Se a pessoa quiser agora: cadastro assistido (seção 4). Se não: entregue o cartão e não peça o telefone. (10 s)
@@ -60,7 +60,7 @@ A pessoa faz no próprio celular, com você ao lado. Você não digita senha, c�
 
 1. Ela lê o QR do canal no próprio celular (assim a origem fica gravada).
 2. Ela cria a conta com o e-mail dela e digita o código que chegou.
-3. Ela preenche o cadastro: nome, ocupação, bairros e foto do documento pela câmera do app.
+3. Ela preenche o cadastro: nome, ocupação, bairro ou cidade onde está e foto do documento pela câmera do app.
 4. Diga a data prevista de resposta que aparece na tela e como ela será avisada.
 5. Anote na planilha do O02 (seção 13): data, canal, minutos gastos. Nada de foto ou cópia de documento fora do app.
 
@@ -69,7 +69,7 @@ A pessoa faz no próprio celular, com você ao lado. Você não digita senha, c�
 | Canal | Ação por semana | Cadastros esperados por semana |
 |---|---|---|
 | Indicação | Pedir a cada aprovada que repasse o seu contato a quem confia | 1 |
-| Portaria e comércio | 6 locais novos com autorização, nos 3 distritos | 1 a 2 |
+| Portaria e comércio | 6 locais novos com autorização | 1 a 2 |
 | Grupo do bairro | 1 postagem única em grupo que permite ou com autorização do administrador | 0 a 1 |
 | Escola | 1 escola contatada (mural ou conversa de 15 minutos com a turma) | 0 a 1 |
 | CATe ou Sebrae | 1 contato por mês, sem alegar parceria | 0 |

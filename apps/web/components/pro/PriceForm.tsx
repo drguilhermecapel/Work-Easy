@@ -3,6 +3,7 @@ import { findOccupation } from '../../catalog';
 import { PRICE_UNIT_LABELS } from '../../catalog/labels';
 import type { PriceUnit } from '../../catalog/types';
 import { naHora } from '../../copy/cliente/naHora';
+import { falha } from '../../copy/comum/falha';
 import { preco as t } from '../../copy/trabalho/preco';
 import { currencySymbol } from '../../lib/money';
 import { parseReaisToCents } from '../../services/proFormat';
@@ -21,6 +22,7 @@ import { fieldLook } from './fieldLook';
 import MoreOptions from './MoreOptions';
 import { draftOf, emptyDraft, type ServiceDraft } from './serviceDraft';
 import { useFormFocus } from '../ui/useFormFocus';
+import { useLateNotice } from '../ui/useLateNotice';
 
 /** The ones people use every day come first, and the first allowed one is already chosen. */
 const USUAL: readonly PriceUnit[] = ['dia', 'servico', 'hora'];
@@ -61,6 +63,7 @@ const PriceForm: React.FC<Props> = ({ providerId, service, occupations, allowedU
   const [attempts, setAttempts] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const late = useLateNotice();
   const root = useRef<HTMLFormElement>(null);
   // Two quick taps come before the button is drawn as disabled, and would save the price twice
   const sending = useRef(false);
@@ -97,6 +100,7 @@ const PriceForm: React.FC<Props> = ({ providerId, service, occupations, allowedU
       }));
     } catch (err) {
       setError(err);
+      late.failed(falha.oQue.preco, err);
       sending.current = false;
       setBusy(false);
     }

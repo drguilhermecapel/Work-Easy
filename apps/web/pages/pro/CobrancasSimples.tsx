@@ -11,7 +11,7 @@ import FocusedStatus from '../../components/ui/FocusedStatus';
 import { PAYMENT_STATUS_STYLES } from '../../components/pro/labels';
 import MoreOptions from '../../components/pro/MoreOptions';
 import { useProvider } from '../../components/pro/proContext';
-import { exportPayments, INVOICEABLE, loadCharges, METHODS, NEW_CLIENT, PAID, useCharge, type ChargesData } from '../../components/pro/useCharge';
+import { exportPayments, INVOICEABLE, keptCharge, loadCharges, METHODS, NEW_CLIENT, PAID, useCharge, type ChargesData } from '../../components/pro/useCharge';
 import { useFormFocus } from '../../components/ui/useFormFocus';
 import Button from '../../components/ui/Button';
 import Chips from '../../components/ui/Chips';
@@ -55,6 +55,7 @@ const itemsOf = ({ bookings, quotes, today }: ChargesData) => {
 const isLate = (payment: PaymentRow, today: string) => payment.due_date !== null && payment.due_date < today;
 
 interface FormProps {
+  providerId: string;
   data: ChargesData;
   initialTarget: string;
   /** Opened by a tap on "Fazer outra cobrança", and not with the page. */
@@ -63,7 +64,7 @@ interface FormProps {
   onCreated: () => void;
 }
 
-const ChargeForm: React.FC<FormProps> = ({ data, initialTarget, again, onAgain, onCreated }) => {
+const ChargeForm: React.FC<FormProps> = ({ providerId, data, initialTarget, again, onAgain, onCreated }) => {
   const items = itemsOf(data);
   // A charge the client has not paid yet can be made again, to pay in another way, but it is not what is left to do
   const waiting = new Set(data.payments.filter(item => item.status === 'pending' && !isLate(item, data.today)).map(item => item.booking_id ?? item.quote_id));
@@ -73,9 +74,17 @@ const ChargeForm: React.FC<FormProps> = ({ data, initialTarget, again, onAgain, 
   // then it was paid in the meantime, or changed, and another client must not be charged in its place
   const ready = known ? initialTarget : !initialTarget && left.length === 1 ? left[0].value : '';
   const paid = !known && data.payments.some(item => PAID.includes(item.status) && initialTarget.endsWith(`:${item.booking_id ?? item.quote_id}`));
+  // Chosen before leaving in the middle: it goes on, unless the person came for something else or it was charged since
+  const [kept] = useState(() => {
+    const before = again ? null : keptCharge(providerId, data);
+    const same = before && (initialTarget ? before.target === initialTarget : left.some(item => item.value === before.target));
+    return same ? before : null;
+  });
   const charge = useCharge({
     data,
     initialTarget: ready,
+    keeps: true,
+    kept,
     problems: t.problemas,
     namedPays: true,
     onCreated,
@@ -164,7 +173,8 @@ const ChargeForm: React.FC<FormProps> = ({ data, initialTarget, again, onAgain, 
         <>
           <Button type="submit" variant="simple" disabled={charge.busy}>{charge.busy ? t.fazendo : t.fazer}</Button>
           <p className="text-base text-gray-600">{t.tarifa}</p>
-          <MoreOptions>
+          {/* What was chosen before and goes with the charge is never out of sight */}
+          <MoreOptions open={Boolean(kept && (kept.dueDate || kept.method !== 'pix'))}>
             {chosen && charge.suggested && payerField}
             <Chips
               legend={t.forma}
@@ -227,7 +237,7 @@ const Charges: React.FC<{ provider: ProviderRow }> = ({ provider }) => {
       ) : data.bookings.length + data.quotes.length === 0 ? (
         <EmptyState title={t.nada} text={t.nadaTexto} action={{ label: t.verClientes, to: '/pro/clientes' }} />
       ) : (
-        <ChargeForm key={`${asked} ${round}`} data={data} initialTarget={round ? '' : asked} again={round > 0} onAgain={() => setRound(count => count + 1)} onCreated={reload} />
+        <ChargeForm key={`${asked} ${round}`} providerId={provider.id} data={data} initialTarget={round ? '' : asked} again={round > 0} onAgain={() => setRound(count => count + 1)} onCreated={reload} />
       )}
       {payments.length > 0 && (
         <section aria-labelledby="cob-lista" className="space-y-3">

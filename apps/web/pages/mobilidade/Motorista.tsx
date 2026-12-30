@@ -21,6 +21,7 @@ import { dangerButton, inputClass, primaryButton, secondaryButton } from '../../
 import { Field } from '../../components/admin/ui';
 import { formatCents } from '../../lib/money';
 import { formatDateBR, todayInSaoPaulo } from '../../lib/timezone';
+import { useRideSurface } from '../../lib/useRidesShown';
 import { applyDriver, setDriverOnline, transitionRide, type RideLeg } from '../../services/rides';
 import { markAtPickup } from '../../services/driverDossier';
 import DriverDossier from './DriverDossier';
@@ -134,6 +135,7 @@ function DriverLegCard({ leg, actions }: { leg: RideLeg; actions: ConsoleActions
 }
 
 function DriverPanel(actions: ConsoleActions) {
+  const { shown: extras } = useRideSurface('rideExtras');
   const { dashboard, userId, busy, run, reload } = actions;
   const [vehicle, setVehicle] = useState<Vehicle>('compact');
   const driver = dashboard.driver;
@@ -186,7 +188,7 @@ function DriverPanel(actions: ConsoleActions) {
       </div>
       {driver && !dashboard.simulation ? <Suspense fallback={toggle}><DriverOnline userId={userId} onChange={reload}>{toggle}</DriverOnline></Suspense> : toggle}
       {driver?.status === 'approved' && !valid && <p className="mt-4 text-sm text-amber-200">Cadastro vencido. Peça a revisão da validade à operação.</p>}
-      {needsShift && <p className="mt-3 text-sm text-slate-200">Cadastre um turno abaixo para receber ofertas.</p>}
+      {needsShift && <p className="mt-3 text-sm text-slate-200">Escolha um horário abaixo para receber corridas.</p>}
       {driver && !dashboard.dispatch_enabled && <p role="status" className="mt-3 text-sm text-slate-200">O recebimento de novas ofertas está pausado neste ambiente.</p>}
       {receiving && dashboard.offers.length === 0 && <p className="mt-3 text-sm text-slate-200">Nenhuma oferta disponível agora.</p>}
       {receiving && !dashboard.simulation && <div className="mt-4 rounded-xl bg-white p-3 text-slate-900"><DriverAlerts /></div>}
@@ -236,7 +238,7 @@ function DriverPanel(actions: ConsoleActions) {
       <nav aria-label="Alternar modo" className="flex flex-wrap items-center gap-x-5 gap-y-1 px-5 py-2 text-sm font-semibold text-slate-700">
         <Link className="inline-flex min-h-11 items-center gap-1" to="/corridas">Passageiro <ArrowUpRight size={15} aria-hidden="true"/></Link>
         <Link className="inline-flex min-h-11 items-center gap-1" to="/pro">Prestador <ArrowUpRight size={15} aria-hidden="true"/></Link>
-        <Link className="inline-flex min-h-11 items-center gap-1" to="/corridas/frota">Frota <ArrowUpRight size={15} aria-hidden="true"/></Link>
+        {extras && <Link className="inline-flex min-h-11 items-center gap-1" to="/corridas/frota">Frota <ArrowUpRight size={15} aria-hidden="true"/></Link>}
       </nav>
     </section>
   </div>;

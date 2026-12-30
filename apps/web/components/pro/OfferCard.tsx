@@ -52,6 +52,7 @@ const OfferCard: React.FC<Props> = ({ booking, fresh, needsAccount, onAnswered }
         </div>
         <p className="text-base font-semibold text-gray-800">{formatPeriodBR(booking.period)}</p>
         {booking.clientName && <p className="text-base text-gray-700">{booking.clientName}</p>}
+        {booking.neighborhoods && <p className="text-base text-gray-700">{t.bairro(booking.neighborhoods.name)}</p>}
         {booking.notes && <p className="text-base text-gray-700 whitespace-pre-line break-words">{booking.notes}</p>}
       </div>
       <AcceptBooking booking={booking} className={simpleButton} disabled={busy} onAccept={() => void answer('accepted')} simple>

@@ -4,13 +4,12 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { CLIENT_ID, bookingRow, newWorld, noAdmin, paymentRow, worldTables, type FakeSupabase, type World } from './fake';
 import { atendimento as t, situacaoCliente } from '../../copy/cliente/atendimento';
-import { bookingNumber, bookingSteps } from '../../components/cliente/clientBookingModel';
+import { bookingNumber, bookingSteps, canReview } from '../../components/cliente/clientBookingModel';
 import { forgetRideNetwork } from '../../lib/useRideNetwork';
+import type { BookingEventRow } from '../../services/bookings';
 import type { PaymentRow } from '../../services/payments';
 
-// Finish, review, problem and cancel in one screen (plan SC-10), behind ui_journeys.cliente.
-const state = vi.hoisted(() => ({ journey: 'opt_in' as 'off' | 'opt_in' | 'on' }));
-
+// Finish, review, problem and cancel in one screen (plan SC-10).
 // The rides are part of the site here (surface_rides); without them: test/web/sem-mobilidade.test.tsx
 vi.mock('../../lib/useRidesShown', () => ({ useRidesShown: () => ({ shown: true, loading: false }) }));
 vi.mock('../../lib/supabase', async () => {
@@ -22,8 +21,13 @@ vi.mock('../../config/features', async importOriginal => {
   return {
     ...original,
     loadPublicSettings: () =>
-      Promise.resolve({ ...original.DEFAULT_SETTINGS, uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, cliente: state.journey } }),
+      Promise.resolve({ ...original.DEFAULT_SETTINGS }),
   };
+});
+// One occupation whose ratings are not public, so the test does not depend on edits of the catalog
+vi.mock('../../catalog', async importOriginal => {
+  const original = await importOriginal<typeof import('../../catalog')>();
+  return { ...original, loadPolicies: () => Promise.resolve({ diarista: { ratingRanking: true }, 'sem-ranking': { ratingRanking: false } }) };
 });
 
 const { supabase } = await import('../../lib/supabase');
@@ -46,17 +50,14 @@ const renderDetail = () =>
 
 const transitions = () => fake.rpcCalls.filter(c => c.name === 'transition_booking').map(c => c.args);
 
-const start = (now: string, journey: 'off' | 'opt_in' = 'opt_in') => {
+const start = (now: string) => {
   vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date(now) });
-  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ cliente: journey }));
-  state.journey = journey;
 };
 
 beforeEach(() => {
   sessionStorage.clear();
   localStorage.clear();
   forgetRideNetwork();
-  localStorage.setItem('we-ui-2', 'nova');
   fake.reset();
   world = newWorld();
   fake.tables = worldTables(world);
@@ -98,8 +99,6 @@ describe('finishing and reviewing in one screen (plan SC-10)', () => {
     expect(await screen.findByRole('heading', { name: t.obrigado })).toBeInTheDocument();
     expect(world.reviews[0]).toMatchObject({ booking_id: 'book-1', client_id: CLIENT_ID, rating: 4 });
     expect(screen.getByRole('link', { name: t.chamarDeNovo })).toHaveAttribute('href', '/p/ana-diarista');
-    // The old screen's pieces are not shown in the new journey
-    expect(screen.queryByText('O que você pode fazer')).not.toBeInTheDocument();
   });
 
   it('says that the answer sends the money, only when the payment is kept (DD240)', async () => {
@@ -162,7 +161,23 @@ describe('finishing and reviewing in one screen (plan SC-10)', () => {
     expect(screen.getByRole('link', { name: t.sac })).toHaveAttribute('href', '/sac');
   });
 
-  it('a booking not paid through the app gets no stars, only "Chamar de novo"', async () => {
+  it('paid straight to the professional, the confirmation of the client opens the stars (DD245)', async () => {
+    start('2030-01-16T12:00:00Z');
+    world.bookings = [bookingRow({ status: 'completed' })];
+    renderDetail();
+    const confirmed = fake.rpcs.transition_booking;
+    fake.rpcs.transition_booking = call => {
+      world.events = [{ id: 'e1', booking_id: 'book-1', from_status: 'completed', to_status: 'released', actor_id: CLIENT_ID, reason: null, at: '2030-01-16T12:00:00Z' }];
+      return confirmed(call);
+    };
+    await userEvent.click(await screen.findByRole('button', { name: t.sim }));
+    await userEvent.click(await screen.findByLabelText(/5/));
+    await userEvent.click(screen.getByRole('button', { name: t.enviar }));
+    expect(await screen.findByRole('heading', { name: t.obrigado })).toBeInTheDocument();
+    expect(world.reviews[0]).toMatchObject({ booking_id: 'book-1', client_id: CLIENT_ID, rating: 5 });
+  });
+
+  it('a booking neither paid through the app nor confirmed by the client gets no stars, only "Chamar de novo"', async () => {
     start('2030-01-16T12:00:00Z');
     world.bookings = [bookingRow({ status: 'released' })];
     renderDetail();
@@ -221,6 +236,72 @@ describe('finishing and reviewing in one screen (plan SC-10)', () => {
     expect(await screen.findByText(t.cancelado)).toBeInTheDocument();
   });
 
+  it('a request nobody accepted yet is canceled without looking for a charge, and nothing is paid before the yes', async () => {
+    start('2030-01-11T12:00:00Z');
+    world.bookings = [bookingRow({ status: 'requested' })];
+    renderDetail();
+    await userEvent.click(await screen.findByRole('button', { name: t.cancelar }));
+    expect(screen.queryByRole('heading', { name: /^Pagamento/ })).not.toBeInTheDocument();
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: t.cancelarSim }));
+    expect(await screen.findByText(t.cancelado2)).toBeInTheDocument();
+    expect(fake.functionCalls).toEqual([]);
+  });
+
+  it('stays canceled and warns not to pay when the open Pix could not be turned off', async () => {
+    start('2030-01-11T12:00:00Z');
+    world.bookings = [bookingRow({ status: 'accepted' })];
+    fake.functionsHandlers['payments-void'] = () => ({
+      data: null,
+      error: { name: 'FunctionsHttpError', message: 'non-2xx', context: new Response(JSON.stringify({ ok: false, error: { code: 'upstream_error', message: 'x' } }), { status: 502 }) },
+    });
+    renderDetail();
+    await userEvent.click(await screen.findByRole('button', { name: t.cancelar }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: t.cancelarSim }));
+    expect(await screen.findByText(`${t.cancelado2} ${t.cancelarPixAberto}`)).toHaveFocus();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['invalid_transition', 'Esta mudança de situação não é permitida agora.'],
+    ['not_allowed', 'Você não tem permissão para fazer isso.'],
+  ])('says in plain words why the database did not cancel (%s)', async (message, sentence) => {
+    start('2030-01-11T12:00:00Z');
+    world.bookings = [bookingRow({ status: 'accepted' })];
+    fake.rpcs.transition_booking = () => ({ data: null, error: { code: 'P0001', message } });
+    renderDetail();
+    await userEvent.click(await screen.findByRole('button', { name: t.cancelar }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: t.cancelarSim }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(sentence);
+    expect(screen.queryByText(t.cancelado2)).not.toBeInTheDocument();
+  });
+
+  it('the database has the last word on the stars, and the comment stays', async () => {
+    start('2030-01-16T12:00:00Z');
+    world.bookings = [bookingRow({ status: 'released' })];
+    world.payments = [paymentRow()];
+    renderDetail();
+    await userEvent.click(await screen.findByLabelText('5 estrelas'));
+    await userEvent.type(screen.getByLabelText(t.comentario), 'Ótimo trabalho');
+    const read = fake.tables.reviews;
+    fake.tables.reviews = call => (call.op === 'insert' ? { data: null, error: { code: 'P0001', message: 'review_not_allowed' } } : read(call));
+    await userEvent.click(screen.getByRole('button', { name: t.enviar }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('A avaliação abre depois que você paga pelo app ou confirma que o serviço foi feito.');
+    expect(screen.getByLabelText(t.comentario)).toHaveValue('Ótimo trabalho');
+  });
+
+  it('says before the stars are sent when nobody else sees them, only in those occupations', async () => {
+    start('2030-01-16T12:00:00Z');
+    world.payments = [paymentRow()];
+    world.bookings = [bookingRow({ status: 'released', occupation_slug: 'sem-ranking' })];
+    const { unmount } = renderDetail();
+    expect(await screen.findByText(t.notaPrivada)).toBeInTheDocument();
+    unmount();
+    world.bookings = [bookingRow({ status: 'released' })];
+    renderDetail();
+    expect(await screen.findByRole('button', { name: t.enviar })).toBeInTheDocument();
+    expect(screen.queryByText(t.notaPrivada)).not.toBeInTheDocument();
+  });
+
   it('the steps, each with its date, stay closed until they are asked for', async () => {
     start('2030-01-11T12:00:00Z');
     world.bookings = [bookingRow({ status: 'paid' })];
@@ -277,8 +358,7 @@ describe('finishing and reviewing in one screen (plan SC-10)', () => {
     expect(screen.getByRole('button', { name: t.sim })).toBeInTheDocument();
   });
 
-  /** The simple screen and the old one name it differently. */
-  const ride = { name: /^Transporte (opcional )?do profissional$/ };
+  const ride = { name: t.transporte };
 
   it('offers a ride for the professional only while the rides are open', async () => {
     start('2030-01-11T12:00:00Z');
@@ -294,21 +374,6 @@ describe('finishing and reviewing in one screen (plan SC-10)', () => {
     renderDetail();
     expect(await screen.findByRole('link', ride)).toHaveAttribute('href', '/atendimentos/book-1/mobilidade');
   });
-
-  it('with the switch off, the old actions, review panel and ride link stay', async () => {
-    start('2030-01-16T12:00:00Z', 'off');
-    world.bookings = [bookingRow({ status: 'completed' })];
-    world.payments = [paymentRow()];
-    const finished = renderDetail();
-    expect(await screen.findByText('O que você pode fazer')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: t.sim })).not.toBeInTheDocument();
-    finished.unmount();
-    world.bookings = [bookingRow({ status: 'paid' })];
-    renderDetail();
-    expect(await screen.findByRole('link', ride)).toBeInTheDocument();
-    // The old page does not ask whether the rides are open
-    expect(fake.rpcCalls.some(call => call.name === 'ride_network_open')).toBe(false);
-  });
 });
 
 describe('client booking rules (plan SC-10)', () => {
@@ -322,6 +387,21 @@ describe('client booking rules (plan SC-10)', () => {
     expect(bookingSteps('in_progress', [], false)?.[1]).toBe('todo');
     expect(bookingSteps('completed', paid, true)?.[4]).toBe('todo');
     expect(bookingSteps('released', paid, true)).toEqual(['done', 'done', 'done', 'done', 'done']);
+  });
+
+  it('reviews what the database reviews: paid in the app, or confirmed by the client (DD245)', () => {
+    const booking = { origin: 'platform', status: 'released', client_id: CLIENT_ID } as const;
+    const by = (actor: string | null) => [{ to_status: 'released', actor_id: actor }] as unknown as BookingEventRow[];
+    const pay = (status: string) => [paymentRow({ status })] as unknown as PaymentRow[];
+    expect(canReview({ ...booking, status: 'completed' }, pay('received'), [])).toBe(true);
+    expect(canReview(booking, [], by(CLIENT_ID))).toBe(true);
+    expect(canReview(booking, pay('pending'), by(CLIENT_ID))).toBe(true);
+    expect(canReview(booking, [], by('admin'))).toBe(false);
+    expect(canReview(booking, pay('refunded'), by(CLIENT_ID))).toBe(false);
+    expect(canReview(booking, pay('held'), by(CLIENT_ID))).toBe(false);
+    expect(canReview({ ...booking, origin: 'own' }, pay('received'), by(CLIENT_ID))).toBe(false);
+    expect(bookingSteps('released', [], false, true)?.[4]).toBe('current');
+    expect(bookingSteps('released', [], false)?.[4]).toBe('todo');
   });
 
   it('the booking number is short', () => {

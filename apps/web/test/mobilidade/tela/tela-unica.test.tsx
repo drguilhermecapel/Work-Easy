@@ -8,10 +8,9 @@ import { tela as t, trajeto } from '../../../copy/corrida/tela';
 import { forgetRideNetwork } from '../../../lib/useRideNetwork';
 import { expectAccessibleScreen } from '../../a11y/contract';
 
-// The single ride screen (plan CP-01): ui_journeys.corrida in opt_in and this device asked for the new screens.
+// The single ride screen (plan CP-01).
 // With the switch off, /corridas stays the current page.
 const state = vi.hoisted(() => ({
-  journey: 'opt_in' as 'off' | 'opt_in' | 'on',
   auth: { mode: 'backend', loading: false, isAuthenticated: true, authUser: { id: 'eu' } as { id: string } | null },
   dashboard: {} as Record<string, unknown>,
   network: false,
@@ -26,7 +25,6 @@ vi.mock('../../../config/features', async importOriginal => {
     ...original,
     loadPublicSettings: () => Promise.resolve({
       ...original.DEFAULT_SETTINGS,
-      uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, corrida: state.journey },
     }),
   };
 });
@@ -80,9 +78,6 @@ const noOldLinks = () => {
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
-  localStorage.setItem('we-ui-2', 'nova');
-  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ corrida: 'opt_in' }));
-  state.journey = 'opt_in';
   state.auth = { mode: 'backend', loading: false, isAuthenticated: true, authUser: { id: 'eu' } };
   state.dashboard = closed;
   state.network = false;
@@ -91,15 +86,6 @@ beforeEach(() => {
 });
 
 describe('single ride screen (plan CP-01)', () => {
-  it('with the switch off keeps the current page', async () => {
-    localStorage.clear();
-    state.journey = 'off';
-    open();
-    expect(await screen.findByRole('heading', { level: 1, name: 'Corridas' })).toBeInTheDocument();
-    // Without a network, the current page says the same plain words, and shows none of its old links (DD235)
-    expect(screen.getByRole('heading', { level: 2, name: t.semRedeTitulo })).toBeInTheDocument();
-    noOldLinks();
-  });
 
   it('without a network says so plainly, with one way out and no other choice', async () => {
     open();

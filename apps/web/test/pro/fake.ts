@@ -31,6 +31,16 @@ export interface ProFake extends FakeSupabase {
   };
 }
 
+/** public.resend_quote (20261229050000): back to a draft with the new offer, and sent, in one step. */
+export const resendQuote = (quotes: TableHandler, args: Record<string, unknown> | undefined): Result => {
+  const { p_quote, ...rest } = args as Record<string, unknown>;
+  const change = (payload: unknown) =>
+    quotes({ table: 'quotes', op: 'update', payload, filters: [['eq', 'id', p_quote]] } as unknown as TableCall) as Result;
+  const columns = Object.fromEntries(Object.entries(rest).map(([name, value]) => [name === 'p_provider_client' ? 'provider_client_id' : name.slice(2), value]));
+  const draft = change({ ...columns, status: 'draft' });
+  return draft.error ? draft : change({ status: 'sent' });
+};
+
 export const createProFake = (): ProFake => {
   const base = createFakeSupabase();
   const fake = base as ProFake;
@@ -59,6 +69,7 @@ export const createProFake = (): ProFake => {
     baseReset();
     fake.rpcs.service_commission_options = () => ok([]);
     fake.rpcs.compute_platform_fee = () => ok(0);
+    fake.rpcs.resend_quote = args => resendQuote(fake.tables.quotes, args);
     fake.uploads = [];
     fake.removed = [];
     fake.uploadError = null;
@@ -104,7 +115,7 @@ export const providerRow = (overrides: Record<string, unknown> = {}) => ({
   avatar_path: null,
   status: 'approved',
   plan: 'free',
-  base_neighborhood_id: null,
+  base_neighborhood_id: 'nb-lapa',
   accepts_platform_requests: true,
   created_at: '2026-10-01T12:00:00Z',
   ...overrides,
@@ -171,7 +182,10 @@ export const baseTables = ({ provider }: ProTables): Record<string, TableHandler
   providers: () => ok(provider),
   consents: (call: TableCall) =>
     call.op === 'insert' ? ok({ id: 'c-new', at: '2026-10-22T12:00:00Z', ...(call.payload as object) }) : ok(acceptedConsents()),
-  neighborhoods: () => ok(NEIGHBORHOODS),
+  neighborhoods: call => {
+    const id = call.filters.find(filter => filter[1] === 'id')?.[2];
+    return ok(id === undefined ? NEIGHBORHOODS : NEIGHBORHOODS.find(item => item.id === id) ?? null);
+  },
 });
 
 export const signInProvider = (fake: FakeSupabase): void => {

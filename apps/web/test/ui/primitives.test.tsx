@@ -7,6 +7,7 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import Field from '../../components/ui/Field';
 import Skeleton from '../../components/ui/Skeleton';
 import ToastProvider from '../../components/ui/ToastProvider';
+import { AuthProvider } from '../../contexts/AuthContext';
 import { useToast } from '../../components/ui/useToast';
 import { dangerButton, primaryButton, secondaryButton } from '../../components/ui/classes';
 import { expectAccessibleScreen } from '../a11y/contract';
@@ -218,9 +219,9 @@ describe('toast', () => {
 
   it('announces the message in a polite live region that is always in the page', () => {
     render(
-      <ToastProvider>
+      <AuthProvider><ToastProvider>
         <Trigger />
-      </ToastProvider>,
+      </ToastProvider></AuthProvider>,
     );
     const region = screen.getByRole('status');
     expect(region).toHaveAttribute('aria-live', 'polite');
@@ -234,9 +235,9 @@ describe('toast', () => {
   it('removes the message by itself after its time', () => {
     vi.useFakeTimers();
     render(
-      <ToastProvider>
+      <AuthProvider><ToastProvider>
         <Trigger duration={3000} />
-      </ToastProvider>,
+      </ToastProvider></AuthProvider>,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
     act(() => {
@@ -251,9 +252,9 @@ describe('toast', () => {
 
   it('removes one message by its close button and keeps the others', () => {
     render(
-      <ToastProvider>
+      <AuthProvider><ToastProvider>
         <Trigger duration={0} />
-      </ToastProvider>,
+      </ToastProvider></AuthProvider>,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));

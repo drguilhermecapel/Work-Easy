@@ -13,8 +13,7 @@ vi.mock('../../lib/supabase', async () => {
 });
 vi.mock('../../config/features', async importOriginal => {
   const original = await importOriginal<typeof import('../../config/features')>();
-  const uiJourneys = { ...original.DEFAULT_SETTINGS.uiJourneys, trabalho: 'opt_in' as const };
-  return { ...original, loadPublicSettings: () => Promise.resolve({ ...original.DEFAULT_SETTINGS, uiJourneys, callNowEnabled: callNow.on }) };
+  return { ...original, loadPublicSettings: () => Promise.resolve({ ...original.DEFAULT_SETTINGS, callNowEnabled: callNow.on }) };
 });
 const callNow = vi.hoisted(() => ({ on: false }));
 const cue = vi.hoisted(() => vi.fn());
@@ -49,8 +48,6 @@ let provider: Record<string, unknown>;
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('we-ui-2', 'nova');
-  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ trabalho: 'opt_in' }));
   callNow.on = false;
   cue.mockReset();
   steps.mockReset();
@@ -98,10 +95,12 @@ const comeBack = () => act(async () => void document.dispatchEvent(new Event('vi
 
 describe('to accept now', () => {
   it('shows what the person receives and accepts in one tap, once', async () => {
-    bookings = [booking('b1')];
+    bookings = [booking('b1', { neighborhoods: { name: 'Lapa' } })];
     renderPro('/pro/pedidos');
     const card = within((await screen.findByRole('region', { name: 'Para aceitar agora' })) as HTMLElement);
     expect(card.getByText('15/01/2030, 09:00 às 13:00')).toBeInTheDocument();
+    // Where it will be, before the yes (DD248)
+    expect(card.getByText(t.bairro('Lapa'))).toBeInTheDocument();
     expect(await card.findByText(/Você recebe R\$\s135,00/)).toBeInTheDocument();
     expect(card.getByText(/comissão de R\$\s15,00/)).toBeInTheDocument();
     expectAccessibleScreen();
@@ -109,7 +108,7 @@ describe('to accept now', () => {
     expect(await screen.findByText(/O cliente precisa pagar antes de você começar/)).toBeInTheDocument();
     expect(moves()).toEqual([{ p_booking: 'b1', p_to: 'accepted', p_reason: null }]);
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Para aceitar agora' })).not.toBeInTheDocument());
-    expect(steps).toHaveBeenCalledWith('resposta', 'jornada', 'done', { hasAccount: true, uiVersion: 'nova' });
+    expect(steps).toHaveBeenCalledWith('resposta', 'jornada', 'done', { hasAccount: true });
   });
 
   it('without commission says what the client pays, and that the fee of the payment is taken from it', async () => {
@@ -189,7 +188,7 @@ describe('open requests', () => {
     renderPro('/pro/pedidos');
     expect(await screen.findByText('Faxina r1')).toBeInTheDocument();
     expect(cue).not.toHaveBeenCalled();
-    await waitFor(() => expect(steps).toHaveBeenCalledWith('resposta', 'pedido_visto', 'done', { hasAccount: true, uiVersion: 'nova' }));
+    await waitFor(() => expect(steps).toHaveBeenCalledWith('resposta', 'pedido_visto', 'done', { hasAccount: true }));
     requests = [request('r1'), request('r2')];
     await comeBack();
     expect(await screen.findByText('Chegou um pedido novo.')).toBeInTheDocument();
@@ -216,7 +215,7 @@ describe('open requests', () => {
   it('says where and how many prices the client already has, in everyday words', async () => {
     requests = [request('r1'), request('r2', { proposal_count: 0, urgent: true })];
     renderPro('/pro/pedidos');
-    expect(await screen.findAllByText('Bairro: Lapa')).toHaveLength(2);
+    expect(await screen.findAllByText('Onde: Lapa')).toHaveLength(2);
     expect(screen.getByText('O cliente já tem 1 preço. O máximo é 3.')).toBeInTheDocument();
     expect(screen.getByText('Ninguém mandou preço ainda.')).toBeInTheDocument();
     expect(screen.queryByText(/proposta/i)).not.toBeInTheDocument();
@@ -475,7 +474,7 @@ describe('a call for now (plan SC-12)', () => {
     const card = within((await screen.findByRole('region', { name: 'Chamando agora' })) as HTMLElement);
     expect(card.getByText(/Você recebe R\$\s81,00/)).toBeInTheDocument();
     expect(card.getByText(/comissão de R\$\s9,00/)).toBeInTheDocument();
-    expect(card.getByText('Bairro: Lapa')).toBeInTheDocument();
+    expect(card.getByText('Onde: Lapa')).toBeInTheDocument();
     expect(screen.getAllByText('Faxina r1')).toHaveLength(1);
     expectAccessibleScreen();
     await userEvent.dblClick(card.getByRole('button', { name: 'Aceitar e chegar em até 1 hora' }));

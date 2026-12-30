@@ -76,7 +76,7 @@ function OptionalRecording({ allowed, onFile }: { allowed: boolean; onFile: (f: 
     </div>
   );
 }
-function Case({ item, status, refresh }: { item: SafetyCase; status: SafetyStatus; refresh: () => void }) {
+export function Case({ item, status, refresh }: { item: SafetyCase; status: SafetyStatus; refresh: () => void }) {
   const a = useAction(refresh);
   const [file, setFile] = useState<File>();
   const [consent, setConsent] = useState(false);
@@ -187,6 +187,84 @@ function Case({ item, status, refresh }: { item: SafetyCase; status: SafetyStatu
     </article>
   );
 }
+type Action = ReturnType<typeof useAction>;
+export function LostChecks({ status, action: a }: { status: SafetyStatus; action: Action }) {
+  return (
+    <>
+      {status.lost_checks?.map((c) => (
+        <div key={c.protocol}>
+          <p>O plantão solicita que confira se ficou um objeto neste trecho. Protocolo {c.protocol}.</p>
+          <TaskButton
+            disabled={a.busy}
+            onClick={() =>
+              void a.run('located:' + c.protocol, async (key) => {
+                await safety.update(c.protocol, 'item_found', null, key);
+                return 'Plantão informado.';
+              })
+            }
+          >
+            Informar objeto localizado
+          </TaskButton>
+        </div>
+      ))}
+    </>
+  );
+}
+/** The car and where it was last seen. */
+export function Facts({ status }: { status: SafetyStatus }) {
+  return (
+    <>
+      {status.vehicle && (
+        <p>
+          Veículo {status.vehicle.model} · {status.vehicle.plate}
+        </p>
+      )}
+      {status.location && (
+        <p>
+          Última posição {status.location.lat.toFixed(5)}°, {status.location.lng.toFixed(5)}° em{' '}
+          {when(status.location.at)}.
+        </p>
+      )}
+    </>
+  );
+}
+/** The insurance, and the agreement to record. */
+export function Protection({ leg, status, action: a }: { leg: string; status: SafetyStatus; action: Action }) {
+  return (
+    <>
+      {status.policy && (
+        <details>
+          <summary>Proteção e canal de sinistro</summary>
+          <p>
+            {status.policy.insurer} · {status.policy.coverage}
+          </p>
+          <p>Exclusões: {status.policy.exclusions}</p>
+          <p>
+            {status.policy.territory} · de {when(status.policy.from)} até {when(status.policy.until)}
+          </p>
+          <p>Canal homologado: {status.policy.claim_channel}</p>
+        </details>
+      )}
+      {status.media_enabled && ['accepted', 'arriving', 'boarded'].includes(status.status) && (
+        <div>
+          <p>A gravação é voluntária. Avise os ocupantes. A captura no app depende de confirmação das duas partes.</p>
+          <TaskButton
+            disabled={a.busy}
+            onClick={() =>
+              void a.run('notice', async () => {
+                await safety.notice(leg, !status.notice_given);
+              })
+            }
+          >
+            {status.notice_given
+              ? 'Revogar concordância com gravação'
+              : 'Confirmar ciência e concordância com gravação'}
+          </TaskButton>
+        </div>
+      )}
+    </>
+  );
+}
 export function Incident({ leg, status, refresh }: { leg: string; status: SafetyStatus; refresh: () => void }) {
   const a = useAction(refresh);
   const [category, setCategory] = useState('accident');
@@ -218,17 +296,7 @@ export function Incident({ leg, status, refresh }: { leg: string; status: Safety
           </TaskButton>
         </div>
       )}
-      {status.vehicle && (
-        <p>
-          Veículo {status.vehicle.model} · {status.vehicle.plate}
-        </p>
-      )}
-      {status.location && (
-        <p>
-          Última posição {status.location.lat.toFixed(5)}°, {status.location.lng.toFixed(5)}° em{' '}
-          {when(status.location.at)}.
-        </p>
-      )}
+      <Facts status={status} />
       {status.simulation ? (
         <TaskButton onClick={() => setDialNotice('Ensaio de abertura do discador. Nenhuma chamada foi iniciada.')}>
           Ensaiar discador de emergência
@@ -245,36 +313,7 @@ export function Incident({ leg, status, refresh }: { leg: string; status: Safety
         )
       )}
       {dialNotice && <p role="status">{dialNotice}</p>}
-      {status.policy && (
-        <details>
-          <summary>Proteção e canal de sinistro</summary>
-          <p>
-            {status.policy.insurer} · {status.policy.coverage}
-          </p>
-          <p>Exclusões: {status.policy.exclusions}</p>
-          <p>
-            {status.policy.territory} · de {when(status.policy.from)} até {when(status.policy.until)}
-          </p>
-          <p>Canal homologado: {status.policy.claim_channel}</p>
-        </details>
-      )}
-      {status.media_enabled && ['accepted', 'arriving', 'boarded'].includes(status.status) && (
-        <div>
-          <p>A gravação é voluntária. Avise os ocupantes. A captura no app depende de confirmação das duas partes.</p>
-          <TaskButton
-            disabled={a.busy}
-            onClick={() =>
-              void a.run('notice', async () => {
-                await safety.notice(leg, !status.notice_given);
-              })
-            }
-          >
-            {status.notice_given
-              ? 'Revogar concordância com gravação'
-              : 'Confirmar ciência e concordância com gravação'}
-          </TaskButton>
-        </div>
-      )}
+      <Protection leg={leg} status={status} action={a} />
       <label className="block">
         Tipo de ocorrência{' '}
         <select className={inputClass} value={category} onChange={(e) => setCategory(e.target.value)}>
@@ -289,22 +328,7 @@ export function Incident({ leg, status, refresh }: { leg: string; status: Safety
       >
         Abrir ocorrência com o plantão
       </TaskButton>
-      {status.lost_checks?.map((c) => (
-        <div key={c.protocol}>
-          <p>O plantão solicita que confira se ficou um objeto neste trecho. Protocolo {c.protocol}.</p>
-          <TaskButton
-            disabled={a.busy}
-            onClick={() =>
-              void a.run('located:' + c.protocol, async (key) => {
-                await safety.update(c.protocol, 'item_found', null, key);
-                return 'Plantão informado.';
-              })
-            }
-          >
-            Informar objeto localizado
-          </TaskButton>
-        </div>
-      ))}
+      <LostChecks status={status} action={a} />
       {status.cases.map((c) => (
         <Case key={c.protocol} item={c} status={status} refresh={refresh} />
       ))}

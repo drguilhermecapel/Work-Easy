@@ -14,6 +14,7 @@ import WhenQuestion from '../../components/cliente/WhenQuestion';
 import Button from '../../components/ui/Button';
 import StepFlow, { type FlowState, type FlowStep } from '../../components/ui/StepFlow';
 import { simpleInput, simpleLabel } from '../../components/ui/classes';
+import { useLateNotice } from '../../components/ui/useLateNotice';
 import { simpleScope } from '../../components/ui/simpleScope';
 import { loadPublicSettings } from '../../config/features';
 import { openServices } from '../../config/launchCell';
@@ -22,6 +23,7 @@ import { chamarAgora } from '../../copy/cliente/chamarAgora';
 import { naHora } from '../../copy/cliente/naHora';
 import { pedido as t } from '../../copy/cliente/pedido';
 import { bairro } from '../../copy/comum/bairro';
+import { falha } from '../../copy/comum/falha';
 import { districtLabel, searchDistricts } from '../../lib/districtSearch';
 import { AppError, toAppError } from '../../lib/errors';
 import { trackStep, type JourneyStep, type StepPhase } from '../../lib/journey';
@@ -52,7 +54,7 @@ import {
 } from './pedidoGuiadoModel';
 import { useServiceSearch } from './useServiceSearch';
 
-// The request in 3 decisions of plan SC-05 (ui_journeys.cliente): what, where, when, then one screen to confirm.
+// The request in 3 decisions of plan SC-05: what, where, when, then one screen to confirm.
 // The answers and the screen the person is on are kept for 24 hours (lib/useDraft.ts), so signing in on the way
 // comes back to the confirmation. Sending is idempotent: the same request id is reused on a retry.
 
@@ -173,6 +175,7 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
   const attempt = useRef<{ key: string; id: string } | null>(null);
   const sending = useRef(false);
   const whenHere = useWhenHere();
+  const late = useLateNotice();
   const { goOn, goOnSent, going, sent, setSent } = useGoOn();
 
   // The first field shows the phrase, or the service that a link named
@@ -185,15 +188,10 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
   // The answer in the draft holds while the list loads, and when it fails
   const districtName = listed?.name ?? (remote.data || !draft.neighborhood ? undefined : draft.neighborhoodName);
   const district = districtName ? { id: draft.neighborhood, name: districtName, label: districtLabel(districtName, draft.known) } : null;
-  const pilot = settings.data?.pilotNeighborhoods ?? [];
-  // A list of the owner that names no district (a typo) must not close the whole city
-  const served = remote.data?.filter(item => pilot.includes(item.slug)) ?? [];
-  const isOutside = (id: string) => served.length > 0 && !served.some(item => item.id === id);
-  const outside = !!listed && isOutside(listed.id);
-  // With the launch cell on, a service it has not opened takes only the waiting list, in any district
-  const open = served.length > 0 ? openServices(pilot, settings.data?.featuredOccupations ?? []) : null;
+  // A service that the owner has not opened takes only the waiting list, wherever it is
+  const open = openServices(settings.data?.featuredOccupations ?? []);
   const soon = !!occupation && open !== null && !open.includes(occupation.slug);
-  const waits = outside || (soon && !!district);
+  const waits = soon && !!district;
   /** "Qual é a sua cidade?" is open: "Continuar" would look like the button of that question. */
   const [cityOpen, setCityOpen] = useState(false);
 
@@ -284,6 +282,7 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
       return true;
     } catch (err) {
       setError(err);
+      late.failed(falha.oQue.pedido, err);
       onError?.(toAppError(err));
       return false;
     } finally {
@@ -305,7 +304,7 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
           neighborhoodId: district.id,
           notes: buildDescription(draft, occupation.name, district.label),
         });
-        trackStep('pedido', 'jornada', 'done', { hasAccount: true, uiVersion: 'nova' });
+        trackStep('pedido', 'jornada', 'done', { hasAccount: true });
         return `/atendimentos/${id}`;
       },
       ({ code }) => {
@@ -407,8 +406,8 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
           initialText={districtText}
           onText={setDistrictText}
           onChange={(id, known) => update({ neighborhood: id, neighborhoodName: remote.data?.find(item => item.id === id)?.name, known })}
-          onPick={id => {
-            if (!soon && !isOutside(id)) next();
+          onPick={() => {
+            if (!soon) next();
           }}
         />
         {!!remote.error && (
@@ -421,7 +420,7 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
             key={`${occupation?.slug}:${district.id}`}
             district={{ value: district.id, name: district.label }}
             occupationSlug={occupation?.slug ?? null}
-            soonService={soon ? occupation.name : undefined}
+            soonService={occupation?.name ?? ''}
             userId={auth.authUser?.id ?? null}
           />
         )}
@@ -517,7 +516,7 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
         />
         {alone && district && (
           <div role="status" className="space-y-1 rounded-xl border border-amber-100 bg-amber-50 p-3 text-base text-gray-800">
-            <p className="font-semibold">{t.ninguem(draft.known ?? district.name)}</p>
+            <p className="font-semibold">{t.ninguem}</p>
             <p>{t.ninguemAjuda}</p>
           </div>
         )}
@@ -556,7 +555,7 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
   };
 
   const onStep = useCallback(
-    (id: string, phase: StepPhase) => trackStep('pedido', id as JourneyStep<'pedido'>, phase, { hasAccount: signedIn, uiVersion: 'nova' }),
+    (id: string, phase: StepPhase) => trackStep('pedido', id as JourneyStep<'pedido'>, phase, { hasAccount: signedIn }),
     [signedIn],
   );
   const steps = short ? [whereStep, whenStep, confirmStep] : [whatStep, whereStep, whenStep, confirmStep];

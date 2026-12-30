@@ -9,13 +9,12 @@ vi.mock('../../lib/supabase', async () => {
   const { createProFake } = await import('./fake');
   return { supabase: createProFake(), backendEnabled: true };
 });
-let journey: 'off' | 'opt_in';
 vi.mock('../../config/features', async importOriginal => {
   const original = await importOriginal<typeof import('../../config/features')>();
   return {
     ...original,
     loadPublicSettings: () =>
-      Promise.resolve({ ...original.DEFAULT_SETTINGS, uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, trabalho: journey } }),
+      Promise.resolve({ ...original.DEFAULT_SETTINGS }),
   };
 });
 
@@ -30,9 +29,6 @@ let teams: unknown[];
 beforeEach(() => {
   vi.restoreAllMocks();
   localStorage.clear();
-  localStorage.setItem('we-ui-2', 'nova');
-  journey = 'opt_in';
-  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ trabalho: 'opt_in' }));
   teams = [];
   fake.reset();
   signInProvider(fake);
@@ -115,14 +111,5 @@ describe('tabs of the work area', () => {
     ]);
     expect(nav.querySelector('[aria-current]')).toBeNull();
     expect(screen.getByRole('link', { name: 'Mais' })).toHaveAttribute('href', '/pro/mais');
-  });
-
-  it('keeps the ten tabs and no "Mais" with the switch off', async () => {
-    journey = 'off';
-    localStorage.clear();
-    renderPro('/pro/servicos');
-    // The simple screens are the default: the ten tabs come when the switch has been read
-    await waitFor(() => expect(within(screen.getByRole('navigation', { name: 'Ferramentas do profissional' })).getAllByRole('link')).toHaveLength(10));
-    expect(screen.queryByRole('link', { name: 'Mais' })).not.toBeInTheDocument();
   });
 });

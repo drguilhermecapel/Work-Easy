@@ -278,3 +278,14 @@ describe('E addresses', () => {
     expect(where()).toBe(b); expect(field(t.oQue)).toHaveValue('Faxina');
   });
 });
+
+it('says that the number of the card does not go when the name becomes another person, until one is written', async () => {
+  await visit('/pro/orcamentos?cliente=cli-1');
+  await retype(t.cliente, 'Bruno Lima');
+  expect(screen.getByLabelText(t.cliente)).toHaveAccessibleDescription(t.semCelular('Carlos Dias'));
+  await more();
+  await retype(PHONE, Y);
+  expect(screen.queryByText(t.semCelular('Carlos Dias'))).not.toBeInTheDocument();
+  await retype(t.cliente, 'Carlos Dias');
+  expect(screen.queryByText(t.semCelular('Carlos Dias'))).not.toBeInTheDocument();
+});

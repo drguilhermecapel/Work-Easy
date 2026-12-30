@@ -41,11 +41,11 @@ describe('check-bundle-size', () => {
     expect(result.stdout).toContain('inventário: todos os scripts');
     const { results } = JSON.parse(runGate(makeDist(Buffer.from('0')), true).stdout);
     expect(Object.fromEntries(results.map(({ key, budget }: { key: string; budget: number }) => [key, budget / 1024])))
-      .toEqual({ initial: 194, home: 325, route: 15, catalog: 135, policies: 10, css: 16, theme: 3, maps: 470, mobility: 374, shifts: 105, busca: 10, total: 815 });
+      .toEqual({ initial: 192, home: 320, route: 15, catalog: 135, policies: 10, css: 15, theme: 3, maps: 470, mobility: 384, shifts: 105, busca: 10, total: 756 });
   });
 
   it('fails when the first load grows past its budget, and names the line that is over', () => {
-    // Random bytes do not compress: 250 kB of them is about 250 kB of gzip, over the 191 kB initial budget.
+    // Random bytes do not compress: 250 kB of them is about 250 kB of gzip, over the budget of the first load.
     const heavy = Buffer.from(randomBytes(250_000).toString('base64'));
     const result = runGate(makeDist(heavy));
     expect(result.status).toBe(1);
@@ -90,8 +90,8 @@ describe('check-bundle-size', () => {
     const html = (...sheets: string[]) => writeFileSync(join(dist, 'index.html'),
       '<!doctype html><script type="module" src="/assets/index-AbC123xY.js"></script>'
       + sheets.map(sheet => `<link rel="stylesheet" href="/assets/${sheet}">`).join(''));
-    // 15.5 kB of app CSS is inside its 16 kB; 1.5 kB of theme beside it would not fit in the same line
-    writeFileSync(join(dist, 'assets', app), randomBytes(15_500));
+    // 14.4 kB of app CSS is inside its 15 kB; 1.5 kB of theme beside it would not fit in the same line
+    writeFileSync(join(dist, 'assets', app), randomBytes(14_700));
     writeFileSync(join(dist, 'assets', theme), randomBytes(1_500));
     html(app);
     const apart = runGate(dist);
@@ -136,7 +136,7 @@ describe('check-bundle-size', () => {
     expect(runGate(dist).stdout).not.toMatch(/ACIMA jornadas opcionais/);
     // The complete modality journeys and operating registries belong to it too, and push it over the ceiling
     for (const name of ['Modalidades', 'ShuttleSeats', 'HourlyBlock', 'Intercity', 'RideModeTransit', 'RideModeRental',
-      'RideModePoolRegistry', 'RideModeAutonomous', 'TransitPanel', 'RentalPanel', 'AutonomousPanel', 'RideArrivingStep', 'DriveMode', 'driverPush', 'RideEndStep', 'RideHistory']) chunk(name);
+      'RideModePoolRegistry', 'RideModeAutonomous', 'TransitPanel', 'RentalPanel', 'AutonomousPanel', 'RideArrivingStep', 'DriveMode', 'driverPush', 'RideEndStep', 'RideHistory', 'RideNow']) chunk(name);
     const over = runGate(dist);
     expect(over.stdout).toMatch(/ACIMA jornadas opcionais/);
     expect(over.stdout).not.toMatch(/ACIMA JavaScript do app/);

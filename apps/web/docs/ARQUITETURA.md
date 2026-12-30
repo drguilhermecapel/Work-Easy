@@ -154,7 +154,8 @@ citadas pelo número completo (109 arquivos em 25/11/2026).
   `price_units price_unit[]`, `locations service_location[]`, `notes text`,
   `confidence text check in ('conferido','a_confirmar')`, `sources text[]`).
 - `neighborhoods` (`id uuid pk`, `city text`, `name text`, `slug text unique`,
-  `zone text`). Semente: bairros de São Paulo (`data/neighborhoods.json`).
+  `zone text`). Semente: os 96 distritos de São Paulo e as outras 38 cidades da região metropolitana
+  (`data/neighborhoods.json`, DD246).
 - `platform_settings` (`key text pk`, `value jsonb`, `internal bool default false`
   (chave interna: só admin lê), `updated_at`). Chaves:
   `commission_enabled` (false), `commission_bps` (1200), `escrow_enabled` (false),
@@ -217,7 +218,9 @@ citadas pelo número completo (109 arquivos em 25/11/2026).
   `private.occupation_missing_steps` devolve vazio sem política, por isso quem a chama confere
   antes `private.occupation_has_policy`. `scripts/generate-seed.mjs` recusa um catálogo com
   ocupação sem política, para o seed dar uma política a toda ocupação.
-- `provider_neighborhoods` (`provider_id`, `neighborhood_id`, pk composta).
+- `provider_neighborhoods` (`provider_id`, `neighborhood_id`, pk composta). Desde a DD246 não limita nada: quem disse onde
+  está (`providers.base_neighborhood_id`) atende a região inteira (`private.provider_serves`), e `private.place_order` mostra e
+  avisa primeiro quem está mais perto.
 - `provider_documents` (`id`, `provider_id`, `step verification_step`,
   `storage_path`, `status document_status default 'submitted'`, `reviewed_by`,
   `reviewed_at`, `expires_at date`, `rejection_reason`). Arquivos no bucket
@@ -437,7 +440,8 @@ citadas pelo número completo (109 arquivos em 25/11/2026).
 - `reviews` (`id`, `booking_id unique`, `client_id`, `provider_id`,
   `rating smallint 1-5`, `comment text <= 1000`, `published bool default true`).
   Insert só se o atendimento é do cliente, é de origem `platform`, está
-  `completed`/`released` e tem pagamento `received`/`confirmed`/`released` pelo app. Se a
+  `completed`/`released` e tem pagamento `received`/`confirmed`/`released` pelo app; ou, pago
+  direto, está `released` por confirmação do próprio cliente e sem pagamento `held`/`refunded` (DD245). Se a
   ocupação tem `rating_ranking = false`, `published` é forçado a false (fica só para o
   prestador e o admin). O autor edita `rating` e `comment`; só o admin muda `published`
   (uma avaliação ocultada pela moderação continua oculta).
@@ -983,12 +987,11 @@ banco. Mudou aqui, muda `supabase/functions` no mesmo commit.
 
 - Textos de tela em `copy/<área>/<tela>.ts`, erros com próxima ação em
   `copy/comum/erros.ts` e `ERROR_ACTIONS`: [textos.md](arquitetura/textos.md).
-- Tela nova ao lado da antiga, por jornada: `ui_journeys` em `platform_settings`
-  (`off`, `opt_in`, `on`; desde DD237, as quatro em `on`, no banco e no padrão do
-  código), escolha do aparelho com `?ui=nova`, `?ui=antiga` (só naquela aba) ou
-  `?ui=padrao` (`lib/uiMode.ts`, `lib/useJourney.ts`). Chaves `surface_*` tiram
-  partes do menu sem apagar nada (`components/navItems.ts`). O lado do menu (quem
-  precisa ou quem trabalha) segue a página aberta (`sideOf`).
+- Cada tela tem uma versão só. A escolha entre a antiga e a nova (`ui_journeys`,
+  `?ui=`) saiu com as telas antigas (DD250). Chaves `surface_*` em
+  `platform_settings` tiram partes do menu sem apagar nada
+  (`components/navItems.ts`, `lib/useRidesShown.ts`). O lado do menu (quem precisa
+  ou quem trabalha) segue a página aberta (`sideOf`).
 
 ### Rotas novas
 

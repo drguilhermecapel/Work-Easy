@@ -6,10 +6,10 @@ import { AppError } from '../../lib/errors';
 import { currencySymbol, formatCents } from '../../lib/money';
 import { newId } from '../../lib/newId';
 import { formatPhoneBR } from '../../lib/phone';
+import { nameWords, samePerson } from '../../lib/samePerson';
 import { formatDateBR, todayInSaoPaulo } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
 import { clearDraft, draftKeys, readDraft, writeDraft } from '../../lib/useDraft';
-import { useJourney } from '../../lib/useJourney';
 import { useOpenForm } from '../../lib/useOpenForm';
 import { openExternalLink } from '../../platform/external';
 import { quoteSuggestionNotes, suggestionDrafts, trackSuggestion, withIntro, type QuoteSuggestion } from '../../services/aiAssist';
@@ -69,7 +69,7 @@ const NEW = 'novo';
 /** Who each id was given to in this page: an address from before, or of who used this phone with another account, gets a new one. */
 const given = new Map<string, string>();
 
-const typedOf = (quote: QuoteRow | null, preset: ClientRow | undefined, simple: boolean): QuoteTyped => {
+const typedOf = (quote: QuoteRow | null, preset: ClientRow | undefined): QuoteTyped => {
   const client = quote
     ? { id: quote.provider_client_id ?? '', name: quote.client_name ?? '', phone: formatPhoneBR(quote.client_phone), settled: true }
     : preset ? { id: preset.id, name: preset.name, phone: formatPhoneBR(preset.phone) } : null;
@@ -79,29 +79,27 @@ const typedOf = (quote: QuoteRow | null, preset: ClientRow | undefined, simple: 
     clientName: client?.name ?? '',
     clientPhone: null,
     items: itemsOf(quote),
-    short: simple && (!quote || (quote.items.length === 1 && quote.items[0].quantity === 1 && quote.items[0].description === quote.title)),
+    short: !quote || (quote.items.length === 1 && quote.items[0].quantity === 1 && quote.items[0].description === quote.title),
     validUntil: quote?.valid_until ?? '',
     notes: quote?.notes ?? '',
   };
 };
 
-const TITLES = new Set(['seu', 'dona', 'sr', 'sra', 'dr', 'dra']);
-const wordsOf = (name: string): string[] => {
-  const words = name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\./g, ' ').trim().split(/\s+/);
-  const own = words.filter(word => !TITLES.has(word));
-  return own.length > 0 ? own : words;
-};
 /**
  * The link and the phone of a client go with the name: under another one they stay out, or the quote of one client
  * would go to the WhatsApp of another. The same first name with the rest of the name ("João Silva", "Dona Maria Lima"
- * for "Maria", and not "Ana Maria") is the same person; in a saved quote, so is a corrected surname. The name typed
- * back brings them back. The rule goes with the client: a quote tried and opened again still speaks of the same person.
+ * for "Maria", and not "Ana Maria") is the same person; in a saved quote, so is a name made shorter or corrected, and
+ * not another surname (lib/samePerson.ts). The name typed back brings them back. The rule goes with the client: a quote
+ * tried and opened again still speaks of the same person.
  */
 const clientOf = ({ client, clientName }: QuoteTyped): QuoteClient | null => {
   if (!client?.name) return client;
-  const [typed, own] = [wordsOf(clientName), wordsOf(client.name)];
-  return typed[0] === own[0] && (client.settled || own.every(word => typed.includes(word))) ? client : null;
+  const [typed, own] = [nameWords(clientName), nameWords(client.name)];
+  const same = client.settled ? samePerson(clientName, client.name) : typed[0] === own[0] && own.every(word => typed.includes(word));
+  return same ? client : null;
 };
+/** The number typed by hand was for somebody else, and not for the client of the card with a slip in the name. */
+const forAnother = (typed: QuoteTyped): boolean => !clientOf(typed) && !samePerson(typed.clientName, typed.client?.name ?? '');
 
 /** Items typed as text → items for the server; null fields are reported to the user, never guessed. */
 const parseItems = (drafts: ItemDraft[]): QuoteItem[] =>
@@ -154,35 +152,6 @@ const SharePanel: React.FC<{ quote: QuoteRow }> = ({ quote }) => {
 const schedulingMessage = (quote: QuoteRow): string =>
   `Olá${quote.client_name ? `, ${quote.client_name}` : ''}! Podemos combinar o horário para o serviço do orçamento "${quote.title}"? Quais dias e horários funcionam para você?`;
 
-const QuoteScheduling: React.FC<{ quote: QuoteRow; clientId: string }> = ({ quote, clientId }) => {
-  const [message, setMessage] = useState(schedulingMessage(quote));
-  return (
-    <Card as="section">
-      <SectionTitle id="orc-agendar">Combinar o atendimento</SectionTitle>
-      <div className="space-y-3">
-        <Field id="orc-agendar-mensagem" label="Mensagem para combinar o horário" hint="Revise o texto antes de enviar pelo WhatsApp.">
-          <textarea
-            id="orc-agendar-mensagem"
-            className={inputClass}
-            rows={3}
-            maxLength={1000}
-            value={message}
-            onChange={event => setMessage(event.target.value)}
-          />
-        </Field>
-        <div className="flex flex-wrap gap-3">
-          {message.trim() && (
-            <a href={quoteWhatsAppUrl(quote, message)} target="_blank" rel="noopener noreferrer" className={secondaryButton}>
-              <MessageCircle size={16} aria-hidden="true" /> Abrir mensagem no WhatsApp
-            </a>
-          )}
-          <Link to={`/pro/agenda?cliente=${encodeURIComponent(clientId)}`} className={secondaryButton}>Abrir agenda com este cliente</Link>
-        </div>
-      </div>
-    </Card>
-  );
-};
-
 // ---- Editor -------------------------------------------------------------------------
 
 const isAnswered = (quote: QuoteRow | null): boolean => quote !== null && quote.status !== 'draft' && quote.status !== 'sent';
@@ -197,16 +166,15 @@ const Editor: React.FC<{
   today: string;
   onChanged: () => void;
   onClose: () => void;
-  /** The short mode of plan QT-10 (ui_journeys.trabalho): name, what and how much. */
-  simple: boolean;
+  /** The short mode of plan QT-10: name, what and how much. */
   /** Forgets what was typed before and starts again. */
   onRestart: () => void;
-}> = ({ id, providerId, providerName, clients, initial, defaultClient, today, onChanged, onClose, simple, onRestart }) => {
+}> = ({ id, providerId, providerName, clients, initial, defaultClient, today, onChanged, onClose, onRestart }) => {
   // What was typed before leaving goes on: a draft, or what is still on its way
   const [{ first, preset, mine, kept }] = useState(() => {
     const sent = onTheirWay.get(id);
     const mine = isAnswered(initial) || sent?.providerId !== providerId ? undefined : sent;
-    const kept = isAnswered(initial) ? null : ((simple && readDraft<QuoteTyped>(QUOTE_DRAFT + id)) || mine?.values) ?? null;
+    const kept = isAnswered(initial) ? null : (readDraft<QuoteTyped>(QUOTE_DRAFT + id) || mine?.values) ?? null;
     // Written before the quote was saved: the client the server has is settled from here on
     const settled = Boolean(kept?.client?.id && kept.client.id === initial?.provider_client_id);
     return {
@@ -218,14 +186,16 @@ const Editor: React.FC<{
   });
   const [saved, setSaved] = useState<QuoteRow | null>(first);
   const [values, setValues] = useState<QuoteTyped>(() =>
-    kept ? { ...kept, items: kept.items.map(item => ({ ...item, key: nextKey++ })) } : typedOf(first, preset, simple));
+    kept ? { ...kept, items: kept.items.map(item => ({ ...item, key: nextKey++ })) } : typedOf(first, preset));
   // The client already has it: what is saved goes to them as well, also when only half of it arrived the last time
   const [theirs, setTheirs] = useState(Boolean(mine?.theirs) || first?.status === 'sent');
   const { title, clientName, items, short, validUntil, notes } = values;
   const client = clientOf(values);
   // A number brought back that was typed for somebody else does not go with the name of the client of the card
-  const [others, setOthers] = useState(kept?.clientPhone && !clientOf(kept) ? kept.clientPhone : null);
+  const [others, setOthers] = useState(kept?.clientPhone && forAnother(kept) ? kept.clientPhone : null);
   const clientPhone = (client && values.clientPhone === others ? null : values.clientPhone) ?? client?.phone ?? '';
+  /** Whose number stayed out with a change of name, while no other was written. */
+  const phoneOf = !client && !clientPhone && values.clientPhone !== '' && clientName.trim() && values.client?.phone ? values.client.name : null;
   const [unfolded] = useState(Boolean((kept && ((!preset && (client?.id || clientPhone)) || notes || validUntil)) || (validUntil && validUntil < today)));
   const [busy, setBusy] = useState(mine !== undefined && !mine.failed);
   const [message, setMessage] = useState('');
@@ -237,17 +207,16 @@ const Editor: React.FC<{
   };
   const typed = Boolean(title || notes || validUntil || values.clientPhone || clientName !== (preset?.name ?? '') || items.some(item => item.description || item.price));
   useEffect(() => {
-    if (!simple || saved) return;
+    if (saved) return;
     if (typed) writeDraft(QUOTE_DRAFT + id, values);
     else clearDraft(QUOTE_DRAFT + id);
-  }, [simple, saved, typed, values, id]);
+  }, [saved, typed, values, id]);
   const appliedSuggestion = useRef<string | undefined>(undefined);
   const editedSuggestion = () => {
     void trackSuggestion(appliedSuggestion.current, 'edited');
     appliedSuggestion.current = undefined;
   };
 
-  const shown = (quote: QuoteRow) => effectiveQuoteStatus(quote, today);
   const locked = isAnswered(saved);
   const knownClient = clients.find(client => client.id === saved?.provider_client_id);
   const ownClient = knownClient?.origin === 'own' ? knownClient : undefined;
@@ -258,7 +227,7 @@ const Editor: React.FC<{
   };
 
   const pickClient = (clientId: string) => {
-    const { client, clientName } = typedOf(null, clients.find(item => item.id === clientId), simple);
+    const { client, clientName } = typedOf(null, clients.find(item => item.id === clientId));
     update({ client: client && { ...client, settled: saved !== null }, clientName, clientPhone: null });
   };
 
@@ -285,7 +254,7 @@ const Editor: React.FC<{
 
   /** What goes to the server; in the short mode the messages speak of its own two fields. */
   const itemsToSave = (): QuoteItem[] => {
-    if (!simple || !short) return parseItems(items);
+    if (!short) return parseItems(items);
     if (title.trim().length < 2) throw new AppError('invalid_input', { message: t.faltaOQue });
     const price = parseReaisToCents(items[0]?.price ?? '');
     if (price === null) throw new AppError('invalid_input', { message: t.faltaQuanto });
@@ -296,11 +265,11 @@ const Editor: React.FC<{
     setBusy(false);
     if (quote) {
       setSaved(quote);
-      setValues(current => (current.clientName.trim() === (quote.client_name ?? '') ? { ...current, client: typedOf(quote, undefined, simple).client, clientPhone: null } : current));
+      setValues(current => (current.clientName.trim() === (quote.client_name ?? '') ? { ...current, client: typedOf(quote, undefined).client, clientPhone: null } : current));
     }
     if (quote?.status === 'sent') setTheirs(true);
     if (failed) setError(failed);
-    else setMessage(simple ? (send ? t.pronto : quote?.status === 'sent' ? 'Orçamento salvo.' : t.salvo) : send ? 'Orçamento enviado. Compartilhe o link com o cliente.' : 'Orçamento salvo.');
+    else setMessage(send ? t.pronto : quote?.status === 'sent' ? 'Orçamento salvo.' : t.salvo);
   };
   const arrived = useEffectEvent(show);
   useEffect(() => {
@@ -318,7 +287,7 @@ const Editor: React.FC<{
       // On the phone before it goes: a page closed now finds it again under the same id
       const tried = { ...values, tried: true };
       setValues(tried);
-      if (simple && (!saved || readDraft(QUOTE_DRAFT + id))) writeDraft(QUOTE_DRAFT + id, tried);
+      if (!saved || readDraft(QUOTE_DRAFT + id)) writeDraft(QUOTE_DRAFT + id, tried);
       const answer = saveAndSendQuote(input, send || theirs).then(result => settle(id, result));
       onTheirWay.set(id, { providerId, values: tried, send, theirs, answer });
       outcome = await answer;
@@ -429,11 +398,6 @@ const Editor: React.FC<{
       <SharePanel quote={saved} />
       {saved.status === 'accepted' && (
         <div className="mt-3 space-y-1">
-          {!simple && (
-            <p className="text-sm">
-              O cliente aceitou. <Link to={`/pro/cobrancas?orcamento=${saved.id}`} className={linkClass}>Cobrar este orçamento</Link>
-            </p>
-          )}
           <p>
             <NfseLink />
           </p>
@@ -472,7 +436,7 @@ const Editor: React.FC<{
     </section>
   );
 
-  if (simple && !locked) {
+  if (!locked) {
     const send = async () => {
       const quote = await persist(true);
       // Within the seconds the browser still counts as this tap; when it refuses, the button below opens it
@@ -491,7 +455,7 @@ const Editor: React.FC<{
           )}
           {/* A price changed while it is on its way would show here, and not to the client */}
           <fieldset disabled={busy} className="min-w-0 space-y-5">
-            <Field id="orc-nome" label={t.cliente}>
+            <Field id="orc-nome" label={t.cliente} hint={phoneOf ? t.semCelular(phoneOf) : undefined}>
               <input id="orc-nome" className={simpleInput} autoComplete="off" value={clientName} onChange={e => update({ clientName: e.target.value })} />
             </Field>
             <Field id="orc-titulo" label={t.oQue}>
@@ -537,7 +501,7 @@ const Editor: React.FC<{
   }
 
   // Answered: what it was, what comes next, and the rest closed
-  if (simple && saved) {
+  if (saved) {
     const accepted = saved.status === 'accepted';
     return (
       <div className="mx-auto max-w-xl space-y-5">
@@ -577,84 +541,13 @@ const Editor: React.FC<{
     );
   }
 
-  return (
-    <div className="space-y-5">
-      <Card as="section">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <SectionTitle id="orc-editor">{saved ? 'Orçamento' : 'Novo orçamento'}</SectionTitle>
-          {saved && <Badge className={QUOTE_STATUS_STYLES[shown(saved)]}>{QUOTE_STATUS_LABELS[shown(saved)]}</Badge>}
-        </div>
-        {locked ? (
-          <p className="text-sm text-gray-600 mb-3">Este orçamento já foi respondido ou venceu e não pode mais ser alterado.</p>
-        ) : (
-          <form onSubmit={e => { e.preventDefault(); void persist(false); }} className="space-y-4" noValidate aria-label="Dados do orçamento">
-            <Field id="orc-titulo" label="Título">
-              <input id="orc-titulo" className={inputClass} placeholder="Ex.: Pintura da sala" value={title} onChange={e => update({ title: e.target.value })} />
-            </Field>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {clientSelect}
-              <Field id="orc-nome" label="Nome do cliente">
-                <input id="orc-nome" className={inputClass} value={clientName} onChange={e => update({ clientName: e.target.value })} />
-              </Field>
-              {phoneField}
-            </div>
-
-            <QuoteAssist providerId={providerId} onApply={applySuggestion} />
-
-            {itemFields}
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {validityField}
-            </div>
-            {notesField}
-            {theirs && (
-              <p className="text-xs text-gray-500">Este orçamento já foi enviado: ao salvar, o cliente passa a ver a versão nova pelo mesmo link.</p>
-            )}
-            <ErrorAlert error={error} />
-            {message && <p role="status" className="text-sm text-green-700">{message}</p>}
-            <div className="flex flex-wrap gap-3">
-              <button type="submit" className={theirs ? primaryButton : secondaryButton} disabled={busy}>
-                {busy ? 'Salvando…' : saved ? 'Salvar alterações' : 'Salvar rascunho'}
-              </button>
-              {!theirs && (
-                <button type="button" className={primaryButton} disabled={busy} onClick={() => void persist(true)}>
-                  Salvar e enviar ao cliente
-                </button>
-              )}
-              <button type="button" className={secondaryButton} onClick={onClose}>
-                Voltar à lista
-              </button>
-            </div>
-          </form>
-        )}
-        {locked && (
-          <div className="space-y-2">
-            <ErrorAlert error={error} />
-            <button type="button" className={secondaryButton} onClick={onClose}>
-              Voltar à lista
-            </button>
-          </div>
-        )}
-      </Card>
-
-      {saved && (
-        <>
-          {sharing}
-          {saved.status === 'accepted' && !saved.completed_at && ownClient && (
-            <QuoteScheduling quote={saved} clientId={ownClient.id} />
-          )}
-          {printing}
-        </>
-      )}
-    </div>
-  );
+  return null;
 };
 
 // ---- List ---------------------------------------------------------------------------
 
 const Quotes: React.FC = () => {
   const { provider } = useProvider();
-  const journey = useJourney('trabalho');
   const [params] = useSearchParams();
   const { search, hash, state } = useLocation();
   const navigate = useNavigate();
@@ -680,7 +573,7 @@ const Quotes: React.FC = () => {
 
   /** The address of a new quote: one that was typed and not saved goes on, the last one first (from the card of a client, theirs). */
   const begin = (clientId: string): string => {
-    for (const key of journey.isNew ? draftKeys(QUOTE_DRAFT) : []) {
+    for (const key of draftKeys(QUOTE_DRAFT)) {
       const id = key.slice(QUOTE_DRAFT.length);
       const draft = readDraft<QuoteTyped>(key);
       // One that is on the server, or that was tried and may have got there, is opened from the list
@@ -710,7 +603,7 @@ const Quotes: React.FC = () => {
 
   if ((data.loading && !data.data) || unnamed) return <PageStatus />;
   // Tried before this page was opened, and not in the list: whether it got there is found out by trying again
-  const lost = (journey.isNew && data.data ? draftKeys(QUOTE_DRAFT) : []).flatMap(key => {
+  const lost = (data.data ? draftKeys(QUOTE_DRAFT) : []).flatMap(key => {
     const other = key.slice(QUOTE_DRAFT.length);
     const values = readDraft<QuoteTyped>(key);
     return values?.tried && !onTheirWay.has(other) && !known(other) ? [[other, { values, failed: true }] as const] : [];
@@ -726,7 +619,7 @@ const Quotes: React.FC = () => {
   if (data.data && (open || isNew)) {
     return (
       <>
-        {journey.isNew && isNew && lines.length > 0 && <div className="mx-auto mb-5 max-w-xl">{lines}</div>}
+        {isNew && lines.length > 0 && <div className="mx-auto mb-5 max-w-xl">{lines}</div>}
         <Editor
           key={id}
           id={id}
@@ -738,7 +631,6 @@ const Quotes: React.FC = () => {
           today={data.data.today}
           onChanged={data.reload}
           onClose={form.close}
-          simple={journey.isNew}
           onRestart={() => { forget(id); place(`${NEW}-${freshId()}`); }}
         />
       </>
@@ -746,7 +638,7 @@ const Quotes: React.FC = () => {
   }
 
   return (
-    <div className={`space-y-5 ${journey.isNew ? `mx-auto max-w-xl ${simpleScope}` : ''}`}>
+    <div className={`mx-auto max-w-xl space-y-5 ${simpleScope}`}>
       <ErrorAlert error={data.error} withAction onRetry={data.reload} />
       <button type="button" className={primaryButton} onClick={() => form.show(begin(''))}>
         <Plus size={16} aria-hidden="true" /> Novo orçamento

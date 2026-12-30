@@ -1,6 +1,6 @@
 -- Plan SC-12: an urgent request offered to several providers at once; the first who accepts takes it.
 begin;
-select plan(46);
+select plan(47);
 select has_function('tests', 'setup_fixture', 'test helpers are installed (run 00_helpers first)');
 select tests.setup_fixture();
 create temp table ids (name text primary key, id uuid);
@@ -22,8 +22,9 @@ create function pg_temp.call(p_request text) returns jsonb language sql as $$
 
 -- Two providers of the fixture plus ten more, all with a closed price and free all day
 insert into auth.users (id, email) select md5('264-' || i)::uuid, 't264-' || i || '@example.com' from generate_series(1, 10) i;
-insert into public.providers (id, display_name, slug, status, base_neighborhood_id)
-select md5('264-' || i)::uuid, 'Extra ' || i, 't264-' || i, 'approved', pg_temp.bairro('t-bairro-2') from generate_series(1, 10) i;
+-- The ten rest until the part with two waves: every place is served by everybody (DD246)
+insert into public.providers (id, display_name, slug, status, base_neighborhood_id, accepts_platform_requests)
+select md5('264-' || i)::uuid, 'Extra ' || i, 't264-' || i, 'approved', pg_temp.bairro('t-bairro-2'), false from generate_series(1, 10) i;
 insert into public.provider_occupations (provider_id, occupation_slug, is_primary, approved)
 select md5('264-' || i)::uuid, 't-reparo', true, true from generate_series(1, 10) i;
 create temp table called as
@@ -50,7 +51,7 @@ update public.platform_settings set value = 'true' where key = 'instant_booking_
 -- Before calling
 select tests.authenticate_anon();
 select results_eq($$select * from public.call_now_range('t-reparo', pg_temp.bairro())$$, 'values (9000, 12000)', 'a visitor sees the price range');
-select is_empty($$select * from public.call_now_range('t-reparo', pg_temp.bairro('t-bairro-3'))$$, 'a district no one serves has none');
+select is_empty($$select * from public.call_now_range('t-reparo', gen_random_uuid())$$, 'a place that does not exist has none');
 select is_empty($$select * from public.call_now_range('t-reparo', null)$$, 'nor without a district');
 select throws_ok($$select public.call_now(gen_random_uuid(), 99999)$$, '42501', null, 'a visitor does not call');
 select throws_ok($$select * from public.request_offers$$, '42501', null, 'nor reads the offers');
@@ -101,6 +102,8 @@ select is((pg_temp.call('one') -> 'booking') - 'arrives_by', jsonb_build_object(
 select tests.clear_authentication();
 
 -- Up to ten, in two waves
+update public.providers set accepts_platform_requests = true where slug like 't264-%';
+update public.providers set accepts_platform_requests = false where id in (tests.uid('provider_c'), tests.uid('provider_d'));
 select tests.authenticate_as('client_b');
 select pg_temp.ask('many', 'client_b', 't-bairro-2');
 select is(public.call_now(pg_temp.id('many'), 9999), 0, 'no one is called above the price seen');
@@ -128,7 +131,9 @@ select is(pg_temp.states('many'), 'declined:1,offered:5,waiting:4', 'and five mo
 update public.requests set status = 'canceled' where id = pg_temp.id('many');
 select is(pg_temp.states('many'), 'declined:1,expired:9', 'canceling the request ends the call');
 
--- Who cannot be called. The job of provider_c ends two hours after this minute; when a slot starts at that very minute
+-- Who cannot be called.
+update public.providers set accepts_platform_requests = slug not like 't264-%' where slug like 't264-%' or id in (tests.uid('provider_c'), tests.uid('provider_d'));
+-- The job of provider_c ends two hours after this minute; when a slot starts at that very minute
 -- (:00 and :30), it would count as free "within two hours", so the hour after the job is taken too.
 insert into public.time_off (provider_id, period)
 select tests.uid('provider_c'), tstzrange(upper(period), upper(period) + interval '1 hour') from public.bookings where id = pg_temp.id('booking');
@@ -138,6 +143,14 @@ select is_empty($$select * from public.call_now_range('t-reparo', pg_temp.bairro
 delete from public.time_off where provider_id = tests.uid('provider_d');
 update public.services set instant_booking = false where provider_id = tests.uid('provider_d');
 select is_empty($$select * from public.call_now_range('t-reparo', pg_temp.bairro())$$, 'nor who did not choose closed prices');
+
+-- The same tap hours later: the call is over, and nobody is said to be called
+select tests.clear_authentication();
+update public.requests set status = 'open' where id = pg_temp.id('many');
+update public.request_offers set status = 'expired', expires_at = now() - interval '3 hours' where request_id = pg_temp.id('many');
+select tests.authenticate_as('client_b');
+select is(public.call_now(pg_temp.id('many'), 10000), 0, 'a call that is over is not told as one that went out');
+select tests.clear_authentication();
 
 select has_function('private', 'advance_request_calls', array[]::text[], 'the routine exists');
 select is((select count(*)::int from cron.job where jobname in ('workeasy-request-calls', 'workeasy-request-offers-retention')), 2, 'the two routines are scheduled');

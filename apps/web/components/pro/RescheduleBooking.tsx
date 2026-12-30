@@ -2,20 +2,13 @@ import React, { useState } from 'react';
 import { simples } from '../../copy/trabalho/simples';
 import { AppError } from '../../lib/errors';
 import type { Period } from '../../lib/tstzrange';
-import { useJourney } from '../../lib/useJourney';
 import { hasCalendarConflict, rescheduleOwnBooking, type BookingView, type TimeOffEntry } from '../../services/proAgenda';
 import { formatPeriodBR, toPeriod } from '../../services/proFormat';
 import ErrorAlert from '../ErrorAlert';
 import { CopyButton, Field } from './ui';
 import { inputClass, primaryButton, secondaryButton } from './styles';
 
-/** The words of the old agenda; the simple one has its own. */
-const OLD_WORDS = {
-  abrir: 'Preparar reagendamento',
-  fechar: 'Fechar proposta de reagendamento',
-  mensagem: 'Mensagem de reagendamento',
-  copiar: 'Copiar proposta',
-};
+const words = simples.remarcar;
 
 export default function RescheduleBooking({ booking, bookings, timeOff, today, canConfirm, onSaved }: {
   booking: BookingView;
@@ -25,7 +18,6 @@ export default function RescheduleBooking({ booking, bookings, timeOff, today, c
   canConfirm: boolean;
   onSaved: () => void;
 }) {
-  const words = useJourney('trabalho').isNew ? simples.remarcar : OLD_WORDS;
   const [open, setOpen] = useState(false);
   const [day, setDay] = useState('');
   const [start, setStart] = useState('');

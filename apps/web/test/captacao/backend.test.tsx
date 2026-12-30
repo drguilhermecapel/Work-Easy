@@ -66,7 +66,8 @@ describe('acquisition pages with a backend', () => {
     const view = renderCaptacao('/para-profissionais');
     expect(await screen.findByText(/A cobrança está desativada/)).toBeInTheDocument();
     expect(screen.getByText(/Sem limite mensal. Cada pedido recebe até 4 propostas/)).toBeInTheDocument();
-    expect(pageText(view.container)).toMatch(/desconta 10% de cada serviço ou plantão/);
+    expect(pageText(view.container)).toMatch(/10% de cada serviço concluído que veio pelo WorkEasy/);
+    expect(pageText(view.container)).toMatch(/a cada quinzena/);
     expect(pageText(view.container)).not.toMatch(/plano Pro|teste grátis|R\$|8 propostas/);
   });
 

@@ -19,13 +19,13 @@ export const porta = {
   saibaMais: 'Saiba mais sobre ferramentas, comissão e cadastro',
   /** The registration as it is today, in the order it happens. */
   passos: [
-    { titulo: 'Responda 4 perguntas', texto: 'O que você faz, o seu bairro, o seu nome e o seu celular. Depois você entra com o seu e-mail.' },
+    { titulo: 'Responda 4 perguntas', texto: 'O que você faz, onde você está, o seu nome e o seu celular. Depois você entra com o seu e-mail.' },
     { titulo: 'Envie as fotos dos seus documentos', texto: 'Uma de cada vez, com a câmera do celular. Só você e a equipe que analisa o cadastro veem os arquivos.' },
     { titulo: 'Espere a análise da equipe', texto: 'Volte ao seu cadastro para ver a resposta. Se um documento for recusado, você vê o motivo e envia outro.' },
     {
-      titulo: 'Receba pedidos no seu bairro',
+      titulo: 'Receba pedidos de São Paulo e região',
       texto:
-        'Só depois da aprovação você aparece nas buscas e vê pedidos. A quantidade depende da procura em cada bairro. Se a equipe recusar um documento depois, você sai das buscas até a nova aprovação.',
+        'Só depois da aprovação você aparece nas buscas e vê pedidos. Você escolhe quais responder, e a quantidade depende da procura. Se a equipe recusar um documento depois, você sai das buscas até a nova aprovação.',
     },
   ],
   documentosTitulo: 'Documentos que podem ser pedidos',

@@ -344,7 +344,7 @@ consegue entrar é `scripts/check-ride-live-channel.mjs`, no ensaio.
 | `pages/pro/Inicio.tsx` | requests, bookings, provider | |
 | `pages/pro/Agenda.tsx` | bookings, payments | |
 | `pages/pro/Ganhos.tsx` | bookings, payments | |
-| `pages/mobilidade/Corridas.tsx` | rides | Tela antiga; sai em CP-13 |
+| `pages/mobilidade/PassengerArea.tsx` | rides | Painel completo: transporte de um atendimento e o que só ele faz (DD250) |
 | `pages/mobilidade/{Modalidades,Empresa,Grupos,Frota}.tsx` | rides | Fora do núcleo da corrida |
 | `components/mobility/{RideSupport,safety/state,modes/AccessOptions,modes/modeState,fleet/Management}` | rides | O gatilho só cobre o trecho; suporte e segurança pedem gatilho próprio |
 | `pages/mobilidade/{DriverConsole,DriverNavigation}.tsx` | | O motorista usa `ride_driver_inbox` |

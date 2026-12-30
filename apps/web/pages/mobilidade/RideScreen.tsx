@@ -15,12 +15,13 @@ import { guestPriceOpen } from '../../services/rideEstimate';
 import { rideNoticePending } from '../../services/rideRequest';
 import { arrivingLeg, boardedLeg, searchingLeg, unansweredLeg } from '../../services/rideSearch';
 import { getRideDashboard } from '../../services/rides';
-import { rideScreenState } from './rideScreenState';
+import { ownQuote, rideScreenState } from './rideScreenState';
 
 // Loads only for a ride already asked for
 const RideSearchingStep = lazy(() => import('../../components/mobility/screen/RideSearchingStep'));
 const RideArrivingStep = lazy(() => import('../../components/mobility/screen/RideArrivingStep'));
 const RideTripStep = lazy(() => import('../../components/mobility/screen/RideTripStep'));
+const RideNewPriceStep = lazy(() => import('../../components/mobility/screen/RideNewPriceStep'));
 const RidePayStep = lazy(() => import('../../components/mobility/screen/RidePayStep'));
 const RideEndStep = lazy(() => import('../../components/mobility/screen/RideEndStep'));
 const RideHistory = lazy(() => import('../../components/mobility/screen/RideHistory'));
@@ -38,7 +39,7 @@ interface Props {
 }
 
 /**
- * The single ride screen (plan CP-01), behind `ui_journeys.corrida`. One state at a time, read from the server:
+ * The single ride screen (plan CP-01). One state at a time, read from the server:
  * the points first, then the price (plan CP-04), or an honest "not here yet". No links to modalities, family, company, fleet,
  * rehearsal or the example; driving sits under "Mais opções".
  */
@@ -52,7 +53,7 @@ export default function RideScreen({ guest, offlineDemo, userId, network, destin
   const [left, setLeft] = useState<{ trip?: RideDraft } | null>(null);
   // Plan CP-06: the search that ended on this screen, while its ways out show, and after the person left them.
   const [over, setOver] = useState<{ leg: string; left?: 'price' | 'cancelled' | 'dropped' } | null>(null);
-  // Plan CP-07: the ride whose full page is open.
+  // The finished ride whose full page is open, for its payment. A ride under way never leaves this screen (O35).
   const [details, setDetails] = useState('');
   // Plan CP-08: the map opened with a tap stays open until the end; the trip that ended here goes on to the end step (plan CP-11).
   const [mapOpen, setMapOpen] = useState(false);
@@ -80,7 +81,7 @@ export default function RideScreen({ guest, offlineDemo, userId, network, destin
   if (!looking && followed && over?.leg !== followed && unansweredLeg(dashboard.data?.rides, userId)?.id === followed) setOver({ leg: followed });
   const searched = useRef(false);
   useEffect(() => {
-    if (searched.current && (state === 'a_caminho' || state === 'em_viagem')) trackStep('corrida', 'motorista', 'done', { hasAccount: true, uiVersion: 'nova' });
+    if (searched.current && (state === 'a_caminho' || state === 'em_viagem')) trackStep('corrida', 'motorista', 'done', { hasAccount: true });
     searched.current = state === 'buscando';
   }, [state]);
   const wait = (failed: boolean) => <>
@@ -96,13 +97,22 @@ export default function RideScreen({ guest, offlineDemo, userId, network, destin
   if (state === 'em_viagem' && !riding) return <>{legacy()}</>;
   const active = arriving ?? riding;
   const pay = active || state === 'buscando' ? '' : paying;
-  if (state === 'com_pedido' && !pay) return <>{legacy()}</>;
+  if (state === 'com_pedido' && !pay) {
+    // Without the search open nobody can accept it: the full page says so
+    const quote = dashboard.data?.dispatch_enabled ? ownQuote(dashboard.data.quotes) : undefined;
+    if (!quote) return <>{legacy()}</>;
+    return <>
+      <h1 className="sr-only">{t.titulo}</h1>
+      <Suspense fallback={<div className="mx-auto max-w-xl px-4 py-8"><Loading label={viagem.carregando} lines={2} /></div>}>
+        <RideNewPriceStep key={quote.id} quote={quote} onAnswered={() => { setLeft(null); dashboard.reload(); }} /></Suspense>
+    </>;
+  }
   const map = { open: mapOpen, onOpen: () => setMapOpen(true) };
   const end = active || pay || state === 'buscando' ? '' : ended;
-  const page = active?.id ?? (pay || end || trips?.leg);
+  const page = active ? '' : pay || end || trips?.leg;
   if (page && details === page) return <>
     <div className="mx-auto max-w-5xl px-4 pt-4 sm:px-8">
-      <Button type="button" variant="simpleSecondary" onClick={() => { setDetails(''); dashboard.reload(); }}>{riding ? viagem.voltarViagem : active ? viagem.voltar : pay ? viagem.voltarPagamento : viagem.voltarResumo}</Button>
+      <Button type="button" variant="simpleSecondary" onClick={() => { setDetails(''); dashboard.reload(); }}>{pay ? viagem.voltarPagamento : viagem.voltarResumo}</Button>
     </div>
     {legacy()}
   </>;
@@ -124,7 +134,6 @@ export default function RideScreen({ guest, offlineDemo, userId, network, destin
   if (riding) return <>
     <h1 className="sr-only">{t.titulo}</h1>
     <Suspense fallback={<div className="mx-auto max-w-xl px-4 py-8"><Loading label={viagem.carregando} lines={2} /></div>}><RideTripStep key={riding.id} leg={riding.id} map={map} addressFlags={addressFlags}
-      onDetails={() => setDetails(riding.id)}
       onChanged={status => {
         if (status === 'completed') setEnded(riding.id);
         dashboard.reload();
@@ -134,7 +143,6 @@ export default function RideScreen({ guest, offlineDemo, userId, network, destin
     <h1 className="sr-only">{t.titulo}</h1>
     <Suspense fallback={<div className="mx-auto max-w-xl px-4 py-8"><Loading label={viagem.carregando} lines={2} /></div>}><RideArrivingStep key={arriving.id} leg={arriving.id} map={map} addressFlags={addressFlags} canCancel={arriving.can_cancel}
       onCancelled={trip => { setBack(trip); setLeft(null); setOver({ leg: arriving.id, left: 'cancelled' }); dashboard.reload(); }}
-      onDetails={() => setDetails(arriving.id)}
       onChanged={status => {
         if (status === 'cancelled') { setLeft(null); setOver({ leg: arriving.id, left: 'dropped' }); }
         dashboard.reload();

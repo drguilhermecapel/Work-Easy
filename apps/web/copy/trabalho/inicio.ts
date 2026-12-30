@@ -51,14 +51,14 @@ export const inicio = {
       botao: 'Cadastrar',
     },
     pedidos: { texto: 'Veja o que o cliente precisa e diga quanto você cobra.' },
-    bairros: { titulo: 'Escolha onde você atende', texto: 'Sem isso você não recebe pedidos.', botao: 'Escolher os bairros' },
+    bairros: { titulo: 'Diga onde você está', texto: 'Sem isso você não recebe pedidos.', botao: 'Dizer onde estou' },
     horarios: { titulo: 'Diga quando você pode atender', texto: 'O cliente escolhe entre os seus dias e horários.', botao: 'Escolher os horários' },
     preco: { titulo: 'Coloque o seu preço', texto: 'O cliente vê o valor na sua página.', botao: 'Colocar o preço' },
     // Nobody is told when the answer comes (the notices are off): the person has to come back
     analise: { titulo: 'O seu cadastro está em análise', texto: 'Volte aqui para ver a resposta.', botao: 'Ver o meu cadastro' },
     liberacao: { titulo: 'Falta a equipe conferir a sua profissão', texto: 'Volte aqui para ver a resposta.', botao: 'Ver o meu cadastro' },
     enquanto: { horarios: 'Enquanto espera, diga quando você pode atender.', preco: 'Enquanto espera, coloque o seu preço.' },
-    pronto: { titulo: 'Está tudo pronto', texto: 'Nenhum pedido novo nos seus bairros agora. Quando chegar, ele aparece aqui.' },
+    pronto: { titulo: 'Está tudo pronto', texto: 'Nenhum pedido novo agora. Quando chegar, ele aparece aqui.' },
     desligado: { titulo: 'Você não está recebendo pedidos novos', texto: 'Você escolheu assim. Para voltar a receber, abra os pedidos.' },
   },
 } as const;

@@ -1,7 +1,9 @@
 import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { falha } from '../../copy/comum/falha';
 import { clientes as t } from '../../copy/trabalho/clientes';
 import { simples } from '../../copy/trabalho/simples';
 import { AppError } from '../../lib/errors';
+import { newId } from '../../lib/newId';
 import { toE164BR } from '../../lib/phone';
 import { formatCpfCnpj, saveClient, type ClientRow } from '../../services/proClients';
 import { parseCpfCnpj } from '../../services/proFormat';
@@ -16,6 +18,7 @@ import { fieldLook } from './fieldLook';
 import MoreOptions from './MoreOptions';
 import { forgetClient, keepClient, sendClient, sentClient, typedClient } from './newClient';
 import { useFormFocus } from '../ui/useFormFocus';
+import { useLateNotice } from '../ui/useLateNotice';
 
 interface Props {
   providerId: string;
@@ -42,6 +45,7 @@ const ClientForm: React.FC<Props> = ({ providerId, initial, entry = '', onSaved,
   const [error, setError] = useState<unknown>(null);
   // What an e-mail looks like is decided in one place, when saving: the refused one is remembered to be shown under its field
   const [refusedEmail, setRefusedEmail] = useState<string | null>(null);
+  const late = useLateNotice();
   const root = useRef<HTMLFormElement>(null);
   // Two quick taps come before the button is drawn as disabled, and would put the client in the list twice
   const sending = useRef(busy);
@@ -88,8 +92,21 @@ const ClientForm: React.FC<Props> = ({ providerId, initial, entry = '', onSaved,
     sending.current = true;
     setBusy(true);
     setError(null);
-    const answer = saveClient({ id: draft.id, providerId, name: draft.name, phone: draft.phone, email: draft.email, notes: draft.notes, cpfCnpj });
-    (draft.id ? answer : sendClient(providerId, draft, answer, entry)).then(onSaved, failed);
+    const going = draft.id || draft.newId ? draft : { ...draft, newId: newId() };
+    setDraft(going);
+    const answer = saveClient({ id: draft.id, newId: going.newId, providerId, name: draft.name, phone: draft.phone, email: draft.email, notes: draft.notes, cpfCnpj });
+    // The list tells about a new one; whoever changed one and closed the form is told here
+    const list = draft.id ? undefined : '/pro/clientes';
+    (draft.id ? answer : sendClient(providerId, going, answer, entry)).then(
+      client => {
+        late.done(t.salvo(client.name), '/pro/clientes');
+        onSaved(client);
+      },
+      err => {
+        late.failed(falha.oQue.cliente(draft.name.trim()), err, list);
+        failed(err);
+      },
+    );
   };
 
   return (

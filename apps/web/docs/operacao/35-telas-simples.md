@@ -52,7 +52,7 @@ O atendimento pago ficou maior (de 37 para 79 palavras), porque agora traz o end
 | "Avise-me quando houver corridas" | Saiu: ninguém enviava o aviso. Quem já pediu pode sair em `/corridas` |
 | `/pedidos` e `/atendimentos`, duas listas | "Meus serviços" (`/meus-servicos`), uma lista só |
 | "Planejar vários serviços" em Minha conta | Saiu do caminho. O endereço `/pedidos/projeto` continua valendo, com os planos já salvos |
-| Formulário inteiro do cadastro | Uma parte por tela: `/pro/cadastro?parte=nome`, `bairros`, `documentos` ou `registro`. A página inteira fica em `?ver=tudo` |
+| Formulário inteiro do cadastro | Uma parte por tela: `/pro/cadastro?parte=nome`, `bairros`, `documentos` ou `registro`. |
 | Painel completo do motorista | `/corridas/motorista?completo=1` |
 | Tema escuro no rodapé | Minha conta, "Tela escura (em teste)" |
 | Excluir a conta solto na página | Minha conta, "Privacidade e excluir conta" |
@@ -69,6 +69,14 @@ O atendimento pago ficou maior (de 37 para 79 palavras), porque agora traz o end
 - O telefone já salvo na conta não se perde quando o pedido é enviado com a internet falhando.
 - O preço de um orçamento já enviado pode ser corrigido: o cliente vê o valor novo no mesmo link. Antes o banco recusava.
 - Dá para começar um orçamento enquanto outro ainda está sendo salvo. Se um deles falhar, a lista diz qual e tem "Abrir e tentar de novo".
+- Em 29/12/2026 (DD248), o que faltava de programa entrou em um pacote só:
+  - Quem agenda um horário pode dizer o bairro, e quem trabalha lê o bairro antes de aceitar.
+  - A resposta com preço e a cobrança ficam guardadas por 24 horas se a página fechar. O CPF nunca fica no aparelho.
+  - O que falha depois que a pessoa saiu da tela é avisado onde ela estiver.
+  - Tentar de novo não cria um segundo cliente igual.
+  - Corrigir o preço de um orçamento enviado é um passo só: o link do cliente continua aberto.
+  - O Voltar do celular sai do cadastro terminado de uma vez, sem mostrar os documentos a cada toque.
+  - O banco também recusa um cadastro novo sem os aceites.
 
 ## Como publicar
 
@@ -79,9 +87,10 @@ O atendimento pago ficou maior (de 37 para 79 palavras), porque agora traz o end
 
 ## Como voltar
 
-- **Para todos:** Administração, "O que está ligado", "Telas novas". São quatro caminhos: no que tiver problema, escolha "Ninguém" e toque em "Confirmar mudança". Vale em até 5 minutos.
-- **Só naquela aba:** `?ui=antiga` no fim do endereço. `?ui=padrao` desfaz.
-- As telas antigas saem do código em SC-14, QT-14 e CP-13, depois de 2 semanas sem regressão.
+As telas antigas saíram do código em 30/12/2026, a pedido do dono (DD250). Não há mais a opção "Telas novas" na Administração, e `?ui=antiga` não faz nada.
+
+- **Um problema em uma tela:** avise. O conserto é na própria tela, e vale para todos na publicação seguinte.
+- **Um problema grave logo depois de publicar:** a versão anterior pode ser publicada de novo, com o mesmo caminho de "Como publicar". Não é um botão: leva uns 20 minutos, mais as suas duas aprovações.
 
 ## O que ainda não está resolvido
 
@@ -92,7 +101,6 @@ O atendimento pago ficou maior (de 37 para 79 palavras), porque agora traz o end
 | Quem atende | Nenhum profissional aprovado: todo pedido termina em "Ainda não temos ninguém" | Recrutar e aprovar as primeiras pessoas |
 | Aviso de aprovação | Quem se cadastra precisa voltar ao site para ver a resposta | Ligar `notify_failover_enabled` (DD169) |
 | Saber onde as pessoas param | Nada é medido | Ligar `journey_tracking_enabled` |
-| Bairros do lançamento | Nenhum marcado: só na tela de conferir a pessoa lê que ninguém atende ali | Marcar `pilot_neighborhoods`: o aviso passa a vir na pergunta "Onde?", e os serviços fora do lançamento ficam "em breve", com lista de espera (DD241) |
 | Lista de espera de motoristas | Desligada: a tela só diz que não abriu | Ligar `driver_waitlist_enabled` só se alguém for mandar o aviso (DD219) |
 | Dinheiro do trabalho | Passar o valor da conta de recebimento para o banco não tem botão: a tela manda falar com a gente | Ligar `provider_payout_enabled` antes do primeiro serviço pago |
 | Documentos | O cadastro pede 4 ou 5 arquivos de uma vez | Pedir por etapa depende da pergunta 15 ao advogado (DD183) |
@@ -100,60 +108,54 @@ O atendimento pago ficou maior (de 37 para 79 palavras), porque agora traz o end
 | Começar sem receber | Quem trabalha pode tocar em "Começar" antes do Pix; a tela avisa e pergunta | Bloquear ou só avisar? |
 | Palavras da política de cancelamento | `docs/juridico/04` diz "Iniciar" e "Concluir"; a tela diz "Começar" e "Terminar" | Revisão com o advogado |
 
-**Depende de código, para um próximo pacote**
+**O que ainda depende de código ou de texto**
 
-- Em um agendamento direto, quem trabalha não vê o bairro antes de aceitar: `bookings` não guarda esse dado.
 - Um cliente com conta e sem CPF não pode ser cobrado pelo app: o CPF que ele escreve no primeiro Pix vai só para a empresa de pagamento, não para o cadastro que a cobrança lê.
-- Com "Letras e botões maiores" em um celular de 360 x 640, o botão principal de algumas telas fica abaixo da primeira tela.
+- Com "Letras e botões maiores" em um celular de 360 x 640, é preciso rolar para chegar ao botão nas telas que pedem leitura antes: o aceite dos termos, a conferência do cadastro e da corrida, e os cartões de "Pedidos". Medido em 29/12/2026 nos nove caminhos; nas telas de uma pergunta só, o botão aparece sem rolar, menos no formulário de cliente e na tela da câmera. Um botão preso embaixo foi avaliado em 29/12/2026 e não entrou: ele cobriria o que se lê antes de tocar, como "Esse preço é: por dia".
 - Em janela anônima, ou depois de 24 horas, recarregar no meio do pedido perde as respostas.
-- Na cobrança e na resposta com preço, o que foi escrito não fica guardado se a página recarregar.
-- Na lista de bairros, "Pronto" espera o último toque ser gravado; o Voltar do celular não espera nem avisa se falhou.
-- Quem sai de um formulário antes da resposta só é avisado de uma falha nos orçamentos e em "Novo cliente", na lista. No pedido, no cadastro e em "Novo cliente" (menos o CPF), o que escreveu fica guardado por 24 horas. Ao mudar um cliente, no preço, na cobrança, na resposta com preço e na correção do registro, não fica.
-- Corrigir o preço de um orçamento já enviado são dois passos no banco. Se a página fechar no meio, ele volta a "Rascunho" e o link do cliente só abre depois de um novo envio. Uma função única no banco resolve.
-- Em um orçamento já salvo, corrigir uma letra no meio do primeiro nome ("Calros" para "Carlos") tira o celular do cliente, e a tela não avisa: é preciso conferir em "Mais opções". E, em um orçamento que falhou e foi aberto de novo, corrigir o primeiro nome troca um número escrito à mão pelo do cadastro do cliente.
-- "Novo cliente": quem vai a outra tela antes da resposta não lê "salvo"; o cliente aparece na lista. Se a resposta se perde depois de gravado, tentar de novo cria um segundo cliente igual.
-- Antes de ligar "Chamar agora" (hoje desligado): quem perdeu a resposta e toca de novo horas depois abre a chamada que já acabou.
-- Quando a comissão ligar, a página do atendimento de quem trabalha ainda não mostra o valor líquido.
-- O aceite dos termos, da privacidade e da idade no cadastro é cobrado só pela tela: `start_provider` não recusa um cadastro sem eles.
+- Em um orçamento já salvo, trocar o nome por outro muito parecido ("Carlos Lima" para "Carlos Lira") ainda conta como correção e mantém o celular (DD247). Na dúvida maior, o celular sai e a tela avisa.
 - `/para-familias` termina em um pedido comum de "Cuidador de idosos"; não há caminho próprio para plantão.
 - "Ver detalhes" mostra "(a confirmar)" nas ocupações cuja regra ainda não foi conferida em `catalog/policies.json`.
-- Depois que o cadastro existe, o Voltar do celular mostra a página de documentos uma vez para cada pergunta respondida, até sair dela.
 - Quem errou a profissão no cadastro não troca sozinho: o banco recusa a mudança (`private.apply_registry_rule`). A tela manda falar com uma pessoa.
-- As páginas de Diarista e Passadeira, os dois atalhos da página inicial, ficam fora do Google: têm menos de 3 frases próprias em `catalog/policies.json` (`notes`), como manda `docs/arquitetura/seo-pwa.md`. Falta texto, não programa.
-- O e-mail diz "Você recebeu uma proposta" e a tela diz "resposta". Trocar o assunto do e-mail exige publicar os modelos junto.
 
-**Antes de abrir as corridas (O34, etapa 3).** As telas de corrida aberta foram percorridas e ainda têm pontos que travam:
+**Antes de abrir as corridas (O34, etapa 3).** Os 14 pontos que travavam as telas de corrida foram consertados em 29/12/2026 (DD249). As corridas continuam fora do site (DD238).
 
-1. O botão Voltar do celular apaga o pedido de corrida inteiro.
-2. No meio da corrida, "Ajuda" abre a página antiga, com 23 alvos de toque, e "Ver marcadas e canceladas", em "Suas viagens", também.
-3. A autorização da prefeitura só aparece na terceira pergunta do cadastro de motorista, sem "Ainda não tenho".
-4. Preço e confirmação têm dois botões que parecem pedir; em 360 x 640 o botão azul some da tela.
-5. Quando o destino não é encontrado, o campo fica mudo, e pergunta "Qual o número?" mesmo quando a pessoa já escreveu.
-6. O motorista lê "Embarque: Minha posição" no lugar de um endereço.
-7. Se o preço mudou e a pessoa saiu da tela, a volta abre a página antiga.
-8. A página inicial não mostra que há uma corrida em andamento.
-9. Com a localização bloqueada, o aviso manda liberar a permissão, mas fala em "registros" e não diz que dá para escrever o endereço.
-10. A folha de emergência mostra dois botões para o 190 e usa "Tipo de ocorrência" e "Abrir ocorrência com o plantão".
-11. O motorista aprovado não acha a própria tela e lê "turno" e "área de partida".
-12. Quem quer dirigir, com a lista de espera ligada, só entra por "Já sou motorista".
-13. O aviso "Endereços e mapa usam serviços de outras empresas" aparece em todas as etapas; basta na primeira.
-14. Se a internet cai no meio da corrida, mudar a viagem, cancelar, ver o recibo e pedir ajuda ainda trocam a tela inteira por "Não deu para carregar", com o botão "Tentar de novo". As outras partes avisam no lugar (`lib/lazyPiece.ts`).
+| Antes | Agora |
+|---|---|
+| O Voltar do celular apagava o pedido inteiro | Volta uma pergunta. Os endereços ficam só na memória da tela, nunca no histórico |
+| "Ajuda" e "Ver marcadas e canceladas" abriam a página antiga | Abrem no mesmo lugar. Só mudar uma corrida marcada ainda usa a página completa |
+| A autorização da prefeitura aparecia na terceira pergunta | É a primeira pergunta do cadastro, com "Ainda não tenho" |
+| Dois botões pareciam pedir a corrida | "Continuar" no preço, e um só botão que pede, sempre à vista |
+| Destino não encontrado deixava o campo mudo | A busca diz que não achou e o que fazer. O número já escrito não é perguntado de novo |
+| O motorista lia "Embarque: Minha posição" | Lê "Perto da Rua X" ou "Ponto marcado no mapa" |
+| Sair da tela com o preço mudado levava à página antiga | A pergunta do preço espera na tela simples. Com outra pessoa pagando, ou mais de um trecho, segue na página completa |
+| A página inicial não falava da corrida em andamento | Mostra o que está acontecendo, com um botão |
+| Localização bloqueada: "registros" | "Escreva o endereço", ou "escolha no mapa" |
+| Dois botões para o 190 e "Tipo de ocorrência" | Um botão para o 190 e "O que aconteceu?" |
+| O motorista aprovado não achava a própria tela | "Dirigir" na página inicial; "horário" no lugar de "turno" |
+| Lista de espera só por "Já sou motorista" | "Entrar para deixar meu nome" aparece antes de entrar na conta, quando a lista está ligada |
+| Aviso sobre endereços e mapa em todas as etapas | Só na primeira |
+| Internet que cai no meio da corrida trocava a tela inteira | A parte que falta avisa no lugar dela, com "Tentar abrir de novo" |
+
+Ainda por confirmar com a prefeitura: quem pede o CONDUAPP. A página oficial lida diz que é o aplicativo, mas é de 16/05/2018.
 
 ## Como foi conferido
 
 | O que | Resultado |
 |---|---|
-| Suíte de testes do site | 7.113 testes passam, nenhum falha |
+| Suíte de testes do site | 7.255 testes passam em 29/12/2026, nenhum falha |
 | Banco (pgTAP) da migração nova | 9 verificações; aplicar duas vezes não muda nada |
+| Banco inteiro (pgTAP), com as telas de corrida da DD249 | 235 arquivos e 10.481 verificações, sem falha |
 | Funções do servidor (Deno) | 143 testes, sem falha |
-| Nove caminhos completos com navegador de verdade, em 390 x 844, em 360 x 640 e com "Letras e botões maiores" | 402 capturas, nenhum passo com problema |
+| Nove caminhos completos com navegador de verdade, em 390 x 844, em 360 x 640 e com "Letras e botões maiores" | 402 capturas, nenhum passo com problema. Com as telas de corrida da DD249, refeitos em 390 x 844 e, com letras maiores, em 360 x 640: 276 capturas, sem problema |
 | 47 endereços percorridos em 360 x 640 e em 390 x 844 | Nenhuma letra menor que 16 px (fora os nomes da barra de baixo, de 14 px) nem alvo de toque menor que 44 px, com os textos legais e a página de "Sem conexão" incluídos |
 | Contraste, tela clara e escura, novas e antigas | Nenhuma falha |
 | Internet que cai no meio: pedido, agenda, cadastro, termos, conta | A tela diz o que houve, tem "Tentar de novo" e volta sem perder o que foi escrito |
-| Páginas prontas para buscadores | As mesmas 13.011 páginas e 1.358 endereços no mapa do site |
+| Páginas prontas para buscadores | As mesmas 13.011 páginas e 1.358 endereços no mapa do site (em 29/12/2026, com Diarista e Passadeira no mapa: 13.008 e 1.357) |
 | Leitura das telas por cinco leitores independentes, cada um com um conferente | 100 pontos apontados e conferidos um a um. O que era do código foi consertado; o que ficou está em "O que ainda não está resolvido" |
 | Leitura do código por quatro engenheiros independentes, cada um com um conferente | 31 pontos: 30 consertados, quase todos com teste, e 1 era decisão que faltava escrever ("Planejar vários serviços") |
 | Sete leituras seguidas com respostas atrasadas de propósito: código, navegador de verdade e instruções de publicação | 105 pontos. Quase todos consertados, com teste; o que ficou está em "O que ainda não está resolvido". Os mais sérios: quem saía e voltava no meio do envio podia mandar o mesmo pedido duas vezes, e o orçamento de um cliente podia levar o telefone de outro ou ser escrito por cima do dele |
+| Leitura das telas de corrida da DD249 por um revisor independente, em duas voltas | 14 defeitos na primeira volta. Na segunda, 3 deles ainda incompletos e 2 novos. Todos consertados; os da segunda volta, conferidos só pelos testes |
 | Primeira carga com os dados reais da empresa | 192,7 kB, com limite de 194. Antes do conserto daria 194,6, e a publicação do site pararia com o banco já atualizado |
 
 Não foi conferido: aparelho de verdade (iPhone e Android), leitor de tela de verdade e pessoas leigas. As rodadas com pessoas (O27) continuam valendo, agora para corrigir.

@@ -7,8 +7,6 @@
 //   node scripts/journeys/run.mjs --base https://<preview>    (a preview address; the network is used)
 //
 // Options:
-//   --ui nova|atual        nova (the default) is a first visit to the simple screens, the site since DD237; atual asks
-//                          for the old ones (?ui=antiga). With nova, body text under 16 px also fails.
 //   --size large           "Letras e botões maiores" on (lib/uiSize.ts); a build without that switch gets the
 //                          root font at 130%, like the system font of the phone. Pictures in a folder of their own.
 //   --viewport 390x844     only this size (default: 390x844 and 360x640).
@@ -25,14 +23,14 @@
 // answers every Supabase call (rest, auth, functions, storage) from scripts/journeys/fixtures/: comum.json
 // plus <journey>.json. Every other host is refused, so a run never touches the network.
 //
-// Pictures: <out>/<viewport>[-nova][-grande]/<journey>/<nn>-<step>.png, an index.html per folder and one at
+// Pictures: <out>/<viewport>[-grande]/<journey>/<nn>-<step>.png, an index.html per folder and one at
 // <out>/index.html, and <out>/report.json.
 //
 // Checks on every step (plan, section 9), measured in the DOM (lib.mjs, measureInPage):
 //   - horizontal scroll;
 //   - a primary button under 48 px tall, any other tap target under 44 x 44 px (a link inside a sentence
 //     is exempt);
-//   - with --ui nova, body text under 16 px.
+//   - body text under 16 px.
 // Exit status: 0 with no failure, 1 with at least one failed check, 2 when it could not run (no build,
 // no Playwright) or a journey broke before its end (a step that did not open).
 //
@@ -72,8 +70,6 @@ const base = value('base', '')?.replace(/\/$/, '');
 const selfTest = flag('self-test');
 if (!selfTest && mock === Boolean(base)) fail('use --mock ou --base <url> (um dos dois)');
 if (base && !/^https?:\/\//.test(base)) fail('--base precisa de um endereço http(s)');
-const ui = value('ui', 'nova');
-if (!['nova', 'atual'].includes(ui)) fail('--ui aceita nova ou atual');
 const size = value('size', 'normal');
 if (!['normal', 'large'].includes(size)) fail('--size aceita large');
 const viewports = values('viewport').length ? values('viewport') : VIEWPORTS;
@@ -148,7 +144,7 @@ const fakeSession = user => {
 // new edition of the terms does not make every journey stop at the terms screen.
 const consentRows = userId => {
   const source = readFileSync(join(APP, 'config', 'legal.ts'), 'utf8');
-  const edition = id => new RegExp(`legalDoc\\(\\s*'${id}'[^)]*?'(\\d{4}-\\d{2}(?:-\\d{2})?)'`).exec(source)?.[1];
+  const edition = id => new RegExp(`legalDoc\\(\\s*'${id}'[^)]*?'(\\d{4}-\\d{2}(?:-\\d{2})?(?:\\.\\d+)?)'`).exec(source)?.[1];
   const age = /age_declaration:\s*'([^']+)'/.exec(source)?.[1];
   const versions = { terms: edition('termos') && `${edition('termos')}-rascunho`, privacy: edition('privacidade') && `${edition('privacidade')}-rascunho`, age_declaration: age };
   return Object.entries(versions)
@@ -195,16 +191,14 @@ const runJourney = async ({ browser, origin, name, viewport, folder }) => {
       { method: 'POST', path: '/auth/v1/logout', status: 204 },
     );
     if (user) fixtures.seed.consents = [...(fixtures.seed.consents ?? []), ...consentRows(user.id)];
-    // The switches as migration 20261225100001 leaves them in production, with the rides (DD238) only in their own journeys
+    // The switches as they are in production, with the rides (DD238) only in their own journeys
     if (!fixtures.seed.platform_settings) {
-      fixtures.seed.platform_settings = [{ key: 'ui_journeys', value: { cliente: 'on', trabalho: 'on', corrida: 'on', motorista: 'on' } }, { key: 'surface_rides', value: /corrida|dirigir/.test(name) }];
+      fixtures.seed.platform_settings = [{ key: 'surface_rides', value: /corrida|dirigir/.test(name) }];
     }
   }
   await context.addInitScript(
-    ({ choice, large, sessionKey, sessionValue }) => {
+    ({ large, sessionKey, sessionValue }) => {
       try {
-        // Nothing kept with nova: each picture is a first visit (lib/uiMode.ts)
-        if (choice === 'antiga') sessionStorage.setItem('we-ui-2', choice);
         if (sessionValue && !localStorage.getItem(sessionKey)) localStorage.setItem(sessionKey, sessionValue);
       } catch {
         // storage refused: the run goes on with the defaults
@@ -225,7 +219,7 @@ const runJourney = async ({ browser, origin, name, viewport, folder }) => {
         });
       }
     },
-    { choice: ui === 'nova' ? 'nova' : 'antiga', large: size === 'large', sessionKey: STORAGE_KEY, sessionValue: session ? JSON.stringify(session) : null },
+    { large: size === 'large', sessionKey: STORAGE_KEY, sessionValue: session ? JSON.stringify(session) : null },
   );
   const refused = mock ? await mockNetwork(context, origin, fixtures, fixtures.seed) : [];
   const page = await context.newPage();
@@ -243,7 +237,6 @@ const runJourney = async ({ browser, origin, name, viewport, folder }) => {
     page,
     origin,
     mock,
-    ui,
     goto: async path => {
       await page.goto(origin + path, { waitUntil: 'domcontentloaded' });
       await j.settle();
@@ -260,7 +253,7 @@ const runJourney = async ({ browser, origin, name, viewport, folder }) => {
       const n = String(steps.length + 1).padStart(2, '0');
       const file = `${n}-${slug(label)}.png`;
       await page.screenshot({ path: join(dir, file), fullPage, animations: 'disabled', caret: 'hide' });
-      const found = await page.evaluate(measureInPage, { ...LIMITS, checkBodyText: ui === 'nova' });
+      const found = await page.evaluate(measureInPage, { ...LIMITS, checkBodyText: true });
       const failures = [];
       if (found.horizontalScroll) failures.push(`rolagem horizontal: página com ${found.horizontalScroll.scrollWidth} px numa tela de ${found.horizontalScroll.viewport} px (${found.horizontalScroll.culprit || 'origem não identificada'})`);
       for (const t of found.smallPrimary) failures.push(`botão principal com ${t.height} px de altura (mínimo 48): ${t.what}`);
@@ -333,7 +326,7 @@ const writeIndexes = results => {
   }
   writeFileSync(
     join(out, 'index.html'),
-    pageHtml('Jornadas no celular', `<h1>Jornadas no celular</h1><p>Modo: ${mock ? 'mock (sem rede)' : `prévia ${escapeHtml(base)}`}. Tela: ${escapeHtml(ui)}. Letra: ${escapeHtml(size)}. Gerado em ${escapeHtml(new Date().toISOString())}.</p><ul>${links.join('')}</ul>`),
+    pageHtml('Jornadas no celular', `<h1>Jornadas no celular</h1><p>Modo: ${mock ? 'mock (sem rede)' : `prévia ${escapeHtml(base)}`}. Letra: ${escapeHtml(size)}. Gerado em ${escapeHtml(new Date().toISOString())}.</p><ul>${links.join('')}</ul>`),
   );
 };
 
@@ -357,7 +350,7 @@ const main = async () => {
     mkdirSync(out, { recursive: true });
     const results = [];
     for (const viewport of viewports) {
-      const folder = viewport + (ui === 'nova' ? '-nova' : '') + (size === 'large' ? '-grande' : '');
+      const folder = viewport + (size === 'large' ? '-grande' : '');
       for (const name of journeys) {
         const r = await runJourney({ browser, origin, name, viewport, folder });
         results.push(r);
@@ -373,7 +366,6 @@ const main = async () => {
     const summary = {
       mode: mock ? 'mock' : 'base',
       base: base || null,
-      ui,
       size,
       seconds: Math.round((Date.now() - started) / 1000),
       screenshots: results.reduce((sum, r) => sum + r.steps.length, 0),

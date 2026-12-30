@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { findOccupation } from '../../catalog';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
@@ -24,7 +24,6 @@ import { receber } from '../../copy/trabalho/receber';
 import { formatCents } from '../../lib/money';
 import { formatDateBR } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
-import { useJourney } from '../../lib/useJourney';
 import { useWhenHere } from '../../lib/whenHere';
 import { usePolling } from '../../lib/usePolling';
 import { listMyEarnings } from '../../services/charges';
@@ -34,7 +33,7 @@ import { monthStartSaoPaulo } from '../../services/proFormat';
 import { listQuotes } from '../../services/quotes';
 import { serviceCommissionOptions } from '../../services/serviceCommission';
 
-// Plan QT-11 (ui_journeys.trabalho): how much the person has to receive and received, and where to receive it, asked
+// Plan QT-11: how much the person has to receive and received, and where to receive it, asked
 // only when there is money to come.
 
 const SHOWN = 10;
@@ -204,16 +203,10 @@ const Content: React.FC = () => {
   );
 };
 
-/** With the switch off the old screen answers, and the other way round (pages/pro/Recebimentos.tsx). */
-const Ganhos: React.FC = () => {
-  const { isNew } = useJourney('trabalho');
-  const { hash } = useLocation();
-  if (!isNew) return <Navigate to={{ pathname: '/pro/recebimentos', hash }} replace />;
-  return (
-    <ProPage title={t.titulo} banner={false}>
-      <div className={`mx-auto max-w-xl space-y-5 ${simpleScope}`}><Content /></div>
-    </ProPage>
-  );
-};
+const Ganhos: React.FC = () => (
+  <ProPage title={t.titulo}>
+    <div className={`mx-auto max-w-xl space-y-5 ${simpleScope}`}><Content /></div>
+  </ProPage>
+);
 
 export default Ganhos;

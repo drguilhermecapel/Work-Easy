@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 interface SeedInputs {
   areas: { areas: Array<{ slug: string; name: string; occupations: Array<{ slug: string; name: string }> }> };
   policies: Record<string, unknown>;
-  neighborhoods: Array<{ name: string; slug: string; zone: string }>;
+  neighborhoods: Array<{ name: string; slug: string; zone: string; city?: string }>;
 }
 
 interface SeedModule {
@@ -77,14 +77,17 @@ describe('supabase/seed.sql', () => {
     expect(() => generateSeedSql({ ...inputs, policies: rest })).toThrow(`occupations without policy in catalog/policies.json: ${first.slug}`);
   });
 
-  it('lists the 96 districts of São Paulo with unique slugs and valid zones', async () => {
+  it('lists the 96 districts of São Paulo and the other 38 cities of its region, with unique slugs and valid zones', async () => {
     const { readSeedInputs } = await loadGenerator();
     const { neighborhoods } = readSeedInputs();
-    expect(neighborhoods).toHaveLength(96);
-    expect(new Set(neighborhoods.map(n => n.slug)).size).toBe(96);
+    const cities = neighborhoods.filter(n => n.city);
+    expect(neighborhoods).toHaveLength(96 + 38);
+    expect(cities).toHaveLength(38);
+    for (const { city, name, zone } of cities) expect({ city, zone }).toEqual({ city: name, zone: 'Grande São Paulo' });
+    expect(new Set(neighborhoods.map(n => n.slug)).size).toBe(96 + 38);
     for (const n of neighborhoods) {
       expect(n.slug).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
-      expect(['Centro', 'Norte', 'Sul', 'Leste', 'Oeste']).toContain(n.zone);
+      if (!n.city) expect(['Centro', 'Norte', 'Sul', 'Leste', 'Oeste']).toContain(n.zone);
     }
   });
 

@@ -2,10 +2,9 @@
 // professionals to the record created and the list of what is left to send, by somebody who has no account yet.
 //
 // In --mock the code signs in a fake new person, without a name, a phone or a professional record, and
-// become_provider is answered by fixtures/cadastro-profissional.json. Known limit: sending documents and the face
-// picture needs real files and storage, so with --ui atual the journey stops at the checklist.
+// the registration is answered by fixtures/cadastro-profissional.json.
 //
-// With --ui nova (plans QT-02 and QT-04) the questions come before the sign-in, which creates the registration by
+// The questions (plans QT-02 and QT-04) come before the sign-in, which creates the registration by
 // itself. It goes on with the files production asks for today (the steps by stage are off), the registration sent and
 // the screen that says there is nothing to do, with the picture of the site standing for each photo. In --base it
 // stops before the last answer leaves the device: nothing is created, and the code cannot be read by a script.
@@ -26,7 +25,7 @@ const mockRegistration = async page => {
   const state = key => ({ state: sent.has(key) ? 'submitted' : 'missing', rejection_reason: null });
   const on = (path, build) => page.route(url => url.pathname.includes(path), route => (route.request().method() === 'OPTIONS' ? route.fulfill(answer({})) : route.fulfill(answer(build(route.request())))));
   await on('/rest/v1/providers', () =>
-    started ? { id, user_id: id, display_name: started.p_display_name, slug: 'diarista-de-teste', bio: null, avatar_path: null, status, plan: 'free', base_neighborhood_id: null, accepts_platform_requests: true, created_at: new Date().toISOString(), review_due_at: status === 'pending_review' ? '2099-12-24' : null } : null,
+    started ? { id, user_id: id, display_name: started.p_display_name, slug: 'diarista-de-teste', bio: null, avatar_path: null, status, plan: 'free', base_neighborhood_id: started.p_neighborhood, accepts_platform_requests: true, created_at: new Date().toISOString(), review_due_at: status === 'pending_review' ? '2099-12-24' : null } : null,
   );
   await on('/rest/v1/rpc/start_provider', request => {
     started = request.postDataJSON();
@@ -52,7 +51,7 @@ const mockRegistration = async page => {
   });
 };
 
-const newScreens = async j => {
+const screens = async j => {
   const { page } = j;
   const next = () => page.getByRole('button', { name: 'Continuar', exact: true }).click();
   const question = name => page.getByRole('heading', { name, exact: true }).waitFor();
@@ -73,9 +72,9 @@ const newScreens = async j => {
   await j.step('o-que-voce-faz-escrito');
   // A tap on an option goes on by itself
   await page.getByRole('button', { name: 'Diarista', exact: true }).click();
-  await question('Em que bairro você trabalha?');
+  await question('Onde você está?');
   await j.step('bairro');
-  await page.getByLabel('Em que bairro você trabalha?').fill('saude');
+  await page.getByLabel('Onde você está?').fill('saude');
   await page.getByRole('button', { name: 'Saúde', exact: true }).waitFor();
   await j.step('bairro-escrito');
   await page.getByRole('button', { name: 'Saúde', exact: true }).click();
@@ -139,36 +138,9 @@ const newScreens = async j => {
   await j.step('mais');
 };
 
-const oldScreens = async j => {
-  const { page } = j;
-  await j.goto('/para-profissionais');
-  await j.step('para-profissionais');
-  await j.goto('/pro/cadastro');
-  // The old registration only opens to who is signed in
-  await page.getByLabel('Seu e-mail').fill(EMAIL);
-  await page.getByRole('checkbox', { name: /Termos de Uso/ }).check();
-  await page.getByRole('checkbox', { name: /18 anos/ }).check();
-  await page.getByRole('button', { name: 'Enviar código' }).click();
-  await page.getByLabel('Código').waitFor();
-  if (!j.mock) return j.stop('o código chega por e-mail de verdade; o roteiro não o lê');
-  await page.getByLabel('Código').fill('123456');
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  await page.getByLabel('Nome de exibição').waitFor();
-  await j.step('cadastro');
-  await page.getByLabel('Nome de exibição').fill('Diarista de Teste');
-  await j.step('nome');
-  await page.getByLabel(/Ocupação principal/).fill('diarista');
-  await j.step('busca-ocupacao');
-  await page.getByRole('button', { name: /^Diarista/ }).first().click();
-  await j.step('ocupacao-escolhida');
-  await page.getByRole('button', { name: 'Criar cadastro' }).click();
-  await page.getByRole('button', { name: 'Criar cadastro' }).waitFor({ state: 'detached' });
-  await j.step('cadastro-criado');
-};
-
 export const journey = {
   title: 'Cadastro de profissional',
   session: null,
-  limit: 'O envio de documento e foto do rosto precisa de arquivo e armazenamento reais; na tela atual a jornada termina na lista do que falta; na nova, imagem e armazenamento são de mentira.',
-  run: j => (j.ui === 'nova' ? newScreens(j) : oldScreens(j)),
+  limit: 'A imagem de cada documento e o armazenamento são de mentira.',
+  run: screens,
 };

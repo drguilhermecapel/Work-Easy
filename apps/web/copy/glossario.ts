@@ -1,5 +1,4 @@
-// One name for each thing, in every new screen (plan FD-04). `evitar` lists the words the old screens use for the same
-// thing; new texts use `nome`. Reviewers check new copy against this list; copy/termos-proibidos.ts is enforced by test.
+// One name for each thing, in every new screen (plan FD-04). `evitar` lists the words not to use for the same thing; new texts use `nome`. Reviewers check new copy against this list; copy/termos-proibidos.ts is enforced by test.
 
 export const GLOSSARIO = {
   pedido: { nome: 'pedido', significa: 'o que a cliente pede: o serviço, onde e quando', evitar: ['solicitação', 'demanda', 'chamado'] },

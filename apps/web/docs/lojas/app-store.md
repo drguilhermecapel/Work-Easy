@@ -280,13 +280,13 @@ Primeira versão do WorkEasy.
 WorkEasy reúne pessoas que precisam de um serviço e profissionais liberais e prestadores de serviço, como pintores, eletricistas e diaristas, em um só lugar.
 
 Para quem contrata
-- Descreva o serviço, escolha o bairro e as datas de preferência.
+- Descreva o serviço, diga onde é e as datas de preferência.
 - Profissionais da sua região enviam propostas com preço e mensagem.
 - Escolha a proposta, combine o horário e acompanhe o atendimento no app.
 - Depois de um atendimento concluído e pago pelo app, avalie o profissional com nota de 1 a 5 e um comentário opcional.
 
 Para quem presta o serviço
-- Crie seu perfil com a ocupação, os bairros que atende e os documentos que a sua ocupação exige.
+- Crie seu perfil com a ocupação, onde você está e os documentos que a sua ocupação exige.
 - A equipe do WorkEasy analisa o cadastro. Só aparecem na busca as ocupações aprovadas.
 - Veja os pedidos da sua região, envie propostas e organize sua agenda.
 - Quando a ocupação exige registro em conselho, a situação do registro (informado ou conferido pela equipe) aparece no perfil.
@@ -303,14 +303,14 @@ Limites
 - O WorkEasy conecta pessoas e organiza o atendimento. Não é um serviço de saúde: não faz diagnóstico, não indica tratamento e não oferece consulta médica.
 - Preços e prazos vêm dos profissionais. Confira a proposta antes de aceitar.
 - Avaliações só podem ser feitas por quem contratou pelo app e teve atendimento concluído e pago.
-- Os bairros disponíveis hoje são os da cidade de São Paulo.
+- Atendemos hoje a cidade de São Paulo e a região metropolitana.
 ```
 
 **Condições para publicar os textos:**
 
 - A linha "Os Termos de Uso e a Política de Privacidade estão no app" só vale depois da publicação aprovada (B1).
 - A descrição não cita o plano Pro, o preço do Pro nem a linha Cuidado (D1 e D4).
-- A linha sobre bairros só vale se o banco de bairros continuar só com São Paulo: `data/neighborhoods.json` tem 96 bairros em cinco zonas de São Paulo, mas o arquivo não traz campo de cidade [incerto]. As áreas de lançamento são Sul e Centro (`catalog/prose.mjs`, `LAUNCH_ZONES`).
+- A linha sobre onde atendemos vale enquanto `data/neighborhoods.json` tiver os 96 distritos de São Paulo e as outras 38 cidades da região metropolitana (DD246). As áreas de lançamento são Sul e Centro (`catalog/prose.mjs`, `LAUNCH_ZONES`).
 - Os textos precisam ser revistos quando a área de Saúde for liberada (D5). Até lá, a descrição nega consulta médica.
 - Nome: há apps com nome parecido na App Store e um site "WorkEasy Software, LLC" (`docs/pesquisa/fase0/02-marca-inpi.md`, `docs/pesquisa/fase0/03-dominio-e-identidade.md`). A marca não está resolvida [incerto].
 
@@ -496,7 +496,7 @@ CONTAS DE TESTE
 - Conta para testar exclusão: [E-MAIL DA CONTA PARA EXCLUIR]
 
 ROTEIRO SUGERIDO
-1. Cliente: em "Pedir", diga o serviço, o bairro de São Paulo e o dia. Em "Meus serviços", veja as respostas.
+1. Cliente: em "Pedir", diga o serviço, onde é e o dia. Em "Meus serviços", veja as respostas.
 2. Profissional: em "Trabalho", "Pedidos", veja pedidos abertos da sua região e envie um preço. Em "Mais", "Seu cadastro", veja os documentos exigidos.
 3. Documentos: em "Seu cadastro", o botão "Abrir a câmera" abre a câmera do aparelho; depois de "Usar esta", a foto vai para análise. Nenhum documento de pessoa real deve ser usado.
 4. Exclusão: com a conta para excluir, abra Minha conta > Privacidade e excluir conta > Excluir minha conta e digite EXCLUIR. Ver o aviso se houver atendimento ativo.

@@ -16,7 +16,7 @@ vi.mock('../../config/features', async importOriginal => {
   return {
     ...original,
     loadPublicSettings: () =>
-      Promise.resolve({ ...original.DEFAULT_SETTINGS, uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, trabalho: 'opt_in' }, payoutEnabled: state.on }),
+      Promise.resolve({ ...original.DEFAULT_SETTINGS, payoutEnabled: state.on }),
   };
 });
 const { supabase } = await import('../../lib/supabase');
@@ -36,8 +36,6 @@ let onRequest: () => unknown;
 beforeEach(() => {
   state.on = true;
   localStorage.clear();
-  localStorage.setItem('we-ui-2', 'nova');
-  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ trabalho: 'opt_in' }));
   fake.reset();
   signInProvider(fake);
   fake.tables = {

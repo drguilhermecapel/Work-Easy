@@ -16,7 +16,7 @@ export const buildConciergeMessage = (request: ConciergeRequest): string =>
     'Olá! Quero fazer um pedido pelo WorkEasy.',
     '',
     `Serviço: ${request.occupationName}`,
-    `Bairro: ${request.neighborhoodName} (${request.city})`,
+    `Onde: ${request.neighborhoodName} (${request.city})`,
     request.when?.trim() ? `Quando: ${request.when.trim()}` : null,
     request.urgent ? 'É urgente.' : null,
     `Descrição: ${request.description.trim()}`,

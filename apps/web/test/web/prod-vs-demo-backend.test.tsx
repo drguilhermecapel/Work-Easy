@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { busca } from '../../copy/cliente/busca';
-import { onOldScreens } from '../fixtures/telasAntigas';
 import { profileRow, type FakeSupabase } from './fakeSupabase';
 
 // A build with a backend (VITE_SUPABASE_URL set): the simulated Supabase client stands in for it
@@ -231,25 +230,6 @@ describe('a build with a backend, as a visitor', () => {
     renderApp('/search?q=zzzzqqqq');
     expect(await screen.findByText(busca.empty.title('zzzzqqqq'))).toBeInTheDocument();
     expect(screen.getByRole('link', { name: busca.all })).toHaveAttribute('href', '/categorias');
-  });
-
-  describe('on the screens from before DD237', () => {
-    onOldScreens();
-
-    it('lists catalog services on /search and links each one to its page', async () => {
-      renderApp('/search?q=faxina');
-      const list = await screen.findByRole('list', { name: 'Serviços encontrados' });
-      const links = within(list).getAllByRole('link');
-      expect(links.length).toBeGreaterThan(0);
-      for (const link of links) expect(link.getAttribute('href')).toMatch(/^\/servicos\/[a-z0-9-]+$/);
-      expect(links.map(link => link.textContent)).toEqual(expect.arrayContaining([expect.stringMatching(/Diarista/)]));
-    });
-
-    it('offers the description of what is needed when nothing matches', async () => {
-      renderApp('/search?q=zzzzqqqq');
-      expect(await screen.findByText(/Nenhum serviço encontrado/)).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: 'descreva o que você precisa' })).toHaveAttribute('href', '/pedido');
-    });
   });
 
   it('searches again from the page', async () => {

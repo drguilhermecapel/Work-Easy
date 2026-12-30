@@ -86,7 +86,7 @@ const Content: React.FC = () => {
 };
 
 const Mais: React.FC = () => (
-  <ProPage title={t.titulo} banner={false}>
+  <ProPage title={t.titulo}>
     <Content />
   </ProPage>
 );

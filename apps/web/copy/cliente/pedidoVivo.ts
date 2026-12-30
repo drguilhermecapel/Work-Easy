@@ -10,17 +10,17 @@ export const pedidoVivo = {
   linhaTitulo: 'Como está o seu pedido',
   enviado: 'Pedido enviado',
   avisados: (n: number) => `${n} ${plural(n, 'profissional avisado', 'profissionais avisados')}`,
-  jaAparece: 'Já aparece para quem atende no seu bairro',
+  jaAparece: 'Já aparece para quem faz este serviço',
   esperando: 'Esperando resposta',
   primeira: 'A primeira resposta chegou',
   aparece: 'Quando alguém responder, aparece aqui.',
   abertoAte: (data: string) => `Fica aberto para respostas até ${data}.`,
 
-  /** `bairro` is empty when the list of bairros did not load. */
-  semOfertaTitulo: (bairro: string) => `Ainda não temos ninguém para este serviço ${bairro ? `em ${bairro}` : 'no seu bairro'}.`,
+  semOfertaTitulo: 'Ainda não temos ninguém para este serviço.',
   semOfertaTexto: (data: string) =>
-    `O seu pedido está guardado até ${data}. Se alguém começar a atender aí antes disso, a resposta aparece aqui.`,
+    `O seu pedido está guardado até ${data}. Se alguém começar a atender antes disso, a resposta aparece aqui.`,
   pessoa: 'Falar com uma pessoa',
+  /** `bairro` is empty when the list of places did not load. */
   pessoaMensagem: (servico: string, bairro: string) => `Olá! Fiz um pedido de ${servico}${bairro ? ` em ${bairro}` : ''} e ainda não tive resposta.`,
 
   diaJaFoi: 'O dia que você escolheu já passou.',

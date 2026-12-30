@@ -4,12 +4,12 @@
 export const perguntas = 'Perguntas frequentes';
 
 export const comoFunciona = {
-  resumo: 'Diga o que precisa e o seu bairro. Quem faz esse serviço pode responder com o preço, e você escolhe.',
+  resumo: 'Diga o que precisa e onde. Quem faz esse serviço pode responder com o preço, e você escolhe.',
   pedir: 'Fazer um pedido',
   passosTitulo: 'Passo a passo',
   passos: [
-    { title: 'Diga o que precisa', text: 'Escreva do seu jeito e escolha o bairro.' },
-    { title: 'Receba respostas', text: 'Profissionais aprovados que atendem o bairro podem responder com o preço.' },
+    { title: 'Diga o que precisa', text: 'Escreva do seu jeito e diga onde vai ser o serviço.' },
+    { title: 'Receba respostas', text: 'Profissionais aprovados de São Paulo e região podem responder com o preço.' },
     { title: 'Escolha uma', text: 'Compare as respostas e toque na que preferir. Você marca o dia e a hora.' },
     { title: 'Acompanhe', text: 'O serviço combinado fica em "Meus serviços".' },
   ],
@@ -24,7 +24,7 @@ export const comoFunciona = {
   ],
   nota: 'Posso dar nota para o profissional?',
   notaTexto: [
-    'Sim, depois de um atendimento concluído e pago pelo app.',
+    'Sim, depois de pagar pelo app ou de confirmar que o serviço foi feito.',
     'Em algumas profissões a nota não aparece para todos. Só você, o profissional e a equipe veem a sua.',
   ],
   regras: 'Cada serviço tem regras próprias?',

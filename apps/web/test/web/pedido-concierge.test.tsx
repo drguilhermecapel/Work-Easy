@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { readRequestDraft } from '../../lib/requestDraft';
 import { AuthProvider } from '../../contexts/AuthContext';
 import Pedido from '../../pages/cliente/Pedido';
+import '../../pages/cliente/PedidoConcierge'; // the page loads it apart: here it is already in memory
 
 // Demo mode even when a developer's .env.local configures Supabase (Vitest loads it like Vite)
 vi.mock('../../lib/supabase', () => ({ supabase: null, backendEnabled: false }));
@@ -24,10 +25,10 @@ describe('/pedido in concierge mode (no backend)', () => {
   beforeEach(() => sessionStorage.clear());
   afterEach(() => vi.unstubAllEnvs());
 
-  it('says online requests are not available when no WhatsApp number is configured', () => {
+  it('says online requests are not available when no WhatsApp number is configured', async () => {
     vi.stubEnv('VITE_CONCIERGE_WHATSAPP', '');
     renderPedido();
-    expect(screen.getByText('Pedido online ainda não disponível')).toBeInTheDocument();
+    expect(await screen.findByText('Pedido online ainda não disponível')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /WhatsApp/ })).not.toBeInTheDocument();
     // Not a dead end: the demo professionals of the chosen service are one tap away
     expect(screen.getByRole('link', { name: /Ver profissionais de demonstração de Diarista/ })).toHaveAttribute(
@@ -42,13 +43,13 @@ describe('/pedido in concierge mode (no backend)', () => {
     renderPedido();
 
     // Step 1: preselected from ?servico=diarista
-    expect(screen.getByText(/Serviço escolhido:/)).toHaveTextContent('Diarista');
+    expect(await screen.findByText(/Serviço escolhido:/)).toHaveTextContent('Diarista');
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
 
     // Step 2: a neighborhood is required
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
-    expect(screen.getByRole('alert')).toHaveTextContent('Escolha o bairro');
-    await user.selectOptions(screen.getByLabelText(/Bairro onde o serviço será feito/), 'Pinheiros');
+    expect(screen.getByRole('alert')).toHaveTextContent('Escolha onde o serviço será feito');
+    await user.selectOptions(screen.getByLabelText(/Onde o serviço será feito/), 'Pinheiros');
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
 
     // Step 3: description with at least 10 characters
@@ -74,7 +75,7 @@ describe('/pedido in concierge mode (no backend)', () => {
         'Olá! Quero fazer um pedido pelo WorkEasy.',
         '',
         'Serviço: Diarista',
-        'Bairro: Pinheiros (São Paulo)',
+        'Onde: Pinheiros (São Paulo)',
         'Quando: sábado de manhã',
         'É urgente.',
         'Descrição: Faxina de apartamento de 2 quartos & janelas',
@@ -91,7 +92,7 @@ describe('/pedido in concierge mode (no backend)', () => {
     vi.stubEnv('VITE_CONCIERGE_WHATSAPP', '5511999999999');
     const user = userEvent.setup();
     renderPedido('/pedido');
-    await user.type(screen.getByLabelText('O que você precisa?'), 'ar condicionado');
+    await user.type(await screen.findByLabelText('O que você precisa?'), 'ar condicionado');
     const group = screen.getByText('Ar-condicionado');
     expect(group.closest('details')).not.toHaveAttribute('open');
     await user.click(group);
@@ -106,7 +107,7 @@ describe('/pedido in concierge mode (no backend)', () => {
     vi.stubEnv('VITE_CONCIERGE_WHATSAPP', '5511999999999');
     const user = userEvent.setup();
     renderPedido('/pedido');
-    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    await user.click(await screen.findByRole('button', { name: 'Continuar' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Escolha o serviço');
     await user.type(screen.getByLabelText('O que você precisa?'), 'faxina');
     await user.click(screen.getByRole('button', { name: /Diarista/ }));

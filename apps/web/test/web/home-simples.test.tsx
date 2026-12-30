@@ -7,19 +7,18 @@ import { createLexicalEngine } from '../../catalog/lexicalSearch';
 import { LAUNCH_CELL } from '../../config/launchCell';
 import { busca } from '../../copy/cliente/busca';
 import { home as t } from '../../copy/cliente/home';
+import { corridaAgora } from '../../copy/corrida/agora';
 import { forgetRideNetwork } from '../../lib/useRideNetwork';
 import { expectAccessibleScreen } from '../a11y/contract';
-import { onOldScreens } from '../fixtures/telasAntigas';
 
-// The simple Home (plan SC-03): ui_journeys.cliente in opt_in and this device asked for the new screens.
+// The simple Home (plan SC-03).
 const state = vi.hoisted(() => ({
-  journey: 'opt_in' as 'off' | 'opt_in' | 'on',
   featured: [] as string[],
-  pilot: [] as string[],
   auth: { mode: 'backend', session: null, authUser: null } as { mode: string; session: object | null; authUser: { id: string } | null; provider?: { id: string } },
   requests: [] as Array<{ id: string; occupation_slug: string; status: string; created_at: string }>,
   answers: (() => Promise.resolve([])) as () => Promise<Array<{ request_id: string; valid_until: string | null }>>,
   rides: (() => Promise.resolve(false)) as () => Promise<boolean>,
+  dashboard: null as object | null,
   /** Holds the catalogue and the search back, as a weak network does; null lets them come. */
   network: null as Promise<void> | null,
 }));
@@ -35,9 +34,7 @@ vi.mock('../../config/features', async importOriginal => {
     loadPublicSettings: () =>
       Promise.resolve({
         ...original.DEFAULT_SETTINGS,
-        uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, cliente: state.journey },
         featuredOccupations: state.featured,
-        pilotNeighborhoods: state.pilot,
       }),
   };
 });
@@ -50,6 +47,7 @@ vi.mock('../../catalog/lexicalLoader', async importOriginal => {
 });
 vi.mock('../../services/requests', () => ({ listMyRequestSummaries: () => Promise.resolve(state.requests), listAnswers: () => state.answers() }));
 vi.mock('../../services/bookings', () => ({ listMyBookings: () => Promise.resolve([]) }));
+vi.mock('../../services/rides', async importOriginal => ({ ...(await importOriginal<typeof import('../../services/rides')>()), getRideDashboard: () => Promise.resolve(state.dashboard) }));
 vi.mock('../../services/rideInterest', () => ({ rideNetworkOpen: () => state.rides() }));
 
 const { default: Home } = await import('../../pages/Home');
@@ -92,16 +90,13 @@ const geolocation = { getCurrentPosition: vi.fn(), watchPosition: vi.fn(), clear
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
-  localStorage.setItem('we-ui-2', 'nova');
-  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ cliente: 'opt_in' }));
-  state.journey = 'opt_in';
   state.featured = [];
-  state.pilot = [];
   state.auth = { mode: 'backend', session: null, authUser: null };
   state.requests = [];
   state.answers = () => Promise.resolve([]);
   state.rides = () => Promise.resolve(false);
   state.network = null;
+  state.dashboard = null;
   forgetRideNetwork();
   vi.unstubAllEnvs();
   vi.clearAllMocks();
@@ -125,9 +120,9 @@ describe('simple Home (plan SC-03)', () => {
     expectAccessibleScreen();
   });
 
-  it('says where it starts and that the rest is still to come, once the owner saves the districts', async () => {
-    state.pilot = [...LAUNCH_CELL.districts];
-    const { container, unmount } = renderHome();
+  it('says where it starts and that the rest is still to come, once the owner names the open services', async () => {
+    state.featured = [...LAUNCH_CELL.occupations];
+    const { container } = renderHome();
     const cell = await screen.findByRole('region', { name: t.cellTitle });
     expect(within(cell).getByText(t.cellPlace)).toBeInTheDocument();
     expect(within(cell).getAllByRole('link').map(link => link.getAttribute('href'))).toEqual(['/pedido?servico=diarista', '/pedido?servico=passadeira']);
@@ -135,13 +130,31 @@ describe('simple Home (plan SC-03)', () => {
     expect(screen.queryByRole('link', { name: t.all })).not.toBeInTheDocument();
     expect(container.querySelectorAll('a, button, input, select, textarea').length).toBeLessThanOrEqual(12);
     expectAccessibleScreen();
-    unmount();
+  });
 
-    // Another list of districts: the three names would not be true
-    state.pilot = ['moema'];
+  it('shows the ride that is going on, the Pix that is open, and the way to the wheel for an approved driver (O35)', async () => {
+    state.auth = { mode: 'backend', session: {}, authUser: { id: 'user-1' } };
+    const dashboard = { enabled: true, quote_enabled: true, quotes: [], rides: [] as object[], unpaid_leg: null as string | null, driver: null as object | null };
+    const ride = (status: string) => ({ passenger_id: 'user-1', booking_id: null, scheduled_at: null, legs: [{ id: 'l', status, payer: 'passenger' }] });
+    const quote = (accepted: boolean) => ({ booking_id: null, status: 'awaiting_consent', expires_at: '2100-01-01T00:00:00Z', required_from_me: true, accepted_by_me: accepted, legs: [] });
+    for (const [extra, words] of [
+      [{ rides: [ride('requested')] }, corridaAgora.buscando], [{ rides: [ride('arriving')] }, corridaAgora.aCaminho], [{ rides: [ride('boarded')] }, corridaAgora.viagem],
+      [{ rides: [ride('scheduled')] }, corridaAgora.outra], [{ unpaid_leg: 'l' }, corridaAgora.pagar],
+      [{ quotes: [quote(false)] }, corridaAgora.preco], [{ quotes: [quote(true)] }, corridaAgora.outraPessoa],
+    ] as const) {
+      state.dashboard = { ...dashboard, ...extra };
+      const view = renderHome();
+      const card = await screen.findByRole('region', { name: corridaAgora.titulo });
+      expect(within(card).getByText(words)).toBeInTheDocument();
+      expect(within(card).getByRole('link')).toHaveAttribute('href', '/corridas');
+      expect(screen.queryByRole('link', { name: corridaAgora.dirigir })).not.toBeInTheDocument();
+      view.unmount();
+    }
+    state.dashboard = { ...dashboard, driver: { status: 'approved' } };
     renderHome();
-    expect(await screen.findByText(t.cellSomePlace)).toBeInTheDocument();
-    expect(screen.queryByText(t.cellPlace)).not.toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: corridaAgora.dirigir })).toHaveAttribute('href', '/motorista');
+    expect(screen.queryByRole('region', { name: corridaAgora.titulo })).not.toBeInTheDocument();
+    expectAccessibleScreen();
   });
 
   it('puts what is going on first for a signed-in client, with one action', async () => {
@@ -397,15 +410,5 @@ describe('the question does not wait for the catalogue', () => {
     renderHome();
     expect(await screen.findByRole('link', { name: 'Encanador' })).toHaveAttribute('href', '/pedido?servico=encanador');
     expect(screen.queryByRole('link', { name: 'Diarista' })).not.toBeInTheDocument();
-  });
-});
-
-describe('the old Home', () => {
-  onOldScreens();
-
-  it('stays on the device that asked for it', async () => {
-    renderHome();
-    expect(await screen.findByRole('combobox', { name: 'O que você precisa?' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { level: 1, name: t.question })).not.toBeInTheDocument();
   });
 });

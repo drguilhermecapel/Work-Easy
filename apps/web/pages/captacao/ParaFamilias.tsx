@@ -19,7 +19,7 @@ const CONCIERGE_MESSAGE = 'Olá! Quero conversar sobre a linha de cuidado do Wor
 const STEPS = [
   {
     title: 'Cadastre a casa e a pessoa cuidada',
-    text: 'Informe o bairro da casa e, da pessoa cuidada, o primeiro nome, o ano de nascimento, preferências do dia a dia e um contato de emergência. Não há campo para doenças, remédios ou exames.',
+    text: 'Informe onde é a casa e, da pessoa cuidada, o primeiro nome, o ano de nascimento, preferências do dia a dia e um contato de emergência. Não há campo para doenças, remédios ou exames.',
   },
   {
     title: 'Crie o plantão',
@@ -27,7 +27,7 @@ const STEPS = [
   },
   {
     title: 'Ofereça a cuidadores aprovados',
-    text: 'Busque cuidadores aprovados que atendem o bairro e envie a oferta a quem você escolher. O primeiro que aceitar fica com o plantão, e as outras ofertas expiram.',
+    text: 'Busque cuidadores aprovados, os mais perto primeiro, e envie a oferta a quem você escolher. O primeiro que aceitar fica com o plantão, e as outras ofertas expiram.',
   },
   {
     title: 'Acompanhe',

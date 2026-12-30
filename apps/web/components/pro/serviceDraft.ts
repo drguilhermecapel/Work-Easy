@@ -4,7 +4,7 @@ import { formatCents } from '../../lib/money';
 import { centsToInput } from '../../services/proFormat';
 import type { ServiceRow } from '../../services/proServices';
 
-// What the two price forms share: the old one (pages/pro/Servicos.tsx) and "Quanto você cobra?" (PriceForm.tsx).
+// The form of one price, "Quanto você cobra?" (PriceForm.tsx).
 
 export interface ServiceDraft {
   id?: string;

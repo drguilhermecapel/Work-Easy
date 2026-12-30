@@ -23,7 +23,7 @@ export const caminho = {
   codigoUso: 'Diga este código ao motorista ao entrar.',
   codigoBuscando: 'Preparando seu código…',
   codigoEspera: 'Seu código aparece aqui em alguns segundos.',
-  codigoRecusado: 'Não conseguimos criar seu código. Abra a ajuda no fim desta tela.',
+  codigoRecusado: 'Não conseguimos criar seu código. Toque em "Preciso de ajuda", nesta tela.',
   embarque: 'Embarque:',
   verMapa: 'Ver o embarque no mapa',
   mapa: 'Ponto de embarque',
@@ -39,7 +39,6 @@ export const caminho = {
   voceDisse: 'Você:',
   motoristaDisse: 'Motorista:',
   mensagemFalhou: 'A mensagem não foi enviada. Toque de novo em Enviar.',
-  detalhes: 'Ajuda, segurança e cancelamento',
   nota: (media: string) => `Nota ${media} de 5`,
   novo: 'Novo no WorkEasy',
   emViagem: 'Em viagem',
@@ -48,5 +47,4 @@ export const caminho = {
   destino: 'Destino:',
   verDestino: 'Ver o destino no mapa',
   mapaDestino: 'Destino da viagem',
-  ajudaNaViagem: 'Ajuda e segurança',
 } as const;

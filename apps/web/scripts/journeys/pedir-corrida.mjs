@@ -1,5 +1,5 @@
 // Journey "pedir a corrida" (plan CP-05): with an account and the position already allowed, from the destination to
-// the request in three taps on the new screen (--ui nova). First ride of the account, so the notice shows. In --mock
+// the request in three taps. First ride of the account, so the notice shows. In --mock
 // the search that follows is answered by this file (plan CP-06). The first answer says that the price went up, to picture that step, and the second one that the ride exists.
 // The network closes right after the request: the ride stays on the screen to its end, and only then the closed answer shows.
 export const journey = {
@@ -9,7 +9,6 @@ export const journey = {
   limit: 'Rede e preços inventados. A rede própria está desligada em produção.',
   async run(j) {
     const { page } = j;
-    if (j.ui !== 'nova') return j.stop('o pedido em um toque existe só na tela nova (--ui nova)');
     if (!j.mock) return j.stop('em endereço real, criaria uma corrida');
     const answer = (name, body) => page.route(`**/rest/v1/rpc/${name}`, route => route.fulfill({
       status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, contentType: 'application/json', body: JSON.stringify(body()),
@@ -17,18 +16,23 @@ export const journey = {
     let open = true;
     await answer('ride_network_open', () => open);
     await j.goto('/corridas');
-    await page.getByText('Minha posição').first().waitFor();
+    // The street next to the position, from the list of the app (O35)
+    await page.getByText(/^Perto d/).first().waitFor();
     await j.step('embarque-ja-preenchido');
     await page.getByRole('combobox', { name: 'Destino' }).fill('Avenida Paulista');
     await page.getByRole('option', { name: /Bela Vista/ }).first().click();
     await page.getByRole('button', { name: 'Seguir sem número' }).first().click();
-    const ask = page.getByRole('button', { name: 'Pedir Comum' });
+    const ask = page.getByRole('button', { name: 'Continuar', exact: true });
     await ask.waitFor();
     await j.step('preco');
     await ask.click();
     const confirm = page.getByRole('button', { name: 'Concordar e pedir' });
     await confirm.waitFor();
     await j.step('confirme-o-embarque');
+    // The phone's own Back returns to the price, and nothing is asked again (O35)
+    await page.goBack();
+    await ask.click();
+    await confirm.waitFor();
     await page.route('**/functions/v1/ride-request', route => route.fulfill({
       status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json',
       body: JSON.stringify({ ok: true, data: { status: 'price_changed', quote_id: '00000000-0000-4000-8000-0000000c0001', total_cents: 1990 } }),
@@ -67,6 +71,11 @@ export const journey = {
     await page.reload();
     await page.getByRole('heading', { name: 'Nenhum motorista aceitou' }).waitFor();
     await j.step('ninguem-aceitou');
+    // The Home says that there is a ride (O35)
+    await j.goto('/');
+    await page.getByRole('region', { name: 'Sua corrida', exact: true }).waitFor();
+    await j.step('inicio-com-corrida');
+    await page.goBack();
     // A driver takes the ride (plan CP-07); the data are fictitious
     status = 'arriving';
     let arrived = '2026-01-01T12:00:00Z';
@@ -90,6 +99,11 @@ export const journey = {
     await page.getByRole('button', { name: 'Continuar com a corrida' }).click();
     await page.getByRole('button', { name: 'Mensagem ao motorista' }).click();
     await j.step('mensagem');
+    // Help without leaving the ride (O35)
+    await answer('ride_support_contact', () => ({ environment: 'simulation', channel: null, address: null, team: null, from: null, until: null, on_duty: false, requests: [] }));
+    await page.getByRole('button', { name: 'Preciso de ajuda' }).click();
+    await page.getByRole('button', { name: 'Pedir ajuda' }).waitFor();
+    await j.step('ajuda-na-corrida');
     // The passenger is in the car (plan CP-08)
     status = 'boarded';
     arrived = null;
@@ -127,7 +141,7 @@ export const journey = {
     await answer('ride_trust_overview', () => ({ role: 'passenger', can_rate: false, my_stars: null, can_block: false, blocked: false, cue: null, assistance: null, sharing: null, restrictions: [] }));
     await page.getByRole('button', { name: 'Emergência' }).click();
     await page.getByRole('link', { name: 'Ligar para 190' }).waitFor();
-    await page.getByText('Bem-estar e emergência').waitFor();
+    await page.getByText('O que aconteceu?').waitFor();
     await j.step('emergencia');
     await page.getByRole('button', { name: 'Fechar', exact: true }).click();
     await answer('ride_share_link', () => ({ token: 'a'.repeat(64), expires_at: new Date(Date.now() + 3_600_000).toISOString() }));
@@ -190,6 +204,9 @@ export const journey = {
     await page.getByRole('button', { name: 'Suas viagens' }).click();
     await page.getByRole('heading', { name: 'Suas viagens' }).waitFor();
     await j.step('suas-viagens');
+    await page.getByRole('button', { name: 'Ver marcadas e canceladas' }).click();
+    await page.getByRole('heading', { name: 'Corridas marcadas' }).waitFor();
+    await j.step('marcadas-e-canceladas');
     await page.evaluate(() => localStorage.clear());
     await j.goto('/corridas/convite#acompanhar=' + 'a'.repeat(64));
     await page.getByRole('button', { name: 'Ver a região no mapa' }).click();

@@ -1,11 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { setDeviceChoice } from '../../lib/uiMode';
 import { setRoleMode } from '../../lib/roleMode';
 import { CLIENT_ID, PROVIDER_ID, newWorld, noAdmin, worldTables, type FakeSupabase } from './fake';
 
-// The two old lists of the client area. On the simple screens each side has one list (plan SC-01, DD237).
+// The two old lists of the client area. Each side has one list (plan SC-01, DD237).
 
 vi.mock('../../lib/supabase', async () => {
   const { createFakeSupabase } = await import('../web/fakeSupabase');
@@ -56,6 +55,11 @@ describe('the old lists of requests and services', () => {
     expect(await screen.findByText('/meus-servicos')).toBeInTheDocument();
   });
 
+  it.each(['/atendimentos', '/pedidos'])('open "Meus serviços" for a visitor, which asks to sign in (%s)', async path => {
+    renderAt(path);
+    expect(await screen.findByText('/meus-servicos')).toBeInTheDocument();
+  });
+
   it('open the agenda for who works, and "Meus serviços" while that person is asking for a service', async () => {
     signInAs(PROVIDER_ID);
     const { unmount } = renderAt('/atendimentos');
@@ -64,12 +68,5 @@ describe('the old lists of requests and services', () => {
     setRoleMode('cliente');
     renderAt('/atendimentos');
     expect(await screen.findByText('/meus-servicos')).toBeInTheDocument();
-  });
-
-  it.each([['/atendimentos', 'Meus atendimentos'], ['/pedidos', 'Meus pedidos']])('stay as they were on the old screens (%s)', async (path, title) => {
-    setDeviceChoice('antiga');
-    signInAs(CLIENT_ID);
-    renderAt(path);
-    expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument();
   });
 });

@@ -1,12 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ERROR_MESSAGES } from '../../lib/errors';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { CONSENT_VERSIONS } from '../../config/legal';
 import { aceites, conta } from '../../copy/cliente/conta';
-import { setDeviceChoice } from '../../lib/uiMode';
-import { onOldScreens } from '../fixtures/telasAntigas';
 import { clearBrowserPush, fakeBrowserPush } from '../platform/pushFakes';
 import { profileRow, type FakeSupabase, type TableCall } from './fakeSupabase';
 
@@ -329,19 +326,6 @@ describe('/conta with a backend (simulated Supabase client)', () => {
     expect(await screen.findByText('Meus dados')).toBeInTheDocument();
   });
 
-  it('leads who works to their own requests only on the old screens, whose menus have no other way to them', async () => {
-    fake.session = { access_token: 't', user: { id: USER_ID, email: 'maria@example.com' } };
-    fake.tables.providers = () => ({ data: { id: 'prov-1', profile_id: USER_ID, status: 'approved', display_name: 'Maria' }, error: null });
-    const simple = renderAt('/conta');
-    expect(await screen.findByRole('button', { name: 'Sair da conta' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Meus pedidos' })).not.toBeInTheDocument();
-    simple.unmount();
-
-    setDeviceChoice('antiga');
-    renderAt('/conta');
-    expect(await screen.findByRole('link', { name: 'Meus pedidos' })).toHaveAttribute('href', '/pedidos');
-  });
-
   it('lists the care line for whoever is in it, not for being an administrator (DD237)', async () => {
     fake.session = { access_token: 't', user: { id: USER_ID, email: 'maria@example.com' } };
     fake.rpcs.is_admin = () => ({ data: true, error: null });
@@ -441,87 +425,22 @@ describe('/conta with a backend (simulated Supabase client)', () => {
   });
 });
 
-describe('/entrar with a backend, the old form', () => {
-  onOldScreens();
-  beforeEach(() => {
+describe('/entrar by mobile phone', () => {
+  it('refuses an incomplete number or a landline before calling Supabase', async () => {
     fake.reset();
-    fake.tables = {
-      profiles: () => ({ data: profileRow('user-otp'), error: null }),
-      consents: (call: TableCall) =>
-        call.op === 'insert' ? { data: { id: 'c', at: '2030-01-01T00:00:00Z', ...(call.payload as object) }, error: null } : { data: [], error: null },
-    };
-  });
-
-  /** Both boxes of the sign-in screen: the terms and the declaration of 18 years or more. */
-  const acceptBoxes = async (user: ReturnType<typeof userEvent.setup>) => {
-    await user.click(screen.getByRole('checkbox', { name: /Li e aceito/ }));
-    await user.click(screen.getByRole('checkbox', { name: 'Declaro que tenho 18 anos completos.' }));
-  };
-
-  it('signs in with an e-mail code and records terms, privacy and the declaration of 18 years', async () => {
-    const user = userEvent.setup();
-    renderAt('/entrar?next=%2Fconta');
-    await user.type(await screen.findByLabelText('Seu e-mail'), ' Maria@Example.com ');
-    const send = screen.getByRole('button', { name: 'Enviar código' });
-    expect(send).toBeDisabled(); // no box checked yet
-    await user.click(screen.getByRole('checkbox', { name: /Li e aceito/ }));
-    expect(send).toBeDisabled(); // the declaration of 18 years is still missing
-    await user.click(send);
-    expect(fake.authCalls).toEqual([]);
-    await user.click(screen.getByRole('checkbox', { name: 'Declaro que tenho 18 anos completos.' }));
-    await user.click(send);
-    expect(fake.authCalls[0]).toMatchObject({ method: 'signInWithOtp', args: { email: 'maria@example.com' } });
-
-    // Pasted with a space in the middle, as some mail apps copy it
-    await user.click(await screen.findByLabelText('Código'));
-    await user.paste('123 456');
-    await user.click(screen.getByRole('button', { name: 'Entrar' }));
-    expect(await screen.findByRole('heading', { name: 'Minha conta' })).toBeInTheDocument();
-    expect(fake.authCalls[1]).toMatchObject({ method: 'verifyOtp', args: { email: 'maria@example.com', token: '123456', type: 'email' } });
-    const purposes = fake.tableCalls.filter(c => c.table === 'consents' && c.op === 'insert').map(c => (c.payload as { purpose: string }).purpose);
-    expect(purposes).toEqual(['terms', 'privacy', 'age_declaration']);
-    const age = fake.tableCalls.find(c => c.table === 'consents' && c.op === 'insert' && (c.payload as { purpose: string }).purpose === 'age_declaration');
-    expect(age?.payload).toMatchObject({ granted: true, version: CONSENT_VERSIONS.age_declaration });
-  });
-
-  it('rejects an invalid phone or a landline before calling Supabase', async () => {
+    fake.tables = {};
     const user = userEvent.setup();
     renderAt('/entrar');
-    await user.click(await screen.findByRole('button', { name: /Celular/ }));
-    const input = screen.getByLabelText('Seu celular com DDD');
+    await user.click(await screen.findByRole('radio', { name: 'Celular' }));
+    const input = screen.getByRole('textbox');
     await user.type(input, '98765');
-    await acceptBoxes(user);
-    await user.click(screen.getByRole('button', { name: 'Enviar código' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Confira o número de telefone informado');
+    await user.click(screen.getByRole('button', { name: 'Receber código' }));
+    expect(input).toHaveAccessibleDescription(/Confira o número de telefone informado/);
 
     await user.clear(input);
     await user.type(input, '(11) 3456-7890');
-    await user.click(screen.getByRole('button', { name: 'Enviar código' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Use um número de celular');
+    await user.click(screen.getByRole('button', { name: 'Receber código' }));
+    expect(input).toHaveAccessibleDescription(/Use um número de celular/);
     expect(fake.authCalls).toEqual([]);
-  });
-
-  it('does not go on when recording the terms acceptance fails, and lets the user retry', async () => {
-    let failInsert = true;
-    fake.tables.consents = (call: TableCall) => {
-      if (call.op !== 'insert') return { data: [], error: null };
-      if (failInsert) return { data: null, error: { name: 'TypeError', message: 'Failed to fetch' } };
-      return { data: { id: 'c', at: '2030-01-01T00:00:00Z', ...(call.payload as object) }, error: null };
-    };
-    const user = userEvent.setup();
-    renderAt('/entrar?next=%2Fconta');
-    await user.type(await screen.findByLabelText('Seu e-mail'), 'maria@example.com');
-    await acceptBoxes(user);
-    await user.click(screen.getByRole('button', { name: 'Enviar código' }));
-    await user.type(await screen.findByLabelText('Código'), '123456');
-    await user.click(screen.getByRole('button', { name: 'Entrar' }));
-
-    expect(await screen.findByText(/não conseguimos registrar o aceite/)).toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent(ERROR_MESSAGES.network);
-    expect(screen.queryByRole('heading', { name: 'Minha conta' })).not.toBeInTheDocument();
-
-    failInsert = false;
-    await user.click(screen.getByRole('button', { name: 'Tentar registrar de novo' }));
-    expect(await screen.findByRole('heading', { name: 'Minha conta' })).toBeInTheDocument();
   });
 });

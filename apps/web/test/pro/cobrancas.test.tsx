@@ -1,11 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ERROR_MESSAGES } from '../../lib/errors';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS } from '../../components/pro/labels';
-import { blobHead, blobText, captureDownloads } from './download';
-import { onOldScreens } from '../fixtures/telasAntigas';
-import { baseTables, functionData, functionError, ok, providerRow, signInProvider, type ProFake, type Result, type TableCall } from './fake';
+import { aprovacao } from '../../copy/trabalho/aprovacao';
+import { cobrancas as t } from '../../copy/trabalho/cobrancas';
+import { ganhos } from '../../copy/trabalho/ganhos';
+import { inicio } from '../../copy/trabalho/inicio';
+import { simples } from '../../copy/trabalho/simples';
+import { ERROR_MESSAGES } from '../../lib/errors';
+import { formatCents } from '../../lib/money';
+import { expectAccessibleScreen } from '../a11y/contract';
+import { blobText, captureDownloads } from './download';
+import { baseTables, functionData, functionError, isEq, ok, providerRow, signInProvider, type ProFake, type TableCall } from './fake';
+
+// "Cobranças": what to charge, who pays and the message ready to send.
 
 vi.mock('../../lib/supabase', async () => {
   const { createProFake } = await import('./fake');
@@ -16,515 +23,495 @@ const { supabase } = await import('../../lib/supabase');
 const { renderPro } = await import('./render');
 const fake = supabase as unknown as ProFake;
 
-const BOOKING = {
-  id: 'b-1',
-  client_id: null,
-  provider_client_id: 'cli-1',
-  occupation_slug: 'diarista',
-  period: '[2030-01-15T12:00:00Z,2030-01-15T16:00:00Z)',
-  price_cents: 15000,
-  status: 'completed',
-  origin: 'own',
-  platform_fee_cents: 0,
-  notes: null,
-  canceled_reason: null,
-  created_at: '2030-01-01T12:00:00Z',
-};
+const CPF = '529.982.247-25';
+const PIX = '00020126580014br.gov.bcb.pix-codigo-de-teste';
+const PAGE = 'https://pagamento.example.com/i/abc123';
+// The money format has a space that does not break, and the queries read every space as a plain one
+const plain = (text: string | null) => (text ?? '').replace(/\s/g, ' ');
+const money = (cents: number) => plain(formatCents(cents));
+const [R150, R4500] = [money(15000), money(450000)];
 
-const QUOTE = {
-  id: 'q-1',
-  provider_id: 'prov-1',
-  provider_client_id: null,
-  client_name: 'Marta Lima',
-  client_phone: null,
-  title: 'Reforma do banheiro',
-  items: [],
-  total_cents: 450000,
-  valid_until: null,
-  notes: null,
-  status: 'accepted',
-  public_token: 'tok',
-  created_at: '2030-01-01T12:00:00Z',
-  updated_at: '2030-01-01T12:00:00Z',
-};
-
-const PIX = '00020126580014br.gov.bcb.pix0136123e4567-e12b-12d1-a456-4266554400005204000053039865802BR5913WorkEasy6009SAO PAULO62070503***6304ABCD';
-
-const CHARGE = {
-  payment_id: 'pay-1',
-  asaas_payment_id: 'pay_asaas_1',
-  method: 'pix',
-  status: 'pending',
-  amount_cents: 15000,
-  due_date: '2030-01-16',
-  invoice_url: 'https://sandbox.asaas.com/i/abc123',
-  pix: { payload: PIX, qr_code_base64: 'iVBORw0KGgo=' },
-  reused: false,
-};
-
-const PAYMENT = {
-  id: 'pay-0',
-  booking_id: 'b-0',
-  quote_id: null,
-  method: 'pix',
-  amount_cents: 9000,
-  platform_fee_cents: 0,
-  status: 'pending',
-  invoice_url: 'https://sandbox.asaas.com/i/old',
-  pix_qr_code: null,
-  pix_payload: '000201-antigo',
-  due_date: '2030-01-10',
-  created_at: '2030-01-05T12:00:00Z',
-};
-
-const CLIENTS = [
-  { id: 'cli-1', client_id: null, name: 'Carlos Dias', phone: '+5511987654321', email: null, notes: null, origin: 'own', created_at: '2026-10-01T00:00:00Z', cpf_cnpj: null },
-  { id: 'cli-2', client_id: null, name: 'Ana Souza', phone: null, email: null, notes: null, origin: 'own', created_at: '2026-10-02T00:00:00Z', cpf_cnpj: '52998224725' },
-];
-
-let account: string | null;
-
-const setup = (provider: ReturnType<typeof providerRow>) => {
-  fake.tables = {
-    ...baseTables({ provider }),
-    provider_payment_accounts: () => ok(account ? { status: account } : null),
-    payments: () => ok([PAYMENT, { ...PAYMENT, id: 'pay-00', amount_cents: 30000, status: 'received', pix_payload: null, invoice_url: null, quote_id: 'q-x', platform_fee_cents: 1200 }]),
-    bookings: () => ok([BOOKING, { ...BOOKING, id: 'b-plat', origin: 'platform' }, { ...BOOKING, id: 'b-canceled', status: 'canceled' }]),
-    quotes: () => ok([QUOTE, { ...QUOTE, id: 'q-draft', status: 'sent' }]),
-    provider_clients: (call: TableCall) =>
-      call.op === 'insert'
-        ? ok({ id: 'cli-new', client_id: null, email: null, notes: null, origin: 'own', created_at: '2026-11-01T00:00:00Z', cpf_cnpj: null, ...(call.payload as object) })
-        : call.op === 'update'
-          ? ok({ id: 'cli-1', client_id: null, name: 'Carlos Dias', phone: '+5511987654321', email: null, notes: null, origin: 'own', created_at: '2026-10-01T00:00:00Z', ...(call.payload as object) })
-          : ok(CLIENTS),
-  };
-};
-
-beforeEach(() => {
-  fake.reset();
-  signInProvider(fake);
-  account = 'active';
+const booking = (over: Record<string, unknown> = {}) => ({
+  id: 'b-1', client_id: null, provider_client_id: 'cli-1', occupation_slug: 'diarista', period: '[2030-01-15T12:00:00Z,2030-01-15T16:00:00Z)', price_cents: 15000,
+  status: 'completed', origin: 'own', platform_fee_cents: 0, notes: null, canceled_reason: null, created_at: '2030-01-01T12:00:00Z', ...over,
+});
+const quote = (over: Record<string, unknown> = {}) => ({
+  id: 'q-1', provider_id: 'prov-1', provider_client_id: null, client_name: 'Marta Lima', client_phone: '+5511988887777', title: 'Reforma do banheiro', items: [], total_cents: 450000,
+  valid_until: null, notes: null, status: 'accepted', public_token: 'tok', created_at: '2030-01-01T12:00:00Z', updated_at: '2030-01-01T12:00:00Z', ...over,
+});
+const client = (over: Record<string, unknown> = {}) => ({
+  id: 'cli-1', client_id: null, name: 'Carlos Dias', phone: '+5511987654321', email: null, notes: null, origin: 'own', created_at: '2026-10-01T00:00:00Z', cpf_cnpj: null, ...over,
+});
+const payment = (over: Record<string, unknown> = {}) => ({
+  id: 'pay-0', booking_id: 'b-1', quote_id: null, method: 'pix', amount_cents: 15000, platform_fee_cents: 0, status: 'pending', invoice_url: PAGE, pix_qr_code: null, pix_payload: PIX,
+  due_date: '2030-01-20', created_at: '2030-01-05T12:00:00Z', ...over,
+});
+const charge = (over: Record<string, unknown> = {}) => ({
+  payment_id: 'pay-1', asaas_payment_id: 'x', method: 'pix', status: 'pending', amount_cents: 15000, due_date: '2030-01-16', invoice_url: PAGE, pix: { payload: PIX, qr_code_base64: 'iVBORw0KGgo=' }, reused: false, ...over,
 });
 
-const VALID_CPF = '529.982.247-25';
+let account: Record<string, unknown> | null;
+let bookings: unknown[];
+let quotes: unknown[];
+let payments: unknown[];
+let clients: Array<Record<string, unknown>>;
 
-describe('/pro/cobrancas: who can charge', () => {
-  onOldScreens();
+const open = (path = '/pro/cobrancas', provider = providerRow()) => {
+  fake.tables = {
+    ...baseTables({ provider }),
+    provider_payment_accounts: () => ok(account),
+    payments: () => ok(payments),
+    bookings: () => ok(bookings),
+    quotes: () => ok(quotes),
+    provider_clients: (call: TableCall) => {
+      if (call.op === 'insert') {
+        clients = [...clients, client({ id: 'cli-new', ...(call.payload as object) })];
+        return ok(clients.at(-1));
+      }
+      if (call.op === 'update') {
+        clients = clients.map(item => (isEq(call, 'id', item.id) ? { ...item, ...(call.payload as object) } : item));
+        return ok(clients.find(item => isEq(call, 'id', item.id)) ?? null);
+      }
+      return ok(clients);
+    },
+  };
+  return renderPro(path);
+};
 
-  it('explains to a provider in draft or under review that charging is not available yet', async () => {
-    setup(providerRow({ status: 'pending_review', plan: 'free' }));
-    renderPro('/pro/cobrancas');
-    expect(await screen.findByRole('heading', { name: 'Cobranças ainda não liberadas' })).toBeInTheDocument();
-    expect(screen.getByText(/não recebe pedidos nem cobra clientes/)).toBeInTheDocument();
-    expect(screen.queryByRole('form', { name: 'Nova cobrança' })).not.toBeInTheDocument();
+const what = () => screen.queryByRole('group', { name: t.oQue });
+const answers = (group: HTMLElement | null) => within(group as HTMLElement).getAllByRole('radio').map(radio => [radio.closest('label')?.textContent, (radio as HTMLInputElement).checked]);
+const writes = () => fake.tableCalls.filter(call => call.table === 'provider_clients' && call.op !== 'select').map(call => [call.op, call.payload]);
+const send = () => screen.getByRole('button', { name: t.fazer });
+
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+  fake.reset();
+  signInProvider(fake);
+  account = { status: 'active', created_at: '2026-10-01T00:00:00Z' };
+  bookings = [booking()];
+  quotes = [];
+  payments = [];
+  clients = [client()];
+  fake.functionsHandlers['charges-create'] = () => functionData(charge());
+});
+
+describe('/pro/cobrancas: before the first charge', () => {
+  it('says that it opens after the approval, and reads no payment before it', async () => {
+    const review = open('/pro/cobrancas', providerRow({ status: 'pending_review' }));
+    expect(await screen.findByRole('heading', { name: aprovacao.emAnalise })).toBeInTheDocument();
+    expect(screen.getByText(aprovacao.cobrancas.depois)).toBeInTheDocument();
+    review.unmount();
+
+    const draft = open('/pro/cobrancas', providerRow({ status: 'draft' }));
+    expect(await screen.findByRole('heading', { name: aprovacao.cobrancas.falta })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: aprovacao.terminar })).toHaveAttribute('href', '/pro/cadastro');
+    draft.unmount();
+
+    open('/pro/cobrancas', providerRow({ status: 'suspended' }));
+    expect(await screen.findByRole('heading', { name: inicio.passos.suspenso.titulo })).toBeInTheDocument();
     expect(fake.tableCalls.filter(call => call.table === 'payments')).toEqual([]);
   });
 
-  it('offers direct collection without a plan or an occupation agreement and still lists payments', async () => {
-    setup(providerRow({ plan: 'free' }));
-    renderPro('/pro/cobrancas');
-    expect(await screen.findByLabelText('O que cobrar')).toBeInTheDocument();
-    expect(screen.queryByText(/plano Pro/)).not.toBeInTheDocument();
-    expect(fake.rpcCalls.filter(call => call.name.startsWith('service_'))).toEqual([]);
-    expect(screen.getAllByText('Aguardando pagamento').length).toBeGreaterThan(0);
+  it('asks where to receive first, with the way there', async () => {
+    account = null;
+    open();
+    expect(await screen.findByRole('heading', { name: t.semConta })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: t.cadastrar })).toHaveAttribute('href', '/pro/ganhos#conta');
+    expect(screen.queryByRole('form')).not.toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/Asaas|dados fiscais|CRM|vencimento|fatura/i);
   });
 
-  it('asks a provider without a receiving account to activate it first', async () => {
-    account = null;
-    setup(providerRow({ plan: 'free' }));
-    renderPro('/pro/cobrancas');
-    expect(await screen.findByText(/ative o recebimento/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Ativar recebimento' })).toHaveAttribute('href', '/pro/recebimentos#recebimento');
-    expect(screen.queryByRole('form', { name: 'Nova cobrança' })).not.toBeInTheDocument();
+  it('says that the account is being prepared, or that somebody has to help, without a form', async () => {
+    account = { status: 'creating', created_at: new Date().toISOString() };
+    const preparing = open();
+    expect(await screen.findByText(ganhos.conta.preparando)).toHaveAttribute('role', 'status');
+    expect(screen.queryByRole('form')).not.toBeInTheDocument();
+    preparing.unmount();
+
+    account = { status: 'rejected', created_at: '2026-10-01T00:00:00Z' };
+    open();
+    expect(await screen.findByText(ganhos.conta.ajuda)).toBeInTheDocument();
+    expect(screen.queryByRole('form')).not.toBeInTheDocument();
+  });
+
+  it('says what makes something to charge appear when there is nothing', async () => {
+    // A job of the platform is paid by the client in the request, and a canceled one is not charged
+    bookings = [booking({ id: 'b-2', origin: 'platform' }), booking({ id: 'b-3', status: 'canceled' })];
+    open();
+    expect(await screen.findByRole('heading', { name: t.nada })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: t.verClientes })).toHaveAttribute('href', '/pro/clientes');
+    expect(screen.queryByRole('heading', { name: t.suas })).not.toBeInTheDocument();
+  });
+
+  it('says the data could not be read and offers to try again', async () => {
+    open();
+    fake.tables.payments = () => ({ data: null, error: { code: '08006', message: 'connection failure', details: null, hint: null } });
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    fake.tables.payments = () => ok([]);
+    await userEvent.setup().click(screen.getByRole('button', { name: /Tentar de novo/ }));
+    expect(await screen.findByRole('heading', { name: t.nova })).toBeInTheDocument();
   });
 });
 
 describe('/pro/cobrancas: charging', () => {
-  onOldScreens();
-
-  beforeEach(() => setup(providerRow({ plan: 'free' })));
-
-  it('offers own bookings that can be charged and accepted quotes, nothing else', async () => {
-    renderPro('/pro/cobrancas');
-    const select = await screen.findByLabelText('O que cobrar');
-    const options = within(select).getAllByRole('option').map(option => option.textContent);
-    expect(options).toHaveLength(3);
-    expect(options[1]).toMatch(/Carlos Dias, Diarista, 15\/01\/2030, 09:00 às 13:00, R\$\s150,00/);
-    expect(options[2]).toMatch(/Reforma do banheiro, Marta Lima, R\$\s4\.500,00/);
-  });
-
-  it('does not offer a booking or a quote that already has a received payment', async () => {
-    const paid = (over: Record<string, unknown>) => ({ ...PAYMENT, id: `paid-${Math.random()}`, status: 'received', ...over });
-    for (const status of ['received', 'confirmed', 'held', 'released']) {
-      fake.tables.payments = () => ok([paid({ booking_id: 'b-1', status }), paid({ booking_id: null, quote_id: 'q-1', status })]);
-      const { unmount } = renderPro('/pro/cobrancas');
-      expect(await screen.findByText(/Nada a cobrar por aqui ainda/), status).toBeInTheDocument();
-      unmount();
-    }
-    // a pending or refunded payment does not hide the item: it can still be charged
-    fake.tables.payments = () => ok([{ ...PAYMENT, booking_id: 'b-1', status: 'refunded' }, { ...PAYMENT, id: 'pay-q', booking_id: null, quote_id: 'q-1', status: 'pending' }]);
-    renderPro('/pro/cobrancas');
-    const select = await screen.findByLabelText('O que cobrar');
-    expect(within(select).getAllByRole('option')).toHaveLength(3);
-  });
-
-  it('creates a Pix charge for an own booking: saves the document in the CRM, then sends no payer data', async () => {
-    fake.functionsHandlers['charges-create'] = () => functionData(CHARGE);
+  it('has the only job chosen, asks just for the CPF and leaves the message ready to send', async () => {
     const user = userEvent.setup();
-    renderPro('/pro/cobrancas?atendimento=b-1');
+    open();
+    expect(await screen.findByText(t.vaiCobrar(R150, 'Carlos Dias'))).toBeInTheDocument();
+    expect(screen.getByText('Diarista, 15/01/2030, 09:00 às 13:00')).toBeInTheDocument();
+    // Nothing to choose from: neither question is asked
+    expect(what()).not.toBeInTheDocument();
+    expect(screen.queryByText(t.quemPaga)).not.toBeInTheDocument();
+    // What few people change is folded
+    expect(screen.getByText(t.forma)).not.toBeVisible();
+    expectAccessibleScreen();
+    await user.type(screen.getByLabelText(t.cpf), CPF);
+    await user.click(send());
 
-    // Coming from the agenda: the booking is already chosen and its CRM client is the payer
-    expect(await screen.findByLabelText('O que cobrar')).toHaveValue('booking:b-1');
-    expect(screen.getByText('Carlos Dias')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Cliente do seu CRM')).not.toBeInTheDocument();
+    const ready = (await screen.findByText(t.pronta(R150))).closest('[role="status"]');
+    expect(ready).toHaveFocus();
+    expect(ready).toHaveTextContent(t.mande);
+    // The document goes to the list of clients first; the charge names neither it nor the client
+    expect(writes()).toEqual([['update', { cpf_cnpj: '52998224725' }]]);
+    expect(fake.functionCalls).toEqual([{ name: 'charges-create', body: { booking_id: 'b-1', method: 'pix' } }]);
+    const whatsapp = screen.getByRole('link', { name: t.whatsapp });
+    expect(whatsapp).toHaveAttribute('rel', expect.stringContaining('noopener'));
+    expect(decodeURIComponent(whatsapp.getAttribute('href') ?? '')).toContain(PAGE);
+    expect(screen.getByAltText(t.codigoQr)).toHaveAttribute('src', 'data:image/png;base64,iVBORw0KGgo=');
 
-    await user.type(screen.getByLabelText('CPF ou CNPJ do cliente'), VALID_CPF);
-    fireEvent.change(screen.getByLabelText('Vencimento (opcional)'), { target: { value: '2030-01-16' } });
-    await user.click(screen.getByRole('button', { name: 'Criar cobrança' }));
-
-    expect(await screen.findByRole('heading', { name: 'Cobrança criada' })).toBeInTheDocument();
-    const saved = fake.tableCalls.find(call => call.table === 'provider_clients' && call.op === 'update');
-    expect(saved?.payload).toEqual({ cpf_cnpj: '52998224725' });
-    // The payer's data lives in the CRM: the request names neither the document nor the client
-    expect(fake.functionCalls).toEqual([{ name: 'charges-create', body: { booking_id: 'b-1', method: 'pix', due_date: '2030-01-16' } }]);
-    expect(JSON.stringify(fake.functionCalls)).not.toMatch(/customer|cpf/);
-    const result = screen.getByRole('heading', { name: 'Cobrança criada' }).closest('section') as HTMLElement;
-    expect(within(result).getByLabelText('Pix copia e cola')).toHaveValue(PIX);
-    expect(within(result).getByAltText('QR Code do Pix')).toHaveAttribute('src', 'data:image/png;base64,iVBORw0KGgo=');
-    const invoice = within(result).getByRole('link', { name: /Abrir a fatura do Asaas/ });
-    expect(invoice).toHaveAttribute('href', 'https://sandbox.asaas.com/i/abc123');
-    expect(invoice).toHaveAttribute('rel', expect.stringContaining('noopener'));
-
-    await user.click(within(result).getByRole('button', { name: 'Copiar código Pix' }));
+    await user.click(screen.getByText(t.outrosJeitos));
+    expect(screen.getByLabelText(t.copiaCola)).toHaveValue(PIX);
+    await user.click(screen.getByRole('button', { name: t.copiar }));
     expect(await navigator.clipboard.readText()).toBe(PIX);
+    expect(screen.getByRole('link', { name: t.pagina })).toHaveAttribute('href', PAGE);
+    // Nothing else to charge: nothing else is offered
+    expect(screen.queryByRole('button', { name: t.outra })).not.toBeInTheDocument();
+    expectAccessibleScreen();
+    expect(document.body.textContent).not.toMatch(/Asaas|CRM/);
   });
 
-  it('charges an accepted quote with no CRM link by registering its client first, and never sends card data', async () => {
-    fake.functionsHandlers['charges-create'] = () => functionData({ ...CHARGE, method: 'credit_card', pix: null, amount_cents: 450000, reused: true });
+  it('says under each field what is missing and sends nothing', async () => {
+    quotes = [quote({ client_name: null })];
     const user = userEvent.setup();
-    renderPro('/pro/cobrancas?orcamento=q-1');
-    expect(await screen.findByLabelText('O que cobrar')).toHaveValue('quote:q-1');
-    await user.selectOptions(screen.getByLabelText('Forma de pagamento'), 'credit_card');
-    await user.selectOptions(screen.getByLabelText('Cliente do seu CRM'), 'new');
-    await user.type(screen.getByLabelText('CPF ou CNPJ do cliente'), '11.222.333/0001-81');
-    await user.click(screen.getByRole('button', { name: 'Criar cobrança' }));
+    open();
+    const job = await screen.findByLabelText('Carlos Dias, 15/01/2030');
+    expect(answers(what())).toEqual([['Carlos Dias, 15/01/2030', false], [`${ganhos.cliente}, Reforma do banheiro`, false]]);
+    await user.click(send());
+    expect(job).toHaveFocus();
+    expect(what()).toHaveAccessibleDescription(t.problemas.target);
 
-    expect(await screen.findByRole('heading', { name: 'Cobrança já existente' })).toBeInTheDocument();
-    expect(screen.getByText(/O WorkEasy não recebe nem guarda dados de cartão/)).toBeInTheDocument();
-    const created = fake.tableCalls.find(call => call.table === 'provider_clients' && call.op === 'insert');
-    expect(created?.payload).toMatchObject({ name: 'Marta Lima', phone: null, cpf_cnpj: '11222333000181', provider_id: 'prov-1' });
-    expect(fake.functionCalls[0].body).toEqual({ quote_id: 'q-1', method: 'credit_card', provider_client_id: 'cli-new' });
-    expect(JSON.stringify(fake.functionCalls)).not.toMatch(/card_number|cvv|creditCard|customer|cpf/i);
+    // A quote without a name says who will pay in the main part of the form
+    await user.click(screen.getByLabelText(`${ganhos.cliente}, Reforma do banheiro`));
+    expect(screen.getByText(t.vaiCobrar(R4500))).toBeInTheDocument();
+    expect(screen.queryByLabelText(t.cpf)).not.toBeInTheDocument();
+    await user.click(send());
+    const who = screen.getByRole('group', { name: t.quemPaga });
+    expect(who).toHaveAccessibleDescription(t.problemas.payer);
+    expect(within(who).getByLabelText('Carlos Dias')).toHaveFocus();
+    expectAccessibleScreen();
+
+    await user.click(within(who).getByLabelText('Carlos Dias'));
+    await user.click(send());
+    const cpf = screen.getByLabelText(t.cpf);
+    expect(cpf).toHaveFocus();
+    expect(cpf).toHaveAccessibleDescription(`${t.cpfDica} ${t.problemas.document}`);
+    expect(fake.functionCalls).toEqual([]);
+
+    await user.type(cpf, CPF);
+    expect(screen.queryByText(t.problemas.document)).not.toBeInTheDocument();
+    fake.functionsHandlers['charges-create'] = () => functionData(charge({ amount_cents: 450000 }));
+    await user.click(send());
+    await screen.findByText(t.pronta(R4500));
+    expect(fake.functionCalls).toEqual([{ name: 'charges-create', body: { quote_id: 'q-1', method: 'pix', provider_client_id: 'cli-1' } }]);
+  });
+
+  it('charges the person named in the quote without another question, and puts the client in the list only once', async () => {
+    bookings = [];
+    quotes = [quote()];
+    clients = [];
+    let tries = 0;
+    fake.functionsHandlers['charges-create'] = () => (++tries === 1 ? functionError(503, 'asaas_unavailable') : functionData(charge({ amount_cents: 450000 })));
+    const user = userEvent.setup();
+    open('/pro/cobrancas?orcamento=q-1');
+    expect(await screen.findByText(t.vaiCobrar(R4500, 'Marta Lima'))).toBeInTheDocument();
+    // Who pays can still be changed, out of the way
+    expect(screen.getByText(t.quemPaga)).not.toBeVisible();
+    expect(screen.getByLabelText(t.clienteNovo('Marta Lima'))).toBeChecked();
+    await user.type(screen.getByLabelText(t.cpf), CPF);
+    await user.click(send());
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    await waitFor(() => expect(send()).toBeEnabled());
+
+    await user.click(send());
+    await screen.findByText(t.pronta(R4500));
+    expect(writes()).toEqual([['insert', { id: expect.any(String), name: 'Marta Lima', phone: '+5511988887777', email: null, notes: null, cpf_cnpj: '52998224725', provider_id: 'prov-1' }]]);
+    expect(fake.functionCalls.map(call => call.body)).toEqual(Array(2).fill({ quote_id: 'q-1', method: 'pix', provider_client_id: clients[0].id }));
+  });
+
+  it('asks who pays when the list already has somebody with the name of the quote', async () => {
+    bookings = [];
+    quotes = [quote({ client_name: 'carlos dias' })];
+    open();
+    const who = await screen.findByRole('group', { name: t.quemPaga });
+    expect(who).toBeVisible();
+    expect(answers(who)).toEqual([[t.clienteNovo('carlos dias'), false], ['Carlos Dias', false]]);
+  });
+
+  it('sends the person to the list of clients when a quote has no name and nobody is there to choose', async () => {
+    bookings = [];
+    quotes = [quote({ client_name: null })];
+    clients = [];
+    open();
+    expect(await screen.findByText(t.semNome)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: t.verClientes })).toHaveAttribute('href', '/pro/clientes');
+    expect(screen.queryByText(t.quemPaga)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.fazer })).not.toBeInTheDocument();
+  });
+
+  it('opens a list for many jobs, with the ones nearest to today first', async () => {
+    const away = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
+    bookings = [-300, -40, -6, -1, 3, 20].map((days, index) => booking({ id: `b-${index}`, provider_client_id: `cli-${index}`, period: `[${away(days)},${away(days + 0.1)})` }));
+    clients = ['Ana', 'Bia', 'Carla', 'Davi', 'Eva', 'Fábio'].map((name, index) => client({ id: `cli-${index}`, name, cpf_cnpj: '52998224725' }));
+    const user = userEvent.setup();
+    open();
+    await screen.findByRole('heading', { name: t.nova });
+    await user.click(send());
+    const list = screen.getByRole('button', { name: new RegExp(`^${t.oQue.replace('?', '\\?')}`) });
+    expect(list).toHaveFocus();
+    expect(list).toHaveAccessibleDescription(t.problemas.target);
+    await user.click(list);
+    const rows = within(screen.getByRole('dialog', { name: t.oQue })).getAllByRole('listitem');
+    expect(rows.map(row => row.textContent?.split(',')[0])).toEqual(['Davi', 'Eva', 'Carla', 'Fábio', 'Bia', 'Ana']);
+    await user.click(within(rows[0]).getByRole('button'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await user.click(send());
+    await screen.findByText(t.pronta(R150));
+    expect(fake.functionCalls).toEqual([{ name: 'charges-create', body: { booking_id: 'b-3', method: 'pix' } }]);
+  });
+
+  it('takes the way of paying and the last day from "Mais opções"', async () => {
+    fake.functionsHandlers['charges-create'] = () => functionData(charge({ method: 'credit_card', pix: null, reused: true }));
+    clients = [client({ cpf_cnpj: '52998224725' })];
+    const user = userEvent.setup();
+    open();
+    // The CPF is already saved: nothing to type
+    expect(await screen.findByLabelText(t.trocarCpf)).not.toBeVisible();
+    await user.click(screen.getByText(simples.maisOpcoes));
+    expect(answers(screen.getByRole('group', { name: t.forma }))).toEqual([['Pix', true], ['Boleto', false], ['Cartão', false], ['O cliente escolhe', false]]);
+    await user.click(screen.getByLabelText(t.formas.credit_card));
+    fireEvent.change(screen.getByLabelText(t.ate), { target: { value: '2030-02-01' } });
+    await user.click(send());
+
+    expect(await screen.findByText(t.jaExistia)).toBeInTheDocument();
+    expect(screen.getByText(t.cartao)).toBeInTheDocument();
+    expect(writes()).toEqual([]);
+    expect(fake.functionCalls).toEqual([{ name: 'charges-create', body: { booking_id: 'b-1', method: 'credit_card', due_date: '2030-02-01' } }]);
+    expect(screen.queryByAltText(t.codigoQr)).not.toBeInTheDocument();
+    // The card is never written here
     expect(screen.queryByLabelText(/número do cartão|cvv/i)).not.toBeInTheDocument();
   });
 
-  it('does not register the same client twice when the charge fails and the provider tries again', async () => {
-    let attempts = 0;
-    fake.functionsHandlers['charges-create'] = () => {
-      attempts += 1;
-      return attempts === 1 ? functionError(409, 'provider_payment_account_missing', 'Ative o recebimento.') : functionData(CHARGE);
-    };
+  it('says under the field that the CPF is wrong, before anything is saved or charged', async () => {
     const user = userEvent.setup();
-    renderPro('/pro/cobrancas?orcamento=q-1');
-    await user.selectOptions(await screen.findByLabelText('Cliente do seu CRM'), 'new');
-    await user.type(screen.getByLabelText('CPF ou CNPJ do cliente'), '11.222.333/0001-81');
-    await user.click(screen.getByRole('button', { name: 'Criar cobrança' }));
-    await screen.findByRole('alert');
-
-    await user.click(screen.getByRole('button', { name: 'Criar cobrança' }));
-    expect(await screen.findByRole('heading', { name: 'Cobrança criada' })).toBeInTheDocument();
-
-    expect(fake.tableCalls.filter(call => call.table === 'provider_clients' && call.op === 'insert')).toHaveLength(1);
-    expect(fake.functionCalls[1].body).toMatchObject({ provider_client_id: 'cli-new' });
+    open();
+    const cpf = await screen.findByLabelText(t.cpf);
+    await user.type(cpf, '529.982.247-26');
+    await user.click(send());
+    await waitFor(() => expect(cpf).toHaveAccessibleDescription(`${t.cpfDica} ${t.problemas.wrongDocument}`));
+    expect(cpf).toHaveFocus();
+    expect(cpf).toHaveValue('529.982.247-26');
+    expect([writes(), fake.functionCalls]).toEqual([[], []]);
   });
 
-  describe('after a charge that fails, the CRM list is read again (not the whole page)', () => {
-    /** provider_clients as a small table: inserts and document updates are kept, and the list reads them. */
-    const statefulClients = () => {
-      const rows = CLIENTS.map(row => ({ ...row }));
-      let lists = 0;
-      let listFails = false;
-      fake.tables.provider_clients = (call: TableCall) => {
-        if (call.op === 'insert') {
-          const row = { id: 'cli-new', client_id: null, email: null, notes: null, origin: 'own', created_at: '2026-11-01T00:00:00Z', cpf_cnpj: null, ...(call.payload as object) };
-          rows.push(row as (typeof rows)[number]);
-          return ok(row);
-        }
-        if (call.op === 'update') {
-          const id = call.filters.find(([, column]) => column === 'id')?.[2];
-          const row = rows.find(item => item.id === id)!;
-          Object.assign(row, call.payload);
-          return ok(row);
-        }
-        lists += 1;
-        if (listFails) return { data: null, error: { code: '08006', message: 'connection failure', details: null, hint: null } };
-        return ok(rows.map(row => ({ ...row })));
-      };
-      return { reads: () => lists, failListsFromNow: () => void (listFails = true) };
-    };
-    const failingOnce = () => {
-      let attempts = 0;
-      fake.functionsHandlers['charges-create'] = () => {
-        attempts += 1;
-        return attempts === 1 ? functionError(502, 'payment_provider_error', 'O Asaas não respondeu.') : functionData(CHARGE);
-      };
-    };
-    const reads = (table: string) => fake.tableCalls.filter(call => call.table === table && call.op === 'select').length;
-
-    it('a document saved for the linked client is not asked again: the field becomes optional and empty', async () => {
-      setup(providerRow({ plan: 'free' }));
-      const clients = statefulClients();
-      failingOnce();
-      const user = userEvent.setup();
-      renderPro('/pro/cobrancas?atendimento=b-1');
-      await user.type(await screen.findByLabelText('CPF ou CNPJ do cliente'), VALID_CPF);
-      const before = { clients: clients.reads(), payments: reads('payments'), quotes: reads('quotes'), bookings: reads('bookings') };
-      await user.click(screen.getByRole('button', { name: 'Criar cobrança' }));
-      await screen.findByRole('alert');
-
-      const field = await screen.findByLabelText('Trocar o CPF ou CNPJ (opcional)');
-      expect(field).toHaveValue('');
-      expect(clients.reads()).toBe(before.clients + 1);
-      // Only the CRM list: the payments, bookings and quotes of the page are not read again
-      expect({ payments: reads('payments'), quotes: reads('quotes'), bookings: reads('bookings') })
-        .toEqual({ payments: before.payments, quotes: before.quotes, bookings: before.bookings });
-
-      await user.click(screen.getByRole('button', { name: 'Criar cobrança' }));
-      expect(await screen.findByRole('heading', { name: 'Cobrança criada' })).toBeInTheDocument();
-      expect(fake.tableCalls.filter(call => call.table === 'provider_clients' && call.op === 'update')).toHaveLength(1);
-      expect(fake.functionCalls).toHaveLength(2);
-    });
-
-    it('a client registered for the quote becomes the picked client, with its document on file', async () => {
-      setup(providerRow({ plan: 'free' }));
-      statefulClients();
-      failingOnce();
-      const user = userEvent.setup();
-      renderPro('/pro/cobrancas?orcamento=q-1');
-      await user.selectOptions(await screen.findByLabelText('Cliente do seu CRM'), 'new');
-      await user.type(screen.getByLabelText('CPF ou CNPJ do cliente'), '11.222.333/0001-81');
-      await user.click(screen.getByRole('button', { name: 'Criar cobrança' }));
-      await screen.findByRole('alert');
-
-      await waitFor(() => expect(screen.getByLabelText('Cliente do seu CRM')).toHaveValue('cli-new'));
-      expect(within(screen.getByLabelText('Cliente do seu CRM')).getByRole('option', { name: 'Marta Lima' })).toBeInTheDocument();
-      expect(screen.getByLabelText('Trocar o CPF ou CNPJ (opcional)')).toHaveValue('');
-
-      await user.click(screen.getByRole('button', { name: 'Criar cobrança' }));
-      expect(await screen.findByRole('heading', { name: 'Cobrança criada' })).toBeInTheDocument();
-      expect(fake.tableCalls.filter(call => call.table === 'provider_clients' && call.op === 'insert')).toHaveLength(1);
-      expect(fake.tableCalls.filter(call => call.table === 'provider_clients' && call.op === 'update')).toHaveLength(0);
-      expect(fake.functionCalls[1].body).toEqual({ quote_id: 'q-1', method: 'pix', provider_client_id: 'cli-new' });
-    });
-
-    it('a failure that changed nothing in the CRM does not read it again', async () => {
-      setup(providerRow({ plan: 'free' }));
-      const clients = statefulClients();
-      failingOnce();
-      const user = userEvent.setup();
-      renderPro('/pro/cobrancas?orcamento=q-1');
-      await user.selectOptions(await screen.findByLabelText('Cliente do seu CRM'), 'cli-2');
-      const before = clients.reads();
-      await user.click(screen.getByRole('button', { name: 'Criar cobrança' }));
-      await screen.findByRole('alert');
-      expect(clients.reads()).toBe(before);
-    });
-
-    it('if the list cannot be read again, the form stays as it was and the error shown is the charge\'s', async () => {
-      setup(providerRow({ plan: 'free' }));
-      const clients = statefulClients();
-      failingOnce();
-      const user = userEvent.setup();
-      renderPro('/pro/cobrancas?atendimento=b-1');
-      await user.type(await screen.findByLabelText('CPF ou CNPJ do cliente'), VALID_CPF);
-      clients.failListsFromNow();
-      await user.click(screen.getByRole('button', { name: 'Criar cobrança' }));
-      expect(await screen.findByRole('alert')).toHaveTextContent(/Asaas|cobrança|tente/i);
-      expect(screen.getByLabelText('CPF ou CNPJ do cliente')).toHaveValue(VALID_CPF);
-      expect(screen.getByRole('button', { name: 'Criar cobrança' })).toBeEnabled();
-    });
+  it('says why the charge was not made, keeps the choice and does not ask again for a CPF already saved', async () => {
+    fake.functionsHandlers['charges-create'] = () => functionError(409, 'already_paid');
+    const user = userEvent.setup();
+    open();
+    await user.type(await screen.findByLabelText(t.cpf), CPF);
+    await user.click(send());
+    expect(await screen.findByRole('alert')).toHaveTextContent(/já foi pago/);
+    expect(screen.getByText(t.vaiCobrar(R150, 'Carlos Dias'))).toBeInTheDocument();
+    expect(screen.queryByLabelText(t.cpf)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(t.trocarCpf)).toHaveValue('');
+    expect(screen.queryByText(t.mande)).not.toBeInTheDocument();
   });
 
-  it('keeps the target and the payer fixed while a charge is being sent, so a late answer cannot land on another quote', async () => {
-    let release: (value: Result) => void = () => {};
-    fake.functionsHandlers['charges-create'] = () => new Promise<Result>(resolve => (release = resolve));
-    const user = userEvent.setup();
-    renderPro('/pro/cobrancas?orcamento=q-1');
-    await user.selectOptions(await screen.findByLabelText('Cliente do seu CRM'), 'new');
-    await user.type(screen.getByLabelText('CPF ou CNPJ do cliente'), '11.222.333/0001-81');
-    await user.click(screen.getByRole('button', { name: 'Criar cobrança' }));
+  it('does not choose by itself what is waiting for the client to pay, and still lets it be charged in another way', async () => {
+    clients = [client({ cpf_cnpj: '52998224725' })];
+    payments = [payment({ due_date: '2999-01-01' })];
+    const waiting = open();
+    await screen.findByRole('heading', { name: t.nova });
+    expect(answers(what())).toEqual([['Carlos Dias, 15/01/2030', false]]);
+    await userEvent.setup().click(screen.getByLabelText('Carlos Dias, 15/01/2030'));
+    expect(screen.getByText(t.vaiCobrar(R150, 'Carlos Dias'))).toBeInTheDocument();
+    waiting.unmount();
 
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Criando…' })).toBeDisabled());
-    expect(screen.getByLabelText('O que cobrar')).toBeDisabled();
-    expect(screen.getByLabelText('Cliente do seu CRM')).toBeDisabled();
-
-    release(functionData(CHARGE));
-    expect(await screen.findByRole('heading', { name: 'Cobrança criada' })).toBeInTheDocument();
-    expect(screen.getByLabelText('O que cobrar')).toBeEnabled();
-    expect(fake.tableCalls.filter(call => call.table === 'provider_clients' && call.op === 'insert')).toHaveLength(1);
+    // With the last day behind, it is something to charge again
+    payments = [payment({ due_date: '2026-01-02' })];
+    open();
+    expect(await screen.findByText(t.vaiCobrar(R150, 'Carlos Dias'))).toBeInTheDocument();
+    expect(what()).not.toBeInTheDocument();
   });
 
-  it('lets an unlinked quote be charged to an existing CRM client that already has the document, without asking for it again', async () => {
-    fake.functionsHandlers['charges-create'] = () => functionData(CHARGE);
-    const user = userEvent.setup();
-    renderPro('/pro/cobrancas?orcamento=q-1');
-    await user.selectOptions(await screen.findByLabelText('Cliente do seu CRM'), 'cli-2');
-    expect(screen.getByLabelText('Trocar o CPF ou CNPJ (opcional)')).toHaveValue('');
-    await user.click(screen.getByRole('button', { name: 'Criar cobrança' }));
-
-    expect(await screen.findByRole('heading', { name: 'Cobrança criada' })).toBeInTheDocument();
-    expect(fake.tableCalls.filter(call => call.table === 'provider_clients' && call.op !== 'select')).toEqual([]);
-    expect(fake.functionCalls[0].body).toEqual({ quote_id: 'q-1', method: 'pix', provider_client_id: 'cli-2' });
-  });
-
-  it('ties each refusal to its own field: described by it, marked invalid, focused, and cleared when the field changes', async () => {
-    const user = userEvent.setup();
-    renderPro('/pro/cobrancas');
-    const target = await screen.findByLabelText('O que cobrar');
-    const submit = () => user.click(screen.getByRole('button', { name: 'Criar cobrança' }));
-
-    await submit();
-    expect(target).toHaveFocus();
-    expect(target).toHaveAttribute('aria-invalid', 'true');
-    expect(target).toHaveAccessibleDescription('Escolha o atendimento ou o orçamento a cobrar.');
-
-    await user.selectOptions(target, 'quote:q-1');
-    expect(target).not.toHaveAttribute('aria-invalid');
-    await submit();
-    const payer = screen.getByLabelText('Cliente do seu CRM');
-    expect(payer).toHaveFocus();
-    expect(payer).toHaveAccessibleDescription(/Escolha o cliente que paga\./);
-
-    await user.selectOptions(target, 'booking:b-1');
-    await submit();
-    const document = screen.getByLabelText('CPF ou CNPJ do cliente');
-    expect(document).toHaveFocus();
-    expect(document).toHaveAttribute('aria-invalid', 'true');
-    expect(document).toHaveAccessibleDescription(/Informe o CPF ou CNPJ para continuar\./);
-    expect(screen.getAllByRole('alert')).toHaveLength(1);
-
-    await user.type(document, '1');
-    expect(document).not.toHaveAttribute('aria-invalid');
-    expect(screen.queryByRole('alert')).toBeNull();
-  });
-
-  it('checks the target, the payer and the document before calling the function', async () => {
-    const user = userEvent.setup();
-    renderPro('/pro/cobrancas');
-    await screen.findByLabelText('O que cobrar');
-    await user.click(screen.getByRole('button', { name: 'Criar cobrança' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Escolha o atendimento ou o orçamento a cobrar.');
-
-    // A quote without a CRM link needs the payer to be chosen
-    await user.selectOptions(screen.getByLabelText('O que cobrar'), 'quote:q-1');
-    await user.click(screen.getByRole('button', { name: 'Criar cobrança' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Escolha o cliente que paga.');
-
-    // A client with no stored document needs one, and it has to be a valid CPF or CNPJ
-    await user.selectOptions(screen.getByLabelText('O que cobrar'), 'booking:b-1');
-    await user.click(screen.getByRole('button', { name: 'Criar cobrança' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Informe o CPF ou CNPJ para continuar.');
-    await user.type(screen.getByLabelText('CPF ou CNPJ do cliente'), '123.456.789-00');
-    await user.click(screen.getByRole('button', { name: 'Criar cobrança' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Informe um CPF ou CNPJ válido.');
+  it('never charges one client in the place of another: what the person came to charge was already paid', async () => {
+    quotes = [];
+    payments = [payment({ booking_id: null, quote_id: 'q-1', status: 'held', amount_cents: 450000 })];
+    // The only thing left is the job of somebody else
+    bookings = [booking({ id: 'b-9' })];
+    open('/pro/cobrancas?orcamento=q-1');
+    expect(await screen.findByText(t.jaPago)).toHaveAttribute('role', 'status');
+    expect(answers(what()).map(([, checked]) => checked)).toEqual([false]);
+    expect(screen.queryByText(/Você vai cobrar/)).not.toBeInTheDocument();
+    await userEvent.click(send());
+    expect(what()).toHaveAccessibleDescription(t.problemas.target);
     expect(fake.functionCalls).toEqual([]);
-    expect(fake.tableCalls.filter(call => call.table === 'provider_clients' && call.op === 'update')).toEqual([]);
   });
 
-  it.each<[label: string, answer: Result, message: RegExp | string]>([
-    ['pro_required', functionError(403, 'pro_required'), /Esta operação está indisponível/],
-    ['payments_not_configured', functionError(503, 'payments_not_configured'), ERROR_MESSAGES.not_configured],
-    ['provider_payment_account_missing', functionError(409, 'provider_payment_account_missing'), /Antes de cobrar, diga onde você quer receber/],
-    ['booking_not_chargeable', functionError(409, 'booking_not_chargeable'), /não pode ser cobrado na situação atual/],
-    ['already_paid', functionError(409, 'already_paid'), /Este item já foi pago/],
-    ['customer_document_missing', functionError(409, 'customer_document_missing'), ERROR_MESSAGES.customer_document_missing],
-  ])('translates %s', async (_label, answer, message) => {
-    fake.functionsHandlers['charges-create'] = () => answer;
+  it('starts another charge with an empty form and the focus on it', async () => {
+    quotes = [quote()];
     const user = userEvent.setup();
-    renderPro('/pro/cobrancas?atendimento=b-1');
-    await screen.findByLabelText('O que cobrar');
-    await user.type(screen.getByLabelText('CPF ou CNPJ do cliente'), VALID_CPF);
-    await user.click(screen.getByRole('button', { name: 'Criar cobrança' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    open('/pro/cobrancas?atendimento=b-1');
+    const cpf = await screen.findByLabelText(t.cpf);
+    expect(answers(what())).toEqual([['Carlos Dias, 15/01/2030', true], ['Marta Lima, Reforma do banheiro', false]]);
+    await user.type(cpf, CPF);
+    await user.click(send());
+    await user.click(await screen.findByRole('button', { name: t.outra }));
+    expect(await screen.findByRole('heading', { name: t.nova })).toHaveFocus();
+    expect(answers(what())).toEqual([['Carlos Dias, 15/01/2030', false], ['Marta Lima, Reforma do banheiro', false]]);
+    expect(screen.queryByText(t.pronta(R150))).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(t.cpf)).not.toBeInTheDocument();
   });
 
-  it('lists the payments with status, fee and the Pix of the pending ones', async () => {
-    renderPro('/pro/cobrancas');
-    const pending = (await screen.findByText('R$ 90,00')).closest('li') as HTMLElement;
-    expect(within(pending).getByText('Aguardando pagamento')).toBeInTheDocument();
-    expect(within(pending).getByText(/vence em 10\/01\/2030/)).toBeInTheDocument();
-    await userEvent.setup().click(within(pending).getByText('Pix e link da fatura'));
-    expect(within(pending).getByLabelText('Pix copia e cola')).toHaveValue('000201-antigo');
-    const received = screen.getByText('Recebido').closest('li') as HTMLElement;
-    expect(within(received).getByText(/Valores originais do contrato · comissão de R\$\s12,00 · repasse de R\$\s288,00/)).toBeInTheDocument();
-    expect(within(received).queryByText('Pix e link da fatura')).not.toBeInTheDocument();
+  it('says that a client with an account and no CPF cannot be charged here yet, and who to talk to', async () => {
+    clients = [client({ client_id: 'conta-1', origin: 'platform' })];
+    open();
+    expect(await screen.findByText(t.semCpf)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: ganhos.conta.falar })).toHaveAttribute('href', '/sac');
+    expect(screen.queryByRole('button', { name: t.fazer })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(t.cpf)).not.toBeInTheDocument();
   });
 
-  it('does not promise a payout for a reversed charge', async () => {
-    fake.tables.payments = () => ok([{ ...PAYMENT, status: 'refunded', platform_fee_cents: 900 }]);
-    renderPro('/pro/cobrancas');
-    const refunded = (await screen.findByText('Estornado')).closest('li') as HTMLElement;
-    expect(within(refunded).queryByText(/repasse de/i)).not.toBeInTheDocument();
-  });
-
-  it('says there is nothing to charge yet', async () => {
-    fake.tables.bookings = () => ok([]);
-    fake.tables.quotes = () => ok([]);
-    fake.tables.payments = () => ok([]);
-    renderPro('/pro/cobrancas');
-    expect(await screen.findByText(/Nada a cobrar por aqui ainda/)).toBeInTheDocument();
-    expect(await screen.findByText(/Nenhuma cobrança ainda/)).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByRole('form', { name: 'Nova cobrança' })).not.toBeInTheDocument());
+  it('sends one charge for two quick taps', async () => {
+    const user = userEvent.setup();
+    open();
+    await user.type(await screen.findByLabelText(t.cpf), CPF);
+    await user.dblClick(send());
+    await screen.findByText(t.pronta(R150));
+    expect(fake.functionCalls).toHaveLength(1);
   });
 });
 
-describe('/pro/cobrancas: invoice shortcut and CSV export', () => {
-  onOldScreens();
-
-  it('links a received payment to the national NFS-e issuer and says the app does not issue invoices', async () => {
-    setup(providerRow({ plan: 'free' }));
-    renderPro('/pro/cobrancas');
-    const links = await screen.findAllByRole('link', { name: 'Emitir nota fiscal (NFS-e)' });
-    expect(links).toHaveLength(1);
-    expect(links[0]).toHaveAttribute('href', 'https://www.nfse.gov.br/EmissorNacional');
-    expect(links[0]).toHaveAttribute('target', '_blank');
-    expect(links[0]).toHaveAttribute('rel', expect.stringContaining('noopener'));
-    expect(links[0].closest('li')).toHaveTextContent(/R\$\s300,00/);
-    expect(screen.getByText(/O WorkEasy não emite nota fiscal/)).toBeInTheDocument();
-  });
-
-  it('offers no invoice shortcut while nothing was received', async () => {
-    setup(providerRow({ plan: 'free' }));
-    fake.tables.payments = () => ok([PAYMENT]);
-    renderPro('/pro/cobrancas');
-    expect((await screen.findAllByText('Aguardando pagamento')).length).toBeGreaterThan(0);
-    expect(screen.queryByRole('link', { name: /NFS-e/ })).not.toBeInTheDocument();
-    expect(screen.queryByText(/O WorkEasy não emite nota fiscal/)).not.toBeInTheDocument();
-  });
-
-  it('exports the charges as a CSV file that opens in Excel', async () => {
-    const downloads = captureDownloads();
+describe('/pro/cobrancas: a charge that is on its way or did not go through', () => {
+  it('keeps what is charged and who pays fixed until the answer', async () => {
+    quotes = [quote()];
+    let release: (value: ReturnType<typeof functionData>) => void = () => undefined;
+    fake.functionsHandlers['charges-create'] = () => new Promise(resolve => (release = resolve));
     const user = userEvent.setup();
-    setup(providerRow({ plan: 'free' }));
-    renderPro('/pro/cobrancas');
-    await user.click(await screen.findByRole('button', { name: 'Exportar CSV' }));
-
-    expect(downloads).toHaveLength(1);
-    expect(downloads[0].filename).toMatch(/^cobrancas-workeasy-\d{4}-\d{2}-\d{2}\.csv$/);
-    expect(downloads[0].blob.type).toBe('text/csv;charset=utf-8');
-    expect(await blobHead(downloads[0].blob)).toEqual([0xef, 0xbb, 0xbf]);
-    const lines = (await blobText(downloads[0].blob)).split('\r\n');
-    expect(lines[0]).toBe('Criada em;Origem;Forma de pagamento;Valor (R$);Situação;Vencimento;Taxa da plataforma (R$)');
-    expect(lines).toContain(`05/01/2030;Atendimento;${PAYMENT_METHOD_LABELS.pix};90,00;${PAYMENT_STATUS_LABELS.pending};10/01/2030;0,00`);
-    expect(lines).toContain(`05/01/2030;Orçamento;${PAYMENT_METHOD_LABELS.pix};300,00;${PAYMENT_STATUS_LABELS.received};10/01/2030;12,00`);
-    expect(lines).toHaveLength(4); // header, two charges, the empty piece after the last line break
+    open('/pro/cobrancas?atendimento=b-1');
+    await user.type(await screen.findByLabelText(t.cpf), CPF);
+    await user.click(send());
+    await waitFor(() => expect(fake.functionCalls).toHaveLength(1));
+    // A tap on another one now would give it the answer of this one
+    await user.click(within(what() as HTMLElement).getAllByRole('radio')[1]);
+    expect(answers(what())).toEqual([['Carlos Dias, 15/01/2030', true], ['Marta Lima, Reforma do banheiro', false]]);
+    await act(async () => release(functionData(charge())));
+    expect(await screen.findByText(t.pronta(R150))).toBeInTheDocument();
   });
 
-  it('has nothing to export without charges', async () => {
-    setup(providerRow({ plan: 'free' }));
-    fake.tables.payments = () => ok([]);
-    renderPro('/pro/cobrancas');
-    expect(await screen.findByText(/Nenhuma cobrança ainda/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Exportar CSV' })).not.toBeInTheDocument();
+  it('shows why the charge failed, not that the list of clients could not be read again', async () => {
+    fake.functionsHandlers['charges-create'] = () => functionError(409, 'already_paid');
+    const user = userEvent.setup();
+    open();
+    await user.type(await screen.findByLabelText(t.cpf), CPF);
+    const table = fake.tables.provider_clients;
+    fake.tables.provider_clients = (call: TableCall) => (call.op === 'select' ? { data: null, error: { code: '08006', message: 'connection failure' } } : table(call));
+    await user.click(send());
+    expect(await screen.findByRole('alert')).toHaveTextContent(/já foi pago/);
+    expect(screen.getByText(t.vaiCobrar(R150, 'Carlos Dias'))).toBeInTheDocument();
+    await waitFor(() => expect(send()).toBeEnabled());
+  });
+
+  it.each<[code: string, status: number, message: RegExp | string]>([
+    ['pro_required', 403, /Esta operação está indisponível/],
+    ['payments_not_configured', 503, ERROR_MESSAGES.not_configured],
+    ['provider_payment_account_missing', 409, /Antes de cobrar, diga onde você quer receber/],
+    ['booking_not_chargeable', 409, /não pode ser cobrado na situação atual/],
+    ['customer_document_missing', 409, ERROR_MESSAGES.customer_document_missing],
+  ])('says in words what %s means', async (code, status, message) => {
+    clients = [client({ cpf_cnpj: '52998224725' })];
+    fake.functionsHandlers['charges-create'] = () => functionError(status, code);
+    open();
+    await screen.findByText(t.vaiCobrar(R150, 'Carlos Dias'));
+    await userEvent.click(send());
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+  });
+});
+
+describe('/pro/cobrancas: the charges already made', () => {
+  const cards = async () => within((await screen.findByRole('heading', { name: t.suas })).closest('section') as HTMLElement);
+
+  it('tells who, how much and what is happening, with the words of "Ganhos"', async () => {
+    payments = [
+      payment(),
+      payment({ id: 'pay-2', booking_id: null, quote_id: 'q-1', amount_cents: 450000, status: 'received', platform_fee_cents: 45000, pix_payload: null, invoice_url: null }),
+      payment({ id: 'pay-3', status: 'confirmed', method: 'credit_card', pix_payload: null, invoice_url: null }),
+      payment({ id: 'pay-4', status: 'pending', due_date: '2026-01-02', pix_payload: null, invoice_url: null }),
+      payment({ id: 'pay-5', status: 'refunded', platform_fee_cents: 1500, method: 'undefined' }),
+      payment({ id: 'pay-6', status: 'failed', booking_id: null }),
+    ];
+    quotes = [quote()];
+    open();
+    const items = (await cards()).getAllByRole('listitem');
+    const text = items.map(item => plain(item.textContent));
+    expect(text[0]).toContain('Carlos Dias');
+    expect(text[0]).toContain('Pix. Feita em 05/01/2030.');
+    expect(text[0]).toContain(t.podePagarAte('20/01/2030'));
+    expect(text[0]).toContain(ganhos.situacao.esperando);
+    expect(text[1]).toContain('Marta Lima');
+    expect(text[1]).toContain(ganhos.situacao.recebido);
+    // With a fee: what goes out and what is left
+    expect(text[1]).toContain(`${ganhos.comissao(money(45000))} ${ganhos.recebe(money(405000))}`);
+    expect(text[2]).toContain(ganhos.situacao.pago);
+    expect(text[3]).toContain(t.prazoPassou('02/01/2026'));
+    // Money given back: neither "you receive" nor "send again"
+    expect(text[4]).toContain(ganhos.situacao.devolvido);
+    expect(text[4]).not.toMatch(/Você recebe/);
+    // The client was free to choose how to pay: there is no way of paying to tell
+    expect(text[4]).toContain('Feita em 05/01/2030.');
+    expect(text[4]).not.toContain(t.formas.undefined);
+    expect(text[5]).toContain(t.situacao.failed);
+    expect(text[5]).toContain(ganhos.cliente);
+    expect(items.map(item => within(item).queryByText(t.mandarDeNovo) !== null)).toEqual([true, false, false, false, false, false]);
+    expectAccessibleScreen();
+  });
+
+  it('sends again a charge that was not paid', async () => {
+    payments = [payment()];
+    const user = userEvent.setup();
+    open();
+    await user.click((await cards()).getByText(t.mandarDeNovo));
+    const again = (await cards()).getByRole('link', { name: t.whatsapp });
+    expect(again).toBeVisible();
+    expect(decodeURIComponent(again.getAttribute('href') ?? '')).toContain(PAGE);
+  });
+
+  it('downloads the list in the words of the screen, and points to the invoice only after money came in', async () => {
+    const downloads = captureDownloads();
+    payments = [payment()];
+    const user = userEvent.setup();
+    const waiting = open();
+    expect((await cards()).queryByRole('link', { name: t.nota })).not.toBeInTheDocument();
+    waiting.unmount();
+
+    payments = [payment({ status: 'received' })];
+    open();
+    const list = await cards();
+    await user.click(list.getAllByText(simples.maisOpcoes).at(-1)!);
+    expect(list.getByRole('link', { name: t.nota })).toHaveAttribute('href', expect.stringMatching(/^https:\/\/www\.nfse\.gov\.br/));
+    await user.click(list.getByRole('button', { name: t.baixar }));
+    const text = await blobText(downloads[0].blob);
+    expect(text).toContain(ganhos.situacao.recebido);
+    expect(text).not.toMatch(/Asaas/);
   });
 });

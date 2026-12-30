@@ -30,6 +30,7 @@ export const signIn = (id: string) => {
     provider_clients: () => ok(id === 'prov-1' ? world.clients : []),
     quotes: world.server.handler,
   };
+  world.fake.rpcs.resend_quote = world.server.resend;
 };
 /** A new page: nothing of the memory of the last one stays. */
 export const boot = async (id = 'prov-1') => {

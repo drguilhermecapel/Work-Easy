@@ -10,7 +10,7 @@ import { cardClassRoomy, linkClass } from '../ui/classes';
 import type { RequestsData } from './requestsData';
 import { ConfirmButton } from './ui';
 
-/** The prices already sent and what each client answered (the old screen has its own list, SentProposals). */
+/** The prices already sent and what each client answered. */
 const SentPrices: React.FC<{ data: Pick<RequestsData, 'requests' | 'proposals'>; onWithdraw: (proposal: ProposalRow) => Promise<void> }> = ({ data, onWithdraw }) => (
   <ul className="space-y-3">
     {data.proposals.map(proposal => {

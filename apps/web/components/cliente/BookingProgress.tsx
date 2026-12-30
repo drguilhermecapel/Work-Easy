@@ -13,13 +13,14 @@ const STEP_STATUS: readonly (BookingStatus | null)[] = ['accepted', 'paid', 'in_
  * The 5 steps of a booking for the client (plan SC-10), each with when it happened: what is done, which one is now and
  * what is still ahead. Before the agreement, or when it ended another way, only what happened.
  */
-const BookingProgress: React.FC<{ status: BookingStatus; payments: PaymentRow[]; reviewed: boolean; events: BookingEventRow[] }> = ({
+const BookingProgress: React.FC<{ status: BookingStatus; payments: PaymentRow[]; reviewed: boolean; reviewable?: boolean; events: BookingEventRow[] }> = ({
   status,
   payments,
   reviewed,
+  reviewable = false,
   events,
 }) => {
-  const steps = bookingSteps(status, payments, reviewed);
+  const steps = bookingSteps(status, payments, reviewed, reviewable);
   const rows = steps
     ? t.etapas.map((label, index) => ({
         key: label,

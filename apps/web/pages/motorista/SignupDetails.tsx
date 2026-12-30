@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import ErrorAlert from '../../components/ErrorAlert';
 import { linkClass, simpleInput } from '../../components/ui/classes';
 import Select from '../../components/ui/Select';
+import Chips from '../../components/ui/Chips';
 import StepFlow, { type FlowStep } from '../../components/ui/StepFlow';
 import { cadastro as t } from '../../copy/corrida/cadastro';
 import { coresDoCarro } from '../../copy/corrida/cores';
@@ -13,6 +14,7 @@ import { DRIVER_VEHICLES } from '../mobilidade/driverLabels';
 import { cleanPlate, PLATE, type SignupReading } from './signupSteps';
 
 const vehicles = Object.entries(DRIVER_VEHICLES).map(([value, label]) => ({ value, label }));
+const PERMIT = [{ value: 'sim', label: t.jaTenho }, { value: 'nao', label: t.aindaNaoTenho }];
 const colors = Object.entries(coresDoCarro).map(([value, label]) => ({ value, label }));
 
 function Question({ id, title, hint, error, children }: { id: string; title: string; hint: string; error?: string | null; children: (props: object) => ReactNode }) {
@@ -30,7 +32,7 @@ export default function SignupDetails({ reading, onSaved, onExit }: { reading: S
   const key = `motorista-cadastro:${dossier ? dossier.id + dossier.status : 'novo'}`;
   const [answers, setAnswers, clear] = useDraft(key, {
     vehicle: driver?.vehicle ?? 'compact', name: dossier?.name ?? '', number: dossier?.number ?? '', model: dossier?.model ?? '',
-    plate: dossier?.plate ?? '', color: dossier?.color ?? null,
+    plate: dossier?.plate ?? '', color: dossier?.color ?? null, permit: null as string | null,
   });
   // Never kept: the person agrees to the text that is on the screen now
   const [agreed, setAgreed] = useState(false);
@@ -47,7 +49,21 @@ export default function SignupDetails({ reading, onSaved, onExit }: { reading: S
     content: <Question id={`cadastro-${id}`} title={title} hint={hint}>{props =>
       <input {...props} value={answers[id]} maxLength={max} autoComplete={autoComplete} onChange={event => set({ [id]: event.target.value })} />}</Question>,
   });
+  // Said before anything else is typed (O35). Who already wrote the number has it
+  const permit = answers.permit ?? (answers.number ? 'sim' : null);
+  const authorization: FlowStep = {
+    id: 'autorizacao', title: t.autorizacao, canContinue: permit === 'sim', missing: permit ? t.falta.semAutorizacao : t.falta.autorizacao,
+    content: <div className="space-y-4 text-base text-gray-700">
+      <p>{t.autorizacaoDica}</p>
+      <Chips legend={t.autorizacao} hideLegend options={PERMIT} value={permit} onChange={value => set({ permit: value })} />
+      {permit === 'nao' && <div role="status" className="space-y-3 rounded-xl border border-gray-200 bg-gray-50 p-4">
+        {t.semAutorizacao.map(line => <p key={line}>{line}</p>)}
+        <p><Link to="/pro/cadastro" className={`${linkClass} inline-flex min-h-11 items-center`}>{t.outrosServicos}</Link></p>
+      </div>}
+    </div>,
+  };
   const steps: FlowStep[] = simulation ? [car] : [
+    ...(dossier ? [] : [authorization]),
     car,
     text('name', t.nome, t.nomeDica, 2, 100, 'name'),
     text('number', t.numero, t.numeroDica, 1, 80),

@@ -19,7 +19,7 @@ vi.mock('../../config/features', async importOriginal => {
   return {
     ...original,
     loadPublicSettings: () =>
-      Promise.resolve({ ...original.DEFAULT_SETTINGS, uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, trabalho: 'opt_in' } }),
+      Promise.resolve({ ...original.DEFAULT_SETTINGS }),
   };
 });
 // The questions have their own tests (cadastro-rapido.test.tsx). Here only what follows them matters
@@ -74,8 +74,6 @@ const touch = (coarse: boolean) => {
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
-  localStorage.setItem('we-ui-2', 'nova');
-  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ trabalho: 'opt_in' }));
   URL.createObjectURL = () => 'blob:previa';
   URL.revokeObjectURL = () => undefined;
   touch(true);
@@ -280,15 +278,15 @@ describe('the document and the selfie with the camera (plan QT-04)', () => {
     expect(screen.queryByText(/NR-10/)).not.toBeInTheDocument();
   });
 
-  it('shows one step at a time, and the whole registration stays at its own address', async () => {
+  it('shows one step at a time, also at the address the whole registration had (DD250)', async () => {
     const view = renderPro('/pro/cadastro');
     expect(await screen.findByRole('heading', { name: t.partes.documento.titulo })).toBeInTheDocument();
-    expect(screen.queryByText('2. Bairros atendidos')).not.toBeInTheDocument();
+    expect(screen.queryByText('2. Onde você está')).not.toBeInTheDocument();
     expect(view.container.querySelector('a[href*="ver=tudo"]')).toBeNull();
     view.unmount();
     renderPro('/pro/cadastro?ver=tudo');
-    expect(await screen.findByText('2. Bairros atendidos')).toBeInTheDocument();
-    expect(screen.getByText('4. Enviar para análise')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: t.partes.documento.titulo })).toBeInTheDocument();
+    expect(screen.queryByText('2. Onde você está')).not.toBeInTheDocument();
   });
 
   it('who was approved finds a short list, not the whole registration', async () => {
@@ -297,7 +295,7 @@ describe('the document and the selfie with the camera (plan QT-04)', () => {
     renderPro('/pro/cadastro');
     expect(await screen.findByRole('heading', { name: t.aprovadoTitulo })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: new RegExp(meuCadastro.partes.bairros) })).toHaveAttribute('href', '/pro/cadastro?parte=bairros');
-    expect(screen.queryByText('2. Bairros atendidos')).not.toBeInTheDocument();
+    expect(screen.queryByText('2. Onde você está')).not.toBeInTheDocument();
     expect(screen.queryByText('4. Enviar para análise')).not.toBeInTheDocument();
   });
 
@@ -323,7 +321,7 @@ describe('the document and the selfie with the camera (plan QT-04)', () => {
 
   it('does not send by itself a registration without a neighborhood', async () => {
     documents = [stored('documento_selfie', { part: 'documento' })];
-    fake.tables.provider_neighborhoods = () => ok([]);
+    provider = providerRow({ status: 'draft', base_neighborhood_id: null });
     renderPro('/pro/cadastro');
     // One thing at a time: while a file is missing, only the file
     expect(await screen.findByRole('heading', { name: t.partes.selfie.titulo })).toBeInTheDocument();
@@ -359,10 +357,9 @@ describe('the document and the selfie with the camera (plan QT-04)', () => {
   });
 
   it('a refused file comes first: what is also pending stays below, and there is one main button', async () => {
-    provider = providerRow({ status: 'pending_review' });
     documents = [stored('documento_selfie', { id: 'a', part: 'documento' }), stored('documento_selfie', { id: 'b', part: 'selfie', status: 'rejected', rejection_reason: 'Rosto coberto' })];
     fake.tables.provider_occupations = () => ok([{ ...occupationRow('diarista'), registry_status: 'rejected' }]);
-    fake.tables.provider_neighborhoods = () => ok([]);
+    provider = providerRow({ status: 'pending_review', base_neighborhood_id: null });
     const mainButtons = () => [...document.querySelectorAll('.bg-primary.min-h-12')].map(button => button.textContent!.trim());
     const view = renderPro('/pro/cadastro');
     expect(await screen.findByRole('link', { name: t.corrigirRegistro })).toBeInTheDocument();

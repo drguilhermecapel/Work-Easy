@@ -69,7 +69,7 @@ const FinishAndReview: React.FC<Props> = ({ booking, payments, events, review, p
     setAttempts(0);
     try {
       await action();
-      if (step) trackStep('contratar', step, 'done', { hasAccount: true, uiVersion: 'nova' });
+      if (step) trackStep('contratar', step, 'done', { hasAccount: true });
       onChanged(message);
     } catch (err) {
       setError(err);
@@ -171,7 +171,7 @@ const FinishAndReview: React.FC<Props> = ({ booking, payments, events, review, p
     );
   }
 
-  if (!canReview(booking, payments)) {
+  if (!canReview(booking, payments, events)) {
     return (
       <section aria-labelledby="servico-concluido" className="space-y-3">
         <h2 id="servico-concluido" className="text-lg font-bold text-gray-800">{t.concluidoTitulo}</h2>

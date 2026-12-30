@@ -171,6 +171,13 @@ insert into occupation_policies values ('diarista');
 update bookings set request_id = '${id(1)}' where id in ('${id(31)}', '${id(32)}');
 create temp view q14 as ${query('Q14')};
 create temp view q15 as ${query('Q15')};
+-- The same two without a saved list (DD246): one row, the whole region
+create temp table q14_region as select * from q14 where false;
+create temp table q15_region as select * from q15 where false;
+update platform_settings set value = '[]';
+insert into q14_region select * from q14;
+insert into q15_region select * from q15;
+update platform_settings set value = '["moema"]';
 create temp view q16 as ${query('Q16')};
 -- Recruiting channel (Q17): providers get a creation date; two came by link, one did not, one is a test account.
 alter table providers add column created_at timestamptz default '2026-12-04 15:00Z';
@@ -248,6 +255,10 @@ begin
   if (select row(aprovados, pedidos_14d, politica_conferida) from q14 where ocupacao = 'passadeira')
      is distinct from row(0::bigint, 0::bigint, false) then
     raise exception 'Q14 deve listar a passadeira mesmo sem dados.';
+  end if;
+  if (select array_agg(row(q.distrito, q.aprovados, q.pedidos_14d >= m.pedidos_14d)::text) from q14_region q join q14 m using (ocupacao) where ocupacao = 'diarista')
+     is distinct from array['(grande-sao-paulo,2,t)'] or (select count(*) from q15_region) <> 8 then
+    raise exception 'Sem lista gravada, Q14 e Q15 devem ler a região inteira como um lugar só.';
   end if;
   if (select count(*) from q15) <> 8
      or (select row(incompleta, pedidos, com_proposta_2h, pct_2h, verde) from q15 where semana_inicio = '2026-11-30')

@@ -1,6 +1,7 @@
 import { CarFront } from 'lucide-react';
 import { preco as t } from '../../../copy/corrida/tela';
 import { formatMoney } from '../../../lib/money';
+import ActionBar from '../../ui/ActionBar';
 import Button from '../../ui/Button';
 import { RideOptionCard } from '../RideOptionCard';
 import type { EstimateState } from './useRideEstimate';
@@ -44,7 +45,7 @@ export default function RideOptionsStep({ estimate, guest, onContinue }: Props) 
           { label: t.viagem, value: minutes(option.duration_minutes ?? data.route.minutes) },
         ]} />
     </div>
-    <Button type="button" variant="simple" className="w-full" onClick={() => onContinue(option.code)}>{guest ? t.entrar : t.pedir(option.label)}</Button>
     {!guest && <p>{t.confirmaDepois}</p>}
+    <ActionBar><Button type="button" variant="simple" onClick={() => onContinue(option.code)}>{guest ? t.entrar : t.continuar}</Button></ActionBar>
   </div>;
 }

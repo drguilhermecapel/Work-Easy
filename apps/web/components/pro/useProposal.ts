@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { falha } from '../../copy/comum/falha';
 import { proposta as t } from '../../copy/trabalho/proposta';
 import { AppError } from '../../lib/errors';
 import { trackStep } from '../../lib/journey';
@@ -6,6 +7,7 @@ import { quoteSuggestionNotes, suggestionDrafts, trackSuggestion, type QuoteSugg
 import { centsToInput, parseReaisToCents } from '../../services/proFormat';
 import { MESSAGE_MAX, sendProposal, type OpenRequest } from '../../services/proMarketplace';
 import { quoteTotalCents } from '../../services/quotes';
+import { useLateNotice } from '../ui/useLateNotice';
 
 export interface ProposalProps {
   providerId: string;
@@ -17,11 +19,12 @@ export interface ProposalProps {
   onCancel: () => void;
 }
 
-/** What both proposal forms do (the old one and the simple one of plan QT-10): fields, AI draft, fee and sending. */
-export const useProposal = ({ providerId, request, recurring, onSent }: Pick<ProposalProps, 'providerId' | 'request' | 'recurring' | 'onSent'>, uiVersion: 'atual' | 'nova') => {
-  const [price, setPriceText] = useState('');
-  const [message, setMessageText] = useState('');
-  const [validUntil, setValidUntil] = useState('');
+/** The work behind the form that sends a price (plan QT-10): fields, AI draft, fee and sending. */
+export const useProposal = ({ providerId, request, recurring, onSent }: Pick<ProposalProps, 'providerId' | 'request' | 'recurring' | 'onSent'>, kept?: { price: string; message: string; validUntil: string }) => {
+  const [price, setPriceText] = useState(kept?.price ?? '');
+  const [message, setMessageText] = useState(kept?.message ?? '');
+  const [validUntil, setValidUntil] = useState(kept?.validUntil ?? '');
+  const late = useLateNotice();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const enteredPrice = parseReaisToCents(price);
@@ -62,13 +65,14 @@ export const useProposal = ({ providerId, request, recurring, onSent }: Pick<Pro
       const priceCents = parseReaisToCents(price);
       if (priceCents === null) throw new AppError('invalid_input', { message: t.precoInvalido });
       const availableFromDay = availableFrom();
-      trackStep('resposta', 'proposta_enviada', 'start', { hasAccount: true, uiVersion });
+      trackStep('resposta', 'proposta_enviada', 'start', { hasAccount: true });
       await sendProposal({ providerId, requestId: request.id, priceCents, message, validUntilDay: validUntil, availableFromDay });
-      trackStep('resposta', 'proposta_enviada', 'done', { hasAccount: true, uiVersion });
-      trackStep('resposta', 'jornada', 'done', { hasAccount: true, uiVersion });
+      trackStep('resposta', 'proposta_enviada', 'done', { hasAccount: true });
+      trackStep('resposta', 'jornada', 'done', { hasAccount: true });
       onSent(priceCents);
     } catch (err) {
       setError(err);
+      late.failed(falha.oQue.resposta, err);
       setBusy(false);
     }
   };

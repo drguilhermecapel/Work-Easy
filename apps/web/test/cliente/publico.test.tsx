@@ -107,11 +107,11 @@ describe('/p/:slug', () => {
     expect(within(services).getByText(t.duracao('1 h 30 min'))).toBeInTheDocument();
   });
 
-  it('keeps the week, the neighborhoods and reporting closed at the end (DD237)', async () => {
+  it('keeps the week and reporting closed at the end (DD237)', async () => {
     const user = userEvent.setup();
     renderAt('/p/ana-diarista');
     const row = async (name: string) => (await screen.findByText(name)).closest('details') as HTMLDetailsElement;
-    for (const name of [t.horarios, t.bairros, t.denuncia]) expect((await row(name)).open).toBe(false);
+    for (const name of [t.horarios, t.denuncia]) expect((await row(name)).open).toBe(false);
 
     await user.click(screen.getByText(t.horarios));
     const schedule = await row(t.horarios);
@@ -119,7 +119,6 @@ describe('/p/:slug', () => {
     expect(within(schedule).getByText('Segunda-feira')).toBeInTheDocument();
     expect(within(schedule).getByText('08:00 às 12:00, 14:00 às 18:00')).toBeInTheDocument();
     expect(within(schedule).getByText('Quarta-feira')).toBeInTheDocument();
-    expect(within(await row(t.bairros)).getByText('Lapa, Moema')).toBeInTheDocument();
     expect(within(await row(t.denuncia)).getByRole('button', { name: t.denunciarPerfil, hidden: true })).toBeInTheDocument();
   });
 
@@ -282,6 +281,42 @@ describe('/agendar/:slug', () => {
     });
   });
 
+  it('takes the district along when the person says it, so that the professional sees it before the answer', async () => {
+    const user = userEvent.setup();
+    renderAt('/agendar/ana-diarista');
+    await pickSlot(user);
+    await user.type(await screen.findByLabelText(agendar.bairro), 'Lapa');
+    await user.click(await screen.findByRole('button', { name: /^Lapa/ }));
+    await user.click(screen.getByRole('button', { name: agendar.pedir }));
+    expect(await screen.findByText('Tela do atendimento')).toBeInTheDocument();
+    expect(fake.rpcCalls.find(c => c.name === 'book_direct')?.args).toMatchObject({ p_neighborhood: 'nb-lapa' });
+  });
+
+  it('never sends the booking with Enter in the district, nor drops one written by half without a word', async () => {
+    const user = userEvent.setup();
+    renderAt('/agendar/ana-diarista');
+    await pickSlot(user);
+    const field = await screen.findByLabelText(agendar.bairro);
+    await user.type(field, '{Enter}');
+    await user.type(field, 'Zzz{Enter}');
+    await user.click(screen.getByRole('button', { name: agendar.pedir }));
+    expect(await screen.findByText(agendar.bairroPelaMetade)).toBeInTheDocument();
+    expect(fake.rpcCalls.filter(c => c.name === 'book_direct')).toHaveLength(0);
+    await user.clear(field);
+    await user.click(screen.getByRole('button', { name: agendar.pedir }));
+    expect(await screen.findByText('Tela do atendimento')).toBeInTheDocument();
+  });
+
+  it('asks for no district when the list did not come, and books all the same', async () => {
+    fake.tables.neighborhoods = () => ({ data: null, error: { message: 'Failed to fetch' } });
+    const user = userEvent.setup();
+    renderAt('/agendar/ana-diarista');
+    await pickSlot(user);
+    await user.click(await screen.findByRole('button', { name: agendar.pedir }));
+    expect(await screen.findByText('Tela do atendimento')).toBeInTheDocument();
+    expect(screen.queryByLabelText(agendar.bairro)).not.toBeInTheDocument();
+  });
+
   describe('left while the booking is being sent, and opened again', () => {
     const DRAFT = 'workeasy:rascunho:agendar:ana-diarista';
     const booked = () => fake.rpcCalls.filter(call => call.name === 'book_direct');
@@ -401,19 +436,22 @@ describe('/agendar/:slug', () => {
     const base = page();
     fake.rpcs.get_provider_page = () => ({ data: { ...base, services: base.services.map(item => ({ ...item, instant_booking: true })) }, error: null });
     fake.rpcs.book_instant = () => ({ data: 'book-now', error: null });
+    fake.tables.neighborhoods = () => ({ data: [{ id: 'nb-guarulhos', city: 'Guarulhos', name: 'Guarulhos', slug: 'guarulhos', zone: 'Grande São Paulo' }], error: null });
     const user = userEvent.setup();
     renderAt('/agendar/ana-diarista');
     await pickSlot(user);
     expect(await screen.findByRole('heading', { name: naHora.confirmar })).toBeInTheDocument();
     expect(screen.getByText(formatCents(18000), { normalizer: text => text })).toBeInTheDocument();
-    // Without the neighborhood the button says what is missing
+    // Without the place the button says what is missing
     await user.click(screen.getByRole('button', { name: naHora.agendar }));
     expect(await screen.findByRole('alert')).toHaveTextContent(agendar.faltaBairro);
     expect(fake.rpcCalls.some(c => c.name === 'book_instant')).toBe(false);
-    await user.click(screen.getByRole('radio', { name: 'Moema' }));
+    // Any place of the region, not only the ones of the professional (DD246)
+    await user.type(screen.getByLabelText(naHora.pagina.bairro), 'guaru');
+    await user.click(await screen.findByRole('button', { name: 'Guarulhos' }));
     await user.click(screen.getByRole('button', { name: naHora.agendar }));
     expect(await screen.findByText('Tela do atendimento')).toBeInTheDocument();
-    expect(fake.rpcCalls.find(c => c.name === 'book_instant')?.args).toMatchObject({ p_service: 'svc-1', p_price_cents: 18000, p_neighborhood: 'nb-moema' });
+    expect(fake.rpcCalls.find(c => c.name === 'book_instant')?.args).toMatchObject({ p_service: 'svc-1', p_price_cents: 18000, p_neighborhood: 'nb-guarulhos' });
     expect(fake.rpcCalls.some(c => c.name === 'book_direct')).toBe(false);
   });
 

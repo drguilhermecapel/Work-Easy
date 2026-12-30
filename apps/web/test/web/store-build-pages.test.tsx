@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
 import { ganhos } from '../../copy/trabalho/ganhos';
-import { onOldScreens } from '../fixtures/telasAntigas';
 import { baseTables, ok, providerRow, signInProvider, type ProFake } from '../pro/fake';
 
 vi.mock('../../lib/supabase', async () => {
@@ -47,24 +46,5 @@ describe.each(['', 'android', 'ios'])('professional tools, store=%s', store => {
     renderPro('/pro');
     expect(await screen.findByRole('link', { name: ganhos.titulo })).toHaveAttribute('href', '/pro/ganhos');
     expect(screen.queryByRole('link', { name: /plano Pro/ })).not.toBeInTheDocument();
-  });
-
-  describe('on the screens from before DD237', () => {
-    onOldScreens();
-
-    it('redirects the old link to payouts, without any subscription options', async () => {
-      renderPro('/pro/assinatura');
-      expect(await screen.findByRole('heading', { name: 'Recebimentos e comissões' })).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: 'Recebimentos' })).toHaveAttribute('aria-current', 'page');
-      expect(screen.queryByRole('button', { name: /Assinar/ })).not.toBeInTheDocument();
-      expect(screen.queryByText(/por mês|Abrir a fatura|Forma de pagamento da assinatura/)).not.toBeInTheDocument();
-      expect(fake.functionCalls).toEqual([]);
-    });
-
-    it('opens payouts from the provider panel without advertising a plan', async () => {
-      renderPro('/pro');
-      expect(await screen.findByRole('link', { name: 'Recebimentos e comissões' })).toHaveAttribute('href', '/pro/recebimentos');
-      expect(screen.queryByRole('link', { name: /Conhecer o plano Pro/ })).not.toBeInTheDocument();
-    });
   });
 });

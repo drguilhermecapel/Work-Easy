@@ -8,9 +8,8 @@ import { atendimento } from '../../copy/cliente/atendimento';
 import { combinado } from '../../copy/cliente/combinado';
 import { ERROR_MESSAGES } from '../../copy/comum/erros';
 
-// Pix in one tap on the booking screen (plan SC-09), behind ui_journeys.cliente. The address comes first (DD237), so
+// Pix in one tap on the booking screen (plan SC-09). The address comes first (DD237), so
 // these bookings already have one.
-const state = vi.hoisted(() => ({ journey: 'opt_in' as 'off' | 'opt_in' | 'on' }));
 
 vi.mock('../../lib/supabase', async () => {
   const { createFakeSupabase } = await import('../web/fakeSupabase');
@@ -21,7 +20,7 @@ vi.mock('../../config/features', async importOriginal => {
   return {
     ...original,
     loadPublicSettings: () =>
-      Promise.resolve({ ...original.DEFAULT_SETTINGS, uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, cliente: state.journey } }),
+      Promise.resolve({ ...original.DEFAULT_SETTINGS }),
   };
 });
 
@@ -72,9 +71,6 @@ beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2030-01-11T15:00:00Z') });
   sessionStorage.clear();
   localStorage.clear();
-  localStorage.setItem('we-ui-2', 'nova');
-  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ cliente: 'opt_in' }));
-  state.journey = 'opt_in';
   fake.reset();
   world = newWorld();
   world.bookings = [bookingRow()];
@@ -346,6 +342,29 @@ describe('paying with Pix (plan SC-09)', () => {
     expect(screen.getByRole('link', { name: t.minhaConta })).toHaveAttribute('href', '/conta');
   });
 
+  it('copies the code of the Pix', async () => {
+    fake.functionsHandlers['payments-create'] = () => ({ data: { ok: true, data: CHARGE }, error: null });
+    renderDetail();
+    const u = user();
+    await u.click(await screen.findByRole('button', { name: t.pagar }));
+    await u.click(await screen.findByRole('button', { name: t.copiar }));
+    await waitFor(async () => expect(await navigator.clipboard.readText()).toBe(CHARGE.pix.payload));
+  });
+
+  it('only opens the page of a payment over https', async () => {
+    fake.functionsHandlers['payments-create'] = () => ({
+      data: { ok: true, data: { ...CHARGE, method: 'credit_card', pix: null, invoice_url: 'javascript:alert(1)' } },
+      error: null,
+    });
+    renderDetail();
+    const u = user();
+    await u.click(await screen.findByRole('button', { name: t.maisOpcoes }));
+    await u.click(screen.getByRole('button', { name: t.cartao }));
+    await waitFor(() => expect(fake.functionCalls).toHaveLength(1));
+    expect(screen.queryByRole('link', { name: t.abrirPagina })).not.toBeInTheDocument();
+    expect(document.querySelector('a[href^="javascript"]')).toBeNull();
+  });
+
   it('keeps card and boleto under "Outras formas de pagar"', async () => {
     fake.functionsHandlers['payments-create'] = () => ({
       data: { ok: true, data: { ...CHARGE, method: 'credit_card', pix: null } },
@@ -357,16 +376,11 @@ describe('paying with Pix (plan SC-09)', () => {
     const u = user();
     await u.click(screen.getByRole('button', { name: t.maisOpcoes }));
     expect(screen.getByRole('button', { name: t.boleto })).toBeInTheDocument();
+    // The card is typed on the page of the payment, never here
+    expect(screen.getByText(t.outraPagina)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/número do cartão|cvv|validade/i)).not.toBeInTheDocument();
     await u.click(screen.getByRole('button', { name: t.cartao }));
     expect(await screen.findByRole('link', { name: t.abrirPagina })).toHaveAttribute('href', CHARGE.invoice_url);
     expect(fake.functionCalls[0]).toEqual({ name: 'payments-create', body: { booking_id: 'book-1', method: 'credit_card' } });
-  });
-
-  it('with the switch off, keeps the old panel', async () => {
-    state.journey = 'off';
-    localStorage.setItem('we-ui-journeys-2', JSON.stringify({ cliente: 'off' }));
-    renderDetail();
-    expect(await screen.findByRole('button', { name: 'Gerar cobrança' })).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByRole('button', { name: t.pagar })).not.toBeInTheDocument());
   });
 });

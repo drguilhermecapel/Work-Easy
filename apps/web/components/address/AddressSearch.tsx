@@ -3,8 +3,8 @@ import { LocateFixed, MapPinned, Search } from 'lucide-react';
 import type { RideAddressFlags } from '../../config/features';
 import { busca as t } from '../../copy/endereco/busca';
 import { toAppError } from '../../lib/errors';
-import { locate } from '../../platform/geolocation';
-import { addressLine, hasNumber, searchAddresses, type AddressPoint } from '../../services/addressSearch';
+import { locate, LOCATION_MESSAGES } from '../../platform/geolocation';
+import { addressLine, hasNumber, houseNumbers, searchAddresses, splitNumber, type AddressPoint } from '../../services/addressSearch';
 import { listMyRidePlaces, type SavedPlace } from '../../services/rideLocalMap';
 import Button from '../ui/Button';
 import { pointHere } from './pointHere';
@@ -45,6 +45,8 @@ interface Option {
 }
 
 const MAX_SEARCHES = 5;
+/** How long the field waits for the next letter before it says that nothing was found. */
+const QUIET_MS = 700;
 const optionId = (base: string, index: number) => `${base}-op-${index}`;
 
 export default function AddressSearch({ label, value, initialText = '', near, signedIn, flags, autoFocus, tools = 'all', onActivate, onChange, onText, onMap, onLogin }: Props) {
@@ -57,7 +59,9 @@ export default function AddressSearch({ label, value, initialText = '', near, si
   const [local, setLocal] = useState<AddressPoint[]>([]);
   const [remote, setRemote] = useState<{ text: string; places: AddressPoint[] } | null>(null);
   const [saved, setSaved] = useState<SavedPlace[] | null>(null);
-  const [busy, setBusy] = useState<'search' | 'position' | null>(null);
+  /** The text the list of the app has nothing for; `failed` when the list itself did not arrive. */
+  const [nothing, setNothing] = useState<{ text: string; failed: boolean } | null>(null);
+  const [busy, setBusy] = useState<'search' | 'position' | 'number' | null>(null);
   const [message, setMessage] = useState<{ text: string; login?: boolean } | null>(null);
   const [pending, setPending] = useState<AddressPoint | null>(null);
   const [number, setNumber] = useState('');
@@ -66,6 +70,12 @@ export default function AddressSearch({ label, value, initialText = '', near, si
   const input = useRef<HTMLInputElement>(null);
   const server = signedIn || flags.guest;
   const query = text.trim();
+  /** A late position or number is for nobody once this field left the screen. */
+  const here = useRef(false);
+  useEffect(() => {
+    here.current = true;
+    return () => { here.current = false; };
+  }, []);
 
   useEffect(() => { if (autoFocus) input.current?.focus(); }, [autoFocus]);
 
@@ -75,12 +85,18 @@ export default function AddressSearch({ label, value, initialText = '', near, si
   useEffect(() => {
     if (query.length < 3) return;
     let current = true;
+    let quiet = 0;
+    const found = (rows: AddressPoint[], failed: boolean) => {
+      if (!current) return;
+      setLocal(rows);
+      if (!rows.length) quiet = window.setTimeout(() => setNothing({ text: query, failed }), QUIET_MS);
+    };
     const timer = window.setTimeout(() => {
       void import('../../lib/rideStreetIndex')
         .then(({ searchLocalStreets }) => searchLocalStreets(query, lat !== undefined && lng !== undefined ? { lat, lng } : null))
-        .then(rows => { if (current) setLocal(rows); }, () => { if (current) setLocal([]); });
+        .then(rows => found(rows, false), () => found([], true));
     }, 150);
-    return () => { current = false; window.clearTimeout(timer); };
+    return () => { current = false; window.clearTimeout(timer); window.clearTimeout(quiet); };
   }, [query, lat, lng]);
 
   const ask = async (words: string) => {
@@ -134,22 +150,30 @@ export default function AddressSearch({ label, value, initialText = '', near, si
         ...local.map((point, index) => ({ key: `local:${index}:${point.label}`, point, prefix: t.locais })),
       ].slice(0, 8);
   const listOpen = open && !value && !pending && options.length > 0;
+  /** With `autosearch` the network still answers for this text: only then is it known that there is nothing. */
+  const waiting = busy === 'search' || (flags.autosearch && server && remote?.text !== query && searched < MAX_SEARCHES);
+  const unknown = nothing?.text === query && query.length >= 3 && !options.length && !waiting && !message ? nothing : null;
 
   const pick = (point: AddressPoint) => {
     setOpen(false);
     setActive(-1);
     setMessage(null);
     if (point.approximate && !hasNumber(point.label) && point.label !== t.minhaPosicao && point.label !== t.pontoNoMapa) {
+      // The number that is part of the name of the street is not the one of the house
+      const name = point.label.toLowerCase().split(/[\s,]+/);
+      const written = query.length >= 3 ? houseNumbers(query).filter(found => !name.includes(found.toLowerCase())) : [];
       setPending(point);
-      setNumber('');
+      setNumber(written[0] ?? '');
       setNoNumber(false);
+      // The number is already in what the person wrote: it is not asked for again. With two, the field shows the first and asks
+      if (written.length === 1) void withNumber(point, written[0]);
       return;
     }
     setSearched(0);
     onChange(point);
   };
 
-  const withNumber = async () => {
+  const acceptNumber = () => {
     if (!pending) return;
     const typed = number.trim();
     if (!/^\d+[A-Za-z]?$/.test(typed)) {
@@ -157,17 +181,24 @@ export default function AddressSearch({ label, value, initialText = '', near, si
       document.getElementById(base + '-numero')?.focus();
       return;
     }
-    const words = `${pending.label}, ${typed}`;
-    let chosen: AddressPoint = { ...pending, label: words, approximate: true };
+    void withNumber(pending, typed);
+  };
+
+  const withNumber = async (street: AddressPoint, typed: string) => {
+    const words = `${street.label}, ${typed}`;
+    let chosen: AddressPoint = { ...street, label: words, approximate: true };
     if (server) {
+      setBusy('number');
       try {
-        const found = await searchAddresses(words, pending);
-        const exact = found.places.find(place => hasNumber(place.label));
+        const found = await searchAddresses(words, street);
+        const exact = found.places.find(place => hasNumber(place.label) || !!splitNumber(place.label));
         if (exact) chosen = exact;
       } catch {
         // Keeps the street with the typed number, marked approximate.
       }
     }
+    if (!here.current) return;
+    setBusy(null);
     setPending(null);
     setSearched(0);
     onChange(chosen);
@@ -179,10 +210,11 @@ export default function AddressSearch({ label, value, initialText = '', near, si
     const place = await locate();
     if (!place.coords) {
       setBusy(null);
-      setMessage({ text: place.error ?? t.falhou });
+      setMessage({ text: place.error === LOCATION_MESSAGES.denied ? (onMap ? t.bloqueadaComMapa : t.bloqueada) : place.error ?? t.falhou });
       return;
     }
     const point = await pointHere(place.coords, flags.reverse && signedIn);
+    if (!here.current) return;
     setBusy(null);
     setSearched(0);
     onChange(point);
@@ -217,7 +249,8 @@ export default function AddressSearch({ label, value, initialText = '', near, si
       </p>
       <div className="w-28 shrink-0"><Button type="button" variant="simpleSecondary" aria-label={`${t.alterar} ${label.toLowerCase()}`}
         onClick={() => { setText(''); onText?.(''); onChange(null); requestAnimationFrame(() => input.current?.focus()); }}>{t.alterar}</Button></div>
-    </div> : pending ? <form className="space-y-2" onSubmit={event => { event.preventDefault(); void withNumber(); }}>
+    </div> : pending && busy === 'number' ? <p role="status" className="text-base text-gray-700"><strong>{pending.label}, {number}</strong><br />{t.conferindoNumero}</p>
+    : pending ? <form className="space-y-2" onSubmit={event => { event.preventDefault(); acceptNumber(); }}>
       <p className="text-base font-semibold text-gray-800">{pending.label}</p>
       <label htmlFor={base + '-numero'} className={simpleLabel}>{t.qualNumero}</label>
       <input id={base + '-numero'} inputMode="numeric" autoComplete="off" className={simpleInput} value={number} autoFocus
@@ -255,6 +288,7 @@ export default function AddressSearch({ label, value, initialText = '', near, si
         </Button>}
       </div>
       {busy === 'search' && <p role="status" className="text-base text-gray-600">{t.buscando}</p>}
+      {unknown && <p role="status" className="text-base text-gray-700">{unknown.failed ? t.semLista : t.nada}</p>}
     </>}
     {message && <p id={messageId} role={message.login ? 'status' : 'alert'} className="text-base text-gray-700">{message.text}</p>}
     {message?.login && onLogin && !signedIn && <Button type="button" variant="simpleSecondary" onClick={onLogin}>{t.entrarParaBuscar}</Button>}

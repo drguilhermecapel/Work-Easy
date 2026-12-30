@@ -15,10 +15,10 @@ import { entrarSimples } from '../../copy/conta/entrarSimples';
 import { cadastroRapido as t } from '../../copy/trabalho/cadastro';
 import { documentos } from '../../copy/trabalho/documentos';
 import { forgetRideNetwork } from '../../lib/useRideNetwork';
-import { EMPTY_WORKER, checkWorker, isOpenFor, namedOccupation, servedDistricts, workPhrase, type WorkerDraft } from '../../pages/pro/cadastroRapidoModel';
+import { EMPTY_WORKER, checkWorker, isOpenFor, namedOccupation, workPhrase, type WorkerDraft } from '../../pages/pro/cadastroRapidoModel';
 
-// The registration of who wants to work, one question per screen (plan QT-02), behind ui_journeys.trabalho.
-const state = vi.hoisted(() => ({ journey: 'opt_in' as 'off' | 'opt_in' | 'on', pilot: [] as string[], featured: [] as string[], search: null as Promise<void> | null }));
+// The registration of who wants to work, one question per screen (plan QT-02).
+const state = vi.hoisted(() => ({ featured: [] as string[], search: null as Promise<void> | null }));
 
 vi.mock('../../catalog/lexicalLoader', async importOriginal => {
   const original = await importOriginal<typeof import('../../catalog/lexicalLoader')>();
@@ -39,9 +39,7 @@ vi.mock('../../config/features', async importOriginal => {
     loadPublicSettings: () =>
       Promise.resolve({
         ...original.DEFAULT_SETTINGS,
-        pilotNeighborhoods: state.pilot,
         featuredOccupations: state.featured,
-        uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, trabalho: state.journey },
       }),
   };
 });
@@ -132,10 +130,6 @@ const sayPhone = async () => userEvent.type(await screen.findByLabelText(t.celul
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
-  localStorage.setItem('we-ui-2', 'nova');
-  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ trabalho: 'opt_in' }));
-  state.journey = 'opt_in';
-  state.pilot = [];
   state.featured = [];
   state.search = null;
   forgetRideNetwork();
@@ -210,7 +204,7 @@ describe('registration, one question per screen (plan QT-02)', () => {
 
     await waitFor(() =>
       expect(calls('start_provider')).toEqual([
-        { p_display_name: 'Joana Lima', p_occupation: 'diarista', p_neighborhood: 'nb-lapa', p_coverage: 'zona', p_registry_number: null, p_registry_uf: null },
+        { p_display_name: 'Joana Lima', p_occupation: 'diarista', p_neighborhood: 'nb-lapa', p_coverage: 'bairro', p_registry_number: null, p_registry_uf: null },
       ]),
     );
     expect(profile).toMatchObject({ phone: '+5511912345678', full_name: 'Joana Lima' });
@@ -557,14 +551,6 @@ describe('registration, one question per screen (plan QT-02)', () => {
       vi.useRealTimers();
     }
   });
-
-  it('with the switch off, the old screen stays', async () => {
-    state.journey = 'off';
-    localStorage.setItem('we-ui-journeys-2', JSON.stringify({ trabalho: 'off' }));
-    visit();
-    expect(await screen.findByLabelText('Endereço da sua página')).toBeInTheDocument();
-    expect(screen.queryByLabelText(t.oQue)).not.toBeInTheDocument();
-  });
 });
 
 describe('a visitor answers before signing in', () => {
@@ -742,15 +728,15 @@ describe('a visitor answers before signing in', () => {
   });
 });
 
-describe('outside the launch cell (plan, decision 2)', () => {
+describe('a work that has not opened (plan, decision 2)', () => {
   beforeEach(() => {
-    state.pilot = ['saude', 'moema'];
+    state.featured = ['encanador'];
   });
 
   it('says there are no requests yet and keeps a place in the list, without a document', async () => {
     visit('/pro/cadastro?ocupacao=diarista');
     await sayDistrict();
-    // The tap stays here, for the person to read what that district means
+    // The tap stays here, for the person to read what that means
     expect(await screen.findByText(t.esperaTitulo)).toBeInTheDocument();
     expect(screen.queryByText(t.ondeAjuda)).not.toBeInTheDocument();
     await focused(question(t.onde));
@@ -762,7 +748,7 @@ describe('outside the launch cell (plan, decision 2)', () => {
     await tap(t.entrarNaLista);
     await focused(waitingList());
     expectAccessibleScreen();
-    expect(calls('join_worker_waitlist')).toEqual([{ p_occupation: 'diarista', p_neighborhood: 'nb-lapa', p_coverage: 'zona' }]);
+    expect(calls('join_worker_waitlist')).toEqual([{ p_occupation: 'diarista', p_neighborhood: 'nb-lapa', p_coverage: 'bairro' }]);
     expect(calls('start_provider')).toEqual([]);
     expect(profile).toMatchObject({ phone: '+5511912345678', full_name: 'Joana Lima' });
 
@@ -793,7 +779,8 @@ describe('outside the launch cell (plan, decision 2)', () => {
 
     await tap(t.mudar);
     await question(t.oQue);
-    await tap('Passadeira');
+    await userEvent.clear(screen.getByLabelText(t.oQue));
+    await sayWork('passadeira', 'Passadeira');
     expect(await screen.findByLabelText(t.onde)).toHaveValue('Lapa');
     await tap(kit.next);
     await sayName();
@@ -860,15 +847,15 @@ describe('outside the launch cell (plan, decision 2)', () => {
     await userEvent.click(retry);
     expect(await screen.findByText(t.jaNaLista('Diarista'))).toBeInTheDocument();
     expect(screen.getByLabelText(t.celular)).toHaveValue('11 91234-5678');
-    expect(screen.getByText(t.esperaTexto('Passadeira', 'Lapa'))).toBeInTheDocument();
+    expect(screen.getByText(t.esperaTexto('Passadeira'))).toBeInTheDocument();
     await tap(t.voltarLista);
     await focused(waitingList());
   });
 
-  it('an occupation outside the cell is not asked for its registry number', async () => {
+  it('an occupation that has not opened is not asked for its registry number', async () => {
     visit('/pro/cadastro?ocupacao=nutricionista');
     await sayDistrict('Moema');
-    expect(await screen.findByText(t.esperaTexto('Nutricionista', 'Moema'))).toBeInTheDocument();
+    expect(await screen.findByText(t.esperaTexto('Nutricionista'))).toBeInTheDocument();
     expect(screen.getByText(kit.progress(2, 4))).toBeInTheDocument();
     await tap(kit.next);
     await sayName();
@@ -876,14 +863,14 @@ describe('outside the launch cell (plan, decision 2)', () => {
     expect(screen.getByRole('button', { name: t.entrarNaLista })).toBeInTheDocument();
   });
 
-  it('who waits comes back to the list, and to the registration once the district opens', async () => {
+  it('who waits comes back to the list, and to the registration once the work opens', async () => {
     waiting = { occupation_slug: 'diarista', neighborhood_id: 'nb-lapa', coverage: 'bairro' };
     profile = profileRow(USER_ID, { role: 'client', full_name: 'Joana Lima', phone: '+5511912345678' });
     const first = visit();
     expect(await waitingList()).toBeInTheDocument();
     first.unmount();
 
-    state.pilot = ['saude', 'lapa'];
+    state.featured = ['diarista'];
     visit();
     await userEvent.click(await screen.findByRole('button', { name: t.abriuBotao }));
     await question(t.celular);
@@ -965,7 +952,7 @@ describe('who drives, while no ride is taken', () => {
     expect(await question(t.oQue)).toBeInTheDocument();
   });
 
-  it('on the waiting list, is not told that the registration opened when only the district did', async () => {
+  it('on the waiting list, is not told that the registration opened when only the work did', async () => {
     waiting = { occupation_slug: 'taxista', neighborhood_id: 'nb-lapa', coverage: 'zona' };
     const closed = visit();
     await waitingList();
@@ -995,25 +982,10 @@ describe('rules of the registration', () => {
     expect(namedOccupation('diar', guesses)).toBeUndefined();
   });
 
-  it('the reach gives the same districts as the database', () => {
-    const [lapa] = DISTRICTS;
-    expect(servedDistricts(lapa, 'bairro', DISTRICTS)).toEqual(['lapa']);
-    expect(servedDistricts(lapa, 'zona', DISTRICTS)).toEqual(['lapa', 'pinheiros']);
-    expect(servedDistricts(lapa, 'cidade', DISTRICTS)).toHaveLength(DISTRICTS.length);
-    expect(servedDistricts({ ...lapa, zone: null }, 'zona', DISTRICTS)).toEqual(['lapa']);
-  });
-
-  it('without a cell, or with one that matches nothing, every district is open', () => {
-    expect(isOpenFor('nutricionista', ['lapa'], [], [], DISTRICTS)).toBe(true);
-    expect(isOpenFor('nutricionista', ['lapa'], ['errado'], [], DISTRICTS)).toBe(true);
-    expect(isOpenFor('nutricionista', ['saude'], ['saude'], [], DISTRICTS)).toBe(false);
-    expect(isOpenFor('nutricionista', ['saude'], ['saude'], ['nutricionista'], DISTRICTS)).toBe(true);
-  });
-
-  it('someone from outside who goes to the whole city is inside the cell', () => {
-    const [lapa] = DISTRICTS;
-    expect(isOpenFor('diarista', servedDistricts(lapa, 'zona', DISTRICTS), ['saude'], [], DISTRICTS)).toBe(false);
-    expect(isOpenFor('diarista', servedDistricts(lapa, 'cidade', DISTRICTS), ['saude'], [], DISTRICTS)).toBe(true);
+  it('only the list of open services closes a work, never the place', () => {
+    expect(isOpenFor('nutricionista', [])).toBe(true);
+    expect(isOpenFor('nutricionista', ['diarista'])).toBe(false);
+    expect(isOpenFor('diarista', ['diarista'])).toBe(true);
   });
 
   it('says what is missing, and a landline is not a mobile number', () => {
@@ -1025,7 +997,7 @@ describe('rules of the registration', () => {
     });
     expect(checkWorker({ ...answers, phone: '11 91234-5678', occupation: false, phrase: 'trabalho com f' }, false)).toEqual({ oque: t.oQueFalta });
     expect(checkWorker({ ...answers, phone: '11 91234-5678', occupation: false, phrase: 'faxina' }, false)).toEqual({ oque: t.oQueToque });
-    // Not asked on the screens: the zone of the district goes with it
-    expect(EMPTY_WORKER.coverage).toBe('zona');
+    // Not asked on the screens: only the place that was said goes with it (DD246)
+    expect(EMPTY_WORKER.coverage).toBe('bairro');
   });
 });

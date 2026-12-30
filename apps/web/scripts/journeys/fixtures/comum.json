@@ -17,7 +17,9 @@
       { "id": "00000000-0000-4000-8000-0000000b0003", "city": "São Paulo", "name": "Pinheiros", "slug": "pinheiros", "zone": "Oeste" },
       { "id": "00000000-0000-4000-8000-0000000b0004", "city": "São Paulo", "name": "Santana", "slug": "santana", "zone": "Norte" },
       { "id": "00000000-0000-4000-8000-0000000b0005", "city": "São Paulo", "name": "Saúde", "slug": "saude", "zone": "Sul" },
-      { "id": "00000000-0000-4000-8000-0000000b0006", "city": "São Paulo", "name": "Sé", "slug": "se", "zone": "Centro" }
+      { "id": "00000000-0000-4000-8000-0000000b0006", "city": "São Paulo", "name": "Sé", "slug": "se", "zone": "Centro" },
+      { "id": "00000000-0000-4000-8000-0000000b0007", "city": "Guarulhos", "name": "Guarulhos", "slug": "guarulhos", "zone": "Grande São Paulo" },
+      { "id": "00000000-0000-4000-8000-0000000b0008", "city": "Osasco", "name": "Osasco", "slug": "osasco", "zone": "Grande São Paulo" }
     ]
   },
   "routes": []

@@ -445,8 +445,8 @@ select p.id as prestador_id,
 --   Aprovado: providers.status = 'approved' hoje (sem histórico de datas).
 --   Para coorte por data de aprovação, usar providers.approved_at (desde 24/11/2026).
 --   Agenda ativa: 5 dos 6 itens do checklist, os que o banco vê:
---     (1) availability; (2) services ativo com duração; (3) distrito do piloto em
---     provider_neighborhoods; (5) ao menos 3 provider_clients; (6) ao menos 1 atendimento
+--     (1) availability; (2) services ativo com duração; (3) onde o
+--     prestador está (DD246); (5) ao menos 3 provider_clients; (6) ao menos 1 atendimento
 --     origem 'own' criado pelo prestador. O item 4 (página lida pelo prestador) não está no banco.
 --   Recebimento ativo: provider_payment_accounts.status = 'active'.
 --   1ª proposta: proposals do prestador. 1º serviço pago: atendimento ou orçamento com
@@ -459,11 +459,8 @@ periodo as (
   select ((:'desde')::date::timestamp at time zone 'America/Sao_Paulo') as ini,
          (((:'ate')::date + 1)::timestamp at time zone 'America/Sao_Paulo') as fim
 ),
-piloto(slug) as (values
-  ('moema'), ('vila-mariana'), ('saude'), ('campo-belo'), ('jabaquara')
-),
 aprovados as (
-  select p.id
+  select p.id, p.base_neighborhood_id
     from providers p
    cross join teste t
    where p.status = 'approved'
@@ -475,10 +472,7 @@ agenda_ativa as (
    where exists (select 1 from availability av where av.provider_id = a.id)
      and exists (select 1 from services s
                   where s.provider_id = a.id and s.active and s.duration_minutes is not null)
-     and exists (select 1 from provider_neighborhoods pn
-                   join neighborhoods n on n.id = pn.neighborhood_id
-                   join piloto pl on pl.slug = n.slug
-                  where pn.provider_id = a.id)
+     and a.base_neighborhood_id is not null
      and (select count(*) from provider_clients pc where pc.provider_id = a.id) >= 3
      and exists (select 1 from bookings b where b.provider_id = a.id and b.origin = 'own')
 ),
@@ -861,7 +855,8 @@ select cat.categoria,
 -- =============================================================================
 -- Q14. PLACAR DA CÉLULA (plano LO-06; O08, seção 3.1): por ocupação e distrito.
 --   Célula = ocupações diarista e passadeira (edite a lista "ocupacoes" para ler outra
---     categoria) nos distritos gravados em platform_settings.pilot_neighborhoods.
+--     categoria) nos distritos gravados em platform_settings.pilot_neighborhoods. Lista vazia
+--     (DD246): uma linha, a cidade de São Paulo e a região metropolitana inteiras.
 --   Aprovados = prestador aprovado, com a ocupação aprovada e o distrito entre os que atende.
 --   Pedido válido = não cancelado, sem contas de teste, criado nos 14 dias até ate.
 --   Proposta em 2 h = proposta de prestador fora de contas_teste até 2 h depois da criação
@@ -877,10 +872,16 @@ corte as (
   select (:'ate')::date as dia
 ),
 ocupacoes(slug) as (values ('diarista'), ('passadeira')),
-distritos as (
+gravados as (
   select n.id, n.slug from neighborhoods n
    where n.slug in (select jsonb_array_elements_text(coalesce(
            (select s.value from platform_settings s where s.key = 'pilot_neighborhoods'), '[]'::jsonb)))
+),
+-- Sem lista gravada (DD246), a região inteira é uma linha só, com id nulo
+distritos as (
+  select * from gravados
+  union all
+  select null::uuid, 'grande-sao-paulo' where not exists (select from gravados)
 ),
 pedidos as (
   select r.occupation_slug as ocupacao, r.neighborhood_id as distrito,
@@ -908,12 +909,12 @@ select o.slug as ocupacao,
        d.slug as distrito,
        (select count(distinct pr.id) from providers pr
           join provider_occupations po on po.provider_id = pr.id and po.occupation_slug = o.slug and po.approved
-          join provider_neighborhoods pn on pn.provider_id = pr.id and pn.neighborhood_id = d.id
+          left join provider_neighborhoods pn on pn.provider_id = pr.id and pn.neighborhood_id = d.id
          cross join teste t
-         where pr.status = 'approved' and not coalesce(pr.id = any (t.ids), false)) as aprovados,
-       (select count(*) from pedidos x where x.ocupacao = o.slug and x.distrito = d.id) as pedidos_14d,
-       (select count(*) from pedidos x where x.ocupacao = o.slug and x.distrito = d.id and x.em_2h) as com_proposta_2h,
-       (select count(*) from pagos x where x.ocupacao = o.slug and x.distrito = d.id) as pagos_30d,
+         where pr.status = 'approved' and (d.id is null or pn.provider_id is not null) and not coalesce(pr.id = any (t.ids), false)) as aprovados,
+       (select count(*) from pedidos x where x.ocupacao = o.slug and (d.id is null or x.distrito = d.id)) as pedidos_14d,
+       (select count(*) from pedidos x where x.ocupacao = o.slug and (d.id is null or x.distrito = d.id) and x.em_2h) as com_proposta_2h,
+       (select count(*) from pagos x where x.ocupacao = o.slug and (d.id is null or x.distrito = d.id)) as pagos_30d,
        exists (select from occupation_policies op where op.occupation_slug = o.slug) as politica_conferida
   from ocupacoes o cross join distritos d
  order by 1, 2;
@@ -932,10 +933,16 @@ corte as (
   select (:'ate')::date as dia, date_trunc('week', (:'ate')::date)::date as semana
 ),
 ocupacoes(slug) as (values ('diarista'), ('passadeira')),
-distritos as (
+gravados as (
   select n.id, n.slug from neighborhoods n
    where n.slug in (select jsonb_array_elements_text(coalesce(
            (select s.value from platform_settings s where s.key = 'pilot_neighborhoods'), '[]'::jsonb)))
+),
+-- Sem lista gravada (DD246), a região inteira é uma linha só, com id nulo
+distritos as (
+  select * from gravados
+  union all
+  select null::uuid, 'grande-sao-paulo' where not exists (select from gravados)
 ),
 semanas as (
   select c.semana - 7 * k as inicio, k = 0 as incompleta from corte c cross join generate_series(0, 7) k
@@ -962,7 +969,7 @@ select d.slug as distrito,
        count(x.distrito) >= 8 and count(x.distrito) filter (where x.em_2h) * 10 >= count(x.distrito) * 7 as verde
   from distritos d
  cross join semanas s
-  left join pedidos x on x.distrito = d.id and x.semana = s.inicio
+  left join pedidos x on (d.id is null or x.distrito = d.id) and x.semana = s.inicio
  group by d.slug, s.inicio, s.incompleta
  order by 1, 2 desc;
 

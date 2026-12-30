@@ -1,10 +1,10 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { useState } from 'react';
+import { MemoryRouter, Route, Routes, useSearchParams } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { holdRideDraft } from '../../lib/rideDraft';
+import { holdRideDraft, readRideDraft } from '../../lib/rideDraft';
 import { expectAccessibleScreen } from '../a11y/contract';
-import { onOldScreens } from '../fixtures/telasAntigas';
 
 // The passenger's ride request as one guided card on /corridas: 1. Trajeto, 2. Quando e como, 3. Preço.
 // The services are the real ones; only the transport is replaced by a fake that records each database
@@ -44,7 +44,7 @@ vi.mock('../../components/mobility/RideCityMap', () => {
   return { default: Map };
 });
 
-const { default: Corridas } = await import('../../pages/mobilidade/Corridas');
+const { default: PassengerArea } = await import('../../pages/mobilidade/PassengerArea');
 const { default: RideRequestFlow } = await import('../../pages/mobilidade/RideRequestFlow');
 const { MeasuredRoutePicker } = await import('../../components/mobility/MeasuredRoutePicker');
 
@@ -79,11 +79,17 @@ const classOption = {
 };
 
 const called = (name: string) => world.calls.filter(([call]) => call === name);
+/** The page with every option, as the ride screen opens it: with the points brought back from the sign-in. */
+const Area = () => {
+  const [query] = useSearchParams();
+  const [resumed] = useState(() => readRideDraft(query.get('retomar')));
+  return <PassengerArea id={null} userId="pessoa" resumed={resumed} />;
+};
 const open = (path = '/corridas') =>
   render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
-        <Route path="/corridas" element={<Corridas />} />
+        <Route path="/corridas" element={<Area />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -142,7 +148,6 @@ async function chooseBothPoints(user: ReturnType<typeof userEvent.setup>) {
   return { from, to };
 }
 
-onOldScreens();
 
 describe('pedido de corrida em um fluxo só', () => {
   it('só envia a busca à Geoapify após Enter e aproveita a área devolvida para o pedido', async () => {

@@ -11,7 +11,6 @@ import { rideSearchView, stopRideSearch } from '../../../services/rideSearch';
 import { consentToRide } from '../../../services/rides';
 import Button from '../../ui/Button';
 import RideNoticeChoice from './RideNoticeChoice';
-import RidePrivacyNote from './RidePrivacyNote';
 import '../journey.css';
 
 // The biggest file of the ride: without it the search goes on, without the map
@@ -114,7 +113,7 @@ export default function RideSearchingStep({ userId, leg, noDriver, ended, loadin
     }
   };
   // Whoever ended it: this screen or the server (plan DM-03)
-  useEffect(() => { if (ended) trackStep('corrida', 'sem_motorista', 'done', { hasAccount: true, uiVersion: 'nova' }); }, [ended]);
+  useEffect(() => { if (ended) trackStep('corrida', 'sem_motorista', 'done', { hasAccount: true }); }, [ended]);
   const end = async () => {
     if (ended) return true;
     if (!await stop()) return false;
@@ -131,7 +130,7 @@ export default function RideSearchingStep({ userId, leg, noDriver, ended, loadin
 
   const cancel = () => run('stop', async () => {
     if (!await stop()) return;
-    trackStep('corrida', 'busca_cancelada', 'done', { hasAccount: true, uiVersion: 'nova' });
+    trackStep('corrida', 'busca_cancelada', 'done', { hasAccount: true });
     leave(true);
   });
   const retry = () => run('retry', async () => {
@@ -174,6 +173,6 @@ export default function RideSearchingStep({ userId, leg, noDriver, ended, loadin
       {!late && !asking && <RideNoticeChoice />}
       {late && !asking && <Button type="button" variant="simple" disabled={!!busy} onClick={() => void retry()}>{busy === 'retry' ? t.pedindo : t.deNovo}</Button>}
       {ended && <Button type="button" variant="simpleSecondary" disabled={!!busy} onClick={() => leave(false)}>{t.trocar}</Button>}
-    </div><RidePrivacyNote withSearch /></div>
+    </div></div>
   </section>;
 }

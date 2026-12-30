@@ -152,13 +152,25 @@ export interface ProviderSetup {
   documents: UploadedDocument[];
 }
 
-/** become_provider + área atendida (bairro). Ainda sem documentos nem aprovação. */
+/** Termos, privacidade e idade: a tela pede antes do cadastro e o servidor recusa sem eles (DD239, DD248). */
+export const acceptTerms = async (user: TestUser): Promise<void> => {
+  must(
+    await user.client
+      .from('consents')
+      .insert((['terms', 'privacy', 'age_declaration'] as const).map(purpose => ({ purpose, version: 'integração', granted: true })))
+      .select('purpose'),
+    'aceites',
+  );
+};
+
+/** become_provider + onde a pessoa está (DD246). Ainda sem documentos nem aprovação. */
 export const registerProvider = async (
   world: World,
   user: TestUser,
   options: { occupation: string; neighborhood: string; registry?: { number: string; uf: string } },
 ): Promise<string> => {
   const slug = world.unique('prest');
+  await acceptTerms(user);
   must(
     await user.client.rpc('become_provider', {
       p_display_name: `Prestador ${user.label}`,
@@ -170,16 +182,8 @@ export const registerProvider = async (
     'become_provider',
   );
   must(
-    await user.client.from('provider_neighborhoods').insert({ provider_id: user.id, neighborhood_id: options.neighborhood }).select('provider_id'),
-    'área atendida',
-  );
-  // A tela pede antes do cadastro; o servidor confere no envio para análise (DD239)
-  must(
-    await user.client
-      .from('consents')
-      .insert((['terms', 'privacy', 'age_declaration'] as const).map(purpose => ({ purpose, version: 'integração', granted: true })))
-      .select('purpose'),
-    'aceites',
+    await user.client.from('providers').update({ base_neighborhood_id: options.neighborhood }).eq('id', user.id).select('id'),
+    'onde a pessoa está',
   );
   return slug;
 };

@@ -55,7 +55,7 @@ const REQUEST = {
 };
 // The consent versions of the current texts, as in run.mjs
 const legal = readFileSync(join(APP, 'config', 'legal.ts'), 'utf8');
-const edition = id => `${new RegExp(`legalDoc\\(\\s*'${id}'[^)]*?'(\\d{4}-\\d{2}(?:-\\d{2})?)'`).exec(legal)?.[1]}-rascunho`;
+const edition = id => `${new RegExp(`legalDoc\\(\\s*'${id}'[^)]*?'(\\d{4}-\\d{2}(?:-\\d{2})?(?:\\.\\d+)?)'`).exec(legal)?.[1]}-rascunho`;
 const versions = { terms: edition('termos'), privacy: edition('privacidade'), age_declaration: /age_declaration:\s*'([^']+)'/.exec(legal)?.[1] };
 
 // One database for both: mockNetwork copies the list of tables, so the arrays that both sides write are shared by hand
@@ -64,7 +64,6 @@ const seed = {
   requests: [REQUEST],
   consents: [cliente, profissional].flatMap(user => Object.entries(versions).map(([purpose, version], i) => ({ id: `${user.id}-${i}`, user_id: user.id, purpose, version, granted: true, at: '2026-12-01T12:00:00Z' }))),
   platform_settings: [
-    { key: 'ui_journeys', value: { cliente: 'opt_in', trabalho: 'opt_in' } },
     { key: 'live_updates_enabled', value: true },
   ],
 };
@@ -96,7 +95,6 @@ const session = async (browser, origin, user, { channel }) => {
   const own = { ...fixtures, routes: [{ method: 'GET', path: '/auth/v1/user', body: user }, ...fixtures.routes] };
   await context.addInitScript(
     ([auth]) => {
-      localStorage.setItem('we-ui-2', 'nova');
       localStorage.setItem('sb-journeys-mock-auth-token', auth);
     },
     [JSON.stringify({ access_token: token, token_type: 'bearer', expires_in: 86400, expires_at: exp, refresh_token: 'renovacao-falsa', user })],

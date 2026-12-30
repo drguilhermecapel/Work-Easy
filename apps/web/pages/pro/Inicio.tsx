@@ -22,20 +22,19 @@ import { listAvailability, listMyBookings } from '../../services/proAgenda';
 import { getMyReceiving } from '../../services/proBilling';
 import { listOpenRequests } from '../../services/proMarketplace';
 import { listMyServices } from '../../services/proServices';
-import { listMyNeighborhoodIds, listMyOccupations } from '../../services/providers';
+import { listMyOccupations } from '../../services/providers';
 import type { ProviderRow } from '../../services/types';
 import { getVerificationPlan } from '../../services/verificationPlan';
 
-// Plan QT-07 (ui_journeys.trabalho): the home of who works answers one question, "what do I do now?".
+// Plan QT-07: the home of who works answers one question, "what do I do now?".
 
 /** One failed read stops the card: guessing the step would send the person to redo something already done. */
 const load = async (provider: ProviderRow, userId: string) => {
   const approved = provider.status === 'approved';
-  const [plan, consents, occupations, neighborhoods, availability, services, bookings, account, requests, settings] = await Promise.all([
+  const [plan, consents, occupations, availability, services, bookings, account, requests, settings] = await Promise.all([
     getVerificationPlan(provider.id),
     listConsents(userId),
     listMyOccupations(provider.id),
-    listMyNeighborhoodIds(provider.id),
     listAvailability(provider.id),
     listMyServices(provider.id),
     listMyBookings(provider.id),
@@ -60,7 +59,7 @@ const load = async (provider: ProviderRow, userId: string) => {
       plan,
       consentWithdrawn: latestConsents(consents).background_check?.granted === false,
       occupations,
-      neighborhoodCount: neighborhoods.length,
+      hasPlace: provider.base_neighborhood_id !== null,
       availabilityCount: availability.length,
       services,
       bookings,

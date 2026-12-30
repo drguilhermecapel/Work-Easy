@@ -16,7 +16,9 @@ export const agendar = {
   precoInicial: (preco: string) => `A partir de ${preco}`,
   precoAjuda: 'O valor final você combina com o profissional.',
   recado: 'Quer deixar um recado? (opcional)',
-  faltaBairro: 'Escolha o bairro.',
+  bairro: 'Em que bairro vai ser? (opcional)',
+  faltaBairro: 'Diga onde vai ser o serviço.',
+  bairroPelaMetade: 'Toque no bairro na lista, ou apague o que escreveu.',
   aceite: (nome: string) => `Você pede o horário e ${nome} responde se pode.`,
   pedir: 'Pedir este horário',
   entrarPedir: 'Entrar e pedir',
@@ -24,7 +26,7 @@ export const agendar = {
   entrarAviso: 'Para enviar, você entra ou cria a sua conta. Depois volta para esta tela, com tudo preenchido.',
 
   semAgenda: 'Este profissional ainda não abriu a agenda.',
-  semAgendaAjuda: 'Você pode fazer um pedido e receber respostas de quem atende no seu bairro.',
+  semAgendaAjuda: 'Você pode fazer um pedido e receber respostas de outros profissionais.',
   pedirServico: 'Pedir um serviço',
 
   naoEncontrado: 'Profissional não encontrado',

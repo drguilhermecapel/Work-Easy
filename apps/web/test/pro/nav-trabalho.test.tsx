@@ -25,16 +25,11 @@ const show = (path: string, auth = backend()) => {
   const links = within(bar).getAllByRole('link');
   return { labels: links.map(link => link.textContent), current: links.filter(link => link.getAttribute('aria-current')).map(link => link.textContent) };
 };
-const turn = (modes: object) => localStorage.setItem('we-ui-journeys-2', JSON.stringify(modes));
 const working = ['Início', 'Pedidos', 'Agenda', 'Ganhos'];
 /** The simple bar of whoever has a registration, on the pages of who needs a service. */
 const asking = [menu.inicio, menu.trabalho, menu.meusServicos, menu.conta];
 
-beforeEach(() => {
-  localStorage.clear();
-  localStorage.setItem('we-ui-2', 'nova');
-  turn({ trabalho: 'opt_in' });
-});
+beforeEach(() => localStorage.clear());
 
 describe('bar of the work area', () => {
   it.each([
@@ -59,20 +54,6 @@ describe('bar of the work area', () => {
   it('is the one of who needs a service for whoever has no registration yet', () => {
     expect(show('/pro/cadastro', backend({ provider: null })).labels).toEqual([menu.inicio, menu.pedirCurto, menu.meusServicos, menu.conta]);
   });
-
-  it('is never shown with the switch off', () => {
-    turn({ trabalho: 'off' });
-    expect(show('/pro').labels).toEqual(asking);
-  });
-
-  // The bar from before the simple menu, for who works on the simple screens and asks for services on the old ones
-  it('keeps the old bar outside while the screens of the client are off', () => {
-    turn({ trabalho: 'opt_in', cliente: 'off' });
-    expect(show('/conta').labels).toEqual(['Início', 'Corridas', 'Trabalho', 'Conta']);
-    expect(show('/pro').labels).toEqual(working);
-    turn({ trabalho: 'off', cliente: 'off' });
-    expect(show('/pro').labels).toEqual(['Início', 'Corridas', 'Painel', 'Conta']);
-  });
 });
 
 describe('tabs at the top of the work area', () => {
@@ -86,12 +67,5 @@ describe('tabs at the top of the work area', () => {
     const nav = tabs();
     expect(within(nav).getAllByRole('link').map(link => link.textContent)).toEqual(working);
     expect(nav).toHaveClass('max-md:hidden', 'xl:hidden');
-  });
-
-  it('are the ten of before, on every width, with the switch off', () => {
-    turn({ trabalho: 'off' });
-    const nav = tabs();
-    expect(within(nav).getAllByRole('link')).toHaveLength(10);
-    expect(nav).not.toHaveClass('max-md:hidden');
   });
 });

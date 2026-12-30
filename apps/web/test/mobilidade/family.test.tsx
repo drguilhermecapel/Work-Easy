@@ -18,6 +18,11 @@ import { getRideDashboard, quoteRide, type RideDashboard, type RideLegInput } fr
 import { expectAccessibleScreen } from '../a11y/contract';
 
 const rpc = vi.hoisted(() => vi.fn());
+const surface = vi.hoisted(() => ({ extras: true }));
+vi.mock('../../lib/useRidesShown', () => ({
+  useRidesShown: () => ({ shown: true, loading: false }),
+  useRideSurface: () => ({ shown: surface.extras, loading: false }),
+}));
 vi.mock('../../lib/supabase', () => ({ backendEnabled: true, supabase: null }));
 vi.mock('../../contexts/AuthContext', () => ({
   useAuth: () => ({ mode: 'backend', authUser: { id: 'titular' }, loading: false, isAuthenticated: true }),
@@ -304,6 +309,17 @@ describe('quem viaja e quem paga', () => {
     const view = render(<Harness seen={seen} />);
     await waitFor(() => expect(parties.overview).toHaveBeenCalled());
     await waitFor(() => expect(view.container).toBeEmptyDOMElement());
+  });
+
+  it.each([true, false])('sem autorização aprovada, diz o que falta e só leva à empresa se a página abre (%s)', async (open) => {
+    surface.extras = open;
+    vi.mocked(parties.overview).mockResolvedValue({ ...overview, programs: [{ ...overview.programs[0], grants: [] }] });
+    render(<Harness seen={vi.fn()} />);
+    fireEvent.click(await screen.findByLabelText('Eu viajo a trabalho · Empresa Teste · Visitas'));
+    expect(screen.getByText(/Este programa pede aprovação antes da viagem/)).toBeVisible();
+    expect(screen.queryAllByRole('link', { name: 'Pedir autorização em Empresa' })).toHaveLength(open ? 1 : 0);
+    expect(screen.queryAllByText(/ainda não está aberto/)).toHaveLength(open ? 0 : 1);
+    surface.extras = true;
   });
 
   it('emite o mandato do grupo e a viagem a trabalho com centro de custo e autorização', async () => {

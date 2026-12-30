@@ -10,7 +10,7 @@ Documento O37 · 26/12/2026. O dono decidiu não gastar com advogado. Este docum
 |---|---|---|
 | Recrutar e aprovar diaristas | Segue | Não envolve dinheiro de terceiros |
 | 20 serviços sem taxa, com pagamento direto | Segue | O cliente paga a profissional; nada passa pelo WorkEasy |
-| Receber 10% | Depende de uma escolha do dono (seção 3) | É aqui que a forma de cobrar muda o risco |
+| Receber 10% | Taxa quinzenal, escolhida em 26/12/2026 (DD244, seção 3) | O dinheiro do serviço não passa pelo WorkEasy |
 | Pagamento retido na conta da plataforma | Parado nesta fase | É o desenho com mais dinheiro de terceiros nas mãos do WorkEasy |
 | Trava de 2 dias por semana na mesma casa | Fica | Não desligar |
 
@@ -24,17 +24,17 @@ Documento O37 · 26/12/2026. O dono decidiu não gastar com advogado. Este docum
 | **Há risco de vínculo doméstico?** (7) | O critério é mais de 2 dias por semana na mesma casa, somado a trabalho contínuo, pessoal e subordinado ([resumo da LC 150](https://calculojuridico.com.br/empregado-domestico/)). Nada achado sobre plataformas | Trava de 2 dias. A profissional define preço e agenda e recusa sem punição | Alta para o limite de dias; baixa para o papel da plataforma |
 | **Podemos pedir antecedentes?** (9) | O TST, no Tema 1, aceita a exigência quando a função pede confiança especial e cita empregados domésticos ([CNI](https://conexaotrabalho.portaldaindustria.com.br/noticias/detalhe/trabalhista/-geral/tst-e-legitima-exigencia-de-certidao-de-antecedentes-criminais-no-processo-admissional-desde-que-justificada-pela-natureza-da-atividade-ser-exercida/)). O caso trata de emprego, não de autônoma em plataforma | Pedir com consentimento, só pelo app, sem mostrar o conteúdo ao cliente. Com anotação: não recusar sozinho nem aprovar; deixar em espera | Média |
 
-## 3. Como receber os 10%: opção A escolhida pelo dono
+## 3. A escolha do dono: como receber os 10%
 
-**Decisão do dono em 26/12/2026 (DD244): opção A, taxa quinzenal.** Nenhuma cobrança começou.
-
-| | A. Taxa quinzenal (escolhida) | B. Divisão no Pix | C. Pagamento retido (PR 270) |
+| | A. Taxa quinzenal (recomendada) | B. Divisão no Pix | C. Pagamento retido (PR 270) |
 |---|---|---|---|
 | Como funciona | O cliente paga a profissional. A cada 15 dias ela paga ao WorkEasy 10% dos serviços concluídos | O Pix entra na conta do WorkEasy no Asaas e é dividido | O valor fica na conta do WorkEasy até o cliente confirmar |
 | Dinheiro de terceiros | Nenhum | Passa pela conta | Fica guardado |
 | Código novo | Nenhum para começar: cobrança manual | Pronto, desligado | Pronto em rascunho, desligado |
 | Fraqueza | Ela pode não pagar; exige lembrar | A pergunta 2 fica sem resposta | Idem, com risco maior |
 | Falta antes de ligar | Profissionais de acordo e contador dizer como emitir a nota | Resposta escrita do Asaas e registro do risco assumido | Resposta escrita do Asaas, termos publicados e teste de ponta a ponta |
+
+**Portões que continuam valendo.** B e C só descontam os 10% com `commission_enabled` ligada. Para isso, [DECISOES](../DECISOES.md), seção 4, exige parecer escrito e 20 serviços pagos pelo app, entre outras condições, e os 20 da fase sem taxa são pagos direto e não contam. A escolha do dono ou a resposta do Asaas não substitui esses portões: seria preciso uma decisão nova que mude a regra.
 
 **Por que A.** O WorkEasy recebe só o que é dele, então o fato que gera a pergunta 2 deixa de existir. O custo é a inadimplência, e com 8 profissionais ela se mede em um mês. Com 20 serviços de R$ 200, a exposição total é de R$ 400.
 
@@ -45,14 +45,11 @@ Documento O37 · 26/12/2026. O dono decidiu não gastar com advogado. Este docum
 4. Sem multa, juros ou exposição do nome.
 5. **Medida:** se menos de 80% do valor for pago no prazo em 2 quinzenas, reavaliar B.
 
-**Antes da primeira cobrança, tudo isto:**
+**Escolha do dono em 26/12/2026: A** ([DD244](../DECISOES.md)). `commission_enabled` e `escrow_enabled` continuam desligadas.
 
-- [ ] 20 serviços concluídos sem taxa.
-- [ ] O contador respondeu sobre CNPJ, nota e imposto.
-- [ ] Os Termos de Uso descrevem a taxa quinzenal. Hoje a seção "Recebimentos e comissão" só fala de desconto em serviço pago pelo site, e outras páginas dizem o mesmo.
-- [ ] Cada profissional aceitou por escrito (texto na seção 5).
+**Antes da primeira conta:** 20 serviços concluídos na plataforma, resposta do contador sobre a nota e o imposto e aceite escrito de cada profissional (textos na seção 5).
 
-`commission_enabled` e `escrow_enabled` ficam desligadas: a opção A não usa nenhuma das duas. Ligar a comissão junto cobraria duas vezes.
+**Registro.** O serviço pago direto não aparece como pago no painel. A avaliação abre quando o próprio cliente toca em "Sim, foi feito" (DD245); enquanto o pagamento for direto, a profissional não ativa o recebimento pelo app, porque com ele ativo o botão "Começar" espera o Pix. Anote cada um na planilha do funil: data, profissional, valor e confirmação do cliente. É dessa lista que saem a contagem dos 20 e a conta quinzenal.
 
 ## 4. Quando parar
 
@@ -70,7 +67,7 @@ Nesses casos, o prazo perdido costuma custar mais do que a consulta.
 **Asaas, para ter resposta por escrito:**
 
 ```text
-Olá! Sobre o protocolo 2281028: somos uma plataforma que conecta clientes a profissionais autônomas de limpeza.
+Olá! Sobre o protocolo [PROTOCOLO]: somos uma plataforma que conecta clientes a profissionais autônomas de limpeza.
 1. Na cobrança com split para a subconta da profissional, quem é o recebedor perante o Banco Central: vocês, nós ou ela?
 2. Nós precisamos de alguma autorização ou cadastro para usar o split?
 3. O contrato permite manter o valor na nossa conta até o cliente confirmar o serviço e só depois repassar por Pix?
@@ -84,7 +81,7 @@ Tenho uma empresa que conecta clientes a diaristas autônomas. Vocês têm orien
 Quero revisar o aceite da profissional e a cobrança de uma taxa quinzenal de 10%.
 ```
 
-**Contador:**
+**Contador.** A pergunta 1 foi respondida: a empresa pode fazer essa atividade (resposta por WhatsApp, informada pelo dono em 30/12/2026; o texto não está no repositório). Faltam a 2 e a 3, antes da primeira conta:
 
 ```text
 Vamos cobrar das profissionais uma taxa de intermediação de 10%, a cada 15 dias. O dinheiro do serviço não passa por nós.

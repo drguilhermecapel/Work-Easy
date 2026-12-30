@@ -185,14 +185,14 @@ isOneToOne: false
                   ]
                 },"bookings": {
                   Row: {
-                    "canceled_reason": string | null,"client_id": string | null,"created_at": string,"currency": string,"household_id": string | null,"id": string,"market_id": string,"notes": string | null,"occupation_slug": string,"origin": Database["public"]['Enums']["booking_origin"],"period": unknown,"platform_fee_cents": number,"price_cents": number,"proposal_id": string | null,"provider_client_id": string | null,"provider_id": string | null,"request_id": string | null,"service_fee_agreed_at": string | null,"service_fee_covered_by_pro": boolean,"service_fee_offered": boolean,"service_fee_policy_version": string | null,"service_id": string | null,"status": Database["public"]['Enums']["booking_status"],"updated_at": string
+                    "canceled_reason": string | null,"client_id": string | null,"created_at": string,"currency": string,"household_id": string | null,"id": string,"market_id": string,"neighborhood_id": string | null,"notes": string | null,"occupation_slug": string,"origin": Database["public"]['Enums']["booking_origin"],"period": unknown,"platform_fee_cents": number,"price_cents": number,"proposal_id": string | null,"provider_client_id": string | null,"provider_id": string | null,"request_id": string | null,"service_fee_agreed_at": string | null,"service_fee_covered_by_pro": boolean,"service_fee_offered": boolean,"service_fee_policy_version": string | null,"service_id": string | null,"status": Database["public"]['Enums']["booking_status"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "canceled_reason"?: string | null,"client_id"?: string | null,"created_at"?: string,"currency"?: string,"household_id"?: string | null,"id"?: string,"market_id"?: string,"notes"?: string | null,"occupation_slug": string,"origin"?: Database["public"]['Enums']["booking_origin"],"period": unknown,"platform_fee_cents"?: number,"price_cents": number,"proposal_id"?: string | null,"provider_client_id"?: string | null,"provider_id"?: string | null,"request_id"?: string | null,"service_fee_agreed_at"?: string | null,"service_fee_covered_by_pro"?: boolean,"service_fee_offered"?: boolean,"service_fee_policy_version"?: string | null,"service_id"?: string | null,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string
+                    "canceled_reason"?: string | null,"client_id"?: string | null,"created_at"?: string,"currency"?: string,"household_id"?: string | null,"id"?: string,"market_id"?: string,"neighborhood_id"?: string | null,"notes"?: string | null,"occupation_slug": string,"origin"?: Database["public"]['Enums']["booking_origin"],"period": unknown,"platform_fee_cents"?: number,"price_cents": number,"proposal_id"?: string | null,"provider_client_id"?: string | null,"provider_id"?: string | null,"request_id"?: string | null,"service_fee_agreed_at"?: string | null,"service_fee_covered_by_pro"?: boolean,"service_fee_offered"?: boolean,"service_fee_policy_version"?: string | null,"service_id"?: string | null,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string
                   }
                   Update: {
-                    "canceled_reason"?: string | null,"client_id"?: string | null,"created_at"?: string,"currency"?: string,"household_id"?: string | null,"id"?: string,"market_id"?: string,"notes"?: string | null,"occupation_slug"?: string,"origin"?: Database["public"]['Enums']["booking_origin"],"period"?: unknown,"platform_fee_cents"?: number,"price_cents"?: number,"proposal_id"?: string | null,"provider_client_id"?: string | null,"provider_id"?: string | null,"request_id"?: string | null,"service_fee_agreed_at"?: string | null,"service_fee_covered_by_pro"?: boolean,"service_fee_offered"?: boolean,"service_fee_policy_version"?: string | null,"service_id"?: string | null,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string
+                    "canceled_reason"?: string | null,"client_id"?: string | null,"created_at"?: string,"currency"?: string,"household_id"?: string | null,"id"?: string,"market_id"?: string,"neighborhood_id"?: string | null,"notes"?: string | null,"occupation_slug"?: string,"origin"?: Database["public"]['Enums']["booking_origin"],"period"?: unknown,"platform_fee_cents"?: number,"price_cents"?: number,"proposal_id"?: string | null,"provider_client_id"?: string | null,"provider_id"?: string | null,"request_id"?: string | null,"service_fee_agreed_at"?: string | null,"service_fee_covered_by_pro"?: boolean,"service_fee_offered"?: boolean,"service_fee_policy_version"?: string | null,"service_id"?: string | null,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -212,6 +212,12 @@ isOneToOne: false
       columns: ["market_id"]
 isOneToOne: false
       referencedRelation: "markets"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bookings_neighborhood_id_fkey"
+      columns: ["neighborhood_id"]
+isOneToOne: false
+      referencedRelation: "neighborhoods"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "bookings_occupation_slug_fkey"
@@ -1708,7 +1714,7 @@ isOneToOne: false
           Views: {
             "admin_metrics": {
                   Row: {
-                    "amount_cents": number | null,"entity": string | null,"last_30_days": number | null,"last_7_days": number | null,"month_amount_cents": number | null,"status": string | null,"this_month": number | null,"this_week": number | null,"total": number | null
+                    "amount_cents": number | null,"entity": string | null,"last_30_days": number,"last_7_days": number,"month_amount_cents": number | null,"status": string | null,"this_month": number,"this_week": number,"total": number
                   }
                   ComputedFields: never
                   Relationships: [
@@ -2283,7 +2289,7 @@ isOneToOne: true
 { Args: { "p_request": string }; Returns: undefined
                            },
 "book_direct":
-{ Args: { "p_notes"?: string,"p_period": unknown,"p_provider": string,"p_service": string }; Returns: string
+{ Args: { "p_neighborhood"?: string,"p_notes"?: string,"p_period": unknown,"p_provider": string,"p_service": string }; Returns: string
                            },
 "book_instant":
 { Args: { "p_neighborhood": string,"p_notes"?: string,"p_period": unknown,"p_price_cents": number,"p_provider": string,"p_service": string }; Returns: string
@@ -2432,6 +2438,9 @@ isOneToOne: true
                            },
 "driver_stop_leg":
 { Args: { "p_key": string,"p_leg": string,"p_reason": string,"p_to": string }; Returns: Json
+                           },
+"driver_waitlist_open":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "drop_ride_device":
 { Args: { "p_device": string,"p_token": string }; Returns: undefined
@@ -2625,6 +2634,32 @@ isOneToOne: true
 "reschedule_own_booking":
 { Args: { "p_booking": string,"p_client_confirmed": boolean,"p_expected_period": unknown,"p_period": unknown }; Returns: string
                            },
+"resend_quote":
+{ Args: { "p_client_name"?: string,"p_client_phone"?: string,"p_items": Json,"p_notes"?: string,"p_provider_client"?: string,"p_quote": string,"p_title": string,"p_valid_until"?: string }; Returns: {
+              "client_name": string | null,
+"client_phone": string | null,
+"completed_at": string | null,
+"created_at": string,
+"currency": string,
+"id": string,
+"items": NonNullable<Json>,
+"market_id": string,
+"notes": string | null,
+"provider_client_id": string | null,
+"provider_id": string,
+"public_token": string,
+"status": Database["public"]['Enums']["quote_status"],
+"title": string,
+"total_cents": number,
+"updated_at": string,
+"valid_until": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "quotes"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "respond_quote":
 { Args: { "p_accept": boolean,"p_expected_total_cents"?: number,"p_token": string }; Returns: Database["public"]['Enums']["quote_status"]
                            },

@@ -1,5 +1,3 @@
-import { plural } from '../plural';
-
 // Texts of /pro/cadastro for who already sent the registration: a short list and one screen for each part, with an
 // address of its own (?parte=bairros). Convention in docs/arquitetura/textos.md.
 
@@ -8,7 +6,7 @@ export const meuCadastro = {
   /** The row in the list and the title of the screen it opens. The registry has no row: only a refusal leads to it. */
   partes: {
     nome: 'Nome e apresentação',
-    bairros: 'Bairros onde trabalho',
+    bairros: 'Onde você está',
     documentos: 'Documentos',
     registro: 'Registro da sua profissão',
   },
@@ -16,7 +14,7 @@ export const meuCadastro = {
   /** Who answered the questions signed out, and the account that signed in had a registration. */
   jaTinha: 'Você já tem um cadastro. Ele continua como estava.',
   oQueFaz: (nomes: string) => `O que você faz: ${nomes}. Se estiver errado, fale com uma pessoa.`,
-  quantosBairros: (n: number) => plural(n, { zero: 'Nenhum bairro escolhido', one: '1 bairro', other: '# bairros' }),
+  faltaLugar: 'Falta dizer',
   tudoEnviado: 'Tudo enviado',
   faltaEnviar: 'Falta enviar',
   verPagina: 'Ver minha página',
@@ -41,23 +39,10 @@ export const meuCadastro = {
     salvo: 'Pronto, está salvo.',
   },
 
-  bairros: {
-    texto: 'Você só recebe pedidos dos bairros marcados. Cada toque já fica salvo.',
-    marcados: (n: number) => plural(n, { zero: 'Nenhum bairro marcado.', one: '1 bairro marcado.', other: '# bairros marcados.' }),
-    procurar: 'Procure um bairro',
-    exemplo: 'Exemplo: Vila Madalena',
-    naoAchamos: 'Não achamos esse bairro na cidade de São Paulo. Só atendemos nessa cidade. Tente o nome de um bairro maior por perto.',
-    zona: (zona: string | null) => (zona === null ? 'Outros bairros' : zona === 'Centro' ? zona : `Zona ${zona}`),
-    /** What a closed zone tells: the names when they are few, or how many. */
-    resumo: (nomes: readonly string[], total: number) =>
-      nomes.length === 0
-        ? 'Nenhum marcado'
-        : nomes.length === total
-          ? 'Todos marcados'
-          : nomes.length > 3
-            ? `${nomes.length} de ${total} marcados`
-            : nomes.join(', '),
-    pronto: 'Pronto',
+  lugar: {
+    texto: 'Diga onde você está. Os pedidos podem vir de toda São Paulo e região, e você escolhe quais responder.',
+    rotulo: 'Seu bairro ou sua cidade',
+    falta: 'Escreva o bairro ou a cidade e toque no lugar certo.',
   },
 
   documentos: {

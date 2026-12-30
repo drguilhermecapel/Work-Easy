@@ -31,7 +31,7 @@ const WhatYouDoField: React.FC<{
   /** A tap on an option (never typing): the screen may go on by itself. */
   onPick: () => void;
 }> = ({ id, phrase, value, shortcuts, missingId, closed, onChange, onPick }) => {
-  const lexical = useLexicalEngine('trabalho');
+  const lexical = useLexicalEngine();
   const { prime } = lexical;
   const [listOpen, setListOpen] = useState(false);
   const [tapped, setTapped] = useState('');

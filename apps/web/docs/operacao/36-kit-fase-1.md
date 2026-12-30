@@ -4,7 +4,7 @@ Documento O36 · 26/12/2026 · fase de 28/12/2026 a 17/01/2027. Textos prontos p
 
 > **Rascunho. Não é parecer jurídico.** Troque o que está entre colchetes antes de usar. Nada daqui foi enviado ou publicado.
 
-**Portão da fase.** 8 diaristas aprovadas, 3 distritos gravados, 15 conversas de nicho.
+**Portão da fase.** 8 diaristas aprovadas, de qualquer lugar da região (DD246), 15 conversas de nicho.
 
 **Ordem.** Primeiro quem trabalha, depois quem contrata. Enquanto não houver as 8 aprovadas, não divulgue para clientes: o pedido terminaria em "Ainda não temos ninguém".
 
@@ -13,7 +13,7 @@ Documento O36 · 26/12/2026 · fase de 28/12/2026 a 17/01/2027. Textos prontos p
 1. Entre no site com um e-mail que nunca usou e confirme que o código chega.
 2. Mande um "oi" de outro celular para o WhatsApp da operação e responda por ele.
 3. O rodapé do site mostra o WhatsApp do SAC, mas não um e-mail (visto em 26/12/2026). Confirme que esse número é só do WorkEasy e defina o e-mail.
-4. Administração > Configurações > Bairros do piloto > "Marcar só a célula de lançamento" > Salvar.
+4. Confira que a DD246 já foi publicada. Em Administração > Configurações, a lista "Bairros do piloto" deve estar vazia: assim o serviço vale em toda a região. Não marque a célula de lançamento.
 
 Se 1 ou 2 falhar, adie a saída: a pessoa não conseguiria terminar o cadastro.
 
@@ -36,14 +36,15 @@ Se 1 ou 2 falhar, adie a saída: a pessoa não conseguiria terminar o cadastro.
 O cadastro é de graça e não tem mensalidade.
 Os primeiros 20 serviços do WorkEasy, somando todas as profissionais, são sem taxa. O cliente paga direto a você.
 Depois, a taxa é de 10% de cada serviço concluído que veio pelo WorkEasy. Exemplo: serviço de R$ 200, taxa de R$ 20.
-O cliente continua pagando direto a você. A cada 15 dias mandamos a lista dos serviços e o valor da taxa.
 Avisamos antes de começar a cobrar. Quem define o preço é você.
 Não prometemos quantidade de pedidos.
 ```
 
-Duas diferenças em relação ao texto do plano. "20 serviços" virou "somando todas as profissionais", para ninguém entender 20 por pessoa. "Cuida do Pix" saiu, porque na Fase 2 o pagamento é direto.
+Três diferenças em relação ao texto do plano. "Pago pelo app" virou "concluído que veio pelo WorkEasy", que vale para a taxa quinzenal escolhida na DD244 ([O37](37-operar-sem-advogado.md), seção 3). "20 serviços" virou "somando todas as profissionais", para ninguém entender 20 por pessoa. "Cuida do Pix" saiu, porque na Fase 2 o pagamento é direto.
 
-**Se ela perguntar "por que 10%?"** "É o que paga o site, a conferência de quem entra e o atendimento. Se nenhum serviço vier pelo WorkEasy, você não paga nada."
+**Se ela perguntar "por que 10%?"** "É o que paga o site, a conferência de quem entra e o atendimento. Se você não fizer serviço pelo app, não paga nada."
+
+**Se ela perguntar "como eu pago?"** "O cliente paga direto a você, o valor inteiro. A cada 15 dias eu mando a lista dos serviços concluídos e você paga 10% por Pix. Num serviço de R$ 200, são R$ 20. Se algo estiver errado na lista, você me diz antes de pagar." (DD244)
 
 ## 4. Porteiro ou zelador (2 min por prédio)
 
@@ -63,7 +64,7 @@ Quem autoriza cartaz no mural: o síndico ou a administradora? Como falo com ele
 Pedido ao síndico, a ser respondido por escrito:
 
 ```text
-Olá! Sou [NOME], do WorkEasy, site que reúne diaristas e passadeiras de Vila Mariana, Saúde e Moema.
+Olá! Sou [NOME], do WorkEasy, site que reúne diaristas e passadeiras de São Paulo e região.
 Posso deixar um cartaz A5 no mural do prédio por 30 dias? Ele convida profissionais a se cadastrar.
 Não peço lista nem contato de moradores. Se quiser que eu retire antes, é só avisar.
 Se concordar, responda "autorizo", com o nome do prédio.
@@ -82,12 +83,12 @@ Oi! Sou [NOME], do WorkEasy. Posso publicar uma vez no grupo um convite para dia
 O post:
 
 ```text
-Você é diarista ou passadeira e atende Vila Mariana, Saúde ou Moema?
+Você é diarista ou passadeira em São Paulo ou região?
 
-O WorkEasy está cadastrando as primeiras profissionais do bairro.
+O WorkEasy está cadastrando as primeiras profissionais.
 • Cadastro grátis, sem mensalidade
-• Você define preço, dias e bairros
-• Os primeiros 20 serviços do site são sem taxa; depois, taxa de 10% dos serviços que vierem pelo WorkEasy
+• Você define preço e dias, e escolhe quais pedidos responder
+• Os primeiros 20 serviços do site, somando todas as profissionais, são sem taxa; depois, 10% de cada serviço concluído que veio pelo WorkEasy
 
 Não é vaga de emprego e não garantimos quantidade de pedidos. Pedimos documento e antecedentes, só pelo site.
 
@@ -106,18 +107,18 @@ Diga antes: "Vou anotar as respostas só para o seu cadastro. Pode pular o que n
 | # | Pergunta | Segue se |
 |---|---|---|
 | 1 | Você faz faxina, passa roupa ou os dois? Há quanto tempo? | Faz pelo menos um |
-| 2 | Atende Vila Mariana, Saúde ou Moema? Quais? | Pelo menos um |
+| 2 | Em que bairro ou cidade você está? Até onde vai? | São Paulo ou região metropolitana |
 | 3 | Quais dias estão livres nas próximas 2 semanas? | Pelo menos 1 dia |
 | 4 | Quanto cobra por dia ou por hora? Inclui produto e transporte? | Sabe dizer o preço |
 | 5 | Tem 18 anos ou mais? | Sim |
 | 6 | Trabalha com CPF ou MEI? | Qualquer um |
 | 7 | Tem em mãos documento com foto? Já tirou a certidão de antecedentes? | Tem, ou quer ajuda para tirar |
 | 8 | Usa o celular sozinha ou prefere ajuda no cadastro? | Qualquer resposta |
-| 9 | Depois dos 20 primeiros serviços, você pagaria 10% a cada 15 dias, pelos serviços que vieram do WorkEasy? | Anote sim, não ou talvez |
+| 9 | Se a taxa de 10% começar depois dos 20 primeiros serviços, continua? | Anote sim, não ou talvez |
 | 10 | Tem cliente que atende mais de 2 dias por semana? | Explique a trava: até 2 dias na mesma casa |
 | 11 | Como prefere que a gente avise você? | Anote o canal |
 
-**Resultado:** pronta (1 a 7 certas), falta documento, ou fora da célula (lista de espera). Marque o canal: POR, IND, COM, GRU.
+**Resultado:** pronta (1 a 7 certas), falta documento, ou fora da região ou da ocupação (lista de espera). Marque o canal: POR, IND, COM, GRU.
 
 A pergunta 9 já mede o portão da Fase 2 (5 aceitando a taxa), mas é intenção. Vale o que ela fizer depois.
 
@@ -181,7 +182,7 @@ As buscas levam uns 20 minutos. Anote nome, regra sobre divulgação e data da p
 | Nome | WorkEasy |
 | Categoria | Serviço de limpeza residencial, só se as diretrizes aceitarem intermediário |
 | Endereço | Não mostrar |
-| Área | Vila Mariana, Saúde e Moema, São Paulo |
+| Área | São Paulo e região metropolitana |
 | Site | https://workeasy.ia.br |
 | Telefone | [WHATSAPP DA OPERAÇÃO], nunca o da clínica |
 | Horário | [DIAS ÚTEIS E HORÁRIO EM QUE VOCÊ RESPONDE] |
@@ -189,13 +190,13 @@ As buscas levam uns 20 minutos. Anote nome, regra sobre divulgação e data da p
 Descrição:
 
 ```text
-O WorkEasy conecta moradores de Vila Mariana, Saúde e Moema a diaristas e passadeiras autônomas. Você diz o serviço, o bairro e o dia, e a profissional responde com o preço dela. Conferimos documento e antecedentes no cadastro. Estamos começando por esses três bairros. O WorkEasy intermedeia o contato; o serviço é feito por profissionais autônomas. É diarista ou passadeira? O cadastro é gratuito.
+O WorkEasy conecta moradores de São Paulo e região a diaristas e passadeiras autônomas. Você diz o serviço, onde é e o dia, e a profissional responde com o preço dela. Conferimos documento e antecedentes no cadastro. O WorkEasy intermedeia o contato; o serviço é feito por profissionais autônomas. É diarista ou passadeira? O cadastro é gratuito.
 ```
 
 Primeira publicação:
 
 ```text
-Estamos cadastrando diaristas e passadeiras de Vila Mariana, Saúde e Moema. Cadastro gratuito, você define preço e dias. Não é vaga de emprego.
+Estamos cadastrando diaristas e passadeiras de São Paulo e região. Cadastro gratuito, você define preço e dias. Não é vaga de emprego.
 ```
 
 Pedido de avaliação, só depois de um serviço concluído e igual para todos, sem brinde:
@@ -206,18 +207,18 @@ Obrigado por usar o WorkEasy. Se puder, conte no Google como foi, bom ou ruim: [
 
 ## 10. Cartazes com QR
 
-**Antes de imprimir.** A empresa no rodapé do site é a clínica. O cartaz precisa identificar a empresa responsável, e isso junta as duas marcas. Pergunte ao contador se a atividade cabe nesse CNPJ (texto pronto no [O37](37-operar-sem-advogado.md)). Os dois endereços dos QR abriram no site publicado em 26/12/2026.
+**Antes de imprimir.** A empresa no rodapé do site é a clínica. O cartaz precisa identificar a empresa responsável, e isso junta as duas marcas. A atividade cabe nesse CNPJ, segundo resposta que o dono recebeu e informou em 30/12/2026: pode imprimir. Os dois endereços dos QR abriram no site publicado em 26/12/2026.
 
 **Cartaz A, para profissionais (usar já).** QR: `https://workeasy.ia.br/para-profissionais?origem=portaria`
 
 ```text
 DIARISTA OU PASSADEIRA?
-Receba pedidos de Vila Mariana, Saúde e Moema.
+Receba pedidos de São Paulo e região.
 Cadastro grátis. Você define preço e dias.
 Aponte a câmera e comece.
 
 Não é vaga de emprego. Não garantimos quantidade de pedidos.
-Os primeiros 20 serviços do site são sem taxa. Depois, taxa de 10% dos serviços que vierem pelo WorkEasy.
+Os primeiros 20 serviços do site, somando todas as profissionais, são sem taxa. Depois, 10% de cada serviço concluído que veio pelo WorkEasy.
 [RAZÃO SOCIAL] · CNPJ [CNPJ] · [E-MAIL DO SAC]
 ```
 
@@ -225,7 +226,7 @@ Os primeiros 20 serviços do site são sem taxa. Depois, taxa de 10% dos serviç
 
 ```text
 PRECISA DE DIARISTA OU PASSADEIRA?
-Peça pelo celular, em Vila Mariana, Saúde e Moema.
+Peça pelo celular, em São Paulo e região metropolitana.
 Documento e antecedentes conferidos no cadastro.
 Você vê o preço antes de combinar.
 

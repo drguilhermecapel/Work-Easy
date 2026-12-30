@@ -167,7 +167,7 @@ describe('StepFlow', () => {
     const user = userEvent.setup();
     const onFinish = vi.fn();
     const { unmount } = open(<Flow onFinish={onFinish} />);
-    expect(trackStep).toHaveBeenCalledWith('pedido', 'jornada', 'start', { hasAccount: false, uiVersion: 'nova' });
+    expect(trackStep).toHaveBeenCalledWith('pedido', 'jornada', 'start', { hasAccount: false });
     await answer(user);
     unmount();
     open(<Flow onFinish={onFinish} answered />);
@@ -175,7 +175,7 @@ describe('StepFlow', () => {
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
     await user.click(screen.getByRole('button', { name: 'Enviar' }));
     expect(onFinish).toHaveBeenCalledTimes(1);
-    expect(trackStep).toHaveBeenLastCalledWith('pedido', 'jornada', 'done', { hasAccount: false, uiVersion: 'nova' });
+    expect(trackStep).toHaveBeenLastCalledWith('pedido', 'jornada', 'done', { hasAccount: false });
   });
 
   /** A flow whose last screen opens a question to change its answer, as "Confira o seu pedido" does. */

@@ -1,6 +1,6 @@
 -- Identity: profile trigger, profile RLS by role, protected columns, admins, become_provider.
 begin;
-select plan(37);
+select plan(38);
 select has_function('tests', 'setup_fixture', 'test helpers are installed (run 00_helpers first)');
 select tests.setup_fixture();
 create temp table expected_profiles as select count(*)::int as n from auth.users;
@@ -55,6 +55,11 @@ select is((select count(*)::int from public.profiles where id = tests.uid('clien
           'client B cannot read client A');
 
 -- become_provider
+select throws_ok($$select public.become_provider('Faxina B', 't-faxina-b', 't-domestica')$$, 'P0001', 'terms_required',
+                 'no registration without the terms, the privacy policy and the age');
+select tests.clear_authentication();
+select tests.accept_terms('client_b');
+select tests.authenticate_as('client_b');
 select throws_ok($$select public.become_provider('Médica B', 't-medica-b', 't-medico')$$, 'P0001', 'registry_required',
                  'regulated occupation requires the registry number');
 select lives_ok($$select public.become_provider('Faxina B', 't-faxina-b', 't-domestica')$$,

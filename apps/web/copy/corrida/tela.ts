@@ -20,6 +20,9 @@ export const tela = {
   creditos: 'Créditos do mapa',
   creditoOsm: '© Colaboradores do OpenStreetMap',
   creditoGeoapify: 'Powered by Geoapify',
+  /** A piece of the screen that did not load, with its name. */
+  parteFalhou: (parte: string) => `"${parte}" não abriu. Confira a internet.`,
+  abrirDeNovo: 'Tentar abrir de novo',
 } as const;
 
 /** Choosing where to go (DD235): one question at a time, the destination first. */
@@ -42,9 +45,10 @@ export const preco = {
   chegaEm: 'Chega em',
   viagem: 'Viagem',
   minutos: (n: number) => `${n} min`,
-  pedir: (tipo: string) => `Pedir ${tipo}`,
+  /** Only the next screen asks for the ride: two buttons that say "pedir" looked like two rides (O35). */
+  continuar: 'Continuar',
   entrar: 'Entrar para pedir',
-  confirmaDepois: 'Ainda não é o pedido. Você confirma o embarque na próxima tela.',
+  confirmaDepois: 'Você confere o embarque e pede na próxima tela.',
   entreParaVer: 'Entre na sua conta para ver o preço desta corrida.',
   semCaminho: 'Não achamos um caminho de carro entre os dois pontos. Confira os endereços.',
   limite: 'Você já viu muitos preços hoje. Tente de novo amanhã.',
@@ -84,12 +88,23 @@ export const embarque = {
   voltar: 'Voltar',
 } as const;
 
+/** A price that went up and was left without an answer (O35). */
+export const novoPreco = {
+  titulo: 'Quer esta corrida?',
+  explica: 'Este preço espera sua resposta. Nada foi pedido ainda.',
+  recusado: 'Você recusou este preço.',
+  outra: 'Pedir outra corrida',
+  de: 'Embarque:',
+  opcao: 'Tipo:',
+  preco: 'Preço:',
+  vale: (hora: string) => `Este preço vale até ${hora}.`,
+  naoQuero: 'Não quero',
+} as const;
+
 /** What the page itself says around the steps of a ride already asked for; each step keeps its own texts in its file. */
 export const viagem = {
   procurando: 'Procurando motorista',
   buscaCancelada: 'Pedido cancelado. Você não paga nada.',
-  voltar: 'Voltar ao motorista',
-  voltarViagem: 'Voltar à viagem',
   voltarPagamento: 'Voltar ao pagamento',
   pagamento: 'Abrindo o pagamento…',
   voltarResumo: 'Voltar ao resumo',

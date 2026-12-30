@@ -213,7 +213,7 @@ A política pública passa à edição `2026-12`, mantendo o aviso de revisão j
 
 > **Mudança de 25/12/2026:** o "Avise-me" saiu da tela, porque ninguém envia esse aviso.
 
-Com `ui_journeys.corrida` mostrando a tela nova, `/corridas` termina em algo útil mesmo sem motoristas da WorkEasy:
+`/corridas` termina em algo útil mesmo sem motoristas da WorkEasy:
 
 - **Sem rede:** "Ainda não temos corridas", com "Voltar ao início" como única ação. É a mesma tela para quem entrou e para quem não entrou. Quem já tinha pedido o aviso vê também "Não quero mais ser avisado".
 - **Outros apps ligados:** embarque e destino, a lista de outros aplicativos (mesmo aviso, sem preço, sem comparação, sem logotipo, sem a palavra "parceiro").

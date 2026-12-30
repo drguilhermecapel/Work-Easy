@@ -46,7 +46,7 @@ const termos = legalDoc(
   'Termos de Uso',
   'Termos de Uso',
   '/termos',
-  '2026-12-26',
+  '2026-12-26.1',
   'Como usar o piloto, acompanhar atendimentos e procurar ajuda.',
 );
 const privacidade = legalDoc(

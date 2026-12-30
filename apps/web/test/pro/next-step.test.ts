@@ -21,7 +21,7 @@ const ready: NextStepInput = {
   plan: planOf([...FACE, CERTIFICATE]),
   consentWithdrawn: false,
   occupations: [occupation()],
-  neighborhoodCount: 1,
+  hasPlace: true,
   availabilityCount: 1,
   services: [{ active: true }],
   bookings: [],
@@ -39,7 +39,7 @@ const returned = planOf([{ ...FACE[0], status: 'rejected', rejection_reason: 'Fo
 const CASES: Array<[string, Partial<NextStepInput>, string, string]> = [
   ['draft without photos', { ...draft, plan: planOf([]) }, 'documento-documento_selfie-documento', '/pro/cadastro'],
   ['draft without the selfie', { ...draft, plan: planOf(FACE.slice(0, 1)) }, 'documento-documento_selfie-selfie', '/pro/cadastro'],
-  ['draft with the photos and no neighborhood', { ...draft, plan: planOf(FACE), neighborhoodCount: 0 }, 'bairros', '/pro/cadastro?parte=bairros'],
+  ['draft with the photos and no neighborhood', { ...draft, plan: planOf(FACE), hasPlace: false }, 'bairros', '/pro/cadastro?parte=bairros'],
   ['draft with everything', { ...draft, plan: planOf(FACE) }, 'enviar', '/pro/cadastro'],
   ['in review without the certificate', { ...review, plan: planOf(FACE) }, 'documento-antecedentes', '/pro/cadastro'],
   ['in review with a returned photo', { ...review, plan: returned }, 'documento-documento_selfie-documento', '/pro/cadastro'],
@@ -56,7 +56,7 @@ const CASES: Array<[string, Partial<NextStepInput>, string, string]> = [
   ['a booked service, receiving set up', { bookings: [platform('accepted')], canReceive: true }, 'pronto', '/pro/pedidos'],
   ['a booking of the own agenda asks nothing', { bookings: [platform('requested', 'own'), platform('accepted', 'own')] }, 'pronto', '/pro/pedidos'],
   ['working, a returned photo and requests', { plan: returned, openRequests: 2 }, 'documento-documento_selfie-documento', '/pro/cadastro'],
-  ['working, no neighborhood', { neighborhoodCount: 0 }, 'bairros', '/pro/cadastro?parte=bairros'],
+  ['working, no neighborhood', { hasPlace: false }, 'bairros', '/pro/cadastro?parte=bairros'],
   ['working, requests before the hours and the price', { availabilityCount: 0, services: [], openRequests: 1 }, 'pedidos', '/pro/pedidos'],
   ['working, no hours', { availabilityCount: 0, services: [] }, 'horarios', '/pro/agenda#horarios'],
   ['working, no price', { services: [] }, 'preco', '/pro/servicos'],
@@ -107,7 +107,7 @@ describe('next step', () => {
   it('says how many requests wait', () => {
     expect(step({ openRequests: 1 }).title).toBe('1 pedido espera o seu preço');
     expect(step({ openRequests: 2 }).title).toBe('2 pedidos esperam o seu preço');
-    expect(step({}).text).toBe('Nenhum pedido novo nos seus bairros agora. Quando chegar, ele aparece aqui.');
+    expect(step({}).text).toBe('Nenhum pedido novo agora. Quando chegar, ele aparece aqui.');
     expect(step({ bookings: [platform('requested'), platform('requested')] }).title).toBe('2 clientes esperam a sua resposta');
   });
 

@@ -27,33 +27,11 @@ const { default: Navbar } = await import('../../components/Navbar');
 const { default: PageStatus } = await import('../../components/PageStatus');
 const { default: AppShell } = await import('../../AppShell');
 
-const pairs = (auth: AuthContextType) => bottomNavFor(auth).map(item => [item.label, item.to, item.icon]);
-
-describe('bottomNavFor, the old bar (ui_journeys.cliente off)', () => {
-  it('gives the demo client the home, the rides and the fictitious requests', () => {
+describe('bottomNavFor, the demo', () => {
+  it('gives each persona the home, the rides and the fictitious requests', () => {
+    const pairs = (auth: AuthContextType) => bottomNavFor(auth).map(item => [item.label, item.to, item.icon]);
     expect(pairs(demo())).toEqual([['Início', '/', 'home'], ['Corridas', '/corridas', 'rides'], ['Pedidos', '/dashboard', 'orders']]);
     expect(pairs(demo(UserType.PROVIDER)).at(-1)).toEqual(['Painel', '/dashboard', 'orders']);
-  });
-
-  it('gives a visitor the request form and the sign-in', () => {
-    expect(pairs(backend())).toEqual([['Início', '/', 'home'], ['Corridas', '/corridas', 'rides'], ['Pedir', '/pedido', 'orders'], ['Entrar', '/entrar', 'account']]);
-  });
-
-  it('gives a signed-in client the requests and the account', () => {
-    expect(pairs(backend({ session }))).toEqual([['Início', '/', 'home'], ['Corridas', '/corridas', 'rides'], ['Pedidos', '/pedidos', 'orders'], ['Conta', '/conta', 'account']]);
-  });
-
-  it('gives a provider the Pro panel and the account', () => {
-    expect(pairs(backend({ session, provider }))).toEqual([['Início', '/', 'home'], ['Corridas', '/corridas', 'rides'], ['Painel', '/pro', 'orders'], ['Conta', '/conta', 'account']]);
-  });
-
-  it('never has more than four items, nor a prototype address with a backend', () => {
-    for (const auth of [demo(), demo(UserType.PROVIDER), backend(), backend({ session }), backend({ session, provider, isAdmin: true, careAccess: true })]) {
-      expect(bottomNavFor(auth).length).toBeLessThanOrEqual(4);
-    }
-    for (const auth of [backend(), backend({ session }), backend({ session, provider })]) {
-      for (const { to } of bottomNavFor(auth)) expect(['/dashboard', '/profile/me', '/search']).not.toContain(to);
-    }
   });
 });
 

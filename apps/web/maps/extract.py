@@ -1,17 +1,13 @@
-"""Build WorkEasy's local OSM dataset, display tiles and searchable places."""
+"""Build WorkEasy's local OSM dataset and searchable places."""
 import argparse
 import bz2
 import csv
-import json
-import subprocess
 import sys
-import tempfile
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
 HERE = Path(__file__).resolve().parent
 ARCHIVE = HERE / "saude.osm.bz2"
-TILES = HERE.parent / "public" / "maps" / "saude.pmtiles"
 BOUNDS = (-46.6430, -23.6230, -46.6350, -23.6160)
 AREA = "Saúde"
 # Keep routability (one way, turn restrictions and access), cartography and search.
@@ -57,7 +53,7 @@ def inside(point):
     return BOUNDS[0] <= lon <= BOUNDS[2] and BOUNDS[1] <= lat <= BOUNDS[3]
 
 
-def features():
+def places():
     root = read_xml(ARCHIVE)
     nodes = {n.get("id"): (float(n.get("lon")), float(n.get("lat"))) for n in root.iter("node")}
     for item in root:
@@ -82,39 +78,8 @@ def features():
         label = " · ".join(dict.fromkeys(filter(None, (name, address))))
         searchable = label and (address or place or t.get("highway") or t.get("leisure"))
         row = (item.tag, int(item.get("id")), label[:200], AREA, point[1], point[0], kind) if searchable else None
-        feature = None
-        if item.tag == "way" and len(coords) >= 2:
-            closed = len(coords) >= 4 and coords[0] == coords[-1]
-            if t.get("highway"):
-                typ, geom, value = "road", "LineString", coords
-            elif closed and (t.get("natural") == "water" or t.get("water")):
-                typ, geom, value = "water", "Polygon", [coords]
-            elif closed and (t.get("leisure") or t.get("landuse") in ("forest", "grass", "recreation_ground")):
-                typ, geom, value = "green", "Polygon", [coords]
-            elif closed and t.get("building"):
-                typ, geom, value = "building", "Polygon", [coords]
-            else:
-                yield row, None
-                continue
-            feature = {"type": "Feature", "properties": {"kind": typ, "name": name},
-                       "geometry": {"type": geom, "coordinates": value}}
-        elif place and name:
-            feature = {"type": "Feature", "properties": {"kind": "poi", "name": name},
-                       "geometry": {"type": "Point", "coordinates": point}}
-        yield row, feature
-
-
-def make_tiles():
-    collection = {"type": "FeatureCollection", "features": [f for _, f in features() if f]}
-    with tempfile.TemporaryDirectory() as tmp:
-        source = Path(tmp) / "context.geojson"
-        output = Path(tmp) / "saude.pmtiles"
-        source.write_text(json.dumps(collection, ensure_ascii=False), encoding="utf-8")
-        subprocess.run(["ogr2ogr", "-f", "PMTiles", str(output), str(source), "-nln", "context",
-                        "-dsco", "MINZOOM=12", "-dsco", "MAXZOOM=16",
-                        "-dsco", "NAME=WorkEasy Saúde", "-dsco", "TYPE=baselayer",
-                        "-clipsrc", *map(str, BOUNDS)], check=True)
-        TILES.write_bytes(output.read_bytes())
+        if row:
+            yield row
 
 
 def import_sql():
@@ -127,9 +92,8 @@ CREATE TEMP TABLE imported_places
  (LIKE private.ride_places_osm INCLUDING DEFAULTS) ON COMMIT DROP;
 COPY imported_places (osm_type,osm_id,label,area,lat,lng,kind) FROM STDIN WITH (FORMAT csv);""")
     writer = csv.writer(sys.stdout, lineterminator="\n", quoting=csv.QUOTE_ALL)
-    for row, _ in features():
-        if row:
-            writer.writerow(row)
+    for row in places():
+        writer.writerow(row)
     print(r"\.")
     print("""DELETE FROM private.ride_places_osm WHERE area='Saúde'
  AND lng BETWEEN -46.6430 AND -46.6350 AND lat BETWEEN -23.6230 AND -23.6160;
@@ -147,12 +111,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("snapshot").add_argument("osm_xml", type=Path)
-    sub.add_parser("tiles")
     sub.add_parser("import-sql")
     args = parser.parse_args()
     if args.cmd == "snapshot":
         snapshot(args.osm_xml)
-    elif args.cmd == "tiles":
-        make_tiles()
     else:
         import_sql()

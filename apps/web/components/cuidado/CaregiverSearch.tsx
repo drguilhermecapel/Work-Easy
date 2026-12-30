@@ -99,9 +99,9 @@ const CaregiverSearch: React.FC<Props> = ({ shiftId, neighborhoodId, offers, onO
             <OccupationOptions occupations={occupations.data ?? []} />
           </select>
         </Field>
-        <Field id="oferta-bairro" label="Bairro de atendimento">
+        <Field id="oferta-bairro" label="Mostrar primeiro quem está perto de">
           <select id="oferta-bairro" className={inputClass} value={neighborhood} onChange={e => setNeighborhood(e.target.value)}>
-            <option value="">Todos os bairros</option>
+            <option value="">Qualquer lugar</option>
             <NeighborhoodOptions neighborhoods={neighborhoods.data ?? []} />
           </select>
         </Field>

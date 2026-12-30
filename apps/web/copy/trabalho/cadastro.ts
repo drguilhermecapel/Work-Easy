@@ -28,9 +28,9 @@ export const cadastroRapido = {
   registroEstado: 'Estado do registro',
   registroEstadoErro: 'Escolha o estado do registro.',
 
-  onde: 'Em que bairro você trabalha?',
-  ondeAjuda: 'Escolha um só. A gente inclui os bairros da mesma zona. Depois você pode mudar.',
-  ondeErro: 'Escreva o nome do seu bairro e toque nele.',
+  onde: 'Onde você está?',
+  ondeAjuda: 'Diga o seu bairro ou a sua cidade. Os pedidos podem vir de toda São Paulo e região, e você escolhe quais responder.',
+  ondeErro: 'Escreva o seu bairro ou a sua cidade e toque no lugar certo.',
 
   nome: 'Qual é o seu nome?',
   nomeAjuda: 'É o nome que os clientes vão ver.',
@@ -51,10 +51,9 @@ export const cadastroRapido = {
   criando: 'Criando o seu cadastro…',
   criado: 'O seu cadastro foi criado. Toque em "Continuar".',
 
-  esperaTitulo: 'Ainda não há pedidos por aqui',
-  esperaTexto: (ocupacao: string, bairro: string) =>
-    `Começamos por poucos serviços e bairros. ${ocupacao} em ${bairro} ainda não abriu, e não temos data.`,
-  esperaSemDocumento: 'Guardamos o seu nome, o que você faz, o bairro e o celular. Não pedimos documento.',
+  esperaTitulo: 'Este trabalho ainda não abriu',
+  esperaTexto: (ocupacao: string) => `Começamos por poucos serviços. ${ocupacao} ainda não abriu, e não temos data.`,
+  esperaSemDocumento: 'Guardamos o seu nome, o que você faz, onde você está e o celular. Não pedimos documento.',
   entrarNaLista: 'Entrar na lista de espera',
 
   naListaTitulo: 'Você está na lista de espera',
@@ -66,6 +65,4 @@ export const cadastroRapido = {
   sair: 'Sair da lista',
   jaNaLista: (ocupacao: string) => `Você está na lista de espera: ${ocupacao}.`,
   voltarLista: 'Voltar para a lista',
-
-  suaPagina: 'Sua página',
 } as const;

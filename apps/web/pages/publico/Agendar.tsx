@@ -11,6 +11,8 @@ import { useAsync } from '../../lib/useAsync';
 import { clearDraft, readDraft, useDraft } from '../../lib/useDraft';
 import { useGoOn, useWhenHere } from '../../lib/whenHere';
 import { INSTANT_LEAD_MS, NOTES_MAX, bookDirect, getProviderPage, type ProviderPage } from '../../services/discovery';
+import { listNeighborhoods } from '../../services/neighborhoods';
+import DistrictField from '../../components/address/DistrictField';
 import BackendNotice from '../../components/BackendNotice';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
@@ -18,10 +20,11 @@ import TermsGate from '../../components/TermsGate';
 import SlotPicker from '../../components/cliente/SlotPicker';
 import { formatDuration, formatLongDay, formatPriceRange, formatTime } from '../../components/cliente/format';
 import LargeChoice from '../../components/ui/LargeChoice';
-import Select from '../../components/ui/Select';
 import StepFlow, { type FlowStep } from '../../components/ui/StepFlow';
 import { cardClassRoomy, simpleButton, simpleInput, simpleLabel, simpleSecondaryButton } from '../../components/ui/classes';
+import { useLateNotice } from '../../components/ui/useLateNotice';
 import { simpleScope } from '../../components/ui/simpleScope';
+import { falha } from '../../copy/comum/falha';
 import { agendar as t } from '../../copy/cliente/agendar';
 import { naHora } from '../../copy/cliente/naHora';
 
@@ -33,7 +36,7 @@ interface Draft {
   /** The chosen hour, as ISO instants. */
   start: string;
   end: string;
-  /** Neighborhood, asked only for a booking confirmed at once. */
+  /** Neighborhood: who books at once has to say it; for the others it helps the professional to answer. */
   where: string;
   notes: string;
 }
@@ -44,7 +47,7 @@ const EMPTY: Draft = { serviceId: '', start: '', end: '', where: '', notes: '' }
  * whoever signs in on the way comes back to the last screen.
  */
 const BookingFlow: React.FC<{ page: ProviderPage; onStale: () => void }> = ({ page, onStale }) => {
-  const { provider, services, neighborhoods } = page;
+  const { provider, services } = page;
   const auth = useAuth();
   const navigate = useNavigate();
   const draftKey = `agendar:${provider.slug}`;
@@ -54,6 +57,7 @@ const BookingFlow: React.FC<{ page: ProviderPage; onStale: () => void }> = ({ pa
   const [error, setError] = useState<unknown>(null);
   const sending = useRef(false);
   const whenHere = useWhenHere();
+  const late = useLateNotice();
   const { goOn, goOnSent, going, sent, setSent } = useGoOn();
   const update = (changes: Partial<Draft>) => setDraft({ ...draft, ...changes });
 
@@ -62,7 +66,13 @@ const BookingFlow: React.FC<{ page: ProviderPage; onStale: () => void }> = ({ pa
   const instant = service?.instant_booking === true;
   const chosen: Period | null = draft.start ? { start: new Date(draft.start), end: new Date(draft.end) } : null;
   const slot = chosen && chosen.start.getTime() > after ? chosen : null;
-  const where = neighborhoods.length === 1 ? neighborhoods[0].id : neighborhoods.find(item => item.id === draft.where)?.id;
+  const places = useAsync(listNeighborhoods, 'lugares');
+  const where = places.data?.find(item => item.id === draft.where)?.id;
+  /** While the list has not come, the one chosen before goes as it was: the server checks it. */
+  const told = where ?? (places.data ? undefined : draft.where || undefined);
+  /** Written and not chosen: without a word, the booking would go without it. */
+  const [typed, setTyped] = useState('');
+  const halfWritten = !instant && !where && !places.error && typed.trim() !== '';
   const signedIn = auth.isAuthenticated ? auth.authUser : null;
   const toOthers = `/pedido?servico=${encodeURIComponent(service?.occupation_slug ?? services[0].occupation_slug)}`;
 
@@ -83,7 +93,8 @@ const BookingFlow: React.FC<{ page: ProviderPage; onStale: () => void }> = ({ pa
         serviceId: service.id,
         period: slot,
         notes: draft.notes,
-        ...(instant ? { instantPriceCents: service.price_min_cents, neighborhoodId: where } : {}),
+        neighborhoodId: told,
+        ...(instant ? { instantPriceCents: service.price_min_cents } : {}),
       });
       // Who left and came back before this answer sees it as not sent. Another service begun meanwhile is left alone
       const kept = readDraft<Draft>(draftKey)?.serviceId === draft.serviceId;
@@ -98,6 +109,7 @@ const BookingFlow: React.FC<{ page: ProviderPage; onStale: () => void }> = ({ pa
       return true;
     } catch (err) {
       setError(err);
+      late.failed(falha.oQue.horario, err);
       // Someone was faster: back to the hours, read again
       if (toAppError(err).code === 'slot_unavailable') update({ start: '', end: '' });
       else if (toAppError(err).code === 'price_changed') onStale();
@@ -169,8 +181,8 @@ const BookingFlow: React.FC<{ page: ProviderPage; onStale: () => void }> = ({ pa
   const confirmStep: FlowStep = {
     id: 'confirmar',
     title: instant ? naHora.confirmar : t.confira,
-    canContinue: !!service && !!slot && (!instant || !!where) && !auth.loading,
-    missing: instant && !where ? t.faltaBairro : undefined,
+    canContinue: !!service && !!slot && (!instant || !!where) && !halfWritten && !auth.loading,
+    missing: halfWritten ? t.bairroPelaMetade : instant && !where ? t.faltaBairro : undefined,
     content: service && slot && (
       <div className="space-y-4">
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 rounded-xl bg-gray-50 p-4">
@@ -184,13 +196,20 @@ const BookingFlow: React.FC<{ page: ProviderPage; onStale: () => void }> = ({ pa
           </dd>
         </dl>
         <p>{instant ? naHora.depois : `${t.aceite(provider.display_name)} ${t.precoAjuda}`}</p>
-        {instant && neighborhoods.length > 1 && (
-          <Select
-            label={naHora.pagina.bairro}
-            options={neighborhoods.map(item => ({ value: item.id, label: item.name }))}
-            value={where ?? null}
-            onChange={value => update({ where: value })}
-          />
+        {(instant || !places.error) && (
+          <>
+            <DistrictField
+              id="agendar-lugar"
+              label={instant ? naHora.pagina.bairro : t.bairro}
+              districts={places.data}
+              failed={!!places.error}
+              optional={!instant}
+              onText={setTyped}
+              value={where ?? ''}
+              onChange={id => update({ where: id })}
+            />
+            <ErrorAlert error={places.error} withAction onRetry={places.reload} />
+          </>
         )}
         <div>
           <label htmlFor="agendar-recado" className={simpleLabel}>{t.recado}</label>

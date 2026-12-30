@@ -13,13 +13,12 @@ vi.mock('../../lib/imageMetadata', async importOriginal => ({
   ...(await importOriginal<typeof import('../../lib/imageMetadata')>()),
   stripImageMetadata: async (file: File) => file,
 }));
-let journey: 'off' | 'opt_in';
 vi.mock('../../config/features', async importOriginal => {
   const original = await importOriginal<typeof import('../../config/features')>();
   return {
     ...original,
     loadPublicSettings: () =>
-      Promise.resolve({ ...original.DEFAULT_SETTINGS, uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, trabalho: journey } }),
+      Promise.resolve({ ...original.DEFAULT_SETTINGS }),
   };
 });
 
@@ -39,12 +38,9 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-22T02:30:00Z') });
   localStorage.clear();
   sessionStorage.clear();
-  localStorage.setItem('we-ui-2', 'nova');
-  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ trabalho: 'opt_in' }));
   URL.createObjectURL = () => 'blob:previa';
   URL.revokeObjectURL = () => undefined;
   window.matchMedia = ((query: string) => ({ matches: query.includes('coarse'), addEventListener() {}, removeEventListener() {} })) as never;
-  journey = 'opt_in';
   provider = { ...providerRow({ status: 'pending_review' }), review_due_at: '2026-12-24' };
   documents = [doc('documento'), doc('selfie')];
   fake.reset();
@@ -77,7 +73,6 @@ describe('expected answer date (plan QT-05)', () => {
     const whole = renderPro('/pro/cadastro?ver=tudo');
     expect(await screen.findByText(forecast)).toBeInTheDocument();
     whole.unmount();
-    journey = 'off';
     renderPro('/pro');
     expect(await screen.findByText(forecast)).toBeInTheDocument();
   });
@@ -138,8 +133,10 @@ describe('expected answer date (plan QT-05)', () => {
     pending.unmount();
     reads.length = 0;
     provider = { ...provider, status: 'approved' };
-    renderPro('/pro/cadastro?ver=tudo');
-    await screen.findByText('Situação do cadastro:');
+    renderPro('/pro/cadastro');
+    await waitFor(() => expect(reads.length).toBeGreaterThan(0));
+    await screen.findByRole('heading', { level: 1 });
+    await act(async () => {});
     expect(reads).not.toContain('review_due_at');
   });
 });

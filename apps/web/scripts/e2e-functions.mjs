@@ -367,9 +367,9 @@ function fixtures(stack) {
     must(policy, 'o catálogo não tem ocupação doméstica sem registro profissional');
     const neighborhood = ok(await service.from('neighborhoods').select('id').order('slug').limit(1), 'bairros')[0];
     must(neighborhood, 'o seed não tem bairros');
+    ok(await user.client.from('consents').insert(['terms', 'privacy', 'age_declaration'].map(purpose => ({ purpose, version: 'e2e', granted: true }))), 'aceites');
     ok(await user.client.rpc('become_provider', { p_display_name: `E2E ${label}`, p_slug: `e2e-${RUN}-${label}`, p_occupation: policy.occupation_slug }), 'become_provider');
     ok(await user.client.from('provider_neighborhoods').insert({ provider_id: user.id, neighborhood_id: neighborhood.id }).select('provider_id'), 'área atendida');
-    ok(await user.client.from('consents').insert(['terms', 'privacy', 'age_declaration'].map(purpose => ({ purpose, version: 'e2e', granted: true }))), 'aceites');
     for (const step of policy.verification) {
       const path = `${user.id}/${step}-e2e.pdf`;
       ok(await service.storage.from('provider-documents').upload(path, Buffer.from('%PDF-1.4\n% e2e\n'), { contentType: 'application/pdf' }), `upload ${step}`);

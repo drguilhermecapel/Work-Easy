@@ -3,7 +3,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import DocumentsPart from '../../components/pro/cadastro/DocumentsPart';
 import NamePart from '../../components/pro/cadastro/NamePart';
-import NeighborhoodsPart from '../../components/pro/cadastro/NeighborhoodsPart';
+import PlacePart from '../../components/pro/cadastro/PlacePart';
 import RegistrationHelp from '../../components/pro/cadastro/RegistrationHelp';
 import RegistryPart from '../../components/pro/cadastro/RegistryPart';
 import { REGISTRATION, type RegistrationPart } from '../../components/pro/cadastro/registration';
@@ -16,7 +16,7 @@ import { stillAt, useWhenHere } from '../../lib/whenHere';
 
 const PARTS: Record<RegistrationPart, React.FC<{ onDone: () => void }>> = {
   nome: NamePart,
-  bairros: NeighborhoodsPart,
+  bairros: PlacePart,
   documentos: DocumentsPart,
   registro: RegistryPart,
 };
