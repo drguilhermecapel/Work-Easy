@@ -12,6 +12,7 @@ import BlockButton from '../../components/BlockButton';
 import { blockProvider } from '../../services/safety';
 import BackendNotice from '../../components/BackendNotice';
 import ErrorAlert from '../../components/ErrorAlert';
+import OtherServices from '../../components/OtherServices';
 import PageStatus from '../../components/PageStatus';
 import RegistryNote from '../../components/cliente/RegistryNote';
 import { Stars } from '../../components/cliente/Stars';
@@ -40,7 +41,8 @@ const foldBody = 'space-y-3 border-t border-gray-100 p-4';
  */
 const Page: React.FC<{ page: ProviderPage }> = ({ page }) => {
   const { provider, occupations, services, availability, reviews } = page;
-  const primary = occupations[0];
+  const primary = occupations.find(o => o.is_primary) ?? occupations[0];
+  const others = occupations.filter(o => o.slug !== primary?.slug);
   const canBook = services.length > 0 && availability.length > 0;
   const schedule = scheduleByDay(availability);
   const publicRatings = occupations.some(o => o.rating_ranking);
@@ -61,14 +63,13 @@ const Page: React.FC<{ page: ProviderPage }> = ({ page }) => {
           <Avatar name={provider.display_name} className="h-16 w-16 shrink-0 text-xl" />
           <div className="min-w-0 flex-1 space-y-1">
             <h1 className="text-2xl font-bold text-gray-800 break-words">{provider.display_name}</h1>
-            <ul>
-              {occupations.map(o => (
-                <li key={o.slug}>
-                  <p className="font-semibold text-gray-800">{findOccupation(o.slug)?.name ?? o.name}</p>
-                  <RegistryNote status={o.registry_status} registryName={o.registry_name} number={o.registry_number} uf={o.registry_uf} />
-                </li>
-              ))}
-            </ul>
+            {primary && (
+              <div>
+                {primary.is_primary && <p className="text-gray-600">{t.principal}</p>}
+                <p className="text-lg font-semibold text-gray-800">{findOccupation(primary.slug)?.name ?? primary.name}</p>
+                <RegistryNote status={primary.registry_status} registryName={primary.registry_name} number={primary.registry_number} uf={primary.registry_uf} />
+              </div>
+            )}
             {provider.base_neighborhood && (
               <p className="flex items-center gap-2">
                 <MapPin size={20} className="shrink-0 text-gray-500" aria-hidden="true" /> {t.bairro(provider.base_neighborhood.name)}
@@ -82,6 +83,18 @@ const Page: React.FC<{ page: ProviderPage }> = ({ page }) => {
             )}
           </div>
         </div>
+        {others.length > 0 && (
+          <div className="space-y-2">
+            <p className="text-gray-600" aria-hidden="true">{t.tambem}</p>
+            <OtherServices services={others} />
+            {others.filter(o => o.registry_status !== 'not_required').map(o => (
+              <div key={o.slug}>
+                <p className="font-semibold text-gray-800">{findOccupation(o.slug)?.name ?? o.name}</p>
+                <RegistryNote status={o.registry_status} registryName={o.registry_name} number={o.registry_number} uf={o.registry_uf} />
+              </div>
+            ))}
+          </div>
+        )}
         {occupations.some(o => o.registry_status !== 'not_required') && <p className="text-gray-600">{t.registroAjuda}</p>}
         {provider.bio && <p className="whitespace-pre-line break-words">{provider.bio}</p>}
         {canBook ? (
