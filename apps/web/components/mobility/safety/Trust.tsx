@@ -28,7 +28,7 @@ export function RideTrust({
           <legend>Preferências deste trecho</legend>
           <label className="block">
             Como receber orientação{' '}
-            <select className={inputClass} value={cue} onChange={(e) => setCue(e.target.value)}>
+            <select className={`${inputClass} min-h-11`} value={cue} onChange={(e) => setCue(e.target.value)}>
               <Options codes={['text', 'visual', 'sound']} />
             </select>
           </label>
@@ -38,7 +38,7 @@ export function RideTrust({
           </label>
           <label className="block">
             Assistência ao embarcar{' '}
-            <select className={inputClass} value={assistance} onChange={(e) => setAssistance(e.target.value)}>
+            <select className={`${inputClass} min-h-11`} value={assistance} onChange={(e) => setAssistance(e.target.value)}>
               <Options codes={['none', 'boarding', 'folding_equipment', 'wheelchair_vehicle']} />
             </select>
           </label>
@@ -71,7 +71,7 @@ export function RideTrust({
           <div>
             <label>
               Avaliar {data.role === 'driver' ? 'passageiro' : 'motorista'}{' '}
-              <select className={inputClass} value={stars} onChange={(e) => setStars(Number(e.target.value))}>
+              <select className={`${inputClass} min-h-11`} value={stars} onChange={(e) => setStars(Number(e.target.value))}>
                 {[1, 2, 3, 4, 5].map((n) => (
                   <option key={n} value={n}>
                     {n} de 5
