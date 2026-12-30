@@ -28,6 +28,10 @@ export const captureSignupSource = (search: string, hash = '', now = Date.now())
   return value;
 };
 
+/** The same, from the page that led here: a link tapped before the app loads leaves ?origem= on that page. Only pages of ours count. */
+export const captureSignupSourceOfLink = (referrer: string, origin: string): SignupSource | null =>
+  referrer.startsWith(`${origin}/`) ? captureSignupSource(new URL(referrer).search) : null;
+
 /** The channel kept on this device, if it is still within 30 days. */
 export const storedSignupSource = (now = Date.now()): SignupSource | null => {
   try {

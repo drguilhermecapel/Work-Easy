@@ -1,6 +1,6 @@
 # Kit da Fase 1: primeiras 8 diaristas (O36)
 
-Documento O36 · 26/12/2026 · fase de 28/12/2026 a 17/01/2027. Textos prontos para copiar. Completa o [kit de campo O28](28-kit-de-campo.md), que continua valendo para cartão, cadastro assistido e regras de contato.
+Documento O36 · 26/12/2026 · fase de 28/12/2026 a 17/01/2027. Textos prontos para copiar. Completa o [kit de campo O28](28-kit-de-campo.md), que continua valendo para cadastro assistido e regras de contato. O cartão agora é o da seção 10, não o da seção 2 do O28.
 
 > **Rascunho. Não é parecer jurídico.** Troque o que está entre colchetes antes de usar. Nada daqui foi enviado ou publicado.
 
@@ -251,7 +251,7 @@ Site da empresa [RAZÃO SOCIAL] · CNPJ [CNPJ]
 
 Imprima um e teste com dois celulares o código grande e uma tirinha: tem que abrir "Quero trabalhar". Só depois imprima os outros.
 
-**Validade.** A frase da taxa muda no 20º serviço da plataforma. No 15º, peça a versão nova e recolha a antiga.
+**Validade.** A frase da taxa muda no 20º serviço da plataforma. No 15º, peça a versão nova e recolha a antiga. Troque tudo junto: os impressos, o site (`copy/trabalho/porta.ts`, `data/static-pages.json` e os [termos](../../content/legal/termos.md)), a seção 3, o post da 5 e as mensagens 2, 4, 5 e 9.
 
 ## 11. Quinze conversas de nicho (10 min cada)
 
@@ -295,7 +295,7 @@ Só para quem já conhece você, escreveu primeiro ou começou o cadastro. Nada 
 
 ### 1. Para quem começou o cadastro e parou
 
-Para quem está em rascunho há mais de um dia. Em Administração > Prestadores, escolha Situação: Rascunhos e toque no nome. Salve o "Telefone da conta" nos contatos e só então escreva. **Uma vez só:** se você já escreveu para a pessoa sobre o cadastro, não mande.
+Para quem está em rascunho há mais de um dia. Em Administração > Prestadores, escolha Situação: Rascunhos e toque no nome. Salve o "Telefone da conta" nos contatos e só então escreva. **Uma vez só:** não mande se você já escreveu para a pessoa sobre o cadastro, nem se o telefone está na lista "não contatar" (mensagem 7).
 
 ```text
 Oi! Aqui é [NOME], do WorkEasy. Escrevo porque você deixou este número no cadastro do site.
@@ -400,7 +400,7 @@ Se travou em alguma parte, me diga onde, que eu ajudo. Só mando este lembrete u
 
 ### 7. Quando a pessoa responder SAIR ou disser não
 
-Responda, anote só o número e a data numa lista "não contatar" e apague a conversa e o contato. Olhe essa lista antes de mandar a 1 ou a 6: quem tem cadastro continua em Rascunhos. A quem você já conhecia (mensagem 2), só agradeça.
+Responda, anote só o número e a data numa lista "não contatar" e apague a conversa e o contato. Olhe essa lista antes de mandar a 1 ou a 6, porque quem tem cadastro continua em Rascunhos. A quem você já conhecia (mensagem 2), só agradeça.
 
 ```text
 Combinado, não escrevo mais. Vou apagar a nossa conversa e guardar só o seu número, para não chamar de novo por engano.

@@ -1,12 +1,12 @@
 """Confere um PDF ou PNG. Uso: python3 conferir.py arquivo [--min PT] [--margem MM]
 Mede: tamanho da página, menor letra, texto perto da borda, linhas sobrepostas, fontes embutidas, leitura de cada QR
-(dois leitores, 300 dpi, e a versão em cinza e desfocada), frases proibidas e frases com mais de 20 palavras."""
+(dois leitores, 300 dpi, e a versão em cinza e desfocada), frases proibidas e marcador sem trocar."""
 import sys, re, unicodedata, argparse
 import pymupdf as fitz, zxingcpp, cv2, numpy as np
 a = argparse.ArgumentParser(); a.add_argument('arq'); a.add_argument('--min', type=float, default=6.0); a.add_argument('--margem', type=float, default=5.0); o = a.parse_args()
 PROIBIDO = [('verificada/verificado', r'(?<!nao )verificad[oa]s?\b'), ('pagamento seguro', r'liberado apos o servico|pagamento seguro'), ('prazo de aprovação', r'em ate \d+ horas'),
  ('imediatamente', r'imediatamente'), ('grátis e seguro', r'gratis e seguro'), ('garantia', r'(?<!nao )\bgarantimos\b|garantid[oa]'), ('vaga sem negação', r'(?<!nao e )\bvagas? de emprego'),
- ('sem taxa para sempre', r'nunca (vamos )?cobr|sempre (vai ser )?(de )?gra'), ('só no bairro', r'do bairro|vila mariana|moema'), ('plano Pro', r'plano pro\b|r\$ ?49')]
+ ('sem taxa para sempre', r'nunca (vamos )?cobr|sempre (vai ser )?(de )?gra'), ('só no bairro', r'do bairro|vila mariana|moema'), ('plano Pro', r'plano pro\b|r\$ ?49'), ('marcador sem trocar', r'\[[^\]]*\]')]
 norm = lambda s: unicodedata.normalize('NFD', s).encode('ascii', 'ignore').decode().lower()
 erros, notas = [], []
 def ler(img, onde):

@@ -8,6 +8,7 @@ import FocusedStatus from '../../components/ui/FocusedStatus';
 import { useAuth } from '../../contexts/AuthContext';
 import { meuCadastro } from '../../copy/trabalho/meuCadastro';
 import { trackStep } from '../../lib/journey';
+import { captureSignupSourceOfLink } from '../../lib/signupSource';
 import { backendEnabled } from '../../lib/supabase';
 import { clearDraft, readDraft } from '../../lib/useDraft';
 
@@ -42,6 +43,10 @@ const Content: React.FC<{ justCreated: boolean; part: RegistrationPart | null }>
 
 const Cadastro: React.FC = () => {
   const auth = useAuth();
+  // "Criar meu cadastro" works before the app loads, and then ?origem= of the QR card stayed behind (plan LO-07)
+  useEffect(() => {
+    captureSignupSourceOfLink(document.referrer, window.location.origin);
+  }, []);
   const [justCreated, setJustCreated] = useState(false);
   const [params] = useSearchParams();
   const part = partOf(params.get('parte'));

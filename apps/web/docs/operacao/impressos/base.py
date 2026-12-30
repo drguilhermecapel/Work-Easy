@@ -8,7 +8,7 @@ SAIDA = pathlib.Path(sys.argv[1]).resolve(); SAIDA.mkdir(parents=True, exist_ok=
 FONTE = pathlib.Path(os.environ.get('INTER', SAIDA / 'package/files')).resolve()
 if not (FONTE / 'inter-latin-400-normal.woff2').exists(): sys.exit(f'Falta a fonte Inter em {FONTE}. Veja LEIA-ME.md.')
 EMPRESA = os.environ.get('EMPRESA')
-if not EMPRESA: print('AVISO: sem EMPRESA, o rodapé sai com um marcador. Não imprima.', file=sys.stderr)
+if not EMPRESA or '[' in EMPRESA: print('AVISO: sem EMPRESA, o rodapé sai com um marcador. Não imprima.', file=sys.stderr)
 T = json.loads((KIT / 'textos.json').read_text(encoding='utf-8').replace('[EMPRESA]', EMPRESA or '[RAZÃO SOCIAL · CNPJ]'))
 _NIVEL = {'L': C.ERROR_CORRECT_L, 'M': C.ERROR_CORRECT_M, 'Q': C.ERROR_CORRECT_Q, 'H': C.ERROR_CORRECT_H}
 

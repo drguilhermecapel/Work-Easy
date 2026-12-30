@@ -19,7 +19,7 @@ R$ 300 de comissão são R$ 3.000 em serviços por mês: 15 serviços de R$ 200.
 
 **Abrir para clientes** só com as 8 aprovadas. Antes, cada uma responde: dias livres nas próximas 2 semanas, até onde vai e preço.
 
-**De onde vêm os pedidos, nesta ordem:** quem aceitou o teste nas conversas de nicho; moradores dos prédios que autorizaram cartaz (Cartaz B do O36); grupos com permissão do administrador; indicação de quem já usou. Nunca pacientes nem contatos da clínica. Sem anúncio pago.
+**De onde vêm os pedidos, nesta ordem:** quem aceitou o teste nas conversas de nicho; moradores dos prédios que derem um "autorizo" novo para o Cartaz B (O36, seção 10); grupos com permissão do administrador; indicação de quem já usou. Nunca pacientes nem contatos da clínica. Sem anúncio pago.
 
 A quem aceitou o teste:
 
