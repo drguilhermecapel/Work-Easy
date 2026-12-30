@@ -85,6 +85,7 @@ describe('service worker', () => {
   it('keeps in the cache only the files of the build', () => {
     expect(workbox.globPatterns).toEqual(['**/*.{js,css,html,png,svg}']);
     expect(workbox.globIgnores).toContain('**/og-image.png');
+    expect(workbox.globIgnores).toContain('**/assets/404.html');
     // The notices are part of the worker itself (FD-10), not a cached file
     expect(workbox.importScripts).toEqual(['/push-sw.js']);
     expect(workbox.globIgnores).toContain('**/push-sw.js');

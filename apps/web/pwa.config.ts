@@ -58,7 +58,8 @@ export const workboxOptions = {
   // Notices with the site closed (FD-10): the worker loads this file as part of itself, so it is not in the cache list
   importScripts: ['/push-sw.js'],
   // Crawlers fetch the link-preview image; the app never shows it
-  globIgnores: ['**/og-image.png', '**/push-sw.js', '**/jsQR-*.js', '**/shiftQr-*.js', '**/maplibre-gl-*.js', '**/maplibre-gl-*.css'],
+  // assets/404.html is only the answer of the server for a file that is not there (DD251)
+  globIgnores: ['**/og-image.png', '**/assets/404.html', '**/push-sw.js', '**/jsQR-*.js', '**/shiftQr-*.js', '**/maplibre-gl-*.js', '**/maplibre-gl-*.css'],
   navigateFallback: '/index.html',
   navigateFallbackDenylist: [
     // Files (sitemap.xml, robots.txt, the manifest...) are served as they are, not as the app
