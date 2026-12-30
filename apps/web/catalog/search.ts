@@ -32,7 +32,7 @@ export const searchCatalog = (query: string, limit: number, engine?: LexicalEngi
   return groupFamilies(engine ? engine.rank(query) : byName(query)).slice(0, limit).map(group => {
     const first = group.items[0];
     const direct = group.items.length === 1 || normalize(first.name) === q ||
-      (normalize(group.name) !== q && first.synonyms.some(s => normalize(s) === q));
+      (normalize(group.name) !== q && [...first.synonyms, ...(first.aliases ?? [])].some(s => normalize(s) === q));
     return { ...group, direct };
   });
 };

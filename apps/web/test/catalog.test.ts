@@ -66,19 +66,16 @@ describe('catalog index', () => {
     expect(families.flatMap(group => group.items.map(item => item.slug)).sort()).toEqual(OCCUPATIONS.map(o => o.slug).sort());
     for (const group of families) {
       expect(group.name.trim()).not.toBe('');
-      expect(group.items.length, group.key).toBeGreaterThan(1);
+      expect(group.items.length, group.key).toBeGreaterThan(0);
       expect(group.items.every(o => o.family === group.name)).toBe(true);
     }
   });
 
   it('counts families before limiting suggestions and keeps exact names and synonyms reachable', () => {
+    // Installing, cleaning and repairing it are one service now (DD253)
     const [air] = searchCatalog('AR CONDICIONADO', 1);
-    expect(air.name).toBe('Ar-condicionado');
-    expect(air.direct).toBe(false);
-    expect(air.items.map(o => o.slug).sort()).toEqual([
-      'conserto-de-ar-condicionado', 'instalacao-de-ar-condicionado',
-      'manutencao-e-higienizacao-de-ar-condicionado', 'pmoc-e-climatizacao-de-edificacoes',
-    ]);
+    expect(air.items[0].slug).toBe('conserto-de-ar-condicionado');
+    expect(air.items.map(o => o.slug)).not.toContain('instalacao-de-ar-condicionado');
   });
 
   it('points every demo service at an existing area', () => {
@@ -90,11 +87,12 @@ describe('catalog index', () => {
 });
 
 describe('services that left the catalog (DD252)', () => {
-  const RETIRED = ['adaptacao-para-acessibilidade', 'armador-de-ferro', 'azulejista', 'caca-vazamento', 'captacao-e-reuso-de-agua-da-chuva'];
+  // The others that left are part of a main service: test/catalog-merge.test.ts
+  const RETIRED = ['adaptacao-para-acessibilidade', 'armador-de-ferro', 'captacao-e-reuso-de-agua-da-chuva'];
   const KEPT = ['jardineiro', 'pintor', 'montador-de-moveis', 'diarista', 'secretario-executivo', 'baba', 'cuidador-de-idosos', 'pedreiro'];
 
   it('are in no list, area, category or search, and only their name is still known', () => {
-    expect(RETIRED_OCCUPATIONS.map(o => o.slug).sort()).toEqual(RETIRED);
+    expect(RETIRED_OCCUPATIONS.filter(o => !findActiveOccupation(o.slug)).map(o => o.slug).sort()).toEqual(RETIRED);
     const listed = new Set([...OCCUPATIONS, ...AREAS.flatMap(area => area.occupations)].map(o => o.slug));
     for (const slug of RETIRED) {
       const { name } = findOccupation(slug)!;

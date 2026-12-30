@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { OCCUPATIONS, findOccupation } from '../catalog';
+import { OCCUPATIONS, findActiveOccupation, findOccupation } from '../catalog';
 import intents from '../catalog/intents.json';
 import { LAUNCH_AREA_SLUGS } from '../catalog/prose.mjs';
 import { createLexicalEngine, editDistance, foldText, queryTokens, stem } from '../catalog/lexicalSearch';
@@ -18,6 +18,8 @@ import {
 
 const engine = createLexicalEngine(OCCUPATIONS, intents);
 const top = (text: string, limit = 3) => engine.rank(text, limit).map(occupation => occupation.slug);
+/** The labels are frozen with the names of their day: a service merged since then is its main one (DD253). */
+const today = (slugs: readonly string[]): string[] => slugs.map(slug => findActiveOccupation(slug)?.slug ?? slug);
 
 describe('catalog/intents.json', () => {
   it('only names occupations that exist in the catalog', () => {
@@ -56,7 +58,7 @@ describe('lexical search engine', () => {
       ['minha pia está vazando', 'encanador'],
       ['limpar a casa', 'diarista'],
       ['eletrecista', 'eletricista-residencial-e-comercial'],
-      ['aula de inglês', 'aulas-de-ingles'],
+      ['aula de inglês', 'aulas-de-idiomas'],
     ] as const;
     for (const [text, slug] of targets) {
       expect(findOccupation(slug), slug).toBeDefined();
@@ -67,7 +69,7 @@ describe('lexical search engine', () => {
   it('hits the 20 frozen lay phrases in the top 3', () => {
     expect(FRASES_LEIGAS).toHaveLength(20);
     for (const frase of FRASES_LEIGAS) for (const slug of frase.expected) expect(findOccupation(slug), slug).toBeDefined();
-    const misses = FRASES_LEIGAS.filter(frase => !frase.expected.some(slug => top(frase.text).includes(slug)));
+    const misses = FRASES_LEIGAS.filter(frase => !today(frase.expected).some(slug => top(frase.text).includes(slug)));
     expect(misses.map(frase => frase.text)).toEqual([]);
   });
 
@@ -76,7 +78,7 @@ describe('lexical search engine', () => {
     ['who works', FRASES_DE_QUEM_TRABALHA],
   ])('answers first what %s means', (_, frases) => {
     for (const frase of frases) for (const slug of frase.expected) expect(findOccupation(slug), slug).toBeDefined();
-    const misses = frases.filter(frase => !frase.expected.includes(top(frase.text, 1)[0]));
+    const misses = frases.filter(frase => !today(frase.expected).includes(top(frase.text, 1)[0]));
     expect(misses.map(frase => `${frase.text} -> ${top(frase.text).join(', ')}`)).toEqual([]);
   });
 
@@ -87,8 +89,9 @@ describe('lexical search engine', () => {
     const lost: string[] = [];
     let hits = 0;
     for (const item of cases) {
-      const now = hit(top(item.text), item.expected);
-      const before = hit(searchOccupations(OCCUPATIONS, item.text, 3).map(occupation => occupation.slug), item.expected);
+      const expected = today(item.expected);
+      const now = hit(top(item.text), expected);
+      const before = hit(searchOccupations(OCCUPATIONS, item.text, 3).map(occupation => occupation.slug), expected);
       if (now) hits++;
       if (before && !now) lost.push(item.id);
     }
@@ -172,7 +175,7 @@ describe('lexical search engine', () => {
   it('knows that a day of the week says when, not what', () => {
     expect(top('faxineira pra sexta feira')).toEqual(['diarista']);
     expect(top('babá no sábado')).toContain('baba');
-    expect(top('segunda opinião médica', 1)).toEqual(['segunda-opiniao-medica']);
+    expect(top('segunda opinião médica', 1)).toEqual(today(['segunda-opiniao-medica']));
     expect(top('estande pra feira')).toContain('montagem-de-estandes-e-cenografia');
   });
 
@@ -226,7 +229,7 @@ describe('lexical search engine', () => {
   });
 
   it('reads as the words they are "constructor", which every object of the language has, and "do-in"', () => {
-    for (const slug of top('constructor')) expect(slug).toMatch(/^constru/);
+    for (const slug of top('constructor')) expect(JSON.stringify(findOccupation(slug)), slug).toMatch(/constru/i);
     for (const text of ['do-in', 'do in']) expect(top(text, 1), text).toEqual(['shiatsu-e-acupressao']);
   });
 
@@ -236,7 +239,7 @@ describe('lexical search engine', () => {
     for (const text of FRASES_DE_CORRIDA) expect(services(text).filter(slug => drivers.includes(slug)), text).toEqual([]);
     // The other drivers are still a service, and so is everything else the words mean
     expect(services('motorista')).toContain('motorista-particular');
-    expect(services('me leva no hospital')).toContain('acompanhante-hospitalar-idosos');
+    expect(services('me leva no hospital')).toContain('cuidador-de-idosos');
     // Who works as one still finds the trade
     expect(top('sou taxista', 1)).toEqual(['taxista']);
     expect(engine.rank('uber').map(occupation => occupation.slug)).toContain('motorista-de-aplicativo');
@@ -245,11 +248,11 @@ describe('lexical search engine', () => {
   it('adds to the way to the rides at most two services, the ones the phrase is about', () => {
     const services = (text: string) => engine.services(text).map(occupation => occupation.slug);
     for (const text of FRASES_DE_CORRIDA) expect(services(text).length, text).toBeLessThanOrEqual(2);
-    expect(services('preciso ir no hospital')).toEqual(['acompanhante-hospitalar-idosos', 'motorista-particular-e-motorista-da-vez']);
-    expect(services('preciso de um carro para me levar')).toEqual(['motorista-particular-e-motorista-da-vez']);
+    expect(services('preciso ir no hospital')).toEqual(['cuidador-de-idosos', 'motorista-particular']);
+    expect(services('preciso de um carro para me levar')).toEqual(['motorista-particular']);
     expect(services('ir para o aeroporto')).toEqual(['transfer-de-aeroporto']);
     // Not the mechanic, for the "motor" in it
-    expect(services('motorista')).toEqual(['motorista-particular', 'motorista-particular-e-motorista-da-vez']);
+    expect(services('motorista')).toEqual(['motorista-particular', 'transporte-executivo']);
     // "trabalho" and "centro" alone would bring occupational medicine and a day centre
     for (const text of ['me busca no trabalho', 'preciso ir ao centro', 'carona']) expect(services(text), text).toEqual([]);
   });

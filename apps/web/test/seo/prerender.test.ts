@@ -345,6 +345,22 @@ describe('prerender: writing dist/', () => {
     expect(base).not.toMatch(/sitemap/i);
   });
 
+  it('sends the old address of a merged service to the main one, and leaves the fallback of the app last', () => {
+    const base = readFileSync(join(ROOT, 'public', '_redirects'), 'utf8');
+    const { merged, areas } = mod.loadInputs(ROOT, () => {});
+    const once = mod.buildRedirects(base, merged);
+    const lines = once.trimEnd().split('\n');
+    expect(lines).toHaveLength(merged.length + 1);
+    expect(lines).toContain('/servicos/aulas-de-ingles /servicos/aulas-de-idiomas 301');
+    expect(lines.at(-1)).toBe('/* /index.html 200');
+    // Straight to a page that exists, never through another redirect
+    const pages = new Set(areas.flatMap(area => area.occupations.map(occupation => `/servicos/${occupation.slug}`)));
+    expect(lines.slice(0, -1).filter(line => !pages.has(line.split(' ')[1]))).toEqual([]);
+    // The same dist twice
+    expect(mod.buildRedirects(once, merged)).toBe(once);
+    expect(() => mod.buildRedirects(base, Array.from({ length: mod.REDIRECT_LIMIT }, () => merged[0]))).toThrow(/limite/);
+  });
+
   it('generates nothing in native mode', () => {
     const { dist } = makeProject(smallInputs());
     const out = execFileSync('node', [SCRIPT, '--mode', 'native', '--dist', dist], { encoding: 'utf8', cwd: ROOT });

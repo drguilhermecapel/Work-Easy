@@ -52,6 +52,8 @@ export interface Occupation {
   areaSlug: string;
   /** Display grouping within the area. Never a booking or billing identifier. */
   family: string;
+  /** What else finds this service: names and synonyms of the ones merged into it (DD253). For searches only, never shown. */
+  aliases?: string[];
 }
 
 export interface Area {

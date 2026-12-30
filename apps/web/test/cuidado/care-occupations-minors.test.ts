@@ -11,7 +11,7 @@ vi.mock('../../services/client', () => ({
 }));
 
 const { listCareOccupations } = await import('../../services/care');
-const { loadPolicies } = await import('../../catalog');
+const { findActiveOccupation, loadPolicies } = await import('../../catalog');
 
 describe('care occupations', () => {
   it('does not offer an occupation aimed at minors (DD45)', async () => {
@@ -24,8 +24,12 @@ describe('care occupations', () => {
   it('keeps the adult care occupations that are priced by shift', async () => {
     const offered = (await listCareOccupations()).map(o => o.slug);
     const policies = await loadPolicies();
-    const adults = Object.entries(policies).filter(([, p]) => p.priceUnits.includes('plantao') && !p.audienceMinors).map(([s]) => s);
+    const adults = Object.entries(policies).filter(([, p]) => p.priceUnits.includes('plantao') && !p.audienceMinors).map(([s]) => s)
+      .filter(slug => findActiveOccupation(slug)?.slug === slug);
     expect(adults.length).toBeGreaterThan(0);
     for (const slug of adults) expect(offered, slug).toContain(slug);
+    // Hospital nursing is one service since DD253, and still works by shift
+    expect(offered).toContain('enfermeiro');
+    expect(offered).not.toContain('enfermagem-em-terapia-intensiva');
   });
 });

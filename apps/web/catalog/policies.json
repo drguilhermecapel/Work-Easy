@@ -24,7 +24,8 @@
   ],
   "locations": [
    "domicilio",
-   "empresa_cliente"
+   "empresa_cliente",
+   "externo"
   ],
   "notes": "Reparos, alvenaria e acabamentos sem projeto estrutural. Obra estrutural, ampliação ou laudo exige engenheiro ou arquiteto com ART/RRT; o app não oferece esse escopo ao pedreiro.",
   "confidence": "a_confirmar",
@@ -56,11 +57,13 @@
    "hora",
    "dia",
    "servico",
-   "m2"
+   "m2",
+   "projeto"
   ],
   "locations": [
    "domicilio",
-   "empresa_cliente"
+   "empresa_cliente",
+   "estabelecimento"
   ],
   "notes": "Pintura interna e externa de baixa altura, com massa e acabamento. Trabalho com risco de queda acima de 2 m segue a NR-35 (item 35.2.1). Fachadas têm item próprio (Pintor de fachada).",
   "confidence": "a_confirmar",
@@ -152,12 +155,14 @@
    "dia",
    "servico",
    "m2",
-   "projeto"
+   "projeto",
+   "visita"
   ],
   "locations": [
    "domicilio",
    "estabelecimento",
-   "empresa_cliente"
+   "empresa_cliente",
+   "externo"
   ],
   "notes": "Portões, grades, esquadrias e estruturas metálicas leves, fabricados na oficina e instalados no local. Estrutura de grande porte exige projeto de engenheiro com ART.",
   "confidence": "a_confirmar",
@@ -222,7 +227,8 @@
    "hora",
    "dia",
    "servico",
-   "visita"
+   "visita",
+   "projeto"
   ],
   "locations": [
    "domicilio",
@@ -255,7 +261,9 @@
    "hora",
    "servico",
    "m2",
-   "projeto"
+   "projeto",
+   "pacote",
+   "visita"
   ],
   "locations": [
    "domicilio",
@@ -317,7 +325,9 @@
    "servico",
    "m2",
    "projeto",
-   "visita"
+   "visita",
+   "hora",
+   "dia"
   ],
   "locations": [
    "domicilio",
@@ -376,11 +386,13 @@
    "dia",
    "servico",
    "m2",
-   "visita"
+   "visita",
+   "projeto"
   ],
   "locations": [
    "domicilio",
-   "empresa_cliente"
+   "empresa_cliente",
+   "externo"
   ],
   "notes": "Telhas, madeiramento e goteiras. Trabalho em altura exige treinamento da NR-35, que o app pedirá; estrutura de grande porte exige engenheiro com ART.",
   "confidence": "a_confirmar",
@@ -410,7 +422,8 @@
   "priceUnits": [
    "dia",
    "servico",
-   "m2"
+   "m2",
+   "projeto"
   ],
   "locations": [
    "domicilio",
@@ -471,7 +484,9 @@
   "priceUnits": [
    "m2",
    "mes",
-   "projeto"
+   "projeto",
+   "dia",
+   "servico"
   ],
   "locations": [
    "domicilio",
@@ -598,11 +613,15 @@
    "dia",
    "servico",
    "m2",
-   "projeto"
+   "projeto",
+   "pacote",
+   "visita"
   ],
   "locations": [
    "domicilio",
-   "empresa_cliente"
+   "empresa_cliente",
+   "estabelecimento",
+   "externo"
   ],
   "notes": "Estruturas, fôrmas, decks e pergolados de madeira. Móveis sob medida são marcenaria; estrutura de telhado de grande porte exige projeto de engenheiro.",
   "confidence": "a_confirmar",
@@ -901,14 +920,16 @@
   ],
   "backgroundCheck": false,
   "billing": "sob_consulta_juridica",
-  "ratingRanking": true,
+  "ratingRanking": false,
   "laborLock": false,
   "providerType": "autonomo_ou_empresa",
   "audienceMinors": false,
   "priceUnits": [
    "dia",
    "servico",
-   "projeto"
+   "projeto",
+   "pacote",
+   "visita"
   ],
   "locations": [
    "domicilio",
@@ -1144,7 +1165,8 @@
   "priceUnits": [
    "servico",
    "m2",
-   "visita"
+   "visita",
+   "pacote"
   ],
   "locations": [
    "domicilio",
@@ -1519,7 +1541,8 @@
    "hora",
    "dia",
    "servico",
-   "mes"
+   "mes",
+   "projeto"
   ],
   "locations": [
    "domicilio",
@@ -1583,7 +1606,8 @@
   "priceUnits": [
    "m2",
    "mes",
-   "projeto"
+   "projeto",
+   "servico"
   ],
   "locations": [
    "domicilio",
@@ -2212,10 +2236,14 @@
   "priceUnits": [
    "hora",
    "dia",
-   "servico"
+   "servico",
+   "pacote",
+   "evento"
   ],
   "locations": [
-   "domicilio"
+   "domicilio",
+   "empresa_cliente",
+   "externo"
   ],
   "notes": "Limpeza da casa por diária, nos cômodos combinados antes. No pedido, diga o tamanho da casa e se os produtos são seus. Até 2 dias por semana na mesma casa; acima disso há vínculo doméstico (LC 150/2015), e o app limita a recorrência.",
   "confidence": "conferido",
@@ -2243,7 +2271,8 @@
    "dia",
    "servico",
    "m2",
-   "projeto"
+   "projeto",
+   "hora"
   ],
   "locations": [
    "domicilio",
@@ -2274,11 +2303,13 @@
   "priceUnits": [
    "servico",
    "pacote",
-   "visita"
+   "visita",
+   "m2"
   ],
   "locations": [
    "domicilio",
-   "empresa_cliente"
+   "empresa_cliente",
+   "estabelecimento"
   ],
   "notes": "Higienização de sofás, poltronas e cadeiras com extratora, no local. Produto usado e tempo de secagem constam do orçamento.",
   "confidence": "a_confirmar",
@@ -2307,7 +2338,9 @@
    "hora",
    "servico",
    "mes",
-   "visita"
+   "visita",
+   "m2",
+   "projeto"
   ],
   "locations": [
    "domicilio",
@@ -2341,7 +2374,8 @@
    "servico",
    "m2",
    "mes",
-   "visita"
+   "visita",
+   "pacote"
   ],
   "locations": [
    "domicilio",
@@ -2469,11 +2503,14 @@
    "dia",
    "servico",
    "m2",
-   "visita"
+   "visita",
+   "hora",
+   "mes"
   ],
   "locations": [
    "domicilio",
-   "empresa_cliente"
+   "empresa_cliente",
+   "externo"
   ],
   "notes": "Limpeza de janelas, vitrines e fachadas de vidro. Trabalho em altura (andaime, cadeirinha ou rapel) exige treinamento da NR-35 e proteção contra queda.",
   "confidence": "a_confirmar",
@@ -2530,10 +2567,15 @@
    "hora",
    "dia",
    "servico",
-   "mes"
+   "mes",
+   "m2",
+   "projeto",
+   "pacote",
+   "visita"
   ],
   "locations": [
-   "empresa_cliente"
+   "empresa_cliente",
+   "domicilio"
   ],
   "notes": "Limpeza recorrente ou avulsa de escritórios, lojas e consultórios. O acesso a documentos e equipamentos justifica a conferência de antecedentes.",
   "confidence": "a_confirmar",
@@ -2815,7 +2857,8 @@
   "priceUnits": [
    "servico",
    "m2",
-   "projeto"
+   "projeto",
+   "dia"
   ],
   "locations": [
    "domicilio",
@@ -3318,7 +3361,8 @@
   ],
   "locations": [
    "domicilio",
-   "estabelecimento"
+   "estabelecimento",
+   "empresa_cliente"
   ],
   "notes": "CDC art. 40: orçamento prévio discriminado (lido na Câmara). Painel e fonte exigem técnico capacitado em eletrônica (sem conferência). Em domicílio: antecedentes (regra do produto).",
   "confidence": "a_confirmar",
@@ -3346,7 +3390,9 @@
   "priceUnits": [
    "hora",
    "servico",
-   "visita"
+   "visita",
+   "mes",
+   "projeto"
   ],
   "locations": [
    "domicilio",
@@ -3465,7 +3511,8 @@
   "priceUnits": [
    "servico",
    "mes",
-   "visita"
+   "visita",
+   "pacote"
   ],
   "locations": [
    "domicilio",
@@ -3645,7 +3692,8 @@
   ],
   "locations": [
    "domicilio",
-   "estabelecimento"
+   "estabelecimento",
+   "empresa_cliente"
   ],
   "notes": "Orçamento prévio discriminando mão de obra, materiais, pagamento e prazos (CDC, art. 40). Peças originais e novas ou com especificações do fabricante (art. 21); outras só com autorização do cliente. Domicílio: antecedentes (plataforma).",
   "confidence": "a_confirmar",
@@ -3698,7 +3746,9 @@
   "audienceMinors": false,
   "priceUnits": [
    "servico",
-   "visita"
+   "visita",
+   "hora",
+   "projeto"
   ],
   "locations": [
    "domicilio",
@@ -3815,7 +3865,8 @@
   "audienceMinors": false,
   "priceUnits": [
    "servico",
-   "visita"
+   "visita",
+   "hora"
   ],
   "locations": [
    "domicilio",
@@ -3872,7 +3923,8 @@
   "priceUnits": [
    "servico",
    "pacote",
-   "visita"
+   "visita",
+   "hora"
   ],
   "locations": [
    "domicilio",
@@ -3904,11 +3956,13 @@
   "priceUnits": [
    "servico",
    "mes",
-   "visita"
+   "visita",
+   "pacote"
   ],
   "locations": [
    "estabelecimento",
-   "empresa_cliente"
+   "empresa_cliente",
+   "externo"
   ],
   "notes": "Balança de comércio é instrumento de metrologia legal: reparo e aferição podem exigir reparador autorizado pelo Inmetro/IPEM (a confirmar). Orçamento prévio por escrito (CDC art. 40).",
   "confidence": "a_confirmar",
@@ -4061,7 +4115,8 @@
   "audienceMinors": false,
   "priceUnits": [
    "servico",
-   "visita"
+   "visita",
+   "projeto"
   ],
   "locations": [
    "domicilio",
@@ -4416,10 +4471,13 @@
   "priceUnits": [
    "servico",
    "mes",
-   "visita"
+   "visita",
+   "hora",
+   "projeto"
   ],
   "locations": [
-   "empresa_cliente"
+   "empresa_cliente",
+   "estabelecimento"
   ],
   "notes": "Equipamentos a gás exigem técnico habilitado em gás; máquinas com partes móveis seguem a NR-12. Orçamento prévio discriminado (CDC art. 40). Atende no local do cliente.",
   "confidence": "a_confirmar",
@@ -4530,11 +4588,13 @@
   "priceUnits": [
    "servico",
    "mes",
-   "visita"
+   "visita",
+   "hora"
   ],
   "locations": [
    "estabelecimento",
-   "empresa_cliente"
+   "empresa_cliente",
+   "domicilio"
   ],
   "notes": "Lei 6.437/1977, art. 10, III (lido): oficinas e serviços de aparelhos para uso odontológico sem licença do órgão sanitário são infração. RDC 509/2021 (clínicas): sem conferência, Anvisa não aberta.",
   "confidence": "a_confirmar",
@@ -4648,11 +4708,14 @@
   "audienceMinors": false,
   "priceUnits": [
    "servico",
-   "visita"
+   "visita",
+   "hora"
   ],
   "locations": [
    "domicilio",
-   "empresa_cliente"
+   "empresa_cliente",
+   "estabelecimento",
+   "externo"
   ],
   "notes": "Envolve elétrica e hidráulica; em poço ou cisterna há risco de espaço confinado (norma não conferida). Orçamento prévio discriminando valores, pagamento e datas (CDC, art. 40). Em domicílio: antecedentes.",
   "confidence": "a_confirmar",
@@ -4903,7 +4966,9 @@
   "priceUnits": [
    "servico",
    "projeto",
-   "visita"
+   "visita",
+   "hora",
+   "pacote"
   ],
   "locations": [
    "domicilio",
@@ -5125,11 +5190,14 @@
    "hora",
    "dia",
    "servico",
-   "visita"
+   "visita",
+   "m2",
+   "projeto"
   ],
   "locations": [
    "domicilio",
-   "empresa_cliente"
+   "empresa_cliente",
+   "externo"
   ],
   "notes": "Chamados e reparos em baixa tensão (NBR 5410). Treinamento NR-10 (10.8.8). Obras novas ou aumento de carga podem exigir projeto assinado por habilitado, com ART (Lei 6.496, art. 1º; NR-10, 10.3.8). Em domicílio: antecedentes.",
   "confidence": "a_confirmar",
@@ -5159,7 +5227,8 @@
    "dia",
    "servico",
    "mes",
-   "projeto"
+   "projeto",
+   "visita"
   ],
   "locations": [
    "empresa_cliente"
@@ -5231,11 +5300,13 @@
    "hora",
    "servico",
    "projeto",
-   "visita"
+   "visita",
+   "mes"
   ],
   "locations": [
    "domicilio",
-   "online"
+   "online",
+   "empresa_cliente"
   ],
   "notes": "Baixa tensão e redes; NR-10: curso básico 40 h, reciclagem bienal (Portaria 598/2004). Câmeras e assistentes de voz: LGPD, dado pessoal (art. 5º, I). Casa nova: NBR 5410, não conferida. Domicílio: antecedentes, regra interna.",
   "confidence": "a_confirmar",
@@ -5332,12 +5403,14 @@
    "servico",
    "mes",
    "projeto",
-   "visita"
+   "visita",
+   "hora"
   ],
   "locations": [
    "domicilio",
    "empresa_cliente",
-   "externo"
+   "externo",
+   "estabelecimento"
   ],
   "notes": "Exige quadro de transferência, armazenamento seguro de combustível e NR-10 (a confirmar). Serviço de engenharia exige ART sem limite de porte (Lei 6.496/1977, art. 1º). Em domicílio: antecedentes.",
   "confidence": "a_confirmar",
@@ -5427,7 +5500,8 @@
   "audienceMinors": false,
   "priceUnits": [
    "servico",
-   "visita"
+   "visita",
+   "mes"
   ],
   "locations": [
    "domicilio",
@@ -5558,10 +5632,14 @@
    "servico",
    "m2",
    "mes",
-   "projeto"
+   "projeto",
+   "hora",
+   "visita"
   ],
   "locations": [
-   "empresa_cliente"
+   "empresa_cliente",
+   "online",
+   "externo"
   ],
   "notes": "Sistemas centrais e dutos seguem a NBR 16401 e exigem projeto e responsável técnico com ART/TRT. NR-10 e NR-35 exigidos. Comissão depende de parecer jurídico.",
   "confidence": "a_confirmar",
@@ -5784,10 +5862,12 @@
   "priceUnits": [
    "servico",
    "projeto",
-   "visita"
+   "visita",
+   "dia"
   ],
   "locations": [
-   "empresa_cliente"
+   "empresa_cliente",
+   "externo"
   ],
   "notes": "Laudo e prontuário exigem engenheiro ou técnico habilitado com ART/TRT (NR-10, item 10.2). Comissão depende de parecer jurídico.",
   "confidence": "a_confirmar",
@@ -6131,14 +6211,17 @@
   "ratingRanking": true,
   "laborLock": false,
   "providerType": "autonomo_ou_empresa",
-  "audienceMinors": false,
+  "audienceMinors": true,
   "priceUnits": [
    "servico",
-   "pacote"
+   "pacote",
+   "evento",
+   "visita"
   ],
   "locations": [
    "domicilio",
-   "estabelecimento"
+   "estabelecimento",
+   "externo"
   ],
   "notes": "Sem registro profissional (Lei 12.592/2012); materiais esterilizados (art. 4º). Salão-parceiro segue a Lei 13.352/2016. Atendimento em casa exige checagem de antecedentes.",
   "confidence": "conferido",
@@ -6192,7 +6275,7 @@
   "ratingRanking": true,
   "laborLock": false,
   "providerType": "autonomo_ou_empresa",
-  "audienceMinors": false,
+  "audienceMinors": true,
   "priceUnits": [
    "hora",
    "servico",
@@ -6323,7 +6406,8 @@
   "audienceMinors": false,
   "priceUnits": [
    "servico",
-   "pacote"
+   "pacote",
+   "sessao"
   ],
   "locations": [
    "domicilio",
@@ -6350,16 +6434,18 @@
   "ratingRanking": true,
   "laborLock": false,
   "providerType": "autonomo_ou_empresa",
-  "audienceMinors": false,
+  "audienceMinors": true,
   "priceUnits": [
    "hora",
    "sessao",
-   "pacote"
+   "pacote",
+   "aula"
   ],
   "locations": [
    "domicilio",
    "estabelecimento",
-   "empresa_cliente"
+   "empresa_cliente",
+   "online"
   ],
   "notes": "Ocupação sem lei nem conselho (PL 1.262/2023 em tramitação). Não pratica fisioterapia, não diagnostica nem trata doenças (DL 938/1969; Lei 12.842/2013). Em casa: antecedentes.",
   "confidence": "conferido",
@@ -7414,7 +7500,7 @@
   "ratingRanking": true,
   "laborLock": false,
   "providerType": "autonomo_ou_empresa",
-  "audienceMinors": false,
+  "audienceMinors": true,
   "priceUnits": [
    "hora",
    "mes",
@@ -7458,7 +7544,8 @@
   "locations": [
    "domicilio",
    "online",
-   "estabelecimento"
+   "estabelecimento",
+   "empresa_cliente"
   ],
   "notes": "Instrumentos e teoria sem item próprio. A inscrição na OMB não é exigida (STF Tema 738). Crianças e adolescentes são comuns: antecedentes.",
   "confidence": "conferido",
@@ -7486,7 +7573,8 @@
    "hora",
    "mes",
    "pacote",
-   "aula"
+   "aula",
+   "dia"
   ],
   "locations": [
    "domicilio",
@@ -7544,7 +7632,7 @@
   "ratingRanking": true,
   "laborLock": false,
   "providerType": "autonomo_ou_empresa",
-  "audienceMinors": false,
+  "audienceMinors": true,
   "priceUnits": [
    "hora",
    "mes",
@@ -7554,7 +7642,9 @@
   "locations": [
    "domicilio",
    "online",
-   "estabelecimento"
+   "estabelecimento",
+   "empresa_cliente",
+   "externo"
   ],
   "notes": "Aula livre, sem registro profissional. Material fica por conta do aluno ou do professor, combinado antes. Em casa do cliente exige antecedentes.",
   "confidence": "a_confirmar",
@@ -7586,7 +7676,8 @@
    "domicilio",
    "online",
    "estabelecimento",
-   "empresa_cliente"
+   "empresa_cliente",
+   "externo"
   ],
   "notes": "Lei 9.696/1998 não menciona dança: arts. 1º e 3º tratam de Educação Física, com registro no CREF. CREF em aula de condicionamento físico: a confirmar. Crianças e adolescentes: antecedentes.",
   "confidence": "conferido",
@@ -7615,7 +7706,8 @@
    "hora",
    "mes",
    "pacote",
-   "aula"
+   "aula",
+   "sessao"
   ],
   "locations": [
    "domicilio",
@@ -8549,13 +8641,15 @@
    "hora",
    "mes",
    "pacote",
-   "aula"
+   "aula",
+   "evento"
   ],
   "locations": [
    "domicilio",
    "online",
    "estabelecimento",
-   "empresa_cliente"
+   "empresa_cliente",
+   "externo"
   ],
   "notes": "Aula livre, sem registro de professor (a confirmar). Aluno menor em espetáculo público ou ensaio depende de alvará judicial (ECA, art. 149, II, a). Artista que atua profissionalmente se registra na DRT (Lei 6.533/1978, art. 6º).",
   "confidence": "a_confirmar",
@@ -8705,9 +8799,10 @@
   "legalBasis": "",
   "verification": [
    "documento_selfie",
-   "cadastro_fiscal"
+   "cadastro_fiscal",
+   "antecedentes"
   ],
-  "backgroundCheck": false,
+  "backgroundCheck": true,
   "billing": "comissao_primeiro_servico",
   "ratingRanking": true,
   "laborLock": false,
@@ -8723,7 +8818,8 @@
   "locations": [
    "online",
    "estabelecimento",
-   "empresa_cliente"
+   "empresa_cliente",
+   "domicilio"
   ],
   "notes": "Bartender, florista, recepcionista e afins. Cursos especiais abertos à comunidade, oferecidos por instituições de educação profissional (LDB, art. 42), são distintos dos cursos regulares de técnico. Registro do professor: a confirmar.",
   "confidence": "a_confirmar",
@@ -9167,12 +9263,14 @@
    "hora",
    "sessao",
    "mes",
-   "pacote"
+   "pacote",
+   "aula"
   ],
   "locations": [
    "domicilio",
    "online",
-   "estabelecimento"
+   "estabelecimento",
+   "externo"
   ],
   "notes": "Sem lei federal nem conselho (PL 116/2024 em tramitação). Não usa o título de psicólogo nem faz diagnóstico clínico. Atende crianças: antecedentes e responsável ciente.",
   "confidence": "conferido",
@@ -9198,7 +9296,9 @@
   "priceUnits": [
    "hora",
    "projeto",
-   "pacote"
+   "pacote",
+   "servico",
+   "pagina"
   ],
   "locations": [
    "online",
@@ -10390,7 +10490,9 @@
   "providerType": "autonomo_ou_empresa",
   "audienceMinors": false,
   "priceUnits": [
-   "servico"
+   "servico",
+   "sessao",
+   "pacote"
   ],
   "locations": [
    "online",
@@ -10492,11 +10594,14 @@
   "providerType": "autonomo_ou_empresa",
   "audienceMinors": false,
   "priceUnits": [
-   "servico"
+   "servico",
+   "hora",
+   "mes"
   ],
   "locations": [
    "online",
-   "estabelecimento"
+   "estabelecimento",
+   "empresa_cliente"
   ],
   "notes": "Regular no CRM e RQE em Infectologia. Sem remuneração por paciente encaminhado (CEM, art. 59). Sem ranking nem depoimentos por política do produto. Teleconsulta: Res. CFM 2.314/2022.",
   "confidence": "a_confirmar",
@@ -10560,10 +10665,15 @@
   "audienceMinors": false,
   "priceUnits": [
    "servico",
-   "plantao"
+   "plantao",
+   "hora",
+   "evento"
   ],
   "locations": [
-   "estabelecimento"
+   "estabelecimento",
+   "online",
+   "empresa_cliente",
+   "externo"
   ],
   "notes": "Regular no CRM e RQE em Medicina de Emergência. Sem remuneração por paciente encaminhado (CEM, art. 59). Sem ranking nem depoimentos por política do produto. Contratação por plantão.",
   "confidence": "a_confirmar",
@@ -10630,11 +10740,13 @@
   "priceUnits": [
    "servico",
    "mes",
-   "projeto"
+   "projeto",
+   "dia"
   ],
   "locations": [
    "estabelecimento",
-   "empresa_cliente"
+   "empresa_cliente",
+   "externo"
   ],
   "notes": "CRM regular e RQE em Medicina do Trabalho. Sem comissão por paciente nem ranking ou depoimentos (CFM). ASO e PCMSO seguem a NR-7; contratação por empresa cliente.",
   "confidence": "conferido",
@@ -10794,12 +10906,14 @@
   "priceUnits": [
    "hora",
    "servico",
-   "projeto"
+   "projeto",
+   "mes"
   ],
   "locations": [
    "online",
    "estabelecimento",
-   "externo"
+   "externo",
+   "empresa_cliente"
   ],
   "notes": "RQE em Medicina Legal e Perícia Médica. Sem remuneração por paciente encaminhado (CEM, art. 59). Só perícia particular e assistência técnica: perito oficial e legista ficam fora por política do produto.",
   "confidence": "a_confirmar",
@@ -11030,7 +11144,9 @@
   "providerType": "autonomo_ou_empresa",
   "audienceMinors": false,
   "priceUnits": [
-   "servico"
+   "servico",
+   "sessao",
+   "pacote"
   ],
   "locations": [
    "online",
@@ -11103,7 +11219,8 @@
   "locations": [
    "domicilio",
    "online",
-   "estabelecimento"
+   "estabelecimento",
+   "empresa_cliente"
   ],
   "notes": "CRM regular e RQE em Pediatria. Sem remuneração por paciente (CEM 2.217/2018, art. 59) nem ranking promocional (CFM 2.336/2023, art. 11, XIII). Atende crianças: checagem de antecedentes.",
   "confidence": "conferido",
@@ -11200,7 +11317,9 @@
   "providerType": "autonomo_ou_empresa",
   "audienceMinors": false,
   "priceUnits": [
-   "servico"
+   "servico",
+   "sessao",
+   "pacote"
   ],
   "locations": [
    "online",
@@ -12770,7 +12889,8 @@
    "sessao"
   ],
   "locations": [
-   "estabelecimento"
+   "estabelecimento",
+   "online"
   ],
   "notes": "Não consta na lista de especialidades e áreas do CFM consultada: anunciar título exige RQE de especialidade reconhecida. Só CRM regular; licença sanitária da clínica; sem ranking.",
   "confidence": "a_confirmar",
@@ -13114,11 +13234,14 @@
   "providerType": "autonomo_ou_empresa",
   "audienceMinors": false,
   "priceUnits": [
-   "servico"
+   "servico",
+   "hora",
+   "mes"
   ],
   "locations": [
    "online",
-   "estabelecimento"
+   "estabelecimento",
+   "empresa_cliente"
   ],
   "notes": "CRM regular e RQE em Nutrologia. Sem comissão por paciente nem ranking ou depoimentos (CFM). Não confundir com nutricionista (CRN), que é outra profissão.",
   "confidence": "conferido",
@@ -13501,11 +13624,19 @@
   "audienceMinors": true,
   "priceUnits": [
    "sessao",
-   "mes"
+   "mes",
+   "hora",
+   "servico",
+   "projeto",
+   "pacote",
+   "evento"
   ],
   "locations": [
    "online",
-   "estabelecimento"
+   "estabelecimento",
+   "domicilio",
+   "empresa_cliente",
+   "externo"
   ],
   "notes": "Exige CRP ativo. Inclui psicoterapia (por médico, ver Psiquiatra). CFP veda comissão e intermediar pagamento (art. 2º, o e p). Pagamento direto. Sem avaliação pública.",
   "confidence": "conferido",
@@ -13553,21 +13684,27 @@
   "verification": [
    "documento_selfie",
    "cadastro_fiscal",
-   "registro_profissional"
+   "registro_profissional",
+   "antecedentes"
   ],
-  "backgroundCheck": false,
+  "backgroundCheck": true,
   "billing": "so_assinatura",
   "ratingRanking": false,
   "laborLock": false,
   "providerType": "autonomo",
-  "audienceMinors": false,
+  "audienceMinors": true,
   "priceUnits": [
    "servico",
-   "sessao"
+   "sessao",
+   "hora",
+   "projeto",
+   "visita"
   ],
   "locations": [
    "online",
-   "estabelecimento"
+   "estabelecimento",
+   "domicilio",
+   "externo"
   ],
   "notes": "Exige CRM e título em Psiquiatria. Diagnóstico, receita e psicoterapia médica são atos médicos. Sem comissão por paciente nem nota pública (CEM art. 59). Teleconsulta exige intermediadora no CRM.",
   "confidence": "a_confirmar",
@@ -13597,7 +13734,8 @@
   "priceUnits": [
    "servico",
    "sessao",
-   "projeto"
+   "projeto",
+   "pacote"
   ],
   "locations": [
    "online",
@@ -13791,12 +13929,14 @@
   "priceUnits": [
    "servico",
    "sessao",
-   "projeto"
+   "projeto",
+   "hora"
   ],
   "locations": [
    "online",
    "estabelecimento",
-   "empresa_cliente"
+   "empresa_cliente",
+   "externo"
   ],
   "notes": "Exige CRP ativo. Só testes com parecer favorável do Satepsi, inclusive online (Res. CFP 9/2024, art. 2º). Laudo é do psicólogo. Arma (PF) e CNH exigem credenciamento próprio. Sem comissão (CEPP art. 2º, o e p) nem nota pública.",
   "confidence": "a_confirmar",
@@ -14756,7 +14896,8 @@
    "sessao"
   ],
   "locations": [
-   "estabelecimento"
+   "estabelecimento",
+   "empresa_cliente"
   ],
   "notes": "Laudo: psicólogo com CRP ativo (Decreto 79.822, art. 1º), credenciado pela PF (Decreto 11.615, art. 61). Porte: art. 46, que remete ao art. 10, § 1º, da Lei 10.826 (a confirmar). Não é aprovação prometida. Sem comissão (CFP art. 2º, o e p).",
   "confidence": "a_confirmar",
@@ -15043,9 +15184,10 @@
    "documento_selfie",
    "cadastro_fiscal",
    "registro_profissional",
+   "antecedentes",
    "licenca_orgao"
   ],
-  "backgroundCheck": false,
+  "backgroundCheck": true,
   "billing": "so_assinatura",
   "ratingRanking": false,
   "laborLock": false,
@@ -15054,11 +15196,18 @@
   "priceUnits": [
    "servico",
    "sessao",
-   "pacote"
+   "pacote",
+   "dia",
+   "mes",
+   "projeto",
+   "visita"
   ],
   "locations": [
    "online",
-   "estabelecimento"
+   "estabelecimento",
+   "domicilio",
+   "empresa_cliente",
+   "externo"
   ],
   "notes": "Exige CRO e licença sanitária. Perfil é anúncio: nome e nº do CRO (Cód. Ética, art. 43); preço e promessa: risco. Sem comissão por paciente (art. 20, III) nem compra coletiva (art. 53, XII). Teleodontologia só por dentista (Res. 278/2025).",
   "confidence": "a_confirmar",
@@ -15353,7 +15502,9 @@
    "pacote"
   ],
   "locations": [
-   "estabelecimento"
+   "estabelecimento",
+   "online",
+   "empresa_cliente"
   ],
   "notes": "Anunciar Estomatologia exige título no CRO (Cód. Ética, arts. 24 e 44, II). Foco no diagnóstico precoce do câncer de boca; tratar neoplasia maligna não é do dentista (Res. CFO 284/2026, art. 2º). Sem comissão por paciente (art. 20, III).",
   "confidence": "a_confirmar",
@@ -15519,12 +15670,14 @@
   "priceUnits": [
    "hora",
    "servico",
-   "projeto"
+   "projeto",
+   "mes"
   ],
   "locations": [
    "online",
    "estabelecimento",
-   "externo"
+   "externo",
+   "empresa_cliente"
   ],
   "notes": "Anunciar Odontologia Legal exige título no CRO (Cód. Ética, arts. 24 e 44, II). Perícia particular ou assistência técnica, com isenção; sem acumular perícia e tratamento na mesma entidade (art. 10, III) nem ganho por êxito (VI).",
   "confidence": "a_confirmar",
@@ -15887,7 +16040,9 @@
   "priceUnits": [
    "servico",
    "projeto",
-   "pacote"
+   "pacote",
+   "hora",
+   "dia"
   ],
   "locations": [
    "estabelecimento",
@@ -16278,17 +16433,21 @@
   "ratingRanking": false,
   "laborLock": false,
   "providerType": "autonomo",
-  "audienceMinors": false,
+  "audienceMinors": true,
   "priceUnits": [
    "sessao",
    "mes",
    "pacote",
-   "visita"
+   "visita",
+   "hora",
+   "projeto"
   ],
   "locations": [
    "domicilio",
    "online",
-   "estabelecimento"
+   "estabelecimento",
+   "empresa_cliente",
+   "externo"
   ],
   "notes": "Exige CREFITO ativo; em casa, também antecedentes. Sem comissão por paciente (código do COFFITO). Teleatendimento conforme Res. COFFITO 619/2025. Depoimentos só com autorização do paciente.",
   "confidence": "conferido",
@@ -17054,17 +17213,21 @@
   "ratingRanking": false,
   "laborLock": false,
   "providerType": "autonomo",
-  "audienceMinors": false,
+  "audienceMinors": true,
   "priceUnits": [
    "sessao",
    "mes",
    "pacote",
-   "visita"
+   "visita",
+   "hora",
+   "projeto"
   ],
   "locations": [
    "domicilio",
    "online",
-   "estabelecimento"
+   "estabelecimento",
+   "empresa_cliente",
+   "externo"
   ],
   "notes": "Exige CREFITO ativo e antecedentes. Sem comissão por encaminhamento (Código da TO, art. 30, V). Teleatendimento só como opção (Res. COFFITO 619/2025). Depoimento de paciente só com autorização expressa (Res. 532/2021).",
   "confidence": "conferido",
@@ -17342,7 +17505,9 @@
   "locations": [
    "domicilio",
    "estabelecimento",
-   "externo"
+   "externo",
+   "online",
+   "empresa_cliente"
   ],
   "notes": "ABA é abordagem, não profissão: o app aceita aqui só psicólogo com CRP ativo (NT CFP 23/2025). Atende crianças: antecedentes e autorização dos responsáveis. Sem comissão (CEPP art. 2º, o e p), nota pública nem ranking.",
   "confidence": "a_confirmar",
@@ -17443,12 +17608,16 @@
    "sessao",
    "mes",
    "pacote",
-   "visita"
+   "visita",
+   "hora",
+   "projeto"
   ],
   "locations": [
    "domicilio",
    "online",
-   "estabelecimento"
+   "estabelecimento",
+   "empresa_cliente",
+   "externo"
   ],
   "notes": "Exige CRFa ativo; atende muitas crianças (antecedentes). Sem comissão por paciente e sem anúncio de preços, descontos ou sorteios (Código do CFFa). Teleatendimento: Res. CFFa 580/2020.",
   "confidence": "a_confirmar",
@@ -18357,17 +18526,21 @@
   "ratingRanking": true,
   "laborLock": false,
   "providerType": "autonomo",
-  "audienceMinors": false,
+  "audienceMinors": true,
   "priceUnits": [
    "sessao",
    "mes",
    "pacote",
-   "visita"
+   "visita",
+   "hora",
+   "projeto"
   ],
   "locations": [
    "domicilio",
    "online",
-   "estabelecimento"
+   "estabelecimento",
+   "empresa_cliente",
+   "externo"
   ],
   "notes": "Exige CRN ativo. Telenutrição: e-Nutricionista (Res. CFN 760/2023, art. 5º). Até 23/01/2027, sem honorários/promoções como publicidade (Res. CFN 599/2018, art. 57); depois, preço divulgável sem termos enganosos (Res. CFN 856/2026, art. 68).",
   "confidence": "a_confirmar",
@@ -18964,7 +19137,8 @@
   "locations": [
    "online",
    "estabelecimento",
-   "empresa_cliente"
+   "empresa_cliente",
+   "externo"
   ],
   "notes": "Cardápios, produção e supervisão em refeitórios, restaurantes institucionais e cozinhas industriais; exige CRN ativo. Direção de serviços de alimentação é atividade do nutricionista (Lei 8.234/1991).",
   "confidence": "a_confirmar",
@@ -19801,12 +19975,18 @@
    "hora",
    "servico",
    "sessao",
-   "visita"
+   "visita",
+   "mes",
+   "projeto",
+   "pacote",
+   "plantao"
   ],
   "locations": [
    "domicilio",
    "online",
-   "estabelecimento"
+   "estabelecimento",
+   "empresa_cliente",
+   "externo"
   ],
   "notes": "Exige inscrição no COREN (Lei 7.498/1986, art. 2). Atos privativos (art. 11, I). Prescrição de medicamentos só em programa de saúde pública ou rotina aprovada (art. 11, II, c). Comissão em análise jurídica; em casa, exige antecedentes.",
   "confidence": "conferido",
@@ -20354,18 +20534,20 @@
   ],
   "backgroundCheck": true,
   "billing": "sob_consulta_juridica",
-  "ratingRanking": true,
+  "ratingRanking": false,
   "laborLock": false,
   "providerType": "somente_empresa_licenciada",
   "audienceMinors": true,
   "priceUnits": [
    "servico",
    "pacote",
-   "visita"
+   "visita",
+   "evento"
   ],
   "locations": [
    "domicilio",
-   "empresa_cliente"
+   "empresa_cliente",
+   "estabelecimento"
   ],
   "notes": "Só serviço de vacinação com licença sanitária, responsável técnico e cadeia de frio; vacinas de origem regular. Menores só com responsável presente. Comissão em análise jurídica.",
   "confidence": "a_confirmar",
@@ -20563,12 +20745,15 @@
    "hora",
    "sessao",
    "pacote",
-   "visita"
+   "visita",
+   "mes",
+   "evento"
   ],
   "locations": [
    "domicilio",
    "online",
-   "estabelecimento"
+   "estabelecimento",
+   "empresa_cliente"
   ],
   "notes": "Cuidado de enfermagem a crianças e recém-nascidos, com responsável presente e antecedentes exigidos. Sem diagnóstico nem prescrição médica; urgências vão ao serviço de saúde.",
   "confidence": "conferido",
@@ -21468,9 +21653,10 @@
   "verification": [
    "documento_selfie",
    "cadastro_fiscal",
-   "registro_profissional"
+   "registro_profissional",
+   "antecedentes"
   ],
-  "backgroundCheck": false,
+  "backgroundCheck": true,
   "billing": "sob_consulta_juridica",
   "ratingRanking": false,
   "laborLock": false,
@@ -21480,12 +21666,14 @@
    "hora",
    "servico",
    "sessao",
-   "mes"
+   "mes",
+   "projeto"
   ],
   "locations": [
    "online",
    "estabelecimento",
-   "empresa_cliente"
+   "empresa_cliente",
+   "domicilio"
   ],
   "notes": "Consulta e acompanhamento do uso de medicamentos, nos limites do CFF. Atendimento online exige plataforma registrada no CRF (Res. CFF 727/2022). Venda só em farmácia licenciada. Comissão sob consulta.",
   "confidence": "a_confirmar",
@@ -21716,7 +21904,10 @@
   "priceUnits": [
    "hora",
    "servico",
-   "sessao"
+   "sessao",
+   "mes",
+   "projeto",
+   "pacote"
   ],
   "locations": [
    "online",
@@ -21917,11 +22108,13 @@
   "priceUnits": [
    "hora",
    "servico",
-   "mes"
+   "mes",
+   "projeto"
   ],
   "locations": [
    "online",
-   "estabelecimento"
+   "estabelecimento",
+   "empresa_cliente"
   ],
   "notes": "Laudo anatomopatológico é ato médico (CRM e título). Material de biópsia segue para laboratório com licença sanitária; a plataforma não recebe nem transporta amostras. Sem comissão (CFM).",
   "confidence": "conferido",
@@ -22545,14 +22738,15 @@
    "documento_selfie",
    "cadastro_fiscal",
    "registro_profissional",
+   "antecedentes",
    "licenca_orgao"
   ],
-  "backgroundCheck": false,
+  "backgroundCheck": true,
   "billing": "sob_consulta_juridica",
   "ratingRanking": false,
   "laborLock": false,
   "providerType": "somente_empresa_licenciada",
-  "audienceMinors": false,
+  "audienceMinors": true,
   "priceUnits": [
    "servico",
    "pacote"
@@ -23297,7 +23491,8 @@
   ],
   "locations": [
    "online",
-   "estabelecimento"
+   "estabelecimento",
+   "externo"
   ],
   "notes": "Sem lei federal. Atuação complementar à saúde: não diagnostica, não prescreve medicamentos e não promete cura. Anúncio com promessa de cura ou tratamento de doença é recusado.",
   "confidence": "a_confirmar",
@@ -23719,12 +23914,16 @@
   "priceUnits": [
    "hora",
    "sessao",
-   "pacote"
+   "pacote",
+   "aula",
+   "evento"
   ],
   "locations": [
    "domicilio",
    "online",
-   "estabelecimento"
+   "estabelecimento",
+   "empresa_cliente",
+   "externo"
   ],
   "notes": "Termo amplo, sem lei específica: o perfil deve descrever a técnica usada. Sem diagnóstico, prescrição ou promessa de cura; não substitui atendimento médico ou psicológico. Em casa, exige antecedentes.",
   "confidence": "a_confirmar",
@@ -24320,18 +24519,20 @@
   "ratingRanking": true,
   "laborLock": false,
   "providerType": "autonomo",
-  "audienceMinors": false,
+  "audienceMinors": true,
   "priceUnits": [
    "hora",
    "sessao",
    "mes",
-   "pacote"
+   "pacote",
+   "aula"
   ],
   "locations": [
    "domicilio",
    "online",
    "estabelecimento",
-   "externo"
+   "externo",
+   "empresa_cliente"
   ],
   "notes": "Exige CREF ativo para prescrever exercícios (Lei 9.696/1998, art. 3º). O anúncio leva nome e nº do CREF (Código de Ética, art. 4º). Atendimento online segue a Res. CONFEF 542/2024. Treino na casa do cliente exige checagem de antecedentes.",
   "confidence": "conferido",
@@ -24632,10 +24833,14 @@
   "priceUnits": [
    "mes",
    "pacote",
-   "aula"
+   "aula",
+   "evento"
   ],
   "locations": [
-   "estabelecimento"
+   "estabelecimento",
+   "online",
+   "empresa_cliente",
+   "externo"
   ],
   "notes": "Registro no CREF não verificado: Lei 9.696/1998 arts. 1º e 3º sem decisão lida para judô e jiu-jítsu (ADI 7977 contra Res. Confef 448/2022). Atende menores: antecedentes. Graduação e federação informadas serão conferidas.",
   "confidence": "a_confirmar",
@@ -24801,10 +25006,12 @@
   "priceUnits": [
    "hora",
    "pacote",
-   "aula"
+   "aula",
+   "sessao"
   ],
   "locations": [
-   "externo"
+   "externo",
+   "estabelecimento"
   ],
   "notes": "Registro no CREF não verificado: Lei 9.696/1998 arts. 1º e 3º sem decisão lida para surf. Barco ou moto aquática exige habilitação da Marinha (Lei 9.537/1997, a confirmar). Atende menores: antecedentes.",
   "confidence": "a_confirmar",
@@ -25794,10 +26001,16 @@
   "priceUnits": [
    "hora",
    "dia",
-   "plantao"
+   "plantao",
+   "servico",
+   "mes",
+   "pacote",
+   "evento"
   ],
   "locations": [
-   "domicilio"
+   "domicilio",
+   "estabelecimento",
+   "externo"
   ],
   "notes": "Só maiores de 18 anos. Mais de 2 dias por semana na mesma casa gera vínculo doméstico (LC 150/2015); a plataforma intermedia só diárias avulsas. Exige antecedentes.",
   "confidence": "conferido",
@@ -25827,7 +26040,8 @@
    "plantao"
   ],
   "locations": [
-   "domicilio"
+   "domicilio",
+   "estabelecimento"
   ],
   "notes": "Sem lei federal confirmada. Injetáveis e curativos: atividades de enfermagem, só inscritos no COREN (Lei 7.498/86, art. 2º; Dec. 94.406/87, art. 11, III). Mais de 2 dias/semana: vínculo doméstico (LC 150/2015, art. 1º). Exige antecedentes.",
   "confidence": "conferido",
@@ -25856,10 +26070,12 @@
   "priceUnits": [
    "hora",
    "dia",
-   "servico"
+   "servico",
+   "pacote"
   ],
   "locations": [
-   "domicilio"
+   "domicilio",
+   "externo"
   ],
   "notes": "Cozinha na casa do cliente. Mais de 2 dias por semana na mesma casa gera vínculo doméstico (LC 150/2015). Venda de comida preparada exige licença sanitária e não entra aqui.",
   "confidence": "conferido",
@@ -25887,7 +26103,9 @@
   "priceUnits": [
    "hora",
    "dia",
-   "km"
+   "km",
+   "servico",
+   "mes"
   ],
   "locations": [
    "domicilio",
@@ -25919,7 +26137,8 @@
    "hora",
    "sessao",
    "plantao",
-   "pacote"
+   "pacote",
+   "evento"
   ],
   "locations": [
    "domicilio",
@@ -26167,7 +26386,8 @@
   "priceUnits": [
    "hora",
    "dia",
-   "visita"
+   "visita",
+   "pacote"
   ],
   "locations": [
    "domicilio"
@@ -26937,10 +27157,13 @@
   "priceUnits": [
    "servico",
    "pacote",
-   "visita"
+   "visita",
+   "sessao"
   ],
   "locations": [
-   "domicilio"
+   "domicilio",
+   "online",
+   "estabelecimento"
   ],
   "notes": "CRMV ativo. Pets de pequeno porte; em casa, sem cirurgia (salvo sutura superficial, coleta e drenagem) nem anestesia geral, exceto eutanásia (Res. CFMV 1.690/2026, arts. 1º e 6º). Sem comissão por cliente captado (Código, art. 8º, XIII).",
   "confidence": "conferido",
@@ -27671,7 +27894,8 @@
   "priceUnits": [
    "servico",
    "sessao",
-   "pacote"
+   "pacote",
+   "dia"
   ],
   "locations": [
    "estabelecimento"
@@ -28291,7 +28515,8 @@
    "domicilio",
    "estabelecimento",
    "empresa_cliente",
-   "externo"
+   "externo",
+   "online"
   ],
   "notes": "Músico não precisa de inscrição na OMB (STF, Tema 738). Registro de artista na DRT (Lei 6.533/1978, arts. 2º, I e 6º) a confirmar com advogado. Contratada por evento, com repertório e horário em contrato.",
   "confidence": "a_confirmar",
@@ -28352,7 +28577,8 @@
   "priceUnits": [
    "hora",
    "pacote",
-   "evento"
+   "evento",
+   "servico"
   ],
   "locations": [
    "domicilio",
@@ -28405,9 +28631,10 @@
   "legalBasis": "",
   "verification": [
    "documento_selfie",
-   "cadastro_fiscal"
+   "cadastro_fiscal",
+   "antecedentes"
   ],
-  "backgroundCheck": false,
+  "backgroundCheck": true,
   "billing": "comissao_primeiro_servico",
   "ratingRanking": true,
   "laborLock": false,
@@ -28416,7 +28643,8 @@
   "priceUnits": [
    "projeto",
    "pacote",
-   "evento"
+   "evento",
+   "servico"
   ],
   "locations": [
    "domicilio",
@@ -28583,12 +28811,15 @@
   "priceUnits": [
    "hora",
    "dia",
-   "evento"
+   "evento",
+   "servico",
+   "pacote"
   ],
   "locations": [
    "estabelecimento",
    "empresa_cliente",
-   "externo"
+   "externo",
+   "online"
   ],
   "notes": "Contratada por diária ou evento para recepção, credenciamento e orientação de convidados. Não faz vigilância; dados de convidados seguem a LGPD.",
   "confidence": "a_confirmar",
@@ -28646,13 +28877,15 @@
   "priceUnits": [
    "projeto",
    "pacote",
-   "evento"
+   "evento",
+   "hora"
   ],
   "locations": [
    "domicilio",
    "estabelecimento",
    "empresa_cliente",
-   "externo"
+   "externo",
+   "online"
   ],
   "notes": "Organizadora de eventos é prestadora obrigada ao Cadastur (art. 21, IV; art. 22). Intermediação pela plataforma depende de cadastro (art. 22, §3º). Alcance para festas pequenas e MEI a confirmar.",
   "confidence": "a_confirmar",
@@ -28846,13 +29079,15 @@
   "priceUnits": [
    "hora",
    "pacote",
-   "evento"
+   "evento",
+   "servico"
   ],
   "locations": [
    "domicilio",
    "estabelecimento",
    "empresa_cliente",
-   "externo"
+   "externo",
+   "online"
   ],
   "notes": "Caricatura ao vivo por evento ou hora, em festas e eventos corporativos. Materiais, tempo por pessoa e entrega dos desenhos combinados antes.",
   "confidence": "a_confirmar",
@@ -28939,7 +29174,8 @@
    "dia",
    "m2",
    "pacote",
-   "evento"
+   "evento",
+   "servico"
   ],
   "locations": [
    "domicilio",
@@ -29294,7 +29530,9 @@
   "priceUnits": [
    "m2",
    "projeto",
-   "evento"
+   "evento",
+   "hora",
+   "dia"
   ],
   "locations": [
    "estabelecimento",
@@ -29582,7 +29820,9 @@
   "audienceMinors": false,
   "priceUnits": [
    "pacote",
-   "evento"
+   "evento",
+   "hora",
+   "servico"
   ],
   "locations": [
    "domicilio",
@@ -30139,7 +30379,8 @@
   "priceUnits": [
    "servico",
    "mes",
-   "pacote"
+   "pacote",
+   "evento"
   ],
   "locations": [
    "domicilio",
@@ -30373,7 +30614,8 @@
   "priceUnits": [
    "dia",
    "pacote",
-   "evento"
+   "evento",
+   "servico"
   ],
   "locations": [
    "domicilio",
@@ -30542,12 +30784,14 @@
    "hora",
    "dia",
    "servico",
-   "evento"
+   "evento",
+   "pacote"
   ],
   "locations": [
    "domicilio",
    "empresa_cliente",
-   "externo"
+   "externo",
+   "estabelecimento"
   ],
   "notes": "Cozinha no local, por dia ou evento, com antecedentes. Mais de 2 dias por semana na mesma casa gera vínculo doméstico (LC 150/2015). Produção em cozinha própria exige licença sanitária.",
   "confidence": "a_confirmar",
@@ -31009,7 +31253,8 @@
   "priceUnits": [
    "hora",
    "servico",
-   "visita"
+   "visita",
+   "projeto"
   ],
   "locations": [
    "domicilio",
@@ -31027,9 +31272,10 @@
   "legalBasis": "",
   "verification": [
    "documento_selfie",
-   "cadastro_fiscal"
+   "cadastro_fiscal",
+   "antecedentes"
   ],
-  "backgroundCheck": false,
+  "backgroundCheck": true,
   "billing": "comissao_primeiro_servico",
   "ratingRanking": true,
   "laborLock": false,
@@ -31038,12 +31284,15 @@
   "priceUnits": [
    "hora",
    "servico",
-   "visita"
+   "visita",
+   "mes",
+   "pacote"
   ],
   "locations": [
    "domicilio",
    "estabelecimento",
-   "externo"
+   "externo",
+   "empresa_cliente"
   ],
   "notes": "Reparo elétrico e eletrônico em oficina ou a domicílio. Alterações nas características de fábrica do veículo exigem autorização prévia da autoridade competente (CTB, art. 98, caput).",
   "confidence": "a_confirmar",
@@ -31068,10 +31317,13 @@
   "audienceMinors": false,
   "priceUnits": [
    "servico",
-   "projeto"
+   "projeto",
+   "hora",
+   "visita"
   ],
   "locations": [
-   "estabelecimento"
+   "estabelecimento",
+   "externo"
   ],
   "notes": "Serviços que geram resíduos perigosos (tintas e solventes, se assim classificados) devem ter plano de gerenciamento de resíduos (Lei 12.305/2010, art. 20, II, a). Licença da cabine: sem conferência.",
   "confidence": "a_confirmar",
@@ -31186,12 +31438,14 @@
   "audienceMinors": false,
   "priceUnits": [
    "servico",
-   "pacote"
+   "pacote",
+   "projeto"
   ],
   "locations": [
    "domicilio",
    "estabelecimento",
-   "externo"
+   "externo",
+   "empresa_cliente"
   ],
   "notes": "Aplicação no veículo deve respeitar os limites de transparência da Res. CONTRAN 254/2007; película fora do limite gera multa e pode barrar a vistoria.",
   "confidence": "a_confirmar",
@@ -31214,7 +31468,8 @@
   "audienceMinors": false,
   "priceUnits": [
    "servico",
-   "visita"
+   "visita",
+   "pacote"
   ],
   "locations": [
    "domicilio",
@@ -31502,11 +31757,14 @@
   "audienceMinors": false,
   "priceUnits": [
    "servico",
-   "projeto"
+   "projeto",
+   "hora",
+   "m2"
   ],
   "locations": [
    "domicilio",
-   "estabelecimento"
+   "estabelecimento",
+   "externo"
   ],
   "notes": "Serviço sob orçamento, por peça ou projeto. Em bancos com airbag lateral, o revestimento não pode bloquear o acionamento.",
   "confidence": "a_confirmar",
@@ -31558,7 +31816,8 @@
   "priceUnits": [
    "servico",
    "mes",
-   "pacote"
+   "pacote",
+   "visita"
   ],
   "locations": [
    "domicilio",
@@ -32514,9 +32773,10 @@
   "legalBasis": "",
   "verification": [
    "documento_selfie",
-   "cadastro_fiscal"
+   "cadastro_fiscal",
+   "antecedentes"
   ],
-  "backgroundCheck": false,
+  "backgroundCheck": true,
   "billing": "comissao_primeiro_servico",
   "ratingRanking": true,
   "laborLock": false,
@@ -32791,11 +33051,15 @@
    "dia",
    "servico",
    "projeto",
-   "visita"
+   "visita",
+   "hora",
+   "mes"
   ],
   "locations": [
    "domicilio",
-   "empresa_cliente"
+   "empresa_cliente",
+   "online",
+   "estabelecimento"
   ],
   "notes": "Atua em casas e empresas (antecedentes: política própria). NR-35: acima de 2 m com risco de queda; NR-10: risco elétrico (a confirmar). ART (engenharia, Lei 6.496/1977, art. 1º); TRT (atuação compartilhada, Lei 13.639/2018, art. 16).",
   "confidence": "a_confirmar",
@@ -32912,7 +33176,10 @@
   "audienceMinors": false,
   "priceUnits": [
    "servico",
-   "visita"
+   "visita",
+   "mes",
+   "projeto",
+   "km"
   ],
   "locations": [
    "domicilio",
@@ -33103,7 +33370,8 @@
   ],
   "locations": [
    "online",
-   "empresa_cliente"
+   "empresa_cliente",
+   "estabelecimento"
   ],
   "notes": "Acessa dados fiscais e financeiros do comércio: exige antecedentes. A emissão de notas segue as regras da Sefaz; o contratante responde pela escrituração fiscal.",
   "confidence": "a_confirmar",
@@ -33385,7 +33653,8 @@
   "priceUnits": [
    "hora",
    "projeto",
-   "pacote"
+   "pacote",
+   "servico"
   ],
   "locations": [
    "online",
@@ -33527,7 +33796,8 @@
    "hora",
    "servico",
    "projeto",
-   "pacote"
+   "pacote",
+   "pagina"
   ],
   "locations": [
    "online",
@@ -33558,7 +33828,8 @@
   "priceUnits": [
    "hora",
    "servico",
-   "projeto"
+   "projeto",
+   "pacote"
   ],
   "locations": [
    "online"
@@ -33618,10 +33889,12 @@
   "priceUnits": [
    "hora",
    "servico",
-   "pacote"
+   "pacote",
+   "projeto"
   ],
   "locations": [
-   "online"
+   "online",
+   "estabelecimento"
   ],
   "notes": "Uso comercial de imagem de terceiro sem autorização pode ser proibido e indenizado (CC, art. 20; CF, art. 5º, X). Simular documentos ou receitas não é aceito (regra da plataforma); falsificar documento é crime (CP, arts. 297 e 298).",
   "confidence": "conferido",
@@ -33678,12 +33951,15 @@
   "priceUnits": [
    "servico",
    "m2",
-   "projeto"
+   "projeto",
+   "dia",
+   "pacote"
   ],
   "locations": [
    "estabelecimento",
    "empresa_cliente",
-   "externo"
+   "externo",
+   "online"
   ],
   "notes": "Fachadas seguem regras do município (SP: Lei 14.223/2006, Cidade Limpa); o contratante responde pelo licenciamento. Instalação acima de 2 m exige NR-35.",
   "confidence": "a_confirmar",
@@ -33943,7 +34219,8 @@
   "audienceMinors": false,
   "priceUnits": [
    "servico",
-   "pacote"
+   "pacote",
+   "projeto"
   ],
   "locations": [
    "online",
@@ -34303,11 +34580,14 @@
   "priceUnits": [
    "hora",
    "mes",
-   "projeto"
+   "projeto",
+   "servico",
+   "pacote"
   ],
   "locations": [
    "online",
-   "empresa_cliente"
+   "empresa_cliente",
+   "estabelecimento"
   ],
   "notes": "Campanhas seguem o CDC (arts. 36 e 37). Anúncios de médicos, dentistas e advogados seguem as regras do conselho; resultado de vendas não é prometido.",
   "confidence": "conferido",
@@ -34333,10 +34613,13 @@
   "audienceMinors": false,
   "priceUnits": [
    "mes",
-   "pacote"
+   "pacote",
+   "servico",
+   "projeto"
   ],
   "locations": [
-   "online"
+   "online",
+   "externo"
   ],
   "notes": "Contratação mensal por perfil. Perfis de saúde e advocacia seguem as regras do conselho. O cliente autoriza o acesso às contas e responde pelo conteúdo.",
   "confidence": "conferido",
@@ -34509,7 +34792,9 @@
   "audienceMinors": false,
   "priceUnits": [
    "hora",
-   "projeto"
+   "projeto",
+   "servico",
+   "visita"
   ],
   "locations": [
    "online",
@@ -34604,7 +34889,8 @@
   "priceUnits": [
    "hora",
    "dia",
-   "servico"
+   "servico",
+   "evento"
   ],
   "locations": [
    "empresa_cliente",
@@ -34636,10 +34922,13 @@
   "priceUnits": [
    "hora",
    "dia",
-   "km"
+   "km",
+   "pacote",
+   "evento"
   ],
   "locations": [
-   "externo"
+   "externo",
+   "empresa_cliente"
   ],
   "notes": "Alto-falante em propaganda eleitoral: 8h às 22h e a 200 m de sedes de poderes, hospitais e escolas (Lei 9.504/1997, art. 39, §3º). Propaganda comercial: regra municipal e de ruído, a confirmar. Dirigir exige habilitação (CTB, art. 140).",
   "confidence": "a_confirmar",
@@ -34667,7 +34956,8 @@
    "hora",
    "servico",
    "projeto",
-   "palavra"
+   "palavra",
+   "pagina"
   ],
   "locations": [
    "online",
@@ -34850,7 +35140,8 @@
   "audienceMinors": false,
   "priceUnits": [
    "mes",
-   "projeto"
+   "projeto",
+   "servico"
   ],
   "locations": [
    "online",
@@ -35245,7 +35536,8 @@
    "palavra"
   ],
   "locations": [
-   "online"
+   "online",
+   "empresa_cliente"
   ],
   "notes": "Cessão de direitos, total ou parcial, é sempre por escrito (Lei 9.610/1998, art. 50); a total e definitiva exige contrato escrito (art. 49, II). Uso de obra de terceiro depende de autorização prévia e expressa do autor (art. 29).",
   "confidence": "conferido",
@@ -35260,9 +35552,10 @@
   "legalBasis": "",
   "verification": [
    "documento_selfie",
-   "cadastro_fiscal"
+   "cadastro_fiscal",
+   "antecedentes"
   ],
-  "backgroundCheck": false,
+  "backgroundCheck": true,
   "billing": "comissao_primeiro_servico",
   "ratingRanking": true,
   "laborLock": false,
@@ -35271,7 +35564,8 @@
   "priceUnits": [
    "hora",
    "dia",
-   "evento"
+   "evento",
+   "servico"
   ],
   "locations": [
    "online",
@@ -35361,7 +35655,8 @@
    "hora",
    "projeto",
    "pagina",
-   "palavra"
+   "palavra",
+   "pacote"
   ],
   "locations": [
    "online"
@@ -35450,10 +35745,14 @@
   "priceUnits": [
    "hora",
    "servico",
-   "projeto"
+   "projeto",
+   "dia",
+   "evento"
   ],
   "locations": [
-   "online"
+   "online",
+   "empresa_cliente",
+   "externo"
   ],
   "notes": "Cobrança por hora de áudio ou por projeto. Gravações com dados pessoais seguem a LGPD (Lei 13.709/2018); em regra o prestador é operador, sob instruções do cliente controlador (arts. 5º, VI e VII, e 39).",
   "confidence": "a_confirmar",
@@ -35828,23 +36127,28 @@
   "legalBasis": "",
   "verification": [
    "documento_selfie",
-   "cadastro_fiscal"
+   "cadastro_fiscal",
+   "antecedentes"
   ],
-  "backgroundCheck": false,
+  "backgroundCheck": true,
   "billing": "comissao_primeiro_servico",
   "ratingRanking": true,
   "laborLock": false,
   "providerType": "autonomo_ou_empresa",
-  "audienceMinors": false,
+  "audienceMinors": true,
   "priceUnits": [
    "hora",
    "sessao",
    "pacote",
-   "evento"
+   "evento",
+   "servico",
+   "projeto"
   ],
   "locations": [
    "estabelecimento",
-   "externo"
+   "externo",
+   "domicilio",
+   "empresa_cliente"
   ],
   "notes": "Imagem de terceiros para fins comerciais: autorização (Código Civil, art. 20). Cessão de direitos autorais: sempre por escrito (Lei 9.610/1998, arts. 49, II, e 50). Venda de fotos: art. 79. Sem registro profissional: sem conferência.",
   "confidence": "a_confirmar",
@@ -36094,11 +36398,15 @@
   "priceUnits": [
    "hora",
    "pacote",
-   "evento"
+   "evento",
+   "dia",
+   "projeto"
   ],
   "locations": [
    "empresa_cliente",
-   "externo"
+   "externo",
+   "online",
+   "estabelecimento"
   ],
   "notes": "Contrato escrito com prazo de entrega. Operador de câmera: Quadro do Dec. 82.385 (Cinema); registro DRT a confirmar (Lei 6.533/1978, arts. 2º, II e 6º). Cessão de direitos autorais e conexos vedada (art. 13). Imagem: CC, art. 20.",
   "confidence": "a_confirmar",
@@ -36191,7 +36499,8 @@
   "priceUnits": [
    "hora",
    "projeto",
-   "pacote"
+   "pacote",
+   "servico"
   ],
   "locations": [
    "online"
@@ -36221,7 +36530,8 @@
    "hora",
    "sessao",
    "projeto",
-   "pacote"
+   "pacote",
+   "palavra"
   ],
   "locations": [
    "online",
@@ -37082,9 +37392,10 @@
   "legalBasis": "",
   "verification": [
    "documento_selfie",
-   "cadastro_fiscal"
+   "cadastro_fiscal",
+   "antecedentes"
   ],
-  "backgroundCheck": false,
+  "backgroundCheck": true,
   "billing": "comissao_primeiro_servico",
   "ratingRanking": true,
   "laborLock": false,
@@ -37093,11 +37404,13 @@
   "priceUnits": [
    "servico",
    "projeto",
-   "visita"
+   "visita",
+   "pacote"
   ],
   "locations": [
    "estabelecimento",
-   "empresa_cliente"
+   "empresa_cliente",
+   "domicilio"
   ],
   "notes": "Instrumento fica sob custódia do luthier: recibo de entrada e orçamento prévio. Madeira de espécie protegida exige origem legal. Sem registro profissional obrigatório.",
   "confidence": "a_confirmar",
@@ -37139,9 +37452,10 @@
   "legalBasis": "",
   "verification": [
    "documento_selfie",
-   "cadastro_fiscal"
+   "cadastro_fiscal",
+   "antecedentes"
   ],
-  "backgroundCheck": false,
+  "backgroundCheck": true,
   "billing": "comissao_primeiro_servico",
   "ratingRanking": true,
   "laborLock": false,
@@ -37150,12 +37464,16 @@
   "priceUnits": [
    "servico",
    "projeto",
-   "pacote"
+   "pacote",
+   "dia",
+   "m2"
   ],
   "locations": [
    "online",
    "estabelecimento",
-   "externo"
+   "externo",
+   "domicilio",
+   "empresa_cliente"
   ],
   "notes": "Obra sob encomenda com contrato de direitos autorais e prazos. Escultura em espaço público exige autorização do município. Sem registro profissional obrigatório.",
   "confidence": "a_confirmar",
@@ -37220,7 +37538,8 @@
   "locations": [
    "domicilio",
    "estabelecimento",
-   "externo"
+   "externo",
+   "empresa_cliente"
   ],
   "notes": "Bens tombados não podem ser restaurados sem prévia autorização especial do órgão de patrimônio (Decreto-Lei 25/1937, art. 17). Obras de valor ficam sob custódia: recibo e antecedentes.",
   "confidence": "a_confirmar",
@@ -37280,7 +37599,8 @@
   ],
   "locations": [
    "estabelecimento",
-   "externo"
+   "externo",
+   "online"
   ],
   "notes": "Peças sob encomenda, por projeto ou unidade. Lei 13.180/2015 (atualizada pela Lei 15.419/2026): sem conselho; Carteira Nacional (art. 3º) é identificação. Madeira e couro com origem legal; ateliê com alvará municipal: a confirmar.",
   "confidence": "a_confirmar",
@@ -37378,12 +37698,14 @@
    "hora",
    "servico",
    "projeto",
-   "pacote"
+   "pacote",
+   "dia"
   ],
   "locations": [
    "online",
    "estabelecimento",
-   "empresa_cliente"
+   "empresa_cliente",
+   "domicilio"
   ],
   "notes": "Exercício depende de registro na DRT (Lei 6.546/1978, art. 4). Cursos resumidos ou por correspondência não habilitam (art. 5). Sigilo e antecedentes: exigência da política, não da lei.",
   "confidence": "a_confirmar",
@@ -38001,9 +38323,10 @@
   "legalBasis": "",
   "verification": [
    "documento_selfie",
-   "cadastro_fiscal"
+   "cadastro_fiscal",
+   "antecedentes"
   ],
-  "backgroundCheck": false,
+  "backgroundCheck": true,
   "billing": "comissao_primeiro_servico",
   "ratingRanking": true,
   "laborLock": false,
@@ -38012,10 +38335,13 @@
   "priceUnits": [
    "hora",
    "servico",
-   "pacote"
+   "pacote",
+   "projeto"
   ],
   "locations": [
-   "estabelecimento"
+   "estabelecimento",
+   "domicilio",
+   "online"
   ],
   "notes": "Contratada por peça, ajuste ou hora. Peças do cliente ficam sob custódia (contrato de depósito, Código Civil, art. 627), com recibo e prazo combinado. Ausência de registro profissional obrigatório: sem conferência na fonte.",
   "confidence": "a_confirmar",
@@ -38301,10 +38627,14 @@
   "audienceMinors": false,
   "priceUnits": [
    "servico",
-   "pacote"
+   "pacote",
+   "projeto",
+   "visita"
   ],
   "locations": [
-   "estabelecimento"
+   "estabelecimento",
+   "empresa_cliente",
+   "externo"
   ],
   "notes": "Reparo por serviço, com orçamento prévio e recibo dos pares deixados. Sem registro profissional obrigatório.",
   "confidence": "a_confirmar",
@@ -38355,7 +38685,8 @@
   "priceUnits": [
    "hora",
    "projeto",
-   "pacote"
+   "pacote",
+   "servico"
   ],
   "locations": [
    "online",
@@ -38417,13 +38748,16 @@
   "priceUnits": [
    "hora",
    "sessao",
-   "pacote"
+   "pacote",
+   "servico",
+   "projeto"
   ],
   "locations": [
    "domicilio",
    "online",
    "estabelecimento",
-   "empresa_cliente"
+   "empresa_cliente",
+   "externo"
   ],
   "notes": "Pode atender no guarda-roupa do cliente, em casa: antecedentes exigidos. Sem registro profissional obrigatório; contratação por sessão ou pacote.",
   "confidence": "a_confirmar",
@@ -38507,7 +38841,10 @@
    "pacote"
   ],
   "locations": [
-   "estabelecimento"
+   "estabelecimento",
+   "online",
+   "empresa_cliente",
+   "externo"
   ],
   "notes": "Comércio de jóias, pedras e metais preciosos sujeita-se às obrigações dos arts. 10 e 11 da Lei 9.613/1998 (art. 9º, XI). Nota fiscal: a confirmar. Peças e metais ficam sob custódia: recibo, pesagem e antecedentes.",
   "confidence": "a_confirmar",
@@ -38833,11 +39170,13 @@
    "hora",
    "servico",
    "km",
-   "pacote"
+   "pacote",
+   "projeto"
   ],
   "locations": [
    "domicilio",
-   "externo"
+   "externo",
+   "empresa_cliente"
   ],
   "notes": "Mudança paga exige RNTRC e seguros do transportador. A parte de transporte entra no piso mínimo se for carga lotação a diesel (FAQ da ANTT); embalagem e montagem são à parte. Entra na casa: antecedentes. Sem comissão sobre o frete.",
   "confidence": "conferido",
@@ -38912,7 +39251,8 @@
    "hora",
    "dia",
    "servico",
-   "km"
+   "km",
+   "mes"
   ],
   "locations": [
    "empresa_cliente",
@@ -38947,10 +39287,12 @@
   "priceUnits": [
    "hora",
    "servico",
-   "km"
+   "km",
+   "visita"
   ],
   "locations": [
-   "externo"
+   "externo",
+   "domicilio"
   ],
   "notes": "Alcance do RNTRC para guincho e reboque não aparece nas FAQs da ANTT que li; confirmar com a ANTT. CNH da categoria do veículo. Veículo e pertences em custódia: laudo e antecedentes. Comissão só após parecer.",
   "confidence": "a_confirmar",
@@ -39062,11 +39404,14 @@
    "dia",
    "servico",
    "projeto",
-   "km"
+   "km",
+   "hora",
+   "pacote"
   ],
   "locations": [
    "empresa_cliente",
-   "externo"
+   "externo",
+   "domicilio"
   ],
   "notes": "Exige RNTRC (TAC, ETC ou CTC) e os seguros RCTR-C, RC-DC e RC-V. CIOT em toda operação paga. Carga lotação a diesel tem piso mínimo: a oferta mostra o valor e não pode ficar abaixo. Sem comissão sobre o frete do TAC (art. 13-B).",
   "confidence": "conferido",
@@ -39216,7 +39561,8 @@
   "priceUnits": [
    "hora",
    "dia",
-   "servico"
+   "servico",
+   "pacote"
   ],
   "locations": [
    "domicilio",
@@ -39436,10 +39782,11 @@
   "verification": [
    "documento_selfie",
    "cadastro_fiscal",
+   "antecedentes",
    "certificado_curso",
    "cnh"
   ],
-  "backgroundCheck": false,
+  "backgroundCheck": true,
   "billing": "comissao_primeiro_servico",
   "ratingRanking": true,
   "laborLock": false,
@@ -39449,11 +39796,14 @@
    "hora",
    "dia",
    "servico",
-   "projeto"
+   "projeto",
+   "mes",
+   "pacote"
   ],
   "locations": [
    "empresa_cliente",
-   "externo"
+   "externo",
+   "domicilio"
   ],
   "notes": "CNH categoria C para veículo de carga acima de 3.500 kg (CTB, art. 143, III; art. 144 para equipamento automotor de carga na via). Treinamento específico da empresa (NR-11, item 11.1.5). Plano de içamento e ART: sem conferência.",
   "confidence": "a_confirmar",
@@ -39562,7 +39912,8 @@
   "priceUnits": [
    "servico",
    "projeto",
-   "km"
+   "km",
+   "dia"
   ],
   "locations": [
    "empresa_cliente",
@@ -39956,11 +40307,14 @@
   "priceUnits": [
    "hora",
    "servico",
-   "pacote"
+   "pacote",
+   "dia",
+   "km"
   ],
   "locations": [
    "empresa_cliente",
-   "externo"
+   "externo",
+   "domicilio"
   ],
   "notes": "Faz filas, vai a banco e cartório, busca encomendas e compra para o cliente. Lida com documentos e dinheiro: antecedentes. Não usa senhas bancárias. Contratado por hora ou serviço.",
   "confidence": "a_confirmar",
@@ -40536,7 +40890,8 @@
   "locations": [
    "online",
    "estabelecimento",
-   "empresa_cliente"
+   "empresa_cliente",
+   "externo"
   ],
   "notes": "Só OAB ativa; atua em todas as áreas. Diretório passivo (TED OAB-SP 2025): sem pedidos/propostas, comissão (Estatuto, art. 34), preço público nem ranking (Prov. 205); sem nota, por cautela.",
   "confidence": "a_confirmar",
@@ -41156,12 +41511,14 @@
    "hora",
    "servico",
    "sessao",
-   "projeto"
+   "projeto",
+   "pacote"
   ],
   "locations": [
    "online",
    "estabelecimento",
-   "empresa_cliente"
+   "empresa_cliente",
+   "externo"
   ],
   "notes": "Mediador extrajudicial: pessoa capaz, de confiança das partes e capacitada, sem exigência de conselho (Lei 13.140/2015, art. 9º). Mediador judicial: graduação há pelo menos 2 anos, capacitação (art. 11) e cadastro no tribunal (art. 12).",
   "confidence": "conferido",
@@ -41209,9 +41566,10 @@
   "verification": [
    "documento_selfie",
    "cadastro_fiscal",
-   "registro_profissional"
+   "registro_profissional",
+   "antecedentes"
   ],
-  "backgroundCheck": false,
+  "backgroundCheck": true,
   "billing": "so_assinatura",
   "ratingRanking": false,
   "laborLock": false,
@@ -41219,7 +41577,8 @@
   "audienceMinors": false,
   "priceUnits": [
    "servico",
-   "pacote"
+   "pacote",
+   "visita"
   ],
   "locations": [
    "online",
@@ -42085,7 +42444,8 @@
    "hora",
    "servico",
    "mes",
-   "projeto"
+   "projeto",
+   "pacote"
   ],
   "locations": [
    "online",
@@ -42171,9 +42531,10 @@
   "legalBasis": "",
   "verification": [
    "documento_selfie",
-   "cadastro_fiscal"
+   "cadastro_fiscal",
+   "antecedentes"
   ],
-  "backgroundCheck": false,
+  "backgroundCheck": true,
   "billing": "comissao_primeiro_servico",
   "ratingRanking": true,
   "laborLock": false,
@@ -42181,11 +42542,16 @@
   "audienceMinors": false,
   "priceUnits": [
    "servico",
-   "pacote"
+   "pacote",
+   "mes",
+   "projeto",
+   "visita"
   ],
   "locations": [
    "online",
-   "estabelecimento"
+   "estabelecimento",
+   "empresa_cliente",
+   "externo"
   ],
   "notes": "Apoio a CNPJ, MEI e licenças. Atos constitutivos só são admitidos a registro se visados por advogado (Lei 8.906/1994, art. 1º, §2º); exceção ME/EPP a confirmar. Contabilidade formal: CRC (DL 9.295/1946, art. 15).",
   "confidence": "a_confirmar",
@@ -42343,11 +42709,13 @@
   "priceUnits": [
    "hora",
    "servico",
-   "mes"
+   "mes",
+   "projeto"
   ],
   "locations": [
    "online",
-   "empresa_cliente"
+   "empresa_cliente",
+   "estabelecimento"
   ],
   "notes": "Pagar, receber, conciliar; acessa contas do cliente: antecedentes exigidos. Escrituração contábil oficial: contador com CRC (DL 9.295/1946, arts. 15 e 25, b). Balanços de S.A.: contabilista habilitado (Lei 6.404/1976, art. 177, §4º).",
   "confidence": "a_confirmar",
@@ -42376,12 +42744,16 @@
    "hora",
    "sessao",
    "mes",
-   "pacote"
+   "pacote",
+   "servico",
+   "projeto",
+   "aula"
   ],
   "locations": [
    "domicilio",
    "online",
-   "estabelecimento"
+   "estabelecimento",
+   "empresa_cliente"
   ],
   "notes": "Sem registro próprio: a Res. CVM 19/2021 (art. 1º, §2º, I) exclui o planejador que não recomenda valores mobiliários; recomendar exige autorização de consultor (art. 2º). A plataforma não intermedeia aplicações. Em casa: antecedentes.",
   "confidence": "a_confirmar",
@@ -43154,7 +43526,8 @@
    "hora",
    "servico",
    "projeto",
-   "pacote"
+   "pacote",
+   "mes"
   ],
   "locations": [
    "online",
@@ -43216,7 +43589,8 @@
    "hora",
    "dia",
    "projeto",
-   "evento"
+   "evento",
+   "pacote"
   ],
   "locations": [
    "online",
@@ -43270,9 +43644,10 @@
   "legalBasis": "",
   "verification": [
    "documento_selfie",
-   "cadastro_fiscal"
+   "cadastro_fiscal",
+   "antecedentes"
   ],
-  "backgroundCheck": false,
+  "backgroundCheck": true,
   "billing": "comissao_primeiro_servico",
   "ratingRanking": true,
   "laborLock": false,
@@ -43287,7 +43662,8 @@
   "locations": [
    "online",
    "estabelecimento",
-   "empresa_cliente"
+   "empresa_cliente",
+   "domicilio"
   ],
   "notes": "Técnico de Administração: exercício privativo de bacharéis em Administração ou casos do art. 3º (Lei 4.769/1965); registro no C.R.T.A. (art. 14); alcance para consultoria a confirmar. Contratação por projeto ou hora.",
   "confidence": "a_confirmar",
@@ -43448,7 +43824,8 @@
   ],
   "locations": [
    "online",
-   "estabelecimento"
+   "estabelecimento",
+   "empresa_cliente"
   ],
   "notes": "Coaching não é psicologia nem tratamento. Proibido usar o título de psicólogo ou prometer cura ou resultado. Sessões e pacotes são combinados com o cliente.",
   "confidence": "conferido",
@@ -43504,7 +43881,9 @@
   "priceUnits": [
    "hora",
    "mes",
-   "projeto"
+   "projeto",
+   "servico",
+   "pacote"
   ],
   "locations": [
    "online",
@@ -44128,10 +44507,12 @@
    "hora",
    "mes",
    "projeto",
-   "pacote"
+   "pacote",
+   "servico"
   ],
   "locations": [
-   "online"
+   "online",
+   "empresa_cliente"
   ],
   "notes": "Atua à distância em agenda, e-mails e rotinas. Acesso a contas e senhas só por delegação do cliente: antecedentes exigidos e medidas de segurança (LGPD, art. 46). Contratação por hora ou mensalidade.",
   "confidence": "a_confirmar",
@@ -44400,9 +44781,10 @@
   "legalBasis": "",
   "verification": [
    "documento_selfie",
-   "cadastro_fiscal"
+   "cadastro_fiscal",
+   "antecedentes"
   ],
-  "backgroundCheck": false,
+  "backgroundCheck": true,
   "billing": "comissao_primeiro_servico",
   "ratingRanking": true,
   "laborLock": false,
@@ -44412,11 +44794,15 @@
    "hora",
    "dia",
    "mes",
-   "projeto"
+   "projeto",
+   "servico",
+   "pagina"
   ],
   "locations": [
    "online",
-   "empresa_cliente"
+   "empresa_cliente",
+   "domicilio",
+   "estabelecimento"
   ],
   "notes": "Apoio a rotinas de escritório, presencial ou remoto. Contratação por hora, dia ou mês. Vínculo: art. 3º da CLT (não eventual, sob dependência, mediante salário); autônomo com formalidades cumpridas afasta o vínculo (art. 442-B).",
   "confidence": "a_confirmar",
@@ -44661,13 +45047,15 @@
    "hora",
    "m2",
    "projeto",
-   "visita"
+   "visita",
+   "pacote"
   ],
   "locations": [
    "domicilio",
    "online",
    "estabelecimento",
-   "externo"
+   "externo",
+   "empresa_cliente"
   ],
   "notes": "RRT em cada serviço privativo ou compartilhado (Lei 12.378, art. 45). Peças ao público trazem nome, registro no CAU e atividade (art. 14). Atribuições compartilhadas com engenheiros: art. 3, §§ 4º e 5º. Cobrança em análise jurídica.",
   "confidence": "conferido",
@@ -44701,7 +45089,8 @@
   "locations": [
    "domicilio",
    "online",
-   "estabelecimento"
+   "estabelecimento",
+   "empresa_cliente"
   ],
   "notes": "Sem registro em conselho na lei sancionada; arts. 3º e 6º a 8º vetados. Alteração estrutural: profissionais capacitados e autorizados por lei (art. 4º, par. único). Arquiteto: RRT (Lei 12.378, art. 45); engenheiro: ART (Lei 6.496, art. 1º).",
   "confidence": "a_confirmar",
@@ -44724,7 +45113,7 @@
   ],
   "backgroundCheck": false,
   "billing": "sob_consulta_juridica",
-  "ratingRanking": true,
+  "ratingRanking": false,
   "laborLock": false,
   "providerType": "autonomo_ou_empresa",
   "audienceMinors": false,
@@ -44732,13 +45121,16 @@
    "hora",
    "m2",
    "projeto",
-   "visita"
+   "visita",
+   "servico",
+   "pacote"
   ],
   "locations": [
    "domicilio",
    "online",
    "estabelecimento",
-   "externo"
+   "externo",
+   "empresa_cliente"
   ],
   "notes": "ART antes de iniciar o serviço; exige registro regular no CREA e atribuição compatível com o serviço (Res. 218/1973, art. 25). Cobrança em análise jurídica por falta de parecer do conselho sobre comissão.",
   "confidence": "conferido",
@@ -44808,12 +45200,14 @@
    "hora",
    "servico",
    "projeto",
-   "visita"
+   "visita",
+   "mes"
   ],
   "locations": [
    "online",
    "empresa_cliente",
-   "externo"
+   "externo",
+   "estabelecimento"
   ],
   "notes": "ART e CREA regular, dentro das atribuições do registro (Res. 218/1973, art. 12). Cobrança em análise jurídica por falta de parecer do conselho sobre comissão.",
   "confidence": "conferido",
@@ -44877,12 +45271,14 @@
    "hora",
    "servico",
    "mes",
-   "projeto"
+   "projeto",
+   "visita"
   ],
   "locations": [
    "online",
    "empresa_cliente",
-   "externo"
+   "externo",
+   "estabelecimento"
   ],
   "notes": "Disputa CONFEA x CFQ sobre o registro: conferir CREA e, se a atividade química for regulada pela CLT, também o CRQ. Cobrança em análise jurídica.",
   "confidence": "a_confirmar",
@@ -44911,7 +45307,8 @@
    "dia",
    "servico",
    "m2",
-   "projeto"
+   "projeto",
+   "pacote"
   ],
   "locations": [
    "online",
@@ -45048,12 +45445,14 @@
    "hora",
    "servico",
    "projeto",
-   "visita"
+   "visita",
+   "pacote"
   ],
   "locations": [
    "online",
    "empresa_cliente",
-   "externo"
+   "externo",
+   "estabelecimento"
   ],
   "notes": "Laudo, perícia e avaliação: ART no Crea (Lei 6.496, art. 1) ou RRT no CAU (Lei 12.378, arts. 2, VI, e 45). Laudo só vale com autor habilitado (Lei 5.194, art. 13). Escopo de perícia judicial a conferir. Comissão em análise jurídica.",
   "confidence": "a_confirmar",
@@ -45119,7 +45518,8 @@
    "servico",
    "projeto",
    "pacote",
-   "visita"
+   "visita",
+   "mes"
   ],
   "locations": [
    "online",
@@ -45230,7 +45630,8 @@
    "domicilio",
    "estabelecimento",
    "empresa_cliente",
-   "externo"
+   "externo",
+   "online"
   ],
   "notes": "Registro no CRT (Lei 13.639, art. 26); TRT compartilhado (art. 16). Atribuições: art. 2 da Lei 5.524. Comissão sob consulta jurídica (art. 36 do Código do CFT: incentivo pecuniário por indicação). Ranking por nota desligado.",
   "confidence": "a_confirmar",
@@ -45331,10 +45732,13 @@
    "hora",
    "m2",
    "projeto",
-   "pacote"
+   "pacote",
+   "servico"
   ],
   "locations": [
-   "online"
+   "online",
+   "estabelecimento",
+   "empresa_cliente"
   ],
   "notes": "Produz desenhos e modelos. Serviço de engenharia ou arquitetura (ex.: projeto para aprovação) sujeito a ART (Lei 6.496, art. 1º) ou RRT (Lei 12.378, art. 45) de profissional habilitado. TRT e papel do desenhista: a confirmar.",
   "confidence": "a_confirmar",
@@ -45462,13 +45866,15 @@
    "servico",
    "m2",
    "projeto",
-   "visita"
+   "visita",
+   "hora"
   ],
   "locations": [
    "domicilio",
    "online",
    "empresa_cliente",
-   "externo"
+   "externo",
+   "estabelecimento"
   ],
   "notes": "Projeto, medição e laudo acústico: ART no Crea (Lei 6.496, art. 1) ou RRT no CAU (Lei 12.378, art. 45), conforme a atribuição. Conforto acústico é campo do CAU (art. 2, par. único, X). Comissão em análise jurídica.",
   "confidence": "a_confirmar",
@@ -46160,9 +46566,10 @@
    "documento_selfie",
    "cadastro_fiscal",
    "registro_profissional",
+   "antecedentes",
    "licenca_orgao"
   ],
-  "backgroundCheck": false,
+  "backgroundCheck": true,
   "billing": "sob_consulta_juridica",
   "ratingRanking": true,
   "laborLock": false,
@@ -46171,11 +46578,14 @@
   "priceUnits": [
    "servico",
    "mes",
-   "visita"
+   "visita",
+   "projeto",
+   "pacote"
   ],
   "locations": [
    "empresa_cliente",
-   "externo"
+   "externo",
+   "domicilio"
   ],
   "notes": "Conservação por empresa registrada no CREA, com responsável técnico e ART; o cadastro na prefeitura varia por município (a confirmar). Autônomo sem habilitação não atende. Cobrança em análise jurídica por falta de parecer do conselho.",
   "confidence": "a_confirmar",
@@ -46238,11 +46648,14 @@
    "hora",
    "dia",
    "servico",
-   "visita"
+   "visita",
+   "mes",
+   "projeto"
   ],
   "locations": [
    "empresa_cliente",
-   "externo"
+   "externo",
+   "online"
   ],
   "notes": "Porteiro ou zelador a serviço da administração de prédio de apartamentos residenciais não entra na exclusão de doméstico (Lei 2.757/1956, art. 1º). Elétrica: NR-10 (10.8). Altura: NR-35 (35.2.1). Entra no prédio: antecedentes.",
   "confidence": "a_confirmar",
@@ -46329,18 +46742,20 @@
   ],
   "backgroundCheck": true,
   "billing": "sob_consulta_juridica",
-  "ratingRanking": true,
+  "ratingRanking": false,
   "laborLock": false,
   "providerType": "autonomo_ou_empresa",
   "audienceMinors": false,
   "priceUnits": [
    "servico",
    "mes",
-   "pacote"
+   "pacote",
+   "visita"
   ],
   "locations": [
    "domicilio",
-   "online"
+   "online",
+   "externo"
   ],
   "notes": "Limite à gestão (limpeza, check-in, anúncios). Intermediar locação é competência do corretor (CRECI; Lei 6.530/1978, arts. 3º e 4º); a confirmar se a gestão intermedeia. Convenção (CC, art. 1.336, IV) pode vedar temporada: a confirmar.",
   "confidence": "a_confirmar",
@@ -46570,7 +46985,8 @@
    "hora",
    "dia",
    "servico",
-   "m2"
+   "m2",
+   "projeto"
   ],
   "locations": [
    "empresa_cliente",
@@ -46740,11 +47156,15 @@
    "hora",
    "dia",
    "mes",
-   "visita"
+   "visita",
+   "servico",
+   "m2",
+   "projeto"
   ],
   "locations": [
    "domicilio",
-   "empresa_cliente"
+   "empresa_cliente",
+   "externo"
   ],
   "notes": "Em casa de família, até 2 dias por semana no mesmo endereço (LC 150/2015); acima disso há vínculo doméstico. Atende também condomínio e empresa. Entra no imóvel, por isso exige antecedentes.",
   "confidence": "conferido",
@@ -46771,12 +47191,15 @@
    "hora",
    "m2",
    "projeto",
-   "visita"
+   "visita",
+   "servico",
+   "mes"
   ],
   "locations": [
    "domicilio",
    "online",
-   "externo"
+   "externo",
+   "empresa_cliente"
   ],
   "notes": "Projeto paisagístico com responsabilidade técnica cabe a arquiteto ou engenheiro com RRT ou ART; paisagista sem registro faz jardins residenciais sem assinar projeto.",
   "confidence": "a_confirmar",
@@ -47239,7 +47662,8 @@
    "servico",
    "mes",
    "projeto",
-   "visita"
+   "visita",
+   "pacote"
   ],
   "locations": [
    "online",
@@ -47348,7 +47772,9 @@
    "hora",
    "servico",
    "km",
-   "visita"
+   "visita",
+   "mes",
+   "pacote"
   ],
   "locations": [
    "online",
@@ -47383,7 +47809,9 @@
    "hora",
    "mes",
    "projeto",
-   "visita"
+   "visita",
+   "servico",
+   "pacote"
   ],
   "locations": [
    "online",
@@ -47572,7 +48000,9 @@
   "audienceMinors": false,
   "priceUnits": [
    "servico",
-   "pacote"
+   "pacote",
+   "hora",
+   "dia"
   ],
   "locations": [
    "externo"
@@ -47857,11 +48287,15 @@
    "hora",
    "servico",
    "projeto",
-   "visita"
+   "visita",
+   "dia",
+   "m2",
+   "mes"
   ],
   "locations": [
    "online",
-   "externo"
+   "externo",
+   "empresa_cliente"
   ],
   "notes": "ART em cada serviço; manejo, inventário e reflorestamento exigem CREA regular, dentro das atribuições do registro (Res. 218/1973, art. 10). Cobrança em análise jurídica por falta de parecer do conselho sobre comissão.",
   "confidence": "a_confirmar",
@@ -48581,7 +49015,10 @@
    "hora",
    "dia",
    "servico",
-   "mes"
+   "mes",
+   "projeto",
+   "pacote",
+   "visita"
   ],
   "locations": [
    "empresa_cliente",
@@ -48649,7 +49086,8 @@
   "audienceMinors": false,
   "priceUnits": [
    "servico",
-   "visita"
+   "visita",
+   "pacote"
   ],
   "locations": [
    "domicilio",
@@ -48845,7 +49283,8 @@
   ],
   "locations": [
    "empresa_cliente",
-   "externo"
+   "externo",
+   "estabelecimento"
   ],
   "notes": "Lei 11.901/2009: bombeiro civil é empregado contratado por empresa ou empresa especializada (art. 2º); sem registro profissional (art. 3º vetado). Empresa e curso precisam de autorização (art. 8º).",
   "confidence": "a_confirmar",
@@ -48941,7 +49380,9 @@
    "servico",
    "plantao",
    "mes",
-   "evento"
+   "evento",
+   "dia",
+   "km"
   ],
   "locations": [
    "domicilio",
@@ -49012,7 +49453,8 @@
    "servico",
    "mes",
    "projeto",
-   "visita"
+   "visita",
+   "pacote"
   ],
   "locations": [
    "online",
@@ -49081,7 +49523,10 @@
    "hora",
    "pacote",
    "aula",
-   "evento"
+   "evento",
+   "servico",
+   "projeto",
+   "visita"
   ],
   "locations": [
    "online",
@@ -49414,11 +49859,13 @@
    "hora",
    "dia",
    "plantao",
-   "evento"
+   "evento",
+   "mes"
   ],
   "locations": [
    "empresa_cliente",
-   "externo"
+   "externo",
+   "estabelecimento"
   ],
   "notes": "Exigência de salva-vidas varia por lei estadual e municipal; a plataforma pede curso de formação e primeiros socorros. Contratação por plantão ou evento, sem vínculo fixo.",
   "confidence": "a_confirmar",
@@ -49754,7 +50201,7 @@
   ],
   "backgroundCheck": false,
   "billing": "sob_consulta_juridica",
-  "ratingRanking": true,
+  "ratingRanking": false,
   "laborLock": false,
   "providerType": "autonomo_ou_empresa",
   "audienceMinors": false,
@@ -49944,7 +50391,8 @@
   "locations": [
    "domicilio",
    "empresa_cliente",
-   "externo"
+   "externo",
+   "estabelecimento"
   ],
   "notes": "Coleta e transporte exigem licença ou cadastro e destino licenciado. A lei incentiva cooperativas e associações de catadores. Regras variam por município; conferir o cadastro local.",
   "confidence": "a_confirmar",
@@ -50634,11 +51082,13 @@
    "hora",
    "servico",
    "mes",
-   "projeto"
+   "projeto",
+   "visita"
   ],
   "locations": [
    "online",
-   "empresa_cliente"
+   "empresa_cliente",
+   "externo"
   ],
   "notes": "Consultoria técnica sobre problemas ecológicos e ambientais exige registro no CTF/AIDA do IBAMA (Lei 6.938/1981, art. 17, I). Certificação ISO: organismo acreditado, a confirmar.",
   "confidence": "a_confirmar",
@@ -50802,7 +51252,8 @@
    "hora",
    "dia",
    "servico",
-   "projeto"
+   "projeto",
+   "m2"
   ],
   "locations": [
    "domicilio",
@@ -50961,7 +51412,8 @@
    "dia",
    "servico",
    "mes",
-   "visita"
+   "visita",
+   "projeto"
   ],
   "locations": [
    "estabelecimento",
@@ -51886,7 +52338,8 @@
    "dia",
    "servico",
    "m2",
-   "mes"
+   "mes",
+   "projeto"
   ],
   "locations": [
    "domicilio",
@@ -51990,12 +52443,14 @@
    "dia",
    "servico",
    "mes",
-   "pacote"
+   "pacote",
+   "evento"
   ],
   "locations": [
    "domicilio",
    "estabelecimento",
-   "empresa_cliente"
+   "empresa_cliente",
+   "externo"
   ],
   "notes": "Locação por prazo determinado ou não (Código Civil, art. 565); locador mantém a coisa em uso (art. 566, I); locatário devolve no estado recebido (art. 569, IV). Formatação de dados: a confirmar (LGPD). Registro profissional: a confirmar.",
   "confidence": "conferido",
@@ -52086,7 +52541,10 @@
   "priceUnits": [
    "hora",
    "dia",
-   "pacote"
+   "pacote",
+   "servico",
+   "mes",
+   "evento"
   ],
   "locations": [
    "domicilio",
@@ -52308,7 +52766,8 @@
    "dia",
    "servico",
    "mes",
-   "pacote"
+   "pacote",
+   "km"
   ],
   "locations": [
    "domicilio",
@@ -52412,7 +52871,8 @@
    "dia",
    "servico",
    "mes",
-   "evento"
+   "evento",
+   "pacote"
   ],
   "locations": [
    "empresa_cliente",
@@ -52604,12 +53064,15 @@
    "dia",
    "servico",
    "mes",
-   "pacote"
+   "pacote",
+   "evento",
+   "visita"
   ],
   "locations": [
    "domicilio",
    "estabelecimento",
-   "empresa_cliente"
+   "empresa_cliente",
+   "externo"
   ],
   "notes": "Contrato de locação (Código Civil, art. 565), com entrega em estado de uso (art. 566, I) e devolução no estado recebido (art. 569, IV). Prazo, montagem e vistoria: cláusulas contratuais. Sem registro profissional: a confirmar.",
   "confidence": "conferido",
@@ -52892,7 +53355,8 @@
    "dia",
    "servico",
    "mes",
-   "visita"
+   "visita",
+   "evento"
   ],
   "locations": [
    "domicilio",
@@ -52960,7 +53424,8 @@
    "hora",
    "servico",
    "pacote",
-   "evento"
+   "evento",
+   "sessao"
   ],
   "locations": [
    "externo"
@@ -53349,7 +53814,9 @@
   "priceUnits": [
    "hora",
    "servico",
-   "pacote"
+   "pacote",
+   "projeto",
+   "visita"
   ],
   "locations": [
    "online",
@@ -53416,7 +53883,10 @@
    "hora",
    "dia",
    "servico",
-   "visita"
+   "visita",
+   "mes",
+   "projeto",
+   "pacote"
   ],
   "locations": [
    "estabelecimento",
@@ -53760,9 +54230,10 @@
    "documento_selfie",
    "cadastro_fiscal",
    "registro_profissional",
+   "antecedentes",
    "licenca_orgao"
   ],
-  "backgroundCheck": false,
+  "backgroundCheck": true,
   "billing": "sob_consulta_juridica",
   "ratingRanking": true,
   "laborLock": false,
@@ -53771,11 +54242,16 @@
   "priceUnits": [
    "servico",
    "projeto",
-   "pacote"
+   "pacote",
+   "hora",
+   "dia",
+   "sessao",
+   "evento"
   ],
   "locations": [
    "online",
-   "estabelecimento"
+   "estabelecimento",
+   "externo"
   ],
   "notes": "Venda de pacotes e passagens é atividade de agência (art. 21, II; art. 27): só empresa com Cadastur. Consultor independente só atua vinculado a agência cadastrada (a confirmar). Contratos seguem o CDC.",
   "confidence": "a_confirmar",
@@ -53808,7 +54284,8 @@
    "evento"
   ],
   "locations": [
-   "externo"
+   "externo",
+   "estabelecimento"
   ],
   "notes": "Organizar excursão: agência ou transportadora turística com Cadastur (art. 21, II e III). Fretamento de ônibus: regras de transporte a confirmar. Viagem de menores: ECA a confirmar.",
   "confidence": "conferido",
@@ -53837,11 +54314,15 @@
    "hora",
    "dia",
    "servico",
-   "evento"
+   "evento",
+   "mes",
+   "projeto",
+   "pacote"
   ],
   "locations": [
    "online",
-   "externo"
+   "externo",
+   "empresa_cliente"
   ],
   "notes": "Sem registro próprio. Vender passeios de terceiros por comissão é intermediação remunerada, típica de agência de turismo (Lei 11.771/2008, art. 27); só cadastrados no MTur intermediam (art. 22, §3º). Via pública: regra municipal.",
   "confidence": "a_confirmar",
@@ -54366,7 +54847,9 @@
   "audienceMinors": false,
   "priceUnits": [
    "servico",
-   "pacote"
+   "pacote",
+   "hora",
+   "evento"
   ],
   "locations": [
    "domicilio",
@@ -54397,7 +54880,8 @@
   "audienceMinors": false,
   "priceUnits": [
    "servico",
-   "pacote"
+   "pacote",
+   "projeto"
   ],
   "locations": [
    "online",
@@ -54623,7 +55107,8 @@
   "locations": [
    "domicilio",
    "estabelecimento",
-   "externo"
+   "externo",
+   "online"
   ],
   "notes": "Ato de culto conduzido por ministro ou entidade religiosa; o reconhecimento do sacramento cabe à própria igreja. Por atender crianças, exige antecedentes. Comissão em análise jurídica.",
   "confidence": "a_confirmar",
@@ -54838,7 +55323,9 @@
   "priceUnits": [
    "servico",
    "m2",
-   "projeto"
+   "projeto",
+   "mes",
+   "visita"
   ],
   "locations": [
    "estabelecimento",
@@ -55290,16 +55777,20 @@
   "ratingRanking": true,
   "laborLock": false,
   "providerType": "autonomo",
-  "audienceMinors": false,
+  "audienceMinors": true,
   "priceUnits": [
    "hora",
    "sessao",
-   "pacote"
+   "pacote",
+   "servico",
+   "visita"
   ],
   "locations": [
    "domicilio",
    "online",
-   "estabelecimento"
+   "estabelecimento",
+   "empresa_cliente",
+   "externo"
   ],
   "notes": "Orientação de fé por líder religioso; não substitui psicólogo nem médico. Lei 12.842/2013, art. 4º, I (diagnóstico) foi vetado; prognóstico nosológico é privativo do médico (art. 4º, X). Promessa de cura e comissão: sem conferência.",
   "confidence": "a_confirmar",

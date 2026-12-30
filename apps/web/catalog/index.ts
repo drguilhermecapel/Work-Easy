@@ -9,19 +9,28 @@ import type { Area, Occupation, OccupationPolicy } from './types';
 
 // A service that left the catalog stays in areas.json with "active": false (DD252): out of every list, search and
 // page here, and its name still known to the requests, bookings and profiles that already use it.
+// "into" names the main service it became part of (DD253): its old names find that one, and its old links open it.
 interface AreaData {
   slug: string;
   name: string;
   description: string;
   icon: string;
-  occupations: Array<Omit<Occupation, 'areaSlug'> & { active?: boolean }>;
+  occupations: Array<Omit<Occupation, 'areaSlug' | 'aliases' | 'family'> & { family?: string; active?: boolean; into?: string }>;
 }
 const areasInFile: AreaData[] = areasData.areas;
+
+const mergedInto = new Map<string, string>();
+const aliases = new Map<string, string[]>();
+for (const { slug, name, synonyms, into } of areasInFile.flatMap(area => area.occupations)) {
+  if (!into) continue;
+  mergedInto.set(slug, into);
+  aliases.set(into, [...(aliases.get(into) ?? []), name, ...synonyms]);
+}
 
 const inArea = (area: AreaData, active: boolean): Occupation[] =>
   area.occupations
     .filter(item => (item.active !== false) === active)
-    .map(({ slug, name, synonyms, family }) => ({ slug, name, synonyms, family, areaSlug: area.slug }));
+    .map(({ slug, name, synonyms, family = '' }) => ({ slug, name, synonyms, family, areaSlug: area.slug, aliases: aliases.get(slug) }));
 
 export const AREAS: Area[] = areasInFile.map(area => ({
   slug: area.slug,
@@ -48,9 +57,12 @@ export const findArea = (slug: string | null | undefined): Area | undefined =>
 export const findOccupation = (slug: string | null | undefined): Occupation | undefined =>
   slug ? activeBySlug.get(slug) ?? retiredBySlug.get(slug) : undefined;
 
-/** A service that can be asked for or offered today: for every way in (a link, a form, a draft, a page). */
+/**
+ * A service that can be asked for or offered today: for every way in (a link, a form, a draft, a page). One that was
+ * merged gives its main service: always go on with the slug of the answer, not with the one asked for.
+ */
 export const findActiveOccupation = (slug: string | null | undefined): Occupation | undefined =>
-  slug ? activeBySlug.get(slug) : undefined;
+  slug ? activeBySlug.get(mergedInto.get(slug) ?? slug) : undefined;
 
 export const CATEGORIES = groupAreas(AREAS);
 

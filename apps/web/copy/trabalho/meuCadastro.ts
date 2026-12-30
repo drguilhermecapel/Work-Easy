@@ -47,6 +47,7 @@ export const meuCadastro = {
     outros: 'Outros serviços que você faz',
     outrosAjuda: 'Toque em todos os que você faz. Para tirar um da lista, toque nele de novo.',
     saiu: 'Este serviço saiu da nossa lista. Os clientes não veem mais.',
+    juntou: (nome: string) => `Agora faz parte de ${nome}. Escolha ${nome} para os clientes verem você.`,
     registroDe: (ocupacao: string) => `Registro para ${ocupacao}`,
     semRegistro: 'A equipe vai conferir. Se você não tem, tire este serviço da lista.',
     faltaRegistro: (ocupacao: string) => `Escreva o número e escolha o estado do registro para ${ocupacao}.`,

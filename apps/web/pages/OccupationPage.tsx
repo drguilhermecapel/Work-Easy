@@ -66,6 +66,8 @@ const OccupationPage: React.FC = () => {
   const occupation = findActiveOccupation(slug);
   useDocumentTitle(occupation ? occupationMeta({ label: labelOf(occupation), name: occupation.name, units: '', places: '' }).title : null);
   if (!occupation) return <Navigate to="/categorias" replace />;
+  // A service that was merged opens the main one, at its own address (DD253)
+  if (occupation.slug !== slug) return <Navigate to={`/servicos/${occupation.slug}`} replace />;
 
   const area = findArea(occupation.areaSlug);
   const bairros = area && LAUNCH_AREA_SLUGS.includes(area.slug) ? LAUNCH_NEIGHBORHOODS : [];
