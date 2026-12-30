@@ -7,9 +7,10 @@ import { createLexicalEngine, type IntentsData } from '../catalog/lexicalSearch.
 import { contextCases, initialCases, intentCases, lessonCases, qaCases, validationCases } from './occupation-search-validation.ts';
 
 const catalog = JSON.parse(readFileSync(new URL('../catalog/areas.json', import.meta.url), 'utf8')) as {
-  areas: { slug: string; occupations: Omit<Occupation, 'areaSlug'>[] }[];
+  areas: { slug: string; occupations: (Omit<Occupation, 'areaSlug'> & { active?: boolean })[] }[];
 };
-const occupations = catalog.areas.flatMap(area => area.occupations.map(occupation => ({ ...occupation, areaSlug: area.slug })));
+const occupations = catalog.areas.flatMap(area => area.occupations
+  .filter(occupation => occupation.active !== false).map(occupation => ({ ...occupation, areaSlug: area.slug })));
 // SC-02: the lexical engine the web search uses when the client journey's switch is on
 const intents = JSON.parse(readFileSync(new URL('../catalog/intents.json', import.meta.url), 'utf8')) as IntentsData;
 const lexicalEngine = createLexicalEngine(occupations, intents);

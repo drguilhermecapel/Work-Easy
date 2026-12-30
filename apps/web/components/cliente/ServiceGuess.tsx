@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
-import { findOccupation } from '../../catalog';
+import { findActiveOccupation } from '../../catalog';
 import { palpite as t } from '../../copy/cliente/pedido';
 import { useAsync } from '../../lib/useAsync';
 import { aiPilotAvailable, REQUEST_ASSIST_LIMITS, suggestRequest, trackSuggestion } from '../../services/aiAssist';
@@ -35,7 +35,7 @@ function Guess({ phrase, onPick }: Props): ReactElement | null {
     return suggestion;
   }, phrase);
   const suggestion = answer.loading ? null : answer.data;
-  const occupation = findOccupation(suggestion?.occupation_slug);
+  const occupation = findActiveOccupation(suggestion?.occupation_slug);
 
   if (answer.loading) return <p role="status" className="text-base text-gray-600">{t.procurando}</p>;
   if (!suggestion || !occupation || refused === phrase) return null;

@@ -7,24 +7,50 @@ import type { Area, Occupation, OccupationPolicy } from './types';
 // first load. policies.json holds the per-occupation rules and is loaded only
 // by the pages that show them.
 
-export const AREAS: Area[] = areasData.areas.map(area => ({
+// A service that left the catalog stays in areas.json with "active": false (DD252): out of every list, search and
+// page here, and its name still known to the requests, bookings and profiles that already use it.
+interface AreaData {
+  slug: string;
+  name: string;
+  description: string;
+  icon: string;
+  occupations: Array<Omit<Occupation, 'areaSlug'> & { active?: boolean }>;
+}
+const areasInFile: AreaData[] = areasData.areas;
+
+const inArea = (area: AreaData, active: boolean): Occupation[] =>
+  area.occupations
+    .filter(item => (item.active !== false) === active)
+    .map(({ slug, name, synonyms, family }) => ({ slug, name, synonyms, family, areaSlug: area.slug }));
+
+export const AREAS: Area[] = areasInFile.map(area => ({
   slug: area.slug,
   name: area.name,
   description: area.description,
   icon: AREA_ICONS[area.icon] ?? FALLBACK_ICON,
-  occupations: area.occupations.map(o => ({ ...o, areaSlug: area.slug })),
+  occupations: inArea(area, true),
 }));
 
+/** The services offered today: what lists, searches, filters and forms show. */
 export const OCCUPATIONS: Occupation[] = AREAS.flatMap(area => area.occupations);
 
+/** The services that left the catalog. Only for the name of what already exists. */
+export const RETIRED_OCCUPATIONS: Occupation[] = areasInFile.flatMap(area => inArea(area, false));
+
 const areasBySlug = new Map(AREAS.map(area => [area.slug, area]));
-const occupationsBySlug = new Map(OCCUPATIONS.map(o => [o.slug, o]));
+const activeBySlug = new Map(OCCUPATIONS.map(o => [o.slug, o]));
+const retiredBySlug = new Map(RETIRED_OCCUPATIONS.map(o => [o.slug, o]));
 
 export const findArea = (slug: string | null | undefined): Area | undefined =>
   slug ? areasBySlug.get(slug) : undefined;
 
+/** Any service, also one that left the catalog: to name what already exists (a request, a booking, a profile). */
 export const findOccupation = (slug: string | null | undefined): Occupation | undefined =>
-  slug ? occupationsBySlug.get(slug) : undefined;
+  slug ? activeBySlug.get(slug) ?? retiredBySlug.get(slug) : undefined;
+
+/** A service that can be asked for or offered today: for every way in (a link, a form, a draft, a page). */
+export const findActiveOccupation = (slug: string | null | undefined): Occupation | undefined =>
+  slug ? activeBySlug.get(slug) : undefined;
 
 export const CATEGORIES = groupAreas(AREAS);
 

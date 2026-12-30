@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { AREAS, OCCUPATIONS, CATEGORIES, findOccupation, loadPolicies } from '../catalog';
+import { AREAS, OCCUPATIONS, RETIRED_OCCUPATIONS, CATEGORIES, findActiveOccupation, findOccupation, loadPolicies } from '../catalog';
 import { groupFamilies } from '../catalog/groups.mjs';
 import { searchCatalog } from '../catalog/search';
+import { BASIC_SERVICES } from '../config/basicServices';
 import { MOCK_PROVIDERS } from '../constants';
 import { searchOccupations } from '../utils/search';
 
@@ -88,11 +89,42 @@ describe('catalog index', () => {
   });
 });
 
+describe('services that left the catalog (DD252)', () => {
+  const RETIRED = ['adaptacao-para-acessibilidade', 'armador-de-ferro', 'azulejista', 'caca-vazamento', 'captacao-e-reuso-de-agua-da-chuva'];
+  const KEPT = ['jardineiro', 'pintor', 'montador-de-moveis', 'diarista', 'secretario-executivo', 'baba', 'cuidador-de-idosos', 'pedreiro'];
+
+  it('are in no list, area, category or search, and only their name is still known', () => {
+    expect(RETIRED_OCCUPATIONS.map(o => o.slug).sort()).toEqual(RETIRED);
+    const listed = new Set([...OCCUPATIONS, ...AREAS.flatMap(area => area.occupations)].map(o => o.slug));
+    for (const slug of RETIRED) {
+      const { name } = findOccupation(slug)!;
+      expect(listed.has(slug), slug).toBe(false);
+      expect(findActiveOccupation(slug), slug).toBeUndefined();
+      expect(searchOccupations(OCCUPATIONS, name).map(o => o.slug), slug).not.toContain(slug);
+      expect(JSON.stringify(searchCatalog(name, 20)), slug).not.toContain(`"slug":"${slug}"`);
+    }
+  });
+
+  it('the services that had to stay are active', () => {
+    for (const slug of KEPT) expect(findActiveOccupation(slug)?.slug).toBe(slug);
+  });
+
+  it('who looks for the old name finds who does that work now', () => {
+    expect(searchCatalog('azulejista', 1)[0]?.items[0].slug).toBe('pedreiro');
+    expect(searchCatalog('caça vazamento', 1)[0]?.items[0].slug).toBe('encanador');
+  });
+
+  it('the everyday services offered in one tap are all active', () => {
+    expect(BASIC_SERVICES.filter(slug => !findActiveOccupation(slug))).toEqual([]);
+    expect(BASIC_SERVICES).toEqual(expect.arrayContaining(KEPT));
+  });
+});
+
 describe('occupation policies', async () => {
   const policies = await loadPolicies();
 
-  it('has exactly one policy per occupation', () => {
-    expect(Object.keys(policies).sort()).toEqual(OCCUPATIONS.map(o => o.slug).sort());
+  it('has exactly one policy per occupation, the retired ones included', () => {
+    expect(Object.keys(policies).sort()).toEqual([...OCCUPATIONS, ...RETIRED_OCCUPATIONS].map(o => o.slug).sort());
   });
 
   it.each(OCCUPATIONS.map(o => [o.slug]))('%s has a coherent policy', slug => {

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { findOccupation } from '../../catalog';
+import { findActiveOccupation } from '../../catalog';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import TermsGate from '../../components/TermsGate';
@@ -117,7 +117,7 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
   const [last, setLast] = useDraft<LastDistrict | string>(LAST_KEY, '', YEAR_MS);
   const lastDistrict: LastDistrict = typeof last === 'string' ? { id: last } : last;
 
-  const link = findOccupation(servico)?.slug;
+  const link = findActiveOccupation(servico)?.slug;
   const phrase = typeof entry.frase === 'string' && entry.frase.trim() ? entry.frase.trim() : undefined;
   const brings = link !== undefined || phrase !== undefined;
   // After sending, the phone's Back passes by the sign-in (which sends whoever is in here again) and by the questions
@@ -129,7 +129,7 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
   // "Mudar" and then "Voltar" without a new answer: the one from before stands
   const draft = before && entry.passo === 'confirmar' && !allAnswered(opened, today) ? before : opened;
   const update = (changes: Partial<GuidedDraft>) => setDraft({ ...draft, ...changes });
-  const occupation = findOccupation(draft.occupationSlug);
+  const occupation = findActiveOccupation(draft.occupationSlug);
   // The link answered the first question; "Mudar" on the last screen still opens it
   const short = (link !== undefined || entry.comServico) && !!occupation && entry.passo !== 'oque';
 

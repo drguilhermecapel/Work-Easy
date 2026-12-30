@@ -385,7 +385,7 @@ values (tests.uid('provider_e'), 't-medico', '777', 'SP', true);
 update public.provider_occupations set approved = true
  where provider_id = tests.uid('provider_b') and occupation_slug = 't-medico';
 create temp table expected_draw as
-  select po.provider_id, row_number() over (order by md5(po.provider_id::text || (now() at time zone 'America/Sao_Paulo')::date::text), po.provider_id) as rn
+  select po.provider_id, row_number() over (order by po.is_primary desc, md5(po.provider_id::text || (now() at time zone 'America/Sao_Paulo')::date::text), po.provider_id) as rn
     from public.provider_occupations po
     join public.providers p on p.id = po.provider_id and p.status = 'approved'
    where po.occupation_slug = 't-medico' and po.approved and po.registry_status <> 'rejected';
@@ -393,7 +393,7 @@ grant select on expected_draw to anon;
 select tests.authenticate_anon();
 select results_eq($$select provider_id from public.search_providers('t-medico')$$,
                   $$select provider_id from expected_draw order by rn$$,
-                  'without rating_ranking the order is the stable daily draw');
+                  'without rating_ranking: who has it as the main service (DD252), then the stable daily draw');
 select is((select count(*)::int from expected_draw), 2, 'the draw has two providers to order');
 
 -- suspended providers and inactive services
