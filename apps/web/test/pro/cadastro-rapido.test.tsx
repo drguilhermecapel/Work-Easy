@@ -117,6 +117,11 @@ const sayWork = async (words = 'faço faxina', option = 'Diarista') => {
   await userEvent.type(await screen.findByLabelText(t.oQue), words);
   await userEvent.click(await screen.findByRole('button', { name: option }));
 };
+/** The optional question of who does only one thing: nothing to choose, "Continuar". */
+const noOthers = async () => {
+  await question(t.outros);
+  await tap(kit.next);
+};
 const sayDistrict = async (name = 'Lapa') => {
   await userEvent.type(await screen.findByLabelText(t.onde), name);
   await userEvent.click(await screen.findByRole('button', { name }));
@@ -172,19 +177,24 @@ beforeEach(() => {
 });
 
 describe('registration, one question per screen (plan QT-02)', () => {
-  it('four questions create the registration, without asking for a page address', async () => {
+  it('five questions, one of them optional, create the registration, without asking for a page address', async () => {
     visit();
     expect(await question(t.oQue)).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: t.titulo })).toBeInTheDocument();
-    expect(screen.getByText(t.abertura(4))).toBeInTheDocument();
-    expect(screen.getByText(kit.progress(1, 4))).toBeInTheDocument();
+    expect(screen.getByText(t.abertura(5))).toBeInTheDocument();
+    expect(screen.getByText(kit.progress(1, 5))).toBeInTheDocument();
     // One thing to fill at a time
     expect(screen.getAllByRole('textbox')).toHaveLength(1);
     await sayWork();
 
+    await focused(question(t.outros));
+    expect(screen.getByText(kit.progress(2, 5))).toBeInTheDocument();
+    expectAccessibleScreen();
+    await tap(kit.next);
+
     await focused(question(t.onde));
-    expect(screen.getByText(kit.progress(2, 4))).toBeInTheDocument();
-    expect(screen.queryByText(t.abertura(4))).not.toBeInTheDocument();
+    expect(screen.getByText(kit.progress(3, 5))).toBeInTheDocument();
+    expect(screen.queryByText(t.abertura(5))).not.toBeInTheDocument();
     expect(screen.getAllByRole('textbox')).toHaveLength(1);
     await sayDistrict();
 
@@ -220,7 +230,7 @@ describe('registration, one question per screen (plan QT-02)', () => {
     visit();
     await sayWork('nutricionista', 'Nutricionista');
     await focused(question(t.registro));
-    expect(screen.getByText(kit.progress(2, 5))).toBeInTheDocument();
+    expect(screen.getByText(kit.progress(2, 6))).toBeInTheDocument();
     expect(screen.getByText(t.registroTexto('CRN'))).toBeInTheDocument();
     await tap(kit.next);
     expect(screen.getByRole('alert')).toHaveTextContent(t.registroNumeroErro);
@@ -236,6 +246,7 @@ describe('registration, one question per screen (plan QT-02)', () => {
     await tap(new RegExp(t.registroEstado));
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'São Paulo' }));
     await tap(kit.next);
+    await noOthers();
     await sayDistrict();
     await sayName();
     await sayPhone();
@@ -260,6 +271,7 @@ describe('registration, one question per screen (plan QT-02)', () => {
     expect(screen.getByRole('list', { name: t.oQueOpcoes })).toHaveAccessibleDescription(t.oQueToque);
     expect(screen.getByRole('button', { name: 'Diarista' })).toHaveFocus();
     await tap('Diarista');
+    await noOthers();
 
     await question(t.onde);
     expect(screen.getByText(t.ondeAjuda)).toBeInTheDocument();
@@ -302,7 +314,7 @@ describe('registration, one question per screen (plan QT-02)', () => {
     await userEvent.type(field, '{Backspace}');
     await screen.findByText(t.entendi('Babá'));
     await tap(kit.next);
-    expect(await question(t.onde)).toBeInTheDocument();
+    expect(await question(t.outros)).toBeInTheDocument();
   });
 
   it('the only guess there is gets chosen too', async () => {
@@ -324,7 +336,7 @@ describe('registration, one question per screen (plan QT-02)', () => {
     expect(option).toHaveAttribute('aria-pressed', 'false');
     expect(await question(t.oQue)).toBeInTheDocument();
     await userEvent.keyboard('{Enter}');
-    await focused(question(t.onde));
+    await focused(question(t.outros));
   });
 
   it('when the search does not arrive, does not say that the work does not exist: it points at the list', async () => {
@@ -352,13 +364,14 @@ describe('registration, one question per screen (plan QT-02)', () => {
     expectAccessibleScreen();
     await userEvent.type(screen.getByLabelText(t.listaRotulo), 'passadeira');
     await userEvent.click(await screen.findByRole('button', { name: /Passadeira/ }));
-    await focused(question(t.onde));
+    await focused(question(t.outros));
     await tap(kit.back);
     expect(await screen.findByRole('button', { name: 'Passadeira' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('no district is offered before typing, and the popular name of a bairro is understood', async () => {
     visit('/pro/cadastro?ocupacao=diarista');
+    await noOthers();
     await question(t.onde);
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
     await userEvent.type(screen.getByLabelText(t.onde), 'Osasco');
@@ -374,9 +387,51 @@ describe('registration, one question per screen (plan QT-02)', () => {
     expect(JSON.parse(localStorage.getItem(DRAFT)!).value).toMatchObject({ neighborhoodId: 'nb-pinheiros' });
   });
 
+  it('what else the person does goes with the registration, never the main service twice, and survives going back (DD252)', async () => {
+    visit();
+    await sayWork();
+    await question(t.outros);
+    // The main one is not offered again, nor one that needs a registry number, which this question cannot ask
+    expect(screen.queryByRole('button', { name: 'Diarista' })).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Passadeira' }));
+    await tap('Pintor');
+    expect(screen.queryByRole('button', { name: /Secret/ })).not.toBeInTheDocument();
+    // Any other of the catalog, found by its name; the one with a registry says where to add it
+    await tap(t.outrosProcurar);
+    await userEvent.type(screen.getByLabelText(t.listaRotulo), 'nutricionista');
+    await userEvent.click((await screen.findAllByRole('button', { name: /^Nutricionista/ }))[0]);
+    expect(await screen.findByText(t.outrosPedeRegistro('Nutricionista'))).toHaveAttribute('role', 'status');
+    // Another main service: the one chosen among the others leaves them
+    await tap(kit.back);
+    await userEvent.clear(await screen.findByLabelText(t.oQue));
+    await sayWork('passadeira', 'Passadeira');
+    await question(t.outros);
+    expect(screen.queryByRole('button', { name: 'Passadeira' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Pintor' })).toHaveAttribute('aria-pressed', 'true');
+    await tap(kit.next);
+    await sayDistrict();
+    await sayName();
+    await sayPhone();
+    await tap(t.criar);
+    await waitFor(() => expect(calls('start_provider')).toEqual([expect.objectContaining({ p_occupation: 'passadeira', p_others: ['pintor'] })]));
+  });
+
+  it('says which of the others do not take requests yet, and the waiting list does not ask for others', async () => {
+    state.featured = ['diarista'];
+    visit();
+    await sayWork();
+    await userEvent.click(await screen.findByRole('button', { name: 'Pintor' }));
+    expect(screen.getByText(t.outrosFechados('Pintor'))).toBeInTheDocument();
+    await tap(kit.back);
+    await userEvent.clear(await screen.findByLabelText(t.oQue));
+    await sayWork('passadeira', 'Passadeira');
+    await focused(question(t.onde));
+  });
+
   it('"Voltar" and the phone return one question at a time, with the answers, and the first one leaves', async () => {
     visit();
     await sayWork();
+    await noOthers();
     await sayDistrict();
     await sayName();
     await sayPhone();
@@ -384,6 +439,8 @@ describe('registration, one question per screen (plan QT-02)', () => {
     expect(await screen.findByLabelText(t.nome)).toHaveValue('Joana Lima');
     await tap(kit.back);
     expect(await screen.findByLabelText(t.onde)).toHaveValue('Lapa');
+    await tap(kit.back);
+    await question(t.outros);
     await tap(kit.back);
     expect(await screen.findByLabelText(t.oQue)).toHaveValue('faço faxina');
     expect(screen.getByRole('button', { name: 'Diarista' })).toHaveAttribute('aria-pressed', 'true');
@@ -408,6 +465,7 @@ describe('registration, one question per screen (plan QT-02)', () => {
   it('a reload opens the question the person was on, with what was typed', async () => {
     const first = visit();
     await sayWork();
+    await noOthers();
     // Letters of a district not chosen yet count too
     await userEvent.type(await screen.findByLabelText(t.onde), 'lap');
     first.unmount();
@@ -435,10 +493,11 @@ describe('registration, one question per screen (plan QT-02)', () => {
   it('a link with an occupation starts at the second question, over an older draft, and keeps a later choice', async () => {
     keep({ name: 'Joana Lima', occupationSlug: 'diarista' }, 'oque');
     const link = visit('/pro/cadastro?ocupacao=passadeira');
-    expect(await question(t.onde)).toBeInTheDocument();
+    expect(await question(t.outros)).toBeInTheDocument();
     await tap(kit.back);
     expect(await screen.findByRole('button', { name: 'Passadeira' })).toHaveAttribute('aria-pressed', 'true');
     await tap('Diarista');
+    await noOthers();
     await sayDistrict();
     expect(await screen.findByLabelText(t.nome)).toHaveValue('Joana Lima');
     link.unmount();
@@ -454,6 +513,7 @@ describe('registration, one question per screen (plan QT-02)', () => {
   it('the name and the phone of the account come filled in', async () => {
     profile = profileRow(USER_ID, { role: 'client', full_name: 'Ana Souza', phone: '+5511912345678' });
     visit('/pro/cadastro?ocupacao=diarista');
+    await noOthers();
     await sayDistrict();
     expect(await screen.findByLabelText(t.nome)).toHaveValue('Ana Souza');
     await tap(kit.next);
@@ -474,6 +534,7 @@ describe('registration, one question per screen (plan QT-02)', () => {
     const works = fake.tables.neighborhoods;
     fake.tables.neighborhoods = () => new Promise<Result>(resolve => { answer = resolve; }) as unknown as Result;
     visit('/pro/cadastro?ocupacao=diarista');
+    await noOthers();
     const field = await screen.findByLabelText(t.onde);
     await userEvent.type(field, 'lap');
     expect(screen.getByText(bairro.carregando)).toHaveAttribute('role', 'status');
@@ -526,7 +587,7 @@ describe('registration, one question per screen (plan QT-02)', () => {
       expect(await screen.findByText('Carregando…')).toHaveAttribute('role', 'status');
       expect(screen.queryByLabelText(t.oQue)).not.toBeInTheDocument();
       await act(() => vi.advanceTimersByTimeAsync(4000));
-      await focused(question(t.onde));
+      await focused(question(t.outros));
     } finally {
       vi.useRealTimers();
     }
@@ -543,6 +604,8 @@ describe('registration, one question per screen (plan QT-02)', () => {
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
       await user.click(option);
       await act(() => vi.advanceTimersByTimeAsync(4000));
+      await question(t.outros);
+      await user.click(screen.getByRole('button', { name: kit.next }));
       await user.type(await screen.findByLabelText(t.onde), 'La');
       await act(async () => arrive());
       await user.keyboard('pa');
@@ -578,6 +641,7 @@ describe('a visitor answers before signing in', () => {
 
     visit();
     await sayWork();
+    await noOthers();
     await sayDistrict();
     await sayName();
     await sayPhone();
@@ -668,7 +732,7 @@ describe('a visitor answers before signing in', () => {
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'São Paulo' }));
     // Completing the answer does not turn the screen
     expect(await question(t.registro)).toBeInTheDocument();
-    for (const next of [t.onde, t.nome, t.celular]) {
+    for (const next of [t.outros, t.onde, t.nome, t.celular]) {
       await tap(kit.next);
       await question(next);
     }
@@ -939,7 +1003,7 @@ describe('who drives, while no ride is taken', () => {
     expect(screen.getAllByText(t.semCorridas).map(line => line.getAttribute('role') ?? line.closest('[role]')?.getAttribute('role'))).toEqual(['alert']);
     await userEvent.clear(screen.getByLabelText(t.oQue));
     await sayWork();
-    await focused(question(t.onde));
+    await focused(question(t.outros));
   });
 
   it('says it on the complete list too', async () => {

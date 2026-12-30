@@ -12,6 +12,7 @@
 //   dist/legal/<doc>/index.html                   content/legal/*.md (noindex unless VITE_LEGAL_STATUS=vigente)
 //   dist/index.html                               the home: Organization and WebSite JSON-LD
 //   dist/sitemap.xml (a sitemap index plus parts past 50,000 URLs), dist/robots.txt
+//   dist/_redirects (the services merged into a main one, before the rules of public/_redirects)
 //
 // Each page carries its own <title>, description, canonical URL, Open Graph and
 // Twitter tags, schema.org JSON-LD and real HTML inside <div id="root">, which
@@ -226,7 +227,13 @@ const readJson = path => JSON.parse(readFileSync(path, 'utf8'));
  * data/seo-local.json, data/static-pages.json and content/legal/*.md.
  */
 export const loadInputs = (root, warn = console.warn) => {
-  const areas = readJson(join(root, 'catalog', 'areas.json')).areas;
+  // A service that left the catalog ("active": false, DD252) has no page, no link and no line in the sitemap
+  const everyArea = readJson(join(root, 'catalog', 'areas.json')).areas;
+  const merged = everyArea.flatMap(area => area.occupations).filter(occupation => occupation.into);
+  const areas = everyArea.map(area => ({
+    ...area,
+    occupations: area.occupations.filter(occupation => occupation.active !== false),
+  }));
   const policies = readJson(join(root, 'catalog', 'policies.json'));
   const neighborhoodsPath = join(root, 'data', 'neighborhoods.json');
   let neighborhoods = null;
@@ -238,7 +245,7 @@ export const loadInputs = (root, warn = console.warn) => {
   }
   const localPath = join(root, 'data', 'seo-local.json');
   const localPages = existsSync(localPath) ? readJson(localPath) : [];
-  return { areas, policies, neighborhoods, localPages, staticPages: loadStaticPages(root), legalDocs: loadLegalDocs(root, warn) };
+  return { areas, merged, policies, neighborhoods, localPages, staticPages: loadStaticPages(root), legalDocs: loadLegalDocs(root, warn) };
 };
 
 /** data/static-pages.json: an array of { path, title, description, h1, paragraphs, links }. Absent file: no pages. */
@@ -1235,6 +1242,20 @@ export const buildRobots = (base, siteUrl) => {
   return `${lines.join('\n')}\n`;
 };
 
+/** Cloudflare Pages reads at most this many fixed rules of _redirects and ignores the rest. */
+export const REDIRECT_LIMIT = 2000;
+
+/**
+ * _redirects from the copy in public/, with one permanent redirect per service that became part of a main one (DD253)
+ * before it: the fallback of the single page application has to stay last.
+ */
+export const buildRedirects = (base, merged) => {
+  const kept = base.split('\n').filter(line => line.trim() !== '' && !/^\/servicos\/\S+ \/servicos\/\S+ 301$/.test(line));
+  const lines = [...merged.map(({ slug, into }) => `/servicos/${slug} /servicos/${into} 301`), ...kept];
+  if (lines.length > REDIRECT_LIMIT) throw new Error(`[prerender] _redirects com ${lines.length} regras; o limite é ${REDIRECT_LIMIT}.`);
+  return `${lines.join('\n')}\n`;
+};
+
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 const gitDate = (root, files) => {
@@ -1349,6 +1370,8 @@ export const prerender = async ({
   const robotsPath = join(distDir, 'robots.txt');
   const robotsBase = existsSync(robotsPath) ? readFileSync(robotsPath, 'utf8') : '';
   await writeFile(robotsPath, buildRobots(robotsBase, siteUrl));
+  const redirectsPath = join(distDir, '_redirects');
+  if (existsSync(redirectsPath)) await writeFile(redirectsPath, buildRedirects(readFileSync(redirectsPath, 'utf8'), inputs.merged));
 
   const counts = pages.reduce((acc, p) => ({ ...acc, [p.kind]: (acc[p.kind] ?? 0) + 1 }), {});
   log(

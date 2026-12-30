@@ -12,7 +12,7 @@ export const normalize = (text: string): string =>
 const occupationScore = (occupation: Occupation, q: string): number => {
   const name = normalize(occupation.name);
   const family = normalize(occupation.family);
-  const synonyms = occupation.synonyms.map(normalize);
+  const synonyms = [...occupation.synonyms, ...(occupation.aliases ?? [])].map(normalize);
   if (name === q) return 100;
   if (family === q) return name.startsWith(q) ? 95 : 90;
   if (name.startsWith(q)) return 80;

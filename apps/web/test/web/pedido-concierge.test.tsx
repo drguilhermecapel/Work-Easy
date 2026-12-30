@@ -92,15 +92,15 @@ describe('/pedido in concierge mode (no backend)', () => {
     vi.stubEnv('VITE_CONCIERGE_WHATSAPP', '5511999999999');
     const user = userEvent.setup();
     renderPedido('/pedido');
-    await user.type(await screen.findByLabelText('O que você precisa?'), 'ar condicionado');
-    const group = screen.getByText('Ar-condicionado');
+    await user.type(await screen.findByLabelText('O que você precisa?'), 'poço');
+    const group = screen.getByText('Poços, cisternas e reuso de água');
     expect(group.closest('details')).not.toHaveAttribute('open');
     await user.click(group);
     await user.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Escolha o serviço');
-    await user.click(screen.getByRole('button', { name: 'Instalação de ar-condicionado' }));
-    expect(readRequestDraft().occupationSlug).toBe('instalacao-de-ar-condicionado');
-    expect(screen.getByText(/Serviço escolhido:/)).toHaveTextContent('Instalação de ar-condicionado');
+    await user.click(screen.getByRole('button', { name: 'Poço artesiano' }));
+    expect(readRequestDraft().occupationSlug).toBe('poco-artesiano');
+    expect(screen.getByText(/Serviço escolhido:/)).toHaveTextContent('Poço artesiano');
   });
 
   it('finds an occupation by synonym when there is no ?servico', async () => {

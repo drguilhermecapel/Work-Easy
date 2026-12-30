@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { SECTION } from '../../catalog/prose.mjs';
 import { busca } from '../../copy/cliente/busca';
 
@@ -20,6 +20,8 @@ const { AuthProvider } = await import('../../contexts/AuthContext');
 const { default: OccupationPage } = await import('../../pages/OccupationPage');
 const { default: OccupationNeighborhoodPage } = await import('../../pages/OccupationNeighborhoodPage');
 
+const Address = () => <p data-testid="address">{useLocation().pathname}</p>;
+
 const open = (path: string) =>
   act(async () => {
     render(
@@ -29,6 +31,7 @@ const open = (path: string) =>
             <Route path="/servicos/:slug" element={<OccupationPage />} />
             <Route path="/servicos/:slug/:bairro" element={<OccupationNeighborhoodPage />} />
           </Routes>
+          <Address />
         </MemoryRouter>
       </AuthProvider>,
     );
@@ -56,5 +59,17 @@ describe('a service whose rules do not arrive', () => {
     await act(async () => fireEvent.click(screen.getByRole('button', { name: busca.retry })));
     expect(await screen.findByText(SECTION.hiring)).toBeInTheDocument();
     expect(screen.queryByText(busca.offline)).not.toBeInTheDocument();
+  });
+});
+
+describe('a service that became part of a main one (DD253)', () => {
+  it.each([
+    ['/servicos/limpeza-pesada-e-pre-mudanca', '/servicos/limpeza-pos-obra', 'Limpeza pós-obra'],
+    ['/servicos/limpeza-pesada-e-pre-mudanca/pinheiros', '/servicos/limpeza-pos-obra/pinheiros', 'Limpeza pós-obra em Pinheiros'],
+  ])('%s opens the main one, at its own address', async (old, address, heading) => {
+    rules.online = true;
+    await open(old);
+    expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
+    expect(screen.getByTestId('address')).toHaveTextContent(address);
   });
 });

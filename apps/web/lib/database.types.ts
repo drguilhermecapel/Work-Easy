@@ -527,14 +527,14 @@ isOneToOne: false
                   ]
                 },"neighborhoods": {
                   Row: {
-                    "city": string,"created_at": string,"id": string,"name": string,"slug": string,"zone": string | null
+                    "city": string,"created_at": string,"id": string,"latitude": number | null,"longitude": number | null,"name": string,"slug": string,"zone": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "city"?: string,"created_at"?: string,"id"?: string,"name": string,"slug": string,"zone"?: string | null
+                    "city"?: string,"created_at"?: string,"id"?: string,"latitude"?: number | null,"longitude"?: number | null,"name": string,"slug": string,"zone"?: string | null
                   }
                   Update: {
-                    "city"?: string,"created_at"?: string,"id"?: string,"name"?: string,"slug"?: string,"zone"?: string | null
+                    "city"?: string,"created_at"?: string,"id"?: string,"latitude"?: number | null,"longitude"?: number | null,"name"?: string,"slug"?: string,"zone"?: string | null
                   }
                   Relationships: [
                     
@@ -581,14 +581,14 @@ isOneToOne: true
                   ]
                 },"occupations": {
                   Row: {
-                    "area_slug": string,"created_at": string,"name": string,"slug": string,"synonyms": (string)[]
+                    "area_slug": string,"created_at": string,"is_active": boolean,"merged_into": string | null,"name": string,"slug": string,"synonyms": (string)[]
                   }
                   ComputedFields: never
                   Insert: {
-                    "area_slug": string,"created_at"?: string,"name": string,"slug": string,"synonyms"?: (string)[]
+                    "area_slug": string,"created_at"?: string,"is_active"?: boolean,"merged_into"?: string | null,"name": string,"slug": string,"synonyms"?: (string)[]
                   }
                   Update: {
-                    "area_slug"?: string,"created_at"?: string,"name"?: string,"slug"?: string,"synonyms"?: (string)[]
+                    "area_slug"?: string,"created_at"?: string,"is_active"?: boolean,"merged_into"?: string | null,"name"?: string,"slug"?: string,"synonyms"?: (string)[]
                   }
                   Relationships: [
                     {
@@ -596,6 +596,12 @@ isOneToOne: true
       columns: ["area_slug"]
 isOneToOne: false
       referencedRelation: "areas"
+      referencedColumns: ["slug"]
+    },{
+      foreignKeyName: "occupations_merged_into_fkey"
+      columns: ["merged_into"]
+isOneToOne: false
+      referencedRelation: "occupations"
       referencedColumns: ["slug"]
     }
                   ]
@@ -3528,12 +3534,15 @@ isOneToOne: true
 "run_retention_purge":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"save_my_occupations":
+{ Args: { "p_others"?: (string)[],"p_primary": string,"p_registries"?: Json }; Returns: undefined
+                           },
 "save_my_service_project":
 { Args: { "p_expected_revision": number,"p_steps": Json }; Returns: Json
                            },
 "search_providers":
-{ Args: { "p_limit"?: number,"p_neighborhood"?: string,"p_occupation": string,"p_offset"?: number }; Returns: {
-              "avatar_path": string,"bio": string,"display_name": string,"price_max_cents": number,"price_min_cents": number,"provider_id": string,"rating_avg": number,"rating_count": number,"registry_status": Database["public"]['Enums']["registry_status"],"slug": string,"unit": Database["public"]['Enums']["price_unit"]
+{ Args: { "p_limit"?: number,"p_neighborhood"?: string,"p_occupation": string,"p_offset"?: number,"p_radius_km"?: number,"p_scope"?: string }; Returns: {
+              "avatar_path": string,"bio": string,"display_name": string,"distance_km": number,"is_primary": boolean,"main_occupation": string,"other_occupations": (string)[],"place_name": string,"price_max_cents": number,"price_min_cents": number,"provider_id": string,"rating_avg": number,"rating_count": number,"registry_status": Database["public"]['Enums']["registry_status"],"slug": string,"unit": Database["public"]['Enums']["price_unit"]
             }[]
                            },
 "service_commission_options":
@@ -3554,7 +3563,7 @@ isOneToOne: true
 { Args: { "p_slug": string }; Returns: boolean
                            },
 "start_provider":
-{ Args: { "p_coverage": string,"p_display_name": string,"p_neighborhood": string,"p_occupation": string,"p_registry_number"?: string,"p_registry_uf"?: string }; Returns: Json
+{ Args: { "p_coverage": string,"p_display_name": string,"p_neighborhood": string,"p_occupation": string,"p_others"?: (string)[],"p_registry_number"?: string,"p_registry_uf"?: string }; Returns: Json
                            },
 "store_provider_payment_secret":
 { Args: { "p_provider": string,"p_secret": string }; Returns: string

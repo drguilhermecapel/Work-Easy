@@ -5,6 +5,7 @@ export const meuCadastro = {
   titulo: 'Seu cadastro',
   /** The row in the list and the title of the screen it opens. The registry has no row: only a refusal leads to it. */
   partes: {
+    servicos: 'O que você faz',
     nome: 'Nome e apresentação',
     bairros: 'Onde você está',
     documentos: 'Documentos',
@@ -13,7 +14,7 @@ export const meuCadastro = {
   mudar: 'Quer mudar alguma coisa?',
   /** Who answered the questions signed out, and the account that signed in had a registration. */
   jaTinha: 'Você já tem um cadastro. Ele continua como estava.',
-  oQueFaz: (nomes: string) => `O que você faz: ${nomes}. Se estiver errado, fale com uma pessoa.`,
+  oQueFaz: (nomes: string) => `O que você faz: ${nomes}.`,
   faltaLugar: 'Falta dizer',
   tudoEnviado: 'Tudo enviado',
   faltaEnviar: 'Falta enviar',
@@ -37,6 +38,23 @@ export const meuCadastro = {
     salvando: 'Salvando…',
     faltaSalvar: 'Falta salvar o que você mudou.',
     salvo: 'Pronto, está salvo.',
+  },
+
+  servicos: {
+    principal: 'Profissão principal',
+    principalAjuda: 'É a que aparece primeiro para os clientes. Toque em outra para trocar.',
+    outraPrincipal: 'Escolher outra profissão principal',
+    outros: 'Outros serviços que você faz',
+    outrosAjuda: 'Toque em todos os que você faz. Para tirar um da lista, toque nele de novo.',
+    saiu: 'Este serviço saiu da nossa lista. Os clientes não veem mais.',
+    juntou: (nome: string) => `Agora faz parte de ${nome}. Escolha ${nome} para os clientes verem você.`,
+    registroDe: (ocupacao: string) => `Registro para ${ocupacao}`,
+    semRegistro: 'A equipe vai conferir. Se você não tem, tire este serviço da lista.',
+    faltaRegistro: (ocupacao: string) => `Escreva o número e escolha o estado do registro para ${ocupacao}.`,
+    faltaPrincipal: 'Escolha a sua profissão principal.',
+    sai: (ocupacoes: string) => `Ao salvar, sai do seu cadastro: ${ocupacoes}. O preço desse serviço também sai. Se você colocar de novo, a equipe confere outra vez.`,
+    entra: (ocupacoes: string) => `A equipe confere antes de os clientes verem: ${ocupacoes}.`,
+    emAnalise: 'A equipe está analisando o seu cadastro. Você pode mudar os serviços depois da resposta.',
   },
 
   lugar: {

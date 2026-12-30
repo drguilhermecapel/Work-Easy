@@ -7,9 +7,16 @@ import { createLexicalEngine, type IntentsData } from '../catalog/lexicalSearch.
 import { contextCases, initialCases, intentCases, lessonCases, qaCases, validationCases } from './occupation-search-validation.ts';
 
 const catalog = JSON.parse(readFileSync(new URL('../catalog/areas.json', import.meta.url), 'utf8')) as {
-  areas: { slug: string; occupations: Omit<Occupation, 'areaSlug'>[] }[];
+  areas: { slug: string; occupations: (Omit<Occupation, 'areaSlug'> & { active?: boolean; into?: string })[] }[];
 };
-const occupations = catalog.areas.flatMap(area => area.occupations.map(occupation => ({ ...occupation, areaSlug: area.slug })));
+// As catalog/index.ts does: a service merged into a main one (DD253) lends it its names
+const merged = catalog.areas.flatMap(area => area.occupations).filter(occupation => occupation.into);
+const occupations = catalog.areas.flatMap(area => area.occupations
+  .filter(occupation => occupation.active !== false).map(occupation => ({
+    ...occupation,
+    areaSlug: area.slug,
+    aliases: merged.filter(other => other.into === occupation.slug).flatMap(other => [other.name, ...other.synonyms]),
+  })));
 // SC-02: the lexical engine the web search uses when the client journey's switch is on
 const intents = JSON.parse(readFileSync(new URL('../catalog/intents.json', import.meta.url), 'utf8')) as IntentsData;
 const lexicalEngine = createLexicalEngine(occupations, intents);
@@ -19,7 +26,8 @@ const samples = { initial: initialCases, qa: qaCases, validation: validationCase
 if (extraArgs.length || !Object.hasOwn(samples, sample)) {
   throw new Error(`Escolha o conjunto de consultas entre ${Object.keys(samples).join(', ')}.`);
 }
-const cases = samples[sample as keyof typeof samples];
+const mainOf = new Map(merged.map(occupation => [occupation.slug, occupation.into!]));
+const cases = samples[sample as keyof typeof samples].map(item => ({ ...item, expected: item.expected.map(slug => mainOf.get(slug) ?? slug) }));
 
 const knownSlugs = new Set(occupations.map(occupation => occupation.slug));
 for (const item of cases) {
@@ -30,7 +38,7 @@ for (const item of cases) {
 
 const phraseIndex = occupations.map(occupation => ({
   occupation,
-  phrases: [occupation.name, ...occupation.synonyms].map(tokens)
+  phrases: [occupation.name, ...occupation.synonyms, ...occupation.aliases].map(tokens)
     .filter(words => new Set(words).size >= 2)
     .map(words => ({ words: [...new Set(words)], text: ` ${words.join(' ')} ` })),
 }));
@@ -109,7 +117,7 @@ function focusedTerms(text: string): string[] {
 const focusedIndex = occupations.map(occupation => ({
   slug: occupation.slug,
   name: focusedTerms(occupation.name),
-  phrases: [occupation.name, ...occupation.synonyms].map(focusedTerms).filter(words => words.length >= 2),
+  phrases: [occupation.name, ...occupation.synonyms, ...occupation.aliases].map(focusedTerms).filter(words => words.length >= 2),
 }));
 const explicitRequest = /(?:^|[,.!?;:\n]|\be\b)\s*(?:preciso|quero|queria|gostaria)\s+/g;
 const previouslyBooked = /\b(?:cancelar|cancele|desmarcar|desmarque|remarcar|reagendar)\b[^,.!?;:\n]*\bque\s+(?:eu\s+)?(?:agendei|marquei|contratei|reservei|pedi)\b/;

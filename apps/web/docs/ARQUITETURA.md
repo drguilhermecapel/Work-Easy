@@ -256,13 +256,29 @@ citadas pelo número completo (109 arquivos em 25/11/2026).
   - `submit_provider_for_review()` → `pending_review` se os passos obrigatórios da
     política (`verification`) têm documento `submitted`/`accepted` **com o arquivo
     enviado ao bucket** (registro sem arquivo não conta).
-  - `search_providers(p_occupation text, p_neighborhood uuid default null, p_limit int default 20, p_offset int default 0)`
+  - `search_providers(p_occupation text, p_neighborhood uuid default null, p_limit int default 20, p_offset int default 0, p_scope text default 'any', p_radius_km int default null)`
     retorna prestadores `approved` com a ocupação aprovada e sem registro `rejected`
-    (e que atendem o bairro, se dado):
-    `provider_id, display_name, slug, bio, avatar_path, rating_avg, rating_count, price_min_cents, price_max_cents, unit, registry_status`.
-    Ordem: se `rating_ranking` da ocupação é true, por média de nota (com pelo
+    no lugar pedido por `p_scope` (DD252): `any` ("Tanto faz", o padrão: o bairro só ordena, DD246),
+    `place` (só quem é do bairro, ou o marcou) ou `radius` (até `p_radius_km` km, de 1 a 200, entre os centros
+    dos dois lugares; sem coordenada, o mesmo lugar ou a mesma zona). `place` e `radius` pedem `p_neighborhood`:
+    `provider_id, display_name, slug, bio, avatar_path, rating_avg, rating_count, price_min_cents, price_max_cents, unit, registry_status,
+    is_primary, main_occupation, other_occupations, place_name, distance_km`. Cada pessoa aparece uma vez.
+    Ordem: o lugar pedido, quem tem a ocupação como principal, a distância (só em `radius`) e, no empate, se `rating_ranking` da ocupação é true, por média de nota (com pelo
     menos 3 avaliações) e depois nome; se false, por `md5(provider_id::text || data de São Paulo)`
     (ordem estável no dia, sem ranking por nota) e `rating_*` vem nulo.
+  - `start_provider(..., p_others text[] default null)` e `save_my_occupations(p_primary text, p_others text[], p_registries jsonb)`
+    gravam a profissão principal e os outros serviços juntos (DD252): `provider_occupations` é N:N, com
+    `is_primary` e no máximo uma principal por prestador (`provider_occupations_one_primary`). Até 10 serviços
+    (`too_many_services`); a principal repetida entre os outros é ignorada; a ocupação nova entra sem aprovação e a
+    retirada leva os preços dela e recolhe propostas e pedidos de horário sem resposta. `save_my_occupations` só vale
+    em rascunho ou aprovado (`not_allowed`).
+  - `occupations.is_active = false`: o serviço saiu do catálogo (DD252). O que existe continua; pedido, cadastro ou
+    lista de espera novos são recusados com `service_retired`.
+  - `occupations.merged_into`: o serviço virou parte de um principal (DD253; `"into"` em `catalog/areas.json`). Pedido e
+    lista de espera novos com o nome antigo são gravados no principal; cadastro continua recusado (`service_retired`),
+    porque o principal pode pedir outros documentos. No fim da transação que grava a coluna,
+    `private.move_merged_occupation` leva ao principal pedidos abertos, listas de espera, perfis e preços na mesma
+    unidade; a aprovação só vai junto quando não falta documento, e atendimentos e pedidos encerrados não mudam.
   - `get_provider_page(p_slug text)` → dados públicos da página própria
     (prestador aprovado): perfil, ocupações aprovadas com status de registro, serviços
     ativos dessas ocupações, disponibilidade, avaliações publicadas (se a política permitir).
@@ -532,7 +548,7 @@ Os horários são os do banco (UTC no Supabase). A remoção de antecedentes ret
   `search_providers`, `open_requests_for_me`, no aviso de pedido novo e nos triggers
   `proposals_15_blocked` e `bookings_15_blocked` (reserva de origem `platform`), que recusam com
   `not_allowed`.
-- `search_providers`: com ranking, quem tem 3 ou mais avaliações vem primeiro pela média; os
+- `search_providers`: depois do lugar e da profissão principal (DD252), com ranking, quem tem 3 ou mais avaliações vem primeiro pela média; os
   demais giram por dia (`md5(id || dia de São Paulo)`), não mais por nome.
 - `content_reports` (`id`, `reporter_id null`, `target_type` `provider`, `review` ou `request`,
   `target_id`, `target_user_id null`, `reason`, `details`, `status` `open`, `actioned` ou

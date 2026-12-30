@@ -69,12 +69,14 @@ export const visibleIds = (response: { data: Array<{ id?: string }> | null; erro
 
 const PAGE = 1000;
 
+/** As políticas dos serviços que podem ser pedidos hoje; as dos que saíram (DD252, DD253) continuam no banco. */
 export const loadPolicies = async (db: Db): Promise<PolicyRow[]> => {
   const rows: PolicyRow[] = [];
   for (let from = 0; ; from += PAGE) {
     const { data, error } = await db
       .from('occupation_policies')
-      .select('occupation_slug, labor_lock, regulated, rating_ranking, verification, price_units')
+      .select('occupation_slug, labor_lock, regulated, rating_ranking, verification, price_units, occupations!inner(is_active)')
+      .eq('occupations.is_active', true)
       .order('occupation_slug')
       .range(from, from + PAGE - 1);
     if (error) throw new Error(`não leu as políticas: ${error.message}`);

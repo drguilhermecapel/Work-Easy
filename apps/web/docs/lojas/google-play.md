@@ -463,7 +463,7 @@ Por que cada escolha:
 - Informações de pagamento do usuário: o cartão é pago na página do Asaas e o app nunca o recebe (G01, condições do serviço de pagamento).
 - Score de crédito; raça e etnia; posicionamento político ou religioso; orientação sexual.
 - E-mails e SMS (o app não lê as mensagens do aparelho); todos os de áudio; vídeos; eventos da agenda do aparelho.
-- Histórico de pesquisa no app: a busca do catálogo roda no aparelho; a consulta de profissionais (`search_providers`) recebe a ocupação e o bairro e **não grava** a consulta. É processamento efêmero (G01) [incerto: conferir se o hospedeiro registra consultas]. Informações sobre condicionamento físico: ver nota do perfil B acima.
+- Histórico de pesquisa no app: a busca do catálogo roda no aparelho; a consulta de profissionais (`search_providers`) recebe a ocupação e, se a pessoa escolher, o bairro e a distância em km (nunca a posição do aparelho, DD252), e **não grava** a consulta. É processamento efêmero (G01) [incerto: conferir se o hospedeiro registra consultas]. Informações sobre condicionamento físico: ver nota do perfil B acima.
 - Apps instalados; histórico de navegação; registros de falhas só se o Sentry for ligado (seção 8.2); identificadores do dispositivo (sem ID de publicidade); interações no app e outras ações (sem análise; `log_event` não é chamado pelo cliente).
 - Endereço IP: o WorkEasy não o usa para localização nem para identificar o aparelho. Registros de infraestrutura do hospedeiro e do provedor de SMS ficam fora deste formulário [incerto: confirmar nos documentos deles] (G01 FAQ sobre IP).
 

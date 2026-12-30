@@ -188,6 +188,8 @@ interface Index {
   terms: Set<string>[];
 }
 
+const namesOf = ({ synonyms, aliases = [] }: Occupation): string[] => [...synonyms, ...aliases];
+
 const buildIndex = (occupations: Occupation[], intents: IntentsData): Index => {
   const postings = new Map<string, Map<number, number>>();
   const phrases: Phrase[] = [];
@@ -210,7 +212,7 @@ const buildIndex = (occupations: Occupation[], intents: IntentsData): Index => {
 
   occupations.forEach((occupation, index) => {
     addText(occupation.name, index, 'name');
-    for (const synonym of occupation.synonyms) addText(synonym, index, 'synonym');
+    for (const synonym of namesOf(occupation)) addText(synonym, index, 'synonym');
     for (const term of intents.problems[occupation.slug] ?? []) addText(term, index, 'intent');
     addText(occupation.family, index, 'family');
   });
@@ -231,8 +233,8 @@ const buildIndex = (occupations: Occupation[], intents: IntentsData): Index => {
     stems,
     phrases,
     names: occupations.map(occupation => fieldTokens(occupation.name).join(' ')),
-    terms: occupations.map(({ slug, synonyms }) =>
-      new Set([...synonyms, ...(intents.problems[slug] ?? [])].map(term => fieldTokens(term).join(' ')))),
+    terms: occupations.map(occupation =>
+      new Set([...namesOf(occupation), ...(intents.problems[occupation.slug] ?? [])].map(term => fieldTokens(term).join(' ')))),
   };
 };
 

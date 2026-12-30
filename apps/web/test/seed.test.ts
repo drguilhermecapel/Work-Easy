@@ -60,7 +60,7 @@ describe('supabase/seed.sql', () => {
       }
     }
     for (const n of inputs.neighborhoods) {
-      expect(section('neighborhoods')).toContain(`${sqlString(n.name)}, ${sqlString(n.slug)}, ${sqlString(n.zone)})`);
+      expect(section('neighborhoods')).toContain(`${sqlString(n.name)}, ${sqlString(n.slug)}, ${sqlString(n.zone)}, -`);
     }
   });
 
@@ -91,6 +91,36 @@ describe('supabase/seed.sql', () => {
     }
   });
 
+  it('gives every place a position inside the region, and keeps the retired services with is_active = false (DD252)', async () => {
+    const { generateCatalogSql, readSeedInputs } = await loadGenerator();
+    const sql = generateCatalogSql(readSeedInputs());
+    const positions = [...sql.matchAll(/, (-?\d+\.\d+), (-?\d+\.\d+)\)/g)].map(match => [Number(match[1]), Number(match[2])]);
+    expect(positions).toHaveLength(96 + 38);
+    for (const [lat, lng] of positions) {
+      expect(lat).toBeGreaterThan(-24.2);
+      expect(lat).toBeLessThan(-23.1);
+      expect(lng).toBeGreaterThan(-47.3);
+      expect(lng).toBeLessThan(-45.6);
+    }
+    const inactive = [...sql.matchAll(/^ {2}\('([a-z0-9-]+)', .*, false, null\)[,\n]/gm)].map(match => match[1]).sort();
+    expect(inactive).toEqual(['adaptacao-para-acessibilidade', 'armador-de-ferro', 'captacao-e-reuso-de-agua-da-chuva']);
+    expect(sql).not.toMatch(/^delete /im);
+  });
+
+  it('writes the main service before the ones merged into it, with their names, and refuses a lost pointer (DD253)', async () => {
+    const { generateSeedSql, readSeedInputs } = await loadGenerator();
+    const inputs = readSeedInputs();
+    const sql = generateSeedSql(inputs);
+    const row = (slug: string) => sql.indexOf(`\n  ('${slug}', `);
+    expect(row('aulas-de-idiomas')).toBeGreaterThan(0);
+    expect(row('aulas-de-idiomas')).toBeLessThan(row('aulas-de-ingles'));
+    expect(sql.slice(row('aulas-de-idiomas')).split('\n')[1]).toContain("'aulas de inglês'");
+    expect(sql.slice(row('aulas-de-ingles')).split('\n')[1]).toMatch(/, false, 'aulas-de-idiomas'\)/);
+    const areas = structuredClone(inputs.areas) as typeof inputs.areas;
+    (areas.areas.flatMap(area => area.occupations) as { slug: string; into?: string }[]).find(o => o.slug === 'aulas-de-ingles')!.into = 'instalacao-de-ar-condicionado';
+    expect(() => generateSeedSql({ ...inputs, areas })).toThrow(/aulas-de-ingles/);
+  });
+
   it('escapes quotes and builds typed arrays', async () => {
     const { sqlString, sqlArray } = await loadGenerator();
     expect(sqlString("Pingo d'Água")).toBe("'Pingo d''Água'");
@@ -116,7 +146,7 @@ describe('supabase/seed.sql', () => {
     expect(sql.match(/insert into public\.occupations /g)).toHaveLength(3);
     expect(sql.match(/insert into public\.occupation_policies /g)).toHaveLength(3);
     expect(sql.match(/on conflict \(/g)).toHaveLength(7);
-    expect(sql).toContain("('ocupacao-1199', 'grande', 'Ocupação 1199', '{}'::text[])");
+    expect(sql).toContain("('ocupacao-1199', 'grande', 'Ocupação 1199', '{}'::text[], true, null)");
   });
 });
 

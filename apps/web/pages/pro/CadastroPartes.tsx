@@ -6,6 +6,7 @@ import NamePart from '../../components/pro/cadastro/NamePart';
 import PlacePart from '../../components/pro/cadastro/PlacePart';
 import RegistrationHelp from '../../components/pro/cadastro/RegistrationHelp';
 import RegistryPart from '../../components/pro/cadastro/RegistryPart';
+import ServicesPart from '../../components/pro/cadastro/ServicesPart';
 import { REGISTRATION, type RegistrationPart } from '../../components/pro/cadastro/registration';
 import { cardClassCompact } from '../../components/ui/classes';
 import LinkButton from '../../components/ui/LinkButton';
@@ -15,6 +16,7 @@ import { meuCadastro } from '../../copy/trabalho/meuCadastro';
 import { stillAt, useWhenHere } from '../../lib/whenHere';
 
 const PARTS: Record<RegistrationPart, React.FC<{ onDone: () => void }>> = {
+  servicos: ServicesPart,
   nome: NamePart,
   bairros: PlacePart,
   documentos: DocumentsPart,
