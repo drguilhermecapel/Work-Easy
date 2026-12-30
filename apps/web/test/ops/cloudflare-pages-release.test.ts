@@ -77,30 +77,48 @@ describe('files of the published site (DD251)', () => {
   });
   afterEach(() => rmSync(dir, { recursive: true, force: true }));
   const body: Record<string, string> = { 'Home-a1.js': 'home()', 'index-b2.css': 'a{}' };
-  const nameOf = (url: unknown) => String(url).split('/').pop()!;
-  const fast = { waitMs: 1000, pauseMs: 1 };
+  const nameOf = (url: unknown) => new URL(String(url)).pathname.split('/').pop()!;
+  const isApart = (url: unknown) => new URL(String(url)).searchParams.has('conferir');
+  const page = () => new Response('<html>app', { headers: { 'content-type': 'text/html' } });
+  const check = (request: (url: unknown, options?: RequestInit) => Promise<Response>, waitMs = 1000) =>
+    verifyPublicAssets('https://app.example.com', { dir, request: request as unknown as typeof fetch, waitMs, pauseMs: 1 });
 
   it('asks for each file with and without Origin, and accepts only the bytes that were built', async () => {
     const request = vi.fn(async (url: unknown) => new Response(body[nameOf(url)]));
-    await expect(verifyPublicAssets('https://app.example.com', { dir, request: request as unknown as typeof fetch, ...fast })).resolves.toBe(2);
-    expect(request.mock.calls.map(call => String(call[0])).sort()).toEqual([
+    await expect(check(request)).resolves.toBe(2);
+    expect(request.mock.calls.map(call => String(call[0])).filter(url => !isApart(url)).sort()).toEqual([
       'https://app.example.com/assets/Home-a1.js', 'https://app.example.com/assets/Home-a1.js',
       'https://app.example.com/assets/index-b2.css', 'https://app.example.com/assets/index-b2.css',
     ]);
   });
 
-  it('waits for a file that is still on its way', async () => {
-    let missing = 3;
-    const request = vi.fn(async (url: unknown) => nameOf(url) === 'Home-a1.js' && missing-- > 0
-      ? new Response('<html>', { status: 404 }) : new Response(body[nameOf(url)]));
-    await expect(verifyPublicAssets('https://app.example.com', { dir, request: request as unknown as typeof fetch, ...fast })).resolves.toBe(2);
+  // On 30/12/2026 the check itself made Cloudflare keep the answers of the version before
+  it('never asks for the address people use while the version before still answers', async () => {
+    let old = 7;
+    const kept = new Set<string>();
+    const request = vi.fn(async (url: unknown) => {
+      if (kept.has(String(url)) || old-- > 0) {
+        kept.add(String(url));
+        return page();
+      }
+      return new Response(body[nameOf(url)]);
+    });
+    await expect(check(request)).resolves.toBe(2);
+    expect([...kept].every(isApart)).toBe(true);
+    // Each question has an address of its own, or it would read its own wrong answer again
+    const apart = request.mock.calls.map(call => String(call[0])).filter(isApart);
+    expect(new Set(apart).size).toBe(apart.length);
+  });
+
+  it('says to wait when the new version does not arrive, without touching the addresses people use', async () => {
+    const request = vi.fn(async () => page());
+    await expect(check(request, 5)).rejects.toThrow(/2 arquivo\(s\).*HTTP 200 text\/html.*ainda não entrega a versão nova/);
+    expect(request.mock.calls.every(call => isApart((call as unknown[])[0]))).toBe(true);
   });
 
   it('fails with the way out when a page is kept in the place of a file, even for the readers with Origin alone', async () => {
     const request = vi.fn(async (url: unknown, options?: RequestInit) =>
-      nameOf(url) === 'Home-a1.js' && (options?.headers as Record<string, string>).Origin
-        ? new Response('<html>app', { headers: { 'content-type': 'text/html' } }) : new Response(body[nameOf(url)]));
-    await expect(verifyPublicAssets('https://app.example.com', { dir, request: request as unknown as typeof fetch, waitMs: 5, pauseMs: 1 }))
-      .rejects.toThrow(/1 arquivo\(s\).*Home-a1\.js.*Purge Everything/);
+      nameOf(url) === 'Home-a1.js' && (options?.headers as Record<string, string>).Origin ? page() : new Response(body[nameOf(url)]));
+    await expect(check(request, 5)).rejects.toThrow(/1 arquivo\(s\).*Home-a1\.js.*Purge Everything/);
   });
 });
