@@ -53,39 +53,55 @@ const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 
 /**
  * Asks the public site for every file of dist/assets and compares it with the one that was built (DD251). Right after a
- * publication a file may still be on its way, so what is missing is asked again until `waitMs` ends. Each file is asked
- * with and without Origin, as pages do: Cloudflare keeps the two answers apart.
+ * publication the version before may still answer, and Cloudflare keeps for a year what it answers to the address of a
+ * file. So the files are first asked at an address nobody else uses (`?conferir=`), until all are right or `waitMs` ends;
+ * only then at their own, with and without Origin, as pages do: Cloudflare keeps those two answers apart.
  */
 export async function verifyPublicAssets(site, { dir = 'dist/assets', request = fetch, waitMs = 180000, pauseMs = 5000, parallel = 16 } = {}) {
   const base = new URL('/assets/', site);
   const files = readdirSync(dir).filter(name => /\.(?:js|css)$/.test(name));
   if (!files.length) throw new Error(`Nenhum arquivo em ${dir}: monte o site antes de conferir.`);
-  let pending = files.flatMap(name => [{ name, headers: {} }, { name, headers: { Origin: base.origin } }]);
-  const check = async ({ name, headers }) => {
+  const built = new Map(files.map(name => [name, digest(readFileSync(`${dir}/${name}`))]));
+  let asked = 0;
+  /** What was wrong with the answer, or '' */
+  const problem = async ({ name, headers, apart }) => {
     try {
-      const response = await request(new URL(name, base), { headers, redirect: 'error', signal: AbortSignal.timeout(15000) });
-      const bytes = Buffer.from(await response.arrayBuffer());
-      return response.ok && digest(bytes) === digest(readFileSync(`${dir}/${name}`));
-    } catch {
-      return false;
+      const url = new URL(name, base);
+      if (apart) url.searchParams.set('conferir', `${Date.now()}-${asked += 1}`);
+      const response = await request(url, { headers, redirect: 'error', signal: AbortSignal.timeout(15000) });
+      if (digest(Buffer.from(await response.arrayBuffer())) === built.get(name) && response.ok) return '';
+      return ['content-type', 'cf-cache-status', 'cf-ray'].reduce((text, key) => `${text} ${response.headers.get(key) ?? '-'}`, `HTTP ${response.status}`);
+    } catch (error) {
+      return `sem resposta (${error.name})`;
     }
   };
-  const deadline = Date.now() + waitMs;
-  for (;;) {
-    const queue = [...pending];
-    const wrong = [];
-    await Promise.all(Array.from({ length: parallel }, async () => {
-      for (let item = queue.shift(); item; item = queue.shift()) if (!(await check(item))) wrong.push(item);
-    }));
-    if (!wrong.length) return files.length;
-    if (Date.now() >= deadline) {
-      const names = [...new Set(wrong.map(item => item.name))];
-      throw new Error(`${names.length} arquivo(s) do site público não são os desta publicação: ${names.slice(0, 5).join(', ')}. `
-        + 'No Cloudflare, abra o domínio, Caching, Configuration, e toque em Purge Everything. O site já está publicado: não é preciso publicar de novo.');
+  /** Asks until every answer is right; gives back the wrong ones when the time ends. */
+  const wait = async (items, limit) => {
+    const deadline = Date.now() + limit;
+    for (let pending = items; ; await sleep(pauseMs)) {
+      const queue = [...pending];
+      const wrong = [];
+      await Promise.all(Array.from({ length: parallel }, async () => {
+        for (let item = queue.shift(); item; item = queue.shift()) {
+          const why = await problem(item);
+          if (why) wrong.push({ ...item, why });
+        }
+      }));
+      if (!wrong.length || Date.now() >= deadline) return wrong;
+      pending = wrong;
     }
-    pending = wrong;
-    await sleep(pauseMs);
+  };
+  const fail = (wrong, advice) => {
+    const names = new Set(wrong.map(item => item.name));
+    throw new Error(`${names.size} arquivo(s) do site público não são os desta publicação. Exemplo: ${wrong[0].name} (${wrong[0].why}). ${advice}`);
+  };
+  const late = await wait(files.map(name => ({ name, headers: {}, apart: true })), waitMs);
+  if (late.length) fail(late, 'O Cloudflare ainda não entrega a versão nova: espere alguns minutos e rode só este job de novo.');
+  const kept = await wait(files.flatMap(name => [{ name, headers: {} }, { name, headers: { Origin: base.origin } }]), waitMs / 6);
+  if (kept.length) {
+    fail(kept, 'No Cloudflare, abra o domínio, Caching, Configuration, e toque em Purge Everything. O site já está publicado: não é preciso publicar de novo.');
   }
+  return files.length;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
