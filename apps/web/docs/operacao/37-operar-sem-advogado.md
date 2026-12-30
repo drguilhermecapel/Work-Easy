@@ -47,7 +47,7 @@ Documento O37 · 26/12/2026. O dono decidiu não gastar com advogado. Este docum
 
 **Escolha do dono em 26/12/2026: A** ([DD244](../DECISOES.md)). `commission_enabled` e `escrow_enabled` continuam desligadas.
 
-**Antes da primeira conta:** 20 serviços concluídos na plataforma, resposta do contador e aceite escrito de cada profissional (textos na seção 5).
+**Antes da primeira conta:** 20 serviços concluídos na plataforma, resposta do contador sobre a nota e o imposto e aceite escrito de cada profissional (textos na seção 5).
 
 **Registro.** O serviço pago direto não aparece como pago no painel. A avaliação abre quando o próprio cliente toca em "Sim, foi feito" (DD245); enquanto o pagamento for direto, a profissional não ativa o recebimento pelo app, porque com ele ativo o botão "Começar" espera o Pix. Anote cada um na planilha do funil: data, profissional, valor e confirmação do cliente. É dessa lista que saem a contagem dos 20 e a conta quinzenal.
 
@@ -81,7 +81,7 @@ Tenho uma empresa que conecta clientes a diaristas autônomas. Vocês têm orien
 Quero revisar o aceite da profissional e a cobrança de uma taxa quinzenal de 10%.
 ```
 
-**Contador:**
+**Contador.** A pergunta 1 foi respondida: a empresa pode fazer essa atividade (resposta por WhatsApp, informada pelo dono em 30/12/2026; o texto não está no repositório). Faltam a 2 e a 3, antes da primeira conta:
 
 ```text
 Vamos cobrar das profissionais uma taxa de intermediação de 10%, a cada 15 dias. O dinheiro do serviço não passa por nós.

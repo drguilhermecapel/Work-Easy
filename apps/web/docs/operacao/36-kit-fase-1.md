@@ -207,7 +207,7 @@ Obrigado por usar o WorkEasy. Se puder, conte no Google como foi, bom ou ruim: [
 
 ## 10. Cartazes com QR
 
-**Antes de imprimir.** A empresa no rodapé do site é a clínica. O cartaz precisa identificar a empresa responsável, e isso junta as duas marcas. Pergunte ao contador se a atividade cabe nesse CNPJ (texto pronto no [O37](37-operar-sem-advogado.md)). Os dois endereços dos QR abriram no site publicado em 26/12/2026.
+**Antes de imprimir.** A empresa no rodapé do site é a clínica. O cartaz precisa identificar a empresa responsável, e isso junta as duas marcas. A atividade cabe nesse CNPJ, segundo resposta que o dono recebeu e informou em 30/12/2026: pode imprimir. Os dois endereços dos QR abriram no site publicado em 26/12/2026.
 
 **Cartaz A, para profissionais (usar já).** QR: `https://workeasy.ia.br/para-profissionais?origem=portaria`
 
