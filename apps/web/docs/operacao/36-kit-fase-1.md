@@ -27,8 +27,8 @@ Se 1, 2 ou 5 falhar, adie a saída: a pessoa não conseguiria terminar o cadastr
 4. **Cadastro fiscal:** CPF ou MEI com o mesmo nome e situação regular.
 5. **Antecedentes:** o nome bate. Confira a autenticidade no site do órgão que emitiu.
 6. Está certo: "Aceitar". Falta algo: "Devolver", com o motivo pronto. A pessoa corrige só aquele item.
-7. Em "Confirmar registro", escreva como e quando conferiu.
-8. Toque em "Aprovar cadastro" e libere só a ocupação conferida.
+7. Em "Motivo (fica no histórico)", escreva como e quando conferiu.
+8. Leia "Já começam a receber pedidos" e toque em "Aprovar cadastro". Entram todos os serviços que a pessoa marcou e que estão com os documentos aceitos, também babá e cuidador de idosos (DD252). Não quer liberar algum? Logo depois, em "Ocupações e registro profissional", toque em "Retirar aprovação" no cartão dele.
 9. Se a certidão trouxer anotação, não decida sozinho: não aprove nem recuse: deixe em espera ([O37](37-operar-sem-advogado.md), seção 2).
 10. Avise a pessoa: o site não avisa. Use as mensagens 8 (documento devolvido) e 9 (aprovado) da seção 12.
 
