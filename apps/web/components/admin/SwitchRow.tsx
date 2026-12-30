@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { chaves, ligado as t, type TextoChave } from '../../copy/admin/ligado';
-import { JOURNEYS } from '../../config/features';
 import type { Json } from '../../lib/database.types';
 import { formatUsdMicros, getSwitchboard, saveSetting, type SwitchboardSetting } from '../../services/admin';
 import Select from '../ui/Select';
@@ -83,14 +82,6 @@ function Control({ row, text, onSaved }: { row: SwitchboardSetting; text: TextoC
     return mine;
   };
   const now = objectOf(row.value);
-  if (row.key === 'ui_journeys') {
-    const options = Object.entries(t.modos).map(([value, label]) => ({ value, label }));
-    return <div className="space-y-4">{JOURNEYS.map(journey => {
-      const mode = typeof now[journey] === 'string' ? now[journey] as string : 'off';
-      return <Choice key={`${journey}:${mode}`} title={t.caminhos[journey]} options={options} value={mode}
-        onSave={value => savePart({ [journey]: value })} />;
-    })}</div>;
-  }
   if (NUMBERS[row.key]) {
     const { values, label } = NUMBERS[row.key];
     // A value stored by hand, out of the list, is still shown as it is
@@ -117,7 +108,7 @@ function State({ on }: { on: boolean }) {
 export default function SwitchRow({ row, onSaved }: { row: SwitchboardSetting; onSaved: () => void }) {
   const text = chaves[row.key];
   const isSwitch = typeof row.value === 'boolean';
-  const composed = row.key === 'ui_journeys' || row.key === 'ride_address';
+  const composed = row.key === 'ride_address';
   const when = formatDateTime(row.changed_at);
   return <li className="space-y-2 p-4 text-base">
     <div className="flex flex-wrap items-center gap-2">

@@ -17,7 +17,6 @@ const { default: Conta } = await import('../../pages/conta/Conta');
 const { default: Entrar } = await import('../../pages/conta/Entrar');
 const { refreshPublicSettings } = await import('../../config/features');
 const { suggestEmail } = await import('../../lib/emailHint');
-const { setDeviceChoice } = await import('../../lib/uiMode');
 const fake = supabase as unknown as FakeSupabase;
 
 const EMAIL = 'Qual é o seu e-mail?';
@@ -225,6 +224,9 @@ describe('the sign-in, one question per screen (plan SC-04, DD237)', () => {
     expect(await screen.findByText('Tela do pedido')).toBeInTheDocument();
     // Three records, one for each act (DD20)
     expect(recorded()).toEqual(['terms', 'privacy', 'age_declaration']);
+    const { CONSENT_VERSIONS } = await import('../../config/legal');
+    const declared = fake.tableCalls.find(call => call.op === 'insert' && (call.payload as { purpose?: string }).purpose === 'age_declaration');
+    expect(declared?.payload).toMatchObject({ granted: true, version: CONSENT_VERSIONS.age_declaration });
   });
 
   it('goes on from the title of the acceptance after the code, for whoever listens to the screen', async () => {
@@ -533,14 +535,5 @@ describe('the sign-in, one question per screen (plan SC-04, DD237)', () => {
     expect(await screen.findByRole('heading', { name: 'Excluir minha conta' })).toBeInTheDocument();
     // Still asked there, in a card
     expect(await screen.findByRole('checkbox', { name: TERMS })).toBeInTheDocument();
-  });
-
-  it('keeps the old form where the old screens are on', async () => {
-    setDeviceChoice('antiga');
-    renderAt('/entrar');
-    expect(await screen.findByLabelText('Seu e-mail')).toBeInTheDocument();
-    expect(screen.getAllByRole('checkbox')).toHaveLength(2);
-    expect(screen.getByRole('link', { name: 'Termos de Uso' })).toHaveAttribute('href', '/termos');
-    expect(screen.getByRole('link', { name: 'Política de Privacidade' })).toHaveAttribute('href', '/privacidade');
   });
 });

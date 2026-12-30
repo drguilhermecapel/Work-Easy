@@ -8,8 +8,7 @@ import { ERROR_MESSAGES } from '../../copy/comum/erros';
 import { pedidoVivo } from '../../copy/cliente/pedidoVivo';
 import { dayChoices, distinctSlots, firstSlots, periodOf, startDay } from '../../components/cliente/slotPickerModel';
 
-// Real free times, the address once and the contact after the accept (plan SC-08), behind ui_journeys.cliente.
-const state = vi.hoisted(() => ({ journey: 'opt_in' as 'off' | 'opt_in' | 'on' }));
+// Real free times, the address once and the contact after the accept (plan SC-08).
 
 vi.mock('../../lib/supabase', async () => {
   const { createFakeSupabase } = await import('../web/fakeSupabase');
@@ -20,7 +19,7 @@ vi.mock('../../config/features', async importOriginal => {
   return {
     ...original,
     loadPublicSettings: () =>
-      Promise.resolve({ ...original.DEFAULT_SETTINGS, uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, cliente: state.journey } }),
+      Promise.resolve({ ...original.DEFAULT_SETTINGS }),
   };
 });
 
@@ -138,9 +137,6 @@ beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true, now: NOW });
   localStorage.clear();
   sessionStorage.clear();
-  localStorage.setItem('we-ui-2', 'nova');
-  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ cliente: 'opt_in' }));
-  state.journey = 'opt_in';
   slotsByDay = {
     '2030-01-04': [range('2030-01-04', '11:00', '15:00'), range('2030-01-04', '15:00', '19:00')],
     '2030-01-06': [range('2030-01-06', '12:00', '16:00')],
@@ -228,6 +224,24 @@ describe('choosing a time (plan SC-08)', () => {
     expect(await screen.findByText(t.aceitoTitulo)).toBeInTheDocument();
   });
 
+  it('refuses under a labor lock with a plain sentence, revealing no contact or record', async () => {
+    // Even if the database gives the detail of the rule, the screen does not show it
+    fake.rpcs.accept_proposal = () => ({ data: null, error: { code: 'P0001', message: 'labor_lock: o telefone confere com uma entrada do prestador', details: null, hint: null } });
+    const user = await openChoice();
+    await user.click((await screen.findAllByRole('button', { name: / · \d\d:\d\d – \d\d:\d\d$/ }))[0]);
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Não é possível aceitar este pedido agora. Fale com a equipe do WorkEasy.');
+    expect(alert).not.toHaveTextContent(/telefone|entrada|cadastro|emprego doméstico|contrat/i);
+  });
+
+  it('keeps saying that it was accepted when the request cannot be read again', async () => {
+    const user = await openChoice();
+    const [first] = await screen.findAllByRole('button', { name: / · \d\d:\d\d – \d\d:\d\d$/ });
+    fake.tables.requests = () => ({ data: null, error: { name: 'TypeError', message: 'Failed to fetch' } });
+    await user.click(first);
+    expect(await screen.findByText(t.aceitoTitulo)).toBeInTheDocument();
+  });
+
   it('when the hours of the day chosen do not come, says so and tries again: never that there is none', async () => {
     const user = await openChoice();
     await user.click(await screen.findByRole('button', { name: t.outroDia }));
@@ -269,16 +283,6 @@ describe('choosing a time (plan SC-08)', () => {
     await waitFor(() => expect(acceptCall()).toBeDefined());
     const update = fake.tableCalls.find(call => call.table === 'profiles' && call.op === 'update');
     expect(update?.payload).toEqual({ phone: '+5511966665555' });
-  });
-
-  it('with the switch off, keeps the old form', async () => {
-    state.journey = 'off';
-    localStorage.setItem('we-ui-journeys-2', JSON.stringify({ cliente: 'off' }));
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    renderAt('/pedidos/req-1');
-    await user.click(await screen.findByRole('button', { name: 'Aceitar proposta' }));
-    expect(screen.getByLabelText('Dia')).toHaveAttribute('type', 'date');
-    expect(fake.rpcCalls.some(call => call.name === 'available_slots')).toBe(false);
   });
 });
 

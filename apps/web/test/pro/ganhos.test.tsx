@@ -1,18 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ganhos as g, recebimento as r } from '../../copy/trabalho/ganhos';
+import { ganhos as g, recebimento as r, renovacao } from '../../copy/trabalho/ganhos';
 import { expectAccessibleScreen } from '../a11y/contract';
 import { baseTables, functionData, functionError, ok, profileRow, providerRow, signInProvider, USER_ID, type ProFake } from './fake';
 
-let journey: 'opt_in' | 'off' = 'opt_in';
 vi.mock('../../lib/supabase', async () => {
   const { createProFake } = await import('./fake');
   return { supabase: createProFake(), backendEnabled: true };
 });
 vi.mock('../../config/features', async importOriginal => {
   const original = await importOriginal<typeof import('../../config/features')>();
-  return { ...original, loadPublicSettings: () => Promise.resolve({ ...original.DEFAULT_SETTINGS, uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, trabalho: journey } }) };
+  return { ...original, loadPublicSettings: () => Promise.resolve({ ...original.DEFAULT_SETTINGS }) };
 });
 const { supabase } = await import('../../lib/supabase');
 const { renderPro } = await import('./render');
@@ -32,10 +31,7 @@ let payments: Row[];
 let account: Row | null;
 
 beforeEach(() => {
-  journey = 'opt_in';
   localStorage.clear();
-  localStorage.setItem('we-ui-2', 'nova');
-  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ trabalho: 'opt_in' }));
   fake.reset();
   signInProvider(fake);
   provider = providerRow();
@@ -153,13 +149,42 @@ describe('earnings', () => {
     expect(await screen.findByText(/Você aceitou/)).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Condições da comissão' })).not.toBeInTheDocument();
   });
+});
 
-  it('gives the old screen with the switch off', async () => {
-    journey = 'off';
-    localStorage.clear();
-    renderPro('/pro/ganhos');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Recebimentos e comissões' })).toBeInTheDocument();
-  });
+it('keeps the acceptance on record, and asks for none, while the commission is off', async () => {
+  fake.rpcs.service_commission_options = () => ok([{
+    occupation_slug: 'diarista', version: 'r2', charging_enabled: false, terms_reference: 'https://terms.example.test/r2', accepted_at: '2026-11-27T14:00:00Z', applies_from: '2026-11-27T14:00:00Z',
+  }]);
+  renderPro('/pro/ganhos');
+  expect(await screen.findByText(g.condicoes.desativada)).toBeInTheDocument();
+  expect(screen.getByText(g.condicoes.aceita('27/11/2026'))).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: g.condicoes.ler('r2'), hidden: true })).toHaveAttribute('href', 'https://terms.example.test/r2');
+  expect(screen.queryByRole('button', { name: g.condicoes.revisar, hidden: true })).not.toBeInTheDocument();
+});
+
+it('stops a renewal of the old plan after a question, keeps the paid period and sells nothing', async () => {
+  fake.tables.subscriptions = () => ok({ plan: 'pro', status: 'active', current_period_end: '2030-02-10T02:59:59Z', canceled_at: null });
+  fake.functionsHandlers['subscriptions-manage'] = () => functionData({ status: 'canceled', plan: 'pro', pro_until: '2030-02-10T02:59:59Z' });
+  renderPro('/pro/ganhos');
+  expect(await screen.findByText(renovacao.vigente('09/02/2030'))).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: renovacao.cancelar }));
+  expect(fake.functionCalls).toEqual([]);
+  await userEvent.click(screen.getByRole('button', { name: renovacao.sim }));
+  expect(await screen.findByText(renovacao.canceladaAte('09/02/2030'))).toBeInTheDocument();
+  expect(fake.functionCalls).toEqual([{ name: 'subscriptions-manage', body: { action: 'cancel' } }]);
+  expect(document.body).not.toHaveTextContent(/teste grátis|Assinar/);
+});
+
+it.each(['/pro/recebimentos', '/pro/assinatura'])('the address of before (%s) opens the earnings', async path => {
+  renderPro(path);
+  expect(await heading()).toBeInTheDocument();
+});
+
+it('offers to go on with an account that stopped halfway', async () => {
+  account = { status: 'creating', created_at: new Date(Date.now() - 6 * 60_000).toISOString() };
+  renderPro('/pro/ganhos');
+  expect(await screen.findByText(g.conta.retomar)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: g.conta.botao })).toBeInTheDocument();
 });
 
 describe('where to receive', () => {

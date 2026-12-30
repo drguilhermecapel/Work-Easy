@@ -1,14 +1,12 @@
 import { createElement, useCallback, useState } from 'react';
-import type { Journey } from '../config/features';
 import { busca } from '../copy/cliente/busca';
 import { lazyPiece } from '../lib/lazyPiece';
-import { useJourney } from '../lib/useJourney';
 import { loadLexicalEngine, loadedLexicalEngine } from './lexicalLoader';
 import type { LexicalEngine } from './lexicalSearch';
 
 /**
- * The ride shortcut and the exits of a search with no result (components/catalog/SearchFallback.tsx): one chunk,
- * asked for only while the switch is on. Declared once here so the pages that search share it.
+ * The ride shortcut and the exits of a search with no result (components/catalog/SearchFallback.tsx): one chunk.
+ * Declared once here so the pages that search share it.
  */
 export const SearchExits = lazyPiece(
   () => import('../components/catalog/SearchFallback'),
@@ -18,13 +16,11 @@ export const SearchExits = lazyPiece(
 );
 
 export interface LexicalSearchState {
-  /** The journey's switch (ui_journeys) is on for this device: the new search and its exits are shown. */
-  on: boolean;
-  /** The engine, once loaded and only while the switch is on; until then searchCatalog uses the old engine. */
+  /** The engine, once loaded; until then searchCatalog looks by name and synonym. */
   engine: LexicalEngine | undefined;
   /** True while the engine is being fetched. */
   loading: boolean;
-  /** The engine is still to come: being fetched or not asked for yet. False once it failed: then the old search answers. */
+  /** The engine is still to come: being fetched or not asked for yet. False once it failed: then the search by name answers. */
   waiting: boolean;
   /** It did not arrive, also while it is asked for again: "não achamos" would not be true. */
   failed: boolean;
@@ -32,14 +28,12 @@ export interface LexicalSearchState {
   prime: () => void;
 }
 
-/** The lexical search of plan SC-02, behind the per-journey switch. With the switch off nothing is fetched. */
-export const useLexicalEngine = (journey: Journey): LexicalSearchState => {
-  const { isNew } = useJourney(journey);
+/** The lexical search of plan SC-02: nothing is fetched before `prime`. */
+export const useLexicalEngine = (): LexicalSearchState => {
   const [engine, setEngine] = useState<LexicalEngine | undefined>(loadedLexicalEngine);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const prime = useCallback(() => {
-    if (!isNew) return;
     const known = loadedLexicalEngine();
     if (known) {
       setEngine(known);
@@ -49,13 +43,6 @@ export const useLexicalEngine = (journey: Journey): LexicalSearchState => {
     loadLexicalEngine()
       .then(setEngine, () => setFailed(true))
       .finally(() => setLoading(false));
-  }, [isNew]);
-  return {
-    on: isNew,
-    engine: isNew ? engine : undefined,
-    loading: isNew && loading,
-    waiting: isNew && !engine && (loading || !failed),
-    failed: isNew && !engine && failed,
-    prime,
-  };
+  }, []);
+  return { engine, loading, waiting: !engine && (loading || !failed), failed: !engine && failed, prime };
 };

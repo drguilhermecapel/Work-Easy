@@ -77,9 +77,9 @@ const SearchExits: React.FC<ExitsProps> = ({ ride, work = false, empty, ...fallb
     // Who looks for work is not on the way to a request
     if (work) return;
     const timer = setTimeout(() => {
-      trackStep('pedido', 'busca', 'done', { hasAccount: isAuthenticated, uiVersion: 'nova' });
+      trackStep('pedido', 'busca', 'done', { hasAccount: isAuthenticated });
       if (!lost) return;
-      trackStep('pedido', 'sem_resultado', 'done', { hasAccount: isAuthenticated, uiVersion: 'nova' });
+      trackStep('pedido', 'sem_resultado', 'done', { hasAccount: isAuthenticated });
       logSearchMiss(text);
     }, SETTLED_MS);
     return () => clearTimeout(timer);

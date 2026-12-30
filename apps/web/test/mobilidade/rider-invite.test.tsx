@@ -8,6 +8,11 @@ import RiderInvite from '../../components/mobility/parties/RiderInvite';
 import { parties, type RiderInviteView } from '../../services/rideParties';
 import { expectAccessibleScreen } from '../a11y/contract';
 
+const surface = vi.hoisted(() => ({ extras: true }));
+vi.mock('../../lib/useRidesShown', () => ({
+  useRidesShown: () => ({ shown: true, loading: false }),
+  useRideSurface: () => ({ shown: surface.extras, loading: false }),
+}));
 vi.mock('../../lib/supabase', () => ({ backendEnabled: true, supabase: null }));
 vi.mock('../../contexts/AuthContext', () => ({
   useAuth: () => ({ mode: 'backend', authUser: { id: 'convidado' }, loading: false, isAuthenticated: true }),
@@ -33,6 +38,7 @@ const at = (route: string, node: ReactNode) => render(<MemoryRouter initialEntri
 
 beforeEach(() => {
   vi.resetAllMocks();
+  surface.extras = true;
   vi.mocked(parties.riderInvites).mockResolvedValue([]);
 });
 
@@ -247,6 +253,16 @@ describe('convite de adesão', () => {
     expect(screen.queryByText(/Ambiente de ensaio/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Aceitar convite' }));
     expect(await screen.findByRole('link', { name: 'Abrir a área da empresa' })).toHaveAttribute('href', '/corridas/empresa');
+  });
+
+  it('com os grupos fechados, não leva a uma página que não abre (DD250)', async () => {
+    surface.extras = false;
+    vi.mocked(parties.accountInvite).mockResolvedValue(invite);
+    vi.mocked(parties.joinAccount).mockResolvedValue('accepted');
+    at('/corridas/convite', <AccountInvite token={token} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Aceitar convite' }));
+    expect(await screen.findByText(/Adesão registrada/)).toBeVisible();
+    expect(screen.getAllByRole('link').map(link => link.getAttribute('href'))).toEqual(['/corridas']);
   });
 
   it('não oferece ações quando o convite não é desta conta', async () => {

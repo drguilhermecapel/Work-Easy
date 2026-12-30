@@ -15,7 +15,7 @@ vi.mock('../../config/features', async importOriginal => {
   return {
     ...original,
     loadPublicSettings: () =>
-      Promise.resolve({ ...original.DEFAULT_SETTINGS, uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, trabalho: 'opt_in' } }),
+      Promise.resolve({ ...original.DEFAULT_SETTINGS }),
   };
 });
 
@@ -51,8 +51,6 @@ const photo = (part: string, extra: object = {}) => ({ step: 'documento_selfie',
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-21T15:00:00Z') });
   localStorage.clear();
-  localStorage.setItem('we-ui-2', 'nova');
-  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ trabalho: 'opt_in' }));
   provider = providerRow();
   documents = [photo('documento'), photo('selfie')];
   bookings = [];
@@ -93,7 +91,7 @@ const card = async (title: string) => {
   return within(heading.closest('section') as HTMLElement);
 };
 
-describe('/pro in the new work journey', () => {
+describe('/pro', () => {
   it('invites who has no registration to create one', async () => {
     provider = null;
     renderPro('/pro');

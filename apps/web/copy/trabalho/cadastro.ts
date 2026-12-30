@@ -65,6 +65,4 @@ export const cadastroRapido = {
   sair: 'Sair da lista',
   jaNaLista: (ocupacao: string) => `Você está na lista de espera: ${ocupacao}.`,
   voltarLista: 'Voltar para a lista',
-
-  suaPagina: 'Sua página',
 } as const;

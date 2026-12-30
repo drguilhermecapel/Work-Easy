@@ -42,7 +42,6 @@ export const combinado = {
   verAtendimento: 'Ver o combinado',
 
   // The agreement
-  combinadoTitulo: 'O combinado',
   quem: 'Quem',
   quandoRotulo: 'Quando',
   onde: 'Onde',
@@ -56,7 +55,6 @@ export const combinado = {
 
   // Contact
   contatoTitulo: 'Falar com o profissional',
-  contatoTituloCliente: 'Falar com o cliente',
   whatsapp: 'Conversar no WhatsApp',
   ligar: 'Ligar',
   semTelefone: 'O profissional vai entrar em contato com você.',

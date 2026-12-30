@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { tela } from '../../copy/corrida/tela';
 import { forgetRideNetwork } from '../../lib/useRideNetwork';
 import Corridas from '../../pages/mobilidade/Corridas';
-import { onOldScreens } from '../fixtures/telasAntigas';
+import Ensaio from '../../pages/mobilidade/Ensaio';
 
 const { readDashboard, rpc, session } = vi.hoisted(() => ({
   readDashboard: vi.fn(), rpc: vi.fn(), session: { isAuthenticated: false },
@@ -28,6 +28,7 @@ function open(path: string) {
   render(<MemoryRouter initialEntries={[path]}>
     <Routes>
       <Route path="/corridas" element={<Corridas />} />
+      <Route path="/corridas/ensaio" element={<Ensaio />} />
       <Route path="/atendimentos/:id/mobilidade" element={<Corridas />} />
       <Route path="/entrar" element={<h1>Entrar</h1>} />
     </Routes>
@@ -42,17 +43,12 @@ beforeEach(() => {
   session.isAuthenticated = false;
 });
 
-describe('entrada de mobilidade, na página de antes (?ui=antiga)', () => {
-  onOldScreens();
-
-  it('deixa o visitante escolher um trajeto, cotar e alterar o exemplo sem mandar nada dele ao servidor', async () => {
-    open('/corridas');
-    expect(await screen.findByRole('heading', { name: 'Sua corrida' })).toBeVisible();
-    expect(screen.getAllByRole('textbox')).toHaveLength(2);
-    expect(screen.queryByText('Trajeto de exemplo')).toBeNull();
+describe('o exemplo de corrida', () => {
+  it('deixa o visitante escolher um trajeto, cotar e alterar sem mandar nada dele ao servidor', async () => {
+    open('/corridas?exemplo=1');
+    expect(await screen.findByRole('heading', { name: 'Ensaio de corrida' })).toBeVisible();
     expect(screen.getByRole('link', { name: 'Sou motorista' }))
       .toHaveAttribute('href', '/entrar?next=%2Fcorridas%2Fmotorista');
-    fireEvent.click(screen.getByRole('link', { name: 'Ver exemplo' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Para onde?' }));
     const form = () => within(screen.getByRole('form', { name: 'Trajeto de exemplo' }));
     const origin = form().getByRole('combobox', { name: 'Embarque' });
@@ -79,7 +75,7 @@ describe('entrada de mobilidade, na página de antes (?ui=antiga)', () => {
     expect(changedMap.querySelector('polyline')).toBeNull();
     expect(openMap).not.toHaveBeenCalled();
     expect(readDashboard).not.toHaveBeenCalled();
-    expect(rpc.mock.calls.every(call => call[0] === 'ride_network_open' && call.length === 1)).toBe(true);
+    expect(rpc).not.toHaveBeenCalled();
   });
 });
 

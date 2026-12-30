@@ -28,7 +28,7 @@ import { isExpired } from './labels';
 import { chosenDay } from './meusServicosList';
 import { momentOf, placeName, whenInWords, writtenWords } from './pedidoVivoModel';
 
-// Plan SC-06: one request on the simple screens (ui_journeys.cliente). The answers come first while there is one to
+// Plan SC-06: one request on the simple screens. The answers come first while there is one to
 // choose; without it, first comes the card that says what is going on.
 
 /** Without the file of the address the choice still stands: on to what was agreed, which asks for the address too. */
@@ -110,7 +110,7 @@ const PedidoAoVivo: React.FC<{ id: string }> = ({ id }) => {
   const answered = result.data?.request.status === 'open' ? result.data.proposals.length > 0 : null;
   // Plan SC-14: the wait starts when the open request is seen without an answer, and ends at the first one
   useEffect(() => {
-    if (answered !== null) trackStep('contratar', 'novidade', answered ? 'done' : 'start', { hasAccount: true, uiVersion: 'nova' });
+    if (answered !== null) trackStep('contratar', 'novidade', answered ? 'done' : 'start', { hasAccount: true });
   }, [answered]);
   useLiveReload(['requests', 'proposals'], result.reload, {
     userId,

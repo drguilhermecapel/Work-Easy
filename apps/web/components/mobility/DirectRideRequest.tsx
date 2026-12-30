@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ArrowDownUp, ArrowRight, CarFront, ChevronDown, ChevronUp, Compass, MapPin, Navigation, X } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import type { RideAddressFlags } from '../../config/features';
 import { preco, trajeto as t } from '../../copy/corrida/tela';
 import { busca } from '../../copy/endereco/busca';
@@ -40,7 +40,7 @@ interface Props {
   onPlan?: (trip?: PlannedRide) => void;
   /** Single ride screen (plan CP-01, DD235): the destination first, then the pickup, and one privacy line. */
   simple?: boolean;
-  /** Address switches of decision 18; with `simple`, the single address field (plan CP-02) replaces the old one. */
+  /** Address switches of decision 18; with `simple`, the single address field (plan CP-02). */
   addressFlags?: RideAddressFlags;
   /** Plan CP-04: with two points, ask for route, price and arrival by itself. Only where the server says it is open. */
   priced?: boolean;
@@ -279,10 +279,6 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
         }} />}
         {simple && guest && !estimate && ready && <Button type="button" variant="simple" className="w-full" onClick={login}>{preco.entrarParaVer}</Button>}
         {simple && ready && !mapOpen && <Button type="button" variant="simpleSecondary" aria-describedby="journey-map-info" onClick={() => setMapOpen(true)}><Compass size={20} aria-hidden="true" /> {t.verMapa}</Button>}
-        {!simple && guest && !estimate && <>
-          <button type="button" className="journey-primary" onClick={login}>{ready ? 'Entrar para ver opções' : 'Entrar para buscar endereços'} <ArrowRight size={19} /></button>
-          <p className="journey-fine">Você pode usar sugestões locais de São Paulo, GPS ou mapa antes de entrar. Seus pontos ficam nesta aba durante o login.</p>
-        </>}
         {offlineDemo && <p className="journey-fine">Demonstração local. Pedidos e busca externa ficam disponíveis na versão conectada.</p>}
         {onPlan && <>
           {ready && <label className="block text-sm">Referência de embarque para a WorkEasy (opcional)
@@ -296,9 +292,7 @@ export default function DirectRideRequest({ destination: typed = '', initial, gu
           {ready && <p className="journey-fine">A WorkEasy recebe os pontos para conferir a área atendida.</p>}
         </>}
         {simple ? <RidePrivacyNote withSearch={!offlineDemo && !guest} /> : <footer className="journey-foot">
-          {(guest || offlineDemo) && <Link to="/entrar?next=%2Fcorridas%2Fmotorista">Sou motorista</Link>}
-          <Link to="/corridas?exemplo=1">Ver exemplo</Link>
-          {!offlineDemo && !guest && GEOAPIFY && <a {...GEOAPIFY}>Powered by Geoapify</a>}
+          {GEOAPIFY && <a {...GEOAPIFY}>Powered by Geoapify</a>}
           {OSM && <a {...OSM}>© Colaboradores do OpenStreetMap</a>}
         </footer>}
       </>}

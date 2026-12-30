@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AppError, ERROR_MESSAGES, errorMessage, toAppError } from '../../lib/errors';
-import { missingStepsOf, proError } from '../../services/proErrors';
+import { proError } from '../../services/proErrors';
 
 const dbRule = (message: string, details: string | null = null) => toAppError({ code: 'P0001', message, details });
 
@@ -39,11 +39,5 @@ describe('errors of the Pro area', () => {
     const response = new Response(JSON.stringify({ ok: false, error: { code: 'booking_not_chargeable', message: 'x' } }), { status: 409 });
     const error = await proError(toAppError({ name: 'FunctionsHttpError', message: 'non-2xx', context: response }));
     expect(error.message).toMatch(/não pode ser cobrado/);
-  });
-
-  it('lists the documents lacking from the error detail', () => {
-    expect(missingStepsOf(dbRule('documents_missing', 'documento_selfie,antecedentes,outra_coisa'))).toEqual(['documento_selfie', 'antecedentes']);
-    expect(missingStepsOf(dbRule('documents_missing'))).toEqual([]);
-    expect(missingStepsOf(new AppError('unknown'))).toEqual([]);
   });
 });

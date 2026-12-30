@@ -1,13 +1,11 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, Bell, Briefcase, LogIn, Route } from 'lucide-react';
+import { Menu, X, Bell, Briefcase, LogIn } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import Avatar from './Avatar';
 import { UserType } from '../types';
 import { WORK_MENU, isNavActive, isWorking, navModelFor, type NavItem } from './navItems';
-import { DEFAULT_SETTINGS, loadPublicSettings } from '../config/features';
-import { useAsync } from '../lib/useAsync';
-import { useSimpleNav } from '../lib/useSimpleNav';
+import { useNavMode } from '../lib/useNavMode';
 
 const Navbar: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -15,22 +13,13 @@ const Navbar: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
   const auth = useAuth();
   const { user, switchRole } = auth;
   const demo = auth.mode === 'demo';
-  // surface_* switches; until the server answers, these links stay hidden (DEFAULT_SETTINGS)
-  const settings = useAsync(loadPublicSettings, 'public-settings');
-  const mode = useSimpleNav();
-  const working = isWorking(auth, mode, pathname);
-  const nav = working ? { items: WORK_MENU, cta: null } : navModelFor(auth, settings.data?.surfaces ?? DEFAULT_SETTINGS.surfaces, mode);
+  const mode = useNavMode();
+  const working = isWorking(auth, mode.role, pathname);
+  const nav = working ? { items: WORK_MENU, cta: null } : navModelFor(auth, mode);
   // Who works has their own "Início" among the items
   const links: NavItem[] = working ? WORK_MENU : [{ label: 'Início', to: '/' }, ...nav.items];
-  // The simple menus already have "Minha conta": no second way to the same page
-  const accountListed = nav.items.some(item => item.to === '/conta');
-  // With a backend the menu can hold up to seven links, so it needs the wider breakpoint
-  const accountName = demo ? user.name : auth.profile?.full_name || 'Minha conta';
-  // On a phone the simple menu is the bar at the bottom: a second one up here, with the same places, only adds doubt (DD237)
-  const barOnly = mode.simple && !demo;
-  // The simple site has one name, drawn the same way on every page: another one on the rides reads as another site (DD237)
-  const ownBrand = compact && !mode.simple;
-  const menuButtonAt = `${barOnly ? 'max-md:hidden ' : ''}${compact ? '' : demo ? 'md:hidden' : auth.session ? 'xl:hidden' : 'lg:hidden'}`;
+  // On a phone the menu is the bar at the bottom: a second one up here, with the same places, only adds doubt (DD237)
+  const menuButtonAt = `${demo ? '' : 'max-md:hidden '}${compact ? '' : demo ? 'md:hidden' : auth.session ? 'xl:hidden' : 'lg:hidden'}`;
 
   return (
     <nav aria-label="Principal" className="bg-white shadow-xs sticky top-[env(safe-area-inset-top)] z-50 print:hidden">
@@ -38,8 +27,7 @@ const Navbar: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
         <div className={`flex justify-between ${compact ? 'h-14' : 'h-16'}`}>
           <div className="flex items-center">
             <Link to="/" className="shrink-0 flex min-h-11 items-center">
-              {ownBrand && <span aria-hidden="true" className="mr-2 grid size-8 place-items-center rounded-[10px] bg-primary text-white"><Route size={19} strokeWidth={2.5} /></span>}
-              <span className={ownBrand ? 'text-xl font-extrabold tracking-tight text-slate-950' : 'text-2xl font-bold text-primary'}>WorkEasy</span>
+              <span className="text-2xl font-bold text-primary">WorkEasy</span>
             </Link>
 
             {/* Role Switcher for Demo - Hidden on Mobile to avoid clutter, visible on Desktop */}
@@ -66,7 +54,7 @@ const Navbar: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
           </div>
           
           {/* Desktop Menu */}
-          <div className={`hidden ${compact ? '' : demo ? 'md:flex' : auth.session ? 'xl:flex' : 'lg:flex'} items-center space-x-4 2xl:space-x-6 ${mode.simple ? 'text-base' : 'text-sm'}`}>
+          <div className={`hidden ${compact ? '' : demo ? 'md:flex' : auth.session ? 'xl:flex' : 'lg:flex'} items-center space-x-4 2xl:space-x-6 text-base`}>
             {links.map(item => (
               <Link
                 key={item.to}
@@ -97,27 +85,23 @@ const Navbar: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
                   <span className="absolute top-0 right-0 block h-2 w-2 rounded-full ring-2 ring-white bg-red-500 transform translate-x-1/2 -translate-y-1/2"></span>
                 </button>
               )}
-              {!demo && !auth.session ? (
+              {/* The menu of a signed-in person already has "Minha conta": no second way to the same page */}
+              {demo ? (
+                <Link to="/profile/me" className="flex items-center space-x-2 text-gray-700 hover:text-primary">
+                  {/* The name comes from the text, not from aria-label: the visible initials stay part of it (WCAG 2.5.3) */}
+                  <Avatar name={user.name} className="w-8 h-8 text-xs border border-gray-200" />
+                  <span className="sr-only">Perfil de {user.name}</span>
+                </Link>
+              ) : !auth.session && (
                 <Link to="/entrar" className="flex min-h-11 items-center gap-1 font-medium text-primary hover:underline">
                   <LogIn size={16} /> Entrar
                 </Link>
-              ) : (
-                !accountListed && (
-                  <Link
-                    to={demo ? '/profile/me' : '/conta'}
-                    className="flex items-center space-x-2 text-gray-700 hover:text-primary"
-                  >
-                    {/* The name comes from the text, not from aria-label: the visible initials stay part of it (WCAG 2.5.3) */}
-                    <Avatar name={accountName} className="w-8 h-8 text-xs border border-gray-200" />
-                    <span className="sr-only">Perfil de {accountName}</span>
-                  </Link>
-                )
               )}
             </div>
           </div>
 
           {/* The one place of who works that has no room in the bar */}
-          {barOnly && working && (
+          {working && (
             <Link to="/conta" className="flex min-h-11 items-center text-base font-medium text-gray-600 hover:text-primary md:hidden">
               Minha conta
             </Link>
@@ -162,7 +146,15 @@ const Navbar: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
               </Link>
             ))}
 
-            {!demo && !auth.session ? (
+            {demo ? (
+              <Link
+                to="/profile/me"
+                onClick={() => setIsOpen(false)}
+                className="flex min-h-11 items-center px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-primary hover:bg-gray-50"
+              >
+                Meu Perfil
+              </Link>
+            ) : !auth.session && (
               <Link
                 to="/entrar"
                 onClick={() => setIsOpen(false)}
@@ -170,16 +162,6 @@ const Navbar: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
               >
                 Entrar
               </Link>
-            ) : (
-              !accountListed && (
-                <Link
-                  to={demo ? '/profile/me' : '/conta'}
-                  onClick={() => setIsOpen(false)}
-                  className="flex min-h-11 items-center px-3 py-2 rounded-md text-base font-medium text-gray-700 hover:text-primary hover:bg-gray-50"
-                >
-                  {demo ? 'Meu Perfil' : 'Minha conta'}
-                </Link>
-              )
             )}
           </div>
         </div>

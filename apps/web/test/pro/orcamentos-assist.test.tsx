@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ERROR_MESSAGES } from '../../lib/errors';
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { simples } from '../../copy/trabalho/simples';
 import { CONSENT_VERSIONS } from '../../config/legal';
 import { acceptedConsents, aiConsent, baseTables, functionData, functionError, ok, providerRow, signInProvider, type ProFake, type TableCall } from './fake';
-import { onOldScreens } from '../fixtures/telasAntigas';
 
 vi.mock('../../lib/supabase', async () => {
   const { createProFake } = await import('./fake');
@@ -15,6 +15,7 @@ const { supabase } = await import('../../lib/supabase');
 const { renderPro } = await import('./render');
 const fake = supabase as unknown as ProFake;
 
+const t = simples.orcamento;
 type Row = Record<string, unknown>;
 
 const DESCRIPTION = 'Pintar a sala e o corredor, uns 40 m² de parede, com duas demãos e material incluso';
@@ -67,6 +68,8 @@ let services: Row[];
 let consents: Row[];
 
 beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
   fake.reset();
   signInProvider(fake);
   quotes = [];
@@ -95,7 +98,8 @@ beforeEach(() => {
 const openEditor = async (user: ReturnType<typeof userEvent.setup>) => {
   renderPro('/pro/orcamentos');
   await user.click(await screen.findByRole('button', { name: /Novo orçamento/ }));
-  return user.click(await screen.findByRole('button', { name: 'Sugerir itens com IA' }));
+  await user.click(await screen.findByText('Mais opções'));
+  return user.click(screen.getByRole('button', { name: 'Sugerir itens com IA' }));
 };
 
 const ask = async (user: ReturnType<typeof userEvent.setup>) => {
@@ -106,7 +110,6 @@ const ask = async (user: ReturnType<typeof userEvent.setup>) => {
 
 const savedWrites = () => fake.tableCalls.filter(call => call.table === 'quotes' && call.op !== 'select');
 
-onOldScreens();
 
 describe('/pro/orcamentos: consent before the AI', () => {
   it('asks for the agreement on first use, records it with the version of the text, and only then shows the assistant', async () => {
@@ -176,7 +179,7 @@ describe('/pro/orcamentos: Sugerir itens com IA', () => {
     expect(screen.getByLabelText('Observações (opcional)')).toHaveValue(SUGGESTION.intro);
     // only the priced item counts in the preview; the server computes the real total on save
     expect(screen.getByText(/Total estimado:/)).toHaveTextContent('R$ 1.400,00');
-    expect(screen.getByLabelText('Título')).toHaveValue('');
+    expect(screen.getByLabelText(t.oQue)).toHaveValue('');
 
     expect(fake.functionCalls).toEqual([
       {
@@ -205,8 +208,8 @@ describe('/pro/orcamentos: Sugerir itens com IA', () => {
     else await user.click(screen.getByRole('button', { name: 'Fechar sugestão' }));
     await act(async () => respond(functionData({ ...SUGGESTION, suggestion_id: 'outdated-quote' })));
 
-    expect(screen.getByLabelText('Item 1: descrição')).toHaveValue('');
-    expect(screen.getByLabelText('Item 1: preço unitário (R$)')).toHaveValue('');
+    expect(screen.getByLabelText(t.oQue)).toHaveValue('');
+    expect(screen.getByLabelText(t.quanto('R$'))).toHaveValue('');
     expect(screen.queryByText(/Sugestão aplicada/)).not.toBeInTheDocument();
     expect(fake.rpcCalls.filter(call => call.name === 'record_ai_pilot_event')).toEqual([]);
     expect(savedWrites()).toEqual([]);
@@ -240,14 +243,14 @@ describe('/pro/orcamentos: Sugerir itens com IA', () => {
     await openEditor(user);
     await ask(user);
     await screen.findByText(/Sugestão aplicada/);
-    await user.type(screen.getByLabelText('Título'), 'Pintura da sala');
-    await user.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+    await user.type(screen.getByLabelText(t.oQue), 'Pintura da sala');
+    await user.click(screen.getByRole('button', { name: t.salvar }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Item 2: informe o preço unitário em reais');
     expect(savedWrites()).toEqual([]);
 
     await user.type(screen.getByLabelText('Item 2: preço unitário (R$)'), '90,00');
-    await user.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
-    expect(await screen.findByText('Orçamento salvo.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: t.salvar }));
+    expect(await screen.findByText(t.salvo)).toBeInTheDocument();
     expect(savedWrites().map(call => call.payload)).toEqual([
       {
         id: expect.any(String),
@@ -307,16 +310,17 @@ describe('/pro/orcamentos: Sugerir itens com IA', () => {
     const user = userEvent.setup();
     renderPro('/pro/orcamentos');
     await user.click(await screen.findByRole('button', { name: /Novo orçamento/ }));
-    await user.type(await screen.findByLabelText('Título'), 'Pintura da sala');
-    await user.type(screen.getByLabelText('Item 1: descrição'), 'Mão de obra');
-    await user.type(screen.getByLabelText('Item 1: preço unitário (R$)'), '100,00');
+    await user.type(await screen.findByLabelText(t.oQue), 'Pintura da sala');
+    await user.type(screen.getByLabelText(t.quanto('R$')), '100,00');
+    await user.click(screen.getByText('Mais opções'));
     await user.type(screen.getByLabelText('Observações (opcional)'), 'Pagamento em 2 vezes');
     await user.click(screen.getByRole('button', { name: 'Sugerir itens com IA' }));
     await ask(user);
     await screen.findByText(/Sugestão aplicada/);
 
-    expect(screen.getByLabelText('Título')).toHaveValue('Pintura da sala');
-    expect(screen.getByLabelText('Item 1: descrição')).toHaveValue('Mão de obra');
+    expect(screen.getByLabelText(t.oQue)).toHaveValue('Pintura da sala');
+    // The price typed in the short form goes on as an item, with the name of the service
+    expect(screen.getByLabelText('Item 1: descrição')).toHaveValue('Pintura da sala');
     expect(screen.getByLabelText('Item 1: preço unitário (R$)')).toHaveValue('100,00');
     expect(screen.getByLabelText('Item 2: descrição')).toHaveValue('Pintura de parede, duas demãos (por m²)');
     expect(screen.getByLabelText('Item 3: descrição')).toHaveValue('Tinta e material');
@@ -341,7 +345,8 @@ describe('/pro/orcamentos: Sugerir itens com IA', () => {
     await openEditor(user);
     await ask(user);
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
-    expect(screen.getByLabelText('Item 1: descrição')).toHaveValue('');
+    expect(screen.getByLabelText(t.oQue)).toHaveValue('');
+    expect(screen.getByLabelText(t.quanto('R$'))).toHaveValue('');
     expect(screen.getByLabelText('Observações (opcional)')).toHaveValue('');
     expect(screen.getByRole('button', { name: 'Gerar sugestão' })).toBeEnabled();
     expect(screen.queryByText(/Sugestão aplicada/)).not.toBeInTheDocument();
@@ -358,7 +363,8 @@ describe('/pro/orcamentos: Sugerir itens com IA', () => {
     fake.functionsHandlers['quote-assist'] = () => functionData({ intro: 3, items: 'x' });
     await user.click(screen.getByRole('button', { name: 'Gerar sugestão' }));
     await screen.findByText(ERROR_MESSAGES.server_error);
-    expect(screen.getByLabelText('Item 1: descrição')).toHaveValue('');
+    expect(screen.getByLabelText(t.oQue)).toHaveValue('');
+    expect(screen.getByLabelText(t.quanto('R$'))).toHaveValue('');
   });
 
   it('closes the panel and offers the button again', async () => {
@@ -374,7 +380,7 @@ describe('/pro/orcamentos: Sugerir itens com IA', () => {
     const user = userEvent.setup();
     renderPro('/pro/orcamentos');
     await user.click(await screen.findByRole('button', { name: 'Abrir Pintura da sala' }));
-    expect(await screen.findByText(/já foi respondido ou venceu/)).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: t.cobrar })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Sugerir itens com IA' })).not.toBeInTheDocument();
   });
 });

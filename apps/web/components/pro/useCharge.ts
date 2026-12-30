@@ -15,7 +15,7 @@ import { useLateNotice } from '../ui/useLateNotice';
 import { accountState } from './earnings';
 import { useProvider } from './proContext';
 
-// What both screens of "Cobranças" do (the old one and the simple one): what can be charged, who pays and the sending.
+// The work behind "Cobranças": what can be charged, who pays and the sending.
 
 const CHARGEABLE: BookingView['status'][] = ['accepted', 'in_progress', 'completed'];
 /** Payments where the money came in: the item must not be charged again (charges-create refuses it too). */

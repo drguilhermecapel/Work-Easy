@@ -14,15 +14,14 @@ vi.mock('../../lib/supabase', async () => {
 });
 vi.mock('../../config/features', async importOriginal => {
   const original = await importOriginal<typeof import('../../config/features')>();
-  const uiJourneys = { ...original.DEFAULT_SETTINGS.uiJourneys, trabalho: 'opt_in' as const };
-  return { ...original, loadPublicSettings: () => Promise.resolve({ ...original.DEFAULT_SETTINGS, uiJourneys }) };
+  return { ...original, loadPublicSettings: () => Promise.resolve({ ...original.DEFAULT_SETTINGS }) };
 });
 const { supabase } = await import('../../lib/supabase');
 const { latest, onTheirWay } = await import('../../services/quoteDrafts');
 const { phoneBack, renderPro } = await import('./render');
 const fake = supabase as unknown as ProFake;
 
-// Plan QT-10: proposal, quote and agenda with one question and one action; nothing of the old screens is lost.
+// Plan QT-10: proposal, quote and agenda with one question and one action.
 
 type Row = Record<string, unknown>;
 const TOKEN = '3f1c2b64-7a8e-4d2b-9a43-0c6f1d5e8a10';
@@ -46,8 +45,6 @@ let refuseHours: number;
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('we-ui-2', 'nova');
-  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ trabalho: 'opt_in' }));
   fake.reset();
   signInProvider(fake);
   onTheirWay.clear();

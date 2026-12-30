@@ -17,8 +17,8 @@ interface Props {
   errorId?: string;
   onSelect: (item: Occupation) => void;
   /**
-   * Who is choosing. A client (default) gets the new search of the client journey with its exits and the ride
-   * shortcut; a professional choosing what they do gets the new search of the work journey and no client exits.
+   * Who is choosing. A client (default) also gets the exits of a search with no answer and the ride shortcut; a
+   * professional choosing what they do does not.
    */
   audience?: 'cliente' | 'profissional';
   /** "Conte com suas palavras" on a screen that already is the request: the screen keeps the text itself. */
@@ -33,12 +33,11 @@ export default function OccupationPicker({ id, label, selected, errorId, onSelec
   const category = CATEGORIES.find(c => c.slug === categorySlug);
   const area = category?.areas.find(a => a.slug === areaSlug);
   const client = audience === 'cliente';
-  const lexical = useLexicalEngine(client ? 'cliente' : 'trabalho');
+  const lexical = useLexicalEngine();
   const { engine } = lexical;
   const matches = useMemo(() => searchCatalog(query, 8, engine), [query, engine]);
   const { shown } = useRidesShown();
   const ride = shown && (engine?.isRide(query) ?? false);
-  const exits = client && lexical.on;
   const chosen = findOccupation(selected);
   const choose = (item: Occupation) => {
     onSelect(item);
@@ -69,7 +68,7 @@ export default function OccupationPicker({ id, label, selected, errorId, onSelec
           aria-describedby={errorId}
         />
       </div>
-      {query.trim().length >= 2 && exits && (
+      {query.trim().length >= 2 && client && (
         <Suspense fallback={null}>
           <SearchExits query={query} ride={ride} empty={matches.length === 0 && !lexical.loading}
             onDescribe={onDescribe && (text => { onDescribe(text); setQuery(''); })} />
@@ -77,7 +76,7 @@ export default function OccupationPicker({ id, label, selected, errorId, onSelec
       )}
       {query.trim().length >= 2 ? (
         matches.length > 0 ? <CatalogResults key={query} matches={matches} selected={selected} onSelect={choose} /> :
-          exits ? null :
+          client ? null :
           <p role="status" className="text-sm text-gray-600">Nenhum serviço encontrado. Tente outra palavra ou apague a busca para explorar as categorias.</p>
       ) : (
         <details key={selected} className="space-y-2">

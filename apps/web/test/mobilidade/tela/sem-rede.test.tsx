@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -8,7 +8,6 @@ import { leitura } from '../../../copy/corrida/leitura';
 import { aviseMe, tela as t, trajeto } from '../../../copy/corrida/tela';
 import { forgetRideNetwork } from '../../../lib/useRideNetwork';
 import { expectAccessibleScreen } from '../../a11y/contract';
-import { onOldScreens } from '../../fixtures/telasAntigas';
 
 // Where the WorkEasy has no drivers, the ride page says so before any address, the same for everybody, and promises
 // nothing (plan CP-01, DD235). A server that does not answer is said to be so: never a form, never a wait with no end.
@@ -204,30 +203,5 @@ describe('a ride under way does not depend on the network', () => {
     expect(await screen.findByRole('region', { name: caminho.emViagem })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: t.semRedeTitulo })).toBeNull();
     expect(screen.queryByText(leitura.falhou)).toBeNull();
-  });
-});
-
-describe('the screens of before (?ui=antiga)', () => {
-  onOldScreens();
-
-  it('a visitor reads the same closed answer, before any address', async () => {
-    visitor();
-    open();
-    const section = (await closed()).closest('section')!;
-    expect(within(section).getByRole('link', { name: t.voltarInicio })).toHaveAttribute('href', '/');
-    expect(screen.queryByRole('textbox')).toBeNull();
-    expect(state.calls).toEqual(['ride_network_open']);
-  });
-
-  it('with the network open, or if that reading fails, a visitor chooses the points', async () => {
-    visitor();
-    for (const answer of [true, new Error('network')]) {
-      state.answers.ride_network_open = answer;
-      const view = open();
-      expect(await screen.findByRole('button', { name: 'Entrar para buscar endereços' })).toBeInTheDocument();
-      expect(screen.getAllByRole('textbox')).toHaveLength(2);
-      expect(screen.queryByRole('heading', { name: t.semRedeTitulo })).toBeNull();
-      view.unmount();
-    }
   });
 });

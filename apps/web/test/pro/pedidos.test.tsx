@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { pedidos as t } from '../../copy/trabalho/pedidos';
+import { proposta } from '../../copy/trabalho/proposta';
+import { formatCents } from '../../lib/money';
 import { acceptedConsents, aiConsent, functionData, baseTables, isEq, ok, providerRow, ruleError, signInProvider, type ProFake, type TableCall } from './fake';
-import { onOldScreens } from '../fixtures/telasAntigas';
 
 vi.mock('../../lib/supabase', async () => {
   const { createProFake } = await import('./fake');
@@ -31,6 +33,7 @@ const REQUEST = {
 let proposals: Array<Record<string, unknown>>;
 
 beforeEach(() => {
+  localStorage.clear();
   fake.reset();
   signInProvider(fake);
   proposals = [];
@@ -53,60 +56,32 @@ beforeEach(() => {
   };
 });
 
-onOldScreens();
+const PRICE = proposta.preco('R$');
+/** The form of the request, with the day already answered. */
+const open = async (user: ReturnType<typeof userEvent.setup>) => {
+  renderPro('/pro/pedidos');
+  await user.click(await screen.findByRole('button', { name: t.mandarPreco }));
+  await user.click(screen.getByRole('radio', { name: 'Amanhã' }));
+};
 
-describe('/pro/pedidos', () => {
-  it('explains why a provider that is not approved sees no requests, without asking the database', async () => {
-    fake.tables.providers = () => ok(providerRow({ status: 'pending_review' }));
+// The list, its answers and the mistakes of the form are in pedidos-ao-vivo and modo-simples. Here, the privacy of the client
+// and what happens to a price on its way.
+describe('/pro/pedidos: sending a price', () => {
+  it('shows a request without the contact of the client', async () => {
     renderPro('/pro/pedidos');
-    expect(await screen.findByRole('heading', { name: 'Você ainda não recebe pedidos' })).toBeInTheDocument();
-    expect(screen.getByText(/Sua documentação está em análise pela equipe do WorkEasy/)).toBeInTheDocument();
-    expect(fake.rpcCalls.filter(call => call.name === 'open_requests_for_me')).toEqual([]);
-  });
-
-  it('shows an empty state with what to check', async () => {
-    fake.rpcs.open_requests_for_me = () => ok([]);
-    renderPro('/pro/pedidos');
-    expect(await screen.findByText(/Nenhum pedido aberto para você agora/)).toBeInTheDocument();
-    expect(screen.getByText('Você ainda não enviou propostas.')).toBeInTheDocument();
-  });
-
-  it('lists the requests without the client contact', async () => {
-    renderPro('/pro/pedidos');
-    const card = (await screen.findByRole('heading', { name: 'Diarista' })).closest('li') as HTMLElement;
-    expect(within(card).getByText('Urgente')).toBeInTheDocument();
-    expect(within(card).getByText('Lapa')).toBeInTheDocument();
-    expect(within(card).getByText('Faxina de apartamento de 2 quartos')).toBeInTheDocument();
-    expect(within(card).getByText('Quando: Sábado de manhã')).toBeInTheDocument();
-    expect(within(card).getByText(/1 de 3 propostas já enviadas · pedido aberto até 08\/02\/2030/)).toBeInTheDocument();
+    const card = (await screen.findByRole('heading', { name: /Diarista/ })).closest('li') as HTMLElement;
+    expect(card).toHaveTextContent('Faxina de apartamento de 2 quartos');
     expect(card.textContent).not.toMatch(/telefone|e-mail|@|\(\d\d\)/i);
-    expect(screen.getByText(/O telefone e o e-mail do cliente não aparecem aqui/)).toBeInTheDocument();
   });
 
-  it('sends a proposal with price, message and validity', async () => {
+  it('takes a last day for the price, which counts whole in São Paulo', async () => {
     const user = userEvent.setup();
-    renderPro('/pro/pedidos');
-    await user.click(await screen.findByRole('button', { name: 'Enviar proposta' }));
-    await user.type(screen.getByLabelText('Seu preço (R$)'), '180,00');
-    await user.type(screen.getByLabelText(/Mensagem para o cliente/), 'Posso ir no sábado às 8h.');
-    fireEvent.change(screen.getByLabelText(/Proposta válida até/), { target: { value: '2031-03-10' } });
-    await user.click(screen.getByRole('button', { name: 'Enviar proposta' }));
-
+    await open(user);
+    await user.type(screen.getByLabelText(PRICE), '180,00');
+    fireEvent.change(screen.getByLabelText(t.valeAte), { target: { value: '2031-03-10' } });
+    await user.click(screen.getByRole('button', { name: t.enviarPreco }));
     await waitFor(() => expect(proposals).toHaveLength(1));
-    expect(fake.tableCalls.find(call => call.table === 'proposals' && call.op === 'insert')?.payload).toEqual({
-      request_id: 'req-1',
-      provider_id: 'prov-1',
-      price_cents: 18000,
-      message: 'Posso ir no sábado às 8h.',
-      // The whole last day counts: until 23:59:59 in São Paulo
-      valid_until: '2031-03-11T02:59:59.000Z',
-      // Not filled in on the form: the first day the provider can go is optional
-      available_from: null,
-    });
-    // The list of sent proposals shows it
-    expect(await screen.findByText('R$ 180,00', { selector: 'span.font-semibold' })).toBeInTheDocument();
-    expect(screen.getByText('Posso ir no sábado às 8h.', { selector: 'p.whitespace-pre-line' })).toBeInTheDocument();
-    expect(screen.getByText('Válida até 10/03/2031')).toBeInTheDocument();
+    expect(proposals[0]).toMatchObject({ request_id: 'req-1', provider_id: 'prov-1', price_cents: 18000, valid_until: '2031-03-11T02:59:59.000Z' });
   });
 
   it('uses the authorized request for an editable quote and keeps the normal proposal path', async () => {
@@ -119,17 +94,17 @@ describe('/pro/pedidos', () => {
       sections: { scope: 'Limpeza do apartamento', materials: '', exclusions: '', conditions: '', questions: ['Há produtos disponíveis?'] },
       notice: 'Revise antes de enviar.',
     });
-    renderPro('/pro/pedidos');
-    await user.click(await screen.findByRole('button', { name: 'Enviar proposta' }));
-    await user.click(await screen.findByRole('button', { name: 'Sugerir itens com IA' }));
+    await open(user);
+    await user.click(screen.getByText('Mais opções'));
+    await user.click(screen.getByRole('button', { name: 'Sugerir itens com IA' }));
     expect(await screen.findByLabelText('Descreva o serviço')).toHaveValue(REQUEST.description);
     await user.click(screen.getByRole('button', { name: 'Gerar sugestão' }));
     expect(await screen.findByText('Há produtos disponíveis?')).toBeInTheDocument();
-    expect(screen.getByLabelText('Seu preço (R$)')).toHaveValue('');
-    expect(screen.getByLabelText(/Mensagem para o cliente/)).toMatchObject({ value: expect.stringContaining('Limpeza do apartamento') });
+    expect(screen.getByLabelText(PRICE)).toHaveValue('');
+    expect(screen.getByLabelText(proposta.mensagem)).toMatchObject({ value: expect.stringContaining('Limpeza do apartamento') });
     expect(proposals).toEqual([]);
-    await user.type(screen.getByLabelText('Seu preço (R$)'), '150,00');
-    await user.click(screen.getByRole('button', { name: 'Enviar proposta' }));
+    await user.type(screen.getByLabelText(PRICE), '150,00');
+    await user.click(screen.getByRole('button', { name: t.enviarPreco }));
     await waitFor(() => expect(proposals[0]).toMatchObject({ request_id: REQUEST.id, price_cents: 15000 }));
   });
 
@@ -147,13 +122,12 @@ describe('/pro/pedidos', () => {
       return base(call);
     };
     const user = userEvent.setup();
-    renderPro('/pro/pedidos');
-    await user.click(await screen.findByRole('button', { name: 'Enviar proposta' }));
-    await user.type(screen.getByLabelText('Seu preço (R$)'), '180');
-    fireEvent.change(screen.getByLabelText(/Proposta válida até/), { target: { value: '2031-03-10' } });
-    await user.click(screen.getByRole('button', { name: 'Enviar proposta' }));
+    await open(user);
+    await user.type(screen.getByLabelText(PRICE), '180');
+    fireEvent.change(screen.getByLabelText(t.valeAte), { target: { value: '2031-03-10' } });
+    await user.click(screen.getByRole('button', { name: t.enviarPreco }));
 
-    expect(await screen.findByText('R$ 180,00', { selector: 'span.font-semibold' })).toBeInTheDocument();
+    expect(await screen.findByText(/Você mandou R\$\s180,00/)).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(proposals).toHaveLength(1);
   });
@@ -168,25 +142,23 @@ describe('/pro/pedidos', () => {
       return base(call);
     };
     const user = userEvent.setup();
-    renderPro('/pro/pedidos');
-    await user.click(await screen.findByRole('button', { name: 'Enviar proposta' }));
-    await user.type(screen.getByLabelText('Seu preço (R$)'), '180');
-    await user.click(screen.getByRole('button', { name: 'Enviar proposta' }));
+    await open(user);
+    await user.type(screen.getByLabelText(PRICE), '180');
+    await user.click(screen.getByRole('button', { name: t.enviarPreco }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Este pedido já recebeu o número máximo de propostas.');
-    expect(screen.getByLabelText('Seu preço (R$)')).toHaveValue('180');
+    expect(screen.getByLabelText(PRICE)).toHaveValue('180');
   });
 
   it('keeps the form and avoids a write when the device is offline', async () => {
     const user = userEvent.setup();
-    renderPro('/pro/pedidos');
-    await user.click(await screen.findByRole('button', { name: 'Enviar proposta' }));
-    await user.type(screen.getByLabelText('Seu preço (R$)'), '180');
+    await open(user);
+    await user.type(screen.getByLabelText(PRICE), '180');
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
-    await user.click(screen.getByRole('button', { name: 'Enviar proposta' }));
+    await user.click(screen.getByRole('button', { name: t.enviarPreco }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Você está sem conexão com a internet.');
-    expect(screen.getByLabelText('Seu preço (R$)')).toHaveValue('180');
+    expect(screen.getByLabelText(PRICE)).toHaveValue('180');
     expect(fake.tableCalls.some(call => call.table === 'proposals' && call.op === 'insert')).toBe(false);
   });
 
@@ -194,10 +166,9 @@ describe('/pro/pedidos', () => {
     const base = fake.tables.proposals;
     fake.tables.proposals = (call: TableCall) => (call.op === 'insert' ? ruleError('proposal_limit') : base(call));
     const user = userEvent.setup();
-    renderPro('/pro/pedidos');
-    await user.click(await screen.findByRole('button', { name: 'Enviar proposta' }));
-    await user.type(screen.getByLabelText('Seu preço (R$)'), '180');
-    const submit = () => screen.getByRole('button', { name: 'Enviar proposta' });
+    await open(user);
+    await user.type(screen.getByLabelText(PRICE), '180');
+    const submit = () => screen.getByRole('button', { name: t.enviarPreco });
     await user.click(submit());
     expect(await screen.findByRole('alert')).toHaveTextContent('Este pedido já recebeu o número máximo de propostas.');
 
@@ -210,44 +181,14 @@ describe('/pro/pedidos', () => {
     const base = fake.tables.proposals;
     fake.tables.proposals = call => call.op === 'insert' ? ruleError('free_proposal_limit') : base(call);
     const user = userEvent.setup();
-    renderPro('/pro/pedidos');
-    await user.click(await screen.findByRole('button', { name: 'Enviar proposta' }));
-    await user.type(screen.getByLabelText('Seu preço (R$)'), '150');
-    await user.click(screen.getByRole('button', { name: 'Enviar proposta' }));
+    await open(user);
+    await user.type(screen.getByLabelText(PRICE), '150');
+    await user.click(screen.getByRole('button', { name: t.enviarPreco }));
     expect(await screen.findByRole('alert')).not.toHaveTextContent(/plano Pro|plano grátis|propostas grátis/);
-  });
-
-  it('asks for a valid price before sending', async () => {
-    const user = userEvent.setup();
-    renderPro('/pro/pedidos');
-    await user.click(await screen.findByRole('button', { name: 'Enviar proposta' }));
-    await user.click(screen.getByRole('button', { name: 'Enviar proposta' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Informe o preço em reais');
-    expect(proposals).toEqual([]);
-  });
-
-  it('shows a request already answered instead of the form, and lets the provider withdraw while it is sent', async () => {
-    proposals = [
-      { id: 'p-1', request_id: 'req-1', provider_id: 'prov-1', price_cents: 17000, message: null, valid_until: null, status: 'sent', created_at: '2030-02-02T12:00:00Z' },
-      { id: 'p-2', request_id: 'req-9', provider_id: 'prov-1', price_cents: 9000, message: null, valid_until: null, status: 'accepted', created_at: '2030-01-20T12:00:00Z' },
-    ];
-    fake.rpcs.open_requests_for_me = () => ok([{ ...REQUEST, my_proposal_id: 'p-1', my_proposal_status: 'sent' }]);
-    const user = userEvent.setup();
-    renderPro('/pro/pedidos');
-
-    expect(await screen.findByText(/Você já enviou uma proposta de R\$\s170,00: enviada\./)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Enviar proposta' })).not.toBeInTheDocument();
-    expect(screen.getByText('Aceita pelo cliente')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Ver na agenda' })).toHaveAttribute('href', '/pro/agenda');
-
-    await user.click(screen.getByRole('button', { name: 'Retirar proposta' }));
-    await user.click(screen.getByRole('button', { name: 'Sim, retirar' }));
-    await waitFor(() => expect(proposals[0].status).toBe('withdrawn'));
-    expect(await screen.findByText('Retirada')).toBeInTheDocument();
   });
 });
 
-describe('/pro/pedidos: commission preview', () => {
+describe('/pro/pedidos: what is left after the commission', () => {
   it.each([
     [true, true, '2024-01-01', true],
     [false, true, '2024-01-01', false],
@@ -259,13 +200,14 @@ describe('/pro/pedidos: commission preview', () => {
       terms_reference: 'https://terms.example.test/r1', accepted_at: signed ? '2024-01-01' : null, applies_from: applies,
     }]);
     const user = userEvent.setup();
-    renderPro('/pro/pedidos');
-    await user.click(await screen.findByRole('button', { name: 'Enviar proposta' }));
-    await user.type(screen.getByLabelText('Seu preço (R$)'), '180,09');
-    expect(screen.getByText(/Sem limite mensal de propostas/)).toBeInTheDocument();
-    expect(screen.queryByText(/plano Pro|plano grátis|propostas grátis/)).not.toBeInTheDocument();
-    const fee = screen.queryByText(/Comissão prevista/);
-    if (showFee) expect(fee).toHaveTextContent(/R\$\s18,00.*R\$\s162,09/);
-    else expect(fee).not.toBeInTheDocument();
+    await open(user);
+    await user.type(screen.getByLabelText(PRICE), '180,09');
+    if (showFee) {
+      expect(screen.getByText(t.recebe(formatCents(16209)), { normalizer: text => text })).toBeInTheDocument();
+      expect(screen.getByText(t.comissao(formatCents(1800)), { normalizer: text => text })).toBeInTheDocument();
+    } else {
+      expect(screen.queryByText(/162,09/)).not.toBeInTheDocument();
+      expect(screen.getByLabelText(PRICE)).toHaveAccessibleDescription(t.tarifa);
+    }
   });
 });

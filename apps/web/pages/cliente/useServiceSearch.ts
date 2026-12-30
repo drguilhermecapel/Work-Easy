@@ -8,7 +8,7 @@ export const SUGGESTIONS = 3;
 
 /** The services for what is typed in "O que você precisa?". `waiting`: words without a service were here already. */
 export const useServiceSearch = (query: string, waiting: boolean) => {
-  const { engine, loading, failed, prime } = useLexicalEngine('cliente');
+  const { engine, loading, failed, prime } = useLexicalEngine();
   const { shown } = useRidesShown();
   // The engine is asked for on the first focus of the field, which words brought by another screen never had
   const opened = useRef(waiting);

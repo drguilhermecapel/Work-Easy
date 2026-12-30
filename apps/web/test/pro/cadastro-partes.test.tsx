@@ -21,7 +21,7 @@ vi.mock('../../config/features', async importOriginal => {
   return {
     ...original,
     loadPublicSettings: () =>
-      Promise.resolve({ ...original.DEFAULT_SETTINGS, uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, trabalho: 'opt_in' } }),
+      Promise.resolve({ ...original.DEFAULT_SETTINGS }),
   };
 });
 
@@ -29,7 +29,6 @@ const { supabase } = await import('../../lib/supabase');
 const { renderPro } = await import('./render');
 const { AuthProvider } = await import('../../contexts/AuthContext');
 const { proRoutes } = await import('../../pages/pro/routes');
-const { setDeviceChoice } = await import('../../lib/uiMode');
 const fake = supabase as unknown as ProFake;
 
 const offline = { data: null, error: { message: 'offline' } };
@@ -88,8 +87,6 @@ const watchScroll = () => {
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
-  localStorage.setItem('we-ui-2', 'nova');
-  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ trabalho: 'opt_in' }));
   URL.createObjectURL = () => 'blob:previa';
   URL.revokeObjectURL = () => undefined;
   window.matchMedia = (() => ({ matches: false, addEventListener() {}, removeEventListener() {} })) as never;
@@ -246,15 +243,13 @@ describe('the registration of who was approved: a short list and one screen for 
     expect(await screen.findByLabelText(t.lugar.rotulo)).toBeInTheDocument();
   });
 
-  it('the screens from before, and the whole registration, ignore the part of the address', async () => {
-    const whole = renderPro('/pro/cadastro?ver=tudo&parte=nome');
-    expect(await screen.findByText('2. Onde você está')).toBeInTheDocument();
-    whole.unmount();
-    setDeviceChoice('antiga');
-    renderPro('/pro/cadastro?parte=nome');
-    expect(await screen.findByText('2. Onde você está')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1, name: 'Cadastro de profissional' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: t.partes.nome })).not.toBeInTheDocument();
+  it('the address of the whole registration of before (?ver=tudo) opens the list, and a part of it the part (DD250)', async () => {
+    const list = renderPro('/pro/cadastro?ver=tudo');
+    expect(await list.findByRole('heading', { level: 1 })).toBeInTheDocument();
+    expect(screen.queryByText('2. Onde você está')).not.toBeInTheDocument();
+    list.unmount();
+    renderPro('/pro/cadastro?ver=tudo&parte=nome');
+    expect(await part('nome')).toBeInTheDocument();
   });
 });
 
@@ -422,6 +417,17 @@ describe('the documents', () => {
     expect(fake.removed).toEqual([expect.objectContaining({ paths: ['prov-1/cadastro_fiscal'] })]);
     expect(await within(cpf).findByRole('button', { name: documentos.arquivo })).toBeInTheDocument();
     expect(cpf.querySelector('summary')).toHaveTextContent(t.documentos.estados.missing);
+  });
+
+  it.each(['pending_review', 'approved', 'suspended'] as const)('nothing the team did not read yet is taken back once the registration is %s', async status => {
+    provider = providerRow({ status });
+    documents = [stored('cadastro_fiscal', { status: 'submitted' })];
+    renderPro('/pro/cadastro?parte=documentos');
+    await screen.findByText(t.documentos.texto);
+    await openFold(documentos.nomes.cadastro_fiscal);
+    const cpf = fold(documentos.nomes.cadastro_fiscal);
+    expect(within(cpf).getByText(t.documentos.enviadoEm('22/10/2026'))).toBeInTheDocument();
+    expect(within(cpf).queryByRole('button', { name: t.documentos.remover })).not.toBeInTheDocument();
   });
 
   it('a draft may also take back a file it is no longer asked for', async () => {

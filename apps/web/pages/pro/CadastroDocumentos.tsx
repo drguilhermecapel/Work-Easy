@@ -27,7 +27,7 @@ import { getPlaceName } from '../../services/neighborhoods';
 import { listMyOccupations, submitForReview, uploadProviderDocument } from '../../services/providers';
 import { getVerificationPlan, type VerificationPlan } from '../../services/verificationPlan';
 
-// Plan QT-04 (ui_journeys.trabalho): after the questions, one document per screen, taken with the camera. The last
+// Plan QT-04: after the questions, one document per screen, taken with the camera. The last
 // one needed sends the registration by itself, and the same address then says where it stands, asks for what is
 // missing, and lists what the person may change (each part on its own screen, CadastroPartes).
 
@@ -93,10 +93,10 @@ const CadastroDocumentos: React.FC<{ justCreated: boolean }> = ({ justCreated })
     setSubmitting(true);
     setError(null);
     try {
-      trackStep('cadastro', 'enviado', 'start', { hasAccount: true, uiVersion: 'nova' });
+      trackStep('cadastro', 'enviado', 'start', { hasAccount: true });
       await submitForReview();
-      trackStep('cadastro', 'enviado', 'done', { hasAccount: true, uiVersion: 'nova' });
-      trackStep('cadastro', 'jornada', 'done', { hasAccount: true, uiVersion: 'nova' });
+      trackStep('cadastro', 'enviado', 'done', { hasAccount: true });
+      trackStep('cadastro', 'jornada', 'done', { hasAccount: true });
       setSubmitted(true);
       refresh();
     } catch (err) {

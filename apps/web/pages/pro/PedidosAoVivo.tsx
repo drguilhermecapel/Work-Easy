@@ -141,12 +141,12 @@ const Live: React.FC<{ provider: ProviderRow }> = ({ provider }) => {
 
   const waiting = (data?.waiting.size ?? 0) > 0;
   useEffect(() => {
-    trackStep('resposta', 'jornada', 'start', { hasAccount: true, uiVersion: 'nova' });
+    trackStep('resposta', 'jornada', 'start', { hasAccount: true });
   }, []);
   useEffect(() => {
     if (!waiting) return;
-    trackStep('resposta', 'pedido_visto', 'start', { hasAccount: true, uiVersion: 'nova' });
-    trackStep('resposta', 'pedido_visto', 'done', { hasAccount: true, uiVersion: 'nova' });
+    trackStep('resposta', 'pedido_visto', 'start', { hasAccount: true });
+    trackStep('resposta', 'pedido_visto', 'done', { hasAccount: true });
   }, [waiting]);
 
   if (!data) return error ? <div className={frame}><ErrorAlert error={error} withAction onRetry={reload} /></div> : <PageStatus />;
@@ -165,7 +165,7 @@ const Live: React.FC<{ provider: ProviderRow }> = ({ provider }) => {
     reload();
   };
   const answered = (text: string, accepted: boolean, needsAccount?: boolean) => {
-    if (accepted) trackStep('resposta', 'jornada', 'done', { hasAccount: true, uiVersion: 'nova' });
+    if (accepted) trackStep('resposta', 'jornada', 'done', { hasAccount: true });
     say(text, accepted, needsAccount);
   };
   const priceSent = (request: OpenRequest, priceCents: number) => {

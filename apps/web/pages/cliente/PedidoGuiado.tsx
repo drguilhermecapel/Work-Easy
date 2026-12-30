@@ -54,7 +54,7 @@ import {
 } from './pedidoGuiadoModel';
 import { useServiceSearch } from './useServiceSearch';
 
-// The request in 3 decisions of plan SC-05 (ui_journeys.cliente): what, where, when, then one screen to confirm.
+// The request in 3 decisions of plan SC-05: what, where, when, then one screen to confirm.
 // The answers and the screen the person is on are kept for 24 hours (lib/useDraft.ts), so signing in on the way
 // comes back to the confirmation. Sending is idempotent: the same request id is reused on a retry.
 
@@ -304,7 +304,7 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
           neighborhoodId: district.id,
           notes: buildDescription(draft, occupation.name, district.label),
         });
-        trackStep('pedido', 'jornada', 'done', { hasAccount: true, uiVersion: 'nova' });
+        trackStep('pedido', 'jornada', 'done', { hasAccount: true });
         return `/atendimentos/${id}`;
       },
       ({ code }) => {
@@ -555,7 +555,7 @@ const PedidoGuiado: React.FC<{ servico: string | null }> = ({ servico }) => {
   };
 
   const onStep = useCallback(
-    (id: string, phase: StepPhase) => trackStep('pedido', id as JourneyStep<'pedido'>, phase, { hasAccount: signedIn, uiVersion: 'nova' }),
+    (id: string, phase: StepPhase) => trackStep('pedido', id as JourneyStep<'pedido'>, phase, { hasAccount: signedIn }),
     [signedIn],
   );
   const steps = short ? [whereStep, whenStep, confirmStep] : [whatStep, whereStep, whenStep, confirmStep];

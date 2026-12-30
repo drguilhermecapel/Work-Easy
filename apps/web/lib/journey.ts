@@ -2,8 +2,8 @@ import { loadPublicSettings } from '../config/features';
 import { supabase } from './supabase';
 
 // Where people stop in each journey (plan FD-01), without knowing who they are. Each call sends only the journey, the
-// step, start or done, a random attempt id kept for this visit, whether the person has an account, which screen and
-// which surface. It never blocks the screen and never throws; it sends nothing without a backend or while the
+// step, start or done, a random attempt id kept for this visit, whether the person has an account and which
+// surface. It never blocks the screen and never throws; it sends nothing without a backend or while the
 // journey_tracking_enabled switch is off. The list of journeys and steps is closed in the database.
 
 export const JOURNEY_STEPS = {
@@ -23,8 +23,6 @@ export type Surface = 'web' | 'pwa' | 'android' | 'ios';
 
 export interface TrackOptions {
   hasAccount: boolean;
-  /** Which screen the person saw: the old one or the new, simpler one (ui_journeys). */
-  uiVersion?: 'atual' | 'nova';
 }
 
 const attemptKey = (journey: TrackedJourney) => `we-journey-${journey}`;
@@ -91,7 +89,8 @@ export const trackStep = <J extends TrackedJourney>(journey: J, step: JourneySte
         p_phase: phase,
         p_attempt: attempt,
         p_has_account: options.hasAccount,
-        p_ui_version: options.uiVersion ?? 'atual',
+        // The screens from before DD250 were 'atual': the word separates the measures of the two
+        p_ui_version: 'nova',
         p_surface: currentSurface(),
       });
     })

@@ -16,12 +16,10 @@
 // border colour and its own fill against what is painted around it. A field with neither is measured by
 // the box around it (a search bar, a chat composer) when that box is barely taller than the field.
 //
-// It measures the simple screens, which are the site since DD237. With --ui antiga it measures the ones from
-// before, kept for a way back.
-//
 // With --session it measures, instead of the demo routes, the ride screens of a signed-in account. That
 // needs the dev server pointed at a LOCAL Supabase (`npx supabase start`) whose simulation ride network is
-// switched on, and a file with a session of a local test account (the JSON that
+// switched on, with surface_ride_extras on in platform_settings (without it the advanced screens lead to
+// /corridas), and a file with a session of a local test account (the JSON that
 // POST /auth/v1/token?grant_type=password answers). The file goes to localStorage under --storage-key
 // (`sb-<first label of the Supabase host>-auth-token`; `sb-127-auth-token` for 127.0.0.1). Never point it
 // at the production project.
@@ -45,9 +43,8 @@ const theme = arg('theme', 'light');
 const width = Number(arg('width', '390'));
 const sessionFile = arg('session', '');
 const storageKey = arg('storage-key', 'sb-127-auth-token');
-const ui = arg('ui', 'nova');
-if (!['light', 'dark'].includes(theme) || !['nova', 'antiga'].includes(ui) || !Number.isInteger(width) || width < 320 || !/^sb-[a-z0-9-]+-auth-token$/.test(storageKey)) {
-  console.error('Uso: node scripts/audit-contrast.mjs [--theme light|dark] [--width 390] [--ui nova|antiga] [--base http://localhost:5173] [--session sessao.json --storage-key sb-127-auth-token]');
+if (!['light', 'dark'].includes(theme) || !Number.isInteger(width) || width < 320 || !/^sb-[a-z0-9-]+-auth-token$/.test(storageKey)) {
+  console.error('Uso: node scripts/audit-contrast.mjs [--theme light|dark] [--width 390] [--base http://localhost:5173] [--session sessao.json --storage-key sb-127-auth-token]');
   process.exit(2);
 }
 let session = null;
@@ -73,16 +70,14 @@ try {
 }
 
 // Demo-mode routes, each with a text that only the intended screen shows: an unknown address falls back to
-// the home page or to an empty record, which would be measured as "no failure". `old` picks the text of a page
-// that has one screen of each kind.
-const old = ui === 'antiga';
+// the home page or to an empty record, which would be measured as "no failure".
 const ROUTES = [
-  ['/', old ? 'Como funciona o WorkEasy?' : 'Quero trabalhar'], ['/categorias', 'Todos os serviços'], ['/categorias/limpeza', 'Toque no que você precisa'],
+  ['/', 'Quero trabalhar'], ['/categorias', 'Todos os serviços'], ['/categorias/limpeza', 'Toque no que você precisa'],
   ['/servicos/diarista', 'Ver detalhes deste serviço'], ['/search', 'Todos os profissionais'], ['/health', 'especialistas encontrados'],
   ['/doctor/doc-1', 'Dr. Roberto Costa'], ['/profile/1', 'Serviços e Preços'], ['/dashboard', 'Olá, Maria Cliente'],
   ['/verification', 'Como será a verificação'], ['/register-provider', 'Cadastro de Profissional'],
   ['/teleconsultation/demo', 'Chat da Consulta'], ['/medical-records', 'Área restrita'], ['/termos', 'Termos de Uso'],
-  ['/privacidade', 'Política de Privacidade'], ['/corridas', old ? 'Planejar corrida' : 'Escolher no mapa'], ['/corridas?exemplo=1', 'Trajeto de exemplo'], ['/entrar', 'Login ainda não disponível'],
+  ['/privacidade', 'Política de Privacidade'], ['/corridas', 'Escolher no mapa'], ['/corridas?exemplo=1', 'Trajeto de exemplo'], ['/entrar', 'Login ainda não disponível'],
   ['/pedido', 'Pedido online ainda não disponível'], ['/conta', 'Conta ainda não disponível'],
   ['/pedidos', 'Pedidos online ainda não disponíveis'], ['/pro', 'Ferramenta do profissional ainda não disponível'],
   ['/admin', 'Administração indisponível na demonstração'],
@@ -90,7 +85,7 @@ const ROUTES = [
 
 // Ride screens of a signed-in account (--session), with the text that shows the screen opened for an account
 const ACCOUNT_ROUTES = [
-  ['/corridas', old ? 'Planejar corrida' : 'Escolher no mapa'], ['/corridas/motorista?completo=1', 'Painel do motorista'],
+  ['/corridas', 'Escolher no mapa'], ['/corridas/motorista?completo=1', 'Painel do motorista'],
   ['/corridas/modalidades', 'Modalidades de corrida'], ['/corridas/grupos', 'Grupos e pessoas de confiança'],
   ['/corridas/empresa', 'Criar conta de empresa'], ['/corridas/frota', 'Criar conta de frota'],
 ];
@@ -99,23 +94,6 @@ const tab = name => async page => { await page.getByRole('button', { name, exact
 // Other states of a page that show text the first render does not: the whole page is measured again
 const STATES = {
   '/doctor/doc-1': [['aba Convênios', tab('Convênios')], ['aba Opiniões', tab('Opiniões')]],
-};
-// The forms of the old rides page that open on a click, measured with the rest of the page
-const ACCOUNT_STATES = !old ? {} : {
-  '/corridas': [
-    ['pedido de corrida aberto', async page => {
-      const expand = page.getByRole('button', { name: 'Usar um trajeto já medido' });
-      if (await expand.isVisible()) await expand.click();
-      else await page.getByRole('button', { name: 'Buscar destino' }).click({ timeout: 4000 });
-      await page.getByRole('heading', { name: 'Pedir corrida' }).waitFor({ timeout: 5000 });
-    }],
-    ['escolha dos pontos', async page => {
-      await page.getByRole('button', { name: 'Fechar pedido' }).click({ timeout: 4000 });
-      const map = page.getByRole('button', { name: 'Escolher pontos no mapa' });
-      if (await map.isVisible()) await map.click();
-      await page.getByPlaceholder('Rua, número ou lugar').first().waitFor({ timeout: 5000 });
-    }],
-  ],
 };
 // What opens a dialog on a page; only the dialog is measured then
 const DIALOGS = {
@@ -303,10 +281,9 @@ const measure = scope => {
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width, height: 844 } });
 if (theme === 'dark') await context.addInitScript(() => { try { localStorage.setItem('workeasy:theme', 'dark'); } catch { /* storage off */ } });
-if (old) await context.addInitScript(() => { try { sessionStorage.setItem('we-ui-2', 'antiga'); } catch { /* storage off */ } });
 if (session) await context.addInitScript(([key, value]) => { try { localStorage.setItem(key, value); } catch { /* storage off */ } }, [storageKey, JSON.stringify(session)]);
 const routes = session ? ACCOUNT_ROUTES : ROUTES;
-const states = session ? ACCOUNT_STATES : STATES;
+const states = session ? {} : STATES;
 const dialogs = session ? {} : DIALOGS;
 const page = await context.newPage();
 const sum = { texts: 0, gradient: 0, picture: 0, fields: 0, edges: 0, dialog: 0, failures: 0, notOpened: 0 };
@@ -352,6 +329,6 @@ try {
   process.exit(2);
 }
 await browser.close();
-console.log(`\nTOTAL ${session ? 'telas com conta' : 'demonstração'} telas=${ui} tema=${theme} largura=${width}: textos=${sum.texts} (sobre gradiente=${sum.gradient}, em campo ou placeholder=${sum.fields}, em diálogo=${sum.dialog}) ` +
+console.log(`\nTOTAL ${session ? 'telas com conta' : 'demonstração'} tema=${theme} largura=${width}: textos=${sum.texts} (sobre gradiente=${sum.gradient}, em campo ou placeholder=${sum.fields}, em diálogo=${sum.dialog}) ` +
   `bordas de campo=${sum.edges} sobre imagem, não medidos=${sum.picture} estados que não abriram=${sum.notOpened} falhas=${sum.failures}`);
 process.exit(sum.failures > 0 ? 1 : sum.notOpened > 0 ? 2 : 0);

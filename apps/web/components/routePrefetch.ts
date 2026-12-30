@@ -15,8 +15,8 @@ const serviceRules: Loader = path =>
     return occupation ? catalog.loadAreaPolicies(occupation.areaSlug) : undefined;
   });
 
-// Three addresses open the simple screen from inside the old page's chunk (DD237): both are fetched together, so a tap
-// does not wait for one and then for the other.
+// Three addresses open a screen that is a chunk of its own: both are fetched together, so a tap does not wait for one
+// and then for the other.
 export const ROUTE_LOADERS: Array<[pattern: RegExp, load: Loader]> = [
   [/^\/$/, () => import('../pages/Home')],
   [/^\/categorias$/, () => import('../pages/Categories')],

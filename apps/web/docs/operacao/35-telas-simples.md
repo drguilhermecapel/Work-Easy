@@ -52,7 +52,7 @@ O atendimento pago ficou maior (de 37 para 79 palavras), porque agora traz o end
 | "Avise-me quando houver corridas" | Saiu: ninguém enviava o aviso. Quem já pediu pode sair em `/corridas` |
 | `/pedidos` e `/atendimentos`, duas listas | "Meus serviços" (`/meus-servicos`), uma lista só |
 | "Planejar vários serviços" em Minha conta | Saiu do caminho. O endereço `/pedidos/projeto` continua valendo, com os planos já salvos |
-| Formulário inteiro do cadastro | Uma parte por tela: `/pro/cadastro?parte=nome`, `bairros`, `documentos` ou `registro`. A página inteira fica em `?ver=tudo` |
+| Formulário inteiro do cadastro | Uma parte por tela: `/pro/cadastro?parte=nome`, `bairros`, `documentos` ou `registro`. |
 | Painel completo do motorista | `/corridas/motorista?completo=1` |
 | Tema escuro no rodapé | Minha conta, "Tela escura (em teste)" |
 | Excluir a conta solto na página | Minha conta, "Privacidade e excluir conta" |
@@ -87,9 +87,10 @@ O atendimento pago ficou maior (de 37 para 79 palavras), porque agora traz o end
 
 ## Como voltar
 
-- **Para todos:** Administração, "O que está ligado", "Telas novas". São quatro caminhos: no que tiver problema, escolha "Ninguém" e toque em "Confirmar mudança". Vale em até 5 minutos.
-- **Só naquela aba:** `?ui=antiga` no fim do endereço. `?ui=padrao` desfaz.
-- As telas antigas saem do código em SC-14, QT-14 e CP-13, depois de 2 semanas sem regressão.
+As telas antigas saíram do código em 30/12/2026, a pedido do dono (DD250). Não há mais a opção "Telas novas" na Administração, e `?ui=antiga` não faz nada.
+
+- **Um problema em uma tela:** avise. O conserto é na própria tela, e vale para todos na publicação seguinte.
+- **Um problema grave logo depois de publicar:** a versão anterior pode ser publicada de novo, com o mesmo caminho de "Como publicar". Não é um botão: leva uns 20 minutos, mais as suas duas aprovações.
 
 ## O que ainda não está resolvido
 

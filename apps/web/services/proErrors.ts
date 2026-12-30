@@ -1,5 +1,4 @@
-import { AppError, toAppError, toAppErrorAsync } from '../lib/errors';
-import type { VerificationStep } from '../catalog/types';
+import { AppError, toAppErrorAsync } from '../lib/errors';
 
 // lib/errors.ts has the sentence of every code the Pro area meets. These are the
 // ones that read differently for a provider than for the client who pays.
@@ -62,25 +61,4 @@ export const guard = async <T>(run: () => Promise<T>): Promise<T> => {
   } catch (err) {
     throw await proError(err);
   }
-};
-
-const STEPS: readonly string[] = [
-  'documento_selfie',
-  'cadastro_fiscal',
-  'registro_profissional',
-  'antecedentes',
-  'certificado_curso',
-  'cnh',
-  'licenca_orgao',
-  'seguro_rc',
-];
-
-/** Steps listed by `documents_missing` (the database puts them in the error detail). */
-export const missingStepsOf = (err: unknown): VerificationStep[] => {
-  const details = asRecord(toAppError(err).cause)?.details;
-  if (typeof details !== 'string') return [];
-  return details
-    .split(',')
-    .map(step => step.trim())
-    .filter((step): step is VerificationStep => STEPS.includes(step));
 };

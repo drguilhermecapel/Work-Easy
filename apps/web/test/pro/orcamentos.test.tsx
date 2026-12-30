@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ERROR_MESSAGES } from '../../lib/errors';
 import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { simples } from '../../copy/trabalho/simples';
 import { baseTables, isEq, ok, providerRow, refusesQuoteChange, ruleError, signInProvider, type ProFake, type TableCall } from './fake';
-import { onOldScreens } from '../fixtures/telasAntigas';
 
 vi.mock('../../lib/supabase', async () => {
   const { createProFake } = await import('./fake');
@@ -15,6 +15,7 @@ const { latest, onTheirWay } = await import('../../services/quoteDrafts');
 const { renderPro } = await import('./render');
 const fake = supabase as unknown as ProFake;
 
+const t = simples.orcamento;
 const TOKEN = '3f1c2b64-7a8e-4d2b-9a43-0c6f1d5e8a10';
 type Row = Record<string, unknown>;
 let quotes: Row[];
@@ -45,6 +46,8 @@ const quote = (overrides: Record<string, unknown> = {}) => ({
 });
 
 beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
   fake.reset();
   signInProvider(fake);
   onTheirWay.clear();
@@ -79,16 +82,24 @@ beforeEach(() => {
   };
 });
 
+/** A new quote with the items open: the first one has the name of the service, and there is a blank second one. */
+const openItems = async (user: ReturnType<typeof userEvent.setup>, title = 'Pintura da sala') => {
+  await user.click(await screen.findByRole('button', { name: /Novo orçamento/ }));
+  await user.type(await screen.findByLabelText(t.oQue), title);
+  await user.click(screen.getByText('Mais opções'));
+  await user.click(screen.getByRole('button', { name: t.separar }));
+};
+
 const fillFirstItem = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.type(await screen.findByLabelText('Título'), 'Pintura da sala');
+  await user.clear(screen.getByLabelText('Item 1: descrição'));
   await user.type(screen.getByLabelText('Item 1: descrição'), 'Mão de obra');
   await user.clear(screen.getByLabelText('Item 1: quantidade'));
   await user.type(screen.getByLabelText('Item 1: quantidade'), '2');
   await user.type(screen.getByLabelText('Item 1: preço unitário (R$)'), '150,00');
 };
 
-onOldScreens();
-
+// The short form, its drafts and the changes of a sent quote are in modo-simples and in the orcamento-* files. Here, the items,
+// what the server refuses, the link and the printed version.
 describe('/pro/orcamentos', () => {
   it('explains the empty state', async () => {
     renderPro('/pro/orcamentos');
@@ -98,19 +109,19 @@ describe('/pro/orcamentos', () => {
   it('builds a quote with items, previews the total and shows the one the server computed', async () => {
     const user = userEvent.setup();
     renderPro('/pro/orcamentos');
-    await user.click(await screen.findByRole('button', { name: /Novo orçamento/ }));
-    await user.selectOptions(await screen.findByLabelText('Cliente cadastrado'), 'cli-1');
+    await openItems(user);
+    await user.selectOptions(screen.getByLabelText('Cliente cadastrado'), 'cli-1');
     expect(screen.getByLabelText('Nome do cliente')).toHaveValue('Carlos Dias');
     expect(screen.getByLabelText('Celular do cliente (opcional)')).toHaveValue('(11) 98765-4321');
 
     await fillFirstItem(user);
-    await user.click(screen.getByRole('button', { name: /Adicionar item/ }));
     await user.type(screen.getByLabelText('Item 2: descrição'), 'Tinta e material');
     await user.type(screen.getByLabelText('Item 2: preço unitário (R$)'), '120,50');
     expect(screen.getByText(/Total estimado:/)).toHaveTextContent('R$ 420,50');
 
-    await user.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
-    expect(await screen.findByText('Orçamento salvo.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: t.salvar }));
+    expect(await screen.findByText(t.salvo)).toBeInTheDocument();
+    await user.click(screen.getByText(t.outras));
     expect(fake.tableCalls.find(call => call.table === 'quotes' && call.op === 'insert')?.payload).toEqual({
       id: expect.stringMatching(/^[\da-f-]{36}$/),
       provider_client_id: 'cli-1',
@@ -140,19 +151,20 @@ describe('/pro/orcamentos', () => {
   it('checks the items before sending them', async () => {
     const user = userEvent.setup();
     renderPro('/pro/orcamentos');
-    await user.click(await screen.findByRole('button', { name: /Novo orçamento/ }));
-    await user.type(await screen.findByLabelText('Título'), 'Pintura');
-    await user.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+    await openItems(user, 'Pintura');
+    await user.click(screen.getByRole('button', { name: 'Remover item 2' }));
+    await user.clear(screen.getByLabelText('Item 1: descrição'));
+    await user.click(screen.getByRole('button', { name: t.salvar }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Item 1: informe a descrição.');
 
     await user.type(screen.getByLabelText('Item 1: descrição'), 'Mão de obra');
-    await user.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+    await user.click(screen.getByRole('button', { name: t.salvar }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Item 1: informe o preço unitário em reais');
 
     await user.type(screen.getByLabelText('Item 1: preço unitário (R$)'), '80');
     await user.clear(screen.getByLabelText('Item 1: quantidade'));
     await user.type(screen.getByLabelText('Item 1: quantidade'), '0');
-    await user.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+    await user.click(screen.getByRole('button', { name: t.salvar }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Item 1: a quantidade precisa ser maior que zero');
     expect(quotes).toEqual([]);
   });
@@ -161,26 +173,28 @@ describe('/pro/orcamentos', () => {
     lostAnswers = 1;
     const user = userEvent.setup();
     renderPro('/pro/orcamentos');
-    await user.click(await screen.findByRole('button', { name: /Novo orçamento/ }));
+    await openItems(user);
+    await user.click(screen.getByRole('button', { name: 'Remover item 2' }));
     await fillFirstItem(user);
-    await user.click(screen.getByRole('button', { name: 'Salvar e enviar ao cliente' }));
+    await user.click(screen.getByRole('button', { name: t.enviar }));
     expect(await screen.findByRole('alert')).toHaveTextContent(ERROR_MESSAGES.network);
 
-    await user.click(screen.getByRole('button', { name: 'Salvar e enviar ao cliente' }));
-    expect(await screen.findByText('Orçamento enviado. Compartilhe o link com o cliente.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: t.enviar }));
+    expect(await screen.findByText(t.pronto)).toBeInTheDocument();
     expect(quotes).toEqual([expect.objectContaining({ status: 'sent', title: 'Pintura da sala' })]);
   });
 
   it('limits each item description to 500 characters, the same limit the database keeps', async () => {
     const user = userEvent.setup();
     renderPro('/pro/orcamentos');
-    await user.click(await screen.findByRole('button', { name: /Novo orçamento/ }));
-    await user.type(await screen.findByLabelText('Título'), 'Pintura');
+    await openItems(user, 'Pintura');
+    await user.click(screen.getByRole('button', { name: 'Remover item 2' }));
+    await user.clear(screen.getByLabelText('Item 1: descrição'));
     const description = screen.getByLabelText('Item 1: descrição');
     expect(description).toHaveAttribute('maxlength', '500');
     fireEvent.change(description, { target: { value: 'a'.repeat(501) } });
     await user.type(screen.getByLabelText('Item 1: preço unitário (R$)'), '80');
-    await user.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+    await user.click(screen.getByRole('button', { name: t.salvar }));
     expect(await screen.findByRole('alert')).toHaveTextContent('A descrição de cada item pode ter até 500 caracteres.');
     expect(quotes).toEqual([]);
   });
@@ -188,19 +202,20 @@ describe('/pro/orcamentos', () => {
   it('refuses quantities that are not plain decimals and totals the database cannot hold', async () => {
     const user = userEvent.setup();
     renderPro('/pro/orcamentos');
-    await user.click(await screen.findByRole('button', { name: /Novo orçamento/ }));
-    await user.type(await screen.findByLabelText('Título'), 'Pintura');
+    await openItems(user, 'Pintura');
+    await user.click(screen.getByRole('button', { name: 'Remover item 2' }));
+    await user.clear(screen.getByLabelText('Item 1: descrição'));
     await user.type(screen.getByLabelText('Item 1: descrição'), 'Mão de obra');
     await user.type(screen.getByLabelText('Item 1: preço unitário (R$)'), '80,00');
     for (const typed of ['0x10', '1e9', '-1', '1,2345']) {
       await user.clear(screen.getByLabelText('Item 1: quantidade'));
       await user.type(screen.getByLabelText('Item 1: quantidade'), typed);
-      await user.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+      await user.click(screen.getByRole('button', { name: t.salvar }));
       expect(await screen.findByRole('alert'), typed).toHaveTextContent('Item 1: a quantidade precisa ser maior que zero, só com números');
     }
     await user.clear(screen.getByLabelText('Item 1: quantidade'));
     await user.type(screen.getByLabelText('Item 1: quantidade'), '1000000');
-    await user.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+    await user.click(screen.getByRole('button', { name: t.salvar }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/O total do orçamento passa do limite de R\$\s21\.474\.836,47/);
     expect(quotes).toEqual([]);
   });
@@ -217,10 +232,11 @@ describe('/pro/orcamentos', () => {
   it('removes an item, but keeps at least one', async () => {
     const user = userEvent.setup();
     renderPro('/pro/orcamentos');
-    await user.click(await screen.findByRole('button', { name: /Novo orçamento/ }));
-    expect(await screen.findByRole('button', { name: 'Remover item 1' })).toBeDisabled();
+    await openItems(user);
     await user.click(screen.getByRole('button', { name: /Adicionar item/ }));
+    await user.click(screen.getByRole('button', { name: 'Remover item 3' }));
     await user.click(screen.getByRole('button', { name: 'Remover item 2' }));
+    expect(screen.getByRole('button', { name: 'Remover item 1' })).toBeDisabled();
     expect(screen.queryByLabelText('Item 2: descrição')).not.toBeInTheDocument();
   });
 
@@ -229,9 +245,10 @@ describe('/pro/orcamentos', () => {
     fake.tables.quotes = (call: TableCall) => (call.op === 'insert' ? ruleError('quote_items_invalid') : base(call));
     const user = userEvent.setup();
     renderPro('/pro/orcamentos');
-    await user.click(await screen.findByRole('button', { name: /Novo orçamento/ }));
+    await openItems(user);
+    await user.click(screen.getByRole('button', { name: 'Remover item 2' }));
     await fillFirstItem(user);
-    await user.click(screen.getByRole('button', { name: 'Salvar rascunho' }));
+    await user.click(screen.getByRole('button', { name: t.salvar }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Confira os itens do orçamento');
   });
 
@@ -239,16 +256,18 @@ describe('/pro/orcamentos', () => {
     const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
     const user = userEvent.setup();
     renderPro('/pro/orcamentos');
-    await user.click(await screen.findByRole('button', { name: /Novo orçamento/ }));
-    await user.selectOptions(await screen.findByLabelText('Cliente cadastrado'), 'cli-1');
+    await openItems(user);
+    await user.click(screen.getByRole('button', { name: 'Remover item 2' }));
+    await user.selectOptions(screen.getByLabelText('Cliente cadastrado'), 'cli-1');
     await fillFirstItem(user);
     fireEvent.change(screen.getByLabelText('Válido até (opcional)'), { target: { value: '2031-03-10' } });
-    await user.click(screen.getByRole('button', { name: 'Salvar e enviar ao cliente' }));
+    await user.click(screen.getByRole('button', { name: t.enviar }));
 
-    expect(await screen.findByText('Orçamento enviado. Compartilhe o link com o cliente.')).toBeInTheDocument();
+    expect(await screen.findByText(t.pronto)).toBeInTheDocument();
     expect(quotes[0].status).toBe('sent');
     expect(quotes[0].valid_until).toBe('2031-03-10');
 
+    await user.click(screen.getByText(t.outras));
     const link = screen.getByLabelText('Link do orçamento') as HTMLInputElement;
     expect(link.value).toMatch(new RegExp(`/orcamento/${TOKEN}$`));
     expect(link).toHaveAttribute('readonly');
@@ -283,9 +302,9 @@ describe('/pro/orcamentos', () => {
     expect(await screen.findByText('Pintura da sala', { selector: 'h2' })).toBeInTheDocument();
     expect(screen.getByText('Enviado')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Abrir Pintura da sala' }));
-    expect(await screen.findByLabelText('Título')).toHaveValue('Pintura da sala');
-    expect(screen.getByText(/ao salvar, o cliente passa a ver a versão nova pelo mesmo link/)).toBeInTheDocument();
+    expect(await screen.findByLabelText(t.oQue)).toHaveValue('Pintura da sala');
 
+    await user.click(screen.getByText(t.outras));
     await user.click(screen.getByRole('button', { name: 'Voltar para rascunho' }));
     await user.click(screen.getByRole('button', { name: 'Sim, voltar' }));
     expect(await screen.findByText('O orçamento voltou para rascunho e o link deixou de valer.')).toBeInTheDocument();
@@ -295,55 +314,6 @@ describe('/pro/orcamentos', () => {
     await user.click(screen.getByRole('button', { name: 'Sim, excluir' }));
     expect(await screen.findByText(/Você ainda não fez orçamentos/)).toBeInTheDocument();
     expect(quotes).toEqual([]);
-  });
-
-  it('changes the price of a quote the client already has, under the same link', async () => {
-    quotes = [quote({ status: 'sent' })];
-    const user = userEvent.setup();
-    renderPro('/pro/orcamentos');
-    await user.click(await screen.findByRole('button', { name: 'Abrir Pintura da sala' }));
-    const price = await screen.findByLabelText('Item 1: preço unitário (R$)');
-    await user.clear(price);
-    await user.type(price, '170');
-    await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
-    expect(await screen.findByText('Orçamento salvo.')).toBeInTheDocument();
-    expect(quotes).toEqual([expect.objectContaining({ status: 'sent', total_cents: 34000, public_token: TOKEN })]);
-  });
-
-  it('locks an answered quote and links the accepted one to the charge', async () => {
-    quotes = [quote({ status: 'accepted' }), quote({ id: 'q-2', title: 'Reforma do banheiro', status: 'declined' })];
-    const user = userEvent.setup();
-    renderPro('/pro/orcamentos');
-    await user.click(await screen.findByRole('button', { name: 'Abrir Pintura da sala' }));
-
-    expect(await screen.findByText(/já foi respondido ou venceu e não pode mais ser alterado/)).toBeInTheDocument();
-    expect(screen.queryByLabelText('Título')).not.toBeInTheDocument();
-    expect(screen.getByText('Aceito pelo cliente')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Cobrar este orçamento' })).toHaveAttribute('href', '/pro/cobrancas?orcamento=q-1');
-    expect(screen.queryByRole('button', { name: 'Excluir rascunho' })).not.toBeInTheDocument();
-  });
-
-  it('lets the provider revise a follow-up and open the manual agenda for the accepted quote’s client', async () => {
-    quotes = [quote({ status: 'accepted' })];
-    for (const table of ['bookings', 'availability', 'time_off', 'provider_occupations', 'platform_settings', 'payments']) {
-      fake.tables[table] = () => ok([]);
-    }
-    const user = userEvent.setup();
-    renderPro('/pro/orcamentos');
-    await user.click(await screen.findByRole('button', { name: 'Abrir Pintura da sala' }));
-
-    const message = screen.getByLabelText('Mensagem para combinar o horário');
-    expect((message as HTMLTextAreaElement).value).toContain('Pintura da sala');
-    const revised = 'Podemos agendar na quinta de manhã?';
-    fireEvent.change(message, { target: { value: revised } });
-    const whatsapp = screen.getByRole('link', { name: 'Abrir mensagem no WhatsApp' });
-    expect(whatsapp).toHaveAttribute('href', `https://wa.me/5511987654321?text=${encodeURIComponent(revised)}`);
-    expect(fake.tableCalls.filter(call => call.op !== 'select')).toEqual([]);
-
-    await user.click(screen.getByRole('link', { name: 'Abrir agenda com este cliente' }));
-    expect(await screen.findByLabelText('Cliente')).toHaveValue('cli-1');
-    expect(screen.getByLabelText('Dia')).toHaveValue('');
-    expect(fake.rpcCalls.filter(call => call.name === 'create_own_booking')).toEqual([]);
   });
 
   it.each([
@@ -361,8 +331,8 @@ describe('/pro/orcamentos', () => {
     const user = userEvent.setup();
     renderPro('/pro/orcamentos');
     await user.click(await screen.findByRole('button', { name: 'Abrir Pintura da sala' }));
-    expect(await screen.findByRole('link', { name: 'Ver como o cliente vê' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Abrir agenda com este cliente' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: t.voltar })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: t.marcar })).not.toBeInTheDocument();
   });
 
   it('starts a quote for the client chosen in the CRM', async () => {

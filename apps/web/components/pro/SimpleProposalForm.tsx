@@ -47,7 +47,7 @@ const SimpleProposalForm: React.FC<ProposalProps> = props => {
   const [first] = useState(() => keptAnswer(draftKey, today));
   // Cleared by "Começar do zero"
   const [kept, setKept] = useState(first);
-  const form = useProposal({ ...props, onSent: cents => { clearDraft(draftKey); onSent(cents); } }, 'nova', first ?? undefined);
+  const form = useProposal({ ...props, onSent: cents => { clearDraft(draftKey); onSent(cents); } }, first ?? undefined);
   const [when, setWhen] = useState<string | null>(first?.when ?? null);
   const [day, setDay] = useState(first?.day ?? '');
   const { price, message, validUntil } = form;

@@ -19,7 +19,7 @@ vi.mock('../../config/features', async importOriginal => {
   return {
     ...original,
     loadPublicSettings: () =>
-      Promise.resolve({ ...original.DEFAULT_SETTINGS, uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, trabalho: 'opt_in' } }),
+      Promise.resolve({ ...original.DEFAULT_SETTINGS }),
   };
 });
 // The questions have their own tests (cadastro-rapido.test.tsx). Here only what follows them matters
@@ -74,8 +74,6 @@ const touch = (coarse: boolean) => {
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
-  localStorage.setItem('we-ui-2', 'nova');
-  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ trabalho: 'opt_in' }));
   URL.createObjectURL = () => 'blob:previa';
   URL.revokeObjectURL = () => undefined;
   touch(true);
@@ -280,15 +278,15 @@ describe('the document and the selfie with the camera (plan QT-04)', () => {
     expect(screen.queryByText(/NR-10/)).not.toBeInTheDocument();
   });
 
-  it('shows one step at a time, and the whole registration stays at its own address', async () => {
+  it('shows one step at a time, also at the address the whole registration had (DD250)', async () => {
     const view = renderPro('/pro/cadastro');
     expect(await screen.findByRole('heading', { name: t.partes.documento.titulo })).toBeInTheDocument();
     expect(screen.queryByText('2. Onde você está')).not.toBeInTheDocument();
     expect(view.container.querySelector('a[href*="ver=tudo"]')).toBeNull();
     view.unmount();
     renderPro('/pro/cadastro?ver=tudo');
-    expect(await screen.findByText('2. Onde você está')).toBeInTheDocument();
-    expect(screen.getByText('4. Enviar para análise')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: t.partes.documento.titulo })).toBeInTheDocument();
+    expect(screen.queryByText('2. Onde você está')).not.toBeInTheDocument();
   });
 
   it('who was approved finds a short list, not the whole registration', async () => {

@@ -195,24 +195,6 @@ export const keptReleaseAt = (booking: Pick<BookingView, 'when'>, events: Pick<B
   return new Date(Math.max(booking.when.end.getTime(), ...marked) + DISPUTE_WINDOW_DAYS * 24 * 60 * 60 * 1000);
 };
 
-/** Transitions each role may ask for, from the rules in docs/ARQUITETURA.md (the database has the last word). */
-export const ALLOWED_TRANSITIONS: Record<BookingRole, Partial<Record<BookingStatus, BookingStatus[]>>> = {
-  provider: {
-    requested: ['accepted', 'canceled'],
-    accepted: ['in_progress', 'canceled'],
-    paid: ['in_progress'],
-    in_progress: ['completed'],
-  },
-  client: {
-    requested: ['canceled'],
-    accepted: ['canceled'],
-    completed: ['released', 'disputed'],
-  },
-};
-
-export const allowedNext = (role: BookingRole | null, status: BookingStatus): BookingStatus[] =>
-  role ? (ALLOWED_TRANSITIONS[role][status] ?? []) : [];
-
 /** Plan SC-08: where the job happens, asked once after the accept (public.booking_address). */
 export interface BookingAddress {
   street: string;

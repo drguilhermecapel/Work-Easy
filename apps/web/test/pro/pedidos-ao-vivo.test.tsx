@@ -13,8 +13,7 @@ vi.mock('../../lib/supabase', async () => {
 });
 vi.mock('../../config/features', async importOriginal => {
   const original = await importOriginal<typeof import('../../config/features')>();
-  const uiJourneys = { ...original.DEFAULT_SETTINGS.uiJourneys, trabalho: 'opt_in' as const };
-  return { ...original, loadPublicSettings: () => Promise.resolve({ ...original.DEFAULT_SETTINGS, uiJourneys, callNowEnabled: callNow.on }) };
+  return { ...original, loadPublicSettings: () => Promise.resolve({ ...original.DEFAULT_SETTINGS, callNowEnabled: callNow.on }) };
 });
 const callNow = vi.hoisted(() => ({ on: false }));
 const cue = vi.hoisted(() => vi.fn());
@@ -49,8 +48,6 @@ let provider: Record<string, unknown>;
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem('we-ui-2', 'nova');
-  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ trabalho: 'opt_in' }));
   callNow.on = false;
   cue.mockReset();
   steps.mockReset();
@@ -111,7 +108,7 @@ describe('to accept now', () => {
     expect(await screen.findByText(/O cliente precisa pagar antes de você começar/)).toBeInTheDocument();
     expect(moves()).toEqual([{ p_booking: 'b1', p_to: 'accepted', p_reason: null }]);
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Para aceitar agora' })).not.toBeInTheDocument());
-    expect(steps).toHaveBeenCalledWith('resposta', 'jornada', 'done', { hasAccount: true, uiVersion: 'nova' });
+    expect(steps).toHaveBeenCalledWith('resposta', 'jornada', 'done', { hasAccount: true });
   });
 
   it('without commission says what the client pays, and that the fee of the payment is taken from it', async () => {
@@ -191,7 +188,7 @@ describe('open requests', () => {
     renderPro('/pro/pedidos');
     expect(await screen.findByText('Faxina r1')).toBeInTheDocument();
     expect(cue).not.toHaveBeenCalled();
-    await waitFor(() => expect(steps).toHaveBeenCalledWith('resposta', 'pedido_visto', 'done', { hasAccount: true, uiVersion: 'nova' }));
+    await waitFor(() => expect(steps).toHaveBeenCalledWith('resposta', 'pedido_visto', 'done', { hasAccount: true }));
     requests = [request('r1'), request('r2')];
     await comeBack();
     expect(await screen.findByText('Chegou um pedido novo.')).toBeInTheDocument();

@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowLeft, ArrowLeftRight, ArrowRight, CarFront, Check, ChevronDown, Clock3, IdCard, MapPin, Route, Search } from 'lucide-react';
+import { ArrowLeft, ArrowLeftRight, ArrowRight, CarFront, Check, ChevronDown, Clock3, IdCard, MapPin, Search } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { formatCents } from '../../lib/money';
-import { rideEntryPath } from '../../lib/rideEntry';
 import example from '../../maps/saude-example.json';
 import SampleMapPreview from '../../components/mobility/SampleMapPreview';
 import { externalLinkProps } from '../../platform/external';
@@ -53,8 +52,8 @@ function TripStops({ origin, destination, measured }: { origin: StopId; destinat
   </section>;
 }
 
-/** `rideDestination`: the search text of the Home's ride entry, kept in the sign-in link so it comes back after the login. */
-export default function RideWelcome({ signedIn = false, rehearsal = false, rideDestination = '' }: { signedIn?: boolean; rehearsal?: boolean; rideDestination?: string }) {
+/** The example of a ride (/corridas/ensaio): fixed points and a made-up price; nothing is sent to the server. */
+export default function RideWelcome() {
   const [stage, setStage] = useState<Stage>('welcome');
   const [origin, setOrigin] = useState<StopId>('italianinho');
   const [destination, setDestination] = useState<StopId>('oggi');
@@ -95,7 +94,7 @@ export default function RideWelcome({ signedIn = false, rehearsal = false, rideD
       </span><ChevronDown size={17} aria-hidden="true" />
     </label>;
   }
-  return <section className="ride-entry" aria-label={rehearsal ? 'Demonstração de mobilidade' : 'Planejamento de corrida'}>
+  return <section className="ride-entry" aria-label="Demonstração de mobilidade">
     <TripMap origin={origin} destination={destination} measured={measured} />
     <div className="ride-entry-sheet" ref={panel}>
       <div className="ride-entry-handle" aria-hidden="true" />
@@ -103,8 +102,7 @@ export default function RideWelcome({ signedIn = false, rehearsal = false, rideD
         {stage === 'welcome' ? <>
           <header className="ride-entry-header">
             <span className="ride-entry-kicker"><CarFront size={18} aria-hidden="true" /> Passageiro</span>
-            <h1>{rehearsal ? 'Ensaio de corrida' : signedIn ? 'Corridas' : 'Sua corrida'}</h1>
-            {signedIn && <p>Novas cotações estão indisponíveis neste ambiente.</p>}
+            <h1>Ensaio de corrida</h1>
             <p>Explore um trajeto de exemplo na Saúde, em São Paulo.</p>
           </header>
           <button type="button" className="ride-entry-search" onClick={() => setStage('planning')}
@@ -146,20 +144,18 @@ export default function RideWelcome({ signedIn = false, rehearsal = false, rideD
             <dl>{breakdown.map(([label, cents]) =>
               <div key={label}><dt>{label}</dt><dd>{formatCents(cents)}</dd></div>)}</dl>
           </details>
-          {rehearsal && (stage === 'quoted'
+          {stage === 'quoted'
             ? <div className="ride-entry-decisions"><button type="button" className="ride-entry-primary" onClick={() => setStage('accepted')}>Ensaiar aceite <Check size={19} aria-hidden="true" /></button>
                 <button type="button" className="ride-entry-secondary" onClick={() => setStage('declined')}>Ensaiar recusa</button></div>
             : <div className="ride-entry-decisions">
                 <p role="status" tabIndex={-1} data-stage-focus>{stage === 'accepted' ? 'Aceite fictício concluído.' : 'Transporte recusado no ensaio. O prestador pode combinar outro trajeto.'}</p>
                 <button type="button" className="ride-entry-secondary" onClick={restart}>Reiniciar ensaio</button>
-              </div>)}
+              </div>}
         </>}
         <footer className="ride-entry-actions">
-          {signedIn
-            ? <Link className="ride-entry-secondary" to="/corridas/modalidades"><Route size={18} aria-hidden="true" /> Ver modalidades e disponibilidade</Link>
-            : <Link className={stage === 'quoted' && !rehearsal ? 'ride-entry-primary' : 'ride-entry-login'} to={`/entrar?next=${encodeURIComponent(rideEntryPath(rideDestination))}`}>
-                Entrar para pedir uma corrida <ArrowRight size={17} aria-hidden="true" /></Link>}
-          <Link className="ride-entry-driver" to={signedIn ? '/corridas/motorista' : '/entrar?next=%2Fcorridas%2Fmotorista'}>
+          <Link className="ride-entry-login" to="/entrar?next=%2Fcorridas">
+            Entrar para pedir uma corrida <ArrowRight size={17} aria-hidden="true" /></Link>
+          <Link className="ride-entry-driver" to="/entrar?next=%2Fcorridas%2Fmotorista">
             <IdCard size={18} aria-hidden="true" /> Sou motorista
           </Link>
         </footer>

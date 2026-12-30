@@ -88,11 +88,6 @@ export const saveService = (input: ServiceInput): Promise<ServiceRow> =>
     );
   });
 
-export const setServiceActive = (id: string, active: boolean): Promise<void> =>
-  guard(async () => {
-    unwrapMaybe<unknown>(await db().from('services').update({ active }).eq('id', id));
-  });
-
 export const deleteService = (id: string): Promise<void> =>
   guard(async () => {
     unwrapMaybe<unknown>(await db().from('services').delete().eq('id', id));

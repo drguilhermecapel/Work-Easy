@@ -2,12 +2,9 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { tela } from '../../copy/corrida/tela';
-import { readRideDraft } from '../../lib/rideDraft';
-import { onOldScreens } from '../fixtures/telasAntigas';
 
-// The "destino" query parameter the Home's ride entry sends to /corridas: a search text for the destination
-// point of a signed-in passenger's planner, never coordinates, used once and then dropped from the address.
-// The login return path includes only a one-time handle, and the demo ignores it.
+// The "destino" query parameter of old links to /corridas: a search text for the destination, never coordinates, used
+// once and then dropped from the address. The login return path includes only a one-time handle, and the example ignores it.
 
 const world = vi.hoisted(() => ({
   signedIn: true,
@@ -34,6 +31,9 @@ vi.mock('../../components/mobility/RideCityMap', () => {
 });
 
 const { default: Corridas } = await import('../../pages/mobilidade/Corridas');
+const { default: Ensaio } = await import('../../pages/mobilidade/Ensaio');
+const { default: PassengerArea } = await import('../../pages/mobilidade/PassengerArea');
+await import('../../pages/mobilidade/RideScreen');
 
 const dashboard = {
   enabled: true, quote_enabled: true, dispatch_enabled: true, simulation: true, areas: ['Saúde', 'Jabaquara'],
@@ -49,6 +49,7 @@ const open = (path: string) =>
       <Where />
       <Routes>
         <Route path="/corridas" element={<Corridas />} />
+        <Route path="/corridas/ensaio" element={<Ensaio />} />
         <Route path="/entrar" element={<p>Login</p>} />
       </Routes>
     </MemoryRouter>,
@@ -74,6 +75,7 @@ beforeEach(() => {
   world.calls = [];
   world.answers = {
     ride_dashboard: dashboard,
+    ride_network_open: true,
     ride_my_accounts: [],
     ride_my_companions: { companions: [], mandates: [], invites: [] },
     ride_my_rider_invites: [],
@@ -83,11 +85,55 @@ beforeEach(() => {
   };
 });
 
-onOldScreens();
+/** The page with every option of a ride, which the ride screen hands the text to. */
+const openFull = (destination = '') => render(<MemoryRouter><PassengerArea id={null} userId="pessoa" destination={destination} /></MemoryRouter>);
 
 describe('/corridas?destino=', () => {
+  it('usa o texto uma vez: ele vai para o campo do destino e sai do endereço, os outros parâmetros ficam', async () => {
+    open('/corridas?destino=' + encodeURIComponent('  Avenida Paulista, 1000  ') + '&origem=home');
+    expect(await screen.findByDisplayValue('Avenida Paulista, 1000')).toBeVisible();
+    await waitFor(() => expect(where()).toBe('/corridas?origem=home'));
+    expect(screen.getByDisplayValue('Avenida Paulista, 1000')).toBeVisible();
+  });
+
+  it('corta o texto em 120 caracteres e não lê as coordenadas do endereço', async () => {
+    open('/corridas?destino=' + encodeURIComponent('-23.5614,-46.6559 ' + 'a'.repeat(200)) + '&lat=-23.5&lng=-46.6');
+    const text = await screen.findByDisplayValue<HTMLInputElement>(/^-23\.5614,-46\.6559 aaa/);
+    expect(text.value).toHaveLength(120);
+    expect(called('ride_estimate')).toEqual([]);
+  });
+
+  it('com a cotação fechada para a conta, o parâmetro não abre nada', async () => {
+    world.answers.ride_dashboard = { ...dashboard, enabled: false, quote_enabled: false };
+    open('/corridas?destino=Jabaquara');
+    expect(await screen.findByRole('heading', { name: tela.semRedeTitulo })).toBeVisible();
+    expect(document.getElementById('planejar-corrida')).toBeNull();
+    expect(screen.queryByDisplayValue('Jabaquara')).toBeNull();
+    expect(called('ride_search_places')).toEqual([]);
+  });
+
+  // From here to the sign-in, with the points kept in the device and only a handle in the address: tela/estimativa.test.tsx
+  it('o visitante vê o texto no campo, fora do endereço, e nada dele vai para o servidor', async () => {
+    world.signedIn = false;
+    open('/corridas?destino=' + encodeURIComponent('Av. Paulista, 1000') + '&lat=-23.5');
+    expect(await screen.findByDisplayValue('Av. Paulista, 1000')).toBeVisible();
+    await waitFor(() => expect(where()).toBe('/corridas?lat=-23.5'));
+    expect(world.calls.every(([, args]) => args === undefined)).toBe(true);
+  });
+
+  it('o exemplo ignora o parâmetro', async () => {
+    world.mode = 'demo';
+    open('/corridas?exemplo=1&destino=Jabaquara');
+    expect(await screen.findByRole('heading', { name: 'Ensaio de corrida' })).toBeVisible();
+    expect(where()).toBe('/corridas/ensaio');
+    expect(screen.queryByDisplayValue('Jabaquara')).toBeNull();
+    expect(world.calls).toEqual([]);
+  });
+});
+
+describe('a página com todas as opções', () => {
   it('abre o planejador do passageiro com o texto na busca do destino, sem coordenadas', async () => {
-    open('/corridas?destino=' + encodeURIComponent('  Avenida Paulista, 1000  '));
+    openFull('Avenida Paulista, 1000');
     expect(await field()).toHaveValue('Avenida Paulista, 1000');
     expect(planner()).not.toHaveAttribute('hidden');
     const destination = await point('Para onde');
@@ -100,75 +146,20 @@ describe('/corridas?destino=', () => {
     ]));
   });
 
-  it('usa o parâmetro uma vez: ele sai do endereço, os outros ficam, e o campo mantém o texto', async () => {
-    open('/corridas?destino=Jabaquara&origem=home');
-    await field();
-    await waitFor(() => expect(where()).toBe('/corridas?origem=home'));
-    const destination = await point('Para onde');
-    expect(destination.getByLabelText('Endereço ou ponto de encontro')).toHaveValue('Jabaquara');
-    expect(planner()).not.toHaveAttribute('hidden');
-  });
-
-  it('não lê coordenadas do parâmetro e corta o texto em 120 caracteres', async () => {
-    open('/corridas?destino=' + encodeURIComponent('-23.5614,-46.6559 ' + 'a'.repeat(200)) + '&lat=-23.5&lng=-46.6');
+  it('um texto com cara de coordenadas é só texto: nenhum ponto sai dele', async () => {
+    openFull('-23.5614,-46.6559');
     const destination = await point('Para onde');
     const label = destination.getByLabelText<HTMLInputElement>('Endereço ou ponto de encontro');
-    expect(label.value).toHaveLength(120);
-    expect(label.value.startsWith('-23.5614,-46.6559 aaa')).toBe(true);
+    expect(label).toHaveValue('-23.5614,-46.6559');
     for (const input of coordinates(destination)) expect(input).toHaveValue(null);
     expect(destination.queryByText(/Ponto escolhido/)).toBeNull();
   });
 
-  it('sem o parâmetro o planejador começa fechado', async () => {
-    open('/corridas');
+  it('sem texto o planejador começa fechado', async () => {
+    openFull();
     expect(await field()).toHaveValue('');
     expect(planner()).toHaveAttribute('hidden');
     expect(screen.queryByRole('group', { name: 'Para onde' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Pedir corrida' })).toBeNull();
-  });
-
-  it('com a cotação fechada para a conta, o parâmetro não abre nada', async () => {
-    world.answers.ride_dashboard = { ...dashboard, enabled: false, quote_enabled: false };
-    open('/corridas?destino=Jabaquara');
-    expect(await screen.findByRole('heading', { name: tela.semRedeTitulo })).toBeVisible();
-    expect(document.getElementById('planejar-corrida')).toBeNull();
-    expect(screen.queryByDisplayValue('Jabaquara')).toBeNull();
-    expect(called('ride_search_places')).toEqual([]);
-  });
-
-  it('o visitante edita o destino antes do login sem enviar o texto ou expor coordenadas', async () => {
-    world.signedIn = false;
-    open('/corridas?destino=' + encodeURIComponent('Av. Paulista, 1000') + '&lat=-23.5');
-    const destination = await screen.findByDisplayValue('Av. Paulista, 1000');
-    await waitFor(() => expect(where()).toBe('/corridas?lat=-23.5'));
-    fireEvent.change(destination, { target: { value: 'Museu público' } });
-    fireEvent.keyDown(destination, { key: 'Enter' });
-    await screen.findByText('Login');
-    const next = new URL(where()!, 'https://x.invalid').searchParams.get('next');
-    expect(next).toMatch(/^\/corridas\?retomar=[0-9a-f-]{36}$/);
-    const draft = readRideDraft(new URL(next!, 'https://x.invalid').searchParams.get('retomar'));
-    expect(draft?.text.destination).toBe('Museu público');
-    expect(draft?.destination).toBeNull();
-    // Only whether the network is open, and nothing about the person or the address
-    expect(world.calls).toEqual([['ride_network_open', undefined]]);
-  });
-
-  it('o visitante começa sem opções fictícias nem chamadas ao servidor', async () => {
-    world.signedIn = false;
-    open('/corridas');
-    expect(await screen.findByRole('button', { name: 'Entrar para buscar endereços' })).toBeVisible();
-    expect(screen.queryByText('Trajeto de exemplo')).toBeNull();
-    // Only whether the network is open, and nothing about the person or the address
-    expect(world.calls).toEqual([['ride_network_open', undefined]]);
-  });
-
-  it('o ensaio do modo demonstração ignora o parâmetro', async () => {
-    world.mode = 'demo';
-    open('/corridas?exemplo=1&destino=Jabaquara');
-    expect(await screen.findByRole('heading', { name: 'Ensaio de corrida' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Para onde?' })).toBeVisible();
-    expect(screen.queryByLabelText('Incluir retorno ao ponto A')).toBeNull();
-    expect(screen.queryByDisplayValue('Jabaquara')).toBeNull();
-    expect(world.calls).toEqual([]);
   });
 });

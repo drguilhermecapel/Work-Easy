@@ -17,8 +17,8 @@ import { documentos } from '../../copy/trabalho/documentos';
 import { forgetRideNetwork } from '../../lib/useRideNetwork';
 import { EMPTY_WORKER, checkWorker, isOpenFor, namedOccupation, workPhrase, type WorkerDraft } from '../../pages/pro/cadastroRapidoModel';
 
-// The registration of who wants to work, one question per screen (plan QT-02), behind ui_journeys.trabalho.
-const state = vi.hoisted(() => ({ journey: 'opt_in' as 'off' | 'opt_in' | 'on', featured: [] as string[], search: null as Promise<void> | null }));
+// The registration of who wants to work, one question per screen (plan QT-02).
+const state = vi.hoisted(() => ({ featured: [] as string[], search: null as Promise<void> | null }));
 
 vi.mock('../../catalog/lexicalLoader', async importOriginal => {
   const original = await importOriginal<typeof import('../../catalog/lexicalLoader')>();
@@ -40,7 +40,6 @@ vi.mock('../../config/features', async importOriginal => {
       Promise.resolve({
         ...original.DEFAULT_SETTINGS,
         featuredOccupations: state.featured,
-        uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, trabalho: state.journey },
       }),
   };
 });
@@ -131,9 +130,6 @@ const sayPhone = async () => userEvent.type(await screen.findByLabelText(t.celul
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
-  localStorage.setItem('we-ui-2', 'nova');
-  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ trabalho: 'opt_in' }));
-  state.journey = 'opt_in';
   state.featured = [];
   state.search = null;
   forgetRideNetwork();
@@ -554,14 +550,6 @@ describe('registration, one question per screen (plan QT-02)', () => {
     } finally {
       vi.useRealTimers();
     }
-  });
-
-  it('with the switch off, the old screen stays', async () => {
-    state.journey = 'off';
-    localStorage.setItem('we-ui-journeys-2', JSON.stringify({ trabalho: 'off' }));
-    visit();
-    expect(await screen.findByLabelText('Endereço da sua página')).toBeInTheDocument();
-    expect(screen.queryByLabelText(t.oQue)).not.toBeInTheDocument();
   });
 });
 

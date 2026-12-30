@@ -39,7 +39,7 @@ interface Props {
 }
 
 /**
- * The single ride screen (plan CP-01), behind `ui_journeys.corrida`. One state at a time, read from the server:
+ * The single ride screen (plan CP-01). One state at a time, read from the server:
  * the points first, then the price (plan CP-04), or an honest "not here yet". No links to modalities, family, company, fleet,
  * rehearsal or the example; driving sits under "Mais opções".
  */
@@ -81,7 +81,7 @@ export default function RideScreen({ guest, offlineDemo, userId, network, destin
   if (!looking && followed && over?.leg !== followed && unansweredLeg(dashboard.data?.rides, userId)?.id === followed) setOver({ leg: followed });
   const searched = useRef(false);
   useEffect(() => {
-    if (searched.current && (state === 'a_caminho' || state === 'em_viagem')) trackStep('corrida', 'motorista', 'done', { hasAccount: true, uiVersion: 'nova' });
+    if (searched.current && (state === 'a_caminho' || state === 'em_viagem')) trackStep('corrida', 'motorista', 'done', { hasAccount: true });
     searched.current = state === 'buscando';
   }, [state]);
   const wait = (failed: boolean) => <>

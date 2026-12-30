@@ -9,7 +9,6 @@ import { lazyPiece } from '../../lib/lazyPiece';
 import { formatCents } from '../../lib/money';
 import { todayInSaoPaulo } from '../../lib/timezone';
 import { useAsync } from '../../lib/useAsync';
-import { useJourney } from '../../lib/useJourney';
 import { usePolling } from '../../lib/usePolling';
 import { useRideNetwork } from '../../lib/useRideNetwork';
 import { pedidos as textos } from '../../copy/trabalho/pedidos';
@@ -52,7 +51,7 @@ import BeforeApproval from '../../components/pro/BeforeApproval';
 import FocusedStatus from '../../components/ui/FocusedStatus';
 import { simpleSecondaryButton } from '../../components/ui/classes';
 import JobCard from '../../components/pro/JobCard';
-import { ENDED, isOpen, mainJob } from '../../components/pro/jobs';
+import { isOpen, mainJob } from '../../components/pro/jobs';
 import MoreOptions from '../../components/pro/MoreOptions';
 import { useJobMoves } from '../../components/pro/useJobMoves';
 import { WEEK_ORDER } from '../../components/pro/weekSummary';
@@ -62,8 +61,8 @@ import ReceivingNotice from '../../components/pro/ReceivingNotice';
 import { useProvider } from '../../components/pro/proContext';
 import ReviewRequest from '../../components/pro/ReviewRequest';
 import RescheduleBooking from '../../components/pro/RescheduleBooking';
-import { BOOKING_STATUS_LABELS, BOOKING_STATUS_STYLES } from '../../components/pro/labels';
-import { Badge, Card, ConfirmButton, EmptyState, Field, SectionTitle } from '../../components/pro/ui';
+import { BOOKING_STATUS_STYLES } from '../../components/pro/labels';
+import { Badge, Card, ConfirmButton, Field, SectionTitle } from '../../components/pro/ui';
 import { inputClass, linkClass, primaryButton, secondaryButton } from '../../components/pro/styles';
 
 // It brings the code of the rides, which are closed for most people: loaded only when it is offered
@@ -119,7 +118,6 @@ type Data = Awaited<ReturnType<typeof load>>;
 // ---- Labor rule notice ----------------------------------------------------------
 
 const LaborLockNotice: React.FC<{ data: Data }> = ({ data }) => {
-  const { isNew } = useJourney('trabalho');
   const locked = data.occupations.filter(item => data.policies[item.occupation_slug]?.laborLock);
   if (locked.length === 0) return null;
   const limit = data.settings.laborLockDaysPerWeek;
@@ -130,13 +128,7 @@ const LaborLockNotice: React.FC<{ data: Data }> = ({ data }) => {
         <Scale size={16} className="text-amber-700" aria-hidden="true" /> Limite de {limit} dias por semana com o mesmo cliente
       </h2>
       <p>
-        {isNew ? simples.agenda.limite(names) : (
-          <>
-            {names}: a lei pode tratar o trabalho doméstico em mais de {limit} dias por semana para esta família como relação de emprego (LC 150/2015).
-            Por isso o WorkEasy não deixa marcar mais de {limit} dias diferentes na mesma semana (de segunda a domingo) com o mesmo cliente.
-            Atendimentos cancelados não contam. Quando o limite é atingido, a tela avisa e o atendimento não é criado.
-          </>
-        )}
+        {simples.agenda.limite(names)}
       </p>
     </section>
   );
@@ -145,7 +137,6 @@ const LaborLockNotice: React.FC<{ data: Data }> = ({ data }) => {
 // ---- Weekly availability ----------------------------------------------------------
 
 const AvailabilitySection: React.FC<{ providerId: string; data: Data; onChanged: () => void }> = ({ providerId, data, onChanged }) => {
-  const { isNew } = useJourney('trabalho');
   const [weekday, setWeekday] = useState('1');
   const [start, setStart] = useState('09:00');
   const [end, setEnd] = useState('18:00');
@@ -179,13 +170,11 @@ const AvailabilitySection: React.FC<{ providerId: string; data: Data; onChanged:
   return (
     <Card as="section">
       <SectionTitle id="agenda-disponibilidade">Horários da semana</SectionTitle>
-      {/* The card of the simple agenda, around this editor, already says what the hours are for */}
+      {/* The card of the agenda, around this editor, already says what the hours are for */}
       <p className="text-sm text-gray-600 mb-3">
-        {isNew ? simples.horarios.fuso : 'Os dias e horários em que você atende, no horário de Brasília. Os clientes só marcam dentro deles.'}
+        {simples.horarios.fuso}
       </p>
-      {data.availability.length === 0 ? (
-        !isNew && <p className="text-sm text-gray-500 mb-3">Você ainda não definiu horários.</p>
-      ) : (
+      {data.availability.length > 0 && (
         <ul className="mb-4 divide-y divide-gray-50">
           {WEEK_ORDER.map(day => {
             const windows = data.availability.filter(item => item.weekday === day);
@@ -244,7 +233,6 @@ const TimeOffSection: React.FC<{ providerId: string; data: Data; onChanged: () =
   const [busy, setBusy] = useState(false);
   const [added, setAdded] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const { isNew } = useJourney('trabalho');
 
   const add = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -279,7 +267,7 @@ const TimeOffSection: React.FC<{ providerId: string; data: Data; onChanged: () =
     <Card as="section">
       <SectionTitle id="agenda-folgas">Folgas</SectionTitle>
       <p className="text-sm text-gray-600 mb-3">Dias em que você não atende. Nesses dias ninguém consegue marcar horário com você.</p>
-      {isNew && added && <FocusedStatus className="mb-3">{simples.agenda.folgaMarcada}</FocusedStatus>}
+      {added && <FocusedStatus className="mb-3">{simples.agenda.folgaMarcada}</FocusedStatus>}
       {data.timeOff.length === 0 ? (
         <p className="text-sm text-gray-500 mb-3">Nenhuma folga marcada.</p>
       ) : (
@@ -298,7 +286,7 @@ const TimeOffSection: React.FC<{ providerId: string; data: Data; onChanged: () =
         <Field id="folga-de" label="Primeiro dia">
           <input id="folga-de" type="date" min={data.today} className={inputClass} value={from} onChange={e => setFrom(e.target.value)} />
         </Field>
-        <Field id="folga-ate" label="Último dia" hint={isNew ? simples.agenda.umDia : 'Vazio = só o primeiro dia.'}>
+        <Field id="folga-ate" label="Último dia" hint={simples.agenda.umDia}>
           <input id="folga-ate" type="date" min={from || data.today} className={inputClass} value={to} onChange={e => setTo(e.target.value)} />
         </Field>
         <button type="submit" className={`${secondaryButton} col-span-2 sm:col-span-1 sm:mt-7`} disabled={busy}>
@@ -313,11 +301,10 @@ const TimeOffSection: React.FC<{ providerId: string; data: Data; onChanged: () =
 // ---- New own booking ----------------------------------------------------------------
 
 const NewBookingSection: React.FC<{ data: Data; initialClient: string; loading: boolean; onCreated: () => void }> = ({ data, initialClient, loading, onCreated }) => {
-  const { isNew } = useJourney('trabalho');
   const { provider } = useProvider();
   // create_own_booking only takes a work already approved
   const approvedWorks = data.occupations.filter(item => item.approved && item.registry_status !== 'rejected');
-  const works = isNew && approvedWorks.length > 0 ? approvedWorks : data.occupations;
+  const works = approvedWorks.length > 0 ? approvedWorks : data.occupations;
   // create_own_booking only takes CRM entries the provider brought (origin 'own'); the others came by the platform
   const ownClients = data.clients.filter(client => client.origin === 'own');
   const knownClient = ownClients.some(client => client.id === initialClient) ? initialClient : '';
@@ -374,7 +361,7 @@ const NewBookingSection: React.FC<{ data: Data; initialClient: string; loading: 
     setError(null);
     setCreated(false);
     try {
-      if (isNew && (!day || !start || !end)) throw new AppError('invalid_input', { message: simples.agenda.faltaHora });
+      if (!day || !start || !end) throw new AppError('invalid_input', { message: simples.agenda.faltaHora });
       const priceCents = parseReaisToCents(price);
       if (priceCents === null) throw new AppError('invalid_input', { message: 'Informe o valor combinado em reais, por exemplo 150,00.' });
       if (repeating && toPeriod(day, start, end).start.getTime() <= Date.now()) {
@@ -398,10 +385,10 @@ const NewBookingSection: React.FC<{ data: Data; initialClient: string; loading: 
   };
 
   // The database refuses it until the approval: said before the form, not after it is filled in
-  if (isNew && provider.status !== 'approved') return <BeforeApproval status={provider.status} screen="agenda" />;
+  if (provider.status !== 'approved') return <BeforeApproval status={provider.status} screen="agenda" />;
   return (
     <Card as="section">
-      <SectionTitle id="agenda-novo">{isNew ? simples.agenda.marcarTitulo : 'Novo atendimento com cliente seu'}</SectionTitle>
+      <SectionTitle id="agenda-novo">{simples.agenda.marcarTitulo}</SectionTitle>
       {ownClients.length === 0 ? (
         <p className="text-sm text-gray-600">
           Para marcar um atendimento, primeiro cadastre um cliente seu em{' '}
@@ -411,8 +398,7 @@ const NewBookingSection: React.FC<{ data: Data; initialClient: string; loading: 
       ) : (
         <form onSubmit={submit} className="space-y-4" noValidate aria-label="Novo atendimento">
           <p className="text-sm text-gray-600">
-            {isNew ? simples.agenda.marcarTexto
-              : 'Atendimento com cliente que você trouxe: não tem comissão. O horário vale para a sua agenda e o limite semanal do trabalho doméstico também vale aqui.'}
+            {simples.agenda.marcarTexto}
           </p>
           {repeatable.length > 0 && (
             <Field id="atd-referencia" label="Atendimento anterior (opcional)" hint="Reaproveite o cliente e a ocupação. Combine o dia, o horário e o valor do novo atendimento.">
@@ -484,7 +470,7 @@ const NewBookingSection: React.FC<{ data: Data; initialClient: string; loading: 
                 ))}
               </select>
             </Field>
-            <Field id="atd-ocupacao" label={isNew ? simples.agenda.oQue : 'Ocupação'}>
+            <Field id="atd-ocupacao" label={simples.agenda.oQue}>
               <select id="atd-ocupacao" className={inputClass} disabled={busy} value={occupation} onChange={event => { setOccupation(event.target.value); changeReference(''); }}>
                 <OccupationOptions occupations={works.map(item => item.occupation_slug)} />
               </select>
@@ -494,10 +480,10 @@ const NewBookingSection: React.FC<{ data: Data; initialClient: string; loading: 
             <Field id="atd-dia" label="Dia">
               <input id="atd-dia" type="date" min={data.today} className={inputClass} disabled={busy} value={day} onChange={event => { setDay(event.target.value); setRepeatConfirmed(false); }} />
             </Field>
-            <Field id="atd-inicio" label={isNew ? simples.agenda.das : 'Início'}>
+            <Field id="atd-inicio" label={simples.agenda.das}>
               <input id="atd-inicio" type="time" className={inputClass} disabled={busy} value={start} onChange={event => { setStart(event.target.value); setRepeatConfirmed(false); }} />
             </Field>
-            <Field id="atd-fim" label={isNew ? simples.agenda.ate : 'Término'}>
+            <Field id="atd-fim" label={simples.agenda.ate}>
               <input id="atd-fim" type="time" className={inputClass} disabled={busy} value={end} onChange={event => { setEnd(event.target.value); setRepeatConfirmed(false); }} />
             </Field>
             <Field id="atd-valor" label="Valor combinado (R$)">
@@ -529,9 +515,9 @@ const NewBookingSection: React.FC<{ data: Data; initialClient: string; loading: 
           )}
           <p className="text-xs text-gray-500">Horário de Brasília.</p>
           <ErrorAlert error={error} />
-          {created && (isNew ? <FocusedStatus>{simples.agenda.marcado}</FocusedStatus> : <p role="status" className="text-sm text-green-700">Atendimento criado.</p>)}
+          {created && <FocusedStatus>{simples.agenda.marcado}</FocusedStatus>}
           <button type="submit" className={primaryButton} disabled={busy || (repeating && (!repeatConfirmed || loading))}>
-            {isNew ? (busy ? simples.agenda.marcando : simples.agenda.marcar) : busy ? 'Criando…' : 'Criar atendimento'}
+            {busy ? simples.agenda.marcando : simples.agenda.marcar}
           </button>
         </form>
       )}
@@ -543,8 +529,7 @@ const NewBookingSection: React.FC<{ data: Data; initialClient: string; loading: 
 
 const BookingActions: React.FC<{ booking: BookingView; receives: boolean; onMove: (to: BookingStatus, reason?: string) => Promise<void> }> = ({ booking, receives, onMove }) => {
   const { status } = booking;
-  const { isNew } = useJourney('trabalho');
-  const waiting = isNew && waitsForPayment(booking, receives);
+  const waiting = waitsForPayment(booking, receives);
   const chargeable = booking.origin === 'own' && (status === 'accepted' || status === 'in_progress' || status === 'completed');
   return (
     <div className="flex flex-wrap items-center gap-2 mt-2">
@@ -556,7 +541,7 @@ const BookingActions: React.FC<{ booking: BookingView; receives: boolean; onMove
       {waiting && <p className="w-full text-base text-gray-700">{textos.esperaPagamento}</p>}
       {!waiting && (status === 'accepted' || status === 'paid') && (
         <button type="button" className={primaryButton} onClick={() => onMove('in_progress')}>
-          {isNew ? textos.comecar : 'Iniciar'}
+          {textos.comecar}
         </button>
       )}
       {status === 'in_progress' && (
@@ -586,15 +571,13 @@ const BookingItem: React.FC<{
   receives: boolean;
   reviewable: boolean;
   onMove: (id: string, to: BookingStatus, reason?: string) => Promise<void>;
-  children?: React.ReactNode;
-}> = ({ booking, receives, reviewable, onMove, children }) => {
-  const { isNew } = useJourney('trabalho');
+}> = ({ booking, receives, reviewable, onMove }) => {
   const net = formatCents(booking.price_cents - booking.platform_fee_cents);
   return (
     <Card as="li">
       <div className="flex flex-wrap items-center gap-2 mb-1">
         <span className="font-semibold text-gray-900">{formatPeriodBR(booking.period)}</span>
-        <Badge className={BOOKING_STATUS_STYLES[booking.status]}>{(isNew ? simples.trabalho.situacao : BOOKING_STATUS_LABELS)[booking.status]}</Badge>
+        <Badge className={BOOKING_STATUS_STYLES[booking.status]}>{simples.trabalho.situacao[booking.status]}</Badge>
         <Badge className="bg-gray-100 text-gray-700">{booking.origin === 'own' ? 'Cliente seu' : 'Pelo WorkEasy'}</Badge>
       </div>
       <p className="text-sm text-gray-700">
@@ -602,14 +585,13 @@ const BookingItem: React.FC<{
       </p>
       {booking.platform_fee_cents > 0 && booking.status !== 'canceled' && (
         <p className="mt-1 text-sm text-gray-700">
-          {isNew ? textos.recebe(net) : `Comissão de ${formatCents(booking.platform_fee_cents)} · Repasse de ${net}`}
+          {textos.recebe(net)}
         </p>
       )}
       {booking.notes && <p className="text-sm text-gray-500 mt-1 break-words">{booking.notes}</p>}
       <BookingActions booking={booking} receives={receives} onMove={(to, reason) => onMove(booking.id, to, reason)} />
       {reviewable && <ReviewRequest bookingId={booking.id} clientName={booking.clientName} />}
-      {isNew && <Link to={`/atendimentos/${booking.id}`} className={`${linkClass} inline-flex min-h-11 items-center`}>{simples.agenda.ver}</Link>}
-      {children}
+      <Link to={`/atendimentos/${booking.id}`} className={`${linkClass} inline-flex min-h-11 items-center`}>{simples.agenda.ver}</Link>
     </Card>
   );
 };
@@ -617,14 +599,13 @@ const BookingItem: React.FC<{
 interface BookingsProps {
   data: Data;
   onMove: (id: string, to: BookingStatus, reason?: string) => Promise<void>;
-  onRescheduled: () => void;
 }
 
 /**
- * The trip and the new time of one upcoming booking, when each applies; null when there is nothing to offer. The simple
- * agenda offers the trip only while the rides are open: closed, the page behind it can only say no.
+ * The trip and the new time of one upcoming booking, when each applies; null when there is nothing to offer. The trip
+ * is offered only while the rides are open: closed, the page behind it can only say no.
  */
-const useBookingTools = ({ data, onRescheduled, rides = true }: Omit<BookingsProps, 'onMove'> & { rides?: boolean }) => {
+const useBookingTools = ({ data, onRescheduled, rides }: { data: Data; onRescheduled: () => void; rides: boolean }) => {
   const { provider } = useProvider();
   const approved = provider.status === 'approved';
   return (item: BookingView): React.ReactNode => {
@@ -649,32 +630,7 @@ const useBookingTools = ({ data, onRescheduled, rides = true }: Omit<BookingsPro
   };
 };
 
-const BookingsSection: React.FC<BookingsProps> = ({ data, onMove, onRescheduled }) => {
-  const toolsOf = useBookingTools({ data, onRescheduled });
-  const upcoming = data.bookings.filter(item => !ENDED.includes(item.status) && item.period.end.getTime() > data.now);
-  const past = data.bookings.filter(item => !upcoming.includes(item)).reverse().slice(0, 20);
-  return (
-    <div className="space-y-4">
-      <section aria-labelledby="agenda-proximos" className="space-y-3">
-        <SectionTitle id="agenda-proximos">Próximos atendimentos</SectionTitle>
-        {upcoming.length === 0 ? (
-          <EmptyState>Nenhum atendimento marcado. Crie um abaixo ou responda aos pedidos em Pedidos.</EmptyState>
-        ) : (
-          <ul className="space-y-3">
-            {upcoming.map(item => (
-              <BookingItem key={item.id} booking={item} receives={data.receives} reviewable={data.reviewable.has(item.id)} onMove={onMove}>
-                {toolsOf(item)}
-              </BookingItem>
-            ))}
-          </ul>
-        )}
-      </section>
-      <PastBookings items={past} data={data} onMove={onMove} />
-    </div>
-  );
-};
-
-const PastBookings: React.FC<{ items: BookingView[] } & Omit<BookingsProps, 'onRescheduled'>> = ({ items, data, onMove }) =>
+const PastBookings: React.FC<{ items: BookingView[] } & BookingsProps> = ({ items, data, onMove }) =>
   items.length === 0 ? null : (
     <section aria-labelledby="agenda-anteriores" className="space-y-3">
       <SectionTitle id="agenda-anteriores">Anteriores</SectionTitle>
@@ -712,10 +668,10 @@ const TeamShifts: React.FC<{ shifts: Data['shifts'] }> = ({ shifts }) => {
   );
 };
 
-// ---- Simple mode (plan QT-10, ui_journeys.trabalho) -------------------------------------
+// ---- The agenda (plan QT-10) -------------------------------------------------------------
 
-/** The next jobs, the hours in one line, and everything else of the old agenda under "Mais opções". */
-const SimpleAgenda: React.FC<Omit<BookingsProps, 'onRescheduled'> & { providerId: string; loading: boolean; client: string; onChanged: () => void }> = ({
+/** The next jobs, the hours in one line, and everything else under "Mais opções". */
+const SimpleAgenda: React.FC<BookingsProps & { providerId: string; loading: boolean; client: string; onChanged: () => void }> = ({
   data,
   onMove,
   providerId,
@@ -810,19 +766,16 @@ const Agenda: React.FC = () => {
   const data = useAsync(() => load(provider.id), provider.id);
   const [error, setError] = useState<unknown>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [rescheduled, setRescheduled] = useState(false);
-  const { isNew } = useJourney('trabalho');
   // The payment arrives while the person looks at the agenda (plan QT-09). Without one to wait for, a slow reread is
   // enough: it keeps "Hoje" and "Amanhã" true on a phone that stays with the agenda open
   const paying = Boolean(data.data?.receives && data.data.bookings.some(item => waitsForPayment(item)));
-  usePolling(data.reload, { enabled: isNew, intervalMs: paying ? 20_000 : 300_000, slowIntervalMs: paying ? 60_000 : 300_000 });
+  usePolling(data.reload, { intervalMs: paying ? 20_000 : 300_000, slowIntervalMs: paying ? 60_000 : 300_000 });
 
   if (data.loading && !data.data) return <PageStatus />;
 
   const move = async (id: string, to: BookingStatus, reason?: string) => {
     setError(null);
     setNotice(null);
-    setRescheduled(false);
     try {
       const from = data.data?.bookings.find(item => item.id === id)?.status;
       setNotice(await transitionBooking(id, to, reason, from));
@@ -834,15 +787,14 @@ const Agenda: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      <ErrorAlert error={data.error} withAction={isNew} onRetry={data.reload} />
+      <ErrorAlert error={data.error} withAction onRetry={data.reload} />
       <ErrorAlert error={error} />
       {notice && (
         <p role="status" className="text-sm text-amber-800 bg-amber-50 border border-amber-100 rounded-lg p-3">
           Atendimento cancelado. {notice}
         </p>
       )}
-      {rescheduled && <p role="status" className="text-sm text-green-700">Atendimento reagendado.</p>}
-      {data.data && (isNew ? (
+      {data.data && (
         <SimpleAgenda
           data={data.data}
           providerId={provider.id}
@@ -851,28 +803,16 @@ const Agenda: React.FC = () => {
           onMove={move}
           onChanged={data.reload}
         />
-      ) : (
-        <>
-          <LaborLockNotice data={data.data} />
-          <TeamShifts shifts={data.data.shifts} />
-          <BookingsSection data={data.data} onMove={move} onRescheduled={() => { setRescheduled(true); data.reload(); }} />
-          <NewBookingSection data={data.data} initialClient={params.get('cliente') ?? ''} loading={data.loading} onCreated={data.reload} />
-          <AvailabilitySection providerId={provider.id} data={data.data} onChanged={data.reload} />
-          <TimeOffSection providerId={provider.id} data={data.data} onChanged={data.reload} />
-        </>
-      ))}
+      )}
     </div>
   );
 };
 
-const AgendaPage: React.FC = () => {
-  const { isNew } = useJourney('trabalho');
-  return (
-    <ProPage title="Agenda">
-      {/* The older sections and the shared alerts read at 16 px, with 48 px buttons */}
-      <div className={isNew ? simpleScope : undefined}><Agenda /></div>
-    </ProPage>
-  );
-};
+const AgendaPage: React.FC = () => (
+  <ProPage title="Agenda">
+    {/* The older sections and the shared alerts read at 16 px, with 48 px buttons */}
+    <div className={simpleScope}><Agenda /></div>
+  </ProPage>
+);
 
 export default AgendaPage;

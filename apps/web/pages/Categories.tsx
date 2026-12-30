@@ -3,9 +3,8 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { CATEGORIES } from '../catalog';
 import { CATEGORIES_LEAD, CATEGORIES_TITLE, categoriesMeta } from '../catalog/prose.mjs';
-import { searchCatalog, searchServices } from '../catalog/search';
+import { searchServices } from '../catalog/search';
 import { useLexicalEngine } from '../catalog/useLexicalEngine';
-import CatalogResults from '../components/catalog/CatalogResults';
 import ServiceAnswers from '../components/catalog/ServiceAnswers';
 import { HEADING, PAGE, Paragraph, rowCard, rowItem } from '../components/seo/Prose';
 import FoldRow from '../components/ui/FoldRow';
@@ -15,23 +14,6 @@ import { phraseState, useTypedPhrase } from '../lib/requestEntry';
 import { useDocumentTitle } from '../lib/useDocumentTitle';
 
 const TITLE = categoriesMeta(CATEGORIES.map(category => category.name)).title;
-
-/** The old journey (?ui=antiga): names and synonyms, in groups that open the page about each service. */
-const GroupedResults: React.FC<{ filter: string }> = ({ filter }) => {
-  const matches = useMemo(() => searchCatalog(filter, 30), [filter]);
-  return (
-    <section aria-label="Resultados">
-      <p role="status" className="sr-only">
-        {matches.length === 0 ? 'Nenhum serviço encontrado.' : `${matches.length} ${matches.length === 1 ? 'resultado encontrado' : 'resultados encontrados'}.`}
-      </p>
-      {matches.length > 0 ? (
-        <CatalogResults key={filter} matches={matches} />
-      ) : (
-        <Paragraph text={`Nada encontrado para "${filter}". Tente outra palavra.`} />
-      )}
-    </section>
-  );
-};
 
 /** Every service: the same search as the Home, then the list in groups (DD237). */
 const Categories: React.FC = () => {
@@ -49,7 +31,7 @@ const Categories: React.FC = () => {
   };
   const title = useRef<HTMLHeadingElement>(null);
   const answers = useRef<HTMLDivElement>(null);
-  const lexical = useLexicalEngine('cliente');
+  const lexical = useLexicalEngine();
   const { engine, prime, waiting } = lexical;
   const services = useMemo(() => (waiting ? [] : searchServices(filter, engine)), [filter, engine, waiting]);
   const filtering = filter.trim().length >= 2;
@@ -57,7 +39,7 @@ const Categories: React.FC = () => {
   useEffect(() => {
     if (filtering) prime();
   }, [filtering, prime]);
-  const answered = filtering && (!lexical.on || services.length > 0);
+  const answered = filtering && services.length > 0;
   const selected = CATEGORIES.find(category => category.slug === params.get('categoria'));
   const categories = selected ? [selected, ...CATEGORIES.filter(category => category !== selected)] : CATEGORIES;
 
@@ -89,19 +71,15 @@ const Categories: React.FC = () => {
       </form>
       {filtering && (
         <div ref={answers} tabIndex={-1} className="outline-hidden" onClickCapture={keepTyped}>
-          {lexical.on ? (
-            <ServiceAnswers
-              query={filter}
-              services={services}
-              lexical={lexical}
-              onAll={() => {
-                setFilter('');
-                title.current?.focus();
-              }}
-            />
-          ) : (
-            <GroupedResults filter={filter} />
-          )}
+          <ServiceAnswers
+            query={filter}
+            services={services}
+            lexical={lexical}
+            onAll={() => {
+              setFilter('');
+              title.current?.focus();
+            }}
+          />
         </div>
       )}
       {!answered && (

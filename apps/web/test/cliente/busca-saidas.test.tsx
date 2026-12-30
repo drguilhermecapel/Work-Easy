@@ -10,16 +10,14 @@ import Categories from '../../pages/Categories';
 import CatalogSearch from '../../pages/prototype/CatalogSearch';
 import { expectAccessibleScreen } from '../a11y/contract';
 
-// Plan SC-02 and DD237: with the client journey's switch on, /search and /categorias answer services one by one, each
+// Plan SC-02 and DD237: /search and /categorias answer services one by one, each
 // one tap from its request; a phrase that asks for a ride gets the way there first; nothing found always has a way out.
 
-const journey = vi.hoisted(() => ({ isNew: true }));
 const rides = vi.hoisted(() => ({ open: false }));
 /** Holds the catalogue and the search back, as a weak network does; null lets them come. */
 const network = vi.hoisted(() => ({ wait: null as Promise<void> | null }));
 // The app is always inside AuthProvider; here it is a visitor
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: false }) }));
-vi.mock('../../lib/useJourney', () => ({ useJourney: () => ({ isNew: journey.isNew, ready: true }) }));
 // The rides are part of the site here (surface_rides); what the site is without them is in test/web/sem-mobilidade.test.tsx
 vi.mock('../../lib/useRidesShown', () => ({ useRidesShown: () => ({ shown: true, loading: false }) }));
 vi.mock('../../lib/supabase', () => ({ supabase: null, backendEnabled: true }));
@@ -62,7 +60,6 @@ const answers = () => screen.findByRole('list', { name: t.found });
 const names = async () => within(await answers()).getAllByRole('link').map(link => link.textContent);
 
 beforeEach(() => {
-  journey.isNew = true;
   rides.open = false;
   network.wait = null;
   localStorage.clear();
@@ -324,36 +321,6 @@ describe('/categorias with the new search on', () => {
     expect(group()).toBeInTheDocument();
     expect(screen.getByRole('searchbox')).toHaveValue('');
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
-  });
-});
-
-describe('with the switch off', () => {
-  beforeEach(() => {
-    journey.isNew = false;
-  });
-
-  it('/search opens the page about the service', async () => {
-    renderSearch('encanador');
-    expect((await screen.findAllByRole('link', { name: /Encanador/ }))[0]).toHaveAttribute('href', '/servicos/encanador');
-  });
-
-  it('/search keeps the old search and its old message', async () => {
-    renderSearch('xyzzy');
-    expect(await screen.findByText(/Nenhum serviço encontrado para "xyzzy"/)).toBeInTheDocument();
-    expect(screen.queryByText(/Não achamos/)).not.toBeInTheDocument();
-  });
-
-  it('/categorias and the area page open the page about the service', async () => {
-    const { unmount } = renderAt('/categorias');
-    await userEvent.type(screen.getByRole('searchbox'), 'encanador');
-    expect((await screen.findAllByRole('link', { name: /Encanador/ }))[0]).toHaveAttribute('href', '/servicos/encanador');
-    await userEvent.clear(screen.getByRole('searchbox'));
-    await userEvent.type(screen.getByRole('searchbox'), 'xyzzy');
-    expect(screen.getByText('Nada encontrado para "xyzzy". Tente outra palavra.')).toBeInTheDocument();
-    unmount();
-    renderAt('/categorias/limpeza');
-    expect(document.querySelector('a[href="/servicos/diarista"]')).toBeInTheDocument();
-    expect(document.querySelector('a[href^="/pedido"]')).not.toBeInTheDocument();
   });
 });
 

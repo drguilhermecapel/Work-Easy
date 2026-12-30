@@ -1,5 +1,5 @@
 {
-  "_sobre": "Chamar uma corrida em --mock: a jornada roda sem conta. Na tela nova (--ui nova), o preço aparece antes de entrar (plano CP-04), com valores inventados.",
+  "_sobre": "Chamar uma corrida em --mock: a jornada roda sem conta. O preço aparece antes de entrar (plano CP-04), com valores inventados.",
   "routes": [
     {
       "method": "POST",

@@ -12,7 +12,7 @@ import { documentos } from '../../copy/trabalho/documentos';
 import { forgetRideNetwork } from '../../lib/useRideNetwork';
 import { EMPTY_WORKER, type WorkerDraft } from '../../pages/pro/cadastroRapidoModel';
 
-const state = vi.hoisted(() => ({ journey: 'opt_in' as 'off' | 'opt_in' | 'on', featured: [] as string[] }));
+const state = vi.hoisted(() => ({ featured: [] as string[] }));
 vi.mock('../../lib/supabase', async () => {
   const { createProFake } = await import('./fake');
   return { supabase: createProFake(), backendEnabled: true };
@@ -25,7 +25,6 @@ vi.mock('../../config/features', async importOriginal => {
       Promise.resolve({
         ...original.DEFAULT_SETTINGS,
         featuredOccupations: state.featured,
-        uiJourneys: { ...original.DEFAULT_SETTINGS.uiJourneys, trabalho: state.journey },
       }),
   };
 });
@@ -80,9 +79,6 @@ const firstDocument = () => screen.findByRole('heading', { name: documentos.part
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
-  localStorage.setItem('we-ui-2', 'nova');
-  localStorage.setItem('we-ui-journeys-2', JSON.stringify({ trabalho: 'opt_in' }));
-  state.journey = 'opt_in';
   state.featured = [];
   forgetRideNetwork();
   provider = null;

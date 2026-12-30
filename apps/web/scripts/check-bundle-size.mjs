@@ -286,6 +286,13 @@
 // ride under way on the Home of who has one. The pieces that load only with a ride were
 // named in their group, which goes from 370.5 to 381.1 kB (2.5 of them were already there, inside another file). The
 // ceiling goes from 374 to 384 kB. Nobody without the rides downloads any of it.
+//
+// DD250 (30/12/2026, plans SC-14, QT-14 and CP-13): the old screens and the choice between the two versions are gone, so
+// every "same exit" above is paid. Measured on the CI build: initial 192.4 -> 190.0, Home 314.7, CSS 14.3 -> 13.7 and
+// total 806.5 -> 747.6 kB. Those ceilings follow, each with a few kB of room for what moves between builds. The rides
+// stay at 384 (379.3 measured): their full panel is still used by the transport of a booking, so it only changed files.
+// The 600 kB of plan SC-14 stay out of reach: what came after it (area pages, one-tap booking, call now) is in use, not
+// left over.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -293,18 +300,18 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
 export const BUDGETS_KB = {
-  initial: 194,
-  home: 325,
+  initial: 192,
+  home: 320,
   route: 15,
   catalog: 135,
   policies: 10,
-  css: 16,
+  css: 15,
   theme: 3,
   maps: 470,
   mobility: 384,
   shifts: 105,
   busca: 10,
-  total: 815,
+  total: 756,
 };
 
 const LABELS = {
@@ -394,9 +401,11 @@ export const summarize = ({ files, initial }) => {
     'RideModeTaxiMoto', 'RideModePoolRegistry', 'RideModePoolSchedule', 'RideModeTransit', 'RideModeRental',
     'RideModeAutonomous', 'RidePartyRegistry', 'rideModeRegistryUi', 'rideRegistryUi',
     // Measured routes and account ownership; the map engine still has its own separate budget
-    'RouteCases', 'rideRoutes', 'LocalRideMap', 'Ownership', 'rideOwnership', 'ErasureGroups',
+    'RouteCases', 'rideRoutes', 'Ownership', 'rideOwnership', 'ErasureGroups',
     // Guided ride request of /corridas (trajectory, when and how, price) and its quote form, lazy since Package B
     'RideRequestFlow', 'QuoteForm',
+    // DD250: the full panel (transport of a booking, and what only it does), cut out of Corridas
+    'PassengerArea',
     // Activation console; names shared with unrelated features (`labels`, `ui`) deliberately stay out
     'RideActivation', 'NetworkPanel', 'AreaPanel', 'ModalityPanel', 'MethodsPanel', 'SafetyPanel', 'PspPanel',
     'StaffingPanel', 'ProposalsPanel', 'useEvidence', 'OrgBillingPanel', 'FleetReceivingPanel',

@@ -1,6 +1,5 @@
 // Journey "páginas de captação": the three public pages that bring people in. First as they open, with the way to
 // start whole on the first screen; then with every folded part open, to measure the text under them.
-// They have no old and new version, so --ui nova only adds the check of the 16 px text.
 const WAY_TO_START = {
   '/para-profissionais': 'Prestar serviços',
   '/para-familias': 'Pedir um cuidador de idosos',

@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { simples } from '../../copy/trabalho/simples';
-import { onOldScreens } from '../fixtures/telasAntigas';
-import { baseTables, functionError, isEq, occupationRow, ok, policyRow, providerRow, ruleError, signInProvider, type ProFake, type TableCall } from './fake';
+import { forgetRideNetwork } from '../../lib/useRideNetwork';
+import { baseTables, isEq, occupationRow, ok, policyRow, providerRow, ruleError, signInProvider, type ProFake, type TableCall } from './fake';
 
 vi.mock('../../lib/supabase', async () => {
   const { createProFake } = await import('./fake');
@@ -102,7 +102,6 @@ const fillBooking = async (user: ReturnType<typeof userEvent.setup>, overrides: 
 };
 
 describe('/pro/agenda: planning a trip', () => {
-  onOldScreens();
   const future = '2030-01-15T11:00:00Z';
   const route = {
     id: 'route-1',
@@ -127,17 +126,22 @@ describe('/pro/agenda: planning a trip', () => {
   const dashboard = (quotes: Array<Record<string, unknown>>, overrides: Record<string, unknown> = {}) => ({
     enabled: true, quote_enabled: true, simulation: true, quotes, ...overrides,
   });
+  /** What the estimate asks, apart from whether the rides are open. */
+  const estimateCalls = () => fake.rpcCalls.map(call => call.name).filter(name => name.startsWith('ride_') && name !== 'ride_network_open');
   const openEstimate = async () => {
     const user = userEvent.setup();
     renderPro('/pro/agenda');
     const button = await screen.findByRole('button', { name: 'Conferir deslocamento' });
-    expect(fake.rpcCalls.some(call => call.name.startsWith('ride_'))).toBe(false);
+    await user.click(screen.getByText(t.outrasOpcoes));
+    expect(estimateCalls()).toEqual([]);
     await user.click(button);
     return user;
   };
 
   beforeEach(() => {
     bookings = [booking('platform-1', { origin: 'platform', client_id: 'client-1', provider_client_id: null })];
+    forgetRideNetwork();
+    fake.rpcs.ride_network_open = () => ok(true);
     fake.rpcs.ride_dashboard = () => ok(dashboard([quote]));
     fake.rpcs.ride_route_cases = () => ok([route]);
   });
@@ -156,7 +160,7 @@ describe('/pro/agenda: planning a trip', () => {
     await user.click(screen.getByRole('button', { name: 'Atualizar estimativa' }));
     expect(await screen.findByText('Valor reservado ao pagador.')).toBeInTheDocument();
     expect(screen.queryByText(/27,80/)).not.toBeInTheDocument();
-    expect(fake.rpcCalls.filter(call => call.name.startsWith('ride_')).map(call => call.name)).toEqual([
+    expect(estimateCalls()).toEqual([
       'ride_dashboard', 'ride_route_cases', 'ride_dashboard', 'ride_route_cases',
     ]);
   });
@@ -191,7 +195,7 @@ describe('/pro/agenda: planning a trip', () => {
       fireEvent(document, new Event('visibilitychange'));
       expect(await screen.findByText(/Combine o deslocamento manualmente/)).toBeInTheDocument();
       expect(screen.queryByText(/27,80|Centro → Jardins/)).not.toBeInTheDocument();
-      expect(fake.rpcCalls.filter(call => call.name.startsWith('ride_')).map(call => call.name)).toEqual([
+      expect(estimateCalls()).toEqual([
         'ride_dashboard', 'ride_route_cases', 'ride_dashboard',
       ]);
     } finally {
@@ -237,12 +241,11 @@ describe('/pro/agenda: labor rule notice', () => {
 });
 
 describe('/pro/agenda: weekly hours and days off', () => {
-  onOldScreens();
 
   it('adds and removes a weekly window', async () => {
     const user = userEvent.setup();
     renderPro('/pro/agenda');
-    expect(await screen.findByText('Você ainda não definiu horários.')).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Escolher' }));
 
     await user.selectOptions(screen.getByLabelText('Dia da semana'), '3');
     await user.click(screen.getByRole('button', { name: 'Adicionar horário' }));
@@ -258,7 +261,7 @@ describe('/pro/agenda: weekly hours and days off', () => {
   it('refuses a window that ends before it starts', async () => {
     const user = userEvent.setup();
     renderPro('/pro/agenda');
-    await screen.findByText('Você ainda não definiu horários.');
+    await user.click(await screen.findByRole('button', { name: 'Escolher' }));
     fireEvent.change(screen.getByLabelText('Das'), { target: { value: '18:00' } });
     fireEvent.change(screen.getByLabelText('Até'), { target: { value: '09:00' } });
     await user.click(screen.getByRole('button', { name: 'Adicionar horário' }));
@@ -292,7 +295,7 @@ describe('/pro/agenda: weekly hours and days off', () => {
   });
 });
 
-describe('/pro/agenda: a day off on the simple screen', () => {
+describe('/pro/agenda: a day off', () => {
   it('says it was marked, with the focus there, and stops saying it once it is taken back', async () => {
     const user = userEvent.setup();
     renderPro('/pro/agenda');
@@ -597,100 +600,6 @@ describe('/pro/agenda: recurring appointment suggestions', () => {
     expect(screen.queryByRole('checkbox', { name: 'O cliente confirmou esta visita.' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: t.marcar })).toBeEnabled();
     expect(fake.rpcCalls.filter(call => call.name === 'create_own_booking')).toHaveLength(0);
-  });
-});
-
-// The same moves on the simple agenda are in agenda-simples.test.tsx
-describe('/pro/agenda: bookings', () => {
-  onOldScreens();
-
-  it('keeps refusal available but requires a verified commission before acceptance', async () => {
-    bookings = [booking('b-2', { status: 'requested', origin: 'platform' })];
-    fake.rpcs.compute_platform_fee = () => ruleError('not_allowed');
-    const user = userEvent.setup();
-    renderPro('/pro/agenda');
-    expect(await screen.findByText(/Não foi possível verificar a comissão/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Aceitar' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Recusar' })).toBeEnabled();
-    fake.rpcs.compute_platform_fee = () => ok(1500);
-    await user.click(screen.getByRole('button', { name: 'Consultar novamente' }));
-    expect(await screen.findByText(/Comissão de R\$\s15,00/)).toHaveTextContent(/Repasse de R\$\s135,00/);
-    expect(screen.getByRole('button', { name: 'Aceitar' })).toBeEnabled();
-    expect(fake.rpcCalls.filter(c => c.name === 'transition_booking')).toHaveLength(0);
-  });
-
-  it('moves a booking along with transition_booking and translates a refusal', async () => {
-    bookings = [booking('b-1', { status: 'accepted' }), booking('b-2', { status: 'requested', origin: 'platform', period: '[2030-01-16T12:00:00Z,2030-01-16T14:00:00Z)' })];
-    fake.rpcs.transition_booking = () => ruleError('invalid_transition');
-    const user = userEvent.setup();
-    renderPro('/pro/agenda');
-
-    const first = (await screen.findByText('15/01/2030, 09:00 às 13:00')).closest('li') as HTMLElement;
-    expect(within(first).getByText('Confirmado')).toBeInTheDocument();
-    expect(within(first).getByText('Cliente seu')).toBeInTheDocument();
-    expect(within(first).getByRole('button', { name: 'Preparar reagendamento' })).toBeInTheDocument();
-    await user.click(within(first).getByRole('button', { name: 'Iniciar' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Esta mudança de situação não é permitida agora');
-    expect(fake.rpcCalls.find(call => call.name === 'transition_booking')?.args).toEqual({ p_booking: 'b-1', p_to: 'in_progress', p_reason: null });
-
-    // A request from the platform: accept it, or refuse after confirming
-    fake.rpcs.transition_booking = () => ok('accepted');
-    const second = screen.getByText('16/01/2030, 09:00 às 11:00').closest('li') as HTMLElement;
-    expect(within(second).getByText('Pelo WorkEasy')).toBeInTheDocument();
-    expect(within(second).queryByRole('link', { name: 'Cobrar' })).not.toBeInTheDocument();
-    await user.click(within(second).getByRole('button', { name: 'Aceitar' }));
-    await waitFor(() => expect(fake.rpcCalls.filter(call => call.name === 'transition_booking').at(-1)?.args).toEqual({ p_booking: 'b-2', p_to: 'accepted', p_reason: null }));
-    await user.click(within(second).getByRole('button', { name: 'Recusar' }));
-    await user.click(within(second).getByRole('button', { name: 'Sim' }));
-    await waitFor(() => expect(fake.rpcCalls.filter(call => call.name === 'transition_booking').at(-1)?.args).toEqual({ p_booking: 'b-2', p_to: 'canceled', p_reason: null }));
-  });
-
-  it('cancels the open charge after canceling an accepted booking (payments-void)', async () => {
-    bookings = [booking('b-1', { status: 'accepted' })];
-    fake.rpcs.transition_booking = () => ok('canceled');
-    const user = userEvent.setup();
-    renderPro('/pro/agenda');
-    const item = (await screen.findByText('15/01/2030, 09:00 às 13:00')).closest('li') as HTMLElement;
-    await user.click(within(item).getByRole('button', { name: 'Cancelar atendimento' }));
-    await user.click(within(item).getByRole('button', { name: 'Sim' }));
-    await waitFor(() => expect(fake.functionCalls).toEqual([{ name: 'payments-void', body: { booking_id: 'b-1' } }]));
-    expect(screen.queryByText(/será cancelada em breve/)).not.toBeInTheDocument();
-  });
-
-  it('keeps the cancellation and warns when the charge could not be canceled right away', async () => {
-    bookings = [booking('b-1', { status: 'accepted' })];
-    fake.rpcs.transition_booking = () => ok('canceled');
-    fake.functionsHandlers['payments-void'] = () => functionError(502, 'upstream_error');
-    const user = userEvent.setup();
-    renderPro('/pro/agenda');
-    const item = (await screen.findByText('15/01/2030, 09:00 às 13:00')).closest('li') as HTMLElement;
-    await user.click(within(item).getByRole('button', { name: 'Cancelar atendimento' }));
-    await user.click(within(item).getByRole('button', { name: 'Sim' }));
-    expect(await screen.findByText(/Atendimento cancelado\. A cobrança em aberto será cancelada em breve\./)).toBeInTheDocument();
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-  });
-
-  it('does not look for a charge when only a request is refused', async () => {
-    bookings = [booking('b-2', { status: 'requested', origin: 'platform' })];
-    fake.rpcs.transition_booking = () => ok('canceled');
-    const user = userEvent.setup();
-    renderPro('/pro/agenda');
-    const item = (await screen.findByText('15/01/2030, 09:00 às 13:00')).closest('li') as HTMLElement;
-    await user.click(within(item).getByRole('button', { name: 'Recusar' }));
-    await user.click(within(item).getByRole('button', { name: 'Sim' }));
-    await waitFor(() => expect(fake.rpcCalls.filter(call => call.name === 'transition_booking').at(-1)?.args).toEqual({ p_booking: 'b-2', p_to: 'canceled', p_reason: null }));
-    expect(fake.functionCalls).toEqual([]);
-  });
-
-  it('keeps finished and canceled bookings under "Anteriores"', async () => {
-    bookings = [booking('b-1', { status: 'canceled' }), booking('b-2', { status: 'completed', period: '[2030-01-16T12:00:00Z,2030-01-16T14:00:00Z)' })];
-    renderPro('/pro/agenda');
-    expect(await screen.findByText(/Nenhum atendimento marcado/)).toBeInTheDocument();
-    const past = screen.getByRole('heading', { name: 'Anteriores' }).closest('section') as HTMLElement;
-    expect(within(past).getByText('Cancelado')).toBeInTheDocument();
-    expect(within(past).getByText('Concluído')).toBeInTheDocument();
-    // Completed own bookings can still be charged
-    expect(within(past).getAllByRole('link', { name: 'Cobrar' })).toHaveLength(1);
   });
 });
 

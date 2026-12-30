@@ -119,9 +119,6 @@
   [data-theme='dark'] :is([class~='hover:bg-teal-900']) {
     --color-teal-900: oklch(38.6% 0.063 188.416);
   }
-  [data-theme='dark'] :is([class~='text-purple-100']) {
-    --color-purple-100: oklch(94.6% 0.033 307.174);
-  }
   [data-theme='dark'] :is([class~='text-teal-100']) {
     --color-teal-100: oklch(95.3% 0.051 180.801);
   }

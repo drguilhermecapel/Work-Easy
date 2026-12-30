@@ -1,4 +1,4 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { Routes, Route, Navigate, matchPath, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import DemoBanner from './components/DemoBanner';
@@ -8,6 +8,7 @@ import BottomNav from './components/BottomNav';
 import PageStatus from './components/PageStatus';
 import PwaUpdateNotice from './components/PwaUpdateNotice';
 import { features } from './config/features';
+import { watchSwitches } from './lib/watchSwitches';
 import { backendRoutes, demoRoutes, futureRoutes } from './pages/prototype/routes';
 import { legalRoutes } from './pages/legal/routes';
 import { contaRoutes } from './pages/conta/routes';
@@ -43,6 +44,8 @@ const mobilityScreens = ['/corridas/*', '/motorista/*', '/atendimentos/:id/mobil
 /** Layout and routes, independent of the router flavour (browser, hash or memory). */
 const AppShell: React.FC = () => {
   const { pathname } = useLocation();
+  // Here and not in a page: an app that stays open forgets the switches it read, and the next screen asks again
+  useEffect(() => watchSwitches(() => undefined), []);
   const inMobility = mobilityScreens.some(path => matchPath(path, pathname));
   // max-md:pb-14 keeps the footer and the end of a page clear of the BottomNav (3.5rem tall)
   // ToastProvider is outside the routes, so a message survives the navigation that follows it
