@@ -60,7 +60,8 @@ describe('services merged into a main one (DD253)', () => {
     const lost = merged.filter(item => !search(item.name).slice(0, 5).some(o => o.slug === item.into))
       .map(item => `${item.name} -> ${item.into}: ${search(item.name).slice(0, 5).map(o => o.slug).join(', ')}`);
     expect(lost).toEqual([]);
-  });
+    // One search for each of the names that left: about 12 s on the CI machine, too close to the common limit of 15 s
+  }, 60_000);
 
   it('are one answer, not several slices of the same thing', () => {
     for (const [query, slug] of [
