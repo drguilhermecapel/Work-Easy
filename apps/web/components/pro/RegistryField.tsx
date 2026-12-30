@@ -18,9 +18,11 @@ const RegistryField: React.FC<{
   uf: string;
   /** Id of the line of the screen that says what is missing here: the number first, then the state. */
   missingId?: string;
+  /** What to do without one, on a screen that is not the registration question by question. */
+  without?: string;
   onNumber: (number: string) => void;
   onUf: (uf: string) => void;
-}> = ({ id, name, number, uf, missingId, onNumber, onUf }) => {
+}> = ({ id, name, number, uf, missingId, without = t.registroSem, onNumber, onUf }) => {
   const numberId = number.trim() ? undefined : missingId;
   return (
     <div className="space-y-4 text-base text-gray-700">
@@ -41,7 +43,7 @@ const RegistryField: React.FC<{
       <div role="group" aria-label={t.registroEstado} aria-describedby={numberId ? undefined : missingId}>
         <Select label={t.registroEstado} options={STATES} value={uf || null} onChange={onUf} />
       </div>
-      <p id={`${id}-sem`}>{t.registroSem}</p>
+      <p id={`${id}-sem`}>{without}</p>
     </div>
   );
 };

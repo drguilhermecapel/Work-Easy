@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { FileText, MapPin, UserRound } from 'lucide-react';
+import { BriefcaseBusiness, FileText, MapPin, UserRound } from 'lucide-react';
 import { meuCadastro as t } from '../../../copy/trabalho/meuCadastro';
 import LargeChoice from '../../ui/LargeChoice';
 import { simpleSecondaryButton } from '../../ui/classes';
@@ -13,7 +13,7 @@ const RegistrationList: React.FC<{ place?: string | null; allSent?: boolean; wor
   return (
     <section aria-labelledby="cad-mudar" className="space-y-3">
       <h2 id="cad-mudar" className="text-lg font-bold text-gray-800">{t.mudar}</h2>
-      {work && <p className="text-base text-gray-700">{t.oQueFaz(work)}</p>}
+      <LargeChoice to={partHref('servicos')} icon={<BriefcaseBusiness size={24} />} label={t.partes.servicos} description={work || undefined} />
       <LargeChoice to={partHref('nome')} icon={<UserRound size={24} />} label={t.partes.nome} description={provider.display_name} />
       <LargeChoice
         to={partHref('bairros')}

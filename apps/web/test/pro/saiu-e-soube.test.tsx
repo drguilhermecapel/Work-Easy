@@ -294,6 +294,8 @@ it("the phone's Back leaves the registration at once after it is made, and no qu
   await userEvent.click(await screen.findByRole('link', { name: 'quero trabalhar' }));
   await userEvent.type(await screen.findByLabelText(t.oQue), 'passadeira');
   await tap('Passadeira');
+  await screen.findByRole('heading', { name: t.outros });
+  await tap(kit.next);
   await userEvent.type(await screen.findByLabelText(t.onde), 'Lapa');
   await tap(/^Lapa/);
   if (!screen.queryByLabelText(t.nome)) await tap(kit.next);
