@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error the script is plain JavaScript, with no type declarations
-import { checkCatalogShape as shapeOf, checkCatalogSql as checkBoth, readRow as rowOf } from '../../scripts/check-catalog-sql.mjs';
+import { checkCatalogShape as shapeOf, checkCatalogSql as checkBoth, MAX_REQUEST as largest, readRow as rowOf } from '../../scripts/check-catalog-sql.mjs';
 // @ts-expect-error the script is plain JavaScript, with no type declarations
 import { catalogPath as catalogFile, generateCatalogSql as generate, readSeedInputs as readInputs } from '../../scripts/generate-seed.mjs';
 
@@ -120,6 +120,16 @@ describe('check-catalog-sql: recusa', () => {
     const edited = tamper(real, "'Reformas e construção'", "'Reformas e construções'");
     expect(checkCatalogShape(edited)).toEqual([]);
     expect(checkCatalogSql(edited, generated).join('\n')).toMatch(/difere do gerado/);
+  });
+
+  // O arquivo vai inteiro em um pedido à API do Supabase, depois das migrações: uma recusa pararia a publicação no meio (DD254)
+  it('arquivo maior que o maior envio que o Supabase já aceitou', () => {
+    const room = (largest as number) - Buffer.byteLength(JSON.stringify({ query: real }));
+    expect(room).toBeGreaterThan(0);
+    // A comment line costs 5 bytes besides its text: `-- ` and the line break, which JSON writes with 2
+    const padded = (bytes: number) => tamper(real, '\nbegin;', `\n-- ${'x'.repeat(bytes - 5)}\nbegin;`);
+    expect(checkCatalogSql(padded(room), padded(room))).toEqual([]);
+    expect(checkCatalogSql(padded(room + 1), padded(room + 1)).join('\n')).toMatch(/o maior que o Supabase já aceitou tem 2002732/);
   });
 });
 
