@@ -174,9 +174,9 @@ Estes Termos do Prestador ("Termos") são um contrato entre você e [RAZÃO SOCI
 
 ### 8. Como você aparece nas buscas
 
-**8.1 Quem aparece.** Aparece quem tem o cadastro aprovado na ocupação buscada, com o registro dessa ocupação não recusado. Quem está mais perto do lugar buscado aparece primeiro.
+**8.1 Quem aparece.** Aparece quem tem o cadastro aprovado na ocupação buscada, com o registro dessa ocupação não recusado. Quem está mais perto do lugar buscado aparece primeiro. Quem procura pode ver toda a região, um só bairro ou cidade, ou até uma distância; nos dois últimos casos, aparece só quem está ali.
 
-**8.2 Ordem.** Quando a política da ocupação permite ordenar por nota, quem tem pelo menos 3 avaliações publicadas vem primeiro, pela média das notas; os demais vêm depois, em ordem de nome. Quando a política não permite, a ordem é embaralhada a cada dia, igual durante o dia para quem pesquisa, e as notas não entram.
+**8.2 Ordem.** Depois do lugar, quem tem o serviço buscado como profissão principal vem antes de quem também o faz. No empate, quando a política da ocupação permite ordenar por nota, quem tem pelo menos 3 avaliações publicadas vem primeiro, pela média das notas; os demais vêm depois, em uma ordem que muda a cada dia. Quando a política não permite, a ordem é embaralhada a cada dia, igual durante o dia para quem pesquisa, e as notas não entram.
 
 **8.3 Destaque.** O WorkEasy não vende destaque na busca. O pagamento de comissão não melhora a sua posição.
 

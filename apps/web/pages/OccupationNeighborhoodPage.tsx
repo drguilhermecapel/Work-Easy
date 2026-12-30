@@ -1,6 +1,6 @@
 import React, { Suspense } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
-import { findArea, findOccupation } from '../catalog';
+import { findArea, findActiveOccupation } from '../catalog';
 import type { Area, Occupation, OccupationPolicy } from '../catalog/types';
 import { DEFAULT_CITY, LOCAL_NEIGHBORHOODS } from '../config/neighborhoods';
 import type { LocalNeighborhood } from '../config/neighborhoods';
@@ -46,7 +46,7 @@ const Requirements: React.FC<{
 /** One service in one neighborhood: the same simple screen as the service, with the neighborhood already chosen (DD237). */
 const OccupationNeighborhoodPage: React.FC = () => {
   const { slug, bairro } = useParams();
-  const occupation = findOccupation(slug);
+  const occupation = findActiveOccupation(slug);
   const neighborhood = LOCAL_NEIGHBORHOODS.find(n => n.slug === bairro && n.city === DEFAULT_CITY);
   useDocumentTitle(
     occupation && neighborhood

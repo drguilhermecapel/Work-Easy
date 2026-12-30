@@ -28,6 +28,17 @@ export const cadastroRapido = {
   registroEstado: 'Estado do registro',
   registroEstadoErro: 'Escolha o estado do registro.',
 
+  outros: 'Você também faz outros serviços?',
+  outrosAjuda: 'Toque em todos os que você faz. Se faz só um, toque em "Continuar".',
+  outrosOpcoes: 'Outros serviços',
+  outrosProcurar: 'Procurar outro serviço',
+  outrosEntrou: (ocupacao: string) => `${ocupacao} entrou na sua lista.`,
+  outrosJaEsta: (ocupacao: string) => `${ocupacao} já está na sua lista.`,
+  outrosJaPrincipal: (ocupacao: string) => `${ocupacao} já é a sua profissão principal.`,
+  outrosLimite: 'O limite é de 10 serviços. Tire um da lista para escolher outro.',
+  outrosPedeRegistro: (ocupacao: string) => `${ocupacao} pede um registro. Termine o cadastro e depois adicione este serviço em "Seu cadastro".`,
+  outrosFechados: (ocupacoes: string) => `Ainda não abrimos pedidos para: ${ocupacoes}. Eles ficam guardados no seu cadastro, e não temos data.`,
+
   onde: 'Onde você está?',
   ondeAjuda: 'Diga o seu bairro ou a sua cidade. Os pedidos podem vir de toda São Paulo e região, e você escolhe quais responder.',
   ondeErro: 'Escreva o seu bairro ou a sua cidade e toque no lugar certo.',

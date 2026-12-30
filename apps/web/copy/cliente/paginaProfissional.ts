@@ -3,6 +3,8 @@
 
 export const paginaProfissional = {
   bairro: (nome: string) => `${nome}, São Paulo`,
+  principal: 'Profissão principal',
+  tambem: 'Também faz',
   agendar: 'Agendar',
   outros: 'Pedir a outros profissionais',
   pedir: 'Pedir este serviço',

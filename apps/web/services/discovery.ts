@@ -19,14 +19,30 @@ export interface ProviderSummary {
   price_max_cents: number | null;
   unit: PriceUnit | null;
   registry_status: PublicRegistryStatus | null;
+  // DD252. Absent while the database still has the search of before
+  /** The searched service is their main one. */
+  is_primary?: boolean;
+  main_occupation?: string | null;
+  /** Approved services besides the main one and the one searched. */
+  other_occupations?: string[] | null;
+  place_name?: string | null;
+  /** Between the centres of the two places, never of an address; null without a place asked or without its position. */
+  distance_km?: number | null;
 }
+
+/** Where to look (DD252): anywhere, only in one place, or so many km around it. */
+export type SearchScope = 'any' | 'place' | 'radius';
+export const RADIUS_OPTIONS_KM = [5, 10, 20, 50] as const;
 
 export const SEARCH_PAGE_SIZE = 20;
 
 export interface SearchProvidersInput {
   occupation: string;
-  /** neighborhoods.id; omitted = any neighborhood. */
+  /** neighborhoods.id. With the scope 'any' it only orders: who is there comes first. */
   neighborhoodId?: string | null;
+  scope?: SearchScope;
+  /** Only with the scope 'radius'. */
+  radiusKm?: number;
   limit?: number;
   offset?: number;
 }
@@ -38,6 +54,9 @@ export const searchProviders = async (input: SearchProvidersInput): Promise<Prov
       p_neighborhood: nullable(input.neighborhoodId || null),
       p_limit: input.limit ?? SEARCH_PAGE_SIZE,
       p_offset: input.offset ?? 0,
+      // 'any' is what the database does by itself
+      ...(input.scope && input.scope !== 'any' ? { p_scope: input.scope } : {}),
+      ...(input.scope === 'radius' ? { p_radius_km: input.radiusKm } : {}),
     }),
   );
   return Array.isArray(data) ? (data as ProviderSummary[]) : [];

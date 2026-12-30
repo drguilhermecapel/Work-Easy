@@ -213,6 +213,7 @@ const CadastroDocumentos: React.FC<{ justCreated: boolean }> = ({ justCreated })
           <FoldRow title={meuCadastro.mudar}>
             <div className="flex flex-col items-start px-4 pb-3 text-base">
               {data.data.work && <p className="mb-2 text-gray-700">{meuCadastro.oQueFaz(data.data.work)}</p>}
+              <Link to={partHref('servicos')} className={foldLink}>{meuCadastro.partes.servicos}</Link>
               <Link to={partHref('nome')} className={foldLink}>{meuCadastro.partes.nome}</Link>
               <Link to={partHref('bairros')} className={foldLink}>{meuCadastro.partes.bairros}</Link>
               {/* Only a draft can take a file back, and the consent of the certificate says so */}

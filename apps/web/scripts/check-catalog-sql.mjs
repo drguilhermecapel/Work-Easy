@@ -3,10 +3,10 @@
 //
 // Two independent checks, both must pass:
 //   1. The file is, byte for byte, what scripts/generate-seed.mjs makes from catalog/*.json and
-//      data/neighborhoods.json. A hand edit, or a JSON change without `npm run db:seed`, fails here.
+//      data/neighborhoods.json (with data/neighborhood-coordinates.json). A hand edit, or a JSON change without `npm run db:seed`, fails here.
 //   2. The file has nothing but the expected shape: header comments, `begin;`, upserts into the four
 //      catalog tables (areas, occupations, occupation_policies, neighborhoods) and `commit;`. Every row is
-//      read token by token (string literals, numbers, booleans, null, `array[...]::type[]`, casts to
+//      read token by token (string literals, integer or decimal numbers, booleans, null, `array[...]::type[]`, casts to
 //      `text` or a `public.` type), so a second statement hidden in a row, a `;` outside a string or a
 //      table outside the catalog fails even if the generator itself were changed to emit it.
 //
@@ -26,7 +26,7 @@ const TYPE = /^(?:text|public\.[a-z_][a-z0-9_]*)(?:\[\])?$/;
 
 /**
  * Reads one row `(v1, v2, ...)` (without the leading spaces and the trailing comma). Returns the number of
- * values, or an error message. A value is a string literal (with '' escapes), an integer, true, false,
+ * values, or an error message. A value is a string literal (with '' escapes), a number, true, false,
  * null or `array['a', 'b']`, each optionally cast with `::text`, `::public.x` or `::...[]`.
  * @param {string} row
  * @returns {{ count: number } | { error: string }}
@@ -37,7 +37,7 @@ export const readRow = row => {
   let at = 0;
   let count = 0;
   const string = /'(?:[^']|'')*'/y;
-  const scalar = /(?:-?\d+|true|false|null)(?![\w'])/y;
+  const scalar = /(?:-?\d+(?:\.\d+)?|true|false|null)(?![\w'.])/y;
   const cast = /::([a-z_.]+(?:\[\])?)/y;
   const take = re => {
     re.lastIndex = at;

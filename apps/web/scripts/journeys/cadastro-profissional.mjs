@@ -72,6 +72,9 @@ const screens = async j => {
   await j.step('o-que-voce-faz-escrito');
   // A tap on an option goes on by itself
   await page.getByRole('button', { name: 'Diarista', exact: true }).click();
+  await question('Você também faz outros serviços?');
+  await j.step('outros-servicos');
+  await next();
   await question('Onde você está?');
   await j.step('bairro');
   await page.getByLabel('Onde você está?').fill('saude');

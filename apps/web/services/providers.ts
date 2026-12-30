@@ -129,6 +129,8 @@ export interface StartProviderInput {
   coverage: Coverage;
   registryNumber?: string;
   registryUf?: string;
+  /** What else they do, without the main one (DD252). */
+  others?: readonly string[];
 }
 
 /**
@@ -145,6 +147,7 @@ export const startProvider = (input: StartProviderInput): Promise<void> =>
         p_coverage: input.coverage,
         p_registry_number: nullable(input.registryNumber?.trim() || null),
         p_registry_uf: nullable(input.registryUf?.trim() || null),
+        ...(input.others?.length ? { p_others: [...input.others] } : {}),
       }),
     );
     await recordSignupSource();
@@ -238,6 +241,26 @@ export const listMyOccupations = (providerId: string): Promise<ProviderOccupatio
       await db().from('provider_occupations').select(OCCUPATION_COLUMNS).eq('provider_id', providerId).order('is_primary', { ascending: false }),
     ),
   );
+
+export interface RegistryAnswer {
+  number: string;
+  uf: string;
+}
+
+/**
+ * The main service and the others, saved together (DD252). `registries`: only for the new services that need a number.
+ * What is new waits for the approval of the team; what leaves takes its prices along.
+ */
+export const saveMyOccupations = (main: string, others: readonly string[], registries: Record<string, RegistryAnswer> = {}): Promise<void> =>
+  guard(async () => {
+    unwrapMaybe<unknown>(
+      await db().rpc('save_my_occupations', {
+        p_primary: main,
+        p_others: [...others],
+        p_registries: Object.fromEntries(Object.entries(registries).map(([slug, { number, uf }]) => [slug, { number: number.trim(), uf }])),
+      }),
+    );
+  });
 
 // ---- Documents ----------------------------------------------------------------
 

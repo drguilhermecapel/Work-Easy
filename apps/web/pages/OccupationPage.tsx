@@ -1,6 +1,6 @@
 import React, { Suspense } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
-import { findArea, findOccupation } from '../catalog';
+import { findArea, findActiveOccupation } from '../catalog';
 import { askedByRequest } from '../catalog/rideDrivers.mjs';
 import type { Area, Occupation, OccupationPolicy } from '../catalog/types';
 import {
@@ -63,7 +63,7 @@ const PolicyDetails: React.FC<{ occupation: Occupation; area: Area | undefined; 
 /** One service: its name, one sentence and one button (DD237). Who offers it appears when there is someone. */
 const OccupationPage: React.FC = () => {
   const { slug } = useParams();
-  const occupation = findOccupation(slug);
+  const occupation = findActiveOccupation(slug);
   useDocumentTitle(occupation ? occupationMeta({ label: labelOf(occupation), name: occupation.name, units: '', places: '' }).title : null);
   if (!occupation) return <Navigate to="/categorias" replace />;
 

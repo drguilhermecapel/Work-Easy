@@ -60,7 +60,7 @@ describe('supabase/seed.sql', () => {
       }
     }
     for (const n of inputs.neighborhoods) {
-      expect(section('neighborhoods')).toContain(`${sqlString(n.name)}, ${sqlString(n.slug)}, ${sqlString(n.zone)})`);
+      expect(section('neighborhoods')).toContain(`${sqlString(n.name)}, ${sqlString(n.slug)}, ${sqlString(n.zone)}, -`);
     }
   });
 
@@ -91,6 +91,22 @@ describe('supabase/seed.sql', () => {
     }
   });
 
+  it('gives every place a position inside the region, and keeps the retired services with is_active = false (DD252)', async () => {
+    const { generateCatalogSql, readSeedInputs } = await loadGenerator();
+    const sql = generateCatalogSql(readSeedInputs());
+    const positions = [...sql.matchAll(/, (-?\d+\.\d+), (-?\d+\.\d+)\)/g)].map(match => [Number(match[1]), Number(match[2])]);
+    expect(positions).toHaveLength(96 + 38);
+    for (const [lat, lng] of positions) {
+      expect(lat).toBeGreaterThan(-24.2);
+      expect(lat).toBeLessThan(-23.1);
+      expect(lng).toBeGreaterThan(-47.3);
+      expect(lng).toBeLessThan(-45.6);
+    }
+    const inactive = [...sql.matchAll(/^ {2}\('([a-z0-9-]+)', .*, false\)[,\n]/gm)].map(match => match[1]).sort();
+    expect(inactive).toEqual(['adaptacao-para-acessibilidade', 'armador-de-ferro', 'azulejista', 'caca-vazamento', 'captacao-e-reuso-de-agua-da-chuva']);
+    expect(sql).not.toMatch(/^delete /im);
+  });
+
   it('escapes quotes and builds typed arrays', async () => {
     const { sqlString, sqlArray } = await loadGenerator();
     expect(sqlString("Pingo d'Água")).toBe("'Pingo d''Água'");
@@ -116,7 +132,7 @@ describe('supabase/seed.sql', () => {
     expect(sql.match(/insert into public\.occupations /g)).toHaveLength(3);
     expect(sql.match(/insert into public\.occupation_policies /g)).toHaveLength(3);
     expect(sql.match(/on conflict \(/g)).toHaveLength(7);
-    expect(sql).toContain("('ocupacao-1199', 'grande', 'Ocupação 1199', '{}'::text[])");
+    expect(sql).toContain("('ocupacao-1199', 'grande', 'Ocupação 1199', '{}'::text[], true)");
   });
 });
 

@@ -1,12 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { findOccupation } from '../../catalog';
+import { findActiveOccupation, findOccupation } from '../../catalog';
 import { RIDE_DRIVERS } from '../../catalog/rideDrivers.mjs';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
 import TermsGate from '../../components/TermsGate';
 import DistrictField from '../../components/address/DistrictField';
 import CreatingRegistration from '../../components/pro/CreatingRegistration';
+import ClosedServicesNote from '../../components/pro/ClosedServicesNote';
+import OtherServicesField from '../../components/pro/OtherServicesField';
 import RegistryField from '../../components/pro/RegistryField';
 import WhatYouDoField from '../../components/pro/WhatYouDoField';
 import WorkerListCard from '../../components/pro/WorkerListCard';
@@ -72,7 +74,7 @@ const CadastroRapido: React.FC<{ onCreated?: () => void }> = ({ onCreated }) => 
   const [districtText, setDistrictText, forgetDistrictText] = useDraft<string>(`${DRAFT_KEY}:onde`, '');
   const [resumed] = useState(() => readDraft<string>(STEP_KEY));
   // The occupation of a service page's link goes over an older draft, once per link
-  const linked = findOccupation(params.get('ocupacao'))?.slug ?? '';
+  const linked = findActiveOccupation(params.get('ocupacao'))?.slug ?? '';
   const fresh = linked !== '' && stored.fromLink !== linked;
   const draft: WorkerDraft = fresh
     ? { ...stored, phrase: '', occupationSlug: linked, registryNumber: '', registryUf: '', fromLink: linked, signingIn: false }
@@ -92,7 +94,7 @@ const CadastroRapido: React.FC<{ onCreated?: () => void }> = ({ onCreated }) => 
   // A visitor who answered and then signed in goes on with those answers, not with an older place in the list
   const [answersFirst, setAnswersFirst] = useState(draft.signingIn);
 
-  const occupation = findOccupation(draft.occupationSlug);
+  const occupation = findActiveOccupation(draft.occupationSlug);
   const slug = occupation?.slug ?? '';
   // The same words of the door ("Dirigir / Ainda não abriu"): nobody registers as a driver while no ride is taken
   const rides = useRideNetwork();
@@ -129,6 +131,10 @@ const CadastroRapido: React.FC<{ onCreated?: () => void }> = ({ onCreated }) => 
   // For an occupation that has not opened there is only the waiting list, which asks for no registry
   const asksRegistry =
     slug !== '' && ((requirement?.requiresRegistry === true && gaveUp !== slug) || refused === slug) && isOpenFor(slug, featured);
+  // Only with a registration in sight: the waiting list keeps one service. Not before the owner's list arrives, or the
+  // question could vanish while the person answers it
+  const asksOthers = !!settings.data && open && !closedRide;
+  const others = (draft.others ?? []).filter(item => item !== slug && !!findActiveOccupation(item));
   const name = draft.name ?? auth.profile?.full_name ?? '';
   const phone = draft.phone ?? formatPhoneBR(auth.profile?.phone);
   const missing = checkWorker({ ...draft, name, phone, occupation: !!occupation, district: !!home }, asksRegistry);
@@ -159,6 +165,7 @@ const CadastroRapido: React.FC<{ onCreated?: () => void }> = ({ onCreated }) => 
           occupation: slug,
           neighborhoodId: home.id,
           coverage: draft.coverage,
+          others,
           // Also when the rule came too late to ask for it: what was typed is of this occupation, another one empties it
           ...(draft.registryNumber.trim() && draft.registryUf ? { registryNumber: draft.registryNumber, registryUf: draft.registryUf } : {}),
         });
@@ -307,6 +314,21 @@ const CadastroRapido: React.FC<{ onCreated?: () => void }> = ({ onCreated }) => 
           } satisfies FlowStep,
         ]
       : []),
+    ...(asksOthers
+      ? [
+          {
+            id: 'outros',
+            title: t.outros,
+            content: (
+              <div className="space-y-4">
+                <p className="text-base text-gray-700">{t.outrosAjuda}</p>
+                <OtherServicesField id="trab-outros" main={slug} value={others} withoutRegistry onChange={next => update({ others: next })} />
+                <ClosedServicesNote services={others} featured={featured} />
+              </div>
+            ),
+          } satisfies FlowStep,
+        ]
+      : []),
     {
       id: 'onde',
       title: t.onde,
@@ -438,7 +460,7 @@ const CadastroRapido: React.FC<{ onCreated?: () => void }> = ({ onCreated }) => 
     body = (
       <>
         <PageStatus />
-        {linkStarts && <Navigate to={here} replace state={{ ...screen, passo: 'onde' } satisfies ScreenState} />}
+        {linkStarts && !settings.loading && <Navigate to={here} replace state={{ ...screen, passo: asksOthers ? 'outros' : 'onde' } satisfies ScreenState} />}
       </>
     );
   } else if (view === 'lista' && entry) {

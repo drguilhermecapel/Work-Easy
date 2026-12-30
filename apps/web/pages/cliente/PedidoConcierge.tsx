@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ChevronLeft, MessageCircle } from 'lucide-react';
-import { findOccupation } from '../../catalog';
+import { findActiveOccupation } from '../../catalog';
 import OccupationPicker from '../../components/catalog/OccupationPicker';
 import { features } from '../../config/features';
 import { DEFAULT_CITY, METRO_ZONE, LOCAL_NEIGHBORHOODS } from '../../config/neighborhoods';
@@ -47,7 +47,7 @@ const readDraft = (): Partial<Draft> => {
 
 const initialDraft = (servico: string | null): Draft => {
   const stored = { ...EMPTY_DRAFT, ...readDraft() };
-  const fromLink = findOccupation(servico);
+  const fromLink = findActiveOccupation(servico);
   return fromLink ? { ...stored, occupationSlug: fromLink.slug } : stored;
 };
 
@@ -89,7 +89,7 @@ const PedidoConcierge: React.FC = () => {
   }, [step]);
 
   if (!conciergeNumber) {
-    const chosen = findOccupation(draft.occupationSlug);
+    const chosen = findActiveOccupation(draft.occupationSlug);
     return (
       <BackendNotice title="Pedido online ainda não disponível">
         <p>Nesta versão de demonstração, ainda não é possível fazer pedidos pelo app.</p>
@@ -105,7 +105,7 @@ const PedidoConcierge: React.FC = () => {
     );
   }
 
-  const occupation = findOccupation(draft.occupationSlug);
+  const occupation = findActiveOccupation(draft.occupationSlug);
   const neighborhood = LOCAL_OPTIONS.find(o => o.value === draft.neighborhood);
   const update = (changes: Partial<Draft>) => setDraft(d => ({ ...d, ...changes }));
   const descriptionLength = draft.description.trim().length;

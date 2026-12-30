@@ -235,7 +235,7 @@ Resumo. As regras completas estão na Política de Avaliações e Moderação (d
 
 **8.4 Moderação.** **A equipe pode ocultar uma avaliação que viole estas regras ou a lei, e o autor não pode republicá-la.** O WorkEasy não edita o texto das avaliações. O profissional pode pedir a revisão de uma avaliação pelo SAC.
 
-**8.5 Como as buscas são ordenadas.** Quando a ocupação permite ranking por nota, os profissionais com pelo menos 3 avaliações publicadas vêm primeiro, pela média das notas, e os demais vêm depois, por ordem de nome. Quando não permite, a ordem muda a cada dia e não depende de nota. **O plano pago do profissional (Pro) não muda a posição na busca.** Hoje não existe posição paga.
+**8.5 Como as buscas são ordenadas.** Primeiro vem quem está no lugar escolhido ou perto dele. Depois, quem tem o serviço como profissão principal vem antes de quem também o faz. No empate, quando a ocupação permite ranking por nota, os profissionais com pelo menos 3 avaliações publicadas vêm primeiro, pela média das notas, e os demais vêm depois, em uma ordem que muda a cada dia. Quando não permite, a ordem muda a cada dia e não depende de nota. **O plano pago do profissional (Pro) não muda a posição na busca.** Hoje não existe posição paga.
 
 ### 9. Profissões regulamentadas e saúde
 

@@ -81,7 +81,9 @@
 
 ## 3. Como a nota aparece na busca
 
-3.1 **Ocupação com nota:** (a) os profissionais com pelo menos 3 avaliações publicadas naquela ocupação vêm primeiro, pela média das notas (duas casas decimais). (b) Os demais vêm depois, por ordem alfabética do nome.
+Antes da nota, contam o lugar pedido e a profissão: quem tem o serviço como profissão principal vem antes de quem também o faz (DD252). As regras abaixo valem no empate.
+
+3.1 **Ocupação com nota:** (a) os profissionais com pelo menos 3 avaliações publicadas naquela ocupação vêm primeiro, pela média das notas (duas casas decimais). (b) Os demais vêm depois, em uma ordem que muda a cada dia.
 
 3.2 **Ocupação sem nota:** a ordem muda a cada dia. Dentro do mesmo dia ela é igual para quem pesquisa. Ela depende do identificador do profissional e da data em São Paulo. Nenhuma nota entra na ordem.
 
@@ -266,7 +268,7 @@ Em 17/06/2026, o STF concluiu o julgamento dos embargos de declaração e fixou 
 > - Escreva sobre o serviço que você recebeu. Não coloque dados pessoais, ofensas, ameaças, discriminação, nem pedidos de dinheiro ou vantagem em troca de nota.
 > - [Edição pela pessoa que avaliou: texto a definir conforme a seção 5.2.] Você não pode apagar a avaliação.
 > - Em algumas profissões, o WorkEasy não classifica os profissionais por nota. Nesses casos, a avaliação não aparece para o público. Só você, o profissional e a equipe do WorkEasy a veem.
-> - Na busca, aparecem primeiro os profissionais com pelo menos 3 avaliações publicadas, pela média das notas. Os demais aparecem depois, por nome. Em profissões sem classificação por nota, a ordem muda a cada dia e não depende de nota.
+> - Na busca, aparecem primeiro os profissionais com pelo menos 3 avaliações publicadas, pela média das notas. Os demais aparecem depois, em uma ordem que muda a cada dia. Antes da nota contam o lugar e a profissão principal. Em profissões sem classificação por nota, a ordem muda a cada dia e não depende de nota.
 > - O plano Pro não muda a posição de ninguém na busca.
 > - Se uma avaliação viola as regras ou a lei, a equipe pode ocultá-la. A pessoa que escreveu não consegue publicá-la de novo. Quem for afetado pode contestar pelo [E-MAIL DO SAC].
 
