@@ -15,7 +15,9 @@ Documento O36 · 26/12/2026 · fase de 28/12/2026 a 17/01/2027. Textos prontos p
 3. O rodapé do site mostra o WhatsApp do SAC, mas não um e-mail (visto em 26/12/2026). Confirme que esse número é só do WorkEasy e defina o e-mail.
 4. Confira que a DD246 já foi publicada. Em Administração > Configurações, a lista "Bairros do piloto" deve estar vazia: assim o serviço vale em toda a região. Não marque a célula de lançamento.
 
-Se 1 ou 2 falhar, adie a saída: a pessoa não conseguiria terminar o cadastro.
+5. No painel do Supabase, em Authentication > Rate Limits, confira o limite de e-mails por hora: **30**. Ele vale para o site inteiro. Em 30/12/2026, com o limite anterior, o servidor parou de enviar códigos depois de 3 em 17 minutos e recusou os 6 pedidos seguintes de uma pessoa que estava no cadastro. O dono mudou a configuração no mesmo dia, e um código novo saiu e foi aceito uma hora depois. Um envio só não prova o número salvo: confira no painel.
+
+Se 1, 2 ou 5 falhar, adie a saída: a pessoa não conseguiria terminar o cadastro.
 
 ## 2. Analisar o cadastro de uma diarista ou passadeira (10 a 15 min)
 
