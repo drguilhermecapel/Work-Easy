@@ -6,9 +6,9 @@ select tests.create_user('novo_a', 'Pessoa Nova A');
 select tests.accept_terms('novo_a');
 
 -- The catalog of this database came from supabase/seed.sql
-select results_eq($$select slug from public.occupations where not is_active order by slug$$,
-                  $$values ('adaptacao-para-acessibilidade'), ('armador-de-ferro'), ('azulejista'), ('caca-vazamento'), ('captacao-e-reuso-de-agua-da-chuva')$$,
-                  'the five services are still there, out of the catalog');
+select results_eq($$select slug from public.occupations where not is_active and merged_into is null order by slug$$,
+                  $$values ('adaptacao-para-acessibilidade'), ('armador-de-ferro'), ('captacao-e-reuso-de-agua-da-chuva')$$,
+                  'the services that left without a main one are still there, out of the catalog');
 select is((select count(*)::int from public.occupations where is_active and slug in
             ('jardineiro', 'pintor', 'montador-de-moveis', 'diarista', 'secretario-executivo', 'baba', 'cuidador-de-idosos', 'pedreiro')), 8,
           'the eight services that had to stay are active');

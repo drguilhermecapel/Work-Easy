@@ -7,7 +7,7 @@ import { World, type TestUser } from './support/world';
 
 const MAIN = 'diarista';
 const OTHER = 'passadeira';
-const RETIRED = ['adaptacao-para-acessibilidade', 'armador-de-ferro', 'azulejista', 'caca-vazamento', 'captacao-e-reuso-de-agua-da-chuva'];
+const RETIRED = ['adaptacao-para-acessibilidade', 'armador-de-ferro', 'captacao-e-reuso-de-agua-da-chuva'];
 
 describe('vários serviços e busca por lugar contra o Supabase real', () => {
   const world = new World();
@@ -99,8 +99,20 @@ describe('vários serviços e busca por lugar contra o Supabase real', () => {
   });
 
   it('um serviço que saiu fica no banco, fora da busca e de cadastros novos', async () => {
-    const rows = must(await world.anon.from('occupations').select('slug').eq('is_active', false).order('slug'), 'serviços inativos');
+    const rows = must(await world.anon.from('occupations').select('slug').eq('is_active', false).is('merged_into', null).order('slug'), 'serviços inativos');
     expect(slugs(rows)).toEqual(RETIRED);
     await expectRule(far.user.client.rpc('save_my_occupations', { p_primary: MAIN, p_others: [OTHER, 'azulejista'] }), 'service_retired');
+  });
+
+  it('um pedido com o nome de um serviço que virou parte de outro entra no principal (DD253)', async () => {
+    const client = await world.createUser('cliente-nome-antigo');
+    await acceptTerms(client);
+    const request = must(
+      await client.client.from('requests')
+        .insert({ occupation_slug: 'azulejista', neighborhood_id: place.moema, description: 'Trocar o piso da cozinha, uns dez metros.' })
+        .select('occupation_slug').single(),
+      'pedido pelo nome antigo',
+    );
+    expect(request.occupation_slug).toBe('pedreiro');
   });
 });

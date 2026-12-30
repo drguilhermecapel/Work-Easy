@@ -193,7 +193,7 @@ const PedidoConcierge: React.FC = () => {
             <OccupationPicker
               id="pedido-busca"
               label={occupation ? 'Trocar o serviço' : 'O que você precisa?'}
-              selected={draft.occupationSlug}
+              selected={occupation?.slug ?? ''}
               errorId={stepError ? 'pedido-erro' : undefined}
               onSelect={item => {
                 update({ occupationSlug: item.slug });

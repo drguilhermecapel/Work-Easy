@@ -15,7 +15,7 @@ A mobilidade opcional acompanha o serviço contratado. Consulte as [jornadas e c
 
 ## O que existe hoje
 
-- Catálogo de 10 categorias com 44 áreas e 1.710 serviços e profissões, cada um com política própria (o que será exigido, cobrança, limite trabalhista, quem pode prestar). Itens com `confidence: a_confirmar` ainda precisam de conferência por advogado.
+- Catálogo de 10 categorias com 44 áreas e 741 serviços e profissões principais, cada um com política própria. Outros 966 nomes, partes de um mesmo serviço, levam ao principal na busca e nos links (DD253) (o que será exigido, cobrança, limite trabalhista, quem pode prestar). Itens com `confidence: a_confirmar` ainda precisam de conferência por advogado.
 - Busca por nome e sinônimos, sugestões na página inicial e páginas por área e por serviço (também geradas como HTML estático para busca).
 - Com backend: pedido guiado, propostas, agendamento direto, orçamento por link público, avaliação só após atendimento pago, ferramenta do profissional (agenda, serviços, clientes, cobranças e recebimentos), área de administração, gestão de plantões por equipe e linha de cuidado com plantões e check-in. A linha de cuidado fica fora do menu até o dono abri-la (`care_line_open`).
 - Também com backend: aviso ao profissional de pedido novo, lista de espera para bairros fora do piloto (`pilot_neighborhoods`), denúncia de perfil, avaliação e pedido, bloqueio entre contas, fila de denúncias em `/admin/denuncias` e a página pública `/excluir-conta`.
