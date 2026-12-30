@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ErrorBoundary from '../../components/ErrorBoundary';
@@ -110,7 +110,7 @@ describe('ErrorBoundary', () => {
         </ErrorBoundary>,
       );
       await userEvent.click(screen.getByRole('button', { name }));
-      expect(reload).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
     } finally {
       Object.defineProperty(window, 'location', { configurable: true, value: original });
     }

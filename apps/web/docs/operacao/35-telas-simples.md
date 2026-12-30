@@ -90,7 +90,8 @@ O atendimento pago ficou maior (de 37 para 79 palavras), porque agora traz o end
 As telas antigas saíram do código em 30/12/2026, a pedido do dono (DD250). Não há mais a opção "Telas novas" na Administração, e `?ui=antiga` não faz nada.
 
 - **Um problema em uma tela:** avise. O conserto é na própria tela, e vale para todos na publicação seguinte.
-- **Um problema grave logo depois de publicar:** a versão anterior pode ser publicada de novo, com o mesmo caminho de "Como publicar". Não é um botão: leva uns 20 minutos, mais as suas duas aprovações.
+- **"Não deu para carregar" logo depois de publicar:** no Cloudflare, abra o domínio, Caching, Configuration, e toque em Purge Everything (DD251).
+- **Outro problema grave logo depois de publicar:** a versão anterior pode ser publicada de novo, com o mesmo caminho de "Como publicar". Não é um botão: leva uns 20 minutos, mais as suas duas aprovações.
 
 ## O que ainda não está resolvido
 

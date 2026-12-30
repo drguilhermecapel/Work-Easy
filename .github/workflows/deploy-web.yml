@@ -209,6 +209,7 @@ jobs:
       - name: Conferir o site no domínio canônico
         if: ${{ !inputs.dry_run }}
         run: |
+          node scripts/cloudflare-pages-release.mjs assets
           for attempt in 1 2 3; do
             if node scripts/cloudflare-pages-release.mjs live &&
                node scripts/healthcheck.mjs --paths /,/entrar,/pedido,/sac,/privacidade,/termos; then exit 0; fi

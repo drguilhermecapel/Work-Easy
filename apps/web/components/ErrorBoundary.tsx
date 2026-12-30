@@ -1,6 +1,7 @@
 import React from 'react';
 import { falha as t } from '../copy/comum/falha';
 import { captureError } from '../lib/observability';
+import { repairFiles } from '../lib/repairFiles';
 import { reloadStaleTab } from '../lib/staleTab';
 import { keepStaticPageOnError } from '../lib/staticHandoff';
 
@@ -50,6 +51,11 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
     void reloadStaleTab();
   }
 
+  private again = (): void => {
+    if (!this.state.noFile) return window.location.reload();
+    void repairFiles().finally(() => window.location.reload());
+  };
+
   render(): React.ReactNode {
     if (!this.state.failed) return this.props.children;
     return (
@@ -59,7 +65,7 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
           <p className="text-base text-gray-700">{this.state.noFile ? t.semArquivoTexto : t.texto}</p>
           <button
             type="button"
-            onClick={() => window.location.reload()}
+            onClick={this.again}
             className="min-h-12 w-full rounded-xl bg-primary px-4 py-3 text-base font-semibold text-white hover:bg-primary-strong"
           >
             {this.state.noFile ? t.tentar : t.recarregar}

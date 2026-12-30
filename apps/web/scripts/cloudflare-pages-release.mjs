@@ -1,5 +1,7 @@
 // Verify the configured Pages project and the exact public revision it serves.
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 
 const MARKER = '/.well-known/workeasy-release.json';
@@ -47,6 +49,45 @@ export async function verifyPublicRevision(site, commit, request = fetch) {
   if (marker.commit !== commit) throw new Error('O site público ainda não serve a revisão desta publicação.');
 }
 
+const digest = bytes => createHash('sha256').update(bytes).digest('hex');
+
+/**
+ * Asks the public site for every file of dist/assets and compares it with the one that was built (DD251). Right after a
+ * publication a file may still be on its way, so what is missing is asked again until `waitMs` ends. Each file is asked
+ * with and without Origin, as pages do: Cloudflare keeps the two answers apart.
+ */
+export async function verifyPublicAssets(site, { dir = 'dist/assets', request = fetch, waitMs = 180000, pauseMs = 5000, parallel = 16 } = {}) {
+  const base = new URL('/assets/', site);
+  const files = readdirSync(dir).filter(name => /\.(?:js|css)$/.test(name));
+  if (!files.length) throw new Error(`Nenhum arquivo em ${dir}: monte o site antes de conferir.`);
+  let pending = files.flatMap(name => [{ name, headers: {} }, { name, headers: { Origin: base.origin } }]);
+  const check = async ({ name, headers }) => {
+    try {
+      const response = await request(new URL(name, base), { headers, redirect: 'error', signal: AbortSignal.timeout(15000) });
+      const bytes = Buffer.from(await response.arrayBuffer());
+      return response.ok && digest(bytes) === digest(readFileSync(`${dir}/${name}`));
+    } catch {
+      return false;
+    }
+  };
+  const deadline = Date.now() + waitMs;
+  for (;;) {
+    const queue = [...pending];
+    const wrong = [];
+    await Promise.all(Array.from({ length: parallel }, async () => {
+      for (let item = queue.shift(); item; item = queue.shift()) if (!(await check(item))) wrong.push(item);
+    }));
+    if (!wrong.length) return files.length;
+    if (Date.now() >= deadline) {
+      const names = [...new Set(wrong.map(item => item.name))];
+      throw new Error(`${names.length} arquivo(s) do site público não são os desta publicação: ${names.slice(0, 5).join(', ')}. `
+        + 'No Cloudflare, abra o domínio, Caching, Configuration, e toque em Purge Everything. O site já está publicado: não é preciso publicar de novo.');
+    }
+    pending = wrong;
+    await sleep(pauseMs);
+  }
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const [action] = process.argv.slice(2);
@@ -61,8 +102,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     } else if (action === 'live') {
       await verifyPublicRevision(site, commit);
       console.log(`Domínio canônico serve a revisão ${commit}.`);
+    } else if (action === 'assets') {
+      console.log(`${await verifyPublicAssets(site)} arquivos do site público conferidos com os desta publicação.`);
     } else {
-      throw new Error('Use project, write ou live.');
+      throw new Error('Use project, write, live ou assets.');
     }
   } catch (error) {
     console.error(error.message);

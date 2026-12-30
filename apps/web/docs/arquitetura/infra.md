@@ -62,6 +62,8 @@ Demais cabeçalhos em todas as rotas:
 Cache (`Cache-Control`):
 
 - `/assets/*` e `/workbox-*.js`: `public, max-age=31536000, immutable` (nomes com hash).
+  Um arquivo de `/assets/` que não existe responde 404 com `no-store`, por causa de
+  `public/assets/404.html` (DD251). Sem ele, a resposta seria a página inicial, guardada por 1 ano.
 - `/`, `/index.html`, `/categorias/*`, `/servicos/*`, `/sw.js`, `/registerSW.js` e
   `/manifest.webmanifest`: `no-cache`.
 
