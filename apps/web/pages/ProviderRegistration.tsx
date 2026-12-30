@@ -1,7 +1,7 @@
 import React, { Suspense, use, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { CheckCircle, ChevronRight, User, Briefcase, ShieldCheck, Upload, AlertCircle } from 'lucide-react';
-import { findOccupation, loadAreaPolicies } from '../catalog';
+import { findActiveOccupation, findOccupation, loadAreaPolicies } from '../catalog';
 import OccupationPicker from '../components/catalog/OccupationPicker';
 import { BILLING_LABELS, VERIFICATION_LABELS } from '../catalog/labels';
 import { cardSurface } from '../components/ui/classes';
@@ -36,7 +36,7 @@ const ProviderRegistration: React.FC = () => {
   const [step, setStep] = useState(1);
 
   // Coming from a service page ("Ofereço este serviço") preselects it
-  const preset = findOccupation(searchParams.get('ocupacao'));
+  const preset = findActiveOccupation(searchParams.get('ocupacao'));
 
   // Demo: the form never leaves the browser. Nothing is sent, stored or checked.
   const [formData, setFormData] = useState({

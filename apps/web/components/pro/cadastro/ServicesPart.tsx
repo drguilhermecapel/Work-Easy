@@ -41,7 +41,12 @@ const Services: React.FC<{ saved: readonly ProviderOccupationRow[]; onSaved: () 
   const chosen = [main, ...others].filter(Boolean);
   const entering = chosen.filter(slug => !before.includes(slug));
   const leaving = before.filter(slug => !chosen.includes(slug));
-  const retired = chosen.filter(slug => !findActiveOccupation(slug));
+  /** What is said of a service that left the list: the main one it became part of (DD253), or only that it left. */
+  const goneNote = (slug: string): string | undefined => {
+    const now = findActiveOccupation(slug);
+    if (now?.slug === slug) return undefined;
+    return now ? t.juntou(now.name) : t.saiu;
+  };
   const policies = useAsync(() => getPolicies(entering), entering.join());
   const asking = entering.filter(slug => policies.data?.[slug]?.requiresRegistry);
 
@@ -103,7 +108,7 @@ const Services: React.FC<{ saved: readonly ProviderOccupationRow[]; onSaved: () 
               <OptionButton
                 selected={slug === main}
                 icon={<BriefcaseBusiness size={20} aria-hidden="true" className="shrink-0 text-gray-500" />}
-                note={retired.includes(slug) ? t.saiu : undefined}
+                note={goneNote(slug)}
                 onClick={() => { if (slug !== main) makeMain(slug); }}
               >
                 {nameOf(slug)}

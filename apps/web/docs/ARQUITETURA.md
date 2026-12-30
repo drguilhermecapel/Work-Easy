@@ -274,6 +274,11 @@ citadas pelo número completo (109 arquivos em 25/11/2026).
     em rascunho ou aprovado (`not_allowed`).
   - `occupations.is_active = false`: o serviço saiu do catálogo (DD252). O que existe continua; pedido, cadastro ou
     lista de espera novos são recusados com `service_retired`.
+  - `occupations.merged_into`: o serviço virou parte de um principal (DD253; `"into"` em `catalog/areas.json`). Pedido e
+    lista de espera novos com o nome antigo são gravados no principal; cadastro continua recusado (`service_retired`),
+    porque o principal pode pedir outros documentos. No fim da transação que grava a coluna,
+    `private.move_merged_occupation` leva ao principal pedidos abertos, listas de espera, perfis e preços na mesma
+    unidade; a aprovação só vai junto quando não falta documento, e atendimentos e pedidos encerrados não mudam.
   - `get_provider_page(p_slug text)` → dados públicos da página própria
     (prestador aprovado): perfil, ocupações aprovadas com status de registro, serviços
     ativos dessas ocupações, disponibilidade, avaliações publicadas (se a política permitir).

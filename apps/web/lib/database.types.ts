@@ -581,14 +581,14 @@ isOneToOne: true
                   ]
                 },"occupations": {
                   Row: {
-                    "area_slug": string,"created_at": string,"is_active": boolean,"name": string,"slug": string,"synonyms": (string)[]
+                    "area_slug": string,"created_at": string,"is_active": boolean,"merged_into": string | null,"name": string,"slug": string,"synonyms": (string)[]
                   }
                   ComputedFields: never
                   Insert: {
-                    "area_slug": string,"created_at"?: string,"is_active"?: boolean,"name": string,"slug": string,"synonyms"?: (string)[]
+                    "area_slug": string,"created_at"?: string,"is_active"?: boolean,"merged_into"?: string | null,"name": string,"slug": string,"synonyms"?: (string)[]
                   }
                   Update: {
-                    "area_slug"?: string,"created_at"?: string,"is_active"?: boolean,"name"?: string,"slug"?: string,"synonyms"?: (string)[]
+                    "area_slug"?: string,"created_at"?: string,"is_active"?: boolean,"merged_into"?: string | null,"name"?: string,"slug"?: string,"synonyms"?: (string)[]
                   }
                   Relationships: [
                     {
@@ -596,6 +596,12 @@ isOneToOne: true
       columns: ["area_slug"]
 isOneToOne: false
       referencedRelation: "areas"
+      referencedColumns: ["slug"]
+    },{
+      foreignKeyName: "occupations_merged_into_fkey"
+      columns: ["merged_into"]
+isOneToOne: false
+      referencedRelation: "occupations"
       referencedColumns: ["slug"]
     }
                   ]

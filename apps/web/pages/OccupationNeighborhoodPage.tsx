@@ -56,6 +56,7 @@ const OccupationNeighborhoodPage: React.FC = () => {
 
   if (!occupation) return <Navigate to="/categorias" replace />;
   if (!neighborhood) return <Navigate to={`/servicos/${occupation.slug}`} replace />;
+  if (occupation.slug !== slug) return <Navigate to={`/servicos/${occupation.slug}/${neighborhood.slug}`} replace />;
 
   const area = findArea(occupation.areaSlug);
   const base = `/servicos/${occupation.slug}`;

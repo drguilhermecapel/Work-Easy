@@ -87,7 +87,7 @@ export interface PrerenderModule {
   VERIFICATION_TEXT: Record<string, string>;
   PROVIDER_KIND_TEXT: Record<string, unknown>;
   BILLING_TEXT: Record<string, unknown>;
-  loadInputs: (root: string, warn?: (message: string) => void) => Inputs;
+  loadInputs: (root: string, warn?: (message: string) => void) => Inputs & { merged: { slug: string; into: string }[] };
   buildPages: (
     input: Inputs & { legalStatus?: string; siteUrl?: string; canRequest?: boolean; warn?: (message: string) => void },
   ) => Page[];
@@ -123,6 +123,8 @@ export interface PrerenderModule {
     limit?: number,
   ) => Array<{ name: string; xml: string }>;
   buildRobots: (base: string, siteUrl: string) => string;
+  REDIRECT_LIMIT: number;
+  buildRedirects: (base: string, merged: { slug: string; into: string }[]) => string;
   normalizeSiteUrl: (value: string | undefined, warn?: (message: string) => void) => string;
   requestEnabled: (env: Record<string, string>) => boolean;
   legalStatusOf: (env: Record<string, string>) => string;

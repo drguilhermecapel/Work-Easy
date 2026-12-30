@@ -5,6 +5,8 @@
 // Both come from the same statements (catalog/areas.json + catalog/policies.json ->
 // areas, occupations, occupation_policies; data/neighborhoods.json + data/neighborhood-coordinates.json ->
 // neighborhoods). An occupation with "active": false left the catalog and stays in the database (is_active, DD252).
+// "into" is the main service it became part of (merged_into, DD253); the main one also gets its names as synonyms, which
+// is how the server finds it by the old name.
 // Run with `npm run db:seed`; test/seed.test.ts fails when either file is out of date.
 //
 // data/neighborhoods.json holds the places served: the 96 districts of the city of São Paulo and
@@ -117,7 +119,7 @@ const policyValues = (slug, p) => [
 /**
  * Validates the catalog and builds the upsert statements (no header) in memory.
  * @param {{ areas: { areas: Array<{slug: string, name: string, description?: string, icon?: string,
- *   occupations: Array<{slug: string, name: string, synonyms?: string[], active?: boolean}>}> },
+ *   occupations: Array<{slug: string, name: string, synonyms?: string[], active?: boolean, into?: string}>}> },
  *   policies: Record<string, object>,
  *   neighborhoods: Array<{name: string, slug: string, zone: string, city?: string}>,
  *   coordinates?: Record<string, number[]> }} input
@@ -129,6 +131,12 @@ function buildCatalog({ areas, policies, neighborhoods, coordinates = {} }) {
 
   const occupationSlugs = new Set(occupations.map(o => o.slug));
   if (occupationSlugs.size !== occupations.length) throw new Error('duplicate occupation slug in catalog/areas.json');
+  const bySlug = new Map(occupations.map(o => [o.slug, o]));
+  const merged = occupations.filter(o => o.into !== undefined);
+  const lostMerges = merged.filter(o => o.active !== false || !bySlug.has(o.into) || bySlug.get(o.into).active === false);
+  if (lostMerges.length > 0) throw new Error(`"into" must go from a retired service to an active one: ${lostMerges.map(o => o.slug).join(', ')}`);
+  const names = new Map();
+  for (const o of merged) names.set(o.into, [...(names.get(o.into) ?? []), o.name.toLocaleLowerCase('pt-BR'), ...(o.synonyms ?? [])]);
   // The database refuses to add or approve an occupation without a policy (it cannot know which
   // documents to ask for), so the catalog must never ship one.
   const unpoliced = occupations.filter(o => !policies[o.slug]).map(o => o.slug);
@@ -147,12 +155,14 @@ function buildCatalog({ areas, policies, neighborhoods, coordinates = {} }) {
     sqlString(area.icon ?? null),
     sqlInt(index),
   ]);
-  const occupationRows = occupations.map(o => [
+  // The active ones first: a merged one points at a row that is already there
+  const occupationRows = [...occupations].sort((a, b) => Number(a.active === false) - Number(b.active === false)).map(o => [
     sqlString(o.slug),
     sqlString(o.areaSlug),
     sqlString(o.name),
-    sqlArray(o.synonyms ?? [], 'text'),
+    sqlArray([...new Set([...(o.synonyms ?? []), ...(names.get(o.slug) ?? [])])], 'text'),
     sqlBool(o.active !== false),
+    sqlString(o.into),
   ]);
   const policyRows = occupations.map(o => policyValues(o.slug, policies[o.slug]));
   const neighborhoodRows = [...neighborhoods]
@@ -168,7 +178,7 @@ function buildCatalog({ areas, policies, neighborhoods, coordinates = {} }) {
   };
   const statements = [
     ...upsert('areas', ['slug', 'name', 'description', 'icon', 'sort'], areaRows, 'slug'),
-    ...upsert('occupations', ['slug', 'area_slug', 'name', 'synonyms', 'is_active'], occupationRows, 'slug'),
+    ...upsert('occupations', ['slug', 'area_slug', 'name', 'synonyms', 'is_active', 'merged_into'], occupationRows, 'slug'),
     ...upsert('occupation_policies', POLICY_COLUMNS.map(([column]) => column), policyRows, 'occupation_slug'),
     ...upsert('neighborhoods', ['city', 'name', 'slug', 'zone', 'latitude', 'longitude'], neighborhoodRows, 'slug'),
   ];

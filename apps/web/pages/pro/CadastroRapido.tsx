@@ -123,7 +123,7 @@ const CadastroRapido: React.FC<{ onCreated?: () => void }> = ({ onCreated }) => 
   const isOpen = (answer: Pick<WorkerWaitlistEntry, 'occupationSlug'>): boolean => !answer.occupationSlug || isOpenFor(answer.occupationSlug, featured);
 
   const home = all.find(n => n.id === draft.neighborhoodId);
-  const open = isOpen(draft);
+  const open = isOpen({ occupationSlug: slug });
   const requirement = policy.data?.[slug];
   // The policy did not answer in time and the database refused the registration without the registry. One that arrives
   // after the wait asks nothing by itself: the page would turn while the person answers the next question
@@ -134,7 +134,9 @@ const CadastroRapido: React.FC<{ onCreated?: () => void }> = ({ onCreated }) => 
   // Only with a registration in sight: the waiting list keeps one service. Not before the owner's list arrives, or the
   // question could vanish while the person answers it
   const asksOthers = !!settings.data && open && !closedRide;
-  const others = (draft.others ?? []).filter(item => item !== slug && !!findActiveOccupation(item));
+  // By today's names: two that were merged are one, and it may be the main one
+  const others = [...new Set((draft.others ?? []).map(item => findActiveOccupation(item)?.slug))]
+    .filter((item): item is string => !!item && item !== slug);
   const name = draft.name ?? auth.profile?.full_name ?? '';
   const phone = draft.phone ?? formatPhoneBR(auth.profile?.phone);
   const missing = checkWorker({ ...draft, name, phone, occupation: !!occupation, district: !!home }, asksRegistry);

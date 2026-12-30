@@ -333,11 +333,17 @@ describe('what the person does: the main service and the others (DD252)', () => 
   it('a service that left the catalog says so, and can be kept or replaced', async () => {
     occupations = [occupationRow('azulejista')];
     renderPro('/pro/cadastro?parte=servicos');
-    expect(within(await mainList()).getByRole('button', { name: /^Azulejista/ })).toHaveTextContent(s.saiu);
+    expect(within(await mainList()).getByRole('button', { name: /^Azulejista/ })).toHaveTextContent(s.juntou('Pedreiro'));
     await userEvent.click(within(othersList()).getByRole('button', { name: 'Pedreiro' }));
     await userEvent.click(within(await mainList()).getByRole('button', { name: 'Pedreiro' }));
     await save();
     await waitFor(() => expect(saved()).toEqual([{ p_primary: 'pedreiro', p_others: ['azulejista'], p_registries: {} }]));
+  });
+
+  it('one that is not part of another only says that it left', async () => {
+    occupations = [occupationRow('armador-de-ferro')];
+    renderPro('/pro/cadastro?parte=servicos');
+    expect(within(await mainList()).getByRole('button', { name: /^Armador/ })).toHaveTextContent(s.saiu);
   });
 
   it('while the team reviews, the services are only read', async () => {
