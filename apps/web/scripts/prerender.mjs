@@ -226,7 +226,11 @@ const readJson = path => JSON.parse(readFileSync(path, 'utf8'));
  * data/seo-local.json, data/static-pages.json and content/legal/*.md.
  */
 export const loadInputs = (root, warn = console.warn) => {
-  const areas = readJson(join(root, 'catalog', 'areas.json')).areas;
+  // A service that left the catalog ("active": false, DD252) has no page, no link and no line in the sitemap
+  const areas = readJson(join(root, 'catalog', 'areas.json')).areas.map(area => ({
+    ...area,
+    occupations: area.occupations.filter(occupation => occupation.active !== false),
+  }));
   const policies = readJson(join(root, 'catalog', 'policies.json'));
   const neighborhoodsPath = join(root, 'data', 'neighborhoods.json');
   let neighborhoods = null;

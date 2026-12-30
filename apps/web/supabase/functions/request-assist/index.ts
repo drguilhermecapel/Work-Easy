@@ -51,7 +51,7 @@ const deps: AssistDeps = {
       listOccupations() {
         // PostgREST cuts a response at max_rows (1000), so read the catalog page by page
         return fetchAllRows<OccupationCandidate>(async (from, to) =>
-          (must(await caller.db.from('occupations').select('slug, name, synonyms').order('slug').range(from, to)) as
+          (must(await caller.db.from('occupations').select('slug, name, synonyms').eq('is_active', true).order('slug').range(from, to)) as
             | OccupationCandidate[]
             | null) ?? []);
       },

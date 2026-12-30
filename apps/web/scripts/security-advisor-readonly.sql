@@ -34,7 +34,7 @@ anon_expected AS (
     ('public.is_provider_approved(uuid)'),
     ('public.report_client_error(text,text,text,text,text)'),
     ('public.respond_quote(uuid,boolean,integer)'),
-    ('public.search_providers(text,uuid,integer,integer)'),
+    ('public.search_providers(text,uuid,integer,integer,text,integer)'),
     ('public.slug_available(text)')
   ) f(signature)
 ),

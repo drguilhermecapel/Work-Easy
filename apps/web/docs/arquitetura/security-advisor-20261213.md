@@ -47,7 +47,7 @@ O analisador remove comentários e acompanha chamadas qualificadas a `public` e 
 | `is_provider_approved(uuid)` | Predicado de aprovação pública do prestador. |
 | `report_client_error(text,text,text,text,text)` | Telemetria com limites e sanitização, sem retorno de registros. |
 | `respond_quote(uuid,boolean,integer)` | Resposta por token, com regras próprias de estado e valor. |
-| `search_providers(text,uuid,integer,integer)` | Busca pública de prestadores elegíveis. |
+| `search_providers(text,uuid,integer,integer,text,integer)` | Busca pública de prestadores elegíveis. |
 | `slug_available(text)` | Disponibilidade de endereço público. |
 
 ### As quatro exceções de serviço

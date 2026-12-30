@@ -132,7 +132,7 @@ select is(
         'ride_network_open()',
         -- plan CP-09 (DD208): the trip behind a link of 256 bits, for 60 minutes at most; null for anything else
         'ride_public_progress(text)',
-        'search_providers(text, uuid, integer, integer)', 'slug_available(text)',
+        'search_providers(text, uuid, integer, integer, text, integer)', 'slug_available(text)',
         'track_journey_step(text, text, text, uuid, boolean, text, text)'],
   'anon executes exactly the approved public RPC signatures');
 

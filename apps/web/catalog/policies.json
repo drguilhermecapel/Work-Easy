@@ -94,7 +94,7 @@
    "domicilio",
    "empresa_cliente"
   ],
-  "notes": "Reparos e instalações hidráulicas em casas e comércios. Rede de gás exige profissional habilitado e tem item próprio; desentupimento e caça-vazamento também.",
+  "notes": "Reparos e instalações hidráulicas em casas e comércios, com localização de vazamentos. Rede de gás exige profissional habilitado e tem item próprio; desentupimento também.",
   "confidence": "a_confirmar",
   "sources": [
    "https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/cbo/servicos/downloads/downloads",
@@ -416,7 +416,7 @@
    "domicilio",
    "empresa_cliente"
   ],
-  "notes": "Pisos laminados, vinílicos e de madeira; piso cerâmico e porcelanato é com o azulejista. Raspagem de taco e sinteco têm item próprio. Preço por m², com preparo do contrapiso combinado.",
+  "notes": "Pisos laminados, vinílicos e de madeira; piso cerâmico e porcelanato é com o pedreiro. Raspagem de taco e sinteco têm item próprio. Preço por m², com preparo do contrapiso combinado.",
   "confidence": "a_confirmar",
   "sources": []
  },

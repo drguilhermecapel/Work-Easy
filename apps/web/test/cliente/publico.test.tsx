@@ -171,6 +171,18 @@ describe('/p/:slug', () => {
     expect(document.body.textContent?.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()).not.toMatch(/verificad/);
   });
 
+  it('puts the main service first, whatever the order, and the others as tags (DD252)', async () => {
+    const service = (slug: string, name: string, is_primary = false) => ({ ...page().occupations[0], slug, name, is_primary });
+    fake.rpcs.get_provider_page = () => ({
+      data: page({ occupations: [service('passadeira', 'Passadeira'), service('diarista', 'Diarista', true), service('baba', 'Babá')], services: [], availability: [] }),
+      error: null,
+    });
+    renderAt('/p/ana-diarista');
+    expect((await screen.findByText(t.principal)).nextElementSibling).toHaveTextContent('Diarista');
+    expect(within(screen.getByRole('list', { name: t.tambem })).getAllByRole('listitem').map(item => item.textContent)).toEqual(['Passadeira', 'Babá']);
+    expect(screen.getByRole('link', { name: t.pedir })).toHaveAttribute('href', '/pedido?servico=diarista');
+  });
+
   it('asks for the service instead when the professional has no prices or hours, and says who gets the request', async () => {
     fake.rpcs.get_provider_page = () => ({ data: page({ services: [], availability: [] }), error: null });
     renderAt('/p/ana-diarista');

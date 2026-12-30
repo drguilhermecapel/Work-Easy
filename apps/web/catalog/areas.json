@@ -17,7 +17,11 @@
       "contrapiso",
       "reparo de parede",
       "assentamento de tijolo",
-      "obra de pedreiro"
+      "obra de pedreiro",
+      "azulejista",
+      "assentamento de azulejo",
+      "assentamento de porcelanato",
+      "colocar piso cerâmico"
      ]
     },
     {
@@ -46,7 +50,11 @@
       "instalação hidráulica",
       "encanamento",
       "troca de registro",
-      "instalação de vaso sanitário"
+      "instalação de vaso sanitário",
+      "caça-vazamento",
+      "caça vazamento",
+      "detecção de vazamento",
+      "cano estourado"
      ]
     },
     {
@@ -164,7 +172,8 @@
       "assentamento de porcelanato",
       "colocar piso cerâmico",
       "ladrilheiro"
-     ]
+     ],
+     "active": false
     },
     {
      "slug": "telhadista",
@@ -259,7 +268,8 @@
       "amarrador de ferro",
       "armação de viga e pilar",
       "ferreiro de obra"
-     ]
+     ],
+     "active": false
     },
     {
      "slug": "carpinteiro",
@@ -494,7 +504,7 @@
     {
      "slug": "redes-de-protecao",
      "name": "Redes de proteção",
-     "family": "Proteção e acessibilidade",
+     "family": "Portas, janelas e vidros",
      "synonyms": [
       "tela de proteção",
       "rede para janela",
@@ -611,7 +621,8 @@
       "cano estourado",
       "conta de água alta",
       "vazamento na parede"
-     ]
+     ],
+     "active": false
     },
     {
      "slug": "instalador-de-gas-e-aquecedor-a-gas",
@@ -776,7 +787,8 @@
       "reforma para idoso",
       "piso antiderrapante",
       "corrimão de apoio"
-     ]
+     ],
+     "active": false
     },
     {
      "slug": "montador-de-andaimes",
@@ -926,7 +938,8 @@
       "sistema pluvial",
       "captacao pluvial",
       "agua da chuva"
-     ]
+     ],
+     "active": false
     },
     {
      "slug": "envidracamento-de-sacadas-e-varandas",
@@ -18916,7 +18929,7 @@
     },
     {
      "slug": "secretario-executivo",
-     "name": "Secretariado executivo",
+     "name": "Secretária e secretariado executivo",
      "family": "Atendimento e secretariado",
      "synonyms": [
       "secretária executiva",

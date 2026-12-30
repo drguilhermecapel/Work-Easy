@@ -15,7 +15,7 @@ export const inicio = {
   ajudaMensagem: 'Olá! Preciso de ajuda com o meu cadastro no WorkEasy.',
 
   passos: {
-    comecar: { titulo: 'Crie o seu cadastro', texto: 'São 4 perguntas e, depois, as fotos dos seus documentos.', botao: 'Começar' },
+    comecar: { titulo: 'Crie o seu cadastro', texto: 'São poucas perguntas e, depois, as fotos dos seus documentos.', botao: 'Começar' },
     suspenso: {
       titulo: 'O seu cadastro está suspenso',
       texto: 'Você não recebe pedidos por enquanto. Fale com a equipe para saber o motivo e o que fazer.',

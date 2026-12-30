@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { kit } from '../../copy/comum/kit';
+import { cadastroRapido } from '../../copy/trabalho/cadastro';
 import { documentos } from '../../copy/trabalho/documentos';
 import { meuCadastro as t } from '../../copy/trabalho/meuCadastro';
 import { NEIGHBORHOODS, acceptedConsents, baseTables, functionData, functionError, occupationRow, ok, policyRow, providerRow, signInProvider, verificationPlanOf, type ProFake, type TableCall } from './fake';
@@ -139,13 +140,14 @@ describe('the registration of who was approved: a short list and one screen for 
     expect(screen.queryByText(t.jaTinha)).not.toBeInTheDocument();
   });
 
-  it('says that it was approved and lists the three parts, with where each one stands', async () => {
+  it('says that it was approved and lists the four parts, with where each one stands', async () => {
     renderPro('/pro/cadastro');
     expect(await screen.findByRole('heading', { level: 1, name: t.titulo })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: documentos.aprovadoTitulo })).toBeInTheDocument();
     expect(screen.getByText(t.aprovadoTexto)).toBeInTheDocument();
     const rows = within(screen.getByRole('region', { name: t.mudar })).getAllByRole('link');
     expect(rows.map(row => [row.getAttribute('href'), row.textContent])).toEqual([
+      ['/pro/cadastro?parte=servicos', `${t.partes.servicos}Diarista`],
       ['/pro/cadastro?parte=nome', `${t.partes.nome}Ana Souza`],
       ['/pro/cadastro?parte=bairros', `${t.partes.bairros}Lapa`],
       ['/pro/cadastro?parte=documentos', `${t.partes.documentos}${t.tudoEnviado}`],
@@ -155,10 +157,11 @@ describe('the registration of who was approved: a short list and one screen for 
     expect(document.body.textContent).not.toMatch(/Enviar para análise|Situação do cadastro/);
   });
 
-  it('says what the person does, and that only a person of the team changes it', async () => {
+  it('says every service of the person, the main one first', async () => {
     occupations = [occupationRow('diarista'), occupationRow('passadeira', { is_primary: false })];
     renderPro('/pro/cadastro');
-    expect(await screen.findByRole('region', { name: t.mudar })).toHaveTextContent('O que você faz: Diarista, Passadeira. Se estiver errado, fale com uma pessoa.');
+    await screen.findByRole('region', { name: t.mudar });
+    expect(screen.getByRole('link', { name: new RegExp(t.partes.servicos) })).toHaveTextContent('Diarista, Passadeira');
   });
 
   it('who waits for the answer has the same list, without a page that nobody sees yet', async () => {
@@ -230,7 +233,8 @@ describe('the registration of who was approved: a short list and one screen for 
     provider = providerRow({ status: 'draft' });
     documents = [];
     renderPro('/pro/cadastro');
-    expect(await screen.findByText('O que você faz: Diarista. Se estiver errado, fale com uma pessoa.')).toBeInTheDocument();
+    expect(await screen.findByText(t.oQueFaz('Diarista'))).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: t.partes.servicos })).toHaveAttribute('href', '/pro/cadastro?parte=servicos');
     expect(screen.getByRole('link', { name: t.partes.nome })).toHaveAttribute('href', '/pro/cadastro?parte=nome');
     expect(screen.getByRole('link', { name: t.partes.bairros })).toHaveAttribute('href', '/pro/cadastro?parte=bairros');
   });
@@ -250,6 +254,98 @@ describe('the registration of who was approved: a short list and one screen for 
     list.unmount();
     renderPro('/pro/cadastro?ver=tudo&parte=nome');
     expect(await part('nome')).toBeInTheDocument();
+  });
+});
+
+describe('what the person does: the main service and the others (DD252)', () => {
+  const s = t.servicos;
+  const mainList = () => screen.findByRole('list', { name: s.principal });
+  const othersList = () => screen.getByRole('list', { name: cadastroRapido.outrosOpcoes });
+  const names = (list: HTMLElement) => within(list).getAllByRole('button').map(button => button.textContent);
+  const save = () => userEvent.click(screen.getByRole('button', { name: t.nome.salvar }));
+  const saved = () => fake.rpcCalls.filter(call => call.name === 'save_my_occupations').map(call => call.args);
+  beforeEach(() => {
+    occupations = [occupationRow('diarista'), occupationRow('passadeira', { is_primary: false })];
+    fake.tables.occupation_policies = call => {
+      const wanted = (call.filters.find(([op]) => op === 'in')?.[2] ?? []) as string[];
+      return ok([
+        policyRow('diarista', { verification }), policyRow('pintor'),
+        policyRow('nutricionista', { regulated: true, registry_name: 'CRN', verification: ['documento_selfie', 'registro_profissional'] }),
+      ].filter(row => wanted.includes(row.occupation_slug as string)));
+    };
+    fake.rpcs.save_my_occupations = () => ok(null);
+  });
+
+  it('the main service changes with a tap, and the one of before becomes one of the others', async () => {
+    renderPro('/pro/cadastro?parte=servicos');
+    expect(await part('servicos')).toBeInTheDocument();
+    expect(within(await mainList()).getByRole('button', { pressed: true })).toHaveTextContent('Diarista');
+    // The main one is never offered as another one too
+    expect(names(othersList())).not.toContain('Diarista');
+    await userEvent.click(within(await mainList()).getByRole('button', { name: 'Passadeira' }));
+    expect(names(othersList())).not.toContain('Passadeira');
+    expect(within(othersList()).getByRole('button', { name: 'Diarista' })).toHaveAttribute('aria-pressed', 'true');
+    await save();
+    expect(saved()).toEqual([{ p_primary: 'passadeira', p_others: ['diarista'], p_registries: {} }]);
+    // Saved: back to the list, as with the place
+    expect(await screen.findByRole('region', { name: t.mudar })).toBeInTheDocument();
+  });
+
+  it('adds and takes off others, and says what each one means before saving', async () => {
+    renderPro('/pro/cadastro?parte=servicos');
+    await mainList();
+    await userEvent.click(within(othersList()).getByRole('button', { name: 'Pintor' }));
+    expect(screen.getByText(s.entra('Pintor'))).toBeInTheDocument();
+    await userEvent.click(within(othersList()).getByRole('button', { name: 'Passadeira' }));
+    expect(screen.getByText(s.sai('Passadeira'))).toHaveAttribute('role', 'status');
+    await save();
+    await waitFor(() => expect(saved()).toEqual([{ p_primary: 'diarista', p_others: ['pintor'], p_registries: {} }]));
+  });
+
+  it('asks for the number of a new service that needs one, and says when it is missing', async () => {
+    renderPro('/pro/cadastro?parte=servicos');
+    await mainList();
+    await userEvent.click(screen.getByRole('button', { name: cadastroRapido.outrosProcurar }));
+    await userEvent.type(screen.getByLabelText(cadastroRapido.listaRotulo), 'nutricionista');
+    await userEvent.click((await screen.findAllByRole('button', { name: /^Nutricionista/ }))[0]);
+    expect(await screen.findByRole('heading', { name: s.registroDe('Nutricionista') })).toBeInTheDocument();
+    await save();
+    expect(await screen.findByRole('alert')).toHaveTextContent(s.faltaRegistro('Nutricionista'));
+    expect(saved()).toEqual([]);
+    await userEvent.type(screen.getByLabelText(cadastroRapido.registroNumero), ' 123 ');
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(cadastroRapido.registroEstado) }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'São Paulo' }));
+    await save();
+    await waitFor(() =>
+      expect(saved()).toEqual([{ p_primary: 'diarista', p_others: ['passadeira', 'nutricionista'], p_registries: { nutricionista: { number: '123', uf: 'SP' } } }]));
+  });
+
+  it('a refusal keeps the answers on the screen', async () => {
+    fake.rpcs.save_my_occupations = () => offline;
+    renderPro('/pro/cadastro?parte=servicos');
+    await userEvent.click(within(await mainList()).getByRole('button', { name: 'Passadeira' }));
+    await save();
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(within(await mainList()).getByRole('button', { pressed: true })).toHaveTextContent('Passadeira');
+    expect(screen.getByRole('button', { name: t.nome.salvar })).toBeEnabled();
+  });
+
+  it('a service that left the catalog says so, and can be kept or replaced', async () => {
+    occupations = [occupationRow('azulejista')];
+    renderPro('/pro/cadastro?parte=servicos');
+    expect(within(await mainList()).getByRole('button', { name: /^Azulejista/ })).toHaveTextContent(s.saiu);
+    await userEvent.click(within(othersList()).getByRole('button', { name: 'Pedreiro' }));
+    await userEvent.click(within(await mainList()).getByRole('button', { name: 'Pedreiro' }));
+    await save();
+    await waitFor(() => expect(saved()).toEqual([{ p_primary: 'pedreiro', p_others: ['azulejista'], p_registries: {} }]));
+  });
+
+  it('while the team reviews, the services are only read', async () => {
+    provider = providerRow({ status: 'pending_review' });
+    renderPro('/pro/cadastro?parte=servicos');
+    expect(await screen.findByText(s.emAnalise)).toBeInTheDocument();
+    expect(screen.getByText(t.oQueFaz('Diarista, Passadeira'))).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.nome.salvar })).not.toBeInTheDocument();
   });
 });
 

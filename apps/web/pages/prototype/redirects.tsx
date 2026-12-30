@@ -1,7 +1,7 @@
 import React from 'react';
 import { Navigate, useSearchParams } from 'react-router-dom';
 import PageStatus from '../../components/PageStatus';
-import { findOccupation } from '../../catalog';
+import { findActiveOccupation } from '../../catalog';
 import { useAuth } from '../../contexts/AuthContext';
 
 /** /dashboard with a backend: the client's requests or the provider's panel, by session. */
@@ -17,6 +17,6 @@ export const DashboardRedirect: React.FC = () => {
 /** /register-provider with a backend: the real onboarding, keeping the service chosen on a service page. */
 export const RegisterProviderRedirect: React.FC = () => {
   const [params] = useSearchParams();
-  const occupation = findOccupation(params.get('ocupacao'));
+  const occupation = findActiveOccupation(params.get('ocupacao'));
   return <Navigate to={occupation ? `/pro/cadastro?ocupacao=${encodeURIComponent(occupation.slug)}` : '/pro/cadastro'} replace />;
 };

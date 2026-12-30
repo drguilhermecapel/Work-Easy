@@ -74,6 +74,11 @@ const sayWork = async (words = 'faço faxina', option = 'Diarista') => {
   await userEvent.type(await screen.findByLabelText(t.oQue), words);
   await userEvent.click(await screen.findByRole('button', { name: option }));
 };
+/** The optional question of who does only one thing: nothing to choose, "Continuar". */
+const noOthers = async () => {
+  await question(t.outros);
+  await tap(kit.next);
+};
 const sayDistrict = async (name = 'Lapa') => {
   await userEvent.type(await screen.findByLabelText(t.onde), name);
   await userEvent.click(await screen.findByRole('button', { name }));
@@ -122,6 +127,7 @@ describe('going back while the registration is being created', () => {
     fake.rpcs.start_provider = () => new Promise<Result>(resolve => { answer = resolve; }) as never;
     visit();
     await sayWork();
+    await noOthers();
     await sayDistrict();
     await sayName('Joana Lma');
     await sayPhone();
@@ -141,6 +147,7 @@ describe('going back while the registration is being created', () => {
     fake.rpcs.start_provider = () => new Promise<Result>(resolve => { answer = resolve; }) as never;
     visit();
     await sayWork('nutricionista', 'Nutricionista');
+    await noOthers();
     await sayDistrict();
     await sayName();
     await sayPhone();
@@ -150,6 +157,8 @@ describe('going back while the registration is being created', () => {
     await question(t.nome);
     await tap('Voltar do celular');
     await question(t.onde);
+    await tap('Voltar do celular');
+    await question(t.outros);
     await tap('Voltar do celular');
     const field = await screen.findByLabelText(t.oQue);
     await userEvent.clear(field);
@@ -171,6 +180,7 @@ describe('refused for the registry', () => {
     };
     visit();
     await sayWork('nutricionista', 'Nutricionista');
+    await noOthers();
     await sayDistrict();
     await sayName();
     await sayPhone();
@@ -185,6 +195,7 @@ describe('refused for the registry', () => {
     await userEvent.clear(field);
     await userEvent.type(field, 'faço faxina');
     await userEvent.click(await screen.findByRole('button', { name: 'Diarista' }));
+    await noOthers();
     await question(t.onde);
     for (const next of [t.nome, t.celular]) {
       await tap(kit.next);

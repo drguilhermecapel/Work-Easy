@@ -12,6 +12,8 @@ export interface WorkerDraft {
   phone: string | null;
   phrase: string;
   occupationSlug: string;
+  /** What else they do (DD252). Absent in a draft of before. */
+  others?: string[];
   neighborhoodId: string;
   /** The popular name tapped for the place ("Vila Madalena" is in Pinheiros), only to show it back. */
   neighborhoodKnown?: string;
