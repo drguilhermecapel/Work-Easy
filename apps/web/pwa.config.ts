@@ -77,8 +77,10 @@ export const workboxOptions = {
     {
       // Supabase and any other API: other origins, the /v1 paths of Supabase behind a custom domain,
       // and anything that carries credentials. Straight to the network, nothing stored.
+      // An image of another origin (the Asaas seal) is left to the page: what the worker fetches
+      // answers to connect-src, not to img-src, and the seal was blocked from the second visit on.
       urlPattern: ({ request, url, sameOrigin }: { request: Request; url: URL; sameOrigin: boolean }) =>
-        !sameOrigin ||
+        (!sameOrigin && request.destination !== 'image') ||
         /^\/(?:rest|auth|functions|storage|realtime)\/v1\//.test(url.pathname) ||
         request.headers.has('authorization') ||
         request.headers.has('apikey'),
