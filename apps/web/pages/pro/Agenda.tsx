@@ -766,9 +766,10 @@ const Agenda: React.FC = () => {
   const data = useAsync(() => load(provider.id), provider.id);
   const [error, setError] = useState<unknown>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  // The payment arrives while the person looks at the agenda (plan QT-09). Without one to wait for, a slow reread is
-  // enough: it keeps "Hoje" and "Amanhã" true on a phone that stays with the agenda open
-  const paying = Boolean(data.data?.receives && data.data.bookings.some(item => waitsForPayment(item)));
+  // The payment arrives while the person looks at the agenda (plan QT-09), and so can the approval of the account that
+  // receives it. Without a job to wait for, a slow reread is enough: it keeps "Hoje" and "Amanhã" true on a phone that
+  // stays with the agenda open
+  const paying = Boolean(data.data?.bookings.some(item => waitsForPayment(item)));
   usePolling(data.reload, { intervalMs: paying ? 20_000 : 300_000, slowIntervalMs: paying ? 60_000 : 300_000 });
 
   if (data.loading && !data.data) return <PageStatus />;
