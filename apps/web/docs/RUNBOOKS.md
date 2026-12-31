@@ -302,7 +302,7 @@ commit;
 
 **Sintoma.** O prestador vê a ativação do recebimento travada, ou recebe `onboarding_in_progress` (409), `payment_key_missing` (409) ou `already_onboarded`. Cobranças próprias do prestador (`charges-create`) falham com `provider_payment_account_missing` (409). O cancelamento de uma cobrança própria (`payments-void`) falha com `payment_key_missing`.
 
-**Como o código trata os estados** (`supabase/functions/asaas-onboard`). Em `provider_payment_accounts.status`, o código grava `creating`, `active`, `key_not_stored` e `key_not_returned`. O Asaas devolve a chave da subconta uma única vez. Se ela não entra no Vault, a conta é gravada mesmo assim, com um desses dois últimos estados. A reserva `creating` vale 5 minutos. Depois disso, a próxima chamada assume a reserva e chama `createAccount` de novo.
+**Como o código trata os estados** (`supabase/functions/asaas-onboard`). Em `provider_payment_accounts.status`, o código grava `creating`, `pending_kyc`, `active`, `key_not_stored` e `key_not_returned`. A conta nova entra em `pending_kyc` e passa a `active` quando o Asaas informa a aprovação geral (`general = APPROVED`); as telas de ganhos e de cobrança do prestador perguntam de novo quando abrem. O Asaas devolve a chave da subconta uma única vez. Se ela não entra no Vault, a conta é gravada mesmo assim, com um desses dois últimos estados. A reserva `creating` vale 5 minutos. Depois disso, a próxima chamada assume a reserva, procura a conta no Asaas pelo CPF ou CNPJ e só chama `createAccount` se não achar nenhuma (DD80).
 
 **Diagnóstico.**
 
@@ -340,15 +340,55 @@ select created_at, entity_id as asaas_event_id, data ->> 'event' as event,
  order by at desc;
 ```
 
-Quem depende da chave da subconta: cobranças do próprio prestador (`charges-create`, para clientes próprios e orçamentos). Cobranças da plataforma com split (`payments-create`) usam a carteira (`asaas_wallet_id`, lida por `getProviderWallet`), não a chave.
+Quem depende da chave da subconta: cobranças do próprio prestador (`charges-create`, para clientes próprios e orçamentos). Cobranças da plataforma com split (`payments-create`) usam a carteira (`asaas_wallet_id`, lida por `getProviderWallet`), e a chave serve para ler, na hora, se o Asaas aprovou a conta. Sem chave ou sem aprovação, as duas respondem `provider_payment_account_missing`.
 
 **Correção.**
 
 | Estado | Ação |
 |---|---|
-| `creating` com mais de 5 minutos e sem `asaas_wallet_id` | Procure no painel do Asaas uma subconta com o CPF ou CNPJ do prestador. Se não existe, libere a reserva com S13 e peça ao prestador que refaça a ativação. Se existe, a criação não deve ser repetida (ver abaixo). |
+| `creating` com mais de 5 minutos e sem `asaas_wallet_id` | Procure no painel do Asaas uma subconta com o CPF ou CNPJ do prestador. Se não existe, libere a reserva com S13 e peça ao prestador que refaça a ativação. Se existe, a criação não deve ser repetida, e a conta só é ligada depois de conferir de quem ela é (ver abaixo). |
 | `creating` recente | Espere 5 minutos. A ativação pode estar em andamento. |
-| `key_not_stored` ou `key_not_returned` | A chave não pode ser recuperada pelo banco. Abra chamado no Asaas com o `asaas_account_id`. Procedimento de nova chave **[incerto: não localizado na documentação aberta]**. Enquanto isso, o prestador recebe pela plataforma e não tem cobrança própria. |
+| `pending_kyc` | Nada a corrigir no banco. Confira a situação e os documentos pendentes no painel do Asaas. Se a conta já está aprovada lá, peça ao prestador que abra os ganhos: a situação é lida de novo nessa hora. |
+| `key_not_stored` ou `key_not_returned` | A chave não pode ser recuperada pelo banco. Abra chamado no Asaas com o `asaas_account_id`. Procedimento de nova chave **[incerto: não localizado na documentação aberta]**. Enquanto isso, o prestador não tem cobrança própria nem recebe com split, porque a aprovação é lida com essa chave; com o pagamento guardado (`escrow_enabled`), ele recebe pela chave Pix. Quando a chave chegar, siga "Com a chave nova em mãos", abaixo. |
+
+**Conta à espera há muito tempo.** O S10 não mostra `pending_kyc`, nem quando o Asaas recusa a conta. Uma vez por semana, veja quem espera há mais de 3 dias e confira no painel do Asaas:
+
+```sql
+select a.provider_id, p.display_name, a.asaas_account_id, a.created_at, now() - a.created_at as age
+  from public.provider_payment_accounts a
+  join public.providers p on p.id = a.provider_id
+ where a.status = 'pending_kyc' and a.created_at < now() - interval '3 days'
+ order by a.created_at;
+```
+
+**Com a chave nova em mãos** (`key_not_stored` ou `key_not_returned`), guarde-a e devolva a conta à espera da aprovação. Só guardar a chave não basta: a conta ficaria parada no estado antigo. Os dois comandos devolvem uma linha cada; se vierem vazios, o prestador não está nesse caso e nada mudou. Depois, apague o comando do histórico do editor.
+
+```sql
+begin;
+select public.store_provider_payment_secret(a.provider_id, '<chave nova>') is not null as guardada
+  from public.provider_payment_accounts a
+ where a.provider_id = '<provider_id>'
+   and a.status in ('key_not_stored', 'key_not_returned')
+   and a.asaas_account_id is not null
+   and a.asaas_wallet_id is not null;
+
+with stored as (
+  update public.provider_payment_accounts a
+     set status = 'pending_kyc'
+   where a.provider_id = '<provider_id>'
+     and a.status in ('key_not_stored', 'key_not_returned')
+     and a.asaas_account_id is not null
+     and a.asaas_wallet_id is not null
+     and a.api_key_secret_id is not null
+  returning a.provider_id, a.asaas_account_id, a.status
+)
+select provider_id, status,
+       private.audit('payment_account.manual_repair', 'provider_payment_accounts', provider_id::text,
+                     jsonb_build_object('reason', 'chave nova: <motivo>', 'status', status,
+                                        'asaas_account_id', asaas_account_id)) as audited
+  from stored;
+commit;
+```
 
 Liberar a reserva abandonada, só quando não existe subconta no Asaas para o CPF ou CNPJ:
 
@@ -361,22 +401,55 @@ delete from public.provider_payment_accounts
 commit;
 ```
 
-Se a subconta já existe no Asaas e a reserva está presa, o registro precisa ser completado com os dados do painel do Asaas. O código não sabe reconciliar isso. Não invente o `walletId`:
+Se a subconta já existe no Asaas e a reserva está presa, peça primeiro ao prestador que refaça a ativação: a função procura a conta pelo CPF ou CNPJ, confere de quem ela é e a recupera (ver "Recuperar ativação interrompida"). Complete o registro à mão só se isso não resolver.
+
+**Antes de ligar uma conta à mão, confira de quem ela é.** O bloco abaixo mostra se a conta é, ou já foi, de outro prestador, e só liga quando não é. Não invente o `walletId`:
 
 ```sql
 begin;
-update public.provider_payment_accounts
-   set asaas_account_id = '<conta_asaas>',
-       asaas_wallet_id = '<carteira_asaas>',
-       status = 'key_not_returned'
- where provider_id = '<provider_id>'
-   and status = 'creating';
-select private.audit('payment_account.manual_repair', 'provider_payment_accounts', '<provider_id>',
-                     jsonb_build_object('reason', 'reparo manual: <motivo>', 'status', 'key_not_returned'));
+select 'conta em uso' as origem, a.provider_id::text as prestador, a.created_at as quando, a.status as situacao
+  from public.provider_payment_accounts a
+ where a.asaas_account_id = '<conta_asaas>'
+   and a.provider_id <> '<provider_id>'
+union all
+select 'auditoria', l.entity_id, l.at, l.action
+  from public.audit_log l
+ where l.entity = 'provider_payment_accounts'
+   and l.data ->> 'asaas_account_id' = '<conta_asaas>'
+   and l.entity_id <> '<provider_id>'
+ order by quando;
+
+with linked as (
+  update public.provider_payment_accounts a
+     set asaas_account_id = '<conta_asaas>',
+         asaas_wallet_id = '<carteira_asaas>',
+         status = 'key_not_returned'
+   where a.provider_id = '<provider_id>'
+     and a.status = 'creating'
+     and not exists (select 1 from public.provider_payment_accounts o
+                      where o.asaas_account_id = '<conta_asaas>'
+                        and o.provider_id <> a.provider_id)
+     and not exists (select 1 from public.audit_log l
+                      where l.entity = 'provider_payment_accounts'
+                        and l.data ->> 'asaas_account_id' = '<conta_asaas>'
+                        and l.entity_id <> a.provider_id::text)
+  returning a.provider_id, a.asaas_account_id, a.status
+)
+select provider_id, asaas_account_id, status,
+       private.audit('payment_account.manual_repair', 'provider_payment_accounts', provider_id::text,
+                     jsonb_build_object('reason', 'reparo manual: <motivo>', 'status', status,
+                                        'asaas_account_id', asaas_account_id)) as audited
+  from linked;
 commit;
 ```
 
-**Verificação.** S10 sem a conta. A resposta de `asaas-onboard` traz `own_charges_enabled: true` quando a chave foi guardada. S12 não cresce mais.
+- **A primeira consulta veio vazia e a segunda devolveu uma linha.** A conta foi ligada, e a auditoria guardou qual.
+- **A primeira consulta trouxe outro prestador.** Nada foi ligado. Compare o nome, o CPF ou CNPJ, o e-mail e o celular da conta, no painel do Asaas, com os documentos aprovados no cadastro de quem pediu, e confirme o pedido pelo contato que está na conta do Asaas, não pelo contato novo.
+  - É a mesma pessoa com um login novo (excluiu a conta e voltou), e a conta não está em uso por outro login: repita o segundo comando sem o `and not exists` que lê `audit_log` e escreva no motivo quem conferiu e com que documento.
+  - Não é, ou há dúvida: não ligue. Quem errou o documento refaz a ativação com o próprio CPF ou CNPJ, sem nada a apagar: a reserva é retomada depois de 5 minutos.
+- **As duas vieram vazias.** A linha não está em `creating`. Volte ao diagnóstico.
+
+**Verificação.** S10 sem a conta. Uma conta ligada à mão fica em `key_not_returned` e continua em S10 até a chave nova ser guardada ("Com a chave nova em mãos", acima). Depois disso, ou na ativação refeita pelo prestador, ela sai de S10, fica em `pending_kyc` e passa a `active` quando o Asaas aprova e o prestador abre os ganhos. S12 não cresce mais.
 
 **Prevenção.**
 - S10 diariamente. Qualquer `creating` com mais de 5 minutos é alerta.
@@ -737,9 +810,9 @@ supabase db push --remote --skip-vault --dry-run
 
 **Correção.**
 
-1. **Não rode o workflow de novo** antes de entender o estado.
+1. **Leia a mensagem antes de repetir.** Com `deadlock detected` ou tempo esgotado, repetir é seguro: a publicação continua do arquivo que falhou. Com outra mensagem, entenda o estado primeiro.
 2. **Não altere migração já aplicada.** A regra é criar uma migração nova, não editar uma já aplicada (regra única em `ARQUITETURA.md`, "Testes e CI", desde 24/11/2026). Se o arquivo que falhou tem erro, o correto é uma migração nova com o timestamp seguinte, que trate o estado parcial.
-3. **Estado parcial.** Não verifiquei se a CLI aplica cada arquivo numa transação só **[incerto]**. Presuma estado parcial até conferir os objetos com S41.
+3. **Estado.** A CLI 3.8.0 aplica cada arquivo em uma transação só. Conferido em 31/12/2026, em banco local: nada do arquivo que falhou ficou, os anteriores ficaram e a repetição continuou dele. Confira os objetos com S41 mesmo assim.
 4. **Histórico do banco.** Só use `supabase migration repair --status applied|reverted <versão> --remote` depois de decidir o estado real. `reverted` apenas marca o histórico; não desfaz o SQL.
 
 ```bash
@@ -765,7 +838,7 @@ supabase migration repair --status applied <versão> --remote
 **Exportação, passo a passo.**
 
 1. Peça ao titular que gere pelo app. A função grava `data_requests` com `kind = 'export'`.
-2. Se o app não entregar, gere manualmente. A lista de tabelas e o filtro do dono estão em `supabase/functions/_shared/lgpd-export.ts` (`EXPORT_PLAN`). Para pagamentos, use as colunas autorizadas:
+2. Se o app não entregar, gere manualmente. A lista de tabelas e o filtro do dono estão em `supabase/functions/_shared/lgpd-export.ts` (`EXPORT_PLAN` e `LINKED_CHILDREN`). A função lê cada lista até o fim, de 1.000 em 1.000 linhas (`_shared/lgpd-export-reader.ts`). Uma cópia gerada antes da publicação da DD255 trazia no máximo 1.000 linhas por lista, sem avisar: quem tem listas maiores pode gerar outra. Para pagamentos, use as colunas autorizadas:
 
 ```sql
 select id, booking_id, quote_id, provider_id, payer_id, asaas_payment_id, method,
@@ -777,7 +850,7 @@ select id, booking_id, quote_id, provider_id, payer_id, asaas_payment_id, method
  order by created_at;
 ```
 
-3. **Confira o campo `unavailable`.** `account-export` lê `payments` e `provider_payment_accounts` só pelas colunas concedidas ao papel `authenticated` (`PAYMENT_COLUMNS` e `PROVIDER_PAYMENT_ACCOUNT_COLUMNS` em `_shared/lgpd-export.ts`; ver Apêndice A, item 1). Se mesmo assim `payments` ou `provider_payment_accounts` aparecer nesse campo, a leitura falhou: a função não para, e a exportação deve ser completada com a consulta do passo 2. Para contas de recebimento, use as colunas do grant (`provider_id`, `asaas_account_id`, `asaas_wallet_id`, `status`, `created_at`), nunca `api_key_secret_id`.
+3. **Confira o campo `unavailable`.** `account-export` lê `payments` e `provider_payment_accounts` só pelas colunas concedidas ao papel `authenticated` (`PAYMENT_COLUMNS` e `PROVIDER_PAYMENT_ACCOUNT_COLUMNS` em `_shared/lgpd-export.ts`; ver Apêndice A, item 1). Se mesmo assim `payments` ou `provider_payment_accounts` aparecer nesse campo, a leitura falhou: a função não para, e a exportação deve ser completada com a consulta do passo 2. Para contas de recebimento, use as colunas do grant (`provider_id`, `asaas_account_id`, `asaas_wallet_id`, `status`, `created_at`), nunca `api_key_secret_id`. `content_reports` também é lida por coluna (`CONTENT_REPORT_COLUMNS`): a cópia leva o que a pessoa denunciou e a situação, nunca a conta por trás do conteúdo nem a anotação de quem respondeu. Uma lista que falha no meio não sai pela metade: ela vai para `unavailable`.
 4. Entregue ao titular por canal que confirme identidade. Não envie o JSON completo por mensagem sem controle.
 5. Consulte os pedidos abertos:
 
@@ -790,7 +863,7 @@ select id, user_id, kind, status, created_at, completed_at
 
 **Exclusão, passo a passo.**
 
-1. **Pré-checagem.** Atendimentos em `paid`, `in_progress` ou `disputed` bloqueiam a exclusão (`active_bookings`, 409). Atendimentos `accepted` sem pagamento não bloqueiam: são cancelados com aviso à outra parte. Plantões futuros em que o titular é a família ou o cuidador atribuído são cancelados com aviso às outras partes. Uma oferta de plantão que o cuidador excluído ainda tinha expira, e o plantão volta a `open` se não sobrar outra oferta. Resolva antes os que bloqueiam:
+1. **Pré-checagem.** Atendimentos em `paid`, `in_progress` ou `disputed` bloqueiam a exclusão (`active_bookings`, 409). Atendimentos `accepted` sem pagamento não bloqueiam: são cancelados com aviso à outra parte. Plantões futuros em que o titular é a família ou o cuidador atribuído são cancelados com aviso às outras partes. Uma oferta de plantão que o cuidador excluído ainda tinha expira, e o plantão volta a `open` se não sobrar outra oferta. Se o titular gerencia equipes de plantão, as equipes e as escalas dele são apagadas com a conta, e quem ainda tinha plantão nelas recebe `shift_canceled_by_deletion`. Resolva antes os que bloqueiam:
 
 ```sql
 select count(*) as blocking_bookings
@@ -807,13 +880,14 @@ select count(*) as blocking_bookings
    5. grava `account.delete` no `audit_log`;
    6. apaga o usuário no Auth;
    7. marca `completed`.
-3. **Falha.** Se falhar nos passos 2 a 4, a função marca `failed`. Se falhar no passo 6, a função responde 500 e **a linha fica em `processing`**: a anonimização já aconteceu (Apêndice A, item 4). Diagnóstico e reparo:
+3. **Falha.** Se falhar nos passos 2 a 4, a função marca `failed`. Se falhar no passo 6, a função responde 500, marca `failed` e grava `account.delete_auth_failed` no `audit_log` (DD69): a anonimização já aconteceu e falta remover o login. Uma linha em `processing` há mais de uma hora é de uma execução que caiu no meio. Diagnóstico e reparo:
 
 ```sql
-select count(*) as processing
+select status, count(*)
   from public.data_requests
- where status = 'processing'
-   and created_at < now() - interval '1 hour';
+ where kind = 'delete'
+   and (status = 'failed' or (status = 'processing' and created_at < now() - interval '1 hour'))
+ group by status;
 ```
 
    - Peça ao titular que refaça a chamada. **[incerto: repetir é seguro depois da anonimização; confirmar em homologação antes]**.
@@ -825,7 +899,7 @@ update public.data_requests
    set status = 'completed',
        completed_at = now()
  where id = '<uuid>'
-   and status = 'processing';
+   and status in ('processing', 'failed');
 commit;
 ```
 
@@ -868,7 +942,7 @@ select (select count(*) from auth.users u where u.id = '<uuid>') as auth_users_l
 
 **Sintoma.** Ação administrativa que o admin não fez, configuração alterada sem registro, ou acesso suspeito.
 
-**Como as ações ficam registradas.** Ações administrativas passam por funções que gravam `audit_log` com `actor_id = auth.uid()`, então são atribuíveis ao admin. Ações feitas com service role têm `actor_id` nulo e não se atribuem a ninguém.
+**Como as ações ficam registradas.** Ações administrativas passam por funções que gravam `audit_log` com `actor_id = auth.uid()`, então são atribuíveis ao admin. Ações feitas com service role têm `actor_id` nulo e não se atribuem a ninguém. Nas corridas, `audit_log` recebe, entre outros, o custo da viagem interrompida e o seu pagamento (`ride.cost_confirmed`, `ride.cost_paid`), a decisão de uma devolução (`ride.refund_approved`, `ride.refund_declined`) e o fechamento de uma observação do piloto (`ride.observation_closed`). Outros atos do dinheiro da corrida ficam em `private.ride_order_events` e na tabela de cada ato, também com o autor: consulte as duas fontes. O andamento de uma ocorrência, a observação do piloto e a recuperação do código de embarque ficam na tabela de cada um (`private.ride_case_updates`, `private.ride_pilot_entries`, `private.ride_pin_recoveries`), com o autor.
 
 **Contenção (imediata).**
 
@@ -1062,7 +1136,7 @@ Estes pontos foram encontrados ao ler o código e conferir o banco. Não foram c
 2. **Evento sem cobrança não se reaplica.** Quando a cobrança ainda não existe no banco, o webhook responde 200 como `unknown_payment` e marca o evento como concluído. A corrida é real: `payments-create` grava a linha **depois** do `POST /payments` no Asaas. Não há reprocessamento automático nem alerta. **Corrigido em 24/11/2026 (DD67).** O evento de dinheiro sem cobrança local continua respondido com 200, mas não é mais marcado como concluído: fica com `processed_at` nulo e grava `payment_event.unknown_payment` no `audit_log`. Uma nova entrega do Asaas (ou o reenvio pelo painel) é aplicada. Continua sem reprocessamento automático: ver "Procedimentos da rodada de 24/11/2026", item 3.
 3. **Transição recusada some.** Em `asaas-webhook`, quando a regra do banco recusa a transição do atendimento, a função só registra no log e na resposta. Não grava `payment_event` nem `audit_log`. O pagamento fica `received` e o atendimento fica para trás sem trilha no banco. **Corrigido em 24/11/2026 (DD67).** A recusa grava `booking.transition_refused` no `audit_log` (entidade `bookings`, com a regra, o pagamento e o evento).
 4. **Exclusão de conta pode parar em `processing`.** Se `deleteAuthUser` falha depois da anonimização, a função responde 500 e não marca `failed`. A linha de `data_requests` fica em `processing`. A anonimização já aconteceu. **Corrigido em 24/11/2026 (DD69).** A função marca o pedido como `failed` e grava `account.delete_auth_failed`; a resposta continua 500 `auth_delete_failed`.
-5. **Ativação de conta pode criar subconta duplicada.** Se a função cai depois de `createAccount` e antes de `savePaymentAccount`, a chave se perde e a reserva é retomada depois de 5 minutos, chamando `createAccount` de novo. Comportamento do Asaas para CPF ou CNPJ repetido **[incerto]**. **Parcial em 24/11/2026 (DD70); recuperação implementada depois (DD80), só com fakes.** A gravação da conta é tentada 3 vezes; se nenhuma funciona, `payment_account.orphan` guarda os ids do Asaas. Agora, quando `claimOnboarding` retoma uma reserva parada, `asaas-onboard` busca a subconta por `GET /v3/accounts?cpfCnpj=` antes de criar: com uma conta que bate, gera chave nova (`POST /v3/accounts/{id}/accessTokens`) e responde `recovered: true`; com duas ou mais, responde 409 `onboarding_ambiguous`. **Nada disso foi chamado no Asaas real.** A geração de chave exige painel e IP autorizado (ver "Recuperar ativação interrompida" abaixo) **[incerto]**.
+5. **Ativação de conta pode criar subconta duplicada.** Se a função cai depois de `createAccount` e antes de `savePaymentAccount`, a chave se perde e a reserva é retomada depois de 5 minutos, chamando `createAccount` de novo. Comportamento do Asaas para CPF ou CNPJ repetido **[incerto]**. **Parcial em 24/11/2026 (DD70); recuperação implementada depois (DD80), só com fakes.** A gravação da conta é tentada 3 vezes; se nenhuma funciona, `payment_account.orphan` guarda os ids do Asaas. Agora, quando `claimOnboarding` retoma uma reserva parada, `asaas-onboard` busca a subconta por `GET /v3/accounts?cpfCnpj=` antes de criar: com uma conta que bate, gera chave nova (`POST /v3/accounts/{id}/accessTokens`) e responde `recovered: true`; com duas ou mais, responde 409 `onboarding_ambiguous`. **Nada disso foi chamado no Asaas real.** A geração de chave exige painel e IP autorizado (ver "Recuperar ativação interrompida" abaixo) **[incerto]**. **Completado em 31/12/2026:** antes de ligar uma conta, a função confere também no `audit_log` se ela foi de outro prestador, inclusive de quem já excluiu o login. Quando a criação para no meio (o Asaas cria a conta e a resposta não chega, ou a função cai antes de gravar), confira a identidade no painel do Asaas antes de completar qualquer registro à mão.
 6. **Pro não rebaixa sem job.** Em `ed8aa38`, `providers.plan` não volta a `free` quando o período pago acaba e nenhum evento chega. O job que faz isso (`workeasy-expire-pro-plans`) está no HEAD `5805947` e na base local, mas não em `ed8aa38`; não verifiquei a aplicação em produção.
 7. **Duas fontes para a carência do Pro.** `PRO_GRACE_DAYS` (função) e `platform_settings.pro_grace_days` (job [SEG-S1]) precisam ser iguais, e nada as sincroniza. **Corrigido em 24/11/2026 (DD68).** O webhook lê `platform_settings.pro_grace_days`; `PRO_GRACE_DAYS` vale só quando a chave não pode ser lida.
 8. **Duplicata de notificação.** Se a gravação do resultado falha depois do envio, a linha fica em `sending` e é reenviada depois de 10 minutos. Não confirmei se a Cloud API do WhatsApp aceita chave de idempotência **[incerto]**.
@@ -1151,7 +1225,7 @@ select slug, name from public.neighborhoods where slug in ('moema','vila-mariana
 2. Decida a providência com as ferramentas que já existem: ocultar a avaliação (moderação de avaliações, `docs/operacao/07`), suspender o profissional em `/admin/prestadores/:id`, ou nenhuma.
 3. Encerre a denúncia: "Encerrar com providência" ou "Arquivar sem providência", com anotação. Isso só registra a decisão (`report.resolved` no `audit_log`); não muda o conteúdo.
 
-Denúncia de pedido não tem link para o cliente: a conta por trás do pedido está em `content_reports.target_user_id`, visível só a admin. Quando a conta que denunciou é excluída, o relato e a autoria são apagados e a denúncia continua na fila.
+Denúncia de pedido não tem link para o cliente: a conta por trás do pedido está na coluna `target_user_id` de `public.admin_list_reports()`, que só a equipe chama (pela tabela `content_reports` a API não entrega essa coluna). Quando a conta que denunciou é excluída, o relato e a autoria são apagados e a denúncia continua na fila.
 
 ### 3. Evento de pagamento sem cobrança (`payment_event.unknown_payment`)
 
@@ -1192,13 +1266,24 @@ select provider_id, status, asaas_account_id, asaas_wallet_id, created_at
  where provider_id = '<provider_id>';
 ```
 
-**O que conferir.** A linha de `provider_payment_accounts` deve estar em `creating`, sem carteira. Confira no painel do Asaas que a subconta existe com os ids do registro. Se `key_stored` é `true`, a chave está no Vault e a linha pode ser completada com os ids e `status = 'active'` (com a service role; siga o caso 3 deste documento). Se é `false`, a chave se perdeu: o estado certo é `key_not_stored` e o suporte do Asaas precisa emitir chave nova. Não apague a linha `creating` sem conferir: a próxima tentativa do prestador criaria outra subconta.
+**O que conferir.** A linha de `provider_payment_accounts` deve estar em `creating`, sem carteira. Confira no painel do Asaas que a subconta existe com os ids do registro e, com a primeira consulta do caso 3 deste documento, que ela não é nem foi de outro prestador. Se `key_stored` é `true`, a chave está no Vault e a linha pode ser completada com os ids e `status = 'pending_kyc'` (com a service role; siga o caso 3 deste documento); ela passa a `active` com a aprovação do Asaas. Se é `false`, a chave se perdeu: o estado certo é `key_not_stored` e o suporte do Asaas precisa emitir chave nova. Não apague a linha `creating` sem conferir: a próxima tentativa do prestador criaria outra subconta.
 
 ### 5. Remoção do cadastro no Asaas depois do prazo (DD41)
 
 Não há automação: depois da exclusão da conta, a chave da subconta pode não existir mais, e o prazo é fiscal.
 
-1. Liste as contas excluídas há mais de 5 anos que tiveram conta de recebimento. A data é a de `data_requests.completed_at` do pedido `delete`; o vínculo com a subconta está em `provider_payment_accounts.asaas_account_id` enquanto a linha existir.
+1. Liste as contas excluídas há mais de 5 anos que tiveram conta de recebimento. A data é a de `data_requests.completed_at` do pedido `delete`; o vínculo com a subconta sai de `provider_payment_accounts` com o login e fica no `audit_log` (`payment_account.unlinked`; para quem saiu antes da migração `20261231125001`, `payment_account.create` ou `payment_account.recovered`):
+
+```sql
+select l.at as closed_at, l.entity_id as provider_id, l.data ->> 'asaas_account_id' as asaas_account_id
+  from public.audit_log l
+ where l.action = 'payment_account.unlinked'
+   and l.at < now() - interval '5 years'
+   and not exists (select 1 from public.provider_payment_accounts a
+                    where a.asaas_account_id = l.data ->> 'asaas_account_id')
+ order by l.at;
+```
+
 2. Confirme com o contador que o prazo de guarda acabou para aquele cadastro (DD14 e DD41; o prazo exato depende de validação).
 3. Peça a remoção da subconta ao Asaas. O caminho (painel, API ou atendimento) não foi conferido [incerto]; registre no `audit_log`, com a service role, o que foi pedido e a resposta.
 4. Não remova enquanto houver cobrança em aberto, disputa ou obrigação fiscal pendente na subconta.
@@ -1253,9 +1338,9 @@ curl "${H[@]}" -d '{"limit":20,"cursor":"<next_cursor>"}' $BASE/asaas-webhooks-s
 **O que mudou.** Se a função cai depois de `createAccount` e antes de gravar a conta, a reserva (`creating`) é retomada depois de 5 minutos. Agora, nesse caso, `asaas-onboard` busca `GET /v3/accounts?cpfCnpj=<dígitos>` com a chave da conta-raiz antes de criar:
 
 - **Nenhuma conta.** Cria como antes.
-- **Uma conta** (só vale item com `cpfCnpj` igual ao do pedido, com `id` e `walletId`; e que não esteja ligada a outro prestador no banco). Não cria outra. Gera chave nova com `POST /v3/accounts/{id}/accessTokens` (nome `WorkEasy`, sem expiração), guarda no Vault, grava a linha com `status = 'active'` e responde 201 com `recovered: true`. O `audit_log` recebe `payment_account.recovered`. O webhook dessa conta não é registrado aqui: rode `asaas-webhooks-sync` para o prestador.
+- **Uma conta** (só vale item com `cpfCnpj` igual ao do pedido, com `id` e `walletId`; e que não seja, nem tenha sido, de outro prestador: a função lê `provider_payment_accounts` e, para quem já excluiu o login, o `audit_log`). Não cria outra. Gera chave nova com `POST /v3/accounts/{id}/accessTokens` (nome `WorkEasy`, sem expiração), guarda no Vault, grava a linha com `status = 'pending_kyc'` e responde 201 com `recovered: true`. O `audit_log` recebe `payment_account.recovered`. O webhook dessa conta não é registrado aqui: rode `asaas-webhooks-sync` para o prestador.
 - **Geração de chave recusada (401 ou 403).** A conta é gravada com `status = 'key_not_returned'` e o prestador recebe a mensagem de suporte. O `audit_log` recebe `payment_account.recovered_without_key`.
-- **Duas ou mais contas, ou conta já ligada a outro prestador.** Responde 409 `onboarding_ambiguous` e grava `payment_account.onboarding_ambiguous`. Nada é criado e a reserva não é liberada. Decida no painel do Asaas qual conta é do prestador.
+- **Duas ou mais contas, ou conta que é ou foi de outro prestador.** Responde 409 `onboarding_ambiguous` e grava `payment_account.onboarding_ambiguous`, com `accounts_found`: `2` ou mais, há várias contas com o documento; `1`, a conta é ou foi de outro prestador. Nada é ligado, nenhuma chave é pedida e a reserva não é liberada. Com `2` ou mais, decida no painel do Asaas qual conta é do prestador. Com `1`, faça a conferência de identidade do caso 3 deste documento antes de ligar qualquer conta. A mesma regra vale para a conta que o Asaas devolve como recém-criada.
 - **Falha na própria busca.** Responde 502 sem criar e sem liberar a reserva; o prestador pode tentar de novo.
 
 Depois de um 400 em `createAccount`, a função faz **uma** busca por `cpfCnpj` e, se achar a conta, entra no mesmo fluxo. A resposta do Asaas a CPF repetido não está documentada, então não há código de erro tratado.
@@ -1271,7 +1356,7 @@ Provado em 24/11/2026 (DD94). O edge-runtime 1.77.4 ignora `DENO_CERT` ao ler o 
 Duas camadas, ambas a partir de `apps/web`:
 
 - **`npm run test:deno`** (só precisa do `deno` 2.9.6 no PATH). Roda em Deno os mesmos arquivos de `test/functions` que o vitest roda em Node, sem alterá-los: `supabase/functions/_test/deno.json` troca o import `vitest` por `supabase/functions/_test/vitest.ts` (describe/it de `@std/testing/bdd`, expect de `@std/expect`, `vi.fn`/`vi.spyOn` mínimos). Faz a checagem de tipos do Deno (a mesma do `deno check`) e usa `--frozen` com o lock próprio `supabase/functions/_test/deno.lock`; o `deno.lock` das funções não muda. Ficam de fora (lista `test.exclude` no mesmo `deno.json`) só os arquivos que carregam código do app (`lib/`, `services/`) com `vi.mock`. O que o app envia entra por `test/functions/appRequests.ts`: `app-requests.test.ts` (vitest) prova que os serviços do app montam exatamente esses corpos e `app-requests-handlers.test.ts` (vitest e Deno) os entrega aos handlers reais. `supabase/functions/_test/vitest_test.ts` confere que o substituto falha quando deve.
-- **`npm run test:e2e-functions`** (`scripts/e2e-functions.mjs`). Precisa da stack local de pé com a imagem do edge-runtime, Docker, `psql`, `openssl` e a porta 443 livre na máquina. Gera numa pasta temporária fora do repositório uma CA, o certificado e o arquivo de ambiente; sobe um servidor HTTPS falso para Asaas (`https://host.docker.internal/v3`), Resend, WhatsApp e Anthropic; grava o pacote de CAs no volume de cache do edge-runtime (lido no boot por `SSL_CERT_FILE`, com `DENO_TLS_CA_STORE=system`, DD94); sobe `supabase functions serve --env-file <temporário>` e aponta `api.resend.com`, `graph.facebook.com` e `api.anthropic.com` para a máquina no `/etc/hosts` do contêiner. Cria administrador, prestador aprovado (pelo caminho de revisão) e cliente com a chave de serviço e exercita: `asaas-onboard`, `subscriptions-manage` e o pagamento da assinatura pelo webhook da conta raiz, `charges-create` com o corpo do app (e a recusa de `customer`), `asaas-webhook` da subconta (token errado recusado; `PAYMENT_RECEIVED` deixa `payments.status = received` com `received_at`), `asaas-webhooks-sync` (403 para quem não é admin, `dry_run` sem escrita no Asaas), `quote-assist`, `notify-dispatch` (só quando a fila não tem linha de outro usuário) e `account-delete`, conferindo no banco. No fim apaga o que criou, varre as tabelas atrás de sobras e derruba o runtime; ficam só as linhas do `audit_log` (a tabela só aceita inserção). Código de saída 0 só com todas as verificações e a limpeza completas. Recusa começar se outro `functions serve` do projeto estiver de pé (o contêiner é o mesmo). `E2E_KEEP=1` mantém a pasta temporária, com o log do runtime.
+- **`npm run test:e2e-functions`** (`scripts/e2e-functions.mjs`). Precisa da stack local de pé com a imagem do edge-runtime, Docker, `psql`, `openssl` e a porta 443 livre na máquina. Gera numa pasta temporária fora do repositório uma CA, o certificado e o arquivo de ambiente; sobe um servidor HTTPS falso para Asaas (`https://host.docker.internal/v3`), Resend, WhatsApp e Anthropic; grava o pacote de CAs no volume de cache do edge-runtime (lido no boot por `SSL_CERT_FILE`, com `DENO_TLS_CA_STORE=system`, DD94); sobe `supabase functions serve --env-file <temporário>` e aponta `api.resend.com`, `graph.facebook.com` e `api.anthropic.com` para a máquina no `/etc/hosts` do contêiner. Cria administrador, prestador aprovado (pelo caminho de revisão) e cliente com a chave de serviço e exercita: `asaas-onboard`, `subscriptions-manage` e o pagamento da assinatura pelo webhook da conta raiz, `charges-create` com o corpo do app (e a recusa de `customer`), `asaas-webhook` da subconta (token errado recusado; `PAYMENT_RECEIVED` deixa `payments.status = received` com `received_at`), `asaas-webhooks-sync` (403 para quem não é admin, `dry_run` sem escrita no Asaas), `quote-assist`, `notify-dispatch` (só quando a fila não tem linha de outro usuário), `account-delete` e a conta de recebimento de quem excluiu o login (outro cadastro com o mesmo CPF recebe `onboarding_ambiguous`), conferindo no banco. No fim apaga o que criou, varre as tabelas atrás de sobras e derruba o runtime; ficam só as linhas do `audit_log` (a tabela só aceita inserção). Código de saída 0 só com todas as verificações e a limpeza completas. Recusa começar se outro `functions serve` do projeto estiver de pé (o contêiner é o mesmo). `E2E_KEEP=1` mantém a pasta temporária, com o log do runtime.
 
 ## Ver antes de publicar (prévia e jornadas no celular)
 
@@ -1432,7 +1517,7 @@ select policyname, cmd from pg_policies where schemaname = 'realtime' and tablen
 
 Sem a linha `ride_live_read`, rode `select private.install_ride_live_policy();` e confira o `true`. Enquanto isso as telas relêem a cada 5 s, sem perda. **Suspeita de posição vista por terceiro:** desligue a liberação (vale na hora) e a chave das telas ao vivo; depois rode `node scripts/check-ride-live-channel.mjs` no ensaio e confira se "Allow public access" está desligado no projeto.
 
-Ao fechar o turno, confrontar pedidos, trechos, consentimentos, extras, recibos, repasses e ocorrências. A chegada ao local ou o término da viagem pode disparar uma atualização de previsão; o início, conclusão e pagamento do atendimento dependem de eventos do próprio serviço. [O16](operacao/16-rede-propria-de-motoristas.md) · [Portões de avanço](operacao/08-metricas-e-portoes.md#rede-direta)
+Ao fechar o turno, confrontar pedidos, trechos, consentimentos, extras, recibos, repasses e ocorrências. Quem dirigiu, viajou, pagou ou dividiu a tarifa de um trecho não decide o dinheiro dele: outro administrador financeiro decide e executa a devolução, a contestação do emissor, a comissão em dinheiro, o dinheiro não confirmado, o repasse da parte patrocinada, o valor do voucher retido e o custo da viagem interrompida. Quem alugou um carro deixa aquela locação para outra pessoa também. Se houver só um, a decisão espera a segunda pessoa. A chegada ao local ou o término da viagem pode disparar uma atualização de previsão; o início, conclusão e pagamento do atendimento dependem de eventos do próprio serviço. [O16](operacao/16-rede-propria-de-motoristas.md) · [Portões de avanço](operacao/08-metricas-e-portoes.md#rede-direta)
 
 Na revisão do dossiê, usar o fluxo autenticado de arquivos, a política de coleta da região e o expurgo por classe. A referência de protocolo no documento basta para associar o parecer; o revisor acessa a prova integral pelo controle designado, com horário e autoria registrados. Antes do primeiro despacho, conferir job de expurgo, links de curta duração, retirada de acesso na conclusão e uma avaliação em aparelho real. [Dossiê de motoristas](arquitetura/dossie-de-motoristas.md) · [Procedimento da homologação Asaas](arquitetura/asaas-sandbox-corridas.md)
 
@@ -1440,7 +1525,7 @@ Na mesa de cotação, cada solicitante informa só o ponto que lhe compete. O op
 
 Na corrida agendada, a autorização das duas áreas precisa cobrir a chegada prevista, incluindo o tempo de aproximação após a atribuição. Antes de começar a aproximação e antes do embarque, o servidor verifica também a validade do motorista, a situação do serviço, as partes e a janela aceita. Se o atendimento mudar, o plantão contata passageiro e pagador, confirma o cancelamento do trecho comprometido e solicita nova medição e aceite. O endereço exato pertence ao caso de rota. A reserva do serviço permite conferir bairro quando a solicitação contém esse dado. Uma mudança de número, complemento ou ponto de acesso comunicada pelas partes requer conferência humana e nova cotação. Para quem já embarcou, o plantão coordena a chegada segura e preserva os custos efetivos.
 
-Ao abrir o piloto real, verificar o orçamento e a janela em `private.ride_pilot` e a cobertura em `private.ride_coverage`. Registrar o custo de plantão e os demais compromissos externos no orçamento antes de criar viagens. Cada trecho reserva uma vez o preço autorizado deduzível do teto. A pausa impede novas inclusões e compromissos e preserva o atendimento de quem já está em trânsito. O painel de medição fica em `/admin/corridas/piloto`.
+Ao abrir o piloto real, verificar o orçamento e a janela em `private.ride_pilot` e a cobertura em `private.ride_coverage`. Registrar o custo de plantão e os demais compromissos externos no orçamento antes de criar viagens. Cada trecho reserva uma vez o preço autorizado deduzível do teto. A pausa impede novas inclusões e compromissos e preserva o atendimento de quem já está em trânsito. O painel de medição fica em `/admin/corridas/piloto`. Encerrar uma observação grava quem encerrou (`closed_by`, e `ride.observation_closed` em `audit_log`). Nas encerradas antes desta regra, o autor fica vazio.
 
 ### Plantão humano e protocolos da rede direta
 
@@ -1449,6 +1534,17 @@ Antes de cada janela, a operação confirma quem terá acesso ao painel como tit
 O participante escolhe **Pedir ajuda com o trecho** para consultar a equipe de plantão, o contato, o horário e os protocolos que abriu. Fora do plantão, a interface informa a próxima janela configurada quando houver. Abrir um pedido registra um protocolo mesmo sem equipe online. O operador acompanha em `/admin/corridas` os pedidos de ajuda, recibos incompletos e viagens que entraram em revisão após exclusão de conta. Assumir o protocolo vincula o responsável escalado. Na troca de turno, o novo titular ou suplente assume os casos do operador que saiu.
 
 Para encerrar, registrar o desfecho estruturado após prestar atendimento, reagendar, verificar o custo, encaminhar a ocorrência ou confirmar duplicidade. Para encaminhamento, assegurar continuidade pelo canal responsável e preservar o protocolo na passagem de turno. O solicitante consulta o resultado no próprio trecho. Encerrar o protocolo não altera a viagem, o atendimento ou o livro financeiro. A conciliação e os ajustes seguem seus procedimentos e autorizações próprios. A equipe pode tratar os casos abertos durante uma pausa de novas corridas. A fila mostra todos os abertos e os 50 fechamentos mais recentes.
+
+**Depois de restringir um motorista.** O sistema devolve para a busca as viagens aceitas que não começaram e tira o motorista das partidas de van que ainda não saíram. Isso vale para tudo o que a pessoa tinha aceitado dirigir, mesmo que a ocorrência tenha sido como passageira. Confira o que sobra:
+
+1. **Viagem a caminho ou com o passageiro a bordo.** Ela não para sozinha. Fale com o passageiro e acompanhe pelo protocolo.
+2. **Viagem que ficou com o motorista.** Em `/admin/auditoria`, filtre a entidade `ride_legs` e procure `ride.restricted_trip_kept`. Ela não pôde trocar de motorista, por exemplo porque já tem pagamento, e não vai começar. Avise o passageiro, que cancela pela tela dele, ajude com outra corrida e siga a conciliação.
+3. **Van sem motorista.** Em `/admin/corridas/modalidades`, designe outro motorista para cada partida que mostra "sem motorista designado".
+4. **Van que já saiu.** Se a hora da saída já passou, ela continua com o motorista e com a lista de passageiros, e a saída é marcada no nome dele. Fale com ele e acompanhe pelo protocolo. Se a van atrasou e ainda está parada, use "Retirar motorista" e designe outro.
+
+**O que a pessoa restrita vê.** O motorista lê o motivo e o prazo, e recorre, em "Restrição da operação", na tela de dirigir e no painel completo. O pedido de veículo autônomo ou de locação que ela já tinha feito não é confirmado nem entregue até a restrição acabar; recusar ou cancelar continua possível.
+
+**Quem não pode cuidar do caso.** Quem relatou, dirigiu ou viajou não assume a ocorrência nem decide o recurso; o recurso também não é decidido por quem restringiu. Se as duas pessoas da escala estiverem impedidas, coloque uma terceira na escala antes do prazo de retorno.
 
 ## Pagamento retido (sinais L07 e L08, DD240)
 
@@ -1461,7 +1557,7 @@ Com `escrow_enabled` ligada, o cliente paga na conta Asaas da plataforma e a par
 **L07, confirmado e não enviado.** Consultar a última tentativa:
 
 ```sql
-select o.booking_id, o.status, o.failure_reason, o.amount_cents, o.created_at, o.finished_at
+select o.payment_id, o.status, o.failure_reason, o.amount_cents, o.created_at, o.finished_at
 from public.provider_payouts o where o.payment_id is not null order by o.created_at desc limit 20;
 ```
 

@@ -1,0 +1,544 @@
+funcao,modo,search_path,dono,quem_executa,guarda,chamada_pelo_codigo,situacao
+"accept_proposal(uuid,tstzrange)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,alterada nesta revisão
+"accept_request_offer(uuid,integer)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"accept_service_commission(text,text)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+accept_shift_offer(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,alterada nesta revisão
+"ack_ride_alert(uuid,uuid,integer)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+ack_ride_driver_notice(uuid),definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+"admin_accept_provider_refund(uuid,integer,integer,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por require_ride_finance_admin),sim,alterada nesta revisão
+"admin_advance_ride_rental(uuid,text,uuid,integer,text,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,alterada nesta revisão
+admin_ai_usage(),definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+"admin_cancel_ride_pool_departure(uuid,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+"admin_cancel_shuttle_departure(uuid,text,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+admin_city_interest_summary(),definer,"vazio, fixo",postgres,pessoa conectada,administração,não,mantida
+"admin_close_ride_invoice(uuid,date,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por require_ride_finance_admin),sim,mantida
+"admin_close_service_commission(text,text,timestamp with time zone)",definer,"vazio, fixo",postgres,pessoa conectada,administração,não,mantida
+"admin_confirm_live_ride_cost(uuid,uuid,integer,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por confirm_ride_cost),sim,mantida
+"admin_confirm_simulated_ride_cost(uuid,uuid,integer,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por confirm_ride_cost),sim,mantida
+"admin_decide_invoice_dispute(uuid,boolean,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por require_ride_finance_admin),sim,mantida
+"admin_designate_shuttle_driver(uuid,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+admin_driver_waitlist_summary(),definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+"admin_funnel_daily(date,date)",definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+admin_get_payment_raw(uuid),definer,"vazio, fixo",postgres,pessoa conectada,administração,não,mantida
+"admin_journey_funnel(date,date)",definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+"admin_liquidity_gates(date,text[])",definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+"admin_list_reports(text,integer,integer)",definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+admin_log_document_view(text),definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+admin_mark_shuttle_departed(uuid),definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+"admin_o17_exclude_criterion(uuid,uuid,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por o17_admin),sim,mantida
+"admin_o17_freeze_criteria(uuid,text,text,text,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por o17_admin),sim,mantida
+"admin_o17_prepare_first_window(uuid,text,text,jsonb)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por o17_admin),sim,mantida
+"admin_o17_record_acceptance(uuid,text,text,text,text,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por o17_admin),sim,mantida
+"admin_o17_record_availability(uuid,uuid,timestamp with time zone,timestamp with time zone,text,date)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por o17_admin),sim,mantida
+"admin_o17_record_proof(uuid,uuid,text,text,text,date,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por o17_admin),sim,mantida
+"admin_o17_remove_criterion(uuid,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por o17_admin),sim,mantida
+"admin_o17_save_criterion(uuid,uuid,text,text,text,text,text,text,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por o17_admin),sim,mantida
+admin_o17_scoreboard(),definer,"vazio, fixo",postgres,pessoa conectada,administração (por o17_admin),sim,mantida
+"admin_publish_service_commission(text,text,text,timestamp with time zone)",definer,"vazio, fixo",postgres,pessoa conectada,administração,não,mantida
+"admin_record_issuer_split_return(uuid,integer,text,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por require_ride_finance_admin),sim,alterada nesta revisão
+"admin_record_order_funding_payout(uuid,integer,text,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por require_ride_finance_admin),sim,alterada nesta revisão
+"admin_record_ride_cost_disbursement(uuid,uuid,integer,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por require_ride_finance_admin),sim,alterada nesta revisão
+"admin_record_ride_transit_interruption(uuid,uuid,timestamp with time zone,timestamp with time zone,text,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+"admin_remove_ride_transit_connection(uuid,integer,uuid,integer)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+"admin_resolve_dispute(uuid,booking_status,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+"admin_resolve_report(uuid,text,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+"admin_resolve_ride_av_support(uuid,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+"admin_resolve_ride_issuer(uuid,boolean,integer,integer,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por require_ride_finance_admin),sim,alterada nesta revisão
+"admin_resolve_ride_voucher_hold(uuid,text,text,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por require_ride_finance_admin),sim,alterada nesta revisão
+admin_review_counts(),definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+"admin_review_dependent(uuid,boolean,text,date)",definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+"admin_review_document(uuid,boolean,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,alterada nesta revisão
+"admin_review_fleet_assignment(uuid,boolean,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+"admin_review_payment(uuid,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+"admin_revoke_ride_guest_invite(uuid,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+"admin_ride_activation_decide(uuid,uuid,boolean,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_activation_admin_ok),sim,mantida
+"admin_ride_activation_disable(uuid,text,jsonb,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_activation_admin),sim,mantida
+admin_ride_activation_overview(),definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+"admin_ride_activation_propose(uuid,text,jsonb,jsonb,text,timestamp with time zone)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_activation_admin),sim,mantida
+"admin_ride_activation_withdraw(uuid,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_activation_admin),sim,mantida
+admin_ride_appeals(),definer,"vazio, fixo",postgres,pessoa conectada,administração (por safety_operator),sim,alterada nesta revisão
+admin_ride_area_interest(),definer,"vazio, fixo",postgres,pessoa conectada,administração,não,mantida
+admin_ride_av_registry(),definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+"admin_ride_av_rehearse_event(uuid,text,text,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+admin_ride_av_trip(uuid),definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+admin_ride_block_tariffs(),definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+admin_ride_closed_invoices(),definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+"admin_ride_decide_appeal(uuid,boolean,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por safety_operator),sim,alterada nesta revisão
+admin_ride_dependents(),definer,"vazio, fixo",postgres,pessoa conectada,administração,não,mantida
+admin_ride_fleet_assignments(),definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+admin_ride_guest_invites(),definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+admin_ride_intercity_corridors(),definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+admin_ride_invoice_collection(uuid),definer,"vazio, fixo",postgres,pessoa conectada,administração (por require_ride_finance_admin),sim,mantida
+admin_ride_minor_clearances(),definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+admin_ride_organizations(),definer,"vazio, fixo",postgres,pessoa conectada,administração (por require_ride_finance_admin),sim,mantida
+admin_ride_party_queue(),definer,"vazio, fixo",postgres,pessoa conectada,administração (por admin_ride_party_queue_before_vouchers),sim,mantida
+admin_ride_pool_registry(),definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+admin_ride_pool_schedule(uuid),definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+admin_ride_psp_reviews(uuid),definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+admin_ride_rental_booking(uuid),definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+admin_ride_rentals(),definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+admin_ride_reserve_policies(),definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+"admin_ride_restrict(uuid,text,text,text,integer)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por safety_operator),sim,alterada nesta revisão
+admin_ride_safety_cases(),definer,"vazio, fixo",postgres,pessoa conectada,administração (por safety_operator),sim,alterada nesta revisão
+"admin_ride_safety_simulation(uuid,jsonb,jsonb,text,timestamp with time zone)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_activation_admin),sim,mantida
+admin_ride_settlement(uuid),definer,"vazio, fixo",postgres,pessoa conectada,administração (por require_ride_finance_admin),sim,mantida
+admin_ride_shuttle_line_departures(uuid),definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+admin_ride_shuttle_lines(),definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+"admin_ride_support_action(uuid,text,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+admin_ride_support_queue(),definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_support_queue_before_modality_erasure),sim,mantida
+admin_ride_taxi_moto_registry(),definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+admin_ride_transit_registry(),definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+admin_ride_usage(integer),definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+"admin_save_ride_av_partner(uuid,text,text,text,text,text,text,timestamp with time zone,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+"admin_save_ride_av_zone(uuid,uuid,text,text[],time without time zone,time without time zone,text,text,integer,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_av_save_zone_before_configured_view),sim,mantida
+"admin_save_ride_block_tariff(uuid,text,text,integer,integer,integer,integer,integer,text,timestamp with time zone)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+"admin_save_ride_intercity_corridor(text,text,text,text,text,text,integer,integer,timestamp with time zone,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+"admin_save_ride_moto_clearance(uuid,text,text,boolean,integer,text,timestamp with time zone,text,text[],text[],timestamp with time zone)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+"admin_save_ride_pool_corridor(uuid,text,text,integer,integer,integer,integer,jsonb,text,timestamp with time zone,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+"admin_save_ride_pool_departure(uuid,uuid,timestamp with time zone)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+"admin_save_ride_pool_policy(text,integer,integer,integer,integer,text,timestamp with time zone,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+"admin_save_ride_pool_schedule(uuid,time without time zone,integer,text,timestamp with time zone,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+"admin_save_ride_rental_offer(uuid,uuid,text,text,text,timestamp with time zone,timestamp with time zone,integer,integer,integer,text,text,integer,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+"admin_save_ride_rental_partner(uuid,text,text,text,text,integer,timestamp with time zone,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+"admin_save_ride_reserve_policy(text,integer,integer,integer,text,timestamp with time zone,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+"admin_save_ride_shuttle_departure(uuid,uuid,timestamp with time zone,integer)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+"admin_save_ride_shuttle_line(uuid,text,text,text,integer,integer,text,timestamp with time zone,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+"admin_save_ride_taxi_fare_rule(uuid,text,text,integer,integer,integer,jsonb,text,text,timestamp with time zone)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+"admin_save_ride_taxi_permit(uuid,text,text,timestamp with time zone)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+"admin_save_ride_transit_connection(uuid,integer,uuid,integer,integer,boolean,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+"admin_save_ride_transit_inventory(uuid,text,text,integer,text,timestamp with time zone)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+"admin_save_ride_transit_line(uuid,uuid,text,text,text,text,timestamp with time zone,boolean,jsonb)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+"admin_save_ride_transit_operator(uuid,text,text,text[],timestamp with time zone,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_registry_admin),sim,mantida
+"admin_save_ride_voucher_program(uuid,uuid,text,integer,integer,integer,text[],text[],text,timestamp with time zone,timestamp with time zone,text,boolean,text,text,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por require_ride_finance_admin),sim,mantida
+"admin_search_misses(date,date)",definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+"admin_seed_ride_position(uuid,double precision,double precision)",definer,"vazio, fixo",postgres,pessoa conectada,administração,não,permissão alterada nesta revisão
+"admin_set_market_dispatch(text,text,integer,integer,integer)",definer,"vazio, fixo",postgres,pessoa conectada,administração,não,permissão alterada nesta revisão
+"admin_set_minor_driver_clearance(uuid,text,timestamp with time zone)",definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+"admin_set_occupation_approval(uuid,text,boolean,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,alterada nesta revisão
+"admin_set_provider_status(uuid,provider_status,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,alterada nesta revisão
+"admin_set_registry_status(uuid,text,registry_status,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,alterada nesta revisão
+"admin_set_setting(text,jsonb)",definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+"admin_settle_ride_cash_commission(uuid,integer,text,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por require_ride_finance_admin),sim,alterada nesta revisão
+admin_shuttle_departures(),definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+"admin_simulate_ride_payment_event(uuid,uuid,text,integer,integer)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por require_ride_finance_admin),sim,mantida
+admin_switchboard(),definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+admin_today(),definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+"admin_verify_ride_account(uuid,text,timestamp with time zone)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por require_ride_finance_admin),sim,mantida
+"admin_void_order_refund(uuid,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por require_ride_finance_admin),sim,alterada nesta revisão
+"admin_void_ride_cash_report(uuid,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por require_ride_finance_admin),sim,alterada nesta revisão
+admin_waitlist_summary(),definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+admin_worker_waitlist_summary(),definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+ai_pilot_available(text),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+anonymize_user(uuid),definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+"available_slots(uuid,date,integer)",definer,"vazio, fixo",postgres,"visitante, pessoa conectada e serviço",identidade da sessão,sim,alterada nesta revisão
+background_check_purge_candidates(),definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,alterada nesta revisão
+"become_provider(text,text,text,text,text)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"begin_ai_pilot_call(uuid,text,uuid,integer,text,text)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+block_provider(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por add_block),sim,mantida
+block_request_author(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"book_direct(uuid,uuid,tstzrange,text,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,alterada nesta revisão
+"book_instant(uuid,uuid,tstzrange,integer,uuid,text)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,alterada nesta revisão
+booking_address(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,alterada nesta revisão
+"call_now(uuid,integer)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,alterada nesta revisão
+"call_now_range(text,uuid)",definer,"vazio, fixo",postgres,"visitante, pessoa conectada",identidade da sessão,sim,alterada nesta revisão
+"cancel_shift(uuid,text)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,alterada nesta revisão
+cancel_shifts_for_user_deletion(uuid),definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,alterada nesta revisão
+cancel_unpaid_accepted_bookings_for_user(uuid),definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+care_access(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+caregiver_shifts(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,alterada nesta revisão
+"check_in(uuid,text,numeric,numeric)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+claim_charge(text),definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+claim_notifications(integer),definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+claim_ride_alerts(),definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,não,mantida
+claim_ride_live_account(uuid),definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,não,mantida
+claim_ride_offer_alerts(),definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+claim_ride_sandbox_account(uuid),definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,não,mantida
+compute_platform_fee(uuid),definer,"vazio, fixo",postgres,pessoa conectada e serviço,identidade da sessão,sim,mantida
+"create_own_booking(uuid,text,tstzrange,integer,text)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,alterada nesta revisão
+custom_access_token_hook(jsonb),definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,não,mantida
+decline_request_offer(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"driver_accept_now(uuid,uuid,timestamp with time zone)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"driver_airport_queue(uuid,boolean,double precision,double precision,double precision)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+"driver_decide_offer(uuid,uuid,timestamp with time zone,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"driver_decide_shift(uuid,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+driver_go_offline(boolean),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"driver_go_online(double precision,double precision,double precision,text,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+"driver_heartbeat(timestamp with time zone,double precision,double precision,double precision,double precision,double precision)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+driver_mode_tasks(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+driver_navigation(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"driver_offer_seen(uuid,text)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+driver_opportunities(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+driver_preferences(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+driver_presence(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"driver_reach_waypoint(uuid,integer)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"driver_refuse_taxi_route(uuid,text,text,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+"driver_release_reservation(uuid,uuid,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+"driver_save_preferences(text,timestamp with time zone,integer)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+driver_shuttle_manifest(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"driver_stop_leg(uuid,uuid,text,text)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+driver_waitlist_open(),definer,"vazio, fixo",postgres,"visitante, pessoa conectada",sem identidade: motivo em docs/arquitetura/auditoria-de-funcoes-20261231.md,sim,mantida
+"drop_ride_device(uuid,text)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+"export_ride_municipal(timestamp with time zone,timestamp with time zone,uuid,integer)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,não,mantida
+"finish_ai_pilot_call(uuid,text,integer,integer,integer,integer)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+"forget_device(uuid,text)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+get_provider_page(text),definer,"vazio, fixo",postgres,"visitante, pessoa conectada e serviço",sem identidade: motivo em docs/arquitetura/auditoria-de-funcoes-20261231.md,sim,mantida
+get_provider_payment_secret(uuid),definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+get_quote_by_token(uuid),definer,"vazio, fixo",postgres,"visitante, pessoa conectada e serviço",sem identidade: motivo em docs/arquitetura/auditoria-de-funcoes-20261231.md,sim,alterada nesta revisão
+held_charge_terms(uuid),definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+held_money_of_user(uuid),definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+"held_payout_open(uuid,integer,integer)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,alterada nesta revisão
+held_payout_queue(),definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+"instant_options(text,uuid,date,text)",definer,"vazio, fixo",postgres,"visitante, pessoa conectada",identidade da sessão,sim,mantida
+is_admin(),definer,"vazio, fixo",postgres,"visitante, pessoa conectada e serviço",identidade da sessão,sim,mantida
+is_provider_approved(uuid),definer,"vazio, fixo",postgres,"visitante, pessoa conectada e serviço",sem identidade: motivo em docs/arquitetura/auditoria-de-funcoes-20261231.md,não,mantida
+"join_city_waitlist(text,text)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,não,mantida
+"join_driver_waitlist(text,text,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"join_worker_waitlist(text,uuid,text)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+leave_city_waitlist(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,não,mantida
+leave_driver_waitlist(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+leave_worker_waitlist(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"log_event(text,text,text,jsonb)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+log_search_miss(text),definer,"vazio, fixo",postgres,"visitante, pessoa conectada",sem identidade: motivo em docs/arquitetura/auditoria-de-funcoes-20261231.md,sim,mantida
+mark_background_check_purged(uuid),definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+"mark_quote_completed(uuid,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+my_blocks(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,alterada nesta revisão
+my_devices(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,não,permissão alterada nesta revisão
+my_driver_waitlist(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+my_private_records(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,não,permissão alterada nesta revisão
+my_receiving_key(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,permissão alterada nesta revisão
+my_request_offers(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,alterada nesta revisão
+my_waitlists_export(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+my_worker_waitlist(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+notification_devices(uuid),definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+notification_opened(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,não,permissão alterada nesta revisão
+"offer_shift(uuid,uuid[])",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por owns_household),sim,alterada nesta revisão
+open_requests_for_me(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"open_support_task(text,jsonb)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+payout_context(uuid),definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+"payout_record(uuid,text,text,integer,text)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+"payout_save_key(uuid,text,text,text)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+"payout_start(uuid,uuid,integer)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+provider_verification_plan(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"publish_service_project_notice(uuid,integer,tstzrange)",invoker,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por publish_service_project_notice),sim,mantida
+"record_ai_pilot_event(uuid,text)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"record_ride_driver_reward(uuid,uuid,uuid,text,integer,text)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,não,mantida
+"record_ride_sandbox_financial_event(uuid,uuid,text,integer,integer)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,não,mantida
+record_signup_source(text),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"record_verified_live_ride_event(uuid,uuid,text,integer,integer,integer,integer)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,não,mantida
+"register_city_interest(text,text)",definer,"vazio, fixo",postgres,"visitante, pessoa conectada",sem identidade: motivo em docs/arquitetura/auditoria-de-funcoes-20261231.md,sim,mantida
+"register_device(text,text,jsonb,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,permissão alterada nesta revisão
+"release_charge(text,uuid)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+renotify_request(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por own_request),sim,alterada nesta revisão
+report_channel_status(jsonb),definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+"report_client_error(text,text,text,text,text)",definer,"vazio, fixo",postgres,"visitante, pessoa conectada",sem identidade: motivo em docs/arquitetura/auditoria-de-funcoes-20261231.md,sim,mantida
+"report_content(text,uuid,text,text)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"report_review(uuid,timestamp with time zone,text,text)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por report_content),sim,mantida
+request_live_status(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por own_request),sim,permissão alterada nesta revisão
+request_media_study(text),invoker,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por request_media_study),não,mantida
+request_responders(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por own_request),sim,permissão alterada nesta revisão
+"reschedule_own_booking(uuid,tstzrange,tstzrange,boolean)",invoker,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por reschedule_own_booking),sim,mantida
+"resend_quote(uuid,text,jsonb,uuid,text,text,date,text)",invoker,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"respond_quote(uuid,boolean,integer,text)",definer,"vazio, fixo",postgres,"visitante, pessoa conectada e serviço",identidade da sessão,sim,alterada nesta revisão
+"ride_accept_offer(uuid,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_command),sim,mantida
+"ride_access_options(uuid,timestamp with time zone)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+ride_account_invite(text),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_account_statement(uuid,date)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_require_account_role),sim,mantida
+"ride_add_order_component(uuid,text,integer,text,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_address_reverse_allowed(),definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+ride_admin_external_apps(),definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_admin_external_apps_before_direct),não,mantida
+"ride_admin_set_external_app(uuid,text,boolean,jsonb,text,timestamp with time zone,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_activation_admin),não,mantida
+"ride_admin_set_external_apps_enabled(uuid,boolean,text,timestamp with time zone,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_activation_admin),não,mantida
+ride_aftercare(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_amendment_state(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,alterada nesta revisão
+"ride_answer_companion(text,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_find_companion_invite),sim,alterada nesta revisão
+"ride_answer_fare_share(uuid,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_answer_guest_invite(text,boolean,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_find_guest_invite),sim,mantida
+"ride_answer_rider_invite(text,boolean,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_find_rider_invite),sim,mantida
+"ride_appeal(uuid,text)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_apply_driver(text),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+"ride_apply_order_benefit(uuid,uuid,integer)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_attach_incident(uuid,text,text,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_av_confirm(uuid,boolean,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_lock_live_profile),sim,mantida
+"ride_av_decline(uuid,text,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_lock_live_profile),sim,mantida
+ride_av_my_trips(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+"ride_av_partner_event(uuid,text,uuid,text,timestamp with time zone,text)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,não,mantida
+"ride_av_request(text,text,timestamp with time zone,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_lock_live_profile),sim,mantida
+ride_av_trip(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por is_admin),sim,mantida
+ride_av_zones(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+"ride_begin_dossier(text,text,text,text,text)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_block_options(text,timestamp with time zone)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+"ride_block_pair(uuid,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,alterada nesta revisão
+ride_block_state(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_book_rental(uuid,integer,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_lock_live_profile),sim,mantida
+"ride_book_shuttle_seat(uuid,integer,integer,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_lock_live_profile),sim,mantida
+ride_can_transmit(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_cancel_preview(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_cancel_shuttle_seat(uuid,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_case_update(uuid,text,text,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_cash_balance_pix(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_cash_confirm(uuid,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_cash_report(uuid,integer,integer,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_chat_send(uuid,text,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_choose_class(uuid,text,timestamp with time zone)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+"ride_claim_invoice_send(uuid,text)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+"ride_claim_order_refund(uuid,text)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+"ride_claim_order_send(uuid,text)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+ride_claim_route(uuid),definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+"ride_claim_withdrawal_send(uuid,text)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,alterada nesta revisão
+"ride_class_menu(uuid,timestamp with time zone,jsonb)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+"ride_class_options(uuid,timestamp with time zone)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+"ride_close_observation(uuid,boolean,integer,integer)",definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,alterada nesta revisão
+ride_communication(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_companion_invite(text),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_companion_progress(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,alterada nesta revisão
+"ride_complete_route(uuid,jsonb,jsonb)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+"ride_configure_shift(text,timestamp with time zone,timestamp with time zone)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+"ride_consent(uuid,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_contest_rental_damage(uuid,text,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_lock_live_profile),sim,mantida
+"ride_create_family(text,integer,text,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_open_account),sim,mantida
+"ride_create_fleet(text,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_open_account),sim,mantida
+"ride_create_organization(text,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_open_account),sim,mantida
+ride_dashboard(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_decide_amendment(uuid,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_decide_dossier(uuid,boolean,date,date,date,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+"ride_decide_extension(uuid,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_decide_order_review(uuid,boolean,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por require_ride_finance_admin),sim,alterada nesta revisão
+"ride_decide_trip_grant(uuid,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_organization),sim,mantida
+"ride_decline_offer(uuid,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_command),sim,mantida
+"ride_device(text,text,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_dispute_invoice_line(uuid,text,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_require_account_role),sim,mantida
+ride_dossier(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_dossier_attach(uuid,uuid,text,text)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+ride_dossier_due(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_dossier_expired_files(),definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+"ride_dossier_file_path(uuid,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,alterada nesta revisão
+ride_dossier_queue(),definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+ride_dossier_upload_target(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_driver_diary(date,integer,integer,integer)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_economics_driver),sim,mantida
+"ride_driver_statement(date,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_economics_driver),sim,mantida
+"ride_enroll(uuid,text,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+ride_erasure_account_plan(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_estimate_gate(uuid,text,jsonb,jsonb)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+"ride_estimate_options(uuid,text,text,integer,integer,double precision,double precision)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+ride_export_my_data(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,não,mantida
+"ride_external_direct_handoff(text,text)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_external_direct),não,mantida
+ride_external_direct_options(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_external_direct),não,mantida
+ride_external_direct_public(),definer,"vazio, fixo",postgres,"visitante, pessoa conectada",sem identidade: motivo em docs/arquitetura/auditoria-de-funcoes-20261231.md,não,mantida
+"ride_external_handoff(text,text,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_external_apps),não,mantida
+"ride_external_leg_handoff(text,text,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_lock_live_profile),não,mantida
+ride_external_leg_options(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_external_apps),não,mantida
+ride_external_options(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_external_apps),não,mantida
+"ride_find_invoice_payment(uuid,text)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+"ride_fleet_assign(uuid,uuid,text,text,timestamp with time zone,timestamp with time zone,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_require_account_role),sim,mantida
+"ride_fleet_end_assignment(uuid,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_require_account_role),sim,mantida
+"ride_fleet_overview(uuid,date)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_fleet_overview_before_receiving),sim,mantida
+"ride_fleet_save_vehicle(uuid,text,text,text,text,text,date,date,date)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_require_account_role),sim,mantida
+ride_forget_place(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_geocode_areas(jsonb),definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+ride_geocode_gate(uuid),definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+"ride_guardian_escalate(uuid,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_safety_case),sim,mantida
+ride_guardian_watch(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_safety_status),sim,mantida
+ride_guest_invite(text),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_guest_price_open(),definer,"vazio, fixo",postgres,"visitante, pessoa conectada",sem identidade: motivo em docs/arquitetura/auditoria-de-funcoes-20261231.md,sim,mantida
+ride_incident_file(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_intercity_options(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+"ride_invite_companion(text,text[],boolean,integer,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+"ride_invite_fare_code(uuid,uuid,integer,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_invite_fare_share),sim,mantida
+"ride_invite_guest(uuid,uuid,uuid,text,jsonb,timestamp with time zone,integer,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_organization),sim,mantida
+"ride_invite_member(uuid,text,text,integer,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_require_account_role),sim,mantida
+"ride_invite_rider(uuid,text,integer,text,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_lock_live_profile),sim,mantida
+ride_invoice(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_invoice_before_collection),sim,mantida
+ride_invoice_export(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_invoice_for),sim,mantida
+ride_issue_pin(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_issuer_status(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_join_account(text,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_consume_account_invite),sim,mantida
+ride_leg_points(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_unamended_points),não,mantida
+ride_live_can_read(text),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,não,mantida
+ride_live_claim_send(uuid),definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+ride_live_find_charge(uuid),definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+"ride_live_observe_charge(uuid,text,text,integer,text,integer,text,integer,integer,integer,integer,text)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+ride_live_payment_view(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_live_payment_view),sim,mantida
+"ride_live_prepare_charge(uuid,uuid)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+"ride_live_route_claim(uuid,uuid)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+"ride_live_route_commit(uuid,uuid,integer,jsonb)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+ride_make_share_code(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_mark_at_pickup(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_market_catalog(text,text,timestamp with time zone)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_measure_commit(uuid,uuid,bigint,integer,integer,jsonb)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+"ride_measure_input(uuid,uuid)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+ride_my_accounts(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+ride_my_cessions(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+ride_my_companions(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+ride_my_places(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_my_rentals(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+ride_my_rider_invites(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+ride_my_withdrawal_terms(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_navigation_data(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_network_open(),definer,"vazio, fixo",postgres,"visitante, pessoa conectada",sem identidade: motivo em docs/arquitetura/auditoria-de-funcoes-20261231.md,sim,mantida
+"ride_no_show(uuid,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_notify_me(jsonb),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,não,mantida
+ride_notify_me_cancel(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_notify_me_status(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_observe_invoice_payment(uuid,text,jsonb)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+"ride_observe_order_payment(uuid,text,jsonb)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+ride_offer_assistance(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_open_help(uuid,text)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_open_invoice_payment(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_open_payment_order(uuid,text)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_order_desk(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,alterada nesta revisão
+"ride_order_provider_intent(uuid,text)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+ride_order_receipt(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_order_receipt_before_receiving),sim,mantida
+ride_order_statement(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,alterada nesta revisão
+"ride_org_report(uuid,date)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_org_report_before_invoices),sim,mantida
+ride_passenger_updates(boolean),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_pickup_cue(uuid,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_pilot_report(),definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+"ride_pool_answer(uuid,boolean,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_pool_answer_before_privacy),sim,mantida
+ride_pool_board(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+"ride_pool_estimate(text,text,text,integer,timestamp with time zone)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+ride_pool_receipt(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_pool_request(text,text,text,timestamp with time zone,integer,integer,integer,integer,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_lock_live_profile),sim,mantida
+"ride_pool_withdraw(uuid,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_pool_withdraw_before_privacy),sim,mantida
+"ride_prepare_invoice_payment(uuid,uuid,text)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+"ride_prepare_order_payment(uuid,uuid,text)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+"ride_prepare_order_refund(uuid,uuid,text,integer,text)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,alterada nesta revisão
+"ride_prepare_route(uuid,uuid,text,text,jsonb,jsonb,text)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+ride_progress(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_propose_amendment(uuid,uuid,uuid,timestamp with time zone)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+"ride_propose_extension(uuid,integer,integer,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_lock_live_profile),sim,mantida
+"ride_provider_used(text,text,boolean)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+ride_public_gate(text),definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+ride_public_progress(text),definer,"vazio, fixo",postgres,"visitante, pessoa conectada",sem identidade: motivo em docs/arquitetura/auditoria-de-funcoes-20261231.md,sim,mantida
+ride_purge_dossier_rows(),definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+ride_push_ready(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_quote(uuid,uuid,timestamp with time zone,jsonb)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_quote_before_corridors),sim,mantida
+"ride_quote_accessible(uuid,uuid,timestamp with time zone,jsonb,text,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_quote_access_door),sim,mantida
+"ride_quote_block(uuid,timestamp with time zone,text,text,text,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_reprice_mode_quote),sim,mantida
+"ride_quote_for_dependent(uuid,timestamp with time zone,jsonb,uuid,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_require_account_role),sim,mantida
+"ride_quote_funded(uuid,timestamp with time zone,jsonb,uuid,uuid,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_quote_funded_before_review),sim,mantida
+"ride_quote_intercity(uuid,timestamp with time zone,jsonb)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_reprice_mode_quote),sim,mantida
+"ride_quote_moto(uuid,timestamp with time zone,text,text,text[],uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_reprice_mode_quote),sim,mantida
+ride_quote_payment_terms(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_quote_sponsored(uuid,timestamp with time zone,jsonb,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_apply_mandate),sim,mantida
+"ride_quote_taxi(uuid,timestamp with time zone,text,text,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_reprice_mode_quote),sim,mantida
+"ride_quote_with_access(uuid,uuid,timestamp with time zone,jsonb,text)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_quote_access_door),sim,mantida
+"ride_rank_commit(uuid,uuid,jsonb)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+ride_rank_input(uuid),definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+"ride_rate(uuid,integer)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por safety_leg),sim,mantida
+"ride_rate_pair(uuid,integer)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_read_cue(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por safety_leg),sim,mantida
+"ride_rebook_shuttle_seat(uuid,uuid,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_lock_live_profile),sim,mantida
+"ride_record_withdrawal(uuid,text,text,text,uuid,integer)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+"ride_recording_notice(uuid,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_recover_pin(uuid,uuid,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por safety_operator),sim,mantida
+"ride_redeem_voucher(uuid,text)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_redeem_voucher_before_hold),sim,mantida
+"ride_refund_order_source(uuid,text,integer,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por require_ride_finance_admin),sim,alterada nesta revisão
+"ride_register_dependent(uuid,text,text,text,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_require_account_role),sim,mantida
+ride_register_interest(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+"ride_remove_member(uuid,uuid,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_remove_shift(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_rental_offers(text),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+ride_rental_receipt(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por is_admin),sim,mantida
+ride_reopen_dossier(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_report_eta(uuid,integer)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_request_begin(uuid,jsonb,jsonb,text)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+"ride_request_confirm(uuid,integer)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_consent),sim,mantida
+"ride_request_modality(text,text,text,timestamp with time zone)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_request_order_review(uuid,integer,text,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_request_trip_grant(uuid,uuid,uuid,text,timestamp with time zone,timestamp with time zone,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_organization),sim,mantida
+"ride_request_withdrawal(uuid,integer,integer)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,alterada nesta revisão
+"ride_reserve_contingency(uuid,text,timestamp with time zone,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_reserve_flight(uuid,text)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+ride_reserve_state(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_reserve_state_before_rebook_cap),sim,mantida
+"ride_resolve(uuid,text,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+"ride_resolve_with_evidence(uuid,uuid,text,timestamp with time zone,timestamp with time zone)",definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+"ride_return_dossier(uuid,text[],text)",definer,"vazio, fixo",postgres,pessoa conectada,administração (por ride_decide_dossier),sim,mantida
+"ride_review_driver(uuid,boolean,date)",definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+ride_revoke_account_invite(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+ride_revoke_companion(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_revoke_guest_invite(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_revoke_rider_invite(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_rider_invite(text),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_route_cases(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_route_detail(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_route_waypoints(uuid,jsonb,text)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+"ride_safety_case(uuid,text,uuid,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_safety_status(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_sandbox_claim_send(uuid),definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+ride_sandbox_find_charge(uuid),definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+"ride_sandbox_observe_charge(uuid,text,text,integer,text,integer,text)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+ride_sandbox_payment_view(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_sandbox_payment_view),sim,mantida
+"ride_sandbox_prepare_charge(uuid,uuid)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+"ride_save_cost_center(uuid,text,text,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_organization),sim,mantida
+"ride_search_places(text,text)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+"ride_search_stop(uuid,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_search_view(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_send_position(uuid,timestamp with time zone,double precision,double precision,double precision)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_set_access(uuid,text,text,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por safety_leg),sim,mantida
+"ride_set_account_admin(uuid,uuid,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_require_account_role),sim,mantida
+"ride_set_account_limit(uuid,integer,text)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_require_account_role),sim,mantida
+"ride_set_companion(uuid,text[],boolean)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,alterada nesta revisão
+"ride_set_member_limit(uuid,uuid,integer)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_require_account_role),sim,mantida
+"ride_set_member_role(uuid,uuid,text,text)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_organization),sim,mantida
+ride_set_online(boolean),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+"ride_set_place_tag(uuid,text)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_set_vehicle_color(uuid,text)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_share_invite(uuid,text,integer)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_share_link(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_share_link_stop(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_share_revoke(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_shared_progress(text),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_shift_reservation(uuid,timestamp with time zone,text,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_lock_live_profile),sim,mantida
+"ride_shuttle_board(text,text)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+"ride_store_place(text,jsonb)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+ride_submit_dossier(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_support_contact(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_taxi_moto_options(text,text,timestamp with time zone)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+ride_taxi_moto_state(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+"ride_transfer_account(uuid,uuid,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_require_account_role),sim,mantida
+ride_transit_cancel(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_lock_live_profile),sim,mantida
+ride_transit_end_use(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_lock_live_profile),sim,mantida
+"ride_transit_info(text,text,timestamp with time zone,boolean)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+"ride_transit_operator_confirm(uuid,uuid,text,integer)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,não,mantida
+"ride_transit_operator_decline(uuid,uuid,text)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,não,mantida
+"ride_transit_operator_end(uuid,uuid,integer)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,não,mantida
+ride_transit_options(text),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+"ride_transit_request(uuid,text,uuid,text,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_lock_live_profile),sim,mantida
+ride_transit_requests(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+"ride_transition(uuid,text,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por ride_command),sim,mantida
+ride_trip_driver_identity(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_trip_view(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por safety_leg),sim,mantida
+ride_trust_overview(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,alterada nesta revisão
+"ride_validate_capacity(uuid,integer,boolean,boolean,timestamp with time zone,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+"ride_validate_vehicle_features(uuid,integer,text,text,boolean,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+"ride_verify_access_equipment(uuid,text,text,text,timestamp with time zone)",definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+"ride_verify_boarding(uuid,text,uuid)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_verify_route(uuid,integer,integer,text)",definer,"vazio, fixo",postgres,pessoa conectada,administração,sim,mantida
+ride_voucher_hold(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por require_ride_feature),sim,mantida
+ride_wellness_ack(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+ride_withdraw_dependent(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"ride_withdrawal_provider_view(uuid,text,uuid)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+run_retention_purge(),definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,não,mantida
+"save_my_occupations(text,text[],jsonb)",invoker,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"save_my_service_project(integer,jsonb)",invoker,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por save_my_service_project),sim,mantida
+"search_providers(text,uuid,integer,integer,text,integer)",definer,"vazio, fixo",postgres,"visitante, pessoa conectada e serviço",identidade da sessão,sim,mantida
+service_commission_options(),definer,"vazio, fixo",postgres,pessoa conectada e serviço,identidade da sessão,sim,mantida
+service_pro_sales_allowed(uuid),definer,"vazio, fixo",postgres,pessoa conectada e serviço,identidade da sessão,sim,mantida
+"set_booking_address(uuid,text,text,text,text)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,alterada nesta revisão
+"set_weekly_hours(smallint[],time without time zone,time without time zone)",invoker,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,permissão alterada nesta revisão
+slug_available(text),definer,"vazio, fixo",postgres,"visitante, pessoa conectada e serviço",sem identidade: motivo em docs/arquitetura/auditoria-de-funcoes-20261231.md,sim,mantida
+"start_provider(text,text,uuid,text,text,text,text[])",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"store_provider_payment_secret(uuid,text)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+"submit_daily_report(uuid,text,text,text,text)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+submit_provider_for_review(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida
+"take_assist_quota(uuid,integer)",definer,"vazio, fixo",postgres,só o serviço,só o papel de serviço executa,sim,mantida
+"team_attendance_action(text,jsonb)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por team_shift_user),sim,alterada nesta revisão
+team_attendance_dashboard(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por team_shift_user),sim,mantida
+team_shift_agenda(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por team_shift_user),sim,mantida
+team_shift_export(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por team_shift_user),sim,mantida
+"team_shifts_action(text,jsonb)",definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por team_shift_user),sim,mantida
+team_shifts_dashboard(),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão (por team_shift_user),sim,mantida
+"track_journey_step(text,text,text,uuid,boolean,text,text)",definer,"vazio, fixo",postgres,"visitante, pessoa conectada",sem identidade: motivo em docs/arquitetura/auditoria-de-funcoes-20261231.md,sim,mantida
+"transition_booking(uuid,booking_status,text)",definer,"vazio, fixo",postgres,pessoa conectada e serviço,identidade da sessão,sim,alterada nesta revisão
+unblock_user(uuid),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,alterada nesta revisão
+withdraw_background_check(text),definer,"vazio, fixo",postgres,pessoa conectada,identidade da sessão,sim,mantida

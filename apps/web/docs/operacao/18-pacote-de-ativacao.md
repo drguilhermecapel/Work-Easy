@@ -362,7 +362,7 @@ Seguir só se todos os itens estiverem conferidos. Um item em falta é "não seg
 3. Exemplo fictício do ensaio O16: tarifa de 1.872 centavos, comissão de 187 centavos e repasse de 1.685 centavos.
 4. Confrontar o valor cobrado, a tarifa do PSP, o líquido, o split realizado e a carteira de destino com o extrato do PSP. A tarifa do Asaas sai do líquido. O servidor recusa emitir se o líquido não cobrir o repasse. O valor da tarifa deve ser confirmado no contrato (Financeiro).
 5. Conferir o recibo: tarifa, adicionais, valor final e pagamento confirmado. O passageiro vê só o próprio documento. O pagador distinto vê demonstrativo sem mapa nem placa ([recibo](../juridico/13-rede-direta-de-motoristas.md#evidência-técnica-do-recibo)).
-6. Em `/admin/corridas/piloto`, registrar o desfecho com contribuição em reais e minutos da equipe (`ride_close_observation`).
+6. Em `/admin/corridas/piloto`, registrar o desfecho com contribuição em reais e minutos da equipe (`ride_close_observation`). O registro guarda quem encerrou.
 7. Fazer o fechamento do turno do [runbook](../RUNBOOKS.md#rede-direta-de-motoristas): pedidos, trechos, consentimentos, extras, recibos, repasses e ocorrências.
 8. Financeiro aprova e registra qualquer ajuste. Diferença de cobrança segue a [tabela de sinais](../RUNBOOKS.md#rede-direta-de-motoristas).
 

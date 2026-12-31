@@ -69,7 +69,7 @@ Quando a política pede registro profissional e o prestador não informou o núm
 A tela de detalhe (`PrestadorDetalhe.tsx` e `OccupationCard.tsx`) mostra, para cada ocupação: o
 registro informado (ou "Sem número"), o conselho e a base legal da política, cada documento exigido
 com o estado (aceito, enviado, rejeitado ou faltando), e os botões de confirmar ou rejeitar o
-registro e de aprovar ou retirar a aprovação. As ações da ocupação (confirmar ou rejeitar o registro, aprovar ou retirar a aprovação) pedem um motivo, que fica em `audit_log`. Na lista de documentos, rejeitar e desfazer aceite também pedem motivo; aceitar pede só uma observação opcional.
+registro e de aprovar ou retirar a aprovação. As ações da ocupação (confirmar ou rejeitar o registro, aprovar ou retirar a aprovação) pedem um motivo, que fica em `audit_log`. O banco também confere: sem motivo, recusa mudar o cadastro para qualquer situação que não seja aprovado, retirar a aprovação de uma ocupação e pôr o registro em qualquer situação que não seja confirmado (`not_allowed`, `reason required`). O histórico do registro guarda a UF e o final do número decidido. Um número rejeitado volta rejeitado se a pessoa o informar de novo; se ele estava certo, "Confirmar" com esse número na tela desfaz a recusa. Na lista de documentos, rejeitar e desfazer aceite também pedem motivo; aceitar pede só uma observação opcional.
 Retirar a aprovação de uma ocupação que já tem documentos faltando é permitido e a tela avisa.
 
 Tradução dos erros do banco (`explainAdminError`):
@@ -123,7 +123,33 @@ o cartão diz "Nenhum ... ainda" em vez de exibir zeros. No cartão "No limite d
 Os cartões ficam em `components/admin/FunnelSection.tsx`, em tabelas simples, sem biblioteca de
 gráficos.
 
-## 4. Verificação e pendências
+## 4. Avaliações e catálogo no registro de auditoria
+
+Migração `20261231124001`. Além de criar plantão (`shift.created_by_admin`), o administrador escreve direto em cinco tabelas:
+avaliações, áreas, ocupações, políticas das ocupações e bairros. O que ele muda nelas, na própria sessão, fica em `audit_log`
+e aparece em `/admin/auditoria`.
+
+| Ação | Entidade e identificador | O que fica na linha |
+| --- | --- | --- |
+| `review.hidden`, `review.shown` | `review`, o id da avaliação | quem ocultou ou mostrou de novo, e o atendimento (`booking_id`). A nota e o comentário não são copiados |
+| `review.hidden_by_rule` | `review`, o id da avaliação | a avaliação saiu da página porque a ocupação deixou de ter nota (`rating_ranking`). Não é decisão de ninguém: o ator é só quem salvou a avaliação naquela hora, muitas vezes o próprio autor |
+| `catalog.created`, `catalog.removed` | `area`, `occupation`, `occupation_policy` ou `neighborhood`, com o nome curto (`slug`) | a linha inteira: em `to` quando foi criada, em `from` quando foi apagada |
+| `catalog.changed` | as mesmas | só as colunas que mudaram: `from` é o que era, `to` é o que ficou |
+
+- O administrador oculta e mostra uma avaliação, mas não muda a nota nem o comentário de outra pessoa
+  (`private.guard_review_update`).
+- Salvar os mesmos valores não grava linha.
+- Uma linha do registro aceita até 8 kB. Quando a mudança passa disso (por exemplo, uma lista longa de sinônimos), a linha
+  guarda os primeiros 80 caracteres de cada valor e `shortened: true`. No catálogo, a mudança é salva inteira.
+- Sem pessoa na sessão: a avaliação ocultada direto no banco fica registrada com a data e o ator "Sistema". A mudança do
+  catálogo feita direto no banco e a publicação de `supabase/catalog.sql` não gravam linha. O histórico da publicação é o
+  repositório, e ela desfaz o que foi mudado à mão (DD05).
+- O motivo de ocultar uma avaliação ainda não é guardado, e não há tela de moderação
+  (`docs/juridico/05-politica-de-avaliacoes-e-moderacao.md`, seção 13).
+- Em `/admin/auditoria`, o filtro sugere as entidades novas. O identificador aparece inteiro quando é um nome (um serviço, um
+  bairro); só os ids longos são encurtados.
+
+## 5. Verificação e pendências
 
 - Testes Vitest: `test/admin/*` (inclui `settings`, `funnel`, `providers`, `lists`), `test/web/helpers.test.ts`
   e `test/claims-guard.test.ts`.

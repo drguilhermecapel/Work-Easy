@@ -82,7 +82,7 @@ Unidades: `unidade` (peças e materiais) e as do catálogo (`price_unit`): `hora
 }
 ```
 
-Limites de cada item. O banco (`private.compute_quote_total` / `quote_items_invalid`, em `20261019000007_quotes_reviews.sql` e `20261110100005_quote_limits.sql`) aceita descrição de até 500 caracteres, quantidade maior que zero sem teto e até 200 itens; o servidor é mais estrito:
+Limites de cada item. O banco (`private.compute_quote_total` / `quote_items_invalid`, em `20261110100005_quote_limits.sql` e `20261231121001_requests_quotes_and_calls.sql`) aceita até 200 itens, cada um só com descrição de até 500 caracteres, quantidade maior que zero, sem teto e com até 3 casas decimais, e preço unitário; o servidor é mais estrito:
 
 - de 1 a 20 itens (a tabela aceita até 200; um rascunho não precisa de mais);
 - `description`: texto de 2 a 160 caracteres, sem link, marcação, contato, frase de instrução nem valor em reais;

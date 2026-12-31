@@ -9,11 +9,13 @@ A área profissional não tem mensalidade nem cota mensal de propostas. Permanec
 ## Montar uma escala
 
 1. Entre em **Plantões** e abra a gestão em `/plantoes/gestao`. Crie uma equipe com unidade, setor, descanso mínimo e limite semanal. Para ponto por localização, cadastre a posição da unidade e o raio de validação.
-2. Gere um convite por integrante e compartilhe o código em privado. Cada código vale por sete dias e pode ser usado uma vez. O profissional entra em `/plantoes` e precisa estar aprovado em uma ocupação que aceita a unidade de preço por plantão.
+2. Gere um convite por integrante e compartilhe o código em privado. Cada código vale por sete dias e pode ser usado uma vez. O profissional entra em `/plantoes` e precisa estar aprovado em uma ocupação que aceita a unidade de preço por plantão. Quando você remove alguém da equipe, os convites daquela equipe que ainda não foram usados deixam de valer: gere outro para quem ainda vai entrar. Quando a pessoa sai por conta própria, os convites continuam valendo.
 3. Abra vagas, escolha o serviço exigido, datas, valor por turno e recorrência. As datas são exibidas no horário de Brasília. Um lote pode gerar até 52 vagas. Para um contrato externo que só será organizado na agenda, escolha a escala interna.
 4. Escolha um candidato habilitado. O profissional confirma o plantão e o horário fica reservado na agenda. Para uma alteração, ele pode pedir cobertura à equipe, passar para uma pessoa ou trocar dois turnos. O responsável original permanece até o aceite do colega e a aprovação do gestor.
-5. Na entrada e na saída, o profissional marca o ponto. O QR do gestor vale por um minuto. O GPS depende do consentimento da pessoa e da configuração da unidade. Há também a opção de informar o horário e apresentar justificativa. O gestor confere as marcações, pede correção ou valida os horários. Uma ausência não é um plantão realizado.
+5. Na entrada e na saída, o profissional marca o ponto. O QR do gestor vale por um minuto. O GPS depende do consentimento da pessoa e da configuração da unidade. Há também a opção de informar o horário e apresentar justificativa. O gestor confere as marcações, pede correção ou valida os horários. A marcação devolvida para correção sai do plantão, mas fica no registro de auditoria: se era entrada ou saída, o horário e o jeito de marcar. A aprovação do profissional é conferida na entrada; quem já entrou registra a saída mesmo se perder a aprovação durante o plantão. Uma ausência não é um plantão realizado.
 6. Confira o relatório e feche o plantão. O preço é o valor combinado por turno. As horas previstas e trabalhadas são apuradas separadamente. O fechamento de um plantão intermediado gera um único atendimento para pagamento. O fechamento da escala interna não cria cobrança. A área de Cuidado domiciliar mantém suas permissões próprias.
+
+Quando quem gerencia exclui a conta, as equipes e as escalas dele são apagadas junto. Cada profissional com plantão pela frente ou em andamento nessas equipes recebe um aviso por plantão: "Um plantão com você foi cancelado porque a conta da outra parte foi excluída."
 
 ## Repasse e operação
 

@@ -11,7 +11,7 @@
 
 ## O que a rotina faz
 
-1. Busca as linhas de `provider_documents` com `deletion_requested_at` há mais de 30 dias e que ainda têm arquivo.
+1. Busca as linhas de `provider_documents` com `deletion_requested_at` há mais de 30 dias e que ainda têm arquivo. Se outra linha, sem retirada pedida, usa o mesmo arquivo, ele fica (migração `20261231123001`).
 2. Remove cada arquivo do bucket `provider-documents`.
 3. Chama `mark_background_check_purged` para a linha. Se o documento tem revisão (`reviewed_at`) ou registro em `audit_log`, a linha fica, sem `storage_path` e com status `purged`. Caso contrário, a linha é apagada.
 4. Responde `{ "ok": true, "data": { "purged": n, "failed": m } }`. Uma falha em um arquivo é registrada e não impede os demais; a linha continua candidata e tenta de novo na rodada seguinte.

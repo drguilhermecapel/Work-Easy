@@ -131,7 +131,7 @@ citadas pelo número completo (109 arquivos em 25/11/2026).
 **Identidade** (`01_identity.sql`)
 
 - `profiles` (`id uuid pk → auth.users on delete cascade`, `full_name text`,
-  `phone text`, `role user_role not null default 'client'`, `city text default 'São Paulo'`,
+  `phone text`, `role user_role not null default 'client'`, `city text default 'São Paulo'` (até 120 caracteres),
   `deleted_at timestamptz`). Criado por trigger em `auth.users` (insert). O `phone` do
   perfil é informativo e digitado pelo usuário: o trigger só o preenche com o telefone
   do Auth (`auth.users.phone`), nunca com o `phone` do metadado do cadastro, e as
@@ -141,7 +141,9 @@ citadas pelo número completo (109 arquivos em 25/11/2026).
   com `auth.uid()`); `is_provider_approved(uuid)`.
 - Regra: o usuário atualiza o próprio perfil, exceto `role`, `deleted_at` e `id`
   (trigger rejeita mudança desses campos fora da service role). `role` muda só
-  por `become_provider()`.
+  por `become_provider()`. Conta encerrada (`deleted_at` preenchido) não preenche o perfil
+  de novo, nem a página profissional (`private.guard_provider_update`), nem enquanto o login espera para ser
+  removido (migração `20261231124001`).
 
 **Catálogo** (`02_catalog.sql`)
 
@@ -156,6 +158,11 @@ citadas pelo número completo (109 arquivos em 25/11/2026).
 - `neighborhoods` (`id uuid pk`, `city text`, `name text`, `slug text unique`,
   `zone text`). Semente: os 96 distritos de São Paulo e as outras 38 cidades da região metropolitana
   (`data/neighborhoods.json`, DD246).
+- Mudança do catálogo à mão: quando um administrador, na própria sessão, cria, muda ou apaga uma linha de
+  `areas`, `occupations`, `occupation_policies` ou `neighborhoods`, o banco grava `catalog.created`,
+  `catalog.changed` ou `catalog.removed` em `audit_log` (`private.audit_catalog_write`, migração
+  `20261231124001`). A publicação de `supabase/catalog.sql` não grava linha: o histórico dela é o
+  repositório (DD05). Detalhes em `docs/arquitetura/admin.md`, seção 4.
 - `platform_settings` (`key text pk`, `value jsonb`, `internal bool default false`
   (chave interna: só admin lê), `updated_at`). Chaves:
   `commission_enabled` (false), `commission_bps` (1200), `escrow_enabled` (false),
@@ -176,21 +183,22 @@ citadas pelo número completo (109 arquivos em 25/11/2026).
 **Prestadores** (`03_providers.sql`)
 
 - `providers` (`id uuid pk → profiles`, `display_name`, `slug text unique` (página
-  própria), `bio`, `avatar_path`, `status provider_status default 'draft'`,
+  própria), `bio`, `avatar_path` (até 300 caracteres), `status provider_status default 'draft'`,
   `plan plan_code default 'free'`, `base_neighborhood_id → neighborhoods`,
   `accepts_platform_requests bool default true`).
 - `provider_occupations` (`provider_id`, `occupation_slug`, `is_primary bool`,
   `registry_number text`, `registry_uf char(2)`, `registry_status registry_status`,
   `approved bool default false`, pk (`provider_id`, `occupation_slug`)). Trigger: se a
   política exige registro, `registry_status` começa `informed` (com número) ou bloqueia
-  sem número; caso contrário `not_required`. Só admin passa para `confirmed`/`rejected`.
+  sem número; caso contrário `not_required`. Só admin passa para `confirmed`/`rejected`, com uma exceção: um
+  número que a equipe já recusou para a pessoa naquele serviço volta `rejected` (ver "Número recusado").
   **Aprovação por ocupação:** uma ocupação só aparece na busca e na página pública, só
   recebe pedidos (`open_requests_for_me`), só aceita proposta e só é agendável
   (`book_direct`) quando `approved` é verdadeiro **e** o registro não está `rejected`
   (`private.offers_occupation`). Pela API, a ocupação nasce `approved = false` (o valor
   enviado é ignorado), não pode ser mudada pelo dono, não pode ser incluída com o
-  cadastro em análise (`pending_review`) ou suspenso, e um registro `rejected` que recebe
-  número novo volta a exigir aprovação. `admin_set_provider_status('approved')` aprova, na
+  cadastro em análise (`pending_review`) ou suspenso, e trocar o número ou a UF do registro volta a
+  exigir aprovação. `admin_set_provider_status('approved')` aprova, na
   primeira aprovação (vindo de `draft` ou `pending_review`), só as ocupações que já cumprem a
   mesma regra de `admin_set_occupation_approval` (documento `accepted` para cada passo da
   política da ocupação e registro não `rejected`), e grava no `audit_log` quais entraram
@@ -210,6 +218,21 @@ citadas pelo número completo (109 arquivos em 25/11/2026).
   `20261109400002`) põe `approved = false`. Não grava `occupation.approval_revoked`: a rejeição
   já fica em `registry.status`. Para aprovar de novo, `admin_set_occupation_approval` recusa
   enquanto o registro estiver `rejected`.
+  **A aprovação é do número que a equipe viu** (migração `20261231123001`): trocar o número ou a UF de um
+  registro conferido, ou de uma ocupação aprovada com o registro só informado, põe `approved = false`, volta o
+  registro a `informed` e encerra o que estava em aberto com a aprovação anterior
+  (`private.on_occupation_unapproved`: propostas enviadas são retiradas e pedidos de horário sem resposta são
+  cancelados; atendimento já aceito não muda). O gatilho `provider_occupations_90_unapproved` não tem lista de
+  colunas, porque quem tira a aprovação é outro gatilho (`private.apply_registry_rule`), não o comando da pessoa. Um
+  serviço que muda de nome no catálogo é o mesmo serviço: a aprovação e o que estava em aberto continuam. Decisões da
+  equipe sobre a mesma pessoa, tomadas ao mesmo tempo, esperam uma pela outra (`private.lock_registration`).
+  **Número recusado continua recusado** (mesma migração): `private.registry_refusals` guarda, por pessoa e
+  serviço, os números que a equipe recusou. Espaço, ponto, maiúscula, zero à esquerda, o nome do conselho antes do
+  número e a sigla do próprio estado depois dele (menos `TO`, que também é a categoria do terapeuta
+  ocupacional) não fazem outro número (`private.registry_key`), e o número escrito sem a
+  UF, antes ou agora, também conta (`private.registry_same`). Informado de novo, mesmo depois de a pessoa tirar o serviço do cadastro e escolher outra vez, o número entra `rejected`. Outra decisão de
+  `admin_set_registry_status` sobre o mesmo número apaga a recusa. Nenhum papel da API lê a tabela. As linhas saem
+  na exclusão da conta (gatilho `registry_refusals_forget`, em `profiles.deleted_at`, e em cascata com o prestador).
   **Sem política, sem aprovação (falha fechada):** uma ocupação sem linha em `occupation_policies`
   não pode ser incluída (`become_provider` e a inclusão pelo prestador falham no trigger de
   registro, com qualquer escritor), nem aprovada: `admin_set_occupation_approval(…, true)` recusa
@@ -225,7 +248,7 @@ citadas pelo número completo (109 arquivos em 25/11/2026).
   `storage_path`, `status document_status default 'submitted'`, `reviewed_by`,
   `reviewed_at`, `expires_at date`, `rejection_reason`). Arquivos no bucket
   privado `provider-documents/<provider_id>/...` (RLS de storage: dono e admin leem; ninguém envia direto:
-  só a função `provider-document-upload` grava (service role, migração `20261118100001`); **não há UPDATE**, então todo envio é um arquivo novo e um
+  só a função `provider-document-upload` grava (service role, migração `20261118100001`), e grava também a linha da tabela: a API não tem INSERT em `provider_documents` (migração `20261231123001`); **não há UPDATE**, então todo envio é um arquivo novo e um
   documento novo; o dono só apaga o arquivo de um documento enquanto o prestador está em `draft` e
   o documento está `submitted` (migração `20261109400003`, que vale também para o objeto no
   Storage). Depois de `submit_provider_for_review` ou de qualquer revisão, o arquivo fica travado
@@ -237,7 +260,8 @@ citadas pelo número completo (109 arquivos em 25/11/2026).
   tratamento. No servidor, `provider-document-upload` confere o tipo pelos bytes, recusa HEIC (415 `heic_not_supported`) e remove de novo o metadado antes de gravar; não há outro caminho para o bucket.
 - `services` (`id`, `provider_id`, `occupation_slug`, `title`, `description`,
   `price_min_cents`, `price_max_cents`, `unit price_unit`, `duration_minutes`,
-  `active bool`). Trigger: `unit` deve estar em `price_units` da política.
+  `active bool`). Trigger: `unit` deve estar em `price_units` da política. Até 200 preços por
+  prestador (`invalid_input`, `detail 'too many services'`; gatilho `services_limit`).
 - `availability` (`id`, `provider_id`, `weekday smallint 0-6` (0 = domingo),
   `start_time time`, `end_time time`, check `start_time < end_time`).
 - `time_off` (`id`, `provider_id`, `period tstzrange`).
@@ -269,7 +293,8 @@ citadas pelo número completo (109 arquivos em 25/11/2026).
   - `start_provider(..., p_others text[] default null)` e `save_my_occupations(p_primary text, p_others text[], p_registries jsonb)`
     gravam a profissão principal e os outros serviços juntos (DD252): `provider_occupations` é N:N, com
     `is_primary` e no máximo uma principal por prestador (`provider_occupations_one_primary`). Até 10 serviços
-    (`too_many_services`); a principal repetida entre os outros é ignorada; a ocupação nova entra sem aprovação e a
+    (`too_many_services`; o banco conta de novo no fim da transação tudo o que a própria pessoa inclui, gatilho
+    `provider_occupations_limit`); a principal repetida entre os outros é ignorada; a ocupação nova entra sem aprovação e a
     retirada leva os preços dela e recolhe propostas e pedidos de horário sem resposta. `save_my_occupations` só vale
     em rascunho ou aprovado (`not_allowed`).
   - `occupations.is_active = false`: o serviço saiu do catálogo (DD252). O que existe continua; pedido, cadastro ou
@@ -294,6 +319,10 @@ citadas pelo número completo (109 arquivos em 25/11/2026).
 - `requests` (`id`, `client_id → profiles`, `occupation_slug`, `neighborhood_id`,
   `description text check length between 10 and 2000`, `preferred_dates text`,
   `urgent bool`, `status request_status default 'open'`, `expires_at default now()+7d`).
+  O texto (`description`) fica como está enquanto há proposta enviada ou aceita, enquanto há uma chamada com preço
+  fechado no ar e depois que alguém fica com o serviço (`invalid_transition`): o profissional responde ao serviço como
+  ele foi descrito. O `id` do pedido não muda. Conta encerrada não abre nem reescreve pedido (`not_allowed`), e o
+  encerramento cancela os pedidos que ela tinha abertos (gatilho `profiles_cancel_requests`; migração `20261231121001`).
 - `proposals` (`id`, `request_id`, `provider_id`, `price_cents`, `message`,
   `valid_until`, `status proposal_status default 'sent'`, unique (`request_id`,`provider_id`)).
   Trigger: no máximo `proposal_limit` propostas `sent`/`accepted` por pedido;
@@ -325,7 +354,8 @@ citadas pelo número completo (109 arquivos em 25/11/2026).
     (`origin 'platform'`, `status 'accepted'`), cria/atualiza `provider_clients`.
     O pedido precisa estar `open` e dentro de `expires_at`; o período é futuro, de no
     máximo 24 horas e a até 2 anos (senão `slot_unavailable`). A disponibilidade do
-    prestador não é exigida (o horário vem combinado na proposta), mas o período não pode sobrepor plantão atribuído ou em check-in do prestador (`slot_unavailable`).
+    prestador não é exigida (o horário vem combinado na proposta), mas o período não pode sobrepor plantão atribuído ou em check-in
+    do prestador nem um dia de folga dele (`time_off`): `slot_unavailable`, e a proposta continua aberta para outro horário.
   - `requests.expires_at` começa em 7 dias e o cliente não passa de 30 dias.
 - RLS: cliente vê os próprios pedidos e as propostas recebidas; prestador vê as
   próprias propostas e os pedidos por `open_requests_for_me()`.
@@ -341,6 +371,13 @@ citadas pelo número completo (109 arquivos em 25/11/2026).
   - `exclude using gist (provider_id with =, period with &&) where (status in ('requested','accepted','paid','in_progress'))`.
   - `check (client_id is null or provider_id is null or client_id <> provider_id)`:
     ninguém é os dois lados de um atendimento. `updated_at timestamptz` é mantido por trigger.
+  - `period` tem começo e fim (`bookings_period_check`), em datas de verdade e não `infinity` (trigger
+    `bookings_05_period`, desde a migração `20261231120001`). O trigger confere só o período que está sendo escrito: uma
+    linha antiga sem fim ainda pode mudar de situação, não para a exclusão da conta e não impede a volta de uma cópia do
+    banco.
+  - `notes` de atendimento da plataforma muda enquanto o serviço está vivo (`requested`, `accepted`, `paid` ou
+    `in_progress`). Depois disso, ou com um bloqueio entre os dois, `not_allowed` (trigger `bookings_12_notes`). O
+    atendimento próprio não tem esse limite, e a exclusão da conta continua apagando o texto.
 - `booking_events` (`id`, `booking_id`, `from_status`, `to_status`, `actor_id`, `reason`, `at`).
   `reason` é o motivo livre passado a `transition_booking` (apagado por `anonymize_user`).
 - **Trava trabalhista** (trigger em `bookings` e `shifts`): se a ocupação tem
@@ -367,21 +404,26 @@ citadas pelo número completo (109 arquivos em 25/11/2026).
   única forma de mudar `status` (update direto de `status` é bloqueado por
   trigger fora dessa função e da service role). Transições:
   - prestador: `requested→accepted`, `requested→canceled`, `accepted→in_progress`,
-    `paid→in_progress`, `in_progress→completed`, `accepted→canceled`.
+    `paid→in_progress`, `in_progress→completed`, `accepted→canceled`. Só aceita o pedido que ainda espera resposta:
+    até 48 horas depois de feito e antes do horário marcado (as datas de `private.expire_booking_requests`, que passa a
+    cada 15 minutos) e com a conta do cliente ativa (senão `invalid_transition`), sem bloqueio entre os dois (senão
+    `not_allowed`). Recusar e cancelar continuam valendo em todos esses casos.
   - cliente: `requested→canceled`, `accepted→canceled`, `completed→disputed`
     (até 7 dias após o fim), `completed→released`.
   - service role (webhook): `accepted→paid`, `paid→released` (escrow), `paid→canceled`
     (reembolso, `PAYMENT_REFUNDED`), `*→disputed` (menos `disputed→disputed`).
   - admin: qualquer transição, com motivo obrigatório (motivo vazio ou só espaços →
     `not_allowed`). O admin não muda `status` por UPDATE direto.
-  Cada transição grava `booking_events` e `audit_log`.
-- `book_direct(p_provider uuid, p_service uuid, p_period tstzrange, p_notes text)`
+  Cada transição grava `booking_events` e `audit_log`. Só age quem ainda faz parte do atendimento, a administração ou o
+  servidor.
+- `book_direct(p_provider uuid, p_service uuid, p_period tstzrange, p_notes text, p_neighborhood uuid)`
   (cliente): cria `requested` com `origin 'platform'` se o horário é futuro, está dentro
   da disponibilidade, fora de `time_off` e de plantão atribuído ou em check-in do prestador, e a ocupação do serviço está aprovada.
   No máximo 3 `requested` abertos por cliente e prestador (cancelamentos das últimas 24 horas também contam), 10 por cliente e 20 no total por prestador
-  (`booking_limit`).
+  (`booking_limit`). Serviço que saiu do catálogo (`occupations.is_active = false`) dá `service_retired`, aqui e em
+  `book_instant`; o que já foi pedido continua.
 - `instant_options(p_occupation, p_neighborhood, p_day, p_period)` (qualquer pessoa) e
-  `book_instant(p_provider, p_service, p_period, p_price_cents, p_notes)` (cliente), plano SC-11: até 3 opções com
+  `book_instant(p_provider, p_service, p_period, p_price_cents, p_neighborhood, p_notes)` (cliente), plano SC-11: até 3 opções com
   preço fechado e até 2 horários livres, e o atendimento já `accepted`. Só com `instant_booking_enabled` e
   `services.instant_booking` ligadas; preço único, duração e unidade que valha pelo serviço todo; 2 horas de
   antecedência; no máximo 3 sem pagar por cliente (`booking_limit`); preço diferente do publicado dá `price_changed`;
@@ -391,14 +433,20 @@ citadas pelo número completo (109 arquivos em 25/11/2026).
   (profissional), plano SC-12: ofertas em `request_offers` (só a própria pessoa lê as suas). Trava na ordem pedido,
   perfil do cliente, profissional. `workeasy-request-calls` (a cada minuto) manda a segunda leva e encerra o que venceu;
   `workeasy-request-offers-retention` apaga após 90 dias. Só com `call_now_enabled` e `instant_booking_enabled`.
+  A faixa de preço é a mesma com ou sem plantão de cuidado; quem está de plantão fica de fora só na hora da chamada
+  (DD29, DD50). Quem foi bloqueado, foi suspenso ou parou de receber pedidos depois da chamada não entra na segunda
+  leva e deixa de ver a oferta em `my_request_offers()` (migração `20261231121001`).
 - `create_own_booking(p_provider_client uuid, p_occupation text, p_period tstzrange, p_price_cents int, p_notes text)`
   (prestador): cria `accepted` com `origin 'own'` (sem comissão nunca) para uma entrada
   do CRM com `origin = 'own'`. O atendimento próprio **não tem conta do outro lado**
   (`client_id` sempre nulo): ninguém o vê, ele não abre acesso a perfil, não é
   avaliável e não zera comissão de atendimento da plataforma. A trava trabalhista o
-  conta pela entrada do CRM.
+  conta pela entrada do CRM. O período tem começo e fim e vai até 60 dias, como o plantão (senão `invalid_input`).
 - `available_slots(p_provider uuid, p_day date, p_duration_minutes int)` →
-  `tstzrange[]` livres no dia. Visitante sem sessão não vê a ocupação por plantão (atribuído ou em check-in); usuário autenticado vê (migração `20261118600006`).
+  `tstzrange[]` livres no dia. A ocupação por plantão de cuidado (atribuído ou em check-in) conta só para o próprio
+  prestador e para a conta da casa que tem com ele um plantão atual: atribuído ou em check-in, e que ainda não terminou.
+  Visitante, outras contas e casa com plantão já feito, cancelado ou passado veem a hora como livre, e a recusa acontece
+  na hora de marcar (DD29, DD50; migrações `20261118600014` e `20261231121001`).
 - RLS: cliente e prestador veem os atendimentos de que participam; admin vê tudo.
 - **Contato (perfil):** `profiles_select_counterpart` usa `private.shares_contact`; a
   linha de `providers` usa `private.is_counterpart`. Ambas só olham dados escritos pelo
@@ -407,8 +455,14 @@ citadas pelo número completo (109 arquivos em 25/11/2026).
   recebe o perfil (telefone) do prestador depois que o atendimento passa de `requested`
   (a linha de `providers`, para mostrar o nome, vem desde o pedido ou desde a proposta,
   mas uma proposta **não** compartilha o perfil: só `private.is_counterpart` olha
-  propostas, `private.shares_contact` não); o prestador vê o cliente que pediu, nunca o
-  cliente do pedido em que só propôs; quem só recebeu uma oferta de plantão não vê ninguém.
+  propostas, `private.shares_contact` não); o prestador vê o perfil do cliente só depois do aceite, nunca o
+  do pedido em que só propôs; quem só recebeu uma oferta de plantão não vê ninguém.
+  **Com um bloqueio entre os dois**, `private.shares_contact` só vale para o que está em andamento: atendimento
+  `accepted`, `paid`, `in_progress` ou `completed` e plantão designado, em check-in ou concluído, até 7 dias depois do
+  fim combinado (o prazo para contestar), e atendimento `disputed` enquanto a contestação não é decidida. O prazo conta
+  do horário combinado, mesmo que ninguém tenha marcado o fim. O atendimento que registra o fechamento de um plantão de
+  equipe (`private.team_closures`) não conta como em andamento. Sem o nome, as telas do profissional mostram "Cliente".
+  Sem bloqueio, o contato não tem prazo. `private.is_counterpart` não olha bloqueios.
 
 **Pagamentos e assinaturas** (`06_payments.sql`)
 
@@ -448,10 +502,16 @@ citadas pelo número completo (109 arquivos em 25/11/2026).
   `total_cents` (calculado por trigger), `valid_until date`, `notes`,
   `status quote_status default 'draft'`, `public_token uuid unique default gen_random_uuid()`).
 - `get_quote_by_token(p_token uuid)` (anon): orçamento + nome público do prestador;
-  sem dados de outros clientes. `respond_quote(p_token uuid, p_accept bool)`
+  sem dados de outros clientes. Traz `version`, que muda com o título, os itens, a validade ou as observações.
+  `respond_quote(p_token uuid, p_accept bool, p_expected_total_cents int, p_version text)`
   (anon) muda para `accepted`/`declined` se `sent` e dentro da validade (a data de
-  validade é a de São Paulo; vale até o último dia). Itens inválidos (não é lista, sem
-  `description`, `quantity` ≤ 0, preço não inteiro) → `quote_items_invalid`.
+  validade é a de São Paulo; vale até o último dia). O aceite leva o total e a versão que o cliente leu; se um dos dois
+  mudou, `quote_total_changed`, e a página mostra o orçamento de novo. Página aberta antes da migração `20261231121001`
+  manda só o total, e ele continua valendo. A auditoria guarda o total e a versão respondidos.
+  Cada item é `description`, `quantity` (até 3 casas decimais) e `unit_price_cents`, e nada mais. Itens inválidos (não é
+  lista, sem `description`, `quantity` ≤ 0, preço não inteiro, outra chave) → `quote_items_invalid`; um orçamento salvo
+  antes dessa regra continua andando enquanto os itens dele não mudam. A data de criação é a do servidor, e o limite de
+  30 orçamentos por dia conta por ela.
   `provider_client_id` só aponta para entrada do CRM do mesmo prestador (FK composta).
 - `reviews` (`id`, `booking_id unique`, `client_id`, `provider_id`,
   `rating smallint 1-5`, `comment text <= 1000`, `published bool default true`).
@@ -459,8 +519,14 @@ citadas pelo número completo (109 arquivos em 25/11/2026).
   `completed`/`released` e tem pagamento `received`/`confirmed`/`released` pelo app; ou, pago
   direto, está `released` por confirmação do próprio cliente e sem pagamento `held`/`refunded` (DD245). Se a
   ocupação tem `rating_ranking = false`, `published` é forçado a false (fica só para o
-  prestador e o admin). O autor edita `rating` e `comment`; só o admin muda `published`
-  (uma avaliação ocultada pela moderação continua oculta).
+  prestador e o admin). Pela API, o insert aceita só `booking_id`, `client_id`, `provider_id`, `rating`,
+  `comment` e `published`, e o update só `rating`, `comment` e `published` (permissão por coluna, migração
+  `20261231124001`): o id, a data, o atendimento e as duas pessoas ficam como foram gravados. `rating` e
+  `comment` são de quem escreveu, e nem o admin os muda; `published` é só do admin (uma avaliação ocultada
+  pela moderação continua oculta). Conta encerrada não cria nem reescreve avaliação: `check_review` trava o
+  perfil do autor (`for share`), e a avaliação e o encerramento da conta esperam um pelo outro. Ocultar ou
+  mostrar de novo grava `review.hidden` ou `review.shown` em `audit_log`; quando a avaliação sai da página
+  porque a ocupação deixou de ter nota, a ação é `review.hidden_by_rule`.
 
 **Aviso no aparelho** (FD-10, DD193; chave `device_push_enabled`)
 
@@ -480,13 +546,15 @@ citadas pelo número completo (109 arquivos em 25/11/2026).
   `claimed_at timestamptz null` — horário da última reivindicação).
 - Triggers enfileiram: proposta recebida (cliente), atendimento aceito (os dois),
   lembrete 24 h antes (os dois), pagamento recebido (prestador, uma vez por pagamento,
-  também em `received → confirmed`), pedido de agendamento direto (prestador, `agendamento_solicitado`), pedido novo do marketplace (trigger `requests_60_notify_providers`: até 30 prestadores que podem responder o pedido, em ordem aleatória, nunca o cliente nem quem tem bloqueio com ele; modelo `pedido_novo`), orçamento respondido (prestador), plantão oferecido
+  também em `received → confirmed`), pedido de agendamento direto (prestador, `agendamento_solicitado`), pedido novo do marketplace (trigger `requests_60_notify_providers`: até 30 prestadores que podem responder o pedido, escolhidos por proximidade e sorteio e avisados na ordem do `id`, para dois pedidos do mesmo momento não travarem um ao outro, nunca o cliente nem quem tem bloqueio com ele; modelo `pedido_novo`), orçamento respondido (prestador), plantão oferecido
   (cuidador). **Só contato confirmado pelo Auth recebe mensagem:** WhatsApp para
   `auth.users.phone` com `phone_confirmed_at`, e-mail para `auth.users.email` com
   `email_confirmed_at`. O `profiles.phone` digitado pelo usuário nunca é destino; sem
   contato confirmado nada é enfileirado. Há um teto de envios por destinatário e dia de São Paulo (`notification_daily_cap`, padrão 50; 0 desliga os envios). Não há cadastro por senha: a conta nasce no
   primeiro login por código (`shouldCreateUser: true`, `services/auth.ts`), então o cadastro
-  (`[auth] enable_signup`) fica ligado e a confirmação de e-mail e de telefone também.
+  (`[auth] enable_signup`) fica ligado e a confirmação de e-mail e de telefone também. A partir da
+  primeira confirmação de um telefone, o código enviado ao número é a única chave da conta (trigger
+  `drop_password_on_phone_confirmation` em `auth.users`); para e-mail, o próprio Auth já garante isso.
 - `claim_notifications(p_limit int)` (service role): marca `sending`, grava
   `claimed_at = now()`, soma 1 em `attempts` e devolve um lote vencido, com
   `for update skip locked`. Também retoma linhas em `sending` com `claimed_at` de mais de
@@ -539,21 +607,37 @@ Os horários são os do banco (UTC no Supabase). A remoção de antecedentes ret
   `admin_waitlist_summary()` (admin): pessoas por bairro e serviço.
 - `shifts_insert_admin`: admin insere plantão em qualquer casa; o trigger
   `shifts_60_audit_admin_insert` grava `shift.created_by_admin`.
-- `user_blocks` (`blocker_id`, `blocked_id`, `origin` `provider` ou `request`, `created_at`).
+- `user_blocks` (`blocker_id`, `blocked_id`, `origin` `provider` ou `request`, `created_at`, `ref`).
   A tabela não é lida nem escrita pelo app (sem grant para `anon` e `authenticated`, RLS sem política):
   só por função: `block_provider(uuid)`, `block_request_author(uuid)`, `unblock_user(uuid)` e
-  `my_blocks()`, que devolve `ref` (o id do prestador, que já é público, ou, para um cliente
-  bloqueado a partir de um pedido, um identificador opaco `private.block_ref`; o id do cliente
-  nunca sai) e `unblock_user` recebe esse `ref` (migração `20261124100009`). Limite de 200 por conta (`block_limit`). O bloqueio vale nos dois sentidos em
+  `my_blocks()`, que devolve `ref`: o id do prestador, que já é público, ou, para um cliente
+  bloqueado a partir de um pedido, a referência sorteada e guardada com o bloqueio (coluna `ref`,
+  migração `20261231124001`). O id do cliente nunca sai, e a referência não diz nada sobre ele.
+  `unblock_user` recebe esse `ref`; uma página aberta desde antes dessa migração recebe `not_found` e
+  funciona depois de recarregada. Limite de 200 por conta (`block_limit`). O bloqueio vale nos dois sentidos em
   `search_providers`, `open_requests_for_me`, no aviso de pedido novo e nos triggers
   `proposals_15_blocked` e `bookings_15_blocked` (reserva de origem `platform`), que recusam com
-  `not_allowed`.
+  `not_allowed`. Vale também no aceite de um pedido de horário feito antes dele (`transition_booking`), na observação do
+  atendimento (`bookings_12_notes`), no endereço (`set_booking_address`: o que falta ainda pode ir uma vez, para o serviço
+  combinado acontecer, e o que já foi não muda mais) e, 7 dias depois do fim combinado, no contato e no endereço
+  (`private.shares_contact`, `booking_address`; migração `20261231120001`). Conta encerrada não lê o contato de ninguém.
+  Na linha de cuidado vale entre a família e o cuidador (migração `20261231122001`): `offer_shift` e
+  `accept_shift_offer` recusam com `not_allowed`, a oferta aberta sai de `caregiver_shifts()` e o plantão devolvido não
+  volta para quem tem bloqueio com a família; no plantão já designado, o primeiro nome da pessoa cuidada deixa de
+  aparecer. Nas corridas, impede formar par na oferta, no aceite, na atribuição, na van
+  e na viagem compartilhada (`private.ride_safety_can_pair`, `private.ride_pair_allowed` e
+  `private.guard_ride_pool_pairing`; migrações `20261231130001` e `20261231131001`); o bloqueio feito em uma corrida
+  (`private.ride_pair_blocks`) vale só nas corridas. Não desfaz o que já existe (DD63): o atendimento aceito, o plantão
+  designado (com entrada, saída e relatório) e a viagem aceita seguem até o fim, e o gestor ainda fecha o plantão de
+  equipe já trabalhado (`bookings_15_blocked` deixa passar a reserva que o fechamento anota em `private.team_closures`).
 - `search_providers`: depois do lugar e da profissão principal (DD252), com ranking, quem tem 3 ou mais avaliações vem primeiro pela média; os
   demais giram por dia (`md5(id || dia de São Paulo)`), não mais por nome.
 - `content_reports` (`id`, `reporter_id null`, `target_type` `provider`, `review` ou `request`,
   `target_id`, `target_user_id null`, `reason`, `details`, `status` `open`, `actioned` ou
   `dismissed`, `resolution_note`, `resolved_by`, `resolved_at`, `created_at`). Quem denunciou lê as
-  suas; admin lê todas; escrita só por função: `report_content(tipo, alvo, motivo, detalhes)`,
+  suas, sem `target_user_id`, `resolution_note` nem `resolved_by`: a permissão é por coluna (migração
+  `20261231123001`) e vale para todo usuário do app. Admin lê todas, e essas três colunas só por
+  `admin_list_reports`; escrita só por função: `report_content(tipo, alvo, motivo, detalhes)`,
   `report_review(prestador, criado_em, motivo, detalhes)` (a página pública não envia o id da
   avaliação), `admin_list_reports(status, limite, deslocamento)` e
   `admin_resolve_report(denúncia, status, anotação)`, que grava `report.resolved`. Dez denúncias por
@@ -574,11 +658,19 @@ Os horários são os do banco (UTC no Supabase). A remoção de antecedentes ret
 
 - `households` (`id`, `owner_id → profiles`, `name`, `neighborhood_id`, `notes`).
 - `care_recipients` (`id`, `household_id`, `first_name`, `birth_year`,
-  `preferences text`, `emergency_contact text`, unique (`id`, `household_id`)). Sem
-  diagnóstico, sem medicação: dados de saúde não entram.
+  `preferences text`, `emergency_contact text`, `adult_declared_at`, unique (`id`, `household_id`)). Sem
+  diagnóstico, sem medicação: dados de saúde não entram. Só pessoa com 18 anos completos (DD19, DD45):
+  o cadastro exige a declaração, que leva a hora do servidor e depois não se apaga nem muda, e recusa
+  ano de nascimento que só pode ser de menor. Os dois casos respondem `adult_declaration_required`
+  (trigger `care_recipients_05_adult_declaration`, no cadastro e na alteração, migração
+  `20261231122001`). Quem foi cadastrado antes da declaração continua editável sem ela.
 - `shifts` (`id`, `household_id`, `care_recipient_id`, `provider_id null`,
   `period tstzrange`, `rate_cents`, `caregiver_payout_cents`, `status shift_status`,
-  `notes`). Exclusão de sobreposição por prestador; trava trabalhista sempre ativa.
+  `notes`). Exclusão de sobreposição por prestador; trava trabalhista sempre ativa. O período tem data de
+  começo e de fim, com no máximo 60 dias (`shift_too_long`); um plantão antigo sem data não é designado a
+  ninguém (trigger `shifts_06_period_taken`). As observações (`notes`) são as instruções
+  daquele plantão: não mudam depois que ele acaba ou é cancelado, nem enquanto houver bloqueio entre a
+  família e o cuidador designado (trigger `shifts_12_notes`, `not_allowed`, migração `20261231122001`).
   FK composta (`care_recipient_id`, `household_id`) → `care_recipients`: o plantão só
   nomeia assistido da própria casa.
 - `shift_offers` (`shift_id`, `provider_id`, `status text check in ('offered','accepted','declined','expired')`, pk composta).
@@ -593,17 +685,22 @@ Os horários são os do banco (UTC no Supabase). A remoção de antecedentes ret
   prestadores de cuidado**, nunca ao dono da casa, com no máximo 10 ofertas por plantão e
   30 ofertas por família em qualquer janela de 24 horas (`offer_limit`; contam também as reenviadas a quem tinha oferta expirada; o admin não tem esse limite);
   `accept_shift_offer(p_shift)` (cuidador; primeiro que aceita leva, demais
-  `expired`; passa pela trava trabalhista e pela exclusão de sobreposição),
+  `expired`; exige cadastro e ocupação de cuidado aprovados e nenhum bloqueio com a família; passa pela
+  trava trabalhista e pela exclusão de sobreposição),
   `check_in(p_shift, p_kind, p_lat, p_lng)` (cuidador designado, dentro de ±2 h do
   início/fim, senão `checkin_window`; check-out antes do check-in → `invalid_transition`; coordenadas
   só com consentimento `location` vigente no histórico de `consents` (migração `20261109400004`),
   senão o registro entra sem `lat` e `lng`, sem erro),
   `submit_daily_report(...)` (um relatório por plantão; reenviar substitui),
   `cancel_shift(p_shift, p_reason)` (cuidador: volta a `open` e reoferece, a oferta dele
-  vira `declined` e as outras voltam a `offered` com nova notificação; família: `canceled`),
+  vira `declined` e as dos convidados que ainda podem aceitar (cadastro e ocupação de cuidado aprovados,
+  sem bloqueio com a família) voltam a `offered` com nova notificação; família: `canceled`),
   `caregiver_shifts()` (o cuidador lê assim: `shift_id, period, status, offer_status,
-  caregiver_payout_cents, notes, neighborhood_name, recipient_first_name`, sem valor
-  cobrado da família, sem contato e sem preferências).
+  caregiver_payout_cents, notes, neighborhood_name, recipient_first_name`, este vazio enquanto houver bloqueio com a família, sem valor
+  cobrado da família, sem contato e sem preferências). A oferta aberta expira quando o cadastro do
+  cuidador perde a aprovação (`private.on_provider_unapproved`) ou quando ele fica sem nenhuma ocupação
+  de cuidado aprovada, por decisão da equipe ou porque tirou o serviço do cadastro
+  (`private.expire_care_offers`, migração `20261231122001`); o plantão já designado continua.
 - RLS: a família lê só o que é dela e o admin tudo. O cuidador **não** lê a tabela
   `shifts` (nem oferecido nem designado: ela traz `rate_cents` e ids da casa e do
   assistido); lê `caregiver_shifts()`, as próprias ofertas, check-ins e relatórios. A
@@ -626,7 +723,7 @@ Os horários são os do banco (UTC no Supabase). A remoção de antecedentes ret
   admin) não é apagado: o log é imutável.
 - `anonymize_user(p_user uuid)` (service role): apaga dados pessoais de
   `profiles`, `providers`, `provider_clients`, casas e assistidos do usuário, apaga os
-  registros de `provider_documents`, mantém pagamentos e atendimentos anonimizados
+  registros de `provider_documents` e, por gatilho, os números de registro recusados (`private.registry_refusals`), mantém pagamentos e atendimentos anonimizados
   (obrigação fiscal; `notes`, `canceled_reason` e `booking_events.reason` são apagados,
   e `payments.raw` fica só com os campos fiscais, sem dados do pagador; zera o texto livre dos plantões e dos relatórios diários da família e troca o nome da casa e do assistido por um rótulo genérico; copia todas as decisões de `consents` para `consent_proofs`, sem o id da conta, com `retain_until` = exclusão + 5 anos, ligadas por `consent_proof_links` (prazo pendente de parecer jurídico), grava
   `audit_log`. **Ordem obrigatória da exclusão de conta:** (1) `account-delete` remove a
@@ -660,7 +757,11 @@ Os horários são os do banco (UTC no Supabase). A remoção de antecedentes ret
   manual: grava `payment.reviewed` com o motivo, obrigatório; recusa `not_allowed` sem motivo ou
   com pagamento inexistente e `invalid_transition` quando nada está aguardando).
   Todas exigem `is_admin()` e gravam `audit_log`. `admin_review_document(false)` exige o motivo e
-  retira a aprovação que dependia do documento (ver `provider_occupations`).
+  retira a aprovação que dependia do documento (ver `provider_occupations`). Também exigem o motivo no banco
+  (`not_allowed`, `detail 'reason required'`, migração `20261231123001`): `admin_set_provider_status` para toda
+  situação que não seja `approved`, `admin_set_occupation_approval(…, false, …)` e `admin_set_registry_status` para
+  toda situação que não seja `confirmed`. `registry.status` grava também a UF e os 3 últimos dígitos do número
+  decidido, nunca o número inteiro: `audit_log` não é apagado.
 - Visões para o painel (security invoker + RLS de admin, e filtro `is_admin()` na própria
   visão porque participantes leem parte das linhas de origem):
   `admin_provider_queue` (prestadores `pending_review` e `approved` com ocupação ainda a
@@ -690,12 +791,13 @@ Funções e triggers sinalizam regras com `raise exception` e mensagens-código:
 `labor_lock`, `proposal_limit`, `request_not_open`, `not_allowed`,
 `invalid_transition`, `slot_unavailable`, `registry_required`,
 `documents_missing`, `terms_required`, `review_not_allowed`, `quote_expired`, `unit_not_allowed`,
-`quote_items_invalid` (itens do orçamento), `quote_daily_limit` (30 orçamentos criados no dia),
+`quote_items_invalid` (itens do orçamento), `quote_total_changed` (o orçamento mudou depois que a página foi aberta), `quote_daily_limit` (30 orçamentos criados no dia),
 `slug_taken` (endereço da página já usado),
 `checkin_window` (check-in/out fora de ±2 h), `booking_limit` (pedidos de agendamento
 abertos demais, inclusive o ciclo de cancelar e pedir de novo ao mesmo profissional),
 `request_limit` (5 pedidos abertos do cliente), `request_daily_limit` (20 pedidos por cliente por dia de São Paulo, cancelados contam, provisório), `consent_daily_limit` (20 concessões de consentimento por finalidade e dia, provisório), `offer_limit` (ofertas de plantão demais),
-`offer_declined` (cuidador que recusou o plantão), `shift_too_long` (plantão acima de 60 dias),
+`offer_declined` (cuidador que recusou o plantão), `shift_too_long` (plantão acima de 60 dias ou sem data de começo ou de fim),
+`adult_declaration_required` (pessoa cuidada sem a declaração de 18 anos completos ou com ano de nascimento de menor),
 `household_has_shifts` (casa com plantão não pode ser apagada), `client_has_history` (cliente do CRM com
 atendimento ou orçamento), `cpf_cnpj_invalid` (dígito verificador), `data_request_limit` (3 solicitações
 pendentes do mesmo tipo), `availability_limit` (50 janelas) e `availability_overlap` (janelas que se
@@ -724,9 +826,9 @@ nas ações de dinheiro. São 15 funções:
 
 | Função | Quem chama | O que faz |
 |---|---|---|
-| `asaas-onboard` | prestador | cria subconta Asaas (`POST /accounts`) com os dados fiscais enviados; guarda `walletId`; a chave da subconta vai para o Vault (`store_provider_payment_secret`); registra na subconta um webhook com token próprio (ver "Webhook"); ao retomar uma reserva parada, procura a conta por CPF/CNPJ antes de criar (ver "Conta de recebimento") |
-| `payments-create` | cliente | cobra um atendimento `accepted`: garante o cliente no Asaas (`POST /customers`), cria a cobrança (`POST /payments`) com `split` para a carteira do prestador (percentual do valor líquido que corresponde a valor − taxa); com `escrow_enabled`, sem `split` e com `payments.escrow = true` (DD240); Pix devolve QR (`GET /payments/{id}/pixQrCode`) |
-| `charges-create` | prestador Pro | cobrança de atendimento próprio ou de orçamento aceito, na subconta do prestador, sem taxa; o pagador é um cliente do CRM (`provider_client_id`, com CPF/CNPJ no cadastro), nunca um `customer` enviado pelo app (400) |
+| `asaas-onboard` | prestador | cria subconta Asaas (`POST /accounts`) com os dados fiscais enviados; guarda `walletId`; a chave da subconta vai para o Vault (`store_provider_payment_secret`); registra na subconta um webhook com token próprio (ver "Webhook"); ao retomar uma reserva parada, procura a conta por CPF/CNPJ antes de criar; nunca liga uma conta que é ou foi de outro prestador (ver "Conta de recebimento") |
+| `payments-create` | cliente | cobra um atendimento `accepted`: garante o cliente no Asaas (`POST /customers`), cria a cobrança (`POST /payments`) com `split` para a carteira do prestador (percentual do valor líquido que corresponde a valor − taxa), só depois de ler no Asaas que a conta dele foi aprovada; com `escrow_enabled`, sem `split` e com `payments.escrow = true` (DD240); Pix devolve QR (`GET /payments/{id}/pixQrCode`) |
+| `charges-create` | prestador Pro | cobrança de atendimento próprio ou de orçamento aceito, na subconta do prestador, aprovada pelo Asaas, sem taxa; o pagador é um cliente do CRM (`provider_client_id`, com CPF/CNPJ no cadastro), nunca um `customer` enviado pelo app (400) |
 | `payments-void` | cliente ou prestador do atendimento | depois que o atendimento está `canceled`, remove no Asaas (`DELETE /payments/{id}`) as cobranças `pending` dele, na conta certa (raiz para `platform`, subconta para `own`), e marca `payments.status = 'canceled'` (a escrita só atinge pagamento ainda `pending`: um pagamento que o webhook confirmou ou recebeu entre a leitura e a escrita não é sobrescrito); idempotente; chamada por `services/bookings.ts` e `services/proAgenda.ts` depois de um cancelamento bem-sucedido |
 | `provider-payout` | prestador aprovado, com conta ativa | saldo da subconta, chave Pix e pedido de repasse (QT-12, DD226): `summary`, `save_key` e `request`. Abre o pedido em `provider_payouts` antes de chamar `POST /transfers`, com `externalReference` `payout:<id>`; estado incerto é procurado em `GET /transfers`, nunca repetido. Só com `provider_payout_enabled` |
 | `held-payouts` | agendador (`x-cron-secret`) | envia por Pix, da conta da plataforma, a parte de quem trabalhou nos pagamentos retidos que o cliente confirmou (DD240): acompanha os envios abertos, confere a cobrança no Asaas, abre `provider_payouts` com `payment_id` e envia uma vez só. Chamada por `workeasy-held-payouts` com o endereço e o segredo de `notify-dispatch`; nada novo a configurar |
@@ -734,8 +836,8 @@ nas ações de dinheiro. São 15 funções:
 | `asaas-withdrawal-auth` | Asaas | responde se um saque pode sair (DD232). Valida `asaas-access-token` com `ASAAS_WITHDRAWAL_TOKEN` e só aprova a transferência gravada em `provider_payouts`, em aberto e com o mesmo valor; recusa o resto |
 | `subscriptions-manage` | prestador | assina ou cancela o Pro (`POST /subscriptions`, ciclo mensal) e atualiza `subscriptions`/`providers.plan` |
 | `notify-dispatch` | agendador (`CRON_SECRET`) | consome `claim_notifications` e envia ao aparelho (Web Push, APNs ou FCM), por WhatsApp Cloud API (template) ou Resend; sem credencial → `skipped` |
-| `account-export` | usuário | devolve JSON com os dados do próprio usuário |
-| `account-delete` | usuário | recusa (409 `active_bookings`) se há atendimento `paid`, `in_progress` ou `disputed`; cancela com aviso à outra parte os atendimentos `accepted` ainda não pagos (`cancel_unpaid_accepted_bookings_for_user`) e os plantões futuros ligados à conta, com aviso às partes (`cancel_shifts_for_user_deletion`; plantão em check-in que ainda não terminou também é cancelado, regra provisória pendente de parecer jurídico; plantão já encerrado fica como histórico), sem bloquear a exclusão; cancela a assinatura Pro e as cobranças `pending` no Asaas, e abre registro de suporte quando a subconta não tem chave (`open_support_task`); registra `data_requests`, chama `anonymize_user` e apaga o usuário do Auth |
+| `account-export` | usuário | devolve JSON com os dados do próprio usuário, lidos com a sessão dele: todas as linhas de cada lista, em páginas de 1.000 (`_shared/lgpd-export-reader.ts`), e em `unavailable` o que não pôde ser lido |
+| `account-delete` | usuário | recusa (409 `active_bookings`) se há atendimento `paid`, `in_progress` ou `disputed`; cancela com aviso à outra parte os atendimentos `accepted` ainda não pagos (`cancel_unpaid_accepted_bookings_for_user`) e os plantões futuros ligados à conta, com aviso às partes (`cancel_shifts_for_user_deletion`; plantão em check-in que ainda não terminou também é cancelado, regra provisória pendente de parecer jurídico; plantão já encerrado fica como histórico), sem bloquear a exclusão; se a conta gerencia equipes de plantão, as equipes saem com ela e quem ainda tinha plantão pela frente ou em andamento recebe `shift_canceled_by_deletion` (`private.erase_shift_membership`, migração `20261231122001`); os pedidos ainda abertos da pessoa são cancelados (`private.cancel_open_requests`, migração `20261231121001`); cancela a assinatura Pro e as cobranças `pending` no Asaas, e abre registro de suporte quando a subconta não tem chave (`open_support_task`); registra `data_requests`, chama `anonymize_user` e apaga o usuário do Auth |
 | `provider-document-upload` | prestador | recebe um documento de verificação (`step`, `file`, multipart), confere o tipo pelos bytes, recusa HEIC (415), remove o metadado no servidor e grava no bucket `provider-documents/<provider_id>/` com a service role, junto com o registro em `provider_documents`; conta excluída é recusada; 60 arquivos por pasta (409 `document_limit`) |
 | `background-check-purge` | agendador (`x-cron-secret`) | remove os arquivos de antecedentes cuja revogação de consentimento tem mais de 30 dias; a linha fica `purged` quando há revisão ou auditoria, senão é apagada; responde `{ purged, failed }`; o agendamento é ação do dono (`docs/operacao/11-agendamento-de-rotinas.md`) |
 | `request-assist` | cliente (fase 3) | transforma texto livre em pedido estruturado (ocupação, urgência, resumo) com Claude Haiku 5.5 no servidor; limite por usuário em qualquer janela de 60 minutos, compartilhado com `quote-assist` e `care-summary` (padrão 10; 429); responde 503 sem `ANTHROPIC_API_KEY`; nenhuma tela chama a função hoje |
@@ -900,9 +1002,10 @@ banco. Mudou aqui, muda `supabase/functions` no mesmo commit.
 **Conta de recebimento (`asaas-onboard`)**
 
 - `provider_payment_accounts.status` (texto livre) assume `creating` (reserva
-  durante a criação; vira `active` ou apaga se o Asaas recusa; reserva com mais
+  durante a criação; vira `pending_kyc` ou apaga se o Asaas recusa; reserva com mais
   de 5 minutos é retomada; a tela de Assinatura mostra o formulário de novo depois desse
-  prazo, a partir de `created_at`), `active`, `key_not_stored` e `key_not_returned`. Nos
+  prazo, a partir de `created_at`), `pending_kyc` (criada, à espera da aprovação geral do
+  Asaas, lida de novo quando o prestador abre os ganhos), `active`, `key_not_stored` e `key_not_returned`. Nos
   dois últimos a subconta existe no Asaas, mas a chave (devolvida uma única vez)
   se perdeu: a função tenta o Vault 3 vezes, grava a conta assim mesmo e as
   chamadas seguintes respondem 409 `payment_key_missing` (suporte), não
@@ -911,6 +1014,12 @@ banco. Mudou aqui, muda `supabase/functions` no mesmo commit.
   (devolve o id do segredo e grava `api_key_secret_id`) e
   `get_provider_payment_secret(p_provider uuid)`, só `service_role`. O dado vai
   por id de prestador, nunca por nome de segredo.
+- Uma conta que já existe no Asaas só é ligada a quem pede se não é, nem foi, de outro prestador: a função lê
+  `provider_payment_accounts` e, para quem já saiu, o `audit_log` (`_shared/receiving-account.ts`).
+  Vale na retomada, depois de um 400 e para a conta que o Asaas devolve como nova; a recusa é 409
+  `onboarding_ambiguous`. Quando a linha é apagada, `private.drop_payment_secret` remove a chave do
+  Vault e grava `payment_account.unlinked` com o id da subconta. O reparo à mão segue a mesma regra
+  (`docs/RUNBOOKS.md`, caso 3).
 
 **Notificações (`notify-dispatch`)**
 
