@@ -14,7 +14,10 @@ create function pg_temp.target() returns jsonb language sql stable as $$select j
 create function pg_temp.terms(w text,c text default 'CTR-212B-001') returns jsonb language sql immutable as $$
  select jsonb_build_object('wallet_id',pg_temp.key(w),'contract_ref',c,'ownership_ref','TIT-212B-001','psp_ref','PSP-212B-001','fiscal_ref','FIS-212B-001')
 $$;
-grant execute on function pg_temp.ref(text),pg_temp.key(text),pg_temp.target(),pg_temp.terms(text,text) to authenticated,service_role;
+-- A trip booked close to midnight on the last day of a month is in the overview of the next one
+create function pg_temp.month_of(k text) returns date language sql stable security definer as $$
+ select private.ride_month(l.pickup_at) from public.ride_legs l where l.id=pg_temp.ref(k)$$;
+grant execute on function pg_temp.ref(text),pg_temp.key(text),pg_temp.target(),pg_temp.terms(text,text),pg_temp.month_of(text) to authenticated,service_role;
 
 select is((select count(*) from private.ride_fleet_receiving_authorizations),0::bigint,'no fleet authorization is seeded');
 select is((select enabled from private.ride_live_finance_release),false,'the finance release remains off');
@@ -186,7 +189,7 @@ insert into private.ride_withdrawal_terms(driver_id,environment,wallet,bank_ref,
 select is(private.ride_wallet_available(tests.uid('provider_c'),'simulation'),99::bigint,'fleet split does not create a driver withdrawal balance');
 select is((select count(*) from private.ride_financial_events where leg_id=pg_temp.ref('leg1') and kind='capture'),2::bigint,'one capture per fare and tip despite replay');
 select tests.authenticate_as('provider_a');
-select is((select sum((v->>'psp_paid_cents')::int) from jsonb_array_elements(public.ride_fleet_overview(pg_temp.ref('fleet'),null)->'legs') v),3009::bigint,'fleet overview reports confirmed fleet PSP credits without the driver tip');
+select is((select sum((v->>'psp_paid_cents')::int) from jsonb_array_elements(public.ride_fleet_overview(pg_temp.ref('fleet'),pg_temp.month_of('leg1'))->'legs') v),3009::bigint,'fleet overview reports confirmed fleet PSP credits without the driver tip');
 select tests.authenticate_as('provider_b');
 select throws_ok($$select public.ride_fleet_overview(pg_temp.ref('fleet'),null)$$,'P0001','ride_account_role_required','another fleet cannot read receiving amounts');
 
