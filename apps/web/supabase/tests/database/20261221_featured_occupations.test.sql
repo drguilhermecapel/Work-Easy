@@ -3,7 +3,7 @@ begin;
 select plan(5);
 
 select is((select value from public.platform_settings where key = 'featured_occupations'), '[]'::jsonb,
-          'starts empty: the Home shows the launch cell''s occupations');
+          'empty after every migration: every service is open (DD256)');
 
 select lives_ok($$ update public.platform_settings set value = '["diarista", "passadeira"]'::jsonb
                     where key = 'featured_occupations' $$,
