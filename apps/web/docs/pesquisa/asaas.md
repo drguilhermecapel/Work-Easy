@@ -525,7 +525,7 @@ Páginas de docs.asaas.com lidas em 2026-11-24. **Nada foi chamado no Asaas, nem
 ### 18.3 O que o código faz com isso
 
 - **R5 / T3 (webhook da subconta).** `asaas-webhooks-sync` lista os webhooks com a chave da subconta, acha o nosso pela URL normalizada (host, caminho e `?acct=`), faz `PUT` com o token derivado ou `POST` se não existe. Como o `authToken` não volta, regravá-lo é a única forma de garantir o valor. Procedimento em `docs/RUNBOOKS.md`.
-- **R17 (criação sem consulta prévia).** Quando uma reserva parada é retomada, `asaas-onboard` busca a subconta por `cpfCnpj` antes de criar. Se há uma, gera chave nova em vez de criar outra; se há mais de uma, não escolhe (409 `onboarding_ambiguous`).
+- **R17 (criação sem consulta prévia).** Quando uma reserva parada é retomada, `asaas-onboard` busca a subconta por `cpfCnpj` antes de criar. Se há uma, gera chave nova em vez de criar outra; se há mais de uma, ou se a conta é ou foi de outro prestador, não liga nenhuma (409 `onboarding_ambiguous`).
 - **R18 (429).** `asaas-webhooks-sync` para o lote no primeiro 429 e devolve `rate_limited`. `asaas-onboard` continua tratando 429 como erro do Asaas (502).
 
 ### TFX · Repasse fixo de serviços com D14

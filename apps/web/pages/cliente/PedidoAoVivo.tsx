@@ -196,7 +196,7 @@ const PedidoAoVivo: React.FC<{ id: string }> = ({ id }) => {
             request={request}
             occupationName={occupationName}
             neighborhoodName={neighborhoodName}
-            locked={received.length > 0}
+            locked={received.length > 0 || Boolean(live?.call?.live)}
             onDone={saved => {
               setEdit(saved ? 'saved' : 'left');
               if (saved) onChanged(saved);

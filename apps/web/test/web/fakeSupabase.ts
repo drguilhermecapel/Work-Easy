@@ -180,6 +180,10 @@ export const createFakeSupabase = (): FakeSupabase => {
           call.filters.push(['in', column, value]);
           return builder;
         },
+        or(conditions: string) {
+          call.filters.push(['or', '', conditions]);
+          return builder;
+        },
         order() {
           return builder;
         },

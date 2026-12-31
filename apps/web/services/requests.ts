@@ -212,7 +212,7 @@ export interface RequestChanges {
   preferredDates?: string | null;
 }
 
-/** The owner edits an open request. The description is locked once a proposal arrived (guard_request). */
+/** The owner edits an open request. The description is locked while somebody is being called and once a proposal arrived (guard_request). */
 export const updateRequest = async (requestId: string, changes: RequestChanges): Promise<RequestRow> => {
   const row: Partial<Pick<RequestRow, 'description' | 'urgent' | 'wanted_day' | 'wanted_period' | 'preferred_dates'>> = {};
   if (changes.description !== undefined) {

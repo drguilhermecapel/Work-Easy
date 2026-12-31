@@ -4,6 +4,7 @@ import { findOccupation } from '../../../catalog';
 import { cidade } from '../../../copy/cliente/cidade';
 import { falha } from '../../../copy/comum/falha';
 import { meuCadastro } from '../../../copy/trabalho/meuCadastro';
+import { AppError } from '../../../lib/errors';
 import { useAsync } from '../../../lib/useAsync';
 import { correctRegistry } from '../../../services/providerRegistry';
 import { listMyOccupations } from '../../../services/providers';
@@ -32,6 +33,8 @@ const RegistryPart: React.FC<{ onDone: () => void }> = ({ onDone }) => {
   const [tried, setTried] = useState(false);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
+  /** What was sent last and came back refused: a number the team had refused before. */
+  const [refusedBefore, setRefusedBefore] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   const late = useLateNotice();
   const field = useRef<HTMLInputElement>(null);
@@ -60,7 +63,8 @@ const RegistryPart: React.FC<{ onDone: () => void }> = ({ onDone }) => {
   const uf = state ?? refused.registry_uf;
   // The database ignores the same number again, so sending it would change nothing
   const same = number.trim() === refused.registry_number && uf === refused.registry_uf;
-  const numberError = !number.trim() ? t.numeroErro : same ? t.igualErro : null;
+  const asked = `${number.trim()} ${uf}`;
+  const numberError = !number.trim() ? t.numeroErro : same ? t.igualErro : asked === refusedBefore ? t.jaRecusadoErro : null;
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -70,8 +74,12 @@ const RegistryPart: React.FC<{ onDone: () => void }> = ({ onDone }) => {
     if (numberError || !uf || sending) return;
     setSending(true);
     try {
-      await correctRegistry(provider.id, refused.occupation_slug, { number, uf });
-      setSent(true);
+      const status = await correctRegistry(provider.id, refused.occupation_slug, { number, uf });
+      if (status === 'rejected') {
+        setRefusedBefore(asked);
+        showField(field.current);
+        late.failed(falha.oQue.registro, new AppError('invalid_input', { message: t.jaRecusadoErro }));
+      } else setSent(true);
     } catch (err) {
       setError(err);
       late.failed(falha.oQue.registro, err);

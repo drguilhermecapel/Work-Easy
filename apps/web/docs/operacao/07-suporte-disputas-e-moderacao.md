@@ -243,6 +243,8 @@ Use o filtro de entidade e de ator em `/admin/auditoria`. O filtro de ator pede 
 | `occupation.approval` e `occupation.approval_revoked` | `provider_occupation` | Aprovação por ocupação, e revogação quando um documento deixa de ser aceito. A rejeição do registro também retira a aprovação, sem linha `approval_revoked`: o registro fica em `registry.status` |
 | `registry.status` | `provider_occupation` | Situação do registro profissional |
 | `setting.changed` | `platform_setting` | Mudança de configuração |
+| `review.hidden` e `review.shown` | `review` | Avaliação ocultada, ou mostrada de novo, com o atendimento. Sem o motivo (pendência G-5). `review.hidden_by_rule` é a avaliação que saiu da página porque a ocupação deixou de ter nota, sem decisão de ninguém |
+| `catalog.created`, `catalog.changed` e `catalog.removed` | `area`, `occupation`, `occupation_policy` e `neighborhood` | Mudança do catálogo feita à mão por um administrador: o que era (`from`) e o que ficou (`to`). A publicação do catálogo não aparece aqui |
 | `user.anonymized` | `profile` | Exclusão de conta (`anonymize_user`) |
 | `client.*` | conforme o registro | Ações do cliente pelo app (o servidor só aceita esse prefixo para usuários do app) |
 
@@ -275,7 +277,7 @@ Nota baixa não é motivo. Discordância do profissional também não é motivo.
 1. Receber a denúncia ou contestação pelo SAC. O app não tem botão de denúncia de avaliação (documento 10, T7 e lacuna L4).
 2. Conferir a avaliação e o atendimento: nota, texto, `published`, situação `completed` ou `released`, e pagamento pelo app ou confirmação do cliente. A avaliação só existe se o atendimento foi pago pelo app ou confirmado pelo próprio cliente (DD245; ARQUITETURA, Orçamentos e avaliações).
 3. Decidir pelos motivos a) a d). Sinais de fraude estão na seção 7.1 do documento 05. Hoje nenhum sinal é calculado (documento 05, seção 7.3).
-4. Ocultar: trocar `reviews.published` para falso, pela política `reviews_admin_update`, direto no banco (documento 05, seção 6.2). Não há tela nem registro de motivo (pendência G-5). Anote na planilha: motivo, data e quem fez.
+4. Ocultar: trocar `reviews.published` para falso, pela política `reviews_admin_update`, direto no banco (documento 05, seção 6.2). Mude só esse campo: a nota e o comentário são de quem escreveu. A avaliação e a data ficam em `/admin/auditoria` (`review.hidden`), mas quem fez não aparece quando a mudança é direto no banco. Não há tela nem registro de motivo (pendência G-5). Anote na planilha: motivo, data e quem fez.
 5. Avisar o autor e o profissional com o motivo, o trecho da regra e o modo de contestar (macro M16). O aviso é manual, porque não há modelo de notificação para avaliação (documento 05, seção 8.1, `[PLANEJADO]`).
 6. Contestação: pelo SAC, em `[DECISÃO DO DONO: proposta de 7 dias corridos do aviso]`. Resposta em `[DECISÃO DO DONO: proposta de 5 dias corridos]`.
 7. Com uma pessoa só não há outro administrador para analisar a contestação. O documento 05, seção 8.4, prevê essa separação quando há mais de um administrador. A regra para um operador é `[DECISÃO DO DONO]`.
@@ -301,7 +303,7 @@ Só nestas hipóteses (documento 02, cláusula 17.1): (a) fraude; (b) risco à s
 2. Enviar aviso por escrito ao e-mail cadastrado do prestador (macro M14a): fato, regra descumprida e prazo de `10 dias†` para responder.
 3. Esperar o prazo. A resposta chega pela caixa do SAC. Registrar.
 4. Decidir por escrito, com motivo, em até `10 dias úteis†` depois da resposta (ou do fim do prazo, sem resposta). Macro M15.
-5. Se suspender: `/admin/prestadores/:id`, botão "Suspender prestador", confirmar com "Suspender" e motivo obrigatório. O audit_log grava `provider.status`. A tela exige o motivo; a função não o confere no banco (G-19).
+5. Se suspender: `/admin/prestadores/:id`, botão "Suspender prestador", confirmar com "Suspender" e motivo obrigatório. O audit_log grava `provider.status` com o motivo. A tela e o banco exigem o motivo.
 6. Enviar a decisão por escrito. O app não avisa o prestador (cláusula 17.8).
 
 ### 9.3 Suspensão cautelar
@@ -335,7 +337,7 @@ Só em fraude evidente, risco imediato à segurança ou ordem de autoridade (cl�
 
 | Pedido | Pelo app | Pelo SAC (e-mail) | Prazo | Base |
 |---|---|---|---|---|
-| Cópia dos dados | `account-export`: JSON na hora. Grava `data_requests` com `completed` (`account-export/handler.ts`, linha 59). | Só depois de confirmar a identidade `[PLANEJADO]` | 15 dias corridos para a declaração completa | LGPD, art. 19, II (lido na cópia da Câmara). Documento 10, §7 |
+| Cópia dos dados | `account-export`: JSON na hora. Grava `data_requests` com `completed` (`account-export/handler.ts`, `recordRequest`). | Só depois de confirmar a identidade `[PLANEJADO]` | 15 dias corridos para a declaração completa | LGPD, art. 19, II (lido na cópia da Câmara). Documento 10, §7 |
 | Exclusão da conta | `account-delete`. Recusa com 409 `active_bookings` se houver atendimento `accepted`, `paid`, `in_progress` ou `disputed` (plantões não entram nessa checagem: o bloqueio por plantão não foi integrado `[decisão do dono]`). Cancela a assinatura Pro e as cobranças `pending` no Asaas, apaga os documentos, anonimiza. | Não excluir por e-mail sem identidade confirmada `[PLANEJADO]` | 15 dias corridos `[incerto]`: o art. 19, II, trata de confirmação e acesso | LGPD, art. 18, VI, e art. 16, I (lidos na cópia da Câmara). Documento 03 e documento 10, §7. |
 | Correção | "Minha conta": nome, telefone e cidade | Pelo SAC, para os outros dados | `[PROPOSTA]`. LGPD, art. 18, III (lido na cópia da Câmara, 2026-11-08) | |
 | Revogação de consentimento | Em Conta, para localização, consulta de antecedentes e novidades. Revogar a consulta de antecedentes marca os arquivos para remoção, mas nenhuma rotina do repositório os apaga ainda `[lacuna]`. Revogação de WhatsApp sem interruptor `[PLANEJADO]` | Pelo SAC | `[PROPOSTA]` | Documento 03 |
@@ -640,21 +642,21 @@ Não corrigidas aqui. Cada item diz onde está e o que o dono ou o advogado deci
 | G-2 | Cancelamento pela equipe de atendimento pago não gera estorno nem alerta. "Exigem atenção" lista só `refund_failed` e `received_after_cancel`. | `admin_payments_attention`, ARQUITETURA | Situação C fica só na planilha. |
 | G-3 | O prestador pode mudar `accepted → in_progress` sem pagamento. | `private.booking_transition_allowed`, migração 05 | Árvore 13.1 (cobrança ausente). Pergunta de produto: pagamento deve ser pré-requisito para iniciar? |
 | G-4 | Sem marcação de não comparecimento para atendimento (só `no_show` em plantão). | Documento 04, seções 4.8 e 4.9; documento 10, L6 | Árvore 13.2. Decisão só pelo SAC. |
-| G-5 | Sem tela de moderação de avaliações. Ocultar não grava motivo, autor nem data, e não entra no audit_log. | Documento 05, seções 6.3 e 6.6 | Seção 8 é manual. |
+| G-5 | Sem tela de moderação de avaliações. Ocultar entra no audit_log com a data (migração `20261231124001`), mas o motivo não é gravado, e quem fez não aparece quando a mudança é direto no banco. | Documento 05, seções 6.3 e 6.6 | Seção 8 é manual. |
 | G-6 | Sem aviso ao prestador de suspensão, e sem aviso ao autor de avaliação oculta. Nenhum modelo de notificação para isso. | ARQUITETURA (Notificações), documento 02, G2 | Avisos são manuais (M14 a M16). |
 | G-7 | Suspensão não bloqueia transições de atendimentos existentes (`transition_booking` não confere `providers.status`), e não pausa a cobrança do Pro. | `transition_booking`, migração 05; documento 02, cláusula 17.6 e G6 | Confirmar se é o desejado. Ver seção 9.4. |
 | G-8 | Não há tela para mudar o estado de atendimento fora de disputa. | `transition_booking` só por função; `pages/admin/` | Cancelar atendimento pago ou aceito sem cobrança não tem caminho pela tela. |
 | G-9 | `/admin/auditoria` não tem exportação. O documento 08, seção 10.2, diz "exportação em /admin/auditoria". | `pages/admin/Auditoria.tsx`; documento 08 | Inconsistência entre documentos. A evidência é por leitura. |
 | G-10 | `/admin/pagamentos` não busca por atendimento. O filtro da tela só tem situação e datas; o ID entra pelo link `?pagamento=<id>`. | `pages/admin/Pagamentos.tsx` | Árvore 13.1, passo 1. |
 | G-11 | Estorno de boleto sem fluxo no app. O Asaas documenta o endpoint "Estornar boleto", que o app não chama. Procedimento manual no painel do Asaas não conferido. | Documento 04, seção 5.3 (`[PLANEJADO]`) | Seção 6.4 e M17. |
-| G-12 | Pedido de dados fora do app não tem registro. `account-export` grava `completed` na hora, então `pending` não é usado nesse fluxo. | Documento 10, L7; `account-export/handler.ts`, linha 59 | Seção 10 usa a planilha. |
+| G-12 | Pedido de dados fora do app não tem registro. `account-export` grava `completed` na hora, então `pending` não é usado nesse fluxo. | Documento 10, L7; `account-export/handler.ts`, `recordRequest` | Seção 10 usa a planilha. |
 | G-13 | A rota `/sac` existe, com texto provisório e sem canal (`config/legal.ts`). Não há caixa de atendimento nem tabela de chamados. | Documento 10, L2 | Toda a triagem é manual. |
 | G-14 | Não há botão de denúncia de avaliação nem de perfil. | Documento 10, L4 | Denúncia só pelo SAC. |
 | G-15 | Não há cancelamento de atendimento pago pelo app. | Documento 04, seção 2.1; documento 10, L5 | Seção 6, situação E. |
 | G-16 | Uma só conta de administrador. A separação de quem oculta e quem analisa não existe. | Documento 05, seção 8.4 | `[DECISÃO DO DONO]`. |
 | G-17 | Os documentos 01 e 02 citam o Decreto 11.034/2022, revogado pelo Decreto 13.135/2026, art. 24, conforme o documento 10, L11. | Documentos 01 e 02 | Referência a corrigir no texto para publicar. Revogação lida no art. 24 da cópia da Câmara (2026-11-08). Não corrigido aqui. |
 | G-18 | O Planalto bloqueou o acesso a 7.962/2013, à LGPD e ao CDC. Lidos na cópia da Câmara: Decreto 7.962/2013 (art. 4º, parágrafo único; art. 5º, §§1º a 3º), Decreto 13.135/2026 (arts. 18, §4º, 19, 21, 24 e 25) e LGPD (arts. 16, I; 18, III e VI; 19, I e II). CDC, art. 49: não lido. Nada conferido no DOU. | Seção 17 | Citações do CDC ficam `[incerto]`. As demais valem como texto da cópia da Câmara até conferência no DOU. |
-| G-19 | `admin_set_provider_status` grava o motivo no audit_log, mas não encontrei verificação de motivo no corpo da função (`supabase/migrations/20261019000011_admin.sql`, linhas 165 a 212). A tela exige o motivo. | Seção 9.2, passo 5 | Conferir se o banco recusa motivo vazio antes de confiar no registro. |
+| G-19 | Fechada: `admin_set_provider_status` recusa motivo vazio em toda situação que não seja aprovado (`not_allowed`, `reason required`; migração `20261231123001`). | Seção 9.2, passo 5 | Nenhum para decisões tomadas depois dessa migração. |
 
 **Bloqueantes para operar (levar ao advogado)**
 
@@ -714,7 +716,7 @@ Não corrigidas aqui. Cada item diz onde está e o que o dono ou o advogado deci
 | `supabase/functions/_shared/asaas-events.ts` | `bookingTransition`, linhas 158 a 165 |
 | `supabase/functions/_shared/asaas-client.ts` | Comentário do estorno, linha 9 e linhas 212 a 218 |
 | `supabase/functions/payments-void/handler.ts` | Cabeçalho |
-| `supabase/functions/account-export/handler.ts` | Linha 59 (grava `completed`) |
+| `supabase/functions/account-export/handler.ts` | `recordRequest` (grava `completed`) |
 | `pages/admin/Pagamentos.tsx`, `components/admin/PaymentsAttention.tsx`, `pages/admin/Lgpd.tsx`, `pages/admin/Auditoria.tsx`, `components/admin/DisputeCard.tsx`, `pages/admin/PrestadorDetalhe.tsx` | Revisão de 2026-11-08: textos, filtros e rótulos citados neste documento |
 | `supabase/functions/payments-void/index.ts`, `supabase/functions/_shared/asaas-client.ts`, `supabase/functions/_runtime/supabase.ts` | Revisão de 2026-11-08: marcação de cancelamento, comentário de estorno e endpoints |
 | `supabase/migrations/20261019000010_privacy_audit.sql` (`log_event`, prefixo `client.`), `supabase/migrations/20261019000007_quotes_reviews.sql` (políticas de avaliações), `config/legal.ts` (rota `/sac`), `pages/conta/Conta.tsx` e `services/account.ts` (texto de exclusão) | Revisão de 2026-11-08 |

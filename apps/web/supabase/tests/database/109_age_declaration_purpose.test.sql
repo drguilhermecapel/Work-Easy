@@ -41,8 +41,8 @@ select is((select count(*)::int from public.care_recipients where adult_declared
           'the declared care recipient is stored');
 select tests.clear_authentication();
 
--- A care recipient stored before the check existed has no declaration. The check does not run on
--- an update, so that row can still be changed.
+-- A care recipient stored before the check existed has no declaration. The declaration is asked for on
+-- the insert only, so that row can still be changed.
 alter table public.care_recipients disable trigger care_recipients_05_adult_declaration;
 insert into public.care_recipients (household_id, first_name)
 values ((select id from public.households where name = 'Casa de teste 109'), 'Antiga');

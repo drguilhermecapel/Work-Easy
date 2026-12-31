@@ -11,14 +11,29 @@ import { cardClassCompact, panelFlat } from '../../components/ui/classes';
 
 // Entities the database writes today; the field also accepts any other name.
 const KNOWN_ENTITIES = [
+  'area',
   'booking',
+  'neighborhood',
+  'occupation',
+  'occupation_policy',
   'payment',
   'platform_setting',
   'provider',
   'provider_document',
   'provider_occupation',
+  'provider_payment_accounts',
+  'review',
+  'ride_dossier_file',
+  'ride_legs',
+  'ride_order_cases',
+  'ride_pilot_entries',
+  'ride_restrictions',
+  'ride_shuttle_departures',
   'user',
 ];
+
+// A UUID is shown by its first characters. A name (a service, a place, a setting) is shown whole: on a phone there is no title to read.
+const UUID = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/gi;
 
 const Auditoria: React.FC = () => {
   const [draft, setDraft] = useState({ entity: '', actor: '' });
@@ -97,7 +112,7 @@ const Auditoria: React.FC = () => {
                   <dt className="text-gray-500">Entidade</dt>
                   <dd className="break-all">
                     {row.entity}
-                    {row.entity_id && <span title={row.entity_id}> · {row.entity_id.length > 24 ? shortId(row.entity_id) : row.entity_id}</span>}
+                    {row.entity_id && <span title={row.entity_id}> · {row.entity_id.replace(UUID, shortId)}</span>}
                   </dd>
                   <dt className="text-gray-500">Ator</dt>
                   <dd className="break-words" title={row.actor_id ?? ''}>

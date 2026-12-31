@@ -139,7 +139,15 @@ select results_eq($$select x->>'reason',(x->>'ready')::boolean from (select pg_t
 select results_eq($$select x->>'reason',(x->>'ready')::boolean from (select pg_temp.item(pg_temp.u('l_a')) x) s$$,$$values ('release_closed'::text,true)$$,
  'o caso continua na fila depois que a liberação volta, agora pronto para aplicar');
 
--- H4 · A operação aplica o voucher parcial: só a diferença aceita fica para quem viaja.
+-- H4 · A operação aplica o voucher parcial: só a diferença aceita fica para quem viaja. Quem dirigiu o trecho não decide.
+select tests.clear_authentication();
+insert into public.admins(user_id) values (tests.uid('provider_c'));
+select tests.authenticate_as('provider_c');
+select is(pg_temp.refusal($$select public.admin_resolve_ride_voucher_hold(pg_temp.u('l_a'),'apply','ficticio-dd124-a',gen_random_uuid())$$),'not_allowed',
+ 'quem dirigiu o trecho deixa o voucher dele para outra pessoa da operação');
+select tests.clear_authentication();
+delete from public.admins where user_id=tests.uid('provider_c');
+select tests.authenticate_as('admin');
 insert into t values('k_apply',gen_random_uuid()::text),('k_return',gen_random_uuid()::text);
 insert into t select 'apply',public.admin_resolve_ride_voucher_hold(pg_temp.u('l_a'),'apply',' ficticio-dd124-a ',pg_temp.u('k_apply'))::text;
 select is((pg_temp.g('apply')::jsonb->>'applied_cents')::int,pg_temp.n('part'),'a operação aplica o voucher ao pedido');

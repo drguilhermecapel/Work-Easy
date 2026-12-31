@@ -196,4 +196,12 @@ describe('Segurança por trecho', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Bloquear novas combinações deste par' }));
     await waitFor(() => expect(safety.block).toHaveBeenCalledWith('leg-a', true));
   });
+  it.each([[false, 'Bloquear', true], [true, 'Permitir', false]])('com outro motorista na viagem, diz que o bloqueio é do motorista relatado (bloqueado: %s)', async (blocked, verb, asked) => {
+    vi.mocked(safety.block).mockResolvedValue(asked);
+    render(<RideTrust leg="leg-a" data={{ ...trust, blocked, blocks_reported: true }} active refresh={refresh} />);
+    fireEvent.click(screen.getByText('Acessibilidade, avaliação e bloqueio'));
+    expect(screen.queryByRole('button', { name: /deste par/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: `${verb} novas combinações com o motorista relatado` }));
+    await waitFor(() => expect(safety.block).toHaveBeenCalledWith('leg-a', asked));
+  });
 });

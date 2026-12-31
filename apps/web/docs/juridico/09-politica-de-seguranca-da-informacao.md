@@ -49,7 +49,7 @@
 | Papel | Quem hoje | Responsabilidade | Ponto do código |
 |---|---|---|---|
 | Operador de segurança | Fundador | Aprovar mudanças, gerir acessos, responder a incidentes e manter esta política. | [PLANEJADO]: nomeação formal por escrito |
-| Administrador do app | Contas listadas em `public.admins` | Revisar prestadores, documentos, pagamentos e pedidos de dados. As ações administrativas gravam `audit_log`. | `admins`, `is_admin()` (R2, Identidade e Administração) |
+| Administrador do app | Contas listadas em `public.admins` | Revisar prestadores, documentos, pagamentos e pedidos de dados. As ações administrativas gravam `audit_log`. Alguns atos do dinheiro das corridas gravam só o livro próprio delas, também com o autor (seção 9). | `admins`, `is_admin()` (R2, Identidade e Administração) |
 | Usuário | Cliente, prestador, família, cuidador | Guardar o próprio código de acesso e o aparelho. | Login por código (seção 5) |
 | Fornecedor | Ver seção 11 | Tratar dados conforme contrato e política própria. | [incerto]: aceite dos termos dos fornecedores (documento 07, Q28) |
 
@@ -142,7 +142,7 @@
 | Trilha de auditoria só de inserção. | `audit_log` (R6, `10_privacy_audit.sql`): triggers `audit_log_no_update_delete` e `audit_log_no_truncate` lançam exceção. `update`, `delete` e `truncate` estão revogados de todos os papéis, inclusive `service_role`. `insert` está revogado de `anon` e `authenticated`. | Quem tem acesso de administrador ao banco pode, em tese, alterar o trigger. Isso não é prova externa de imutabilidade. Exportação para armazenamento externo [PLANEJADO]. |
 | Escrita só por função. | `log_event` e `private.audit`. Usuário só registra ações `client.*`, com até 4 KB e 60 registros por minuto (R6). | — |
 | Leitura do log. | Só administrador (`audit_log_select_admin`). Tela `/admin/auditoria` (R2, Rotas). | — |
-| Ações de dinheiro e de administração gravam o log. | R2, Edge Functions e Administração. | — |
+| Ações de dinheiro e de administração gravam o log, inclusive ocultar ou mostrar uma avaliação e mudar o catálogo à mão. Nas corridas, também o custo da viagem interrompida e o seu pagamento, a decisão de devolução e o fechamento de observação do piloto. | R2, Edge Functions e Administração; migrações `20261231124001` e `20261231131001`. | Direto no banco, a linha da avaliação não diz quem fez, e a mudança do catálogo não deixa linha. Outros atos do dinheiro da corrida gravam só `private.ride_order_events` e a tabela do ato, com o autor. |
 | Alerta automático. | Não existe. | [PLANEJADO]: aviso ao operador em falha de webhook, reembolso recusado e pico de tentativas de login. |
 | Logs do Postgres e de conexão. | Não configurados no repositório. A configuração do projeto hospedado não foi verificada [incerto]. | Guia "Postgres connection logging" aparece na lista de guias do Supabase (F10). [PLANEJADO]. |
 
@@ -258,7 +258,7 @@
 14.3. **Procedimento hoje.**
 - Não há plano de resposta, contato de incidente nem registro de incidentes. [PLANEJADO]: documento 08.
 - Registros que ajudam a investigar: `audit_log` (ações de dinheiro e administração), `payment_events` e `booking_events` (R2). Logs de acesso do Supabase não foram verificados [incerto].
-- Ações de contenção possíveis hoje: suspender prestador (`admin_set_provider_status`, R2, Administração). O app passa o motivo (`services/admin.ts`, `setProviderStatus`), mas a função do banco aceita motivo vazio (`11_admin.sql`): a obrigatoriedade não está no banco [lacuna]. Rotação de chave: procedimento não escrito [PLANEJADO].
+- Ações de contenção possíveis hoje: suspender prestador (`admin_set_provider_status`, R2, Administração). O app passa o motivo (`services/admin.ts`, `setProviderStatus`) e a função do banco recusa a suspensão sem ele (migração `20261231123001`); o motivo fica em `audit_log`. Rotação de chave: procedimento não escrito [PLANEJADO].
 
 14.4. **Comunicação ao titular.** Texto-modelo [PLANEJADO]. A política de privacidade (documento 03, seção 9.3) já prevê a comunicação à ANPD e ao titular conforme o art. 48 da LGPD.
 

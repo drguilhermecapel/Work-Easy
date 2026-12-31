@@ -32,7 +32,7 @@ export function Statement({ leg, operator, refresh }: { leg: string; operator: b
           </div>
         ))}
       </dl>
-      {operator && data.has_cash && (data.driver_balance ?? 0) < 0 && (
+      {operator && data.has_cash && (data.driver_debt ?? 0) > 0 && (
         <Action
           label="Conciliar comissão recebida"
           refresh={() => {
@@ -113,6 +113,17 @@ export function Wallet({ wallet, refresh }: { wallet: NonNullable<Desk['wallet']
   return (
     <>
       <p>Saldo disponível {formatCents(wallet.available)}.</p>
+      {wallet.review && (
+        <p>
+          Um pagamento está em revisão com o provedor. Enquanto a revisão não termina, nenhum valor pode ser sacado.
+        </p>
+      )}
+      {!!wallet.disputed && (
+        <p>
+          Em revisão: {formatCents(wallet.disputed)}, fora desse saldo. É o que um passageiro pediu de volta ou não
+          confirmou em dinheiro. Se a decisão for a seu favor, esse valor deixa de ser descontado do saldo.
+        </p>
+      )}
       <ErrorAlert error={error} />
       {terms && (
         <>

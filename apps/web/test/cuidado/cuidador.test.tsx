@@ -146,7 +146,7 @@ describe('/pro/plantoes (caregiver)', () => {
       expect(await screen.findByRole('alert')).toHaveTextContent(/outro cuidador aceitou primeiro, a família cancelou ou a oferta venceu/);
       expect(screen.queryByRole('button', { name: 'Aceitar plantão' })).not.toBeInTheDocument();
       await userEvent.click(screen.getByRole('button', { name: 'Atualizar a lista' }));
-      expect(await screen.findByText(/1 oferta encerrada: outro cuidador aceitou primeiro ou a família cancelou/)).toBeInTheDocument();
+      expect(await screen.findByText(/1 oferta encerrada: outro cuidador aceitou primeiro, a família cancelou, a oferta venceu ou o seu cadastro mudou/)).toBeInTheDocument();
       expect(screen.getByText('Nenhuma oferta agora.', { exact: false })).toBeInTheDocument();
     });
 

@@ -22,7 +22,7 @@ const EditRequestForm: React.FC<{
   request: RequestRow;
   occupationName: string;
   neighborhoodName: string;
-  /** An answer came: the database no longer changes the description. */
+  /** An answer came, or somebody is being called right now: the database does not change the description. */
   locked: boolean;
   /** With the request as it was saved, or null when nothing changed. */
   onDone: (saved: RequestRow | null) => void;

@@ -87,11 +87,15 @@ Sempre em um projeto **novo**. A produção só é trocada depois da conferênci
    npx supabase db push --remote=<ref-do-projeto-novo> --skip-vault
    ```
 
+   Não troque este passo por uma restauração completa, com a estrutura e os dados do mesmo arquivo: as ligações entre as tabelas voltam em outra ordem, e a exclusão da conta de quem já teve atendimento para na remoção do login.
+
 3. Carregue os dados. `supabase/ops/restaurar-dados.sql` tira as linhas de partida e **para sozinho se o banco já tiver contas**. Tudo entra em uma transação: se algo falhar, nada muda.
 
    ```bash
    psql "$URL_DO_PROJETO_NOVO" --single-transaction -v ON_ERROR_STOP=1 -f supabase/ops/restaurar-dados.sql -f <pasta-segura>/workeasy-AAAA-MM-DD.sql
    ```
+
+   Se a cópia é anterior às migrações de 31/12/2026, repita depois da carga duas gravações que elas fazem ao serem aplicadas: o `update public.requests` que cancela os pedidos abertos de contas encerradas (`20261231121001`) e o `insert into private.registry_refusals` (`20261231123001`). Sem elas, o pedido de quem já saiu continua na lista dos profissionais até vencer, e um número de registro já recusado volta à fila de conferência.
 
 4. Se a cópia tem contas que foram excluídas depois dela, exclua de novo antes de abrir o site.
 5. Rode `scripts/ops-daily-checks.sql` no projeto novo. S21 acusa 2 até as credenciais dos avisos serem criadas.

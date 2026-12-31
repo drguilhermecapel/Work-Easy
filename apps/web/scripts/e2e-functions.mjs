@@ -21,7 +21,8 @@
 // asaas-webhooks-sync (403 for a provider, dry_run for the admin, nothing written in Asaas);
 // email OTP with local Auth and Mailpit -> marketplace request, proposal and Pix checkout with fake Asaas;
 // SMS OTP with Auth's local test number; quote-assist (fake Anthropic); notify-dispatch (fake WhatsApp and Resend, only when the queue holds
-// no row of anyone else); mobility scheduler authentication and dossier retention; account-delete.
+// no row of anyone else); mobility scheduler authentication and dossier retention; account-delete;
+// the receiving account of a professional who closed the login (asked for again by another login, it goes to support).
 //
 // Usage: node scripts/e2e-functions.mjs   (npm run test:e2e-functions)
 // Env: E2E_KEEP=1 keeps the temporary folder (log of the runtime) for inspection.
@@ -132,7 +133,7 @@ function makeCertificates(dir) {
 function fakeApis() {
   const calls = [];
   const state = {
-    n: 0, approval: 'PENDING', subKeys: new Set(), payments: new Map(), subscriptions: new Map(), webhooks: new Map(),
+    n: 0, approval: 'PENDING', accounts: new Map(), subKeys: new Set(), payments: new Map(), subscriptions: new Map(), webhooks: new Map(),
     resendDeliveries: new Map(), unknown: [], anthropicUnavailable: false,
   };
   const next = prefix => `${prefix}_e2e_${RUN}_${++state.n}`;
@@ -143,12 +144,23 @@ function fakeApis() {
     const { method, path, query, body } = call;
     let m;
     if (method === 'GET' && path === '/v3/myAccount/status' && state.subKeys.has(key)) return [200, { general: state.approval }];
-    if (method === 'POST' && path === '/v3/accounts') {
+    const newKey = () => {
       const apiKey = `$aact_e2e_${RUN}_${randomBytes(8).toString('hex')}`;
       state.subKeys.add(apiKey);
-      return [200, { id: next('acc'), walletId: next('wal'), apiKey }];
+      return apiKey;
+    };
+    if (method === 'POST' && path === '/v3/accounts') {
+      // Asaas does not document what it answers to a repeated CPF/CNPJ: this is the answer asaas-onboard is ready for
+      if (state.accounts.has(body?.cpfCnpj)) return [400, { errors: [{ code: 'invalid_cpfCnpj', description: 'CPF/CNPJ já está em uso' }] }];
+      const account = { id: next('acc'), walletId: next('wal'), cpfCnpj: body?.cpfCnpj };
+      state.accounts.set(account.cpfCnpj, account);
+      return [200, { ...account, apiKey: newKey() }];
     }
-    if (method === 'GET' && path === '/v3/accounts') return [200, { data: [], totalCount: 0, hasMore: false, offset: 0, limit: Number(query.get('limit') ?? 10) }];
+    if (method === 'GET' && path === '/v3/accounts') {
+      const data = [...state.accounts.values()].filter(account => account.cpfCnpj === query.get('cpfCnpj'));
+      return [200, { data, totalCount: data.length, hasMore: false, offset: 0, limit: Number(query.get('limit') ?? 10) }];
+    }
+    if (method === 'POST' && /^\/v3\/accounts\/[^/]+\/accessTokens$/.test(path)) return [200, { id: next('key'), apiKey: newKey() }];
     if (method === 'POST' && path === '/v3/customers') return [200, { id: next('cus'), name: body?.name ?? '' }];
     if (method === 'POST' && path === '/v3/payments') {
       const payment = {
@@ -551,6 +563,15 @@ async function callFunction(stack, name, { jwt, body, headers = {}, query = '', 
 
 const brief = result => `${result.status} ${JSON.stringify(result.body).slice(0, 220)}`;
 
+/** What the professional sends from the receiving screen, with the CPF typed there. */
+const activateReceiving = (stack, user, cpf) => callFunction(stack, 'asaas-onboard', {
+  jwt: user.jwt,
+  body: {
+    name: 'Prestador E2E', email: user.email, cpf_cnpj: cpf, mobile_phone: '+5511987654321', income_value_cents: 500000,
+    address: 'Rua Teste', address_number: '100', province: 'Pinheiros', postal_code: '05422000', birth_date: '1990-05-20',
+  },
+});
+
 async function verifyPrivateStorageRestore(stack, fx, scratch) {
   const { storage } = fx.service;
   const buckets = [];
@@ -800,6 +821,33 @@ async function verifyMarketplaceCheckout(stack, fx, fake, buyer, provider, walle
   check('sessão local termina no logout', fx.ok(await buyer.client.auth.getSession(), 'verificar logout').session === null);
 }
 
+/** The receiving account of a professional who closed the login is not linked to another login: support looks at the case first. */
+async function verifyReceivingAccountOwner(stack, fx, fake, admin) {
+  const { service, ok } = fx;
+  const cpf = randomCpf();
+  const owner = await fx.approvedProvider(admin, 'titular');
+  const opened = await activateReceiving(stack, owner, cpf);
+  const accountId = opened.body.data?.account_id;
+  must(opened.status === 201 && accountId, `ativar o recebimento de quem vai sair: ${brief(opened)}`);
+  const closed = await callFunction(stack, 'account-delete', { jwt: owner.jwt, body: { confirm: 'EXCLUIR' } });
+  if (closed.body.data?.data_request_id) fx.dataRequests.push(closed.body.data.data_request_id);
+  must(closed.status === 200, `excluir a conta de quem ativou o recebimento: ${brief(closed)}`);
+  const left = ok(await service.from('provider_payment_accounts').select('provider_id').eq('asaas_account_id', accountId), 'vínculo da conta excluída');
+  const trail = ok(await service.from('audit_log').select('data').eq('entity', 'provider_payment_accounts').eq('entity_id', owner.id)
+    .eq('action', 'payment_account.unlinked'), 'trilha da conta excluída');
+  check('excluir a conta desfaz o vínculo e registra de quem era a conta de recebimento', left.length === 0 && trail.length === 1 &&
+    trail[0].data.asaas_account_id === accountId, JSON.stringify(trail));
+
+  const other = await fx.approvedProvider(admin, 'outro');
+  const refused = await activateReceiving(stack, other, cpf);
+  check('a conta de recebimento de quem saiu não passa para outra pessoa com o mesmo CPF', refused.status === 409 &&
+    refused.body.error?.code === 'onboarding_ambiguous' && !JSON.stringify(refused.body).includes(accountId), brief(refused));
+  const linked = ok(await service.from('provider_payment_accounts').select('asaas_account_id, api_key_secret_id').eq('provider_id', other.id)
+    .maybeSingle(), 'conta de recebimento da outra pessoa');
+  check('nada foi vinculado e nenhuma chave nova foi pedida', !linked?.asaas_account_id && !linked?.api_key_secret_id &&
+    !fake.calls.some(call => call.path.endsWith('/accessTokens')), JSON.stringify(linked));
+}
+
 async function flows(stack, fx, fake, conciergeBuyer) {
   const { service, ok } = fx;
   const asaasCalls = filter => fake.calls.filter(call => call.host === ASAAS_HOST && filter(call));
@@ -812,13 +860,7 @@ async function flows(stack, fx, fake, conciergeBuyer) {
   const providerCpf = randomCpf();
 
   // asaas-onboard: opens the subaccount; the key Asaas returns goes to the Vault
-  const onboard = await callFunction(stack, 'asaas-onboard', {
-    jwt: provider.jwt,
-    body: {
-      name: 'Prestador E2E', email: provider.email, cpf_cnpj: providerCpf, mobile_phone: '+5511987654321', income_value_cents: 500000,
-      address: 'Rua Teste', address_number: '100', province: 'Pinheiros', postal_code: '05422000', birth_date: '1990-05-20',
-    },
-  });
+  const onboard = await activateReceiving(stack, provider, providerCpf);
   check('asaas-onboard abre a subconta', onboard.status === 201 && onboard.body.data?.status === 'pending_kyc' && onboard.body.data.own_charges_enabled === false, brief(onboard));
   const refresh = () => callFunction(stack, 'asaas-onboard', { jwt: provider.jwt, body: { action: 'refresh_approval' } });
   for (const decision of ['PENDING', 'REJECTED', 'APPROVED']) {
@@ -1144,6 +1186,8 @@ async function flows(stack, fx, fake, conciergeBuyer) {
   check('o pedido de exclusão ficou concluído e sem o usuário', request?.kind === 'delete' && request.status === 'completed' && request.user_id === null, JSON.stringify(request));
   const profile = (await service.from('profiles').select('id').eq('id', client.id).maybeSingle()).data;
   check('o perfil do usuário excluído não existe mais', profile === null);
+
+  await verifyReceivingAccountOwner(stack, fx, fake, admin);
 
   check('nenhuma rota falsa ausente foi chamada', fake.state.unknown.length === 0, fake.state.unknown.join('; '));
 }

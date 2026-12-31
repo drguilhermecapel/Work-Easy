@@ -47,7 +47,7 @@ export const combinado = {
   onde: 'Onde',
   quanto: 'Quanto',
   semEndereco: 'Endereço ainda não informado.',
-  semEnderecoCliente: 'O cliente ainda não informou o endereço.',
+  semEnderecoCliente: 'Ainda não há endereço para mostrar aqui.',
   enderecoFalhou: 'Não deu para carregar o endereço.',
   tentar: 'Tentar de novo',
   enderecoComplemento: (complemento: string) => `Complemento: ${complemento}`,
@@ -59,6 +59,6 @@ export const combinado = {
   ligar: 'Ligar',
   semTelefone: 'O profissional vai entrar em contato com você.',
   telefoneFalhou: 'Não deu para carregar o telefone.',
-  semTelefoneCliente: 'O cliente ainda não informou um celular.',
+  semTelefoneCliente: 'Ainda não há celular para mostrar aqui.',
   mensagem: (servico: string, quando: string) => `Olá! Sobre o serviço de ${servico} marcado para ${quando}, pelo WorkEasy.`,
 } as const;

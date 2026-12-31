@@ -46,6 +46,10 @@ export type Desk = {
   benefits: { id: string; source: string; available: number; until: string }[];
   wallet: {
     available: number;
+    /** What waits for a decision, already out of `available`. Missing until the database sends it. */
+    disputed?: number;
+    /** The provider holds an order for review: nothing can be withdrawn until it ends. Missing until the database sends it. */
+    review?: boolean;
     fee: number;
     limit: number;
     withdrawals: { id: string; gross: number; fee: number; status: string }[];
@@ -78,6 +82,8 @@ export type OrderStatement = {
   funded: number;
   commission: number | null;
   driver_balance: number | null;
+  /** What the driver owes here, without counting a part nobody paid yet. Missing until the database sends it. */
+  driver_debt?: number;
   receivable: number | null;
   processor: number | null;
   driver_paid: number;

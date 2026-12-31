@@ -576,7 +576,8 @@ insert into t select 'report',public.ride_org_report(pg_temp.u('org'),null)::tex
 select tests.clear_authentication();
 select is(jsonb_array_length(pg_temp.g('report')::jsonb->'rows'),
  (select count(*)::int from private.ride_voucher_grants g join public.ride_legs l on l.id=g.leg_id join private.ride_benefits b on b.id=g.benefit_id
-   where g.account_id=pg_temp.u('org') and (l.status<>'cancelled' and b.valid_until>now() or exists(select from private.ride_benefit_uses u where u.benefit_id=b.id))),
+   where g.account_id=pg_temp.u('org') and (l.status<>'cancelled' and b.valid_until>now() and private.ride_month(l.pickup_at)=private.ride_month(now())
+    or exists(select from private.ride_benefit_uses u where u.benefit_id=b.id))),
  'o relatório traz só os trechos com voucher da empresa');
 select is((select count(*) from private.ride_payment_orders where id=pg_temp.u('o_personal') and amount_cents=pg_temp.n('x')),1::bigint,'a corrida pessoal existe e tem pedido próprio');
 select is((pg_temp.g('report')::jsonb->>'voucher_cents')::int,pg_temp.n('x')+pg_temp.n('part'),'o relatório soma os vouchers usados no mês');

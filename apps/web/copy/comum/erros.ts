@@ -270,7 +270,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   review_not_allowed: 'A avaliação abre depois que você paga pelo app ou confirma que o serviço foi feito.',
   quote_expired: 'Este orçamento passou da validade ou já foi respondido.',
   quote_total_changed:
-    'O valor deste orçamento mudou depois que você abriu a página. Atualize a página e confira o novo valor antes de aceitar.',
+    'Este orçamento mudou depois que você abriu a página. Atualize a página e confira tudo de novo antes de aceitar.',
   unit_not_allowed: 'Esta unidade de preço não é permitida para esta ocupação.',
   quote_items_invalid:
     'Confira os itens do orçamento: cada item precisa de descrição de até 500 caracteres, quantidade maior que zero e preço unitário.',
@@ -348,7 +348,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   already_subscribed: 'Já existe uma assinatura anterior para esta conta.',
   no_subscription: 'Não há renovação ativa para cancelar.',
   provider_not_approved: 'Esta conta ainda não está aprovada para cobranças. Aguarde a análise do cadastro.',
-  onboarding_ambiguous: 'Há mais de uma conta de recebimento para este documento. Fale com o suporte para concluir a ativação.',
+  onboarding_ambiguous: 'Não conseguimos ligar a conta de recebimento deste documento ao seu cadastro. Fale com o suporte para concluir a ativação.',
   payment_replace_failed:
     'Não foi possível trocar a forma de pagamento agora. A cobrança anterior continua em aberto; tente de novo.',
   auth_delete_failed:

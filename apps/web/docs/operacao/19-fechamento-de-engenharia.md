@@ -63,7 +63,7 @@ O orçamento externo continua sem nova autorização nesta entrega. O procedimen
 
 1. Conferir SHA e resultado dos workflows de banco e site.
 2. Ler a lista de migrações, o ambiente da implantação e as chaves de liberação; a seleção de `live` identifica o banco de produção, sem autorizar novas viagens.
-3. Repetir a inspeção de autorização e RLS descrita na [auditoria de permissões](../arquitetura/auditoria-de-permissoes-20261129.md).
+3. Repetir a inspeção de autorização e RLS descrita na [auditoria de permissões](../arquitetura/auditoria-de-permissoes-20261129.md); a revisão mais recente é a [auditoria das funções do banco](../arquitetura/auditoria-de-funcoes-20261231.md).
 4. Abrir as páginas públicas, verificar carregamento e os fluxos que continuam disponíveis antes da ativação.
 5. Arquivar os resultados observados e manter os atos externos pendentes com seus responsáveis.
 

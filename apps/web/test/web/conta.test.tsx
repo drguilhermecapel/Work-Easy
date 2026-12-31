@@ -151,6 +151,16 @@ describe('/conta with a backend (simulated Supabase client)', () => {
     expect(update?.payload).toMatchObject({ phone: '+5521998765432' });
   });
 
+  it('takes no more of the city than the database keeps', async () => {
+    fake.session = { access_token: 't', user: { id: USER_ID, email: 'maria@example.com' } };
+    fake.tables.profiles = () => ({ data: profileRow(USER_ID, { city: null }), error: null });
+    renderAt('/conta');
+    const city = await screen.findByLabelText('Cidade');
+    await userEvent.click(city);
+    await userEvent.paste('a'.repeat(130));
+    expect(city).toHaveValue('a'.repeat(120));
+  });
+
   it('asks for the terms on /conta when they were never recorded (e.g. sign-in by e-mail link)', async () => {
     fake.session = { access_token: 't', user: { id: USER_ID, email: 'maria@example.com' } };
     renderAt('/conta');

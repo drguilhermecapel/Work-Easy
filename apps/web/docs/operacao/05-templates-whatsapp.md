@@ -58,7 +58,7 @@ Só existem estes dez (`Object.keys(TEMPLATES).length` em `_shared/notifications
 | 5 | `orcamento_respondido` | profissional | `quotes` passa a `accepted` ou `declined` | `response` |
 | 6 | `plantao_oferecido` | cuidador | `shift_offers` com status `offered` (`shift_offers_notify`, migração 09) | `starts_at`, `neighborhood_name` |
 | 7 | `agendamento_solicitado` | prestador | `INSERT` em `bookings` com status `requested` (gatilho `bookings_51_notify_request`, função `private.notify_booking_requested`, migração `20261109300006`) | `starts_at` |
-| 8 | `shift_canceled_by_deletion` | quem ficou com o plantão: a família (dona da casa), o cuidador designado e os cuidadores com oferta aberta; nunca a conta excluída | `public.cancel_shifts_for_user_deletion`, chamada por `account-delete` (criada em `20261110600007`; versão vigente em `20261118600012`), a cada plantão cancelado pela exclusão da conta | nenhuma |
+| 8 | `shift_canceled_by_deletion` | quem ficou com o plantão: a família (dona da casa), o cuidador designado e os cuidadores com oferta aberta; nunca a conta excluída | `public.cancel_shifts_for_user_deletion`, chamada por `account-delete` (criada em `20261110600007`; versão vigente em `20261118600012`), a cada plantão cancelado pela exclusão da conta. Nas equipes de plantão, `private.erase_shift_membership` (`20261231122001`) avisa cada profissional que ainda tinha plantão pela frente ou em andamento quando quem gerencia exclui a conta | nenhuma |
 | 9 | `booking_canceled_by_deletion` | a outra parte do atendimento aceito (atendimento próprio, sem conta de cliente, não avisa ninguém) | `public.cancel_unpaid_accepted_bookings_for_user`, chamada por `account-delete` (migração `20261110600007`), a cada atendimento cancelado pela exclusão da conta | nenhuma |
 
 Um atendimento aceito gera até **4** mensagens (2 confirmações + 2 lembretes).
@@ -147,7 +147,7 @@ Os valores de texto passam por `formatParam`: máximo de 300 caracteres, quebras
 | 4.6 | `plantao_oferecido` | UTILITY, com risco alto de virar MARKETING | cuidador | 2 | igual ao código |
 | 4.6-A | `pedido_novo` (24/11/2026) | UTILITY, com risco alto de virar MARKETING | profissional | 2 | igual ao código |
 | 4.6-B | `agendamento_solicitado` (24/11/2026) | UTILITY | prestador | 1 | igual ao código |
-| 4.6-C | `shift_canceled_by_deletion` (24/11/2026) | UTILITY | família, cuidador | 0 | igual ao código |
+| 4.6-C | `shift_canceled_by_deletion` (24/11/2026) | UTILITY | família, cuidador, profissional de equipe de plantão | 0 | igual ao código |
 | 4.6-D | `booking_canceled_by_deletion` (24/11/2026) | UTILITY | a outra parte do atendimento | 0 | igual ao código |
 | 4.6-E | `cadastro_aprovado` (21/12/2026, **pendente de aprovação do dono**) | UTILITY | profissional | 0 | igual ao código |
 | 4.6-F | `cadastro_pendencia` (21/12/2026, **pendente de aprovação do dono**) | UTILITY | profissional | 0 | igual ao código |
@@ -354,7 +354,7 @@ Esperado: `status` = `APPROVED`, `category` = `UTILITY`, `correct_category` vazi
 
 **Variáveis.** Nenhuma: o corpo não tem `{{n}}`, o JSON não leva `example` e o envio não leva componente (`components: []`).
 
-**Quando é enviado.** Quando uma conta é excluída e o plantão dela é cancelado (`public.cancel_shifts_for_user_deletion`, chamada por `account-delete`; criada em `20261110600007`, versão vigente em `20261118600012`). Recebem: a família dona da casa, o cuidador designado e os cuidadores com oferta aberta; a conta excluída nunca é avisada. Uma mensagem por pessoa e por plantão.
+**Quando é enviado.** Quando uma conta é excluída e o plantão dela é cancelado (`public.cancel_shifts_for_user_deletion`, chamada por `account-delete`; criada em `20261110600007`, versão vigente em `20261118600012`). Recebem: a família dona da casa, o cuidador designado e os cuidadores com oferta aberta; a conta excluída nunca é avisada. Uma mensagem por pessoa e por plantão. Desde `20261231122001`, vai também ao profissional de uma equipe de plantão quando quem gerencia a equipe exclui a conta: uma mensagem por plantão dele que ainda não terminou.
 
 **Por que utilidade.** Atualização de um serviço que a pessoa tinha combinado. Não promove nada. O corpo é curto e sem variável; a Meta pode achá-lo curto demais `[incerto]`, mas não há o que acrescentar sem mudar o código.
 
@@ -627,7 +627,7 @@ Resposta automática única da opção B (mensagem de serviço, dentro da janela
 | `plantao_oferecido` | cuidador; 1 por oferta | Utilidade, risco de Marketing | 1 × tarifa de utilidade; se reclassificado, tarifa de marketing | ver 4.6 e 4.8 |
 | `pedido_novo` | até 30 prestadores por pedido | Utilidade, risco de Marketing | até 30 × tarifa | ver 4.6-A e 4.8 |
 | `agendamento_solicitado` | prestador; 1 por pedido de agendamento | Utilidade | 1 × tarifa | ver 4.6-B |
-| `shift_canceled_by_deletion` | família, cuidador designado e cuidadores com oferta; 1 por pessoa e plantão | Utilidade | 1 × tarifa por pessoa | ver 4.6-C |
+| `shift_canceled_by_deletion` | família, cuidador designado e cuidadores com oferta; profissional de equipe de plantão, quando quem gerencia sai; 1 por pessoa e plantão | Utilidade | 1 × tarifa por pessoa | ver 4.6-C |
 | `booking_canceled_by_deletion` | a outra parte; 1 por atendimento | Utilidade | 1 × tarifa | ver 4.6-D |
 | `codigo_de_verificacao` `[PLANEJADO]` | quem pede código por celular; 1 por pedido | Autenticação | 1 × tarifa de autenticação; **reenvios e abuso multiplicam** | a tarifa "authentication-international" só se aplica a empresa sediada em outro país que passe de 750 mil mensagens em 30 dias para países que a têm; a página não cita o Brasil [M22] |
 | `avisos_ativados` `[PLANEJADO]` | quem ativa o WhatsApp; 1 por ativação | Utilidade | 1 × tarifa | |

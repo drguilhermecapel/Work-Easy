@@ -19,6 +19,10 @@ export const motorista = {
   teste: 'Corridas de teste: nada aqui é cobrado.',
   passageiroCancelou: 'O passageiro cancelou a corrida.',
   emAnalise: 'Nossa equipe vai analisar a corrida que você interrompeu.',
+  restricao: {
+    titulo: 'Restrição da operação',
+    texto: 'Enquanto a restrição dura, você não recebe novas corridas. As que não começaram passam para outro motorista ou esperam a operação.',
+  },
 
   cadastro: {
     titulo: 'Seu cadastro de motorista',

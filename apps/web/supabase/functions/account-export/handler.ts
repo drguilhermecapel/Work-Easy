@@ -16,6 +16,8 @@ export interface ExportDeps extends BaseDeps {
     teamShifts?(): Promise<Row>;
     /** Places in the waiting lists kept in private tables (work and city). */
     waitlists?(): Promise<Row>;
+    /** Shifts the caregiver has or was offered: row security leaves public.shifts to the household. */
+    caregiverShifts?(): Promise<Row[]>;
     /** select <columns | *> from table where <PostgREST or-filter> */
     selectOwned(table: string, orFilter: string, columns?: string[]): Promise<Row[]>;
     selectIn(table: string, column: string, values: string[]): Promise<Row[]>;
@@ -45,6 +47,8 @@ export function handler(req: Request, deps: ExportDeps): Promise<Response> {
 
     for (const child of LINKED_CHILDREN) {
       const parentIds = (tables[child.parent] ?? []).map(row => String(row.id)).filter(Boolean);
+      // The children of a list that did not come are missing too
+      if (unavailable.includes(child.parent) && !unavailable.includes(child.table)) unavailable.push(child.table);
       if (!parentIds.length) continue;
       try {
         const rows = await session.selectIn(child.table, child.column, parentIds);
@@ -69,6 +73,15 @@ export function handler(req: Request, deps: ExportDeps): Promise<Response> {
       } catch (error) {
         deps.logError(error);
         unavailable.push('waitlists');
+      }
+    }
+    if (session.caregiverShifts) {
+      try {
+        // Without what is about the household and the person cared for
+        tables.caregiver_shifts = stripColumns(await session.caregiverShifts(), ['notes', 'recipient_first_name']);
+      } catch (error) {
+        deps.logError(error);
+        unavailable.push('caregiver_shifts');
       }
     }
     const now = deps.now();

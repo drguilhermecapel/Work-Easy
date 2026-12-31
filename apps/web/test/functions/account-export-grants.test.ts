@@ -17,6 +17,8 @@ const GRANTED: Record<string, string[]> = {
     'created_at', 'updated_at', 'expected_credit_on',
   ],
   provider_payment_accounts: ['provider_id', 'asaas_account_id', 'asaas_wallet_id', 'status', 'created_at'],
+  // supabase/migrations/20261231123001_registration_registry_and_limits.sql
+  content_reports: ['id', 'reporter_id', 'target_type', 'target_id', 'reason', 'details', 'status', 'created_at', 'resolved_at'],
 };
 
 const ROWS: Record<string, Record<string, unknown>[]> = {
@@ -34,6 +36,11 @@ const ROWS: Record<string, Record<string, unknown>[]> = {
   provider_payment_accounts: [{
     provider_id: USER.id, asaas_account_id: 'acc_1', asaas_wallet_id: 'wal_1', status: 'active',
     created_at: '2026-10-01T00:00:00Z', api_key_secret_id: 'vault-secret-id',
+  }],
+  content_reports: [{
+    id: 'report-1', reporter_id: USER.id, target_type: 'review', target_id: 'review-1', target_user_id: 'who-wrote-it', reason: 'spam',
+    details: 'Texto fictício', status: 'dismissed', resolution_note: 'nota interna fictícia', resolved_by: 'who-answered',
+    created_at: '2026-10-01T00:00:00Z', resolved_at: '2026-10-02T00:00:00Z',
   }],
 };
 
@@ -98,6 +105,16 @@ describe('account-export: granted columns of payments', () => {
     const res = await read(await accountExport(post('account-export', {}), deps));
     expect(res.body.data.data.request_media_preferences).toEqual(ROWS.request_media_preferences);
     expect(EXPORT_PLAN.find(query => query.table === 'request_media_preferences')?.ownerColumns).toEqual(['account_id']);
+  });
+
+  it('includes what the person reported, without the account behind it nor the note of who answered', async () => {
+    const { deps } = grantedSession();
+    const res = await read(await accountExport(post('account-export', {}), deps));
+    expect(res.body.data.data.content_reports).toEqual([{
+      id: 'report-1', target_type: 'review', target_id: 'review-1', reason: 'spam', details: 'Texto fictício', status: 'dismissed',
+      created_at: '2026-10-01T00:00:00Z', resolved_at: '2026-10-02T00:00:00Z',
+    }]);
+    expect(EXPORT_PLAN.find(query => query.table === 'content_reports')?.ownerColumns).toEqual(['reporter_id']);
   });
 
   it('never reads the raw gateway payload or the Vault reference', async () => {

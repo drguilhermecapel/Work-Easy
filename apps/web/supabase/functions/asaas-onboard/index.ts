@@ -2,6 +2,7 @@ import {
   asaasClient, audit, authenticate, config, DbError, logError, must, now, readProviderAccount, providerGenerallyApproved, serve, serviceClient, storeSecret,
 } from '../_runtime/supabase.ts';
 import { isUniqueViolation } from '../_shared/handler-kit.ts';
+import { linkedToAnotherProvider } from '../_shared/receiving-account.ts';
 import { handler, type OnboardDeps, type PaymentAccount } from './handler.ts';
 
 /** A `creating` claim older than this belongs to a run that died. */
@@ -48,16 +49,8 @@ const deps: OnboardDeps = {
           .maybeSingle(),
       ) as PaymentAccount | null;
     },
-    async accountLinkedToOther(asaasAccountId, providerId) {
-      const rows = must(
-        await serviceClient()
-          .from('provider_payment_accounts')
-          .select('provider_id')
-          .eq('asaas_account_id', asaasAccountId)
-          .neq('provider_id', providerId)
-          .limit(1),
-      ) as unknown[] | null;
-      return (rows?.length ?? 0) > 0;
+    accountLinkedToOther(asaasAccountId, providerId) {
+      return linkedToAnotherProvider(serviceClient(), asaasAccountId, providerId);
     },
     async claimOnboarding(providerId) {
       const db = serviceClient();

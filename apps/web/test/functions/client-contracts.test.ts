@@ -290,6 +290,7 @@ function onboardDeps() {
     admin: {
       getPaymentAccount: async () => null,
       claimOnboarding: async () => true,
+      accountLinkedToOther: async () => false,
       releaseOnboarding: async () => undefined,
       storeSecret: async () => 'secret-uuid',
       savePaymentAccount: async () => undefined,

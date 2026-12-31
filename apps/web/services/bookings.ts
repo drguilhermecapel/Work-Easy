@@ -110,7 +110,8 @@ const withParties = async (rows: BookingRow[], userId: string): Promise<BookingV
 
 /** Bookings the user takes part in as client or provider (RLS), newest first. */
 export const listMyBookings = async (userId: string): Promise<BookingView[]> => {
-  const rows = unwrap<BookingRow[]>(await db().from('bookings').select(BOOKING_COLUMNS).order('created_at', { ascending: false }));
+  const rows = unwrap<BookingRow[]>(await db().from('bookings').select(BOOKING_COLUMNS)
+    .or(`client_id.eq.${userId},provider_id.eq.${userId}`).order('created_at', { ascending: false }));
   return withParties(rows, userId);
 };
 
@@ -246,7 +247,7 @@ export const setBookingAddress = async (bookingId: string, input: BookingAddress
 
 /**
  * The other party's phone, readable only after the accept (private.shares_contact on profiles). Null when it is
- * not readable yet or was never filled in.
+ * not readable (not yet, or no longer after a block) or was never filled in.
  */
 export const getCounterpartPhone = async (booking: Pick<BookingView, 'role' | 'client_id' | 'provider_id'>): Promise<string | null> => {
   const other = booking.role === 'client' ? booking.provider_id : booking.role === 'provider' ? booking.client_id : null;

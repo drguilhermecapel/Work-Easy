@@ -1639,14 +1639,14 @@ isOneToOne: false
                   ]
                 },"user_blocks": {
                   Row: {
-                    "blocked_id": string,"blocker_id": string,"created_at": string,"origin": string
+                    "blocked_id": string,"blocker_id": string,"created_at": string,"origin": string,"ref": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "blocked_id": string,"blocker_id"?: string,"created_at"?: string,"origin": string
+                    "blocked_id": string,"blocker_id"?: string,"created_at"?: string,"origin": string,"ref"?: string
                   }
                   Update: {
-                    "blocked_id"?: string,"blocker_id"?: string,"created_at"?: string,"origin"?: string
+                    "blocked_id"?: string,"blocker_id"?: string,"created_at"?: string,"origin"?: string,"ref"?: string
                   }
                   Relationships: [
                     {
@@ -2667,7 +2667,7 @@ isOneToOne: true
         isSetofReturn: false
       } },
 "respond_quote":
-{ Args: { "p_accept": boolean,"p_expected_total_cents"?: number,"p_token": string }; Returns: Database["public"]['Enums']["quote_status"]
+{ Args: { "p_accept": boolean,"p_expected_total_cents"?: number,"p_token": string,"p_version"?: string }; Returns: Database["public"]['Enums']["quote_status"]
                            },
 "ride_accept_offer":
 { Args: { "p_key": string,"p_leg": string }; Returns: Json

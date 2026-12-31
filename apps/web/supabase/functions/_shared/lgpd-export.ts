@@ -26,6 +26,9 @@ const PAYMENT_COLUMNS = [
 /** Granted to the API role: no `api_key_secret_id` (the Vault reference). */
 const PROVIDER_PAYMENT_ACCOUNT_COLUMNS = ['provider_id', 'asaas_account_id', 'asaas_wallet_id', 'status', 'created_at'];
 
+/** What the person reported and what came of it: no account behind the content, no note of who answered. */
+const CONTENT_REPORT_COLUMNS = ['id', 'target_type', 'target_id', 'reason', 'details', 'status', 'created_at', 'resolved_at'];
+
 export const EXPORT_PLAN: ExportQuery[] = [
   { table: 'profiles', ownerColumns: ['id'] },
   { table: 'my_ride_data_export', ownerColumns: ['id'], columns: ['id', 'mobility'] },
@@ -50,6 +53,7 @@ export const EXPORT_PLAN: ExportQuery[] = [
   { table: 'payments', ownerColumns: ['payer_id', 'provider_id'], columns: PAYMENT_COLUMNS, omit: ['raw'] },
   { table: 'provider_payouts', ownerColumns: ['provider_id'] },
   { table: 'subscriptions', ownerColumns: ['provider_id'] },
+  { table: 'subscription_status_history', ownerColumns: ['provider_id'] },
   { table: 'quotes', ownerColumns: ['provider_id'] },
   { table: 'reviews', ownerColumns: ['client_id', 'provider_id'] },
   { table: 'notifications', ownerColumns: ['user_id'] },
@@ -61,6 +65,7 @@ export const EXPORT_PLAN: ExportQuery[] = [
   { table: 'daily_reports', ownerColumns: ['provider_id'] },
   { table: 'consents', ownerColumns: ['user_id'] },
   { table: 'data_requests', ownerColumns: ['user_id'] },
+  { table: 'content_reports', ownerColumns: ['reporter_id'], columns: CONTENT_REPORT_COLUMNS },
 ];
 
 /**

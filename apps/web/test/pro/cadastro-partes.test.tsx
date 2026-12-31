@@ -627,6 +627,45 @@ describe('the registry the team refused', () => {
     expect(screen.queryByText(documentos.registroRecusado)).not.toBeInTheDocument();
   });
 
+  it('says so when the team had already refused the number typed, and takes another one', async () => {
+    let answer = 'rejected';
+    fake.tables.provider_occupations = call => ok(call.op === 'update' ? { registry_status: answer } : occupations);
+    renderPro('/pro/cadastro?parte=registro');
+    await userEvent.clear(await number());
+    await userEvent.type(await number(), '777');
+    await send();
+    await waitFor(async () => expect(await number()).toHaveAccessibleDescription(t.registro.jaRecusadoErro));
+    expect(await number()).toHaveFocus();
+    expect(await number()).toHaveValue('777');
+    expect(screen.queryByText(t.registro.recebidoTitulo)).not.toBeInTheDocument();
+    // The same answer would come again: it is not sent a second time
+    await send();
+    expect(calls('provider_occupations', 'update')).toHaveLength(1);
+
+    answer = 'informed';
+    await userEvent.type(await number(), '8');
+    expect(await number()).toBeValid();
+    await send();
+    expect(await screen.findByRole('heading', { name: t.registro.recebidoTitulo })).toHaveFocus();
+    expect(calls('provider_occupations', 'update').at(-1)?.payload).toEqual({ registry_number: '7778', registry_uf: 'SP' });
+  });
+
+  it('sends the number the team refused when it is of another state', async () => {
+    let answer = 'rejected';
+    fake.tables.provider_occupations = call => ok(call.op === 'update' ? { registry_status: answer } : occupations);
+    renderPro('/pro/cadastro?parte=registro');
+    await userEvent.clear(await number());
+    await userEvent.type(await number(), '777');
+    await send();
+    await waitFor(async () => expect(await number()).toHaveAccessibleDescription(t.registro.jaRecusadoErro));
+    answer = 'informed';
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(t.registro.estado) }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Rio de Janeiro' }));
+    await send();
+    expect(await screen.findByRole('heading', { name: t.registro.recebidoTitulo })).toBeInTheDocument();
+    expect(calls('provider_occupations', 'update').at(-1)?.payload).toEqual({ registry_number: '777', registry_uf: 'RJ' });
+  });
+
   it.each([
     ['the network fails', offline],
     ['the correction reaches no row', { data: null, error: { code: 'PGRST116', message: 'The result contains 0 rows' } }],

@@ -90,11 +90,11 @@ Conferido no código em 23/10/2026 (`supabase/migrations/20261019000009_care.sql
 
 | Capacidade | Hoje | Onde está | O que isso exige de você |
 |---|---|---|---|
-| Casa e pessoa cuidada | **Feito.** Casa: nome, bairro, observações. Pessoa: primeiro nome (sem sobrenome), ano de nascimento, preferências, contato de emergência | `households`, `care_recipients`; `/cuidado` | Sem endereço, sem dado de saúde. O contato de emergência **só a família e o admin leem**: o cuidador não lê `care_recipients` |
-| Criar plantão | **Feito, só pelo dono da casa.** Dia, início, fim (máximo 24 h e no futuro, regra do app), valor, observações. Fim antes do início vira plantão noturno (termina no dia seguinte) | `shifts_insert_own`; `ShiftForm` | A família cria (você pode acompanhar a tela). O admin **não** cria plantão pelo app |
-| Oferecer | **Feito.** Até 10 cuidadores por plantão; 30 ofertas novas por dia por família (admin não tem o limite diário). Só vai a cuidador aprovado em ocupação de cuidado | `offer_shift`; `CaregiverSearch` | Para passar de 10 ofertas, crie outro plantão igual e cancele o antigo |
-| Aceite | **Feito.** O primeiro que aceita leva; as outras ofertas expiram. Passa pela trava e pela sobreposição de horário | `accept_shift_offer` | — |
-| Contato entre família e cuidador | O banco libera a leitura do perfil (inclusive telefone) de um lado pelo outro **depois do aceite**, mas **nenhuma tela de cuidado mostra** o telefone ou o nome da família ao cuidador; a família vê só o nome de exibição do cuidador | `private.shares_contact`; `PlantaoDetalhe`, `pages/pro/Plantoes.tsx` | Você passa os telefones por mensagem, depois do aceite |
+| Casa e pessoa cuidada | **Feito.** Casa: nome, bairro, observações. Pessoa: primeiro nome (sem sobrenome), ano de nascimento, preferências, contato de emergência. Só quem tem 18 anos completos: o app pede a declaração e recusa ano de nascimento de menor | `households`, `care_recipients`; `/cuidado` | Sem endereço, sem dado de saúde. O contato de emergência **só a família e o admin leem**: o cuidador não lê `care_recipients` |
+| Criar plantão | **Feito, pelo dono da casa ou pelo admin em nome dele (DD61).** Dia, início, fim (máximo 24 h e no futuro, regra do app), valor, observações. Fim antes do início vira plantão noturno (termina no dia seguinte) | `shifts_insert_own`; `ShiftForm` | A família cria (você pode acompanhar a tela). O admin também cria, com registro no `audit_log` |
+| Oferecer | **Feito.** Até 10 cuidadores por plantão; 30 ofertas novas por dia por família (admin não tem o limite diário). Só vai a cuidador aprovado em ocupação de cuidado, e nunca quando um bloqueou o outro no app | `offer_shift`; `CaregiverSearch` | Para passar de 10 ofertas, crie outro plantão igual e cancele o antigo |
+| Aceite | **Feito.** O primeiro que aceita leva; as outras ofertas expiram. Confere na hora a aprovação do cuidador, o bloqueio com a família, a trava e a sobreposição de horário | `accept_shift_offer` | — |
+| Contato entre família e cuidador | O banco libera a leitura do perfil (inclusive telefone) de um lado pelo outro **depois do aceite** (com um bloqueio entre os dois, só enquanto o plantão está em andamento e até 7 dias depois do fim), mas **nenhuma tela de cuidado mostra** o telefone ou o nome da família ao cuidador; a família vê só o nome de exibição do cuidador | `private.shares_contact`; `PlantaoDetalhe`, `pages/pro/Plantoes.tsx` | Você passa os telefones por mensagem, depois do aceite |
 | Aviso ao cuidador | Mensagem `plantao_oferecido` (WhatsApp) **só se** o WhatsApp estiver configurado e o contato confirmado; sem credencial, a linha fica `skipped` | `notifications`, `notify-dispatch` | Hoje, avise cada cuidador por mensagem sua |
 | Aviso à família | **Não existe.** Aceite, cancelamento, entrada, saída e relatório não geram mensagem. A tela diz "volte a esta tela para ver quem aceitou" | Lista de gatilhos em `ARQUITETURA.md` | Você avisa. **[PLANEJADO]** |
 | Lembrete 24 h antes | **Não existe para plantão** (só para atendimentos agendados) | `08_notifications.sql` | Você lembra os dois lados |
@@ -102,7 +102,7 @@ Conferido no código em 23/10/2026 (`supabase/migrations/20261019000009_care.sql
 | Falta do cuidador | O estado `no_show` existe e a tela mostra "Cuidador não compareceu", mas **nada no produto o grava** | enum `shift_status` | Anexo A.11 |
 | Relatório do dia | **Feito.** 4 campos de texto (refeições, atividades, humor, observações), um relatório por plantão, só depois da entrada; reenviar substitui o anterior | `submit_daily_report`; `ReportForm` | Seção 9 |
 | Filtro de saúde | **Heurística no app**: recusa palavras como diagnóstico, remédio, dose, febre, vômito, pressão, exame. O banco **não** confere | `findHealthTerm` em `services/care.ts` | Nunca diga que o app "impede" dado de saúde |
-| Cancelar | Cuidador: **só antes da entrada** (plantão designado); o plantão volta a aberto, ou a oferecido quando há ofertas dos outros convidados para reativar, e elas são reativadas. Família ou admin: vira `canceled`. Depois da entrada o cuidador não cancela pelo app | `cancel_shift` | Seção 5 |
+| Cancelar | Cuidador: **só antes da entrada** (plantão designado); o plantão volta a aberto, ou a oferecido quando há ofertas dos outros convidados para reativar, e elas são reativadas (só as de quem ainda pode aceitar: aprovado e sem bloqueio com a família). Família ou admin: vira `canceled`. Depois da entrada o cuidador não cancela pelo app | `cancel_shift` | Seção 5 |
 | Trava de dias | **Feito no banco, sempre nos plantões.** Padrão 2 dias diferentes por semana ISO (segunda a domingo, horário de São Paulo), mesmo cuidador, mesma casa ou mesmo dono. **Plantão que cruza a meia-noite conta 2 dias** | `check_labor_lock` | Seção 12 |
 | Pagamento do plantão | **Não passa pelo WorkEasy.** O formulário grava o mesmo valor em `rate_cents` (cobrado) e `caregiver_payout_cents` (repasse): não há margem no código | `ShiftForm`, `createShift` | Seção 14 |
 | Avaliação do plantão | **Não existe.** `reviews` exige atendimento pago pelo app | `07_quotes_reviews.sql` | Pesquisa pós-plantão por mensagem (Anexo B) |
@@ -272,7 +272,7 @@ nunca gravado pelo produto: no_show
 | `checked_in` | Em andamento | Cuidador | `check_in(..., 'in')` | Grava hora e, se autorizado, localização | Conferir início |
 | `completed` | Concluído | Cuidador | `check_in(..., 'out')` | Grava hora da saída | Cobrar relatório; pesquisa pós-plantão |
 | `canceled` | Cancelado | Família ou admin (aberto, oferecido ou designado) | `cancel_shift` | Ofertas abertas expiram; grava `shift.canceled` com o motivo | Se havia cuidador, avisá-lo |
-| `open` ou `offered` de novo | — | Cuidador (só `assigned`) | `cancel_shift` | A oferta dele vira `declined`; as dos outros (`offered` ou `expired`) voltam a `offered` e **cada um recebe nova mensagem** | Seção 5 |
+| `open` ou `offered` de novo | — | Cuidador (só `assigned`) | `cancel_shift` | A oferta dele vira `declined`; as dos outros (`offered` ou `expired`) que ainda podem aceitar voltam a `offered` e **cada um recebe nova mensagem** | Seção 5 |
 | `no_show` | Cuidador não compareceu | **Ninguém** | — | — | Anexo A.11 |
 
 ### 4.2 Linha do tempo de um plantão (T = hora de início)
@@ -330,7 +330,7 @@ Metas internas, só para você **[proposta]**: cobertura efetiva de pelo menos 9
 
 | Situação | O que fazer | Prazo **[proposta]** |
 |---|---|---|
-| H ≥ 72 | O produto já reoferece sozinho aos convidados que não recusaram. Conferir se alguém aceitou; se não, rodar A.2 e convidar mais | Mesmo dia |
+| H ≥ 72 | O produto já reoferece sozinho aos convidados que não recusaram e ainda podem aceitar. Conferir se alguém aceitou; se não, rodar A.2 e convidar mais | Mesmo dia |
 | 24 ≤ H < 72 | A.2 → ligar para os 3 melhores do banco. Avisar a família no mesmo dia: "estamos repondo" (B.3) | Ligações em 2 h |
 | 6 ≤ H < 24 | Avisar a família; ligar para o banco; dar opções (reposição, familiar cobre, adiar) | Família em 30 min; reposição em 2 h |
 | H < 6, ou **sem entrada em T + 30 min** | Avisar a família **na hora**; ela decide se espera, chama outro familiar ou cancela. A pessoa cuidada nunca fica sem que a família saiba | Telefone, não mensagem |
@@ -343,8 +343,9 @@ Metas internas, só para você **[proposta]**: cobertura efetiva de pelo menos 9
 | Plantão noturno | Em regra, um cuidador cobre no máximo 1 noite por semana na mesma casa (seção 12.3) | Tenha reserva por noite |
 | Sobreposição | Quem já tem plantão designado no horário é recusado (`slot_unavailable`) | A.2 coluna `sobreposto` |
 | Limite de 10 ofertas por plantão | Passou do décimo, não convida mais | Crie outro plantão igual e cancele o antigo |
-| Aprovação | Só cuidador aprovado em ocupação de cuidado recebe oferta | Fila `/admin/prestadores` |
-| Reoferta automática | Quando o cuidador cancela, o produto reativa também as ofertas que tinham expirado, inclusive se o plantão já começou, e manda nova mensagem | Avise os reservas por mensagem: "só aceite depois de falar comigo" |
+| Aprovação | Só cuidador aprovado em ocupação de cuidado recebe oferta. Quem perde a aprovação perde também as ofertas abertas | Fila `/admin/prestadores` |
+| Bloqueio | Se a família bloqueou o cuidador, ou ele bloqueou a família, não há oferta nem aceite entre os dois | Convide outra pessoa. O plantão já designado continua |
+| Reoferta automática | Quando o cuidador cancela, o produto reativa também as ofertas que tinham expirado, inclusive se o plantão já começou, e manda nova mensagem. Ficam de fora quem perdeu a aprovação e quem tem bloqueio com a família | Avise os reservas por mensagem: "só aceite depois de falar comigo" |
 | Aviso à família | O app não manda | Mensagem sua (B.3) |
 
 ### 5.5 Se ninguém cobre
@@ -362,7 +363,7 @@ Metas internas, só para você **[proposta]**: cobertura efetiva de pelo menos 9
 | 2º em 90 dias | Pausa de 30 dias: `admin_set_occupation_approval(provider, 'cuidador-de-idosos', false, motivo)` |
 | 3º, ou **falta sem aviso**, ou conduta fora do escopo | Suspensão: `admin_set_provider_status(provider, 'suspended', motivo)` e revisão do caso |
 
-Cuidado: pausar ou suspender **não cancela** ofertas já abertas, e `accept_shift_offer` não confere a aprovação na hora do aceite. Antes de pausar alguém, avise-o por mensagem para não aceitar ofertas abertas e revise os plantões `assigned` dele: se ele puder, deve cancelar pelo app (o plantão volta para a fila de ofertas); se não puder, o cancelamento feito por você como admin encerra o plantão (`canceled`) e a família precisa criar outro, porque o admin não cria plantão.
+Pausar a ocupação ou suspender o cadastro encerra as ofertas de plantão que o cuidador ainda tinha abertas, e o app não deixa ele aceitar outra enquanto estiver assim. Na pausa, isso vale quando ele fica sem nenhuma ocupação de cuidado aprovada: com outra ainda aprovada, as ofertas continuam. Cuidado: os plantões já designados **não** são cancelados. Antes de pausar alguém, revise os plantões `assigned` dele: se ele puder, deve cancelar pelo app (o plantão volta para a fila de ofertas); se não puder, o cancelamento feito por você como admin encerra o plantão (`canceled`) e outro precisa ser criado, pela família ou por você em nome dela, nas telas de `/cuidado` (DD61).
 
 **Alinhamento com os Termos do Prestador (rascunho).** `docs/juridico/02-termos-do-prestador.md` só prevê suspensão ou remoção por fraude, risco à segurança, quebra grave ou repetida de regra **depois de aviso**, ordem de autoridade ou pedido do próprio prestador (cláusula 17.1), com aviso por escrito e prazo para responder (17.3); a suspensão cautelar sem aviso prévio fica para fraude evidente, risco imediato à segurança ou ordem de autoridade, com aviso em até 2 dias úteis (17.4). A cláusula 15.5 diz que a linha Cuidado terá "regras próprias" antes de abrir. Por isso a escada acima só pode ser aplicada se essas regras próprias trouxerem cancelamento tardio e falta sem aviso como regra do plantão; a "pausa de 30 dias" é, na prática, uma suspensão da ocupação e segue o aviso do 17.3; e a pausa cautelar por conduta fora do escopo ou risco à pessoa cuidada se apoia no 17.4, com o motivo registrado **[CONDICIONAL: depende de parecer]**.
 
@@ -1069,14 +1070,14 @@ Origem: `docs/DECISOES.md`, seção 5 (D12): "pessoa jurídica aberta; seguro de
 | P3 | `no_show` **nunca é gravado**; plantão designado sem entrada fica `assigned` para sempre e segue contando na trava | enum `shift_status`; nenhuma RPC | Anexo A.11 |
 | P4 | Saída só de 2 h antes a 2 h depois do fim; saída antecipada ou esquecida deixa `checked_in` para sempre; o cuidador não cancela depois da entrada | `check_in`, `cancel_shift` | Anexo A.12 |
 | P5 | **67 ocupações** contam como "cuidado" por terem unidade "plantão" (inclui médicos, enfermagem, home care, vigia, salva-vidas) e a lista "Tipo de cuidador" da família as mostra todas | `private.is_care_occupation`; `listCareOccupations`; `catalog/policies.json` | Só aprovar o quadro 3.5 |
-| P6 | **Sem tela de admin** para casas e plantões; admin não cria plantão | Políticas `shifts_insert_own`; `pages/admin/*` | Usar a conta da família ou SQL |
+| P6 | **Sem tela de admin** para casas e plantões; o admin cria plantão pelas telas de `/cuidado` (DD61) | Políticas `shifts_insert_own`; `pages/admin/*` | Usar a conta da família ou SQL |
 | P7 | O formulário grava o mesmo valor em `rate_cents` e `caregiver_payout_cents`; a família pode editar o repasse enquanto o plantão está aberto ou oferecido; o pagamento não passa pela plataforma; regras de comissão não valem para plantões | `ShiftForm`, `createShift`, `guard_shift`, `compute_platform_fee` | Seção 14 |
 | P8 | O cuidador **não lê** o contato de emergência (`care_recipients` é só da família); não há campo de endereço; as observações do plantão são lidas pelo cuidador **antes** de aceitar | `caregiver_shifts()`; `RecipientForm`; `HouseholdForm` | Cartão de emergência; endereço depois do aceite |
 | P9 | Nenhuma tela mostra o telefone ou o nome da família ao cuidador designado, nem o telefone do cuidador à família, embora o banco permita ler | `private.shares_contact`; telas de cuidado | Você passa os contatos |
 | P10 | O filtro de saúde roda só no app; o banco aceita qualquer texto vindo da API; a lista é curta | `services/care.ts`; `submit_daily_report` | Seção 9.3 |
 | P11 | Máximo de 10 ofertas por plantão. As ofertas expiram quando o plantão começa, mas o plantão continua "oferecido" ou "aberto" sem alerta | `offer_shift`; `private.expire_stale` | Seção 5.4; fila A.1 |
-| P12 | `accept_shift_offer` não confere a aprovação do cuidador na hora do aceite: quem foi pausado ainda aceita oferta aberta | `accept_shift_offer` | Seção 5.6 |
-| P13 | Quando o cuidador cancela, o produto reativa também as ofertas expiradas, inclusive depois do início do plantão, e manda nova mensagem | `cancel_shift` | Seção 5.4 |
+| P12 | Resolvido: o aceite confere a aprovação na hora (`20261109000004`), e as ofertas abertas expiram quando o cuidador é suspenso (`20261109000005`) ou fica sem ocupação de cuidado aprovada (`20261231122001`) | `accept_shift_offer`; `private.on_provider_unapproved`; `private.on_occupation_unapproved` | Seção 5.6 |
+| P13 | Quando o cuidador cancela, o produto reativa também as ofertas expiradas de quem ainda pode aceitar, inclusive depois do início do plantão, e manda nova mensagem | `cancel_shift` | Seção 5.4 |
 | P14 | `provider_documents.expires_at` existe, mas nenhuma tela o preenche; certidão vencida não bloqueia | `uploadProviderDocument`; `admin_review_document` | Anexo A.10 |
 | P15 | O item "Cuidado" do menu aparece para todo cliente logado; D12 manda não divulgar e não há flag para esconder | `components/navItems.ts` | Seção 17, item 10 |
 | P16 | Não há avaliação do plantão pela família nem registro de incidente. O motivo de cancelamento, digitado livremente, fica no `audit_log`, que não se apaga | `reviews` (exige atendimento pago); `audit_log` | Anexos B.7 e D |

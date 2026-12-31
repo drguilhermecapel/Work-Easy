@@ -57,7 +57,7 @@ O cadastro deve usar esses quatro valores e manter os servidores DNS atuais. Dep
 ## Recuperação e segurança
 
 - [Recuperação e rollback](23-recuperacao-20261213.md) documenta o SHA `571e068c94a473c81d649badae76d0df54ca830b`, as publicações e os limites dos ensaios sintéticos.
-- [Revisão do Security Advisor](../arquitetura/security-advisor-20261213.md) descreve os contratos de acesso e os limites da classificação estática.
+- [Revisão do Security Advisor](../arquitetura/security-advisor-20261213.md) descreve os contratos de acesso e os limites da classificação estática. A revisão de 31/12/2026, função por função, está na [auditoria das funções do banco](../arquitetura/auditoria-de-funcoes-20261231.md).
 - [Correção das dependências](../arquitetura/dependencias-20261213.md) registra a atualização oficial de Capacitor CLI, tar e minimatch, mantendo as dependências de produção.
 - [Revisão de localização](../juridico/12-localizacao-d17-20261213.md) identifica o fluxo, a auditoria remanescente e as evidências faltantes para concluir a avaliação jurídica.
 

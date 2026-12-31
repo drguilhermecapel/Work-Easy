@@ -71,7 +71,7 @@
 
 2.2 **Ocupação sem nota** (`rating_ranking` falso): a avaliação é gravada com `published = false`. Aparece só para o cliente que avaliou, para o profissional e para a equipe administradora. Não aparece na página pública, não entra na média da busca e a busca não mostra nota.
 
-2.3 **Ninguém muda isso.** Nem o cliente, nem o administrador. A função `private.check_review()` roda em inserção e em alteração e força `published = false` quando a ocupação não permite nota. O teste `supabase/tests/database/07_quotes_reviews.test.sql` cobre a inserção e a tentativa de publicação pelo cliente. A moderação do administrador (ocultar e reexibir) tem teste no mesmo arquivo ("an admin hides a review", "an admin shows it again"). Não há teste de que o administrador não altere outras colunas (seção 5.1).
+2.3 **Ninguém muda isso.** Nem o cliente, nem o administrador. A função `private.check_review()` roda em inserção e em alteração e força `published = false` quando a ocupação não permite nota. O teste `supabase/tests/database/07_quotes_reviews.test.sql` cobre a inserção e a tentativa de publicação pelo cliente. A moderação do administrador (ocultar e reexibir) tem teste no mesmo arquivo ("an admin hides a review", "an admin shows it again"). O arquivo `supabase/tests/database/20261231_reviews_blocks_and_catalog_audit.test.sql` confere que o administrador não altera a nota nem o comentário (seção 5.1).
 
 2.4 Em 2026-11-08 eram 462 ocupações sem nota, de 1.710 no catálogo (contagem de `catalog/policies.json` naquela data). Em 2026-11-18 o mesmo arquivo tem 467 ocupações sem nota, de 1.710; a matriz da Frente A ainda pode mudar. Todas estão marcadas como reguladas. Ver seção 10.
 
@@ -119,13 +119,13 @@ Antes da nota, contam o lugar pedido e a profissão: quem tem o serviço como pr
 
 ## 5. Editar e apagar
 
-5.1 **A equipe não edita o texto nem a nota.** Essa é a regra de produto (Termos de Uso, cláusula 8.4). O banco ainda não garante isso: a política `reviews_admin_update` deixa o administrador alterar qualquer coluna, inclusive nota e comentário. Não há motivo registrado nem log. Ver seção 13.
+5.1 **A equipe não edita o texto nem a nota.** Essa é a regra de produto (Termos de Uso, cláusula 8.4), e o banco a garante desde a migração `20261231124001`: na sessão dele, o administrador só muda `published` na avaliação de outra pessoa (permissão por coluna em `reviews` e função `private.guard_review_update`). Quem mexe direto no banco não passa por essa regra. Ocultar e mostrar de novo ficam em `audit_log`; o motivo ainda não (seção 6.6).
 
-5.2 **O autor pode alterar nota e comentário a qualquer tempo.** O banco permite (política `reviews_update_own`; existe o teste "the author edits rating and comment" em `07_quotes_reviews.test.sql`). A tela do cliente não oferece edição. [DECISÃO DO DONO] Proposta: edição livre por 7 dias depois da avaliação; depois disso, a nota fica travada. A proposta precisa de parecer se houver regra legal aplicável. [CONDICIONAL: depende de parecer]
+5.2 **O autor pode alterar nota e comentário a qualquer tempo, enquanto a conta está aberta.** O banco permite (política `reviews_update_own`; existe o teste "the author edits rating and comment" em `07_quotes_reviews.test.sql`). A tela do cliente não oferece edição. [DECISÃO DO DONO] Proposta: edição livre por 7 dias depois da avaliação; depois disso, a nota fica travada. A proposta precisa de parecer se houver regra legal aplicável. [CONDICIONAL: depende de parecer]
 
 5.3 **Ninguém apaga avaliação pelo app.** O autor não tem permissão de exclusão no banco. O profissional não altera nem apaga avaliação (Termos do Prestador, cláusula 8.4).
 
-5.4 **Conta de cliente excluída** (anonimização, Política de Privacidade, seção 7): a nota continua contando na média do profissional. O comentário é apagado pela função `anonymize_user`, com `update public.reviews set comment = null where client_id = p_user`. O vínculo com o autor (`client_id`) fica nulo só quando a conta sai do Auth (chave estrangeira `on delete set null`; ARQUITETURA, seção de exclusão de conta). [CONDICIONAL: depende de parecer] (ponto 16 da seção de pontos para o advogado).
+5.4 **Conta de cliente excluída** (anonimização, Política de Privacidade, seção 7): a nota continua contando na média do profissional. O comentário é apagado pela função `anonymize_user`, com `update public.reviews set comment = null where client_id = p_user`. A partir daí a conta não escreve avaliação nova nem muda a que deixou, mesmo enquanto o login espera para ser removido (migração `20261231124001`). O vínculo com o autor (`client_id`) fica nulo só quando a conta sai do Auth (chave estrangeira `on delete set null`; ARQUITETURA, seção de exclusão de conta). [CONDICIONAL: depende de parecer] (ponto 16 da seção de pontos para o advogado).
 
 5.5 **Profissional suspenso ou excluído:** a página pública some enquanto o cadastro estiver suspenso, porque a leitura exige status aprovado. As avaliações continuam gravadas.
 
@@ -150,7 +150,7 @@ Não se oculta avaliação por nota baixa, nem porque o profissional discorda.
 
 6.5 **Reativação:** o autor não consegue publicar de novo (trigger `reviews_05_guard`, função `private.guard_review_update`; teste "the client cannot change the publication"). Só o administrador reativa. Em ocupação sem nota, a reativação é impossível, porque a regra da seção 2.3 força `published = false`.
 
-6.6 **Registro:** hoje ocultar não grava motivo, nem quem ocultou, nem quando, e não entra em `audit_log` (não há trigger de auditoria em `reviews`; há só o trigger de eventos de produto `product_events_reviews`, que registra `review_published` quando a avaliação passa a publicada (não ao ocultar), com o cliente que avaliou como usuário do evento, e não guarda motivo nem quem ocultou). [PLANEJADO] Antes de a política valer: campos de moderação em `reviews` (motivo, quem, quando) e registro em `audit_log` a cada ocultação e reativação.
+6.6 **Registro:** desde a migração `20261231124001`, cada ocultação (`review.hidden`) e cada reativação (`review.shown`) entra em `audit_log`, com a data, a avaliação, o atendimento e quem fez. Quem fez só aparece quando a mudança usa a sessão do administrador; feita direto no banco (seção 6.3), a linha fica sem pessoa. A avaliação que sai da página porque a ocupação deixou de ter nota entra como `review.hidden_by_rule`: é a regra da seção 2.2, não uma decisão da equipe. O motivo ainda não é gravado. O evento de produto `review_published` continua existindo e não serve de registro de moderação. [PLANEJADO] Antes de a política valer: tela com motivo obrigatório (seção 6.3), e o motivo junto do registro.
 
 6.7 **Prazo interno:** [DECISÃO DO DONO] Proposta: a equipe analisa denúncia e contestação em até 2 dias úteis. Ordem judicial tem o prazo que o juiz fixar, e ele prevalece sobre o prazo interno.
 
@@ -279,9 +279,9 @@ Em 17/06/2026, o STF concluiu o julgamento dos embargos de declaração e fixou 
 | Item | Hoje (código, 2026-11-08) | O que a política exige | Tag |
 |---|---|---|---|
 | Tela de moderação | Não existe em `pages/admin/`. A ação é feita no banco. | Tela com motivo obrigatório | [PLANEJADO] |
-| Motivo, autor e data da ocultação | Não existem em `reviews` | Campos ou tabela de moderação | [PLANEJADO] |
-| Registro em auditoria | Nenhum trigger de auditoria em `reviews`; só o evento de produto `review_published`. `audit_log` existe e é imutável. | Registrar cada ocultação e reativação | [PLANEJADO] |
-| Administrador altera nota e comentário | `reviews_admin_update` não restringe colunas | Restringir a `published` e aos campos de moderação | Correção recomendada |
+| Motivo, autor e data da ocultação | Data e autor ficam em `audit_log` desde a migração `20261231124001` (direto no banco, sem o autor). O motivo não é gravado | Motivo obrigatório, junto do registro | [PLANEJADO] |
+| Registro em auditoria | Cada ocultação e reativação grava uma linha em `audit_log`, que é imutável (trigger `reviews_audit_publication`, migração `20261231124001`) | Registrar cada ocultação e reativação | Feito |
+| Administrador altera nota e comentário | Não altera mais: na sessão dele, só muda `published` (permissão por coluna e `private.guard_review_update`, migração `20261231124001`) | Restringir a `published` e aos campos de moderação | Feito |
 | Autor altera nota e comentário a qualquer tempo | `reviews_update_own` permite; a tela não oferece | Prazo ou trava | [DECISÃO DO DONO] |
 | Aviso ao autor e ao profissional | Sem modelo de notificação para avaliação | Aviso com motivo | [PLANEJADO] |
 | Contestação | Só texto nos Termos (SAC) | Canal, prazo e registro | [PLANEJADO] |

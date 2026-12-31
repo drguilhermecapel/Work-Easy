@@ -1,0 +1,52 @@
+tipo,registro,acao,visitante,cliente_a,cliente_b,profissional_a,profissional_c,conta_encerrada,administracao,papel_de_servico,fica_na_auditoria
+leitura,"perfil do cliente A, com atendimento aceito",ler nome e telefone,sem permissão,sim,não vê,sim,não vê,não vê,sim,sim,
+leitura,atendimento,ler,sem permissão,sim,não vê,sim,não vê,não vê,sim,sim,
+leitura,atendimento,ler o endereço,sem permissão,sim,não vê,sim,não vê,não vê,não vê,sem permissão,
+leitura,pedido aberto,ler a linha do pedido,sem permissão,sim,não vê,não vê,não vê,não vê,sim,sim,
+leitura,pedido aberto,ler a proposta,sem permissão,sim,não vê,sim,não vê,não vê,sim,sim,
+leitura,pedido aberto,ver quem respondeu,sem permissão,sim,recusado,recusado,recusado,recusado,recusado,sem permissão,
+leitura,orçamento,ler a linha do orçamento,sem permissão,não vê,não vê,sim,não vê,não vê,sim,sim,
+leitura,orçamento,ler com o link,sim,sim,sim,sim,sim,sim,sim,sim,
+leitura,pagamento,ler,sem permissão,sim,não vê,sim,não vê,não vê,sim,sim,
+leitura,documento do cadastro,ler,sem permissão,não vê,não vê,sim,não vê,não vê,sim,sim,
+leitura,conta de recebimento,ler,sem permissão,não vê,não vê,sim,não vê,não vê,sim,sim,
+leitura,denúncia feita pelo cliente A,ler o que foi escrito e a situação,sem permissão,sim,não vê,não vê,não vê,não vê,sim,sim,
+leitura,denúncia feita pelo cliente A,ler a conta denunciada e a anotação da equipe,sem permissão,sem permissão,sem permissão,sem permissão,sem permissão,sem permissão,sem permissão,sim,
+leitura,denúncia feita pelo cliente A,ler a fila de denúncias,sem permissão,recusado,recusado,recusado,recusado,recusado,sim,sem permissão,
+leitura,pessoa cuidada,ler,sem permissão,sim,não vê,não vê,não vê,não vê,sim,sim,
+leitura,plantão de cuidado,ler a linha do plantão,sem permissão,sim,não vê,não vê,não vê,não vê,sim,sim,
+leitura,plantão de cuidado,ler o plantão oferecido,sem permissão,não vê,não vê,sim,não vê,não vê,não vê,sem permissão,
+leitura,avisos do cliente A,ler,sem permissão,sim,não vê,não vê,não vê,não vê,sim,sim,
+leitura,pedido de dados do cliente A,ler,sem permissão,sim,não vê,não vê,não vê,não vê,sim,sim,
+leitura,auditoria,ler,sem permissão,não vê,não vê,não vê,não vê,não vê,sim,sim,
+escrita,pedido de horário,aceitar (com motivo),sem permissão,recusado,recusado,sim,recusado,recusado,sim,recusado,booking.transition
+escrita,pedido de horário,cancelar,sem permissão,sim,recusado,sim,recusado,recusado,sim,recusado,booking.transition
+escrita,atendimento aceito,cancelar,sem permissão,sim,recusado,sim,recusado,recusado,sim,recusado,booking.transition
+escrita,atendimento aceito,mudar a observação,sem permissão,sim,não muda nada,sim,não muda nada,não muda nada,não muda nada,sim,
+escrita,atendimento aceito,mudar a situação na tabela,sem permissão,recusado,não muda nada,recusado,não muda nada,não muda nada,não muda nada,sim,booking.transition
+escrita,atendimento aceito,mandar o endereço,sem permissão,sim,recusado,recusado,recusado,recusado,recusado,sem permissão,
+escrita,atendimento em análise,decidir,sem permissão,recusado,recusado,recusado,recusado,recusado,sim,sem permissão,booking.transition dispute.resolved
+escrita,pedido aberto,mudar o texto,sem permissão,sim,não muda nada,não muda nada,não muda nada,não muda nada,não muda nada,sim,
+escrita,pedido aberto,aceitar a proposta,sem permissão,sim,recusado,recusado,recusado,recusado,recusado,sem permissão,booking.created proposal.accepted
+escrita,orçamento,responder com o link,sim,sim,sim,recusado,sim,sim,sim,sim,quote.accepted
+escrita,orçamento,mudar o título na tabela,sem permissão,não muda nada,não muda nada,recusado,não muda nada,não muda nada,não muda nada,sim,
+escrita,pagamento,mudar a situação na tabela,sem permissão,sem permissão,sem permissão,sem permissão,sem permissão,sem permissão,sem permissão,sim,
+escrita,conta de recebimento,trocar na tabela,sem permissão,sem permissão,sem permissão,sem permissão,sem permissão,sem permissão,sem permissão,sim,
+escrita,avaliação,escrever a do atendimento feito,sem permissão,sim,recusado,recusado,recusado,recusado,recusado,recusado,
+escrita,avaliação,mudar a nota,sem permissão,sim,não muda nada,não muda nada,não muda nada,não muda nada,recusado,sim,
+escrita,avaliação,ocultar,sem permissão,recusado,não muda nada,não muda nada,não muda nada,não muda nada,sim,sim,review.hidden
+escrita,cadastro do profissional A,mudar o número do registro,sem permissão,não muda nada,não muda nada,sim,não muda nada,não muda nada,não muda nada,sim,
+escrita,cadastro do profissional A,tirar a aprovação de um serviço na tabela,sem permissão,não muda nada,não muda nada,recusado,não muda nada,não muda nada,não muda nada,sim,booking.transition
+escrita,cadastro do profissional A,incluir documento na tabela,sem permissão,sem permissão,sem permissão,sem permissão,sem permissão,sem permissão,sem permissão,sim,
+escrita,cadastro do profissional A,decidir um documento,sem permissão,recusado,recusado,recusado,recusado,recusado,sim,sem permissão,document.rejected
+escrita,cadastro do profissional A,decidir o registro,sem permissão,recusado,recusado,recusado,recusado,recusado,sim,sem permissão,registry.status
+escrita,cadastro do profissional A,suspender,sem permissão,recusado,recusado,recusado,recusado,recusado,sim,sem permissão,booking.transition provider.status
+escrita,plantão de cuidado,oferecer,sem permissão,sim,recusado,recusado,recusado,recusado,sim,sem permissão,shift.offered
+escrita,plantão de cuidado,aceitar a oferta,sem permissão,recusado,recusado,sim,recusado,recusado,recusado,sem permissão,shift.accepted
+escrita,denúncia feita pelo cliente A,encerrar,sem permissão,recusado,recusado,recusado,recusado,recusado,sim,sem permissão,report.resolved
+escrita,catálogo,mudar um serviço,sem permissão,não muda nada,não muda nada,não muda nada,não muda nada,não muda nada,sim,sim,catalog.changed (só administração)
+escrita,configuração,mudar a comissão na tabela,sem permissão,sem permissão,sem permissão,sem permissão,sem permissão,sem permissão,sem permissão,sim,
+escrita,configuração,mudar a comissão,sem permissão,recusado,recusado,recusado,recusado,recusado,sim,sem permissão,setting.changed
+escrita,auditoria,apagar,sem permissão,sem permissão,sem permissão,sem permissão,sem permissão,sem permissão,sem permissão,sem permissão,
+escrita,fila de avisos,retirar para envio,sem permissão,sem permissão,sem permissão,sem permissão,sem permissão,sem permissão,sem permissão,sim,
+escrita,conta do cliente A,anonimizar,sem permissão,sem permissão,sem permissão,sem permissão,sem permissão,sem permissão,sem permissão,sim,user.anonymized

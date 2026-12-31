@@ -49,7 +49,7 @@ const QuoteView: React.FC<{ quote: PublicQuote; token: string; onChanged: () => 
     setBusy(true);
     setError(null);
     try {
-      await respondQuote(token, accept, quote.total_cents);
+      await respondQuote(token, accept, quote);
       answeredHere.current = true;
     } catch (err) {
       setError(responseError(err));

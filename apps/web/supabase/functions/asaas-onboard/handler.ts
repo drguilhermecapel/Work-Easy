@@ -49,8 +49,11 @@ export interface OnboardDeps extends BaseDeps {
      * created the subaccount in Asaas. True is a fresh claim.
      */
     claimOnboarding(providerId: string): Promise<boolean | 'resumed'>;
-    /** Whether the Asaas account already belongs to another provider's row (a CPF reused by two logins). */
-    accountLinkedToOther?(asaasAccountId: string, providerId: string): Promise<boolean>;
+    /**
+     * Whether the Asaas account is of another provider, or was until that person closed their login. Asked before every
+     * link.
+     */
+    accountLinkedToOther(asaasAccountId: string, providerId: string): Promise<boolean>;
     /** Drops the claim after Asaas refused the account (nothing was created). */
     releaseOnboarding(providerId: string): Promise<void>;
     /** Stores the subaccount key in Vault (store_provider_payment_secret), returning the secret id. */
@@ -205,6 +208,12 @@ export function handler(req: Request, deps: OnboardDeps): Promise<Response> {
         }
       }
     }
+    // If Asaas answered a repeated CPF/CNPJ with the account that is already there, instead of an error, it would come
+    // through here as a new one: it is checked like the ones found above. When the check itself fails, an account
+    // created now is still kept, because its key is shown only once.
+    if (!recovered && (await deps.admin.accountLinkedToOther(created.id, provider.id).catch(error => (deps.logError(error), false)))) {
+      return await ambiguous(deps, provider.id, 1);
+    }
 
     // The account exists from here on and Asaas will not show the key again
     let secretId: string | null = null;
@@ -282,12 +291,12 @@ async function ambiguous(deps: OnboardDeps, providerId: string, count: number): 
   // The claim stays: nothing is created until support decides which account is the provider's
   throw errors.conflict(
     'onboarding_ambiguous',
-    'Há mais de uma conta de recebimento para este documento. Fale com o suporte para concluir a ativação.',
+    'Não conseguimos ligar a conta de recebimento deste documento ao seu cadastro. Fale com o suporte para concluir a ativação.',
   );
 }
 
 async function ensureNotLinkedToOther(deps: OnboardDeps, providerId: string, asaasAccountId: string): Promise<void> {
-  if (await deps.admin.accountLinkedToOther?.(asaasAccountId, providerId)) {
+  if (await deps.admin.accountLinkedToOther(asaasAccountId, providerId)) {
     await ambiguous(deps, providerId, 1);
   }
 }

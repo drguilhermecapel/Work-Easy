@@ -154,9 +154,11 @@ function Equipe({ team, dashboard, manager, refresh }: ShiftPanelProps & { team:
                 </p>
               </div>
               {manager && member.user_id !== team.manager_id &&
-                <ConfirmButton label="Remover da equipe" question={`Remover ${member.name} desta equipe?`} confirmLabel="Sim, remover"
-                  disabled={busy} onConfirm={async () => {
-                    await run('remove', { team_id: team.id, user_id: member.user_id }, 'Profissional removido da equipe.');
+                <ConfirmButton label="Remover da equipe" confirmLabel="Sim, remover" disabled={busy}
+                  question={`Remover ${member.name} desta equipe? Os convites ainda não usados deixam de valer: quem for entrar precisará de outro.`}
+                  onConfirm={async () => {
+                    // The database ends the invitations with the removal, so the code on the screen goes away too
+                    if (await run('remove', { team_id: team.id, user_id: member.user_id }, 'Profissional removido da equipe.')) setInvite('');
                   }} />}
             </li>
           ))}

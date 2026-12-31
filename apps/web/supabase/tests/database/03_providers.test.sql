@@ -80,13 +80,17 @@ select throws_ok($$insert into public.availability (provider_id, weekday, start_
                  'availability needs start before end');
 
 -- ---------------------------------------------------------------- documents and storage
-select lives_ok(format($$insert into public.provider_documents (provider_id, step, storage_path)
-                         values (%L, 'documento_selfie', %L)$$, tests.uid('provider_a'), tests.uid('provider_a') || '/rg.png'),
-                'provider uploads a document record');
+select throws_ok(format($$insert into public.provider_documents (provider_id, step, storage_path)
+                          values (%L, 'documento_selfie', %L)$$, tests.uid('provider_a'), tests.uid('provider_a') || '/rg.png'),
+                 '42501', null, 'provider cannot write a document record: the upload function writes it');
+select tests.authenticate_service();
+insert into public.provider_documents (provider_id, step, storage_path)
+values (tests.uid('provider_a'), 'documento_selfie', tests.uid('provider_a') || '/rg.png');
 select throws_ok(format($$insert into public.provider_documents (provider_id, step, storage_path)
                           values (%L, 'documento_selfie', 'outra-pasta/rg.png')$$, tests.uid('provider_a')),
                  '23514', 'new row for relation "provider_documents" violates check constraint "provider_documents_path_in_own_folder"',
                  'document path must be inside the own folder');
+select tests.authenticate_as('provider_a');
 select throws_ok($$update public.provider_documents set status = 'accepted'$$, '42501', null,
                  'provider cannot accept the own document');
 select throws_ok(format($$insert into storage.objects (bucket_id, name) values ('provider-documents', %L)$$,
@@ -115,9 +119,11 @@ select tests.authenticate_as('client_b');
 select lives_ok($$select public.become_provider('Faxina B', 't-faxina-b', 't-domestica')$$, 'client B becomes a provider');
 select throws_ok($$select public.submit_provider_for_review()$$, 'P0001', 'documents_missing',
                  'review needs every verification step of the policy');
+select tests.authenticate_service();
 insert into public.provider_documents (provider_id, step, storage_path) values
   (tests.uid('client_b'), 'documento_selfie', tests.uid('client_b') || '/selfie.png'),
   (tests.uid('client_b'), 'cadastro_fiscal', tests.uid('client_b') || '/cpf.pdf');
+select tests.authenticate_as('client_b');
 select throws_ok($$select public.submit_provider_for_review()$$, 'P0001', 'documents_missing',
                  'document records without the uploaded files do not count');
 select tests.authenticate_service();
@@ -142,10 +148,10 @@ select throws_ok($$select public.become_provider('Outra Ana', 't-ana', 't-domest
                  'a slug already in use is refused with its own code');
 select is((select count(*)::int from public.providers where id = auth.uid()), 0, 'the refused call created nothing');
 select lives_ok($$select public.become_provider('Faxina C', 't-faxina-c', 't-domestica')$$, 'client C becomes a provider');
+select tests.authenticate_service();
 insert into public.provider_documents (provider_id, step, storage_path) values
   (tests.uid('client_c'), 'documento_selfie', tests.uid('client_c') || '/selfie.png'),
   (tests.uid('client_c'), 'cadastro_fiscal', tests.uid('client_c') || '/cpf.pdf');
-select tests.authenticate_service();
 insert into storage.objects (bucket_id, name) values
   ('provider-documents', tests.uid('client_c') || '/selfie.png'),
   ('provider-documents', tests.uid('client_c') || '/cpf.pdf');

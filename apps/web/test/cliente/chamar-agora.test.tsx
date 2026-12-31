@@ -201,6 +201,16 @@ describe('the wait', () => {
     expect(screen.getByText(pedidoVivo.enviado)).toBeInTheDocument();
   });
 
+  it('while someone is being called, what was told does not change and the form says why', async () => {
+    const user = userEvent.setup();
+    renderAt('/pedidos/req-1');
+    expect(await screen.findByText(t.avisados(2))).toBeInTheDocument();
+    await user.click(screen.getByText(pedidoVivo.mais));
+    await user.click(screen.getByRole('button', { name: pedidoVivo.editar }));
+    expect(await screen.findByText(pedidoVivo.descricaoTravada)).toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  });
+
   it('an ordinary request shows no call', async () => {
     call = null;
     renderAt('/pedidos/req-1');

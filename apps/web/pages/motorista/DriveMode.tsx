@@ -26,6 +26,7 @@ import TripSummary from './TripSummary';
 const Earnings = lazy(() => import('./Earnings'));
 const DriverWaitlist = lazy(() => import('../mobilidade/DriverWaitlist'));
 const DriverPresenceKeeper = lazy(() => import('../../components/mobility/DriverPresenceKeeper'));
+const Restrictions = lazy(() => import('./ridePanels').then(m => ({ default: m.Restrictions })));
 
 /** The panel while the driver waits or drives: the inbox rings first, this is the safety net. */
 const PANEL_MS = 10_000;
@@ -148,6 +149,11 @@ function Drive({ userId }: { userId: string }) {
     {earnings && <Suspense fallback={<Loading label={ganhos.carregando} lines={3} />}>
       <Earnings legs={driverLegs(dashboard, userId)} onBack={() => setParams({}, { replace: true })} />
     </Suspense>}
+    {waiting && !earnings && !!dashboard.driver?.restrictions?.length && <section aria-labelledby="motorista-restricao" className={`space-y-3 rounded-xl bg-amber-50 p-3 text-amber-950 ${simpleScope}`}>
+      <h2 id="motorista-restricao" className="font-bold">{t.restricao.titulo}</h2>
+      {dashboard.driver.restrictions.some(r => r.state !== 'lifted' && Date.parse(r.until) > now) && <p>{t.restricao.texto}</p>}
+      <Suspense fallback={<Loading lines={2} />}><Restrictions list={dashboard.driver.restrictions} refresh={reload} /></Suspense>
+    </section>}
     {/* Stays under the earnings too: it keeps the driver online, and offers the way to be */}
     {waiting && <DriveWaiting {...actions} online={view.state === 'online'} />}
     {waiting && !earnings && <Button variant="simpleSecondary" onClick={openEarnings}>{ganhos.ver}</Button>}

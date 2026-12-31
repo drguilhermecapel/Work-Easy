@@ -31,6 +31,7 @@ const quote = (overrides: Record<string, unknown> = {}) => ({
   notes: 'Material por conta do profissional.',
   status: 'sent',
   created_at: '2030-02-01T12:00:00Z',
+  version: 'v-1',
   provider: { display_name: 'João Pintor', slug: 'joao-pintor', avatar_path: null, page_public: true },
   ...overrides,
 });
@@ -86,7 +87,7 @@ describe('/orcamento/:token (public)', () => {
     fake.rpcs.get_quote_by_token = () => ({ data: quote({ status: 'accepted' }), error: null });
     await user.click(screen.getByRole('button', { name: t.simAceitar }));
 
-    await waitFor(() => expect(fake.rpcCalls.find(c => c.name === 'respond_quote')?.args).toEqual({ p_token: TOKEN, p_accept: true, p_expected_total_cents: 60000 }));
+    await waitFor(() => expect(fake.rpcCalls.find(c => c.name === 'respond_quote')?.args).toEqual({ p_token: TOKEN, p_accept: true, p_expected_total_cents: 60000, p_version: 'v-1' }));
     expect(await screen.findByText(t.situacao.accepted)).toBeInTheDocument();
     // The buttons left with the answer: the focus is on the sentence that took their place
     expect(screen.getByRole('status')).toHaveFocus();
@@ -100,7 +101,7 @@ describe('/orcamento/:token (public)', () => {
     await user.click(await screen.findByRole('button', { name: t.recusar }));
     fake.rpcs.get_quote_by_token = () => ({ data: quote({ status: 'declined' }), error: null });
     await user.click(screen.getByRole('button', { name: t.simRecusar }));
-    await waitFor(() => expect(fake.rpcCalls.find(c => c.name === 'respond_quote')?.args).toEqual({ p_token: TOKEN, p_accept: false, p_expected_total_cents: null }));
+    await waitFor(() => expect(fake.rpcCalls.find(c => c.name === 'respond_quote')?.args).toEqual({ p_token: TOKEN, p_accept: false, p_expected_total_cents: null, p_version: null }));
     expect(await screen.findByText(t.situacao.declined)).toBeInTheDocument();
   });
 
@@ -111,6 +112,28 @@ describe('/orcamento/:token (public)', () => {
     await user.click(screen.getByRole('button', { name: t.voltar }));
     expect(screen.getByRole('button', { name: t.aceitar })).toBeInTheDocument();
     expect(fake.rpcCalls.some(c => c.name === 'respond_quote')).toBe(false);
+  });
+
+  it('shows the new text when the quote changed after the page was opened, and accepts that one', async () => {
+    const user = userEvent.setup();
+    fake.rpcs.respond_quote = () => ({ data: null, error: { code: 'P0001', message: 'quote_total_changed' } });
+    renderAt();
+    await user.click(await screen.findByRole('button', { name: t.aceitar }));
+    // Another text for the same quote
+    fake.rpcs.get_quote_by_token = () => ({
+      data: quote({ items: [{ description: 'Pintar só uma parede', quantity: 1, unit_price_cents: 60000 }], version: 'v-2' }),
+      error: null,
+    });
+    await user.click(screen.getByRole('button', { name: t.simAceitar }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Este orçamento mudou depois que você abriu a página.');
+    expect(await screen.findByText('Pintar só uma parede')).toBeInTheDocument();
+    expect(screen.queryByText('Mão de obra')).not.toBeInTheDocument();
+
+    fake.rpcs.respond_quote = () => ({ data: 'accepted', error: null });
+    fake.rpcCalls.length = 0;
+    await user.click(screen.getByRole('button', { name: t.aceitar }));
+    await user.click(screen.getByRole('button', { name: t.simAceitar }));
+    await waitFor(() => expect(fake.rpcCalls.find(c => c.name === 'respond_quote')?.args).toEqual({ p_token: TOKEN, p_accept: true, p_expected_total_cents: 60000, p_version: 'v-2' }));
   });
 
   it('shows quote_expired in pt-BR and the expired status', async () => {

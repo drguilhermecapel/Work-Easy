@@ -293,6 +293,11 @@
 // stay at 384 (379.3 measured): their full panel is still used by the transport of a booking, so it only changed files.
 // The 600 kB of plan SC-14 stay out of reach: what came after it (area pages, one-tap booking, call now) is in use, not
 // left over.
+//
+// DD255 (31/12/2026): the texts and fields of the review of the database functions add 0.3 kB, and what moves between
+// builds of the same code no longer fitted: 756.1 to 757.2 kB in 54 builds with other commits (756.0 to 756.9 before).
+// A build that goes over stops the publication of the site after the database is already updated. The ceiling goes from
+// 757 to 758 kB.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -311,9 +316,9 @@ export const BUDGETS_KB = {
   mobility: 384,
   shifts: 105,
   busca: 10,
-  // #297: mandatory Asaas identification and support links on payment screens.
-  // CI measured 756.2 kB gzip. Round up to the next kB; initial/page limits unchanged.
-  total: 757,
+  // #297: mandatory Asaas identification and support links on payment screens took it from 756 to 757 (756.2 measured in
+  // CI); DD255, above, to 758. Initial/page limits unchanged.
+  total: 758,
 };
 
 const LABELS = {

@@ -120,7 +120,7 @@ const ProfileForm: React.FC<{ profile: ProfileRow; onSaved: () => void }> = ({ p
       </div>
       <div>
         <label htmlFor="conta-cidade" className={simpleLabel}>{meusDados.cidade}</label>
-        <input id="conta-cidade" className={simpleInput} autoComplete="address-level2" value={city} onChange={e => setCity(e.target.value)} />
+        <input id="conta-cidade" className={simpleInput} autoComplete="address-level2" maxLength={120} value={city} onChange={e => setCity(e.target.value)} />
       </div>
       <ErrorAlert error={error} />
       {saved && <p role="status" className="text-green-700">{meusDados.salvo}</p>}
