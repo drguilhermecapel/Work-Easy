@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, screen, within } from '@testing-library/react';
 import { baseTables, ok, providerRow, signInProvider, type ProFake } from './fake';
 
 vi.mock('../../lib/supabase', async () => {
@@ -28,6 +28,9 @@ beforeEach(() => {
   localStorage.clear();
   fake.reset();
   signInProvider(fake);
+});
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe('waitsForPayment', () => {
@@ -70,5 +73,28 @@ describe('agenda', () => {
     setup(null);
     expect((await item('15/01/2030, 09:00 às 13:00')).getByRole('button', { name: 'Começar' })).toBeInTheDocument();
     expect(screen.queryByText(/O cliente ainda não pagou/)).not.toBeInTheDocument();
+  });
+
+  it('knows 20 seconds later that Asaas approved the account after the agenda opened', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const account = { status: 'pending_kyc' };
+    setup(account);
+    expect((await item('15/01/2030, 09:00 às 13:00')).getByRole('button', { name: 'Começar' })).toBeInTheDocument();
+    account.status = 'active';
+    await act(() => vi.advanceTimersByTimeAsync(20_000));
+    expect((await item('15/01/2030, 09:00 às 13:00')).getByText(/O cliente ainda não pagou/)).toBeInTheDocument();
+    expect((await item('15/01/2030, 09:00 às 13:00')).queryByRole('button', { name: 'Começar' })).not.toBeInTheDocument();
+  });
+
+  it('rereads seldom for who has no account: neither a payment nor an approval can arrive', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    setup(null);
+    await item('15/01/2030, 09:00 às 13:00');
+    const reads = () => fake.tableCalls.filter(call => call.table === 'bookings').length;
+    const first = reads();
+    await act(() => vi.advanceTimersByTimeAsync(120_000));
+    expect(reads()).toBe(first);
+    await act(() => vi.advanceTimersByTimeAsync(180_000));
+    expect(reads()).toBe(first + 1);
   });
 });

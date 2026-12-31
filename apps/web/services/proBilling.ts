@@ -30,7 +30,9 @@ export const getMyPaymentAccount = (providerId: string): Promise<PaymentAccountR
     const account = unwrapMaybe<PaymentAccountRow>(await db().from('provider_payment_accounts').select('status, created_at').eq('provider_id', providerId).maybeSingle());
     if (account?.status !== 'pending_kyc') return account;
     try {
-      const result = await invokeFunction<{ status: string }>('asaas-onboard', { action: 'refresh_approval' });
+      // The home, the agenda, the earnings, the charges and the page of the job wait for this read: a slow Asaas must
+      // not keep them closed. Without an answer in 5 seconds the account goes on waiting, and the next read asks again.
+      const result = await invokeFunction<{ status: string }>('asaas-onboard', { action: 'refresh_approval' }, 5_000);
       if (result.status === 'active') return { ...account, status: 'active' };
     } catch {
       // A failed status lookup must never activate an account.
