@@ -44,6 +44,10 @@ const count = (database) =>
 await withRaceDatabase({ prefix: 'copy_source_', markets: false }, async (source) => {
   await run(source, seeds);
   await run(source, "select tests.setup_fixture(); update public.platform_settings set value = '7' where key = 'proposal_limit';");
+  // A job of the own agenda without an end, written before the rule of the two dates: the copy brings it back.
+  await run(source, `begin; set local session_replication_role = replica;
+    insert into public.bookings (provider_id, occupation_slug, period, price_cents, status, origin)
+      select tests.uid('provider_a'), 't-domestica', tstzrange('2100-01-01', 'infinity'), 10000, 'accepted', 'own'; commit;`);
   const copy = await copyOf(source, 'public', 'private', 'auth');
   await withRaceDatabase({ prefix: 'copy_target_', markets: false }, async (target) => {
     await run(target, seeds);
