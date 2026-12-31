@@ -85,4 +85,16 @@ describe('agenda', () => {
     expect((await item('15/01/2030, 09:00 às 13:00')).getByText(/O cliente ainda não pagou/)).toBeInTheDocument();
     expect((await item('15/01/2030, 09:00 às 13:00')).queryByRole('button', { name: 'Começar' })).not.toBeInTheDocument();
   });
+
+  it('rereads seldom for who has no account: neither a payment nor an approval can arrive', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    setup(null);
+    await item('15/01/2030, 09:00 às 13:00');
+    const reads = () => fake.tableCalls.filter(call => call.table === 'bookings').length;
+    const first = reads();
+    await act(() => vi.advanceTimersByTimeAsync(120_000));
+    expect(reads()).toBe(first);
+    await act(() => vi.advanceTimersByTimeAsync(180_000));
+    expect(reads()).toBe(first + 1);
+  });
 });

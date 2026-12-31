@@ -180,6 +180,19 @@ describe('/atendimentos/:id for who works', () => {
     expect(screen.queryByRole('button', { name: textos.comecar })).not.toBeInTheDocument();
   });
 
+  it('rereads seldom for who has no account: neither a payment nor an approval can arrive', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2026-12-21T15:00:00Z') });
+    account = null;
+    await open({ status: 'accepted' });
+    const reads = () => fake.tableCalls.filter(call => call.table === 'booking_events').length;
+    const first = reads();
+    expect(first).toBeGreaterThan(0);
+    await act(() => vi.advanceTimersByTimeAsync(120_000));
+    expect(reads()).toBe(first);
+    await act(() => vi.advanceTimersByTimeAsync(180_000));
+    expect(reads()).toBe(first + 1);
+  });
+
   it('answers a request, with what the person receives', async () => {
     fake.rpcs.compute_platform_fee = () => ({ data: 1800, error: null });
     await open({ status: 'requested' });
