@@ -14,6 +14,7 @@ import { plural } from '../copy/plural';
 const ROOT = process.cwd();
 const COPY = join(ROOT, 'copy');
 const ERRORS_FILE = join(COPY, 'comum', 'erros.ts');
+const FINANCIAL_DISCLOSURE_FILE = join(COPY, 'comum', 'servicos-financeiros.ts');
 
 const normalize = (text: string): string => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
@@ -32,10 +33,13 @@ const literals = (source: string): string[] => {
 const sentences = (text: string): string[] => text.split(/(?<=[.!?:;])\s+/).filter(s => /\p{L}/u.test(s));
 const wordCount = (sentence: string): number => sentence.split(/\s+/).filter(Boolean).length;
 
-const problems = (text: string): string[] => {
+const problems = (text: string, financialDisclosure = false): string[] => {
   const found: string[] = [];
   const plain = normalize(text);
-  for (const [termo, padrao] of TERMOS_PROIBIDOS) if (padrao.test(plain)) found.push(`termo proibido "${termo}"`);
+  for (const [termo, padrao] of TERMOS_PROIBIDOS) {
+    if (financialDisclosure && termo === 'Asaas') continue;
+    if (padrao.test(plain)) found.push(`termo proibido "${termo}"`);
+  }
   for (const sentence of sentences(text)) {
     if (wordCount(sentence) > MAX_PALAVRAS_POR_FRASE) found.push(`frase com ${wordCount(sentence)} palavras: "${sentence}"`);
   }
@@ -46,13 +50,16 @@ describe('copy guard', () => {
   it('finds the problems it is meant to find', () => {
     expect(problems('Confira a conciliação no PSP.')).toHaveLength(2);
     expect(problems('Uma frase curta e clara.')).toEqual([]);
+    expect(problems('Asaas')).toHaveLength(1);
+    expect(problems('Asaas', true)).toEqual([]);
+    expect(problems('Asaas e PSP', true)).toHaveLength(1);
     expect(problems(Array(21).fill('palavra').join(' ') + '.')).toHaveLength(1);
   });
 
   it('keeps every text module in copy/ in plain language', () => {
     const report = files(COPY)
       .filter(file => file !== ERRORS_FILE && !file.endsWith('termos-proibidos.ts') && !file.endsWith('glossario.ts'))
-      .flatMap(file => literals(readFileSync(file, 'utf8')).flatMap(text => problems(text).map(p => `${relative(ROOT, file)}: ${p}`)));
+      .flatMap(file => literals(readFileSync(file, 'utf8')).flatMap(text => problems(text, file === FINANCIAL_DISCLOSURE_FILE).map(p => `${relative(ROOT, file)}: ${p}`)));
     expect(report).toEqual([]);
   });
 

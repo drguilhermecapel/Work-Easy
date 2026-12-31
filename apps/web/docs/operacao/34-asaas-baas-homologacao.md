@@ -28,7 +28,7 @@ O cliente declara ciência de que o relacionamento financeiro/de pagamentos e a 
 ## Portões obrigatórios antes de ativar
 1. Homologação regulatória ou autorização explícita da fase de avaliação e sequência escrita do Asaas.
 2. Confirmar custos e autorização do titular; validar identidade e dados reais exclusivamente no fluxo aprovado, sem conta artificial de produção.
-3. Validar onboarding BaaS: onboardingUrl/documentos, status KYC, confirmação de dados, rejeição, webhook autenticado e não exposição da chave. Não confundir criação via API com aprovação.
+3. Validar onboarding BaaS: onboardingUrl/documentos, status KYC, confirmação de dados, rejeição, webhook autenticado e não exposição da chave. Não confundir criação via API com aprovação; a jornada existente precisa distinguir conta criada de aprovação geral pelo Asaas. Após a criação aguardar o intervalo documentado, consultar documentos pendentes, encaminhar o titular ao link quando presente, e validar eventos de aprovação antes de liberar as operações. Referência: https://docs.asaas.com/docs/onboarding-e-envio-de-documentos-via-link.
 4. Revisar split em centavos: tarifa debitada onde a cobrança nasce; garantir a remuneração combinada, idempotência, conciliação e bloqueios do período de avaliação. Não habilitar se houver divergência.
 5. Confirmar tratamento de cancelamento, reembolso parcial/integral, disputa, retenção e liberação no Asaas. Não reprocessar pagamentos existentes.
 6. Período de avaliação: 10 subcontas, R$ 2.000 por subconta e 60 dias; controlar limites conservadoramente e bloquear novas operações quando não aptas. Não contornar bloqueio com repasse externo.
