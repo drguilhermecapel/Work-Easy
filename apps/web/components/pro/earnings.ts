@@ -113,6 +113,7 @@ export type AccountState = 'none' | 'stuck' | 'creating' | 'active' | 'help';
 export const accountState = (account: { status: string | null; created_at: string | null } | null, now: number): AccountState => {
   if (!account?.status) return 'none';
   if (account.status === 'active') return 'active';
+  if (account.status === 'pending_kyc') return 'creating';
   if (account.status !== 'creating') return 'help';
   return account.created_at && now - Date.parse(account.created_at) > CREATING_RESUME_AFTER_MS ? 'stuck' : 'creating';
 };

@@ -274,6 +274,12 @@ export class AsaasClient {
     return this.request('GET', `/payments/${encodeURIComponent(paymentId)}/pixQrCode`);
   }
 
+  /** Always called with a subaccount credential. Unknown or partial decisions never unlock payments. */
+  async generalApproval(): Promise<boolean> {
+    const result = await this.request<{ general?: unknown } | null>('GET', '/myAccount/status');
+    return result?.general === 'APPROVED';
+  }
+
   async createAccount(input: CreateAccountInput): Promise<AsaasAccount> {
     const raw = await this.request<{ id: string; walletId: string; apiKey?: string; accessToken?: { apiKey?: string } }>(
       'POST',

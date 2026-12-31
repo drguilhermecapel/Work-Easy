@@ -1,5 +1,5 @@
 import {
-  asaasClient, audit, authenticate, config, DbError, logError, must, now, readProviderAccount, serve, serviceClient, storeSecret,
+  asaasClient, audit, authenticate, config, DbError, logError, must, now, readProviderAccount, providerGenerallyApproved, serve, serviceClient, storeSecret,
 } from '../_runtime/supabase.ts';
 import { isUniqueViolation } from '../_shared/handler-kit.ts';
 import { handler, type OnboardDeps, type PaymentAccount } from './handler.ts';
@@ -26,6 +26,19 @@ const deps: OnboardDeps = {
     };
   },
   admin: {
+    async refreshApproval(providerId) {
+      const db = serviceClient();
+      const row = must(await db.from('provider_payment_accounts')
+        .select('status, asaas_account_id, asaas_wallet_id, api_key_secret_id')
+        .eq('provider_id', providerId).maybeSingle()) as Omit<PaymentAccount, 'provider_id'> | null;
+      if (!row?.asaas_account_id || !row.asaas_wallet_id || !row.api_key_secret_id ||
+          row.status !== 'pending_kyc' || !await providerGenerallyApproved(providerId)) return false;
+      const updated = must(await db.from('provider_payment_accounts').update({ status: 'active' })
+        .eq('provider_id', providerId).eq('status', 'pending_kyc')
+        .eq('asaas_account_id', row.asaas_account_id).eq('asaas_wallet_id', row.asaas_wallet_id)
+        .eq('api_key_secret_id', row.api_key_secret_id).select('provider_id')) as unknown[] | null;
+      return updated?.length === 1;
+    },
     async getPaymentAccount(providerId) {
       return must(
         await serviceClient()

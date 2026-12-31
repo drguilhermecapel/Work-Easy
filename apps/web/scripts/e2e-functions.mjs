@@ -132,7 +132,7 @@ function makeCertificates(dir) {
 function fakeApis() {
   const calls = [];
   const state = {
-    n: 0, subKeys: new Set(), payments: new Map(), subscriptions: new Map(), webhooks: new Map(),
+    n: 0, approval: 'PENDING', subKeys: new Set(), payments: new Map(), subscriptions: new Map(), webhooks: new Map(),
     resendDeliveries: new Map(), unknown: [], anthropicUnavailable: false,
   };
   const next = prefix => `${prefix}_e2e_${RUN}_${++state.n}`;
@@ -142,6 +142,7 @@ function fakeApis() {
     if (!known) return [401, { errors: [{ code: 'invalid_access_token', description: 'chave desconhecida' }] }];
     const { method, path, query, body } = call;
     let m;
+    if (method === 'GET' && path === '/v3/myAccount/status' && state.subKeys.has(key)) return [200, { general: state.approval }];
     if (method === 'POST' && path === '/v3/accounts') {
       const apiKey = `$aact_e2e_${RUN}_${randomBytes(8).toString('hex')}`;
       state.subKeys.add(apiKey);
@@ -818,7 +819,16 @@ async function flows(stack, fx, fake, conciergeBuyer) {
       address: 'Rua Teste', address_number: '100', province: 'Pinheiros', postal_code: '05422000', birth_date: '1990-05-20',
     },
   });
-  check('asaas-onboard abre a subconta', onboard.status === 201 && onboard.body.data?.status === 'active', brief(onboard));
+  check('asaas-onboard abre a subconta', onboard.status === 201 && onboard.body.data?.status === 'pending_kyc' && onboard.body.data.own_charges_enabled === false, brief(onboard));
+  const refresh = () => callFunction(stack, 'asaas-onboard', { jwt: provider.jwt, body: { action: 'refresh_approval' } });
+  for (const decision of ['PENDING', 'REJECTED', 'APPROVED']) {
+    fake.state.approval = decision;
+    const result = await refresh();
+    const expected = decision === 'APPROVED' ? 'active' : 'pending_kyc';
+    const persisted = await service.from('provider_payment_accounts').select('status').eq('provider_id', provider.id).single();
+    check('KYC ' + decision, result.status === 200 && result.body.data?.status === expected &&
+      persisted.data?.status === expected && fake.state.subKeys.size === 1, brief(result));
+  }
   const account = (await service.from('provider_payment_accounts').select('asaas_account_id, api_key_secret_id, asaas_wallet_id').eq('provider_id', provider.id).maybeSingle()).data;
   check('asaas-onboard grava a conta e a chave no Vault', Boolean(account?.asaas_account_id && account?.api_key_secret_id));
   const subKey = [...fake.state.subKeys][0];

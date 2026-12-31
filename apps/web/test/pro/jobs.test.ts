@@ -69,10 +69,10 @@ describe('the main button', () => {
 });
 
 describe('receiving account', () => {
-  it('lets the client pay as soon as it exists, and not while it is being created', () => {
+  it('only offers payment for an active receiving account', () => {
     expect(canReceive(null)).toBe(false);
     expect(canReceive({ status: 'creating' })).toBe(false);
-    // The wallet exists in all of these, and it is all that payments-create asks for
-    for (const status of ['active', 'key_not_stored', 'key_not_returned']) expect(canReceive({ status })).toBe(true);
+    expect(canReceive({ status: 'active' })).toBe(true);
+    for (const status of ['pending_kyc', 'key_not_stored', 'key_not_returned', 'unknown', null]) expect(canReceive({ status })).toBe(false);
   });
 });

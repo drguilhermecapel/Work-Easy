@@ -327,7 +327,7 @@ describe('asaas-onboard: what activateReceiving sends and reads', () => {
     expectNamedBy(sentBody(), 'asaas-onboard/handler.ts');
     expect(createdAccount()).toMatchObject({ birthDate: '1990-05-20', cpfCnpj: VALID_CPF });
     expect(sentOptions()).toEqual({ method: 'POST', headers: undefined });
-    expect(result).toMatchObject({ status: 'active', own_charges_enabled: true });
+    expect(result).toMatchObject({ status: 'pending_kyc', own_charges_enabled: false });
   });
 
   it('opens the account of a company (CNPJ, company type, complement)', async () => {
@@ -344,14 +344,14 @@ describe('asaas-onboard: what activateReceiving sends and reads', () => {
     // ...and the function used them: the account asked of Asaas carries the complement and the company type
     expect(createdAccount()).toMatchObject({ complement: 'Sala 2', companyType: 'MEI', cpfCnpj: VALID_CNPJ });
     expect(createdAccount()).not.toHaveProperty('birthDate');
-    expect(result.own_charges_enabled).toBe(true);
+    expect(result).toMatchObject({ status: 'pending_kyc', own_charges_enabled: false });
   });
 
   it('takes every company type of the form', async () => {
     for (const companyType of ['MEI', 'LIMITED', 'INDIVIDUAL', 'ASSOCIATION'] as const) {
       fake.reset();
       const created = serveOnboard();
-      await expect(activateReceiving({ ...PERSON, cpfCnpj: VALID_CNPJ, birthDate: undefined, companyType }), companyType).resolves.toMatchObject({ status: 'active' });
+      await expect(activateReceiving({ ...PERSON, cpfCnpj: VALID_CNPJ, birthDate: undefined, companyType }), companyType).resolves.toMatchObject({ status: 'pending_kyc', own_charges_enabled: false });
       expect(created(), companyType).toMatchObject({ companyType });
     }
   });
@@ -359,7 +359,7 @@ describe('asaas-onboard: what activateReceiving sends and reads', () => {
   it('takes a landline number and the shortest values the form lets through', async () => {
     await expect(
       activateReceiving({ ...PERSON, name: 'Ana', mobilePhone: '(11) 3456-7890', address: 'Rua', province: 'Sé', addressNumber: 'S', incomeCents: 1 }),
-    ).resolves.toMatchObject({ status: 'active' });
+    ).resolves.toMatchObject({ status: 'pending_kyc', own_charges_enabled: false });
   });
 });
 
