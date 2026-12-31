@@ -1,3 +1,4 @@
+import AsaasFinancialNotice from '../AsaasFinancialNotice';
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarX, Car, ChevronLeft, LifeBuoy, ListChecks } from 'lucide-react';
@@ -229,6 +230,7 @@ const ClientBooking: React.FC<Props> = ({ data, userId, error, reload }) => {
           <PixPayNow booking={booking} pending={open} today={today} onPaid={reload} onlyOpen={stillOpen} kept={escrowEnabled} />
         </section>
       )}
+      {!paying && payments.length > 0 && <AsaasFinancialNotice />}
       {review && status !== 'released' && (
         <section aria-labelledby="sua-nota" className={`${cardClassRoomy} space-y-2`}>
           <h2 id="sua-nota" className={title}>{t.suaNota}</h2>
