@@ -146,6 +146,16 @@ describe('service worker', () => {
       }
     });
 
+    it('leaves an image of another origin to the page, whose img-src allows the Asaas seal', () => {
+      const seal = {
+        request: { mode: 'no-cors', destination: 'image', headers: new Headers() } as unknown as Request,
+        url: new URL('https://baas.asaas.com/selos/selo.svg'),
+        sameOrigin: false,
+      };
+      // No route of the worker may take it, not only the second one
+      expect(workbox.runtimeCaching!.some((_route, index) => standalone(index)(seal))).toBe(false);
+    });
+
     it('is written without a reference to anything outside the function', () => {
       const source = String((workbox.runtimeCaching![1] as { urlPattern: unknown }).urlPattern);
       expect(source).not.toMatch(/NETWORK_ONLY_ROUTES|THEME_COLOR|MANIFEST|workboxOptions/);

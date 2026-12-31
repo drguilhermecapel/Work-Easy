@@ -357,7 +357,9 @@ instalabilidade no build.
   que já estão no pacote.
 - **Nunca guarda** resposta do Supabase, de API ou com credenciais. Todas as rotas de `runtimeCaching` são
   `NetworkOnly` (sem escrita em cache); uma delas cobre outras origens, os caminhos `/rest|auth|functions|storage|realtime/v1/`
-  (Supabase atrás do domínio do site) e qualquer requisição com `Authorization` ou `apikey`. O teste executa os
+  (Supabase atrás do domínio do site) e qualquer requisição com `Authorization` ou `apikey`. Imagem de outra origem
+  (o selo do Asaas) fica fora dela e também não é guardada: quem a pede é a página, porque o que o worker pede obedece
+  ao `connect-src`, e não ao `img-src`. O teste executa os
   *matchers* do jeito que o worker os executa (convertidos em texto e recriados num escopo vazio), e falha se o
   código-fonte citar uma estratégia que escreve em cache (`CacheFirst`, `StaleWhileRevalidate`, `NetworkFirst`...).
   No navegador: depois de requisições com credenciais, o cache não muda.

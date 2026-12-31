@@ -19,7 +19,7 @@ import FocusedStatus from '../ui/FocusedStatus';
 import JobCard from './JobCard';
 import type { Job } from './jobs';
 import { waitsForPayment } from './paymentGate';
-import { canReceive } from './receivingAccount';
+import { canReceive, inAnalysis } from './receivingAccount';
 import { useJobMoves } from './useJobMoves';
 
 const t = simples.trabalho;
@@ -51,8 +51,9 @@ const WorkBooking: React.FC<Props> = ({ data, userId, error, reload }) => {
   const receives = account === undefined || canReceive(account);
   const { notice, move } = useJobMoves(reload);
   const rides = useRideNetwork();
-  // The payment arrives while the person looks at the job (plan QT-09); the rest changes seldom
-  const waiting = waitsForPayment(job, receives);
+  // The payment arrives while the person looks at the job (plan QT-09), and so can the approval of the account that
+  // receives it; the rest changes seldom
+  const waiting = waitsForPayment(job, receives || inAnalysis(account));
   usePolling(reload, { intervalMs: waiting ? 20_000 : 300_000, slowIntervalMs: waiting ? 60_000 : 300_000 });
   const paid = payments.find(item => isPaid(item) || item.status === 'held');
 

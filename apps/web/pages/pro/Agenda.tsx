@@ -56,7 +56,7 @@ import MoreOptions from '../../components/pro/MoreOptions';
 import { useJobMoves } from '../../components/pro/useJobMoves';
 import { WEEK_ORDER } from '../../components/pro/weekSummary';
 import { waitsForPayment } from '../../components/pro/paymentGate';
-import { canReceive } from '../../components/pro/receivingAccount';
+import { canReceive, inAnalysis } from '../../components/pro/receivingAccount';
 import ReceivingNotice from '../../components/pro/ReceivingNotice';
 import { useProvider } from '../../components/pro/proContext';
 import ReviewRequest from '../../components/pro/ReviewRequest';
@@ -92,7 +92,7 @@ const reviewableBookings = async (bookings: BookingView[], payments: PaymentRow[
 };
 
 const load = async (providerId: string) => {
-  const [bookings, availability, timeOff, clients, occupations, settings, payments, shifts, receives] = await Promise.all([
+  const [bookings, availability, timeOff, clients, occupations, settings, payments, shifts, account] = await Promise.all([
     listMyBookings(providerId),
     listAvailability(providerId),
     listTimeOff(providerId),
@@ -102,15 +102,16 @@ const load = async (providerId: string) => {
     // Only tells which jobs were paid in the app: when it fails no review link is offered
     listMyPayments(providerId).catch(() => null),
     listTeamAgenda().catch(() => null),
-    // Without a receiving account the client cannot pay in the app; not knowing counts as having one
-    getMyReceiving(providerId).then(canReceive).catch(() => true),
+    getMyReceiving(providerId).catch(() => undefined),
   ]);
+  // Without a receiving account the client cannot pay in the app; not knowing counts as having one
+  const receives = account === undefined || canReceive(account);
   const policies = await getPolicies(occupations.map(item => item.occupation_slug));
   const reviewable = await reviewableBookings(bookings, payments);
   const chargedBookings = new Set((payments ?? []).map(item => item.booking_id));
   // Keep holds separate from editable time off. The server also checks both on every write.
   const unavailable = [...timeOff, ...(shifts ?? [])];
-  return { bookings, availability, shifts, unavailable, timeOff, clients, occupations, policies, settings, reviewable, chargedBookings, receives, now: Date.now(), today: todayInSaoPaulo() };
+  return { bookings, availability, shifts, unavailable, timeOff, clients, occupations, policies, settings, reviewable, chargedBookings, receives, inAnalysis: inAnalysis(account), now: Date.now(), today: todayInSaoPaulo() };
 };
 
 type Data = Awaited<ReturnType<typeof load>>;
@@ -766,9 +767,10 @@ const Agenda: React.FC = () => {
   const data = useAsync(() => load(provider.id), provider.id);
   const [error, setError] = useState<unknown>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  // The payment arrives while the person looks at the agenda (plan QT-09). Without one to wait for, a slow reread is
-  // enough: it keeps "Hoje" and "Amanhã" true on a phone that stays with the agenda open
-  const paying = Boolean(data.data?.receives && data.data.bookings.some(item => waitsForPayment(item)));
+  // The payment arrives while the person looks at the agenda (plan QT-09), and so can the approval of the account that
+  // receives it. Without one of them to wait for, a slow reread is enough: it keeps "Hoje" and "Amanhã" true on a phone
+  // that stays with the agenda open
+  const paying = Boolean(data.data && (data.data.receives || data.data.inAnalysis) && data.data.bookings.some(item => waitsForPayment(item)));
   usePolling(data.reload, { intervalMs: paying ? 20_000 : 300_000, slowIntervalMs: paying ? 60_000 : 300_000 });
 
   if (data.loading && !data.data) return <PageStatus />;
