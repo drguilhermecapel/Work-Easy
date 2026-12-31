@@ -1,6 +1,6 @@
 import {
   audit, authenticate, chargeClaims, config, findOpenPayment, getCustomerId, getProfile, hasPaidPayment, insertPayment, logError, markPaymentCanceled,
-  must, now, paymentProvider, saveCustomerId, serve, serviceClient, subaccountAsaas,
+  must, now, paymentProvider, saveCustomerId, serve, serviceClient, providerGenerallyApproved,
 } from '../_runtime/supabase.ts';
 import { type BookingForPayment, handler, type PaymentsCreateDeps } from './handler.ts';
 
@@ -39,8 +39,7 @@ const deps: PaymentsCreateDeps = {
           .maybeSingle(),
       ) as { asaas_wallet_id: string | null } | null;
       if (!row?.asaas_wallet_id) return null;
-      const client = await subaccountAsaas(providerId);
-      return client && await client.generalApproval() ? row.asaas_wallet_id : null;
+      return await providerGenerallyApproved(providerId) ? row.asaas_wallet_id : null;
     },
     async chargeTerms(providerId) {
       return must(await serviceClient().rpc('held_charge_terms', { p_provider: providerId })) as { hold: boolean; key: boolean };

@@ -26,9 +26,17 @@ export const getMySubscription = (providerId: string): Promise<SubscriptionRow |
 
 /** Status of the receiving account; the identifiers and keys are never read by the app. */
 export const getMyPaymentAccount = (providerId: string): Promise<PaymentAccountRow | null> =>
-  guard(async () =>
-    unwrapMaybe<PaymentAccountRow>(await db().from('provider_payment_accounts').select('status, created_at').eq('provider_id', providerId).maybeSingle()),
-  );
+  guard(async () => {
+    const account = unwrapMaybe<PaymentAccountRow>(await db().from('provider_payment_accounts').select('status, created_at').eq('provider_id', providerId).maybeSingle());
+    if (account?.status !== 'pending_kyc') return account;
+    try {
+      const result = await invokeFunction<{ status: string }>('asaas-onboard', { action: 'refresh_approval' });
+      if (result.status === 'active') return { ...account, status: 'active' };
+    } catch {
+      // A failed status lookup must never activate an account.
+    }
+    return account;
+  });
 
 /**
  * Whether the client can already pay this person in the app. With payments kept until the client confirms (DD240) it is

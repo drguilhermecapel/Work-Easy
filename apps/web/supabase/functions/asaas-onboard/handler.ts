@@ -40,6 +40,7 @@ export interface OnboardDeps extends BaseDeps {
   /** Pause between Vault attempts; defaults to setTimeout (tests pass a no-op). */
   sleep?(ms: number): Promise<void>;
   admin: {
+    refreshApproval?(providerId: string): Promise<boolean>;
     getPaymentAccount(providerId: string): Promise<PaymentAccount | null>;
     /**
      * Reserves the onboarding of one provider (a row with status `creating`).
@@ -117,7 +118,15 @@ export function handler(req: Request, deps: OnboardDeps): Promise<Response> {
     if (!session) throw errors.unauthorized();
     const asaas = deps.asaas;
     if (!asaas) throw errors.paymentsNotConfigured();
-    const input = validated(Body, await readJson(req));
+    const raw = await readJson(req);
+    if (raw && typeof raw === 'object' && 'action' in raw && raw.action === 'refresh_approval') {
+      const owner = await session.getProvider();
+      if (!owner || owner.id !== session.user.id) throw errors.notAllowed('Acesso restrito ao titular.');
+      requireApprovedProvider(owner);
+      const approved = await deps.admin.refreshApproval?.(owner.id);
+      return { status: 200, data: { status: approved ? 'active' : 'pending_kyc' } };
+    }
+    const input = validated(Body, raw);
 
     const provider = await session.getProvider();
     if (!provider || provider.id !== session.user.id) throw errors.notAllowed('Cadastre-se como prestador antes de ativar o recebimento.');

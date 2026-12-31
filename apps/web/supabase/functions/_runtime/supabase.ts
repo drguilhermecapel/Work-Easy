@@ -210,6 +210,11 @@ export async function readSecret(providerId: string): Promise<string | null> {
 }
 
 /** Asaas client with the provider's subaccount key, or null when none is stored. */
+export async function providerGenerallyApproved(providerId: string): Promise<boolean> {
+  const client = await subaccountAsaas(providerId);
+  return client !== null && await client.generalApproval();
+}
+
 export async function subaccountAsaas(providerId: string): Promise<AsaasClient | null> {
   const root = asaasClient();
   if (!root) return null;

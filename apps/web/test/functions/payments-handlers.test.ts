@@ -928,6 +928,19 @@ describe('asaas-onboard', () => {
     return { deps, calls, saved, secrets, released, sleeps, audits, vaultCalls: () => vaultCalls };
   }
 
+  it('refresh only uses the authenticated owner and never creates an account', async () => {
+    const { deps, calls, saved } = onboardDeps();
+    const ids: string[] = [];
+    deps.admin.refreshApproval = async id => { ids.push(id); return ids.length === 2; };
+    for (const status of ['pending_kyc', 'active']) {
+      const res = await read(await onboard(post('asaas-onboard', { action: 'refresh_approval', provider_id: 'other' }), deps));
+      expect(res.body.data).toEqual({ status });
+    }
+    expect(ids).toEqual([PROVIDER.id, PROVIDER.id]);
+    expect(calls).toHaveLength(0);
+    expect(saved).toHaveLength(0);
+  });
+
   it('tries again when the account row cannot be written right after Asaas created the account', async () => {
     const { deps, saved, calls } = onboardDeps({ saveFailures: 2 });
     const res = await read(await onboard(post('asaas-onboard', fiscal), deps));
