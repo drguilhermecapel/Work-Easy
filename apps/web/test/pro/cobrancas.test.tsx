@@ -119,7 +119,8 @@ describe('/pro/cobrancas: before the first charge', () => {
     expect(await screen.findByRole('heading', { name: t.semConta })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: t.cadastrar })).toHaveAttribute('href', '/pro/ganhos#conta');
     expect(screen.queryByRole('form')).not.toBeInTheDocument();
-    expect(document.body.textContent).not.toMatch(/Asaas|dados fiscais|CRM|vencimento|fatura/i);
+    expect(screen.getByAltText('Serviços financeiros Asaas')).toBeVisible();
+    expect(document.body.textContent).not.toMatch(/dados fiscais|CRM|vencimento|fatura/i);
   });
 
   it('says that the account is being prepared, or that somebody has to help, without a form', async () => {
@@ -514,6 +515,7 @@ describe('/pro/cobrancas: the charges already made', () => {
     await user.click(list.getByRole('button', { name: t.baixar }));
     const text = await blobText(downloads[0].blob);
     expect(text).toContain(ganhos.situacao.recebido);
-    expect(text).not.toMatch(/Asaas/);
+    expect(text).toContain('Prestador financeiro');
+    expect(text).toContain('Asaas');
   });
 });

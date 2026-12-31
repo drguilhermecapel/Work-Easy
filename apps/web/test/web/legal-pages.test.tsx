@@ -84,6 +84,8 @@ describe('legal text pages', () => {
     expect(await screen.findByRole('heading', { level: 1, name: title })).toBeInTheDocument();
     expect(screen.getByText('Versão ' + LEGAL_DOCS.find(doc => doc.route === route)?.version)).toBeInTheDocument();
     expect(screen.getByText(DRAFT_NOTICE)).toBeInTheDocument();
+    expect(screen.getByAltText('Serviços financeiros Asaas')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'contato@asaas.com.br' })).toHaveAttribute('href', 'mailto:contato@asaas.com.br');
     // the title of the file is not repeated: one h1 per page
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(document.title).toBe(`${title} | WorkEasy`);
@@ -133,7 +135,7 @@ describe('legal text pages', () => {
     renderAt('/termos');
     expect(await screen.findByRole('heading', { level: 1, name: 'Termos de Uso' })).toBeInTheDocument();
     expect(screen.queryByText(DRAFT_NOTICE)).toBeNull();
-    expect(screen.getByText('Versão 2026-12-26.1')).toBeInTheDocument();
+    expect(screen.getByText('Versão 2026-12-31')).toBeInTheDocument();
   });
 
   it('keeps the draft notice for any other status', async () => {

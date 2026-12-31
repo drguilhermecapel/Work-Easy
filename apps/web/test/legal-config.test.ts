@@ -99,7 +99,7 @@ describe('CONSENT_VERSIONS', () => {
     expect(CONSENT_VERSIONS.terms).toBe(legalDocById('termos').version);
     expect(CONSENT_VERSIONS.privacy).toBe(legalDocById('privacidade').version);
     // the factual pilot notices are a new edition; previous placeholder acceptances are not current
-    expect(CONSENT_VERSIONS.terms).toBe('2026-12-26.1-rascunho');
+    expect(CONSENT_VERSIONS.terms).toBe('2026-12-31-rascunho');
     expect(CONSENT_VERSIONS.privacy).toBe('2026-12-26-rascunho');
   });
 
@@ -130,10 +130,13 @@ describe('content/legal', () => {
     expect(privacy).not.toContain('GEOAPIFY_API_KEY');
   });
 
-  it('says when a kept payment leaves, what stops it and that the right to complain stays (DD240)', () => {
+  it('identifies Asaas custody, expiry, dispute limitations and continued support', () => {
     const terms = read('termos');
     expect(terms).toMatch(/a tela avisa antes do pagamento/);
-    expect(terms).toMatch(/passam 7 dias sem confirmação e sem reclamação/);
+    expect(terms).toContain('subconta individual aprovada no Asaas');
+    expect(terms).toContain('7 dias, o prazo começa no recebimento');
+    expect(terms).toContain('não suspende nem prorroga automaticamente');
+    expect(terms).not.toContain('guardado na conta do Work Easy');
     expect(terms).toMatch(/não perde o direito de reclamar/);
   });
 

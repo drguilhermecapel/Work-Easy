@@ -1,3 +1,4 @@
+import AsaasFinancialNotice from '../../AsaasFinancialNotice';
 import { useEffect, useRef, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { pagar as t } from '../../../copy/corrida/pagar';
@@ -75,7 +76,7 @@ export default function RidePayStep({ leg, simulation, onPaid, onDetails, onAnot
   const pix = checkout.data?.pix;
   const heading = (text: string) => <h2 tabIndex={-1} ref={title} className="journey-heading scroll-mt-20">{text}</h2>;
   const shell = (body: React.ReactNode) => <section aria-label={t.regiao} className="journey is-simple mx-auto max-w-xl px-4 py-8">
-    <div className="space-y-3">{body}</div>
+    <div className="space-y-3">{body}{!simulation && view.data && !settled && <AsaasFinancialNotice />}</div>
   </section>;
   const amount = view.data && <p>{t.total} <strong>{formatCents(view.data.amount_cents)}</strong></p>;
 

@@ -1,3 +1,4 @@
+import AsaasFinancialNotice from '../../components/AsaasFinancialNotice';
 import React, { type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, MessageCircle, Printer } from 'lucide-react';
@@ -143,6 +144,7 @@ const LegalDocPage: React.FC<{ id: LegalDocId }> = ({ id }) => {
         </div>
       )}
 
+      <AsaasFinancialNotice />
       <DocText id={id} />
 
       {id === 'sac' && <SacChannels />}

@@ -170,7 +170,7 @@ const Content: React.FC = () => {
         </dl>
         {data.lines.some(item => item.tariff) && <p className="text-base text-gray-600">{data.lines.every(item => item.tariff) ? t.tarifa : t.tarifaEmParte}</p>}
         {data.account === 'active' && !sent && <p className="text-base text-green-700">{t.conta.ativa}</p>}
-        {data.account === 'active' && !data.payout && !data.lines.some(item => item.kept) && <AsaasFinancialNotice />}
+        {!offer && !(data.payout && data.account === 'active') && !data.lines.some(item => item.kept) && <AsaasFinancialNotice />}
         {!approved && <p className="text-base text-gray-700">{t.conta.aguarde}</p>}
         {canFill && !offer && <p className="text-base text-gray-700">{data.kept ? t.conta.depoisChave : t.conta.depois}</p>}
       </section>

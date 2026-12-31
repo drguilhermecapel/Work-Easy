@@ -24,7 +24,8 @@ it('bloqueia uma fatura do outro ambiente e esconde o painel de um trecho sem pe
     .mockResolvedValueOnce({ data: null });
   const view = render(<RideCheckout legId={leg} simulation={false} />);
   expect(await screen.findByText(/Pagamento do trecho por Pix/)).toBeVisible();
-  expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  expect(screen.getByAltText('Serviços financeiros Asaas')).toBeVisible();
+  expect(document.querySelector('a[href*="/i/"]')).toBeNull();
   view.rerender(<RideCheckout legId="outro" simulation={false} />);
   await waitFor(() => expect(rpc).toHaveBeenCalledWith('ride_live_payment_view', { p_leg: 'outro' }));
   expect(screen.queryByText(/Pagamento do trecho por Pix/)).not.toBeInTheDocument();

@@ -4,7 +4,8 @@ import AsaasFinancialNotice, { ASAAS_SEAL_URL } from '../../components/AsaasFina
 
 describe('identificação do prestador financeiro', () => {
   it('usa o selo oficial personalizado por CDN, com referrer de origem e suporte acessível', () => {
-    render(<AsaasFinancialNotice />);
+    const { container } = render(<AsaasFinancialNotice />);
+    expect(container.firstElementChild).toHaveClass('text-base');
     const image = screen.getByRole('img', { name: 'Serviços financeiros Asaas' });
     expect(image).toHaveAttribute('src', ASAAS_SEAL_URL);
     expect(new URL(ASAAS_SEAL_URL).origin).toBe('https://baas.asaas.com');

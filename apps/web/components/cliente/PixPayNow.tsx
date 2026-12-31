@@ -149,7 +149,7 @@ const PixPayNow: React.FC<{
 
   // The professional has no account to receive yet: the button would only say it again
   if (!charge && error instanceof AppError && error.detail === 'provider_payment_account_missing') {
-    return <div ref={focusOnMount} tabIndex={-1} className="focus:outline-hidden"><ErrorAlert error={error} /></div>;
+    return <div ref={focusOnMount} tabIndex={-1} className="focus:outline-hidden"><AsaasFinancialNotice /><ErrorAlert error={error} /></div>;
   }
 
   return (

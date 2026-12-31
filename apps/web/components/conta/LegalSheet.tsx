@@ -1,3 +1,4 @@
+import AsaasFinancialNotice from '../AsaasFinancialNotice';
 import React, { type ReactNode } from 'react';
 import Markdown, { type MarkdownLinkProps } from '../../lib/markdown';
 import type { LegalDocId } from '../../config/legal';
@@ -21,6 +22,7 @@ const LegalSheet: React.FC<{ id: LegalDocId; onClose: () => void }> = ({ id, onC
   const text = useAsync(() => loadLegalSource(id), id);
   return (
     <BottomSheet open title={id === 'termos' ? t.termsTitle : t.privacyTitle} onClose={onClose}>
+      <AsaasFinancialNotice />
       <ErrorAlert error={text.error} withAction onRetry={text.reload} />
       {text.data === undefined && !text.error ? <Loading label={t.loading} /> : <Markdown source={text.data ?? ''} headingOffset={1} skipFirstH1 minHeading={3} classNames={LEGAL_PROSE} renderLink={renderLink} />}
     </BottomSheet>
