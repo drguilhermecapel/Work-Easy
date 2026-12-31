@@ -886,9 +886,11 @@ describe('asaas-onboard', () => {
     claim?: boolean | 'resumed';
     /** extra Asaas routes (GET /v3/accounts, POST .../accessTokens) */
     routes?: Parameters<typeof asaasWith>[0];
-    linkedToOther?: boolean;
+    /** whose the account is: of another provider, or the check itself fails */
+    linkedToOther?: boolean | Error;
   } = {}) {
     const saved: PaymentAccount[] = [];
+    const checked: Array<[string, string]> = [];
     const secrets: Array<[string, string]> = [];
     const released: string[] = [];
     const sleeps: number[] = [];
@@ -911,7 +913,11 @@ describe('asaas-onboard', () => {
       admin: {
         getPaymentAccount: async () => over.existing ?? null,
         claimOnboarding: async () => (over.busy ? false : over.claim ?? true),
-        accountLinkedToOther: async () => over.linkedToOther === true,
+        accountLinkedToOther: async (accountId, providerId) => {
+          checked.push([accountId, providerId]);
+          if (over.linkedToOther instanceof Error) throw over.linkedToOther;
+          return over.linkedToOther === true;
+        },
         releaseOnboarding: async id => void released.push(id),
         storeSecret: async (providerId, secret) => {
           if (vaultCalls++ < (over.vaultFailures ?? 0)) throw new Error('vault down');
@@ -925,7 +931,7 @@ describe('asaas-onboard', () => {
         audit: async entry => void audits.push(entry),
       },
     };
-    return { deps, calls, saved, secrets, released, sleeps, audits, vaultCalls: () => vaultCalls };
+    return { deps, calls, saved, checked, secrets, released, sleeps, audits, vaultCalls: () => vaultCalls };
   }
 
   it('refresh only uses the authenticated owner and never creates an account', async () => {
@@ -1167,6 +1173,53 @@ describe('asaas-onboard', () => {
       expect(res.body.error.code).toBe('onboarding_ambiguous');
       expect(saved).toEqual([]);
       expect(paths(calls)).toEqual(['GET /v3/accounts']);
+    });
+
+    it('refuses it after a 400 as well: no key is asked, nothing is stored and the claim stays', async () => {
+      const { deps, saved, checked, secrets, released, calls, audits } = onboardDeps({
+        asaasFails: true, linkedToOther: true, routes: { ...list([FOUND]), ...token },
+      });
+      const res = await read(await onboard(post('asaas-onboard', fiscal), deps));
+      expect(res.status).toBe(409);
+      expect(res.body.error.code).toBe('onboarding_ambiguous');
+      expect(checked).toEqual([['acc_9', PROVIDER.id]]);
+      expect(paths(calls)).toEqual(['POST /v3/accounts', 'GET /v3/accounts']);
+      expect([saved, secrets, released]).toEqual([[], [], []]);
+      // The answer and the trail say how many accounts there are, never which one
+      expect(audits).toMatchObject([{ action: 'payment_account.onboarding_ambiguous', data: { accounts_found: 1 } }]);
+      expect(JSON.stringify([res.body, audits])).not.toContain('acc_9');
+    });
+
+    it('checks an account that Asaas answers as created, too', async () => {
+      const mine = onboardDeps();
+      expect((await read(await onboard(post('asaas-onboard', fiscal), mine.deps))).status).toBe(201);
+      expect(mine.checked).toEqual([['acc_1', PROVIDER.id]]);
+
+      const { deps, saved, secrets, released } = onboardDeps({ linkedToOther: true });
+      const res = await read(await onboard(post('asaas-onboard', fiscal), deps));
+      expect(res.status).toBe(409);
+      expect(res.body.error.code).toBe('onboarding_ambiguous');
+      expect([saved, secrets, released]).toEqual([[], [], []]);
+    });
+
+    it('links nothing when it cannot tell whose the account it found is', async () => {
+      for (const over of [{ claim: 'resumed' as const }, { asaasFails: true }]) {
+        const { deps, saved, secrets, released, calls } = onboardDeps({
+          ...over, linkedToOther: new Error('database down'), routes: { ...list([FOUND]), ...token },
+        });
+        const res = await read(await onboard(post('asaas-onboard', fiscal), deps));
+        expect(res.status).toBe(500);
+        expect([saved, secrets, released]).toEqual([[], [], []]);
+        expect(paths(calls)).not.toContain('POST /v3/accounts/acc_9/accessTokens');
+      }
+    });
+
+    it('keeps an account created now when the check fails, because its key is not shown again', async () => {
+      const { deps, saved, secrets } = onboardDeps({ linkedToOther: new Error('database down') });
+      const res = await read(await onboard(post('asaas-onboard', fiscal), deps));
+      expect(res.status).toBe(201);
+      expect(secrets).toEqual([[PROVIDER.id, '$aact_sub']]);
+      expect(saved[0]).toMatchObject({ asaas_account_id: 'acc_1', api_key_secret_id: 'secret-uuid' });
     });
 
     it('after a 400 from createAccount, one lookup finds the account and recovers it', async () => {

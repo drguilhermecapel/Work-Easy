@@ -1,4 +1,5 @@
 import { authenticate, config, logError, must, now, serve, serviceClient } from '../_runtime/supabase.ts';
+import { exportReader } from '../_shared/lgpd-export-reader.ts';
 import { type ExportDeps, handler } from './handler.ts';
 
 type Row = Record<string, unknown>;
@@ -21,14 +22,7 @@ const deps: ExportDeps = {
       async waitlists() {
         return must(await caller.db.rpc('my_waitlists_export')) as Row;
       },
-      async selectOwned(table, orFilter, columns) {
-        const select = columns?.length ? columns.join(', ') : '*';
-        // The column list is built at runtime, so the client cannot type the rows
-        return (must(await caller.db.from(table).select(select).or(orFilter).limit(10000)) as unknown as Row[] | null) ?? [];
-      },
-      async selectIn(table, column, values) {
-        return (must(await caller.db.from(table).select('*').in(column, values).limit(10000)) as Row[] | null) ?? [];
-      },
+      ...exportReader(caller.db),
     };
   },
   admin: {
