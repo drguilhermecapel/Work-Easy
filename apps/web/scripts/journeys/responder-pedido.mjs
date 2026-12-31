@@ -20,6 +20,25 @@ const OWN = { ...BOOKING, id: '00000000-0000-4000-8000-0000000d0002', status: 'c
 
 const screens = async j => {
   const { page } = j;
+  if (!j.mock) throw Error('Somente ambiente sintético');
+  await page.route(u => u.href === 'https://baas.asaas.com/selos/Servicos_financeiros_Asaas-Reduzida-Positivo.svg?id=587f3d3f-f24e-4e76-a239-ad9a13b2c576', async route => {
+    const response = await route.fetch({ maxRedirects: 0 });
+    if (!response.ok() || !response.headers()['content-type']?.includes('image/svg+xml')) throw Error('Selo indisponível');
+    await route.fulfill({ response });
+  });
+  const verify = async label => {
+    await page.waitForTimeout(1200);
+    const img = page.getByAltText('Serviços financeiros Asaas');
+    await img.waitFor();
+    await img.evaluate(el => el.decode());
+    if (!await img.isVisible() || !await page.getByText('contato@asaas.com.br', {exact:true}).first().isVisible()) throw Error(label);
+    await img.scrollIntoViewIfNeeded();
+    await j.step(label);
+  };
+  for (const path of ['termos','privacidade','sac']) {
+    await j.goto('/'+path);
+    await verify('asaas-'+path);
+  }
   if (!j.mock) return j.stop('A resposta só é percorrida em --mock.');
   let status = 'requested';
   let arrived = false;
@@ -127,6 +146,7 @@ const screens = async j => {
   await j.step('cliente-salvo');
   charging = true;
   await j.goto('/pro/cobrancas');
+  await verify('asaas-cobranca');
   await page.getByLabel('CPF do cliente').fill('529.982.247-25');
   await j.step('cobranca');
   await page.getByRole('button', { name: 'Fazer a cobrança' }).click();
@@ -136,8 +156,9 @@ const screens = async j => {
   account = null; // from here on, the same person without a receiving account
   await j.goto('/pro/ganhos');
   await page.getByRole('button', { name: 'Começar' }).waitFor();
-  await j.step('ganhos');
+  await verify('asaas-ganhos');
   await page.getByRole('button', { name: 'Começar' }).click();
+  await verify('asaas-abertura');
   await page.getByLabel('CPF ou CNPJ').fill('529.982.247-25');
   await page.getByLabel('Data de nascimento').fill('1980-05-10');
   await j.step('receber-quem');
@@ -150,6 +171,11 @@ const screens = async j => {
   await page.getByRole('button', { name: 'Continuar' }).click();
   await page.getByText(/De R\$\s1\.500,00/).click();
   await j.step('receber-renda');
+  account = { status: 'pending_kyc' };
+  await j.goto('/pro/ganhos');
+  await verify('asaas-kyc');
+  await j.goto('/pro/cobrancas');
+  await verify('asaas-pendente');
 };
 
 export const journey = {
