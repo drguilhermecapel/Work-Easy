@@ -176,6 +176,7 @@ const SHARED_MESSAGES: Overrides = {
   checkin_window:
     'Fora do horário de registro. A entrada vale de 2 horas antes a 2 horas depois do início do plantão, e a saída de 2 horas antes a 2 horas depois do fim.',
   offer_limit: `Limite de ofertas atingido: no máximo ${LIMITS.offersPerShift} cuidadores por plantão e ${LIMITS.offersPerDay} ofertas em 24 horas.`,
+  adult_declaration_required: 'Só cadastramos pessoas cuidadas com 18 anos completos. Confira o ano de nascimento e a declaração.',
 };
 
 /** The rule the database raised (it puts the code in the message), or null. */

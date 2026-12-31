@@ -285,8 +285,8 @@ const Content: React.FC<{ userId: string }> = ({ userId }) => {
             ))}
             {expiredHidden > 0 && (
               <li className="text-sm text-gray-600 bg-gray-50 rounded-xl p-3">
-                {expiredHidden === 1 ? '1 oferta encerrada' : `${expiredHidden} ofertas encerradas`}: outro cuidador aceitou primeiro ou a
-                família cancelou.
+                {expiredHidden === 1 ? '1 oferta encerrada' : `${expiredHidden} ofertas encerradas`}: outro cuidador aceitou primeiro, a
+                família cancelou, a oferta venceu ou o seu cadastro mudou.
               </li>
             )}
           </ul>

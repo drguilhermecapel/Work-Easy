@@ -212,6 +212,23 @@ describe('family screens of the care line', () => {
       expect(callsOn('care_recipients', 'insert')).toHaveLength(0);
     });
 
+    it('says why the database refuses the year of birth of a minor, and keeps the form open to correct it', async () => {
+      world.households = [household()];
+      renderCare('/cuidado');
+      await userEvent.click(await screen.findByRole('button', { name: /Cadastrar pessoa cuidada/ }));
+      const original = fake.tables.care_recipients;
+      fake.tables.care_recipients = call => (call.op === 'insert' ? ruleError('adult_declaration_required') : original(call));
+      const form = screen.getByRole('form', { name: 'Novo assistido' });
+      await userEvent.type(within(form).getByLabelText('Primeiro nome'), 'Lúcia');
+      await userEvent.type(within(form).getByLabelText(/Ano de nascimento/), '2099');
+      await userEvent.click(within(form).getByRole('checkbox', { name: 'Declaro que a pessoa cuidada tem 18 anos completos.' }));
+      await userEvent.click(within(form).getByRole('button', { name: 'Cadastrar pessoa' }));
+      expect(await within(form).findByRole('alert')).toHaveTextContent(
+        'Só cadastramos pessoas cuidadas com 18 anos completos. Confira o ano de nascimento e a declaração.',
+      );
+      expect(within(form).getByLabelText(/Ano de nascimento/)).toHaveValue('2099');
+    });
+
     it('refuses health information in any text, and a surname', async () => {
       world.households = [household()];
       renderCare('/cuidado');

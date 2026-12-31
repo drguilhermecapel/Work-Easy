@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { expectAccessibleScreen } from '../a11y/contract';
+import { AppError } from '../../lib/errors';
 import { teamAction, teamDashboard, type ShiftDashboard, type TeamShift } from '../../services/teamShifts';
 import ToastProvider from '../../components/ui/ToastProvider';
 import Plantoes from '../../pages/plantoes/Plantoes';
@@ -110,6 +111,34 @@ describe('equipes e vagas', () => {
     click('Gerar convite');
     expect(await screen.findByText('abc123')).toBeVisible();
     expect(teamAction).toHaveBeenCalledWith('invite', { team_id: 'centro' });
+  });
+
+  it('ao remover alguém, avisa que os convites não usados deixam de valer e tira o código da tela', async () => {
+    vi.mocked(teamAction).mockResolvedValueOnce({ code: 'abc123' });
+    show(<Equipes {...manager} />);
+    click('Gerar convite');
+    await screen.findByText('abc123');
+    fireEvent.click(screen.getByText('Participantes e habilitações (3)'));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remover da equipe' })[0]);
+    expect(screen.getByText(
+      'Remover ANA desta equipe? Os convites ainda não usados deixam de valer: quem for entrar precisará de outro.',
+    )).toBeVisible();
+    click('Sim, remover');
+    await waitFor(() => expect(screen.queryByText('abc123')).toBeNull());
+    expect(teamAction).toHaveBeenLastCalledWith('remove', { team_id: 'centro', user_id: 'ana' });
+    expect(screen.getByRole('button', { name: 'Gerar convite' })).toBeEnabled();
+  });
+
+  it('mantém o código na tela quando a remoção não acontece', async () => {
+    vi.mocked(teamAction).mockResolvedValueOnce({ code: 'abc123' }).mockRejectedValueOnce(new AppError('offline'));
+    show(<Equipes {...manager} />);
+    click('Gerar convite');
+    await screen.findByText('abc123');
+    fireEvent.click(screen.getByText('Participantes e habilitações (3)'));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remover da equipe' })[0]);
+    click('Sim, remover');
+    expect(await screen.findByRole('alert')).toBeVisible();
+    expect(screen.getByText('abc123')).toBeVisible();
   });
 
   it('envia convite sem espaços e somente se houver habilitação', () => {

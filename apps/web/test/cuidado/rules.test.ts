@@ -42,6 +42,9 @@ describe('care errors', () => {
   it('translates the rules lib/errors does not know', () => {
     expect(careError(dbRule('checkin_window')).message).toMatch(/2 horas antes a 2 horas depois do início/);
     expect(careError(dbRule('offer_limit')).message).toMatch(/no máximo 10 cuidadores por plantão e 30 ofertas em 24 horas/);
+    expect(careError(dbRule('adult_declaration_required')).message).toBe(
+      'Só cadastramos pessoas cuidadas com 18 anos completos. Confira o ano de nascimento e a declaração.',
+    );
   });
 
   it('translates the rules of shifts, offers and households with the sentence of lib/errors', () => {
