@@ -706,7 +706,7 @@ const SimpleAgenda: React.FC<BookingsProps & { providerId: string; loading: bool
   const jobs = (
     <section key="jobs" aria-labelledby="agenda-proximos" className="space-y-3">
       <h2 id="agenda-proximos" className="text-lg font-bold text-gray-800">{simples.agenda.proximos}</h2>
-      {needsAccount && <ReceivingNotice main={!waited} />}
+      {needsAccount && <ReceivingNotice main={!waited} sent={data.inAnalysis} />}
       {next.length > 0 ? (
         <ul className="space-y-3">
           {next.map(item => (

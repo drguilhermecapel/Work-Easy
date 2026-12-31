@@ -169,6 +169,15 @@ describe('/atendimentos/:id for who works', () => {
     expect(screen.queryByText(textos.esperaPagamento)).not.toBeInTheDocument();
   });
 
+  it('does not ask again for the data that is already in analysis', async () => {
+    account = { status: 'pending_kyc', created_at: new Date().toISOString() };
+    await open({ status: 'accepted' });
+    expect(await screen.findByText(inicio.passos.receber.emAnalise)).toBeInTheDocument();
+    expect(screen.queryByText(inicio.passos.receber.texto)).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: inicio.passos.receber.botao })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: textos.comecar })).toBeInTheDocument();
+  });
+
   it('knows 20 seconds later that Asaas approved the account after the page opened', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2026-12-21T15:00:00Z') });
     account = { status: 'pending_kyc', created_at: '2026-12-21T14:00:00Z' };

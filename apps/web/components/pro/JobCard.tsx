@@ -35,6 +35,8 @@ interface Props {
   today: string;
   /** Whether the client can already pay in the app. */
   receives: boolean;
+  /** The data to receive went in and waits for the approval. */
+  sent?: boolean;
   /** Its button is the main one of the screen. */
   main: boolean;
   /** The page of the job, and not one card of the agenda. */
@@ -48,7 +50,7 @@ interface Props {
 }
 
 /** One job of who works: when, who, where, how to talk to the client, and one action (plan QT-10). */
-const JobCard: React.FC<Props> = ({ job: read, today, receives, main, page = false, onMove, tools, children }) => {
+const JobCard: React.FC<Props> = ({ job: read, today, receives, sent = false, main, page = false, onMove, tools, children }) => {
   const [sending, setSending] = useState(false);
   const [asking, setAsking] = useState<'refuse' | 'start' | 'finish' | null>(null);
   const [failed, setFailed] = useState<{ status: BookingStatus; error: unknown } | null>(null);
@@ -135,7 +137,7 @@ const JobCard: React.FC<Props> = ({ job: read, today, receives, main, page = fal
           </>
         )}
         {waiting && <p className="text-base text-gray-700">{pedidos.esperaPagamento}</p>}
-        {needsAccount && <ReceivingNotice main={main} />}
+        {needsAccount && <ReceivingNotice main={main} sent={sent} />}
         {/* One button for both, and never `disabled`, which drops the focus: it stays here when the job starts */}
         {(canStart || status === 'in_progress') && (
           <Button
