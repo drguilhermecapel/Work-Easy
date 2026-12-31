@@ -7,7 +7,7 @@ vi.mock('../../lib/supabase', async () => {
 });
 
 const { supabase } = await import('../../lib/supabase');
-const { canStillDispute, keptReleaseAt } = await import('../../services/bookings');
+const { canStillDispute, keptReleaseAt, listMyBookings } = await import('../../services/bookings');
 const { availableSlots, bookDirect, searchProviders } = await import('../../services/discovery');
 const { createCharge } = await import('../../services/payments');
 const { createRequest } = await import('../../services/requests');
@@ -33,6 +33,17 @@ describe('the window of a dispute', () => {
     expect(keptReleaseAt({ when }, [done('2030-01-16T10:00:00Z'), done('2030-02-01T10:00:00Z')])).toEqual(new Date('2030-02-08T10:00:00Z'));
     expect(keptReleaseAt({ when }, [])).toBeNull();
     expect(keptReleaseAt({ when: null }, [done('2030-01-16T10:00:00Z')])).toBeNull();
+  });
+});
+
+describe('the bookings of a person', () => {
+  beforeEach(() => fake.reset());
+
+  it('are the ones they take part in, also for an administrator, who may read them all', async () => {
+    await expect(listMyBookings('cli-1')).resolves.toEqual([]);
+    expect(fake.tableCalls).toEqual([expect.objectContaining({
+      table: 'bookings', op: 'select', filters: [['or', '', 'client_id.eq.cli-1,provider_id.eq.cli-1']],
+    })]);
   });
 });
 
@@ -171,6 +182,18 @@ describe('public quotes service', () => {
     expect(await getQuoteByToken('abc')).toBeNull();
     await expect(respondQuote('abc', true)).rejects.toMatchObject({ code: 'not_found' });
     expect(fake.rpcCalls).toEqual([]);
+  });
+
+  it('says which quote was read only when it is accepted', async () => {
+    const token = '8f3c1a2e-5b7d-4e19-9c60-1d2e3f4a5b6c';
+    const shown = { total_cents: 15000, version: 'v-1' };
+    fake.rpcs.respond_quote = args => ({ data: args?.p_accept ? 'accepted' : 'declined', error: null });
+    expect(await respondQuote(token, true, shown)).toBe('accepted');
+    expect(await respondQuote(token, false, shown)).toBe('declined');
+    expect(fake.rpcCalls.map(c => c.args)).toEqual([
+      { p_token: token, p_accept: true, p_expected_total_cents: 15000, p_version: 'v-1' },
+      { p_token: token, p_accept: false, p_expected_total_cents: null, p_version: null },
+    ]);
   });
 
   it('totals a line with a fractional quantity in cents', () => {

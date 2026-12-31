@@ -123,7 +123,7 @@ select is(
         -- plan SC-07 (DD178): a visitor registers interest in a city; anonymous counter with daily caps
         'register_city_interest(text, text)',
         'report_client_error(text, text, text, text, text)',
-        'respond_quote(uuid, boolean, integer)',
+        'respond_quote(uuid, boolean, integer, text)',
         -- plan CP-03 (DD171): the other-app list for a visitor; empty unless two switches are on, records nothing
         'ride_external_direct_public()',
         -- plan CP-04 (DD196): only whether a visitor may see the ride price; takes nothing, returns true or false

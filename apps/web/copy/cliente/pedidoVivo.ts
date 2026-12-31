@@ -71,7 +71,7 @@ export const pedidoVivo = {
   diaPassou: 'Este dia já passou. Escolha outro.',
   periodo: 'Período',
   urgente: 'É urgente',
-  descricaoTravada: 'Já chegou resposta, então o que você contou não muda mais.',
+  descricaoTravada: 'Alguém já respondeu ou está sendo chamado para este pedido, então o que você contou não muda agora.',
   /** In the place of words too short to be a request on their own; the day has its own field. */
   descricaoCurta: (servico: string, bairro: string) => `Pedido de ${servico}${bairro ? ` em ${bairro}` : ''}.`,
   salvar: 'Salvar mudanças',

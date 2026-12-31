@@ -23,6 +23,8 @@ export interface PublicQuote {
   /** Already `expired` when it was sent and the validity passed. */
   status: PublicQuoteStatus;
   created_at: string;
+  /** Changes with the title, the items, the validity or the notes: it names the text the person is reading. */
+  version: string;
   provider: { display_name: string; slug: string; avatar_path: string | null; page_public: boolean };
 }
 
@@ -39,20 +41,21 @@ export const getQuoteByToken = async (token: string): Promise<PublicQuote | null
 };
 
 /**
- * Accepts or declines a sent quote that is still valid. An acceptance carries the total the client was
- * shown: the database refuses it when the quote changed since. Returns the new status.
+ * Accepts or declines a sent quote that is still valid. An acceptance carries the total and the version of
+ * the quote the client was shown: the database refuses it when either changed since. Returns the new status.
  */
 export const respondQuote = async (
   token: string,
   accept: boolean,
-  shownTotalCents?: number,
+  shown?: Pick<PublicQuote, 'total_cents' | 'version'>,
 ): Promise<'accepted' | 'declined'> => {
   if (!isQuoteToken(token)) throw new AppError('not_found');
   const data = unwrapMaybe<unknown>(
     await db().rpc('respond_quote', {
       p_token: token,
       p_accept: accept,
-      p_expected_total_cents: nullable(accept ? (shownTotalCents ?? null) : null),
+      p_expected_total_cents: nullable(accept ? (shown?.total_cents ?? null) : null),
+      p_version: nullable(accept ? (shown?.version ?? null) : null),
     }),
   );
   return data === 'accepted' || data === 'declined' ? data : accept ? 'accepted' : 'declined';
