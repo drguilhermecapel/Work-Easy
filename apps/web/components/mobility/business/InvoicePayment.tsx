@@ -1,3 +1,4 @@
+import AsaasFinancialNotice from '../../AsaasFinancialNotice';
 import { formatCents } from '../../../lib/money';
 import { formatDateBR } from '../../../lib/timezone';
 import { business, type InvoicePayment as Payment } from '../../../services/rideBusiness';
@@ -28,6 +29,7 @@ export default function InvoicePayment({ id, payment, reload }: { id: string; pa
   return (
     <section aria-label="Pagamento da fatura" className="space-y-2 rounded-xl border border-gray-200 p-3">
       <h3 className="font-semibold">Pagamento da empresa</h3>
+      {(issue || safeUrl || ['pending', 'settling', 'paid', 'refunded', 'cancelled', 'review'].includes(state.status)) && <AsaasFinancialNotice />}
       <p role="status">{STATUS[state.status]}</p>
       {state.amount_cents !== undefined && <p>Valor a pagar: <strong>{formatCents(state.amount_cents)}</strong></p>}
       {state.due_date && <p>Vencimento: {formatDateBR(state.due_date)}</p>}

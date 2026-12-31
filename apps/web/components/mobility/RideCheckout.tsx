@@ -1,3 +1,4 @@
+import AsaasFinancialNotice from '../AsaasFinancialNotice';
 import { useRef, useState } from 'react';
 import ErrorAlert from '../ErrorAlert';
 import { formatCents } from '../../lib/money';
@@ -35,6 +36,7 @@ export function RideCheckout({ legId, simulation }: { legId: string; simulation:
   const invoice = rideInvoice(payment.invoice_url, simulation);
   return <div className="space-y-2 rounded-xl border border-gray-200 bg-white p-3 text-sm">
     <h4 className="font-semibold">{simulation ? 'Asaas Sandbox · cobrança de teste' : 'Pagamento do trecho por Pix'}</h4>
+    {!simulation && <AsaasFinancialNotice />}
     <p>{formatCents(payment.amount_cents)} · {labels[payment.state] ?? 'Consulte a operação'}</p>
     {payment.refunded_cents > 0 && <p>Estornado: {formatCents(payment.refunded_cents)}</p>}
     {simulation && <p>Use apenas o ambiente de teste do Asaas. Nenhum valor real deve ser pago.</p>}

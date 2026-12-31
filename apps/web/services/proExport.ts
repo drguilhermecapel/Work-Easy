@@ -24,7 +24,7 @@ export const toCsv = (headers: string[], rows: CsvCell[][]): string =>
 /** 15000 → "150,00" (no currency sign, so the column stays a number in the spreadsheet). */
 export const centsToReais = (cents: number): string => (cents / 100).toFixed(2).replace('.', ',');
 
-export const PAYMENT_CSV_HEADERS = ['Criada em', 'Origem', 'Forma de pagamento', 'Valor (R$)', 'Situação', 'Vencimento', 'Taxa da plataforma (R$)'];
+export const PAYMENT_CSV_HEADERS = ['Criada em', 'Origem', 'Forma de pagamento', 'Valor (R$)', 'Situação', 'Vencimento', 'Taxa da plataforma (R$)', 'Prestador financeiro'];
 
 /** `labels` are the screen's own texts, so the file reads like the screen. */
 export const paymentsCsv = (
@@ -41,6 +41,7 @@ export const paymentsCsv = (
       labels.status[payment.status] ?? payment.status,
       payment.due_date ? formatDateBR(payment.due_date) : '',
       centsToReais(payment.platform_fee_cents),
+      'Asaas',
     ]),
   );
 

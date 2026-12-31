@@ -1,3 +1,4 @@
+import AsaasFinancialNotice from '../../AsaasFinancialNotice';
 import { useEffect, useRef, useState } from 'react';
 import { gorjeta as t } from '../../../copy/corrida/fim';
 import { formatCents } from '../../../lib/money';
@@ -54,10 +55,11 @@ export default function RideTip({ leg, driver }: { leg: string; driver: string }
     return giveTip(leg, cents, key.current.id);
   });
 
-  if (order && ['paid', 'settling'].includes(order.status)) return <p role="status">{t.recebida(formatCents(order.total))}</p>;
-  if (order?.status === 'review') return <p role="status">{t.conferencia}</p>;
+  if (order && ['paid', 'settling'].includes(order.status)) return <><AsaasFinancialNotice /><p role="status">{t.recebida(formatCents(order.total))}</p></>;
+  if (order?.status === 'review') return <><AsaasFinancialNotice /><p role="status">{t.conferencia}</p></>;
   if (!waiting && !tip.data?.open && !busy) return null;
   return <section className="space-y-3">
+    <AsaasFinancialNotice />
     {!waiting && <>
       <h3 className="font-semibold">{t.titulo(driver)}</h3>
       <p>{t.opcional}</p>
