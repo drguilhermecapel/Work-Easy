@@ -20,6 +20,18 @@ const OWN = { ...BOOKING, id: '00000000-0000-4000-8000-0000000d0002', status: 'c
 
 const screens = async j => {
   const { page } = j;
+  const seal = 'https://baas.asaas.com/selos/Servicos_financeiros_Asaas-Reduzida-Positivo.svg?id=587f3d3f-f24e-4e76-a239-ad9a13b2c576';
+  await page.route(u => u.href === seal, async route => {
+    const response = await route.fetch({ maxRedirects: 0 });
+    if (!response.ok() || !response.headers()['content-type']?.includes('image/svg+xml')) throw Error('Selo indisponível');
+    await route.fulfill({ response });
+  });
+  const captureSeal = async name => {
+    const image = page.getByAltText('Serviços financeiros Asaas').first();
+    await image.waitFor();
+    await image.evaluate(el => el.decode());
+    await j.step(name);
+  };
   if (!j.mock) return j.stop('A resposta só é percorrida em --mock.');
   let status = 'requested';
   let arrived = false;
@@ -127,6 +139,7 @@ const screens = async j => {
   await j.step('cliente-salvo');
   charging = true;
   await j.goto('/pro/cobrancas');
+  await captureSeal('asaas-cobranca');
   await page.getByLabel('CPF do cliente').fill('529.982.247-25');
   await j.step('cobranca');
   await page.getByRole('button', { name: 'Fazer a cobrança' }).click();
@@ -138,6 +151,8 @@ const screens = async j => {
   await page.getByRole('button', { name: 'Começar' }).waitFor();
   await j.step('ganhos');
   await page.getByRole('button', { name: 'Começar' }).click();
+  await page.getByLabel('CPF ou CNPJ').waitFor();
+  await captureSeal('asaas-abertura');
   await page.getByLabel('CPF ou CNPJ').fill('529.982.247-25');
   await page.getByLabel('Data de nascimento').fill('1980-05-10');
   await j.step('receber-quem');
