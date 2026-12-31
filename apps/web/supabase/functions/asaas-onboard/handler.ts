@@ -136,7 +136,7 @@ export function handler(req: Request, deps: OnboardDeps): Promise<Response> {
           'A conta de recebimento foi criada, mas a chave de cobrança não foi guardada. Fale com o suporte para concluir a ativação.',
         );
       }
-      throw errors.conflict('already_onboarded', 'O recebimento pelo Asaas já está ativado para este prestador.');
+      throw errors.conflict('already_onboarded', 'Já existe uma conta de recebimento cadastrada para este prestador.');
     }
     const account: CreateAccountInput = {
       name: input.name,
@@ -199,7 +199,7 @@ export function handler(req: Request, deps: OnboardDeps): Promise<Response> {
 
     // The account exists from here on and Asaas will not show the key again
     let secretId: string | null = null;
-    let status = 'active';
+    let status = 'pending_kyc';
     if (created.apiKey) {
       secretId = await storeKey(deps, provider.id, created.apiKey);
       if (!secretId) status = 'key_not_stored';
@@ -243,7 +243,7 @@ export function handler(req: Request, deps: OnboardDeps): Promise<Response> {
         // A recovered account was not created by this call, so its webhook is checked by asaas-webhooks-sync
         webhook_registered: !recovered && Boolean(webhooks),
         ...(recovered ? { recovered: true } : {}),
-        own_charges_enabled: secretId !== null,
+        own_charges_enabled: false,
         ...(secretId === null
           ? { message: 'Conta criada, mas a chave de cobrança não foi guardada. Fale com o suporte para concluir a ativação.' }
           : {}),

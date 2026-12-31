@@ -66,7 +66,12 @@ const deps: ChargesCreateDeps = {
     };
   },
   admin: {
-    getSubaccountApiKey: readSecret,
+    async getSubaccountApiKey(providerId) {
+      const key = await readSecret(providerId);
+      const root = asaasClient();
+      if (!key || !root) return null;
+      return await root.withApiKey(key).generalApproval() ? key : null;
+    },
     hasPaidCharge: target =>
       target.bookingId ? hasPaidPayment('booking_id', target.bookingId) : hasPaidPayment('quote_id', target.quoteId!),
     findOpenCharge: target =>

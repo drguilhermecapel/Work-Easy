@@ -965,10 +965,10 @@ describe('asaas-onboard', () => {
     expect(JSON.stringify(calls[0].body)).not.toContain(TOKEN);
     expect(secrets).toEqual([[PROVIDER.id, '$aact_sub']]);
     expect(saved[0]).toEqual({
-      provider_id: PROVIDER.id, asaas_account_id: 'acc_1', asaas_wallet_id: 'wal_1', api_key_secret_id: 'secret-uuid', status: 'active',
+      provider_id: PROVIDER.id, asaas_account_id: 'acc_1', asaas_wallet_id: 'wal_1', api_key_secret_id: 'secret-uuid', status: 'pending_kyc',
     });
     expect(JSON.stringify(res.body)).not.toContain('$aact_sub');
-    expect(res.body.data).toMatchObject({ wallet_id: 'wal_1', webhook_registered: true, own_charges_enabled: true });
+    expect(res.body.data).toMatchObject({ wallet_id: 'wal_1', webhook_registered: true, own_charges_enabled: false });
   });
 
   it('opens a receiving account without retaining the CPF or a fingerprint for retired free trials', async () => {
@@ -991,7 +991,7 @@ describe('asaas-onboard', () => {
     expect(vaultCalls()).toBe(3);
     expect(sleeps).toHaveLength(2);
     expect(secrets).toEqual([[PROVIDER.id, '$aact_sub']]);
-    expect(saved[0]).toMatchObject({ api_key_secret_id: 'secret-uuid', status: 'active' });
+    expect(saved[0]).toMatchObject({ api_key_secret_id: 'secret-uuid', status: 'pending_kyc' });
   });
 
   it('still records the account when the Vault keeps failing, and later calls say the key is missing', async () => {
@@ -1057,7 +1057,7 @@ describe('asaas-onboard', () => {
     const noType = await read(await onboard(post('asaas-onboard', { ...fiscal, cpf_cnpj: VALID_CNPJ }), onboardDeps().deps));
     expect(noType.body.error.details).toEqual(['company_type: obrigatório para CNPJ']);
     const again = await read(await onboard(post('asaas-onboard', fiscal), onboardDeps({
-      existing: { provider_id: PROVIDER.id, asaas_account_id: 'acc_0', asaas_wallet_id: 'wal_0', api_key_secret_id: 'k', status: 'active' },
+      existing: { provider_id: PROVIDER.id, asaas_account_id: 'acc_0', asaas_wallet_id: 'wal_0', api_key_secret_id: 'k', status: 'pending_kyc' },
     }).deps));
     expect(again.body.error.code).toBe('already_onboarded');
   });
@@ -1084,7 +1084,7 @@ describe('asaas-onboard', () => {
       expect(paths(calls)).toEqual(['GET /v3/accounts', 'POST /v3/accounts']);
       expect(new URL(calls[0].url).searchParams.get('cpfCnpj')).toBe(VALID_CPF);
       expect(calls[0].headers.access_token).toBe('root-key');
-      expect(saved[0]).toMatchObject({ asaas_account_id: 'acc_1', status: 'active' });
+      expect(saved[0]).toMatchObject({ asaas_account_id: 'acc_1', status: 'pending_kyc' });
     });
 
     it('a resumed claim with one account does not create: it issues a new key and saves the row', async () => {
@@ -1096,9 +1096,9 @@ describe('asaas-onboard', () => {
       expect(calls[1].headers.access_token).toBe('root-key');
       expect(secrets).toEqual([[PROVIDER.id, '$aact_new_key']]);
       expect(saved[0]).toMatchObject({
-        provider_id: PROVIDER.id, asaas_account_id: 'acc_9', asaas_wallet_id: 'wal_9', api_key_secret_id: 'secret-uuid', status: 'active',
+        provider_id: PROVIDER.id, asaas_account_id: 'acc_9', asaas_wallet_id: 'wal_9', api_key_secret_id: 'secret-uuid', status: 'pending_kyc',
       });
-      expect(res.body.data).toMatchObject({ recovered: true, wallet_id: 'wal_9', own_charges_enabled: true, webhook_registered: false });
+      expect(res.body.data).toMatchObject({ recovered: true, wallet_id: 'wal_9', own_charges_enabled: false, webhook_registered: false });
       expect(audits.map(a => a.action)).toEqual(['payment_account.recovered']);
       expect(JSON.stringify([res.body, audits])).not.toContain('$aact_new_key');
     });
@@ -1162,7 +1162,7 @@ describe('asaas-onboard', () => {
       expect(res.status).toBe(201);
       expect(res.body.data.recovered).toBe(true);
       expect(paths(calls)).toEqual(['POST /v3/accounts', 'GET /v3/accounts', 'POST /v3/accounts/acc_9/accessTokens']);
-      expect(saved[0]).toMatchObject({ asaas_account_id: 'acc_9', status: 'active' });
+      expect(saved[0]).toMatchObject({ asaas_account_id: 'acc_9', status: 'pending_kyc' });
       expect(released).toEqual([]);
     });
 
