@@ -1,3 +1,4 @@
+import type { TrustStatus } from './rideSafety';
 import type { Json } from '../lib/database.types';
 import { trackStep } from '../lib/journey';
 import { db, unwrap } from './client';
@@ -61,6 +62,7 @@ export interface PricedLeg extends Omit<RideLegInput, 'payer'> {
 export interface RideLeg extends PricedLeg {
   id: string;
   status: string;
+  /** Only for who drives and for the operation; null for anybody else, also with a driver. `status` says if there is one. */
   driver_id: string | null;
   can_cancel: boolean;
   dispatch_state?: string;
@@ -87,7 +89,8 @@ export interface RideQuote {
 
 export interface Ride {
   id: string;
-  passenger_id?: string;
+  /** Only for who travels and for the operation. Null for who pays, hired the service or drives: the passenger is somebody else. */
+  passenger_id?: string | null;
   in_my_journeys?: boolean;
   kind: string;
   status: string;
@@ -109,6 +112,8 @@ export interface DriverProfile {
   vehicle: string;
   valid_until: string | null;
   online: boolean;
+  /** Decided by the safety desk. They are here too because a restriction takes the driver off the trips that did not start. */
+  restrictions?: TrustStatus['restrictions'];
 }
 
 export interface RideDashboard {

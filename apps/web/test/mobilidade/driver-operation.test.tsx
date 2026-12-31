@@ -7,6 +7,7 @@ import Operacao from '../../pages/mobilidade/Operacao';
 import { getDossierQueue } from '../../services/driverDossier';
 import * as rides from '../../services/rides';
 import * as driverJourney from '../../services/driverJourney';
+import { safety } from '../../services/rideSafety';
 import type { RideDashboard, RideLeg } from '../../services/rides';
 
 // Rendering WebGL is covered by the map acceptance check; exercise the surrounding form here.
@@ -149,6 +150,53 @@ describe('rede de motoristas', () => {
     expect(screen.queryByRole('button', { name: 'Aceitar trecho' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Parar de receber ofertas' }));
     expect(rides.setDriverOnline).toHaveBeenCalledWith(false);
+  });
+
+  it('uma restrição aparece sem viagem nenhuma, com o motivo e o recurso', async () => {
+    const appeal = vi.spyOn(safety, 'appeal').mockResolvedValue(true);
+    const restriction = { id: 'restricao-1', reason: 'conduct', until: '2030-01-20T12:00:00Z', appeal_until: '2030-02-01T12:00:00Z', state: 'available' };
+    dashboard.driver = { status: 'approved', vehicle: 'compact', valid_until: '2099-12-31', online: true, restrictions: [restriction] };
+    renderDriver();
+    const area = await screen.findByRole('region', { name: 'Restrição da operação' });
+    expect(area).toHaveTextContent('você não recebe novas corridas');
+    expect(area).toHaveTextContent('Restrição: Conduta · Recurso disponível');
+    expect(area).toHaveTextContent('Prazo de recurso: 01/02/2030');
+    await userEvent.selectOptions(screen.getByLabelText('Motivo do recurso'), 'new_evidence');
+    dashboard.driver = { ...dashboard.driver, restrictions: [{ ...restriction, state: 'pending' }] };
+    await userEvent.click(screen.getByRole('button', { name: 'Recorrer da restrição' }));
+    expect(appeal).toHaveBeenCalledExactlyOnceWith('restricao-1', 'new_evidence');
+    await waitFor(() => expect(area).toHaveTextContent('Restrição: Conduta · Em revisão'));
+    expect(area).toHaveTextContent('Recurso encaminhado a outro revisor.');
+    expect(area).not.toHaveTextContent('Prazo de recurso');
+    expect(screen.queryByRole('button', { name: 'Recorrer da restrição' })).toBeNull();
+  });
+
+  it('uma restrição que a revisão retirou diz só isso, sem falar de corridas nem de prazo', async () => {
+    const restriction = { id: 'restricao-1', reason: 'conduct', until: '2030-01-20T12:00:00Z', appeal_until: '2030-02-01T12:00:00Z', state: 'lifted' };
+    dashboard.driver = { status: 'approved', vehicle: 'compact', valid_until: '2099-12-31', online: true, restrictions: [restriction] };
+    renderDriver();
+    const area = await screen.findByRole('region', { name: 'Restrição da operação' });
+    expect(area).toHaveTextContent('Restrição: Conduta · Restrição retirada.');
+    expect(area).not.toHaveTextContent('você não recebe novas corridas');
+    expect(area).not.toHaveTextContent(/até|Prazo/);
+    expect(screen.queryByRole('button', { name: 'Recorrer da restrição' })).toBeNull();
+  });
+
+  it('uma restrição mantida que já terminou não diz que faltam corridas nem dá prazo de recurso', async () => {
+    const restriction = { id: 'restricao-1', reason: 'conduct', until: '2020-01-20T12:00:00Z', appeal_until: '2030-02-01T12:00:00Z', state: 'maintained' };
+    dashboard.driver = { status: 'approved', vehicle: 'compact', valid_until: '2099-12-31', online: true, restrictions: [restriction] };
+    renderDriver();
+    const area = await screen.findByRole('region', { name: 'Restrição da operação' });
+    expect(area).toHaveTextContent('Restrição: Conduta · Restrição mantida · até 20/01/2020');
+    expect(area).not.toHaveTextContent('você não recebe novas corridas');
+    expect(area).not.toHaveTextContent('Prazo de recurso');
+  });
+
+  it('sem restrição, a página do motorista não fala dela', async () => {
+    dashboard.driver = { status: 'approved', vehicle: 'compact', valid_until: '2099-12-31', online: true, restrictions: [] };
+    renderDriver();
+    expect(await screen.findByRole('heading', { name: 'Disponível para corridas' })).toBeVisible();
+    expect(screen.queryByText('Restrição da operação')).toBeNull();
   });
 
   it('retoma a mesma ação após reabrir o painel e perder a resposta do aceite', async () => {

@@ -3,6 +3,7 @@ import { DriverCue } from '../../components/mobility/safety/PickupCue';
 import { RideSafety } from '../../components/mobility/safety/RideSafety';
 import { BoardingPin } from '../../components/mobility/safety/RideCommunication';
 import { RideDisplayMode } from '../../components/mobility/safety/common';
+import { Restrictions } from '../../components/mobility/safety/Trust';
 import { RideAmendmentPanel } from '../../components/mobility/RideAmendmentPanel';
 import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { ArrowUpRight, CalendarClock, CarFront, ChevronDown, ClipboardList, History, MapPin, Radio, ShieldCheck, Wallet } from 'lucide-react';
@@ -193,6 +194,12 @@ function DriverPanel(actions: ConsoleActions) {
       {receiving && dashboard.offers.length === 0 && <p className="mt-3 text-sm text-slate-200">Nenhuma oferta disponível agora.</p>}
       {receiving && !dashboard.simulation && <div className="mt-4 rounded-xl bg-white p-3 text-slate-900"><DriverAlerts /></div>}
     </section>
+
+    {!!driver?.restrictions?.length && <section aria-labelledby="driver-restriction" className={surface + ' space-y-3 p-5'}>
+      <h2 id="driver-restriction" className="text-lg font-bold text-slate-950">Restrição da operação</h2>
+      {driver.restrictions.some(r => r.state !== 'lifted' && new Date(r.until) > new Date()) && <p>Enquanto a restrição dura, você não recebe novas corridas, e as que não começaram passam para outro motorista ou esperam a operação.</p>}
+      <Restrictions list={driver.restrictions} refresh={reload}/>
+    </section>}
 
     {(!driver || driver.status === 'rejected') && <div className={surface + ' p-5'}>
       <form

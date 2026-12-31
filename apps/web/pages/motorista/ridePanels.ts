@@ -4,3 +4,4 @@ export { OfferAssistance } from '../../components/mobility/safety/PickupCue';
 export { RideAmendmentPanel } from '../../components/mobility/RideAmendmentPanel';
 export { RideSafety } from '../../components/mobility/safety/RideSafety';
 export { RideSignal } from '../../components/mobility/DriverSignals';
+export { Restrictions } from '../../components/mobility/safety/Trust';

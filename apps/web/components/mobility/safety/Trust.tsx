@@ -19,7 +19,6 @@ export function RideTrust({
   const [assistance, setAssistance] = useState(data.assistance ?? 'none');
   const [share, setShare] = useState(data.sharing ?? false);
   const [stars, setStars] = useState(5);
-  const [appeal, setAppeal] = useState('decision_review');
   return (
     <details className="space-y-3">
       <summary>Acessibilidade, avaliação e bloqueio</summary>
@@ -100,20 +99,34 @@ export function RideTrust({
             })
           }
         >
-          {data.blocked ? 'Permitir novas combinações' : 'Bloquear novas combinações deste par'}
+          {data.blocks_reported
+            ? `${data.blocked ? 'Permitir' : 'Bloquear'} novas combinações com o motorista relatado`
+            : data.blocked ? 'Permitir novas combinações' : 'Bloquear novas combinações deste par'}
         </TaskButton>
       )}
-      {data.restrictions.map((s) => (
+      <Restrictions list={data.restrictions} refresh={refresh} />
+      {a.message}
+    </details>
+  );
+}
+/** The restrictions of the person, with the reason and the appeal. The panel of a trip shows them, and so does the page of the driver, who may have no trip left. */
+export function Restrictions({ list, refresh }: { list: TrustStatus['restrictions']; refresh: () => void }) {
+  const a = useAction(refresh);
+  const [appeal, setAppeal] = useState('decision_review');
+  return (
+    <>
+      {list.map((s) => (
         <div key={s.id}>
           <p>
-            Restrição: {label(s.reason)} · {label(s.state)} · até {when(s.until)}. Prazo de recurso:{' '}
-            {when(s.appeal_until)}.
+            Restrição: {label(s.reason)} · {label(s.state)}
+            {s.state === 'lifted' ? '.' : ` · até ${when(s.until)}.`}
+            {s.state === 'available' && ` Prazo de recurso: ${when(s.appeal_until)}.`}
           </p>
           {s.state === 'available' && (
             <>
               <label>
                 Motivo do recurso{' '}
-                <select value={appeal} onChange={(e) => setAppeal(e.target.value)}>
+                <select className={`${inputClass} min-h-11`} value={appeal} onChange={(e) => setAppeal(e.target.value)}>
                   <Options codes={['decision_review', 'new_evidence', 'incorrect_identity']} />
                 </select>
               </label>
@@ -133,6 +146,6 @@ export function RideTrust({
         </div>
       ))}
       {a.message}
-    </details>
+    </>
   );
 }

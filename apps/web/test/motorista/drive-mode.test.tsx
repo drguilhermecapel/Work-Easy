@@ -329,6 +329,47 @@ describe('proteções', () => {
   });
 });
 
+describe('a restrição da operação', () => {
+  const restriction = { id: 'restricao-1', reason: 'conduct', until: '2030-01-20T12:00:00Z', appeal_until: '2030-02-01T12:00:00Z', state: 'available' };
+  it.each([[true, t.online.titulo], [false, t.offline.titulo]])('aparece na espera (online: %s), com o motivo e o recurso', async (isOnline, title) => {
+    open(panel({}, { online: isOnline, restrictions: [restriction] }));
+    expect(await screen.findByRole('heading', { level: 1, name: title })).toBeVisible();
+    const area = await screen.findByRole('region', { name: t.restricao.titulo });
+    expect(area).toHaveTextContent(t.restricao.texto);
+    await waitFor(() => expect(area).toHaveTextContent('Restrição: Conduta · Recurso disponível'));
+    expectAccessibleScreen();
+    fireEvent.click(within(area).getByRole('button', { name: 'Recorrer da restrição' }));
+    await waitFor(() => expect(called('ride_appeal')).toEqual([expect.objectContaining({ p_id: 'restricao-1' })]));
+  });
+
+  it('a que a revisão retirou diz só isso, sem falar de corridas nem de prazo', async () => {
+    open(panel({}, { ...online, restrictions: [{ ...restriction, state: 'lifted' }] }));
+    const area = await screen.findByRole('region', { name: t.restricao.titulo });
+    await waitFor(() => expect(area).toHaveTextContent('Restrição: Conduta · Restrição retirada.'));
+    expect(area).not.toHaveTextContent(t.restricao.texto);
+    expect(area).not.toHaveTextContent(/até|Prazo/);
+    expect(within(area).queryByRole('button')).toBeNull();
+  });
+
+  it('a que foi mantida e já terminou não diz que faltam corridas nem dá prazo de recurso', async () => {
+    open(panel({}, { ...online, restrictions: [{ ...restriction, until: '2020-01-20T12:00:00Z', state: 'maintained' }] }));
+    const area = await screen.findByRole('region', { name: t.restricao.titulo });
+    await waitFor(() => expect(area).toHaveTextContent('Restrição: Conduta · Restrição mantida · até 20/01/2020'));
+    expect(area).not.toHaveTextContent(t.restricao.texto);
+    expect(area).not.toHaveTextContent('Prazo de recurso');
+  });
+
+  it('fica fora da tela de quem está dirigindo e de quem não tem restrição', async () => {
+    const driving = open(panel({ rides: [ride(leg('arriving'))] }, { ...online, restrictions: [restriction] }), nav());
+    expect(await screen.findByRole('heading', { level: 1, name: t.caminho.titulo })).toBeVisible();
+    expect(screen.queryByRole('region', { name: t.restricao.titulo })).toBeNull();
+    driving.unmount();
+    open(panel({}, { ...online, restrictions: [] }));
+    expect(await screen.findByRole('heading', { level: 1, name: t.online.titulo })).toBeVisible();
+    expect(screen.queryByRole('region', { name: t.restricao.titulo })).toBeNull();
+  });
+});
+
 describe('a primeira leitura', () => {
   it('que falha é dita, e "Tentar de novo" abre a tela', async () => {
     world.answers.ride_dashboard = new Error('network');

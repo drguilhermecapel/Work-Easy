@@ -48,6 +48,8 @@ export interface TrustStatus {
   my_stars: number | null;
   can_block: boolean;
   blocked: boolean;
+  /** The block is about the driver the passenger reported, who no longer has the trip. */
+  blocks_reported?: boolean;
   cue: string | null;
   assistance: string | null;
   sharing: boolean | null;
