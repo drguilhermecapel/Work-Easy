@@ -203,6 +203,26 @@ describe('auditoria', () => {
     for (const link of links) expect(link).toHaveAttribute('href', `/admin/prestadores/${PROVIDER_ID}`);
   });
 
+  it('suggests the reviews and the catalog, and shows whole the name of what was changed', async () => {
+    const world = (await import('./fake')).current.world;
+    const [row] = auditRows(1);
+    world.tables.audit_log = [
+      { ...row, id: 10, action: 'catalog.changed', entity: 'occupation', entity_id: 'eletricista-residencial-e-comercial', data: { from: { is_active: true }, to: { is_active: false } } },
+      { ...row, id: 9, action: 'occupation.approval', entity: 'provider_occupation', entity_id: `${PROVIDER_ID}:eletricista-residencial-e-comercial` },
+      { ...row, id: 8, action: 'review.hidden', entity: 'review', entity_id: CLIENT_ID, data: { booking_id: PROVIDER_ID } },
+    ];
+    renderAdmin('/admin/auditoria');
+    await screen.findByText('catalog.changed');
+    const shown = screen.getAllByText(/^· /).map(id => [id.textContent, id.getAttribute('title')]);
+    expect(shown).toEqual([
+      [' · eletricista-residencial-e-comercial', 'eletricista-residencial-e-comercial'],
+      [' · b0000000:eletricista-residencial-e-comercial', `${PROVIDER_ID}:eletricista-residencial-e-comercial`],
+      [' · c0000000', CLIENT_ID],
+    ]);
+    const suggested = Array.from(document.querySelectorAll('#aud-entidades option'), option => option.getAttribute('value'));
+    expect(suggested).toEqual(expect.arrayContaining(['area', 'neighborhood', 'occupation', 'occupation_policy', 'review']));
+  });
+
   it('has no way to change or delete an entry', async () => {
     const world = (await import('./fake')).current.world;
     world.tables.audit_log = auditRows(2);
