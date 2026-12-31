@@ -135,7 +135,7 @@ describe('legal text pages', () => {
     renderAt('/termos');
     expect(await screen.findByRole('heading', { level: 1, name: 'Termos de Uso' })).toBeInTheDocument();
     expect(screen.queryByText(DRAFT_NOTICE)).toBeNull();
-    expect(screen.getByText('Versão 2026-12-26.1')).toBeInTheDocument();
+    expect(screen.getByText('Versão 2026-12-31')).toBeInTheDocument();
   });
 
   it('keeps the draft notice for any other status', async () => {

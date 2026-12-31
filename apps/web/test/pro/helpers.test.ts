@@ -169,10 +169,10 @@ describe('CSV exports', () => {
       { method: { pix: 'Pix', boleto: 'Boleto' }, status: { received: 'Recebido', pending: 'Aguardando pagamento' } },
     );
     expect(csv).toBe(
-      '﻿Criada em;Origem;Forma de pagamento;Valor (R$);Situação;Vencimento;Taxa da plataforma (R$)\r\n' +
-        '15/01/2030;Atendimento;Pix;150,00;Recebido;16/01/2030;0,00\r\n' +
+      '﻿Criada em;Origem;Forma de pagamento;Valor (R$);Situação;Vencimento;Taxa da plataforma (R$);Prestador financeiro\r\n' +
+        '15/01/2030;Atendimento;Pix;150,00;Recebido;16/01/2030;0,00;Asaas\r\n' +
         // 02:30 UTC is still the 15th in São Paulo
-        '15/01/2030;Orçamento;Boleto;1234,56;Aguardando pagamento;;12,00\r\n',
+        '15/01/2030;Orçamento;Boleto;1234,56;Aguardando pagamento;;12,00;Asaas\r\n',
     );
   });
 
