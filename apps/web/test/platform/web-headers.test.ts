@@ -77,7 +77,7 @@ describe('public/_headers: política de conteúdo do site', () => {
   it('libera só os hosts que o app contacta', () => {
     const d = policy();
     expect(d.get('connect-src')).toEqual(["'self'", 'https://*.supabase.co', 'wss://*.supabase.co', ...SENTRY, 'https://mapas.workeasy.ia.br', 'https://tiles.openfreemap.org']);
-    expect(d.get('img-src')).toEqual(["'self'", 'data:', 'blob:']);
+    expect(d.get('img-src')).toEqual(["'self'", 'data:', 'blob:', 'https://baas.asaas.com/selos/']);
     expect(d.get('font-src')).toEqual(["'self'"]);
     expect(d.get('manifest-src')).toEqual(["'self'"]);
     expect(d.get('worker-src')).toEqual(["'self'"]);
@@ -144,7 +144,8 @@ describe('verificador de cabeçalhos: recusa uma política que volta a ser ampla
     ['domínio aberto para mapas', 'https://tiles.openfreemap.org', 'https://*.openfreemap.org'],
     ['servidor WebSocket externo', "wss://*.supabase.co", "wss://terceiro.example"],
     ['unsafe-inline em style-src', "style-src 'self' 'sha256", "style-src 'self' 'unsafe-inline' 'sha256"],
-    ['host do Supabase em img-src, sem imagem do Storage', "img-src 'self' data: blob:;", "img-src 'self' data: blob: https://*.supabase.co;"],
+    ['host do Supabase em img-src, sem imagem do Storage', "img-src 'self' data: blob: https://baas.asaas.com/selos/;", "img-src 'self' data: blob: https://baas.asaas.com/selos/ https://*.supabase.co;"],
+    ['CDN de selo amplo demais', 'https://baas.asaas.com/selos/', 'https://baas.asaas.com/'],
     ['frame-ancestors removido', "frame-ancestors 'none'; ", ''],
   ])('recusa %s', (_label, from, to) => {
     expect(HEADERS).toContain(from);

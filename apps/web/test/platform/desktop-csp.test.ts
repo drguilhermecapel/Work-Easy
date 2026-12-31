@@ -72,6 +72,6 @@ describe('desktop: a política de release continua fechada', () => {
   });
 
   it('img-src não tem host do Supabase: os documentos assinados abrem em link', () => {
-    expect(RELEASE.get('img-src')).toEqual(["'self'", 'data:', 'blob:']);
+    expect(RELEASE.get('img-src')).toEqual(["'self'", 'data:', 'blob:', 'https://baas.asaas.com/selos/']);
   });
 });

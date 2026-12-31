@@ -6,6 +6,7 @@ import PageStatus from '../../components/PageStatus';
 import AccountNotice from '../../components/pro/AccountNotice';
 import BeforeApproval from '../../components/pro/BeforeApproval';
 import ChargeLinks from '../../components/pro/ChargeLinks';
+import AsaasFinancialNotice from '../../components/AsaasFinancialNotice';
 import { fieldLook } from '../../components/pro/fieldLook';
 import FocusedStatus from '../../components/ui/FocusedStatus';
 import { PAYMENT_STATUS_STYLES } from '../../components/pro/labels';
@@ -151,6 +152,7 @@ const ChargeForm: React.FC<FormProps> = ({ providerId, data, initialTarget, agai
   return (
     <form ref={form} onSubmit={event => void charge.submit(event)} noValidate aria-labelledby="cob-nova" className={`${cardClassRoomy} scroll-mt-20 space-y-5`}>
       <h2 ref={title} id="cob-nova" tabIndex={-1} className={heading}>{t.nova}</h2>
+      <AsaasFinancialNotice />
       {paid && <FocusedStatus>{t.jaPago}</FocusedStatus>}
       {(items.length > 1 || !ready) && (
         <Select label={t.oQue} options={items} value={charge.target} onChange={charge.pick} error={charge.problemOf('cob-alvo')} />

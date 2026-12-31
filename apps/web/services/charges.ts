@@ -88,8 +88,8 @@ export const listMyEarnings = (providerId: string): Promise<EarningPaymentRow[]>
  */
 export const chargeShareText = (charge: { amountCents: number | null; invoiceUrl: string | null; pixPayload: string | null }): string => {
   const amount = charge.amountCents !== null ? ` de ${formatCents(charge.amountCents)}` : '';
-  if (charge.invoiceUrl) return `Olá! Segue a cobrança${amount}. Para pagar, abra: ${charge.invoiceUrl}`;
-  return `Olá! Segue a cobrança${amount}. Pix copia e cola:\n${charge.pixPayload ?? ''}`;
+  if (charge.invoiceUrl) return `Olá! Segue a cobrança${amount}. Serviços financeiros de pagamento prestados pelo Asaas. Para pagar, abra: ${charge.invoiceUrl}`;
+  return `Olá! Segue a cobrança${amount}. Serviços financeiros de pagamento prestados pelo Asaas. Pix copia e cola:\n${charge.pixPayload ?? ''}`;
 };
 
 /** wa.me link with the text ready and no number (the provider picks the chat); the platform sends nothing. */

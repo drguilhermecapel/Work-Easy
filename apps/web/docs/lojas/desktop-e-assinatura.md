@@ -395,7 +395,7 @@ O `installMode` padrão é `passive`, com uma barra de progresso. A página diz 
 | `windows: ["main"]` | Uma janela, rótulo explícito | Baixo | Manter. Janela nova ganha capacidade própria [T9] |
 | `connect-src` com `https://*.supabase.co wss://*.supabase.co` | Qualquer projeto Supabase é aceito pela CSP | Médio: a página aceita destino amplo | Restringir ao host de produção (ação 2) |
 | `media-src ... mediastream:` | Câmera só usada pela rota de demonstração `/verification` | Médio: permissão sem uso real | Remover junto com a rota (ação 3) |
-| `img-src 'self' data: blob:` | Documentos por URL temporária abrem em `<a target="_blank">`, não em imagem | Baixo | **Manter**; não precisa de Supabase |
+| `img-src 'self' data: blob: https://baas.asaas.com/selos/` | Documentos por URL temporária abrem em `<a target="_blank">`, não em imagem | Baixo | **Manter**; não precisa de Supabase |
 | `style-src 'self' 'unsafe-inline'` | React e Tailwind aplicam estilos inline [docs/arquitetura/nativo.md] | Baixo | **Manter**; não mexer agora |
 | `script-src 'self'` na release | Sem CDN nem script remoto. A Tauri injeta hashes e nonces em tempo de compilação [T10] | Baixo | **Manter**. A página recomenda evitar CDN [T10] |
 | `devCsp` | Tem `'unsafe-inline'` e `localhost` | Baixo, só em dev | Conferir que o artefato de release usa só `csp` (ação 6) |

@@ -178,6 +178,7 @@ describe('/pro/cobrancas: charging', () => {
     const whatsapp = screen.getByRole('link', { name: t.whatsapp });
     expect(whatsapp).toHaveAttribute('rel', expect.stringContaining('noopener'));
     expect(decodeURIComponent(whatsapp.getAttribute('href') ?? '')).toContain(PAGE);
+    expect(decodeURIComponent(whatsapp.getAttribute('href') ?? '')).toContain('prestados pelo Asaas');
     expect(screen.getByAltText(t.codigoQr)).toHaveAttribute('src', 'data:image/png;base64,iVBORw0KGgo=');
 
     await user.click(screen.getByText(t.outrosJeitos));
@@ -188,7 +189,8 @@ describe('/pro/cobrancas: charging', () => {
     // Nothing else to charge: nothing else is offered
     expect(screen.queryByRole('button', { name: t.outra })).not.toBeInTheDocument();
     expectAccessibleScreen();
-    expect(document.body.textContent).not.toMatch(/Asaas|CRM/);
+    expect(screen.getByAltText('Serviços financeiros Asaas')).toBeVisible();
+    expect(document.body.textContent).not.toMatch(/CRM/);
   });
 
   it('says under each field what is missing and sends nothing', async () => {

@@ -7,6 +7,7 @@ import { useAsync } from '../../lib/useAsync';
 import { usePolling } from '../../lib/usePolling';
 import { getPayoutSummary, isOpen, PIX_KEY_TYPES, requestPayout, savePixKey, type PayoutSummary, type PixKeyType } from '../../services/payout';
 import ErrorAlert from '../ErrorAlert';
+import AsaasFinancialNotice from '../AsaasFinancialNotice';
 import PageStatus from '../PageStatus';
 import Button from '../ui/Button';
 import Chips from '../ui/Chips';
@@ -49,6 +50,7 @@ export const KeyForm: React.FC<{ onSaved: (next: PayoutSummary) => void; onExit:
   };
   return (
     <form ref={root} onSubmit={event => void save(event)} className="space-y-4">
+      <AsaasFinancialNotice />
       <h3 className="text-lg font-bold text-gray-800">{t.chave.titulo}</h3>
       <Chips
         legend={t.chave.tipo}
@@ -133,6 +135,7 @@ const PayoutCard: React.FC = () => {
 
   return (
     <section aria-labelledby={alone && key ? 'pix-sozinho' : 'receber-pix'} className={`${cardClassRoomy} space-y-4`}>
+      {step !== 'key' && <AsaasFinancialNotice />}
       {automatic && key && <AutomaticPart automatic={automatic} mask={key.mask} />}
       {!alone && (
         <div>
