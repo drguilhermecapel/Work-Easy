@@ -86,6 +86,8 @@ export const meuCadastro = {
     estado: 'Estado do registro',
     estadoErro: 'Escolha o estado do registro.',
     igualErro: 'Mude o número ou o estado. Se estiver certo, fale com uma pessoa.',
+    /** Another number, which the team had refused before. */
+    jaRecusadoErro: 'A equipe já recusou este número. Se ele estiver certo, fale com uma pessoa.',
     enviar: 'Enviar de novo',
     enviando: 'Enviando…',
     recebidoTitulo: 'Recebemos o seu registro',

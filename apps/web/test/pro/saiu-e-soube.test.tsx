@@ -10,10 +10,11 @@ import { cadastroRapido } from '../../copy/trabalho/cadastro';
 import { clientes } from '../../copy/trabalho/clientes';
 import { cobrancas } from '../../copy/trabalho/cobrancas';
 import { documentos } from '../../copy/trabalho/documentos';
+import { meuCadastro } from '../../copy/trabalho/meuCadastro';
 import { pedidos } from '../../copy/trabalho/pedidos';
 import { simples } from '../../copy/trabalho/simples';
 import { errorMessage } from '../../lib/errors';
-import { baseTables, functionData, functionError, isEq, NEIGHBORHOODS, ok, policyRow, profileRow, providerRow, signInProvider, USER_ID, verificationPlanOf, type ProFake, type TableCall } from './fake';
+import { baseTables, functionData, functionError, isEq, NEIGHBORHOODS, occupationRow, ok, policyRow, profileRow, providerRow, signInProvider, USER_ID, verificationPlanOf, type ProFake, type TableCall } from './fake';
 
 // DD248: what fails after the person left is told wherever they are, what they were writing is kept, and the phone's Back
 // goes past the questions already answered. With the router of the site, the one in memory has no history of the browser.
@@ -308,6 +309,19 @@ it("the phone's Back leaves the registration at once after it is made, and no qu
   await waitFor(() => expect(window.location.pathname).toBe('/outra'));
   expect(await screen.findByText('outra coisa')).toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: documentos.partes.documento.titulo })).not.toBeInTheDocument();
+});
+
+it('a registry number the team had already refused is told to who left before the answer', async () => {
+  const t = meuCadastro.registro;
+  const refused = occupationRow('enfermeiro', { registry_number: '12345', registry_uf: 'SP', registry_status: 'rejected' });
+  fake.tables.provider_occupations = (call: TableCall) => (call.op === 'update' ? later(() => ok({ registry_status: 'rejected' })) : ok([refused]));
+  visit('/pro/cadastro?parte=registro');
+  await userEvent.clear(await screen.findByLabelText(t.numero));
+  await userEvent.type(screen.getByLabelText(t.numero), '777');
+  await tap(t.enviar);
+  await leave();
+  await arrives();
+  expect(within(toasts()).getByText(falha.depois(falha.oQue.registro, t.jaRecusadoErro))).toBeInTheDocument();
 });
 
 it("a part of the registration opened again after a reload goes back to the registration, not out of it", async () => {

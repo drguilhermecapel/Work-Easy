@@ -198,12 +198,15 @@ export const adminRpcs = (world: AdminWorld): FakeSupabase['rpcs'] => {
     admin_set_registry_status: guard(args => {
       const occ = find('provider_occupations', r => r.provider_id === args.p_provider && r.occupation_slug === args.p_occupation);
       if (!occ) return rule('not_allowed');
+      // Like the database, here and in the next two: what takes or denies something says why
+      if (args.p_status !== 'confirmed' && blank(args.p_reason)) return rule('not_allowed', 'reason required');
       occ.registry_status = args.p_status;
       return ok(args.p_status);
     }),
     admin_set_provider_status: guard(args => {
       const provider = find('providers', r => r.id === args.p_provider);
       if (!provider) return rule('not_allowed');
+      if (args.p_status !== 'approved' && blank(args.p_reason)) return rule('not_allowed', 'reason required');
       const before = provider.status;
       provider.status = args.p_status;
       // Like the database: the first approval approves the occupations whose policy is covered, and only those
@@ -224,6 +227,7 @@ export const adminRpcs = (world: AdminWorld): FakeSupabase['rpcs'] => {
     admin_set_occupation_approval: guard(args => {
       const occ = find('provider_occupations', r => r.provider_id === args.p_provider && r.occupation_slug === args.p_occupation);
       if (!occ) return rule('not_allowed');
+      if (!args.p_approved && blank(args.p_reason)) return rule('not_allowed', 'reason required');
       if (args.p_approved) {
         if (occ.registry_status === 'rejected') return rule('not_allowed', 'registry rejected');
         if (!find('occupation_policies', r => r.occupation_slug === args.p_occupation)) return rule('not_allowed', 'policy missing');

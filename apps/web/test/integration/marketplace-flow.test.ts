@@ -230,16 +230,12 @@ describe('fluxo do produto contra o Supabase real', () => {
       const error = await expectRule(provider.client.rpc('submit_provider_for_review'), 'documents_missing');
       for (const step of policy.verification) expect(error.details).toContain(step);
 
-      // Um registro sem arquivo no bucket não conta como documento enviado.
+      // Só a função de envio grava o registro de um documento: o próprio profissional não.
       const [first] = policy.verification;
-      const ghost = must(
-        await provider.client
-          .from('provider_documents')
-          .insert({ provider_id: provider.id, step: first, storage_path: `${provider.id}/sem-arquivo.pdf` })
-          .select('id')
-          .single(),
-        'documento sem arquivo',
-      );
+      const row = { provider_id: provider.id, step: first, storage_path: `${provider.id}/sem-arquivo.pdf` };
+      await expectDenied(provider.client.from('provider_documents').insert(row));
+      // Um registro sem arquivo no bucket não conta como documento enviado.
+      const ghost = must(await world.service.from('provider_documents').insert(row).select('id').single(), 'documento sem arquivo');
       await expectRule(provider.client.rpc('submit_provider_for_review'), 'documents_missing');
       must(await provider.client.from('provider_documents').delete().eq('id', ghost.id).select('id'), 'apaga o registro sem arquivo');
     });
