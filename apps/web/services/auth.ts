@@ -47,7 +47,7 @@ export const verifyOtp = async (target: OtpTarget, code: string): Promise<string
   return data.user?.id ?? data.session?.user.id ?? null;
 };
 
-export const signOut = async (): Promise<void> => {
-  const { error } = await db().auth.signOut();
+export const signOut = async (scope?: 'local'): Promise<void> => {
+  const { error } = await db().auth.signOut(scope ? { scope } : undefined);
   if (error) throw toAppError(error);
 };

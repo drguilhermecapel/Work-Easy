@@ -936,6 +936,18 @@ describe('a work that has not opened (plan, decision 2)', () => {
     expect(screen.getByRole('button', { name: t.entrarNaLista })).toBeInTheDocument();
   });
 
+  it('opens cardiology in Moema when the catalog is unrestricted and allows switching without a duplicate', async () => {
+    state.featured = [];
+    waiting = { occupation_slug: 'cardiologista', neighborhood_id: 'nb-moema', coverage: 'bairro' };
+    visit();
+    expect(await screen.findByRole('button', { name: t.abriuBotao })).toBeInTheDocument();
+    expect(screen.queryByText(t.naListaTitulo)).not.toBeInTheDocument();
+    await tap(t.trocar);
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/entrar?next=%2Fpro%2Fganhos%23conta'));
+    expect(calls('leave_worker_waitlist')).toEqual([]);
+    expect(calls('start_provider')).toEqual([]);
+  });
+
   it('who waits comes back to the list, and to the registration once the work opens', async () => {
     waiting = { occupation_slug: 'diarista', neighborhood_id: 'nb-lapa', coverage: 'bairro' };
     profile = profileRow(USER_ID, { role: 'client', full_name: 'Joana Lima', phone: '+5511912345678' });

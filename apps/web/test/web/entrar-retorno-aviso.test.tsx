@@ -26,7 +26,7 @@ const REQUEST = '8f3c2a10-1111-4111-8111-111111111111';
 
 function Where() {
   const location = useLocation();
-  return <output data-testid="where">{`${location.pathname}${location.search}`}</output>;
+  return <output data-testid="where">{`${location.pathname}${location.search}${location.hash}`}</output>;
 }
 
 const renderAt = (path: string) =>
@@ -37,6 +37,7 @@ const renderAt = (path: string) =>
           <Route path="/entrar" element={<><Entrar /><Where /></>} />
           <Route path="/atendimentos/:id" element={<RequireSession><p>Tela do atendimento</p></RequireSession>} />
           <Route path="/pedidos/:id" element={<RequireSession><p>Tela do pedido</p></RequireSession>} />
+          <Route path="/pro/ganhos" element={<RequireSession><Where /></RequireSession>} />
           <Route path="/pro/cadastro" element={<RequireSession><p>Tela do cadastro</p></RequireSession>} />
           <Route path="/" element={<p>Página inicial</p>} />
         </Routes>
@@ -76,6 +77,19 @@ describe('a notice link opened without a session (plan FD-09)', () => {
 
     act(() => fake.signIn({ id: 'user-1', email: 'pessoa@exemplo.invalid' }));
     expect(await screen.findByText(screenText)).toBeInTheDocument();
+  });
+
+  it.each(['#conta', '#recebimento'])('restores the receiving step %s after login', async hash => {
+    const route = '/pro/ganhos?origem=app' + hash;
+    renderAt(route);
+    expect(await screen.findByTestId('where')).toHaveTextContent('/entrar?next=' + encodeURIComponent(route));
+    act(() => fake.signIn({ id: 'user-1', email: 'pessoa@exemplo.invalid' }));
+    expect(await screen.findByText(route)).toBeInTheDocument();
+  });
+
+  it('does not forward unrelated fragments to sign-in', async () => {
+    renderAt('/pro/ganhos#outro');
+    expect((await screen.findByTestId('where')).textContent).toBe('/entrar?next=%2Fpro%2Fganhos');
   });
 
   it('refuses a return address on another site and goes to the start instead', async () => {

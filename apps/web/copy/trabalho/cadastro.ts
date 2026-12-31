@@ -67,6 +67,9 @@ export const cadastroRapido = {
   esperaSemDocumento: 'Guardamos o seu nome, o que você faz, onde você está e o celular. Não pedimos documento.',
   entrarNaLista: 'Entrar na lista de espera',
 
+  outraConta: 'Já tem cadastro profissional em outra conta?',
+  sessao: (login: string) => `Você entrou com ${login}. Use a conta já aprovada para acessar seus recebimentos.`,
+  trocar: 'Sair e entrar com a conta profissional',
   naListaTitulo: 'Você está na lista de espera',
   naListaTexto: (ocupacao: string, bairro: string) => `${ocupacao}${bairro && `, em ${bairro}`}. Ainda não há data para abrir.`,
   abriuTitulo: 'Você já pode se cadastrar',

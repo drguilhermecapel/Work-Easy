@@ -60,7 +60,7 @@ export interface BackendAuth extends AuthCommon {
   /** Resolves to the signed-in user id. */
   verifyOtp: (target: OtpTarget, code: string) => Promise<string | null>;
   /** Ends the session and clears what this browser kept for the user (the request draft). */
-  signOut: () => Promise<void>;
+  signOut: (scope?: 'local') => Promise<void>;
   /** Reloads profile, provider and admin flag (e.g. after editing the profile). */
   refreshProfile: () => void;
 }
@@ -205,10 +205,10 @@ const BackendAuthProvider: React.FC<{ client: AppSupabaseClient; children: React
 
   const signInWithOtp = useCallback((target: OtpTarget) => sendOtp(target), []);
   const verifyOtp = useCallback((target: OtpTarget, code: string) => verifyOtpService(target, code), []);
-  const signOut = useCallback(async () => {
+  const signOut = useCallback(async (scope?: 'local') => {
     clearAccountDrafts();
     await withDevice('disablePush');
-    await signOutService();
+    await signOutService(scope);
   }, []);
   const { user, switchRole } = useDemoPersona();
 

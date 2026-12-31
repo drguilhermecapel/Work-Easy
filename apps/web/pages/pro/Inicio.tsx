@@ -1,4 +1,5 @@
 import React from 'react';
+import SwitchProvider from '../../components/pro/SwitchProvider';
 import { Link } from 'react-router-dom';
 import ErrorAlert from '../../components/ErrorAlert';
 import PageStatus from '../../components/PageStatus';
@@ -113,7 +114,7 @@ const WithProvider: React.FC<{ provider: ProviderRow; userId: string; refresh: (
 /** Goes inside ProPage. Without a registration the step is to create one, on this tab and on all the others. */
 const Inicio: React.FC = () => {
   const { provider, ...rest } = usePro();
-  return <div className="mx-auto max-w-xl space-y-5">{provider ? <WithProvider provider={provider} {...rest} /> : <NextStepCard step={startStep} />}</div>;
+  return <div className="mx-auto max-w-xl space-y-5">{provider ? <WithProvider provider={provider} {...rest} /> : <><SwitchProvider /><NextStepCard step={startStep} /></>}</div>;
 };
 
 export default Inicio;

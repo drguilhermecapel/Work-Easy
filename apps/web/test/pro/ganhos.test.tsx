@@ -57,6 +57,20 @@ const offer = () => screen.queryByRole('heading', { name: 'Diga onde você quer 
 const jobLine = async (name: RegExp) => within((await screen.findByRole('heading', { level: 3, name })).closest('li') as HTMLElement);
 
 describe('earnings', () => {
+  it('opens the receiving form for an approved provider without a job and never charges on entry', async () => {
+    renderPro('/pro/ganhos#conta');
+    expect(await screen.findByLabelText('CPF ou CNPJ')).toBeInTheDocument();
+    expect(fake.functionCalls).toEqual([]);
+  });
+
+  it('lets a client switch accounts without opening a payment account', async () => {
+    fake.tables.providers = () => ok(null);
+    profile = profileRow(USER_ID, { role: 'client' });
+    renderPro('/pro/ganhos#conta');
+    await userEvent.click(await screen.findByRole('button', { name: 'Sair e entrar com a conta profissional' }));
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/entrar?next=%2Fpro%2Fganhos%23conta'));
+    expect(fake.functionCalls).toEqual([]);
+  });
   it('shows for each job what was charged and what is left for the person', async () => {
     account = { status: 'active', created_at: '2030-01-01T12:00:00Z' };
     bookings = [job({ status: 'completed' })];

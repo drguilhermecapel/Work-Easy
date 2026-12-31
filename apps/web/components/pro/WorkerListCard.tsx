@@ -1,4 +1,5 @@
 import React from 'react';
+import SwitchProvider from './SwitchProvider';
 import { Clock } from 'lucide-react';
 import { cadastroRapido as t } from '../../copy/trabalho/cadastro';
 import ErrorAlert from '../ErrorAlert';
@@ -31,6 +32,7 @@ const WorkerListCard: React.FC<{
     <Button variant={opened ? 'simple' : 'simpleSecondary'} disabled={busy} onClick={onChange}>
       {opened ? t.abriuBotao : t.mudar}
     </Button>
+    {!busy && <SwitchProvider />}
     <LinkButton className="text-base" disabled={busy} onClick={onLeave}>{t.sair}</LinkButton>
   </section>
 );
