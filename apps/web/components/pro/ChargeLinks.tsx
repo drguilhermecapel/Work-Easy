@@ -4,6 +4,7 @@ import { externalLinkProps } from '../../platform/external';
 import { chargeWhatsAppUrl } from '../../services/charges';
 import { simpleButton, simpleInput, simpleSecondaryButton } from '../ui/classes';
 import MoreOptions from './MoreOptions';
+import AsaasFinancialNotice from '../AsaasFinancialNotice';
 import { CopyButton } from './ui';
 
 interface Props {
@@ -19,6 +20,7 @@ const ChargeLinks: React.FC<Props> = ({ amountCents, invoiceUrl, pixPayload, pix
   const page = externalLinkProps(invoiceUrl);
   return (
     <div className="space-y-4">
+      <AsaasFinancialNotice />
       {(invoiceUrl || pixPayload) && (
         <a {...externalLinkProps(chargeWhatsAppUrl({ amountCents, invoiceUrl, pixPayload }))} className={simpleButton}>{t.whatsapp}</a>
       )}

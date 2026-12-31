@@ -203,6 +203,7 @@ describe('where to receive', () => {
     renderPro('/pro/ganhos');
     await userEvent.click(await screen.findByRole('button', { name: 'Começar' }));
     expect(screen.getByText('Ana Maria Souza')).toBeInTheDocument();
+    expect(screen.getByAltText('Serviços financeiros Asaas')).toBeVisible();
     expectAccessibleScreen();
     await userEvent.type(screen.getByLabelText('CPF ou CNPJ'), '111.111.111-11');
     expect(screen.getByRole('alert')).toHaveTextContent('não é válido');

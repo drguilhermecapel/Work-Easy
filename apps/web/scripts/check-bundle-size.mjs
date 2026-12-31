@@ -311,7 +311,9 @@ export const BUDGETS_KB = {
   mobility: 384,
   shifts: 105,
   busca: 10,
-  total: 756,
+  // #297: mandatory Asaas identification and support links on payment screens.
+  // CI measured 756.2 kB gzip. Round up to the next kB; initial/page limits unchanged.
+  total: 757,
 };
 
 const LABELS = {

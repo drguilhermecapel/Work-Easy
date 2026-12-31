@@ -8,6 +8,7 @@ import { todayInSaoPaulo } from '../../lib/timezone';
 import { activateReceiving, type ReceivingAccountInput } from '../../services/proBilling';
 import { onlyDigits, parseCpfCnpj, parseReaisToCents } from '../../services/proFormat';
 import ErrorAlert from '../ErrorAlert';
+import AsaasFinancialNotice from '../AsaasFinancialNotice';
 import Chips from '../ui/Chips';
 import Field from '../ui/Field';
 import { simpleScope } from '../ui/simpleScope';
@@ -15,7 +16,7 @@ import StepFlow from '../ui/StepFlow';
 import { fieldLook } from './fieldLook';
 import { useFormFocus } from '../ui/useFormFocus';
 
-/** Who opens the receiving account; the screens name it only here. */
+/** Who opens the receiving account. */
 const PROCESSOR = 'Asaas';
 
 const money = (reais: number) => formatCents(reais * 100);
@@ -127,6 +128,7 @@ const ReceivingWizard: React.FC<{ onDone: () => void; onExit: () => void }> = ({
   const known = [account.name && !isCompany ? account.name : '', account.email, account.phone ? formatPhoneBR(account.phone) : ''].filter(Boolean);
   return (
     <div ref={root} className={simpleScope} onSubmit={() => setSent(count => count + 1)}>
+      <AsaasFinancialNotice />
       <StepFlow
         onExit={onExit}
         onFinish={finish}

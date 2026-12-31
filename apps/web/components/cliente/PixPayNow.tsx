@@ -12,6 +12,7 @@ import { createCharge, isPaid, listBookingPayments, type PaymentMethod, type Pay
 import Button from '../ui/Button';
 import LinkButton from '../ui/LinkButton';
 import ErrorAlert from '../ErrorAlert';
+import AsaasFinancialNotice from '../AsaasFinancialNotice';
 import FieldError from '../FieldError';
 import { CopyButton } from '../pro/ui';
 import { bookingNumber } from './clientBookingModel';
@@ -153,6 +154,7 @@ const PixPayNow: React.FC<{
 
   return (
     <div className="space-y-4">
+      <AsaasFinancialNotice />
       <div className="space-y-1 text-base text-gray-700">
         {/* An open charge keeps the way it was made with */}
         <p>{(pending?.escrow ?? kept) ? t.destinoRetido : t.destino}</p>

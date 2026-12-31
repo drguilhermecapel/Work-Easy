@@ -148,8 +148,8 @@ export const checkRules = rules => {
       if (!sameValues(d.get('connect-src'), ["'self'", SUPABASE_HTTPS, 'wss://*.supabase.co', ...SENTRY_INGEST, OWN_MAP, 'https://tiles.openfreemap.org'])) {
         failures.push(`${path}: connect-src deve ser exatamente 'self', ${SUPABASE_HTTPS}, o WebSocket TLS do Supabase, os hosts de ingestão do Sentry, ${OWN_MAP} e https://tiles.openfreemap.org`);
       }
-      if (!sameValues(d.get('img-src'), ["'self'", 'data:', 'blob:'])) {
-        failures.push(`${path}: img-src deve ser exatamente 'self', data: e blob:`);
+      if (!sameValues(d.get('img-src'), ["'self'", 'data:', 'blob:', 'https://baas.asaas.com/selos/'])) {
+        failures.push(`${path}: img-src deve ser exatamente 'self', data:, blob: e https://baas.asaas.com/selos/`);
       }
       const styleSources = d.get('style-src') ?? [];
       if (!styleSources.includes("'self'") || styleSources.some(v => v !== "'self'" && !SHA256_SOURCE.test(v))) {

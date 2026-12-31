@@ -195,7 +195,7 @@ Política de release (`app.security.csp`):
   - `wss://*.supabase.co` permite ao painel do motorista receber a revisão da própria caixa de ofertas. O painel consulta os dados do trecho com autorização no servidor e atualiza periodicamente quando o canal perde a conexão.
   - `https://mapas.workeasy.ia.br` é o nosso armazenamento do mapa da Região Metropolitana de São Paulo e das fontes (DM-09). Só é usado com `VITE_RIDE_PMTILES_PATH` no build.
   - `https://tiles.openfreemap.org` fornece os recortes e as fontes ao MapLibre quando a pessoa ativa o mapa e o arquivo próprio não existe, falhou ou não cobre o ponto. O serviço recebe o IP e as áreas consultadas em cada nível de zoom. A busca de endereços passa pelo Supabase.
-- `img-src 'self' data: blob:`: sem Supabase. Os links para documentos assinados (`DocumentCard`)
+- `img-src 'self' data: blob: https://baas.asaas.com/selos/`: sem Supabase; o CDN serve apenas o selo oficial Asaas. Os links para documentos assinados (`DocumentCard`)
   abrem em `<a target="_blank">`, não em imagem.
 - `media-src ... mediastream:`: mantido porque a prévia de câmera da verificação pode usar
   `mediastream:` no WebKit (macOS e Linux). **A verificar.**

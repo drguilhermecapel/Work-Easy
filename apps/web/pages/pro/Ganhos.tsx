@@ -13,6 +13,7 @@ import PayoutCard, { KeyForm } from '../../components/pro/PayoutCard';
 import { useProvider } from '../../components/pro/proContext';
 import ProPage from '../../components/pro/ProPage';
 import ReceivingWizard from '../../components/pro/ReceivingWizard';
+import AsaasFinancialNotice from '../../components/AsaasFinancialNotice';
 import Button from '../../components/ui/Button';
 import { cardClassRoomy } from '../../components/ui/classes';
 import EmptyState from '../../components/ui/EmptyState';
@@ -151,6 +152,7 @@ const Content: React.FC = () => {
       {offer && (
         <section aria-labelledby="ganhos-conta" className={`${cardClassRoomy} space-y-3`}>
           <h2 id="ganhos-conta" className={title}>{t.conta.titulo}</h2>
+          <AsaasFinancialNotice />
           <p className="text-base text-gray-700">{data.account === 'stuck' ? t.conta.retomar : data.kept ? t.conta.textoChave : t.conta.texto}</p>
           <Button variant="simple" onClick={() => navigate('#recebimento')}>{t.conta.botao}</Button>
         </section>
@@ -168,6 +170,7 @@ const Content: React.FC = () => {
         </dl>
         {data.lines.some(item => item.tariff) && <p className="text-base text-gray-600">{data.lines.every(item => item.tariff) ? t.tarifa : t.tarifaEmParte}</p>}
         {data.account === 'active' && !sent && <p className="text-base text-green-700">{t.conta.ativa}</p>}
+        {data.account === 'active' && !data.payout && !data.lines.some(item => item.kept) && <AsaasFinancialNotice />}
         {!approved && <p className="text-base text-gray-700">{t.conta.aguarde}</p>}
         {canFill && !offer && <p className="text-base text-gray-700">{data.kept ? t.conta.depoisChave : t.conta.depois}</p>}
       </section>

@@ -19,6 +19,7 @@ export const TERMOS_PROIBIDOS: ReadonlyArray<readonly [termo: string, padrao: Re
   ['sessão', /\bsessao\b/],
   ['backend', /\bback-?end\b/],
   ['token', /\btoken\b/],
+  // Exceção restrita ao aviso financeiro oficial (copy/comum/servicos-financeiros.ts), exigido na adequação BaaS.
   ['Asaas', /\basaas\b/],
   ['PIN', /\bpin\b/],
   ['CRM (sistema)', /\bno crm\b/],
