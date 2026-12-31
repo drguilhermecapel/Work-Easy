@@ -30,7 +30,7 @@ const ROUTES: Array<[path: string, expected: RegExp]> = [
   ['/dashboard', /Meus Pedidos/],
   ['/verification', /Como será a verificação/],
   ['/legal', /Documentos em elaboração/],
-  ['/termos', /Versão 2026-12-26\.1-rascunho/],
+  ['/termos', /Versão 2026-12-31-rascunho/],
   ['/privacidade', /Versão 2026-12-26-rascunho/],
   ['/sac', /Versão 2026-11-rascunho/],
   ['/register-provider', /Cadastro de Profissional/],

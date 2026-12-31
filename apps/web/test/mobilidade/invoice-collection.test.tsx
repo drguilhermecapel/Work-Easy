@@ -67,7 +67,10 @@ describe('pagamento corporativo na tela da fatura', () => {
     expect(screen.getByRole('link', { name: 'Abrir Pix no Asaas' })).toHaveAttribute('href', payment.invoice_url);
     expect(screen.getByText(/Crédito de competências anteriores/)).toHaveTextContent('4,00');
     view.rerender(<InvoicePayment id={invoice} payment={{ ...payment, invoice_url: 'https://www.asaas.com.attacker.test/i/company' }} reload={reload} />);
-    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Abrir Pix no Asaas' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link').map(link => link.getAttribute('href')).sort()).toEqual([
+      'https://www.asaas.com/', 'mailto:contato@asaas.com.br', 'tel:08000090037',
+    ]);
     view.rerender(<InvoicePayment id={invoice} payment={{ status: 'available', can_prepare: false, finance_review: true }} reload={reload} />);
     expect(screen.getByText(/Novas cobranças e vouchers ficam suspensos/)).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
