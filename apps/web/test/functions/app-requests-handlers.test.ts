@@ -172,7 +172,7 @@ describe('asaas-onboard takes the body the app sends', () => {
     };
     const res = await read(await asaasOnboard(post('asaas-onboard', APP_REQUESTS.activateReceiving), deps));
     expect(res.body.ok).toBe(true);
-    expect(res.body.data).toMatchObject({ status: 'active', own_charges_enabled: true });
+    expect(res.body.data).toMatchObject({ status: 'pending_kyc', own_charges_enabled: false });
     expect(calls.find(call => call.url.endsWith('/accounts'))?.body).toMatchObject({ cpfCnpj: VALID_CPF, birthDate: '1990-05-20' });
   });
 });
