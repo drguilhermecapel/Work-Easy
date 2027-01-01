@@ -44,6 +44,21 @@ export default defineConfig(({ mode }) => ({
     host: process.env.VITE_DEV_HOST?.trim() || 'localhost',
     strictPort: true,
   },
+  // Group the tiny shared Lucide modules used on secondary screens. Keep the
+  // shell, home and catalog icons separate so the first visit stays small.
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [{
+            name: 'account-actions',
+            test: /[\\/]lucide-react[\\/].*[\\/]icons[\\/](?:badge-check|ban|check|circle-check(?:-big)?|circle-x|clock(?:-3)?|copy|download|external-link|key-round|lock|log-out|message-circle|pencil|phone|printer|send|shield-check|trash|user-round|users)\.m?js$/,
+            includeDependenciesRecursively: false,
+          }],
+        },
+      },
+    },
+  },
   plugins: [
     react(),
     tailwindcss(),
