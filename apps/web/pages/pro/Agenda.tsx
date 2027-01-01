@@ -770,7 +770,7 @@ const Agenda: React.FC = () => {
   // The payment arrives while the person looks at the agenda (plan QT-09), and so can the approval of the account that
   // receives it. Without one of them to wait for, a slow reread is enough: it keeps "Hoje" and "Amanhã" true on a phone
   // that stays with the agenda open
-  const paying = Boolean(data.data && (data.data.receives || data.data.inAnalysis) && data.data.bookings.some(item => waitsForPayment(item)));
+  const paying = Boolean(data.data && (data.data.receives || (data.data.inAnalysis && provider.status === 'approved')) && data.data.bookings.some(item => waitsForPayment(item) && isOpen(item, data.data!.now, data.data!.today)));
   usePolling(data.reload, { intervalMs: paying ? 20_000 : 300_000, slowIntervalMs: paying ? 60_000 : 300_000 });
 
   if (data.loading && !data.data) return <PageStatus />;
@@ -800,7 +800,7 @@ const Agenda: React.FC = () => {
         <SimpleAgenda
           data={data.data}
           providerId={provider.id}
-          loading={data.loading}
+          loading={data.loading && !data.byClock}
           client={params.get('cliente') ?? ''}
           onMove={move}
           onChanged={data.reload}

@@ -5,6 +5,8 @@ export interface AsyncState<T> {
   data: T | undefined;
   error: AppError | null;
   loading: boolean;
+  /** The reading on its way was asked by the clock, and not by the person or by a change. */
+  byClock: boolean;
   /** Runs the loader again with the same key (e.g. after a change). `true`: only the clock asks (lib/usePolling.ts). */
   reload: (byClock?: unknown) => void;
 }
@@ -38,7 +40,7 @@ export function useAsync<T>(
     loadRef.current = load;
   });
 
-  const [nonce, setNonce] = useState(0);
+  const [{ nonce, byClock }, setAsked] = useState({ nonce: 0, byClock: false });
   const [settled, setSettled] = useState<Settled<T>>({ token: '', key: '', error: null });
   const token = `${nonce}:${key}`;
   const askedAt = useRef(0);
@@ -69,14 +71,16 @@ export function useAsync<T>(
   const reload = useCallback((byClock?: unknown) => {
     // On a slow network a clock that threw away the answer on its way would never let one arrive
     if (byClock === true && Date.now() - askedAt.current < PATIENCE_MS) return;
-    setNonce(n => n + 1);
+    setAsked(previous => ({ nonce: previous.nonce + 1, byClock: byClock === true }));
   }, []);
   const sameKey = settled.key === key;
 
   return {
     data: sameKey ? settled.data : undefined,
-    error: settled.token === token ? settled.error : null,
+    // What the clock asks leaves the last failure on the screen until the answer comes
+    error: settled.token === token || (byClock && sameKey) ? settled.error : null,
     loading: settled.token !== token,
+    byClock,
     reload,
   };
 }
