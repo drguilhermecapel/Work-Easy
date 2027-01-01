@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { findOccupation } from '../../catalog';
+import { ganhos } from '../../copy/trabalho/ganhos';
 import { pedidos as t } from '../../copy/trabalho/pedidos';
 import { transitionBooking, type BookingView } from '../../services/proAgenda';
 import { formatPeriodBR } from '../../services/proFormat';
@@ -14,11 +15,13 @@ interface Props {
   fresh: boolean;
   /** The person has not said where to receive: until then the client has no way to pay in the app. */
   needsAccount: boolean;
+  /** No client pays in the app now (DD258). */
+  direct: boolean;
   onAnswered: (message: string, accepted: boolean, needsAccount?: boolean) => void;
 }
 
 /** A client asked for this time (plan QT-09): what, when and how much, and one tap to accept. */
-const OfferCard: React.FC<Props> = ({ booking, fresh, needsAccount, onAnswered }) => {
+const OfferCard: React.FC<Props> = ({ booking, fresh, needsAccount, direct, onAnswered }) => {
   const [busy, setBusy] = useState(false);
   const [refusing, setRefusing] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -34,7 +37,7 @@ const OfferCard: React.FC<Props> = ({ booking, fresh, needsAccount, onAnswered }
       await transitionBooking(booking.id, to, undefined, 'requested');
       const missing = needsAccount && booking.price_cents > 0;
       if (to === 'canceled') onAnswered(t.recusado, false);
-      else onAnswered(missing ? t.aceitoConta : booking.price_cents > 0 ? t.aceitoPagar : t.aceito, true, missing);
+      else onAnswered(missing ? t.aceitoConta : booking.price_cents > 0 ? (direct ? `${t.aceito} ${ganhos.conta.direto}` : t.aceitoPagar) : t.aceito, true, missing);
     } catch (err) {
       setError(err);
       sending.current = false;

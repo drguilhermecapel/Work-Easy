@@ -417,6 +417,8 @@ function fixtures(stack) {
       `delete from public.data_requests where user_id in (${list})${dataRequests.length ? ` or id in (${dataRequests.map(id => `'${id}'`).join(',')})` : ''}`,
       // The trial is once per CPF and the claim has no foreign key: the run's claims go by hand
       `delete from public.trial_claims where provider_id in (${list})`,
+      // flows() opens it; it starts closed (DD258)
+      `update public.platform_settings set value = 'false' where key = 'receiving_accounts_enabled'`,
     ];
     for (const sql of steps) {
       try {
@@ -858,6 +860,14 @@ async function flows(stack, fx, fake, conciergeBuyer) {
   const provider = await fx.approvedProvider(admin, 'prest');
   const client = await fx.createUser('cliente');
   const providerCpf = randomCpf();
+
+  // DD258: while the switch is off nobody opens an account at Asaas
+  const opening = value => service.from('platform_settings').update({ value }).eq('key', 'receiving_accounts_enabled');
+  ok(await opening(false), 'fechar a abertura de contas');
+  const shut = await activateReceiving(stack, provider, providerCpf);
+  check('com a chave desligada nenhuma subconta é aberta', shut.status === 503 && shut.body.error?.code === 'receiving_accounts_not_configured' &&
+    asaasCalls(call => call.method === 'POST' && call.path === '/v3/accounts').length === 0, brief(shut));
+  ok(await opening(true), 'abrir contas de recebimento');
 
   // asaas-onboard: opens the subaccount; the key Asaas returns goes to the Vault
   const onboard = await activateReceiving(stack, provider, providerCpf);

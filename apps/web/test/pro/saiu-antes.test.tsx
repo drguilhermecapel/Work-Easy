@@ -21,7 +21,7 @@ vi.mock('../../lib/supabase', async () => {
 });
 vi.mock('../../config/features', async importOriginal => {
   const original = await importOriginal<typeof import('../../config/features')>();
-  return { ...original, loadPublicSettings: () => Promise.resolve({ ...original.DEFAULT_SETTINGS, featuredOccupations }) };
+  return { ...original, loadPublicSettings: () => Promise.resolve({ ...original.DEFAULT_SETTINGS, receivingAccountsEnabled: true, featuredOccupations }) };
 });
 const { supabase } = await import('../../lib/supabase');
 const { AuthProvider } = await import('../../contexts/AuthContext');

@@ -27,6 +27,12 @@ const deps: OnboardDeps = {
     };
   },
   admin: {
+    async receivingAccountsOpen() {
+      const row = must(
+        await serviceClient().from('platform_settings').select('value').eq('key', 'receiving_accounts_enabled').maybeSingle(),
+      ) as { value: unknown } | null;
+      return row?.value === true;
+    },
     async refreshApproval(providerId) {
       const db = serviceClient();
       const row = must(await db.from('provider_payment_accounts')

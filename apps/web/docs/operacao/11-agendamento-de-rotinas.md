@@ -1,6 +1,6 @@
 # Agendamento da remoção dos antecedentes
 
-> **Ação do dono.** O repositório não cria este agendamento: ele depende de um segredo e do projeto Supabase de produção, que só o dono configura. Nenhum valor real aparece aqui; só nomes.
+> **Nada a fazer depois de publicar.** Desde a migração `20270101100002` (DD259, 01/01/2027) o banco cria o agendamento sozinho, com o endereço e a credencial que os avisos já usam. Nenhum valor real aparece aqui; só nomes.
 
 | Campo | Valor |
 |---|---|
@@ -18,49 +18,19 @@
 
 Cada expurgo grava `document.purged` em `audit_log`, com `kept` indicando se a linha foi mantida.
 
-## Ações do dono, nesta ordem
+## Como o agendamento funciona
 
-### 1. Segredo da função (`CRON_SECRET`)
+O job `workeasy-background-check-purge` chama `private.dispatch_background_check_purge()`, que lê do Vault:
 
-Use o mesmo valor que o `notify-dispatch` já usa. Sem ele a função responde 503.
+| Nome no Vault | Para quê | Se faltar |
+|---|---|---|
+| `cron_secret` | Credencial da chamada, igual a `CRON_SECRET` na função | Nada é enviado |
+| `notify_dispatch_url` | O endereço dos avisos; a função troca só o último trecho por `background-check-purge` | Nada é enviado |
+| `background_check_purge_url` | Opcional: um endereço próprio, que vale no lugar do derivado | Usa o derivado |
 
-```bash
-supabase secrets set CRON_SECRET='<valor>' --remote=<ref>   # CLI 3.4.0; sem --remote, vale o projeto vinculado
-```
+Os dois primeiros já existem onde os avisos funcionam. Sem eles, a execução termina sem erro e sem chamada: a conferência abaixo mostra se a chamada saiu.
 
-Não grave o valor no repositório.
-
-### 2. Endereço da função no Vault
-
-No SQL do projeto de produção, por quem tem acesso ao banco, cadastre o endereço da função com `vault.create_secret`, como descrito em `apps/web/docs/arquitetura/infra.md`:
-
-```sql
-select vault.create_secret('https://<ref>.supabase.co/functions/v1/background-check-purge', 'background_check_purge_url');
-```
-
-A chave `cron_secret` do Vault precisa ter o mesmo valor de `CRON_SECRET`. Ela já existe se o agendamento do `notify-dispatch` estiver ativo. Se o valor mudar, troque os dois.
-
-### 3. Agendamento
-
-Só depois dos passos 1 e 2:
-
-```sql
-select cron.schedule(
-  'workeasy-background-check-purge',
-  '20 3 * * *',
-  $$select net.http_post(
-      url := (select ds.decrypted_secret from vault.decrypted_secrets ds where ds.name = 'background_check_purge_url'),
-      headers := jsonb_build_object(
-        'Content-Type', 'application/json',
-        'x-cron-secret', (select ds.decrypted_secret from vault.decrypted_secrets ds where ds.name = 'cron_secret')),
-      body := '{}'::jsonb
-  )$$
-);
-```
-
-Se o Vault não tiver `background_check_purge_url`, a URL fica nula e a execução aparece como falha em `cron.job_run_details`. Não há envio silencioso.
-
-### 4. Conferir
+## Conferir
 
 Depois da primeira execução (03:20 UTC), veja o código HTTP da chamada:
 
@@ -90,7 +60,11 @@ Para desligar:
 select cron.unschedule('workeasy-background-check-purge');
 ```
 
-Para religar, rode o bloco do passo 3.
+Para religar:
+
+```sql
+select cron.schedule('workeasy-background-check-purge', '20 3 * * *', 'select private.dispatch_background_check_purge()');
+```
 
 ## Efeitos que o dono precisa conhecer
 

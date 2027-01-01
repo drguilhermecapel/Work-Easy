@@ -17,7 +17,10 @@ select tests.authenticate_service();
 select is(public.held_charge_terms(tests.uid('provider_a')), '{"hold": false, "key": false}'::jsonb, 'off: a charge follows the old way');
 select throws_ok($$select public.payout_save_key(tests.uid('provider_a'), 'cpf', '52998224725', '***.982.247-**')$$, 'P0001', 'not_allowed', 'and no key is asked');
 select tests.authenticate_as('admin');
-select lives_ok($$select public.admin_set_setting('escrow_enabled', 'true')$$, 'the administrator turns it on');
+select throws_ok($$select public.admin_set_setting('escrow_enabled', 'true')$$, 'P0001', 'setting_not_authorized', 'nobody turns it on (DD257)');
+-- The rules of money already kept go on being tested, with the switch moved by hand
+select tests.clear_authentication();
+update public.platform_settings set value = 'true' where key = 'escrow_enabled';
 
 -- Who may do what
 select tests.authenticate_as('provider_a');

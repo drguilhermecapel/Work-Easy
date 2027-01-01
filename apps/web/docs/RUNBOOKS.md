@@ -1176,7 +1176,7 @@ Os 51 blocos SQL deste documento correspondem a 50 consultas distintas, numerada
 - eventos de acesso ao login com mais de 6 meses;
 - eventos de uso do assistente com mais de 1 dia (a cota de 60 minutos não depende deles depois disso).
 
-**Não faz.** Não remove o cadastro no Asaas (DD41: procedimento manual do operador) e não remove antecedentes retirados (essa é a rotina `background-check-purge`, ver `docs/operacao/11-agendamento-de-rotinas.md`).
+**Não faz.** Não remove o cadastro no Asaas (DD41: procedimento manual do operador) e não remove antecedentes retirados (essa é a rotina `background-check-purge`, agendada pela migração `20270101100002`, ver `docs/operacao/11-agendamento-de-rotinas.md`).
 
 **Verificar em produção (ação do dono, uma vez por ambiente):**
 
@@ -1550,7 +1550,9 @@ Para encerrar, registrar o desfecho estruturado após prestar atendimento, reage
 
 Com `escrow_enabled` ligada, o cliente paga na conta Asaas da plataforma e a parte do profissional sai por Pix, sozinha, depois que o cliente toca em "Confirmar que foi feito" ou depois de 7 dias sem reclamação.
 
-**Antes de ligar.** Resposta por escrito do Asaas de que a conta pode guardar o valor e repassar por Pix, Termos de Uso com a seção "Pagamento guardado até a confirmação" publicados (edição 2026-12-26 ou posterior), contador avisado de que o valor cheio passa pela conta da empresa, autorização de saque configurada no Asaas (DD232) e um serviço de teste de R$ 5,00 pago, confirmado e recebido em outra conta.
+**Não liga (DD257).** O Asaas respondeu por escrito em 31/12/2026 que não autoriza receber na conta da plataforma e repassar depois; o banco recusa com `setting_not_authorized`. O resto desta seção vale para um pagamento que já estivesse guardado e para o dia em que houver autorização por escrito e uma migração que tire a chave de `private.settings_not_authorized()`.
+
+**O que se exigia antes de ligar.** Termos de Uso com a seção "Pagamento guardado até a confirmação" publicados (edição 2026-12-26 ou posterior), contador avisado de que o valor cheio passa pela conta da empresa, autorização de saque configurada no Asaas (DD232) e um serviço de teste de R$ 5,00 pago, confirmado e recebido em outra conta.
 
 **Regra de caixa.** "Hoje" mostra quanto da conta é de clientes e profissionais. Nunca retire esse valor nem o use para tarifas ou estornos de outros serviços: sem saldo, o Pix falha.
 

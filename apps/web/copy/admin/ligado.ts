@@ -22,8 +22,6 @@ export interface TextoChave {
 }
 
 const RESPOSTA_DO_ADVOGADO = 'tenho a resposta do advogado';
-/** The kept payment (DD240) is the owner's own decision. The same words are in ENABLE_PHRASES (services/admin.ts). */
-const ASSUMO_O_RISCO = 'assumo o risco sem advogado';
 
 export const chaves: Record<string, TextoChave> = {
   progressive_verification_enabled: {
@@ -53,14 +51,21 @@ export const chaves: Record<string, TextoChave> = {
     frase: RESPOSTA_DO_ADVOGADO,
     onde: 'aqui',
   },
+  receiving_accounts_enabled: {
+    titulo: 'Abrir conta de recebimento',
+    grupo: 'pessoas',
+    ligada: 'Quem trabalha informa os dados e abre uma conta no banco dos pagamentos para o cliente pagar pelo app.',
+    desligada: 'Ninguém abre conta nova, e o cliente paga direto a quem trabalha. As contas que já existem continuam.',
+    cuidado: 'Cada conta aberta é cobrada do WorkEasy, e a primeira começa o prazo de avaliação do banco dos pagamentos. Combine a data com ele antes.',
+    frase: 'aceito o custo das contas',
+    onde: 'aqui',
+  },
   escrow_enabled: {
     titulo: 'Pagamento retido até a confirmação',
     grupo: 'pessoas',
     ligada: 'O pagamento fica na conta do WorkEasy. Quando o cliente confirma o serviço, a parte de quem trabalhou sai sozinha por Pix. Sem reclamação em 7 dias, sai do mesmo jeito.',
-    desligada: 'O pagamento novo segue direto para quem trabalha. O que já está retido continua esperando a confirmação.',
-    cuidado: 'Antes, tenha por escrito que o banco dos pagamentos aceita este uso. Há regra do Banco Central e efeito no imposto. Nunca retire da conta o valor retido.',
-    frase: ASSUMO_O_RISCO,
-    onde: 'aqui',
+    desligada: 'Não pode ser ligada: em 31/12/2026 o banco dos pagamentos respondeu que não autoriza este uso. O pagamento segue direto para quem trabalha.',
+    onde: 'leitura',
   },
   call_now_enabled: {
     titulo: 'Chamar agora',

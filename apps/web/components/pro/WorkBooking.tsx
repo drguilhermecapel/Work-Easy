@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
+import { ganhos } from '../../copy/trabalho/ganhos';
 import { simples } from '../../copy/trabalho/simples';
 import { formatCents } from '../../lib/money';
 import type { Period } from '../../lib/tstzrange';
@@ -19,7 +20,7 @@ import FocusedStatus from '../ui/FocusedStatus';
 import JobCard from './JobCard';
 import type { Job } from './jobs';
 import { waitsForPayment } from './paymentGate';
-import { canReceive, inAnalysis } from './receivingAccount';
+import { canReceive, inAnalysis, paidDirectly } from './receivingAccount';
 import { useJobMoves } from './useJobMoves';
 
 const t = simples.trabalho;
@@ -49,6 +50,7 @@ const WorkBooking: React.FC<Props> = ({ data, userId, error, reload }) => {
   const job: Job = { ...booking, period: booking.when, clientName: booking.counterpart_name };
   // Without an account the client cannot pay in the app; not knowing counts as having one
   const receives = account === undefined || canReceive(account);
+  const direct = paidDirectly(account);
   const { notice, move } = useJobMoves(reload);
   const rides = useRideNetwork();
   // The payment arrives while the person looks at the job (plan QT-09), and so can the approval of the account that
@@ -76,6 +78,7 @@ const WorkBooking: React.FC<Props> = ({ data, userId, error, reload }) => {
         today={today}
         receives={receives}
         sent={inAnalysis(account)}
+        direct={direct}
         main
         page
         onMove={(to, reason) => move(job, to, reason)}
@@ -87,7 +90,7 @@ const WorkBooking: React.FC<Props> = ({ data, userId, error, reload }) => {
         {job.origin === 'platform' && (
           <section aria-labelledby="atendimento-pagamento" className={`${cardClassRoomy} space-y-1`}>
             <h2 id="atendimento-pagamento" className={title}>{t.pagamento}</h2>
-            <p className="text-base text-gray-700">{paid ? t.pagou(formatCents(paid.amount_cents)) : t.semPagamento}</p>
+            <p className="text-base text-gray-700">{paid ? t.pagou(formatCents(paid.amount_cents)) : direct ? ganhos.conta.direto : t.semPagamento}</p>
           </section>
         )}
         <BookingTimeline events={events} booking={booking} userId={userId} labels={t.situacao} />

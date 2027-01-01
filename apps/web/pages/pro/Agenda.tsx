@@ -56,7 +56,7 @@ import MoreOptions from '../../components/pro/MoreOptions';
 import { useJobMoves } from '../../components/pro/useJobMoves';
 import { WEEK_ORDER } from '../../components/pro/weekSummary';
 import { waitsForPayment } from '../../components/pro/paymentGate';
-import { canReceive, inAnalysis } from '../../components/pro/receivingAccount';
+import { canReceive, inAnalysis, paidDirectly } from '../../components/pro/receivingAccount';
 import ReceivingNotice from '../../components/pro/ReceivingNotice';
 import { useProvider } from '../../components/pro/proContext';
 import ReviewRequest from '../../components/pro/ReviewRequest';
@@ -111,7 +111,7 @@ const load = async (providerId: string) => {
   const chargedBookings = new Set((payments ?? []).map(item => item.booking_id));
   // Keep holds separate from editable time off. The server also checks both on every write.
   const unavailable = [...timeOff, ...(shifts ?? [])];
-  return { bookings, availability, shifts, unavailable, timeOff, clients, occupations, policies, settings, reviewable, chargedBookings, receives, inAnalysis: inAnalysis(account), now: Date.now(), today: todayInSaoPaulo() };
+  return { bookings, availability, shifts, unavailable, timeOff, clients, occupations, policies, settings, reviewable, chargedBookings, receives, inAnalysis: inAnalysis(account), direct: paidDirectly(account), now: Date.now(), today: todayInSaoPaulo() };
 };
 
 type Data = Awaited<ReturnType<typeof load>>;
@@ -692,7 +692,7 @@ const SimpleAgenda: React.FC<BookingsProps & { providerId: string; loading: bool
   // after they are saved nothing moves under the finger
   const [hoursFirst] = useState(next.length === 0 && data.availability.length === 0);
   // Without an account the client has no way to pay: the only way out is above the list, unless someone waits for an answer
-  const needsAccount = !data.receives && next.some(item => waitsForPayment(item));
+  const needsAccount = !data.receives && !data.direct && next.some(item => waitsForPayment(item));
   const waited = next.some(item => item.status === 'requested');
   const main = needsAccount && !waited ? undefined : mainJob(next, data.today);
   // "Marcar atendimento" of a client comes here with ?cliente=, and its form is a long way down: the screen opens on it
@@ -715,6 +715,7 @@ const SimpleAgenda: React.FC<BookingsProps & { providerId: string; loading: bool
                 job={item}
                 today={data.today}
                 receives={data.receives}
+                direct={data.direct}
                 main={item.id === main}
                 onMove={(to, reason) => move(item, to, reason)}
                 tools={toolsOf(item)}

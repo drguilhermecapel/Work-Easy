@@ -18,9 +18,9 @@ Princípios:
   publicável (`sb_publishable_…`), que é pública por desenho e depende de RLS.
   Chaves secretas (service role, Asaas, WhatsApp, Resend, IA) ficam nas Edge
   Functions.
-- **Recursos sensíveis desligados por padrão.** Pagamento retido (escrow) e
-  comissão dependem de parecer jurídico: `platform_settings.escrow_enabled` e
-  `platform_settings.commission_enabled` começam `false`.
+- **Recursos sensíveis desligados por padrão.** `platform_settings.commission_enabled` começa `false` e
+  depende de parecer jurídico. `platform_settings.escrow_enabled` (pagamento retido) não liga: o Asaas não
+  autoriza (DD257). `platform_settings.receiving_accounts_enabled` começa `false`: o dono abre (DD258).
 - **Modo demonstração continua funcionando.** Sem `VITE_SUPABASE_URL`, o app
   roda com os dados fictícios atuais (rotas de demonstração intactas).
 - **Sem alegações sem lastro.** O teste `test/claims-guard.test.ts` continua
@@ -165,7 +165,7 @@ citadas pelo número completo (109 arquivos em 25/11/2026).
   repositório (DD05). Detalhes em `docs/arquitetura/admin.md`, seção 4.
 - `platform_settings` (`key text pk`, `value jsonb`, `internal bool default false`
   (chave interna: só admin lê), `updated_at`). Chaves:
-  `commission_enabled` (false), `commission_bps` (1200), `escrow_enabled` (false),
+  `commission_enabled` (false), `commission_bps` (1200), `escrow_enabled` (false; não liga, DD257), `receiving_accounts_enabled` (false, DD258),
   `pro_price_cents` (4900), `proposal_limit` (3), `labor_lock_days_per_week` (2) e, da migration 12,
   `commission_cap_cents` (15000: teto da comissão; 0 = sem teto), `free_proposals_per_month` (5:
   propostas novas por mês civil de São Paulo no plano grátis; 0 = sem limite) e `pro_trial_days`
@@ -573,7 +573,7 @@ citadas pelo número completo (109 arquivos em 25/11/2026).
 
 **Agendamentos (pg_cron)**
 
-As migrações criam oito agendamentos:
+As migrações criam estes agendamentos, entre outros:
 
 | Nome | Quando | O que faz |
 |---|---|---|
@@ -587,11 +587,10 @@ As migrações criam oito agendamentos:
 | `notification-counts-retention` | 03:23 | apaga contadores do teto diário de notificações |
 | `retention-purge-daily` | 03:00 | `run_retention_purge()` |
 
-O agendamento `workeasy-background-check-purge` (criado pelo dono, não por migração) roda às 03:20 UTC (`20 3 * * *`, 00:20 em Brasília). O contrato do módulo Pro (incluindo `workeasy-booking-reminders` e demais pontos de manutenção) está em `docs/arquitetura/pro-lacunas.md` (§7).
+O agendamento `workeasy-background-check-purge` (migração `20270101100002`, DD259) roda às 03:20 UTC (`20 3 * * *`, 00:20 em Brasília). O contrato do módulo Pro (incluindo `workeasy-booking-reminders` e demais pontos de manutenção) está em `docs/arquitetura/pro-lacunas.md` (§7).
 
-Os horários são os do banco (UTC no Supabase). A remoção de antecedentes retirados
-(`background-check-purge`) não é criada por migração: o dono a agenda
-(`docs/operacao/11-agendamento-de-rotinas.md`).
+Os horários são os do banco (UTC no Supabase). A remoção de antecedentes retirados usa o endereço e a
+credencial dos avisos, já guardados no Vault (`docs/operacao/11-agendamento-de-rotinas.md`).
 
 **Rodada de 24/11/2026** (`20261124100001` a `20261124100010`; a 07 valida as duas chaves do piloto, a 08 faz a exclusão de conta apagar também a cidade do perfil, o texto livre das propostas e a lista de espera, a 09 reúne as correções da revisão adversarial e a 10 troca os títulos livres de orçamentos e serviços na exclusão do prestador)
 
@@ -744,7 +743,8 @@ Os horários são os do banco (UTC no Supabase). A remoção de antecedentes ret
   `admin_set_registry_status(p_provider, p_occupation, p_status, p_reason)`,
   `admin_set_provider_status(p_provider, p_status, p_reason)`,
   `admin_set_setting(p_key, p_value jsonb)` (as chaves editadas pela tela têm tipo e faixa checados
-  no banco, erro `23514`/`invalid_setting`: `commission_enabled` e `escrow_enabled` booleanos;
+  no banco, erro `23514`/`invalid_setting`: `commission_enabled`, `escrow_enabled` e `receiving_accounts_enabled`
+  booleanos; ligar `escrow_enabled` é recusado com `setting_not_authorized` (DD257);
   `commission_bps` 0 a 5000, `pro_price_cents` 100 a 100000, `proposal_limit` 1 a 10,
   `labor_lock_days_per_week` 1 a 7, `commission_cap_cents` 0 a 1000000, `free_proposals_per_month` 0 a 100,
   `pro_trial_days` 0 a 90, todos inteiros; outras chaves passam),
@@ -826,7 +826,7 @@ nas ações de dinheiro. São 15 funções:
 
 | Função | Quem chama | O que faz |
 |---|---|---|
-| `asaas-onboard` | prestador | cria subconta Asaas (`POST /accounts`) com os dados fiscais enviados; guarda `walletId`; a chave da subconta vai para o Vault (`store_provider_payment_secret`); registra na subconta um webhook com token próprio (ver "Webhook"); ao retomar uma reserva parada, procura a conta por CPF/CNPJ antes de criar; nunca liga uma conta que é ou foi de outro prestador (ver "Conta de recebimento") |
+| `asaas-onboard` | prestador | cria subconta Asaas (`POST /accounts`) com os dados fiscais enviados; guarda `walletId`; a chave da subconta vai para o Vault (`store_provider_payment_secret`); registra na subconta um webhook com token próprio (ver "Webhook"); ao retomar uma reserva parada, procura a conta por CPF/CNPJ antes de criar; nunca liga uma conta que é ou foi de outro prestador; com `receiving_accounts_enabled` desligada não abre conta nova: 503 `receiving_accounts_not_configured` (DD258; ver "Conta de recebimento") |
 | `payments-create` | cliente | cobra um atendimento `accepted`: garante o cliente no Asaas (`POST /customers`), cria a cobrança (`POST /payments`) com `split` para a carteira do prestador (percentual do valor líquido que corresponde a valor − taxa), só depois de ler no Asaas que a conta dele foi aprovada; com `escrow_enabled`, sem `split` e com `payments.escrow = true` (DD240); Pix devolve QR (`GET /payments/{id}/pixQrCode`) |
 | `charges-create` | prestador Pro | cobrança de atendimento próprio ou de orçamento aceito, na subconta do prestador, aprovada pelo Asaas, sem taxa; o pagador é um cliente do CRM (`provider_client_id`, com CPF/CNPJ no cadastro), nunca um `customer` enviado pelo app (400) |
 | `payments-void` | cliente ou prestador do atendimento | depois que o atendimento está `canceled`, remove no Asaas (`DELETE /payments/{id}`) as cobranças `pending` dele, na conta certa (raiz para `platform`, subconta para `own`), e marca `payments.status = 'canceled'` (a escrita só atinge pagamento ainda `pending`: um pagamento que o webhook confirmou ou recebeu entre a leitura e a escrita não é sobrescrito); idempotente; chamada por `services/bookings.ts` e `services/proAgenda.ts` depois de um cancelamento bem-sucedido |
@@ -839,7 +839,7 @@ nas ações de dinheiro. São 15 funções:
 | `account-export` | usuário | devolve JSON com os dados do próprio usuário, lidos com a sessão dele: todas as linhas de cada lista, em páginas de 1.000 (`_shared/lgpd-export-reader.ts`), e em `unavailable` o que não pôde ser lido |
 | `account-delete` | usuário | recusa (409 `active_bookings`) se há atendimento `paid`, `in_progress` ou `disputed`; cancela com aviso à outra parte os atendimentos `accepted` ainda não pagos (`cancel_unpaid_accepted_bookings_for_user`) e os plantões futuros ligados à conta, com aviso às partes (`cancel_shifts_for_user_deletion`; plantão em check-in que ainda não terminou também é cancelado, regra provisória pendente de parecer jurídico; plantão já encerrado fica como histórico), sem bloquear a exclusão; se a conta gerencia equipes de plantão, as equipes saem com ela e quem ainda tinha plantão pela frente ou em andamento recebe `shift_canceled_by_deletion` (`private.erase_shift_membership`, migração `20261231122001`); os pedidos ainda abertos da pessoa são cancelados (`private.cancel_open_requests`, migração `20261231121001`); cancela a assinatura Pro e as cobranças `pending` no Asaas, e abre registro de suporte quando a subconta não tem chave (`open_support_task`); registra `data_requests`, chama `anonymize_user` e apaga o usuário do Auth |
 | `provider-document-upload` | prestador | recebe um documento de verificação (`step`, `file`, multipart), confere o tipo pelos bytes, recusa HEIC (415), remove o metadado no servidor e grava no bucket `provider-documents/<provider_id>/` com a service role, junto com o registro em `provider_documents`; conta excluída é recusada; 60 arquivos por pasta (409 `document_limit`) |
-| `background-check-purge` | agendador (`x-cron-secret`) | remove os arquivos de antecedentes cuja revogação de consentimento tem mais de 30 dias; a linha fica `purged` quando há revisão ou auditoria, senão é apagada; responde `{ purged, failed }`; o agendamento é ação do dono (`docs/operacao/11-agendamento-de-rotinas.md`) |
+| `background-check-purge` | agendador (`x-cron-secret`) | remove os arquivos de antecedentes cuja revogação de consentimento tem mais de 30 dias; a linha fica `purged` quando há revisão ou auditoria, senão é apagada; responde `{ purged, failed }`; agendado pela migração `20270101100002` (`docs/operacao/11-agendamento-de-rotinas.md`) |
 | `request-assist` | cliente (fase 3) | transforma texto livre em pedido estruturado (ocupação, urgência, resumo) com Claude Haiku 5.5 no servidor; limite por usuário em qualquer janela de 60 minutos, compartilhado com `quote-assist` e `care-summary` (padrão 10; 429); responde 503 sem `ANTHROPIC_API_KEY`; nenhuma tela chama a função hoje |
 | `quote-assist` | prestador | rascunho de itens de orçamento e texto de abertura a partir da descrição do trabalho; não grava nada e só devolve preço que aponte para um preço de referência enviado; mesma cota e mesmo 503 (contrato em `docs/arquitetura/ia-no-servidor.md`) |
 | `care-summary` | família (linha de cuidado) | resumo não clínico dos relatórios de plantão dos últimos 7 dias de uma casa; mesma cota e mesmo 503 (`ia-no-servidor.md`) |

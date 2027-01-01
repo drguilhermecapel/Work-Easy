@@ -37,6 +37,8 @@ interface Props {
   receives: boolean;
   /** The data to receive went in and waits for the approval. */
   sent?: boolean;
+  /** The client pays this person directly (DD258): there is nothing to ask for, and nothing to wait for. */
+  direct?: boolean;
   /** Its button is the main one of the screen. */
   main: boolean;
   /** The page of the job, and not one card of the agenda. */
@@ -50,7 +52,7 @@ interface Props {
 }
 
 /** One job of who works: when, who, where, how to talk to the client, and one action (plan QT-10). */
-const JobCard: React.FC<Props> = ({ job: read, today, receives, sent = false, main, page = false, onMove, tools, children }) => {
+const JobCard: React.FC<Props> = ({ job: read, today, receives, sent = false, direct = false, main, page = false, onMove, tools, children }) => {
   const [sending, setSending] = useState(false);
   const [asking, setAsking] = useState<'refuse' | 'start' | 'finish' | null>(null);
   const [failed, setFailed] = useState<{ status: BookingStatus; error: unknown } | null>(null);
@@ -80,7 +82,7 @@ const JobCard: React.FC<Props> = ({ job: read, today, receives, sent = false, ma
 
   const waiting = waitsForPayment(job, receives);
   // There is no way to pay this person in the app yet, and once the job starts the client no longer can (payments-create)
-  const unpayable = !receives && waitsForPayment(job);
+  const unpayable = !receives && !direct && waitsForPayment(job);
   // On the agenda one notice above the list speaks for every job; on the page it comes after the address and the phone
   const needsAccount = page && unpayable;
   const due = isDue(job.period, today);

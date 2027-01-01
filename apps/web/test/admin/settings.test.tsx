@@ -41,7 +41,7 @@ describe('configurações', () => {
     await open();
     expect(screen.getByText('Desligada, novos aceites ficam sem comissão. Atendimentos já aceitos preservam o valor contratado.')).toBeInTheDocument();
     expect(screen.getByText(/Desligado, o pagamento novo segue direto para o profissional/)).toBeInTheDocument();
-    expect(screen.getByText(/A comissão depende de parecer jurídico\. O pagamento retido depende da resposta por escrito do Asaas/)).toBeInTheDocument();
+    expect(screen.getByText(/A comissão depende de parecer jurídico e da conta Asaas configurada.* O pagamento retido fica desligado: o Asaas não autoriza este uso\./)).toBeInTheDocument();
   });
 
   it('keeps the notice when a feature is on', async () => {
@@ -82,17 +82,14 @@ describe('configurações', () => {
     expect(await screen.findByRole('button', { name: 'Desligar comissão da plataforma' })).toBeInTheDocument();
   });
 
-  it('turns the held payment on only with the phrase typed (DD240)', async () => {
+  it('does not turn the held payment on, and says why (DD257)', async () => {
     await open();
-    await user.click(screen.getByRole('button', { name: 'Ligar pagamento retido' }));
-    const form = screen.getByRole('form', { name: 'Ligar: Pagamento retido' });
-    await user.type(within(form).getByRole('textbox'), 'sim');
-    await user.click(within(form).getByRole('button', { name: 'Ligar' }));
+    const button = screen.getByRole('button', { name: 'Ligar pagamento retido' });
+    expect(button).toBeDisabled();
+    expect(screen.getByText(/O Asaas respondeu em 31\/12\/2026 que não autoriza este uso/)).toBeInTheDocument();
+    await user.click(button);
+    expect(screen.queryByRole('form', { name: 'Ligar: Pagamento retido' })).not.toBeInTheDocument();
     expect(callsOf('admin_set_setting')).toHaveLength(0);
-    await user.clear(within(form).getByRole('textbox'));
-    await user.type(within(form).getByRole('textbox'), 'assumo o risco sem advogado');
-    await user.click(within(form).getByRole('button', { name: 'Ligar' }));
-    await waitFor(() => expect(callsOf('admin_set_setting')[0]?.args).toEqual({ p_key: 'escrow_enabled', p_value: true }));
     expect(within(screen.getByText(/As demais chaves/)).getByRole('link', { name: 'O que está ligado' })).toHaveAttribute('href', '/admin/ligado');
   });
 
@@ -231,6 +228,7 @@ describe('regras de validação das configurações', () => {
     expect(explainAdminError(refusal('escrow_enabled is true or false')).message).toBe('O banco recusou o valor: esta configuração só aceita ligada ou desligada.');
     expect(explainAdminError(refusal('x_unknown is a whole number')).message).toBe('O banco recusou o valor: confira a faixa aceita para esta configuração.');
     expect(explainAdminError(refusal(null)).message).toBe('O banco recusou o valor: confira a faixa aceita para esta configuração.');
+    expect(explainAdminError({ code: 'P0001', message: 'setting_not_authorized', details: 'escrow_enabled' }).message).toBe('O Asaas não autoriza este uso. Por isso a chave não pode ser ligada.');
     // Another 23514 (a check constraint) is not a refused setting
     expect(explainAdminError({ code: '23514', message: 'new row violates check constraint "x"' }).message).toBe(
       'Confira os dados informados e tente de novo.',

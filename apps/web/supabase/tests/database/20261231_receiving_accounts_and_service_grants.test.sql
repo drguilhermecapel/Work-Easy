@@ -67,9 +67,9 @@ end $$;
 create function pg_temp.key_held() returns boolean language sql volatile as $$
   select xmax::text <> '0' from private.provider_payout_keys where provider_id = tests.uid('provider_a') $$;
 
-select tests.authenticate_as('admin');
-select lives_ok($$select public.admin_set_setting('escrow_enabled', 'true')$$, 'the payment of the client is kept until the job is confirmed');
-select tests.clear_authentication();
+-- By hand: the screen no longer turns it on (DD257)
+update public.platform_settings set value = 'true' where key = 'escrow_enabled';
+select is((select value from public.platform_settings where key = 'escrow_enabled'), 'true'::jsonb, 'the payment of the client is kept until the job is confirmed');
 select pg_temp.pay('first', 30);
 select is(public.held_payout_open(pg_temp.id('first'), 19801, 0), '{"send": false}'::jsonb, 'without a key nothing leaves');
 select tests.authenticate_service();

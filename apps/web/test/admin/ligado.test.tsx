@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { SETTING_KEYS, SURFACE_KEYS } from '../../config/features';
 import { validade } from '../../copy/admin/hoje';
 import { chaves, ligado as t } from '../../copy/admin/ligado';
-import { CHANNELS, ENABLE_PHRASES } from '../../services/admin';
+import { CHANNELS } from '../../services/admin';
 import { CHANNELS as REPORTED } from '../../supabase/functions/_shared/channel-status';
 import { expectAccessibleScreen } from '../a11y/contract';
 
@@ -129,11 +129,26 @@ describe('O que está ligado (plan FD-12)', () => {
     await waitFor(() => expect(callsOf('admin_set_setting')).toHaveLength(1));
   });
 
-  it('asks for the same words for the kept payment on both screens (DD240)', () => {
-    expect(chaves.escrow_enabled.frase).toBe('assumo o risco sem advogado');
-    expect(ENABLE_PHRASES.escrow_enabled).toBe(chaves.escrow_enabled.frase);
-    // Only this switch: the others still wait for the lawyer
-    expect(Object.keys(chaves).filter(key => chaves[key].frase === chaves.escrow_enabled.frase)).toEqual(['escrow_enabled']);
+  it('offers no way to turn on the kept payment, and says why (DD257)', async () => {
+    await open();
+    const kept = within(line(chaves.escrow_enabled.titulo));
+    expect(kept.getByText(t.estado.desligada)).toBeInTheDocument();
+    expect(kept.getByText(/o banco dos pagamentos respondeu que não autoriza este uso/)).toBeInTheDocument();
+    expect(kept.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('opens the receiving accounts only with the words about the cost (DD258)', async () => {
+    resetWorld({ tables: { admin_switchboard: [board({ settings: [row('receiving_accounts_enabled', false)] })] } });
+    await open();
+    const { titulo, cuidado, frase } = chaves.receiving_accounts_enabled;
+    await user.click(screen.getByRole('button', { name: t.ligar(titulo) }));
+    const form = within(screen.getByRole('form', { name: t.ligar(titulo) }));
+    expect(form.getByText(cuidado!)).toBeInTheDocument();
+    await user.click(form.getByRole('button', { name: t.confirmarLigar }));
+    expect(callsOf('admin_set_setting')).toHaveLength(0);
+    await user.type(form.getByRole('textbox'), frase!);
+    await user.click(form.getByRole('button', { name: t.confirmarLigar }));
+    await waitFor(() => expect(callsOf('admin_set_setting').map(c => c.args)).toEqual([{ p_key: 'receiving_accounts_enabled', p_value: true }]));
   });
 
   it('changes one address help and the review days without touching the rest', async () => {

@@ -24,10 +24,11 @@ export const getMySubscription = (providerId: string): Promise<SubscriptionRow |
     ),
   );
 
-/** Status of the receiving account; the identifiers and keys are never read by the app. */
+/** Status of the receiving account; the identifiers and keys are never read by the app. `closed`: there is none, and none can be opened now (DD258). */
 export const getMyPaymentAccount = (providerId: string): Promise<PaymentAccountRow | null> =>
   guard(async () => {
     const account = unwrapMaybe<PaymentAccountRow>(await db().from('provider_payment_accounts').select('status, created_at').eq('provider_id', providerId).maybeSingle());
+    if (!account && !(await loadPublicSettings()).receivingAccountsEnabled) return { status: 'closed', created_at: null };
     if (account?.status !== 'pending_kyc') return account;
     try {
       // The home, the agenda, the earnings, the charges and the page of the job wait for this read: a slow Asaas must

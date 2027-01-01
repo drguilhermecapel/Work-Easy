@@ -9,6 +9,12 @@ import { forgetRideNetwork } from '../../lib/useRideNetwork';
 import { expectAccessibleScreen } from '../a11y/contract';
 import { baseTables, functionError, ok, providerRow, ruleError, signInProvider, type ProFake, type TableCall } from './fake';
 
+// Whether who works can open a receiving account (DD258)
+const receiving = vi.hoisted(() => ({ open: true }));
+vi.mock('../../config/features', async importOriginal => {
+  const original = await importOriginal<typeof import('../../config/features')>();
+  return { ...original, loadPublicSettings: () => Promise.resolve({ ...original.DEFAULT_SETTINGS, receivingAccountsEnabled: receiving.open }) };
+});
 vi.mock('../../lib/supabase', async () => {
   const { createProFake } = await import('./fake');
   return { supabase: createProFake(), backendEnabled: true };
@@ -39,6 +45,7 @@ let availability: Row[];
 let account: Row | null;
 
 beforeEach(() => {
+  receiving.open = true;
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-21T15:00:00Z') });
   sessionStorage.clear();
   localStorage.clear();
@@ -300,6 +307,19 @@ describe('the payment', () => {
     // paymentGate.ts: who cannot be paid in the app has no payment to wait for
     expect(list.queryByText(textos.esperaPagamento)).not.toBeInTheDocument();
     expect(list.getByRole('button', { name: textos.comecar })).toBeInTheDocument();
+  });
+
+  it('asks for nothing while no account can be opened, and the job starts with one tap (DD258)', async () => {
+    receiving.open = false;
+    account = null;
+    bookings = [booking('b-1', { status: 'accepted' })];
+    renderPro('/pro/agenda');
+    const list = await jobs();
+    await userEvent.click(list.getByRole('button', { name: textos.comecar }));
+    await waitFor(() => expect(fake.rpcCalls.filter(call => call.name === 'transition_booking').map(call => call.args)).toEqual([{ p_booking: 'b-1', p_to: 'in_progress', p_reason: null }]));
+    expect(screen.queryByText(inicio.passos.receber.texto)).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: inicio.passos.receber.botao })).not.toBeInTheDocument();
+    expect(screen.queryByText(textos.esperaPagamento)).not.toBeInTheDocument();
   });
 
   it('does not ask again for the data that is already in analysis', async () => {

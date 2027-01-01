@@ -14,6 +14,12 @@ import { baseTables, functionData, functionError, isEq, ok, providerRow, signInP
 
 // "Cobranças": what to charge, who pays and the message ready to send.
 
+// Whether who works can open a receiving account (DD258)
+const receiving = vi.hoisted(() => ({ open: true }));
+vi.mock('../../config/features', async importOriginal => {
+  const original = await importOriginal<typeof import('../../config/features')>();
+  return { ...original, loadPublicSettings: () => Promise.resolve({ ...original.DEFAULT_SETTINGS, receivingAccountsEnabled: receiving.open }) };
+});
 vi.mock('../../lib/supabase', async () => {
   const { createProFake } = await import('./fake');
   return { supabase: createProFake(), backendEnabled: true };
@@ -84,6 +90,7 @@ const writes = () => fake.tableCalls.filter(call => call.table === 'provider_cli
 const send = () => screen.getByRole('button', { name: t.fazer });
 
 beforeEach(() => {
+  receiving.open = true;
   localStorage.clear();
   sessionStorage.clear();
   fake.reset();
@@ -121,6 +128,16 @@ describe('/pro/cobrancas: before the first charge', () => {
     expect(screen.queryByRole('form')).not.toBeInTheDocument();
     expect(screen.getByAltText('Serviços financeiros Asaas')).toBeVisible();
     expect(document.body.textContent).not.toMatch(/dados fiscais|CRM|vencimento|fatura/i);
+  });
+
+  it('says that nobody is charged here while no account can be opened, without a way to open one (DD258)', async () => {
+    receiving.open = false;
+    account = null;
+    open();
+    expect(await screen.findByRole('heading', { name: t.fechada })).toBeInTheDocument();
+    expect(screen.getByText(ganhos.conta.direto)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: t.cadastrar })).not.toBeInTheDocument();
+    expect(screen.queryByRole('form')).not.toBeInTheDocument();
   });
 
   it('says that the account is being prepared, or that somebody has to help, without a form', async () => {

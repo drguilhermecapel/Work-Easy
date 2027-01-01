@@ -8,7 +8,7 @@ import { isDue, isOpen } from '../../components/pro/jobs';
 import NextStepCard from '../../components/pro/NextStepCard';
 import { nextStep, startStep } from '../../components/pro/nextStep';
 import { usePro } from '../../components/pro/proContext';
-import { canReceive, inAnalysis } from '../../components/pro/receivingAccount';
+import { canReceive, inAnalysis, paidDirectly } from '../../components/pro/receivingAccount';
 import ReviewForecast from '../../components/pro/ReviewForecast';
 import { cardClassRoomy } from '../../components/ui/classes';
 import { loadPublicSettings } from '../../config/features';
@@ -64,7 +64,7 @@ const load = async (provider: ProviderRow, userId: string) => {
       availabilityCount: availability.length,
       services,
       bookings,
-      canReceive: canReceive(account),
+      canReceive: canReceive(account) || paidDirectly(account),
       inAnalysis: inAnalysis(account),
       acceptsRequests: provider.accepts_platform_requests,
       openRequests,

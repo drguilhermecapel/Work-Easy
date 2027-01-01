@@ -5,13 +5,15 @@ import { ganhos as g, recebimento as r, renovacao } from '../../copy/trabalho/ga
 import { expectAccessibleScreen } from '../a11y/contract';
 import { baseTables, functionData, functionError, ok, profileRow, providerRow, signInProvider, USER_ID, type ProFake } from './fake';
 
+// Whether who works can open a receiving account (DD258)
+const receiving = vi.hoisted(() => ({ open: true }));
 vi.mock('../../lib/supabase', async () => {
   const { createProFake } = await import('./fake');
   return { supabase: createProFake(), backendEnabled: true };
 });
 vi.mock('../../config/features', async importOriginal => {
   const original = await importOriginal<typeof import('../../config/features')>();
-  return { ...original, loadPublicSettings: () => Promise.resolve({ ...original.DEFAULT_SETTINGS }) };
+  return { ...original, loadPublicSettings: () => Promise.resolve({ ...original.DEFAULT_SETTINGS, receivingAccountsEnabled: receiving.open }) };
 });
 const { supabase } = await import('../../lib/supabase');
 const { renderPro } = await import('./render');
@@ -31,6 +33,7 @@ let payments: Row[];
 let account: Row | null;
 
 beforeEach(() => {
+  receiving.open = true;
   localStorage.clear();
   fake.reset();
   signInProvider(fake);
@@ -61,6 +64,26 @@ describe('earnings', () => {
     renderPro('/pro/ganhos#conta');
     expect(await screen.findByLabelText('CPF ou CNPJ')).toBeInTheDocument();
     expect(fake.functionCalls).toEqual([]);
+  });
+
+  it.each(['#conta', '#recebimento', ''])('/pro/ganhos%s: no form and no offer while no account can be opened (DD258)', async hash => {
+    receiving.open = false;
+    bookings = [job()];
+    renderPro(`/pro/ganhos${hash}`);
+    expect(await screen.findByText(g.conta.direto)).toBeInTheDocument();
+    expect(screen.queryByLabelText('CPF ou CNPJ')).not.toBeInTheDocument();
+    expect(offer()).toBeNull();
+    expect(screen.queryByText(g.conta.depois)).not.toBeInTheDocument();
+    expect(fake.functionCalls).toEqual([]);
+    expectAccessibleScreen();
+  });
+
+  it('keeps an account that already exists working with the switch off (DD258)', async () => {
+    receiving.open = false;
+    account = { status: 'active', created_at: '2030-01-01T12:00:00Z' };
+    renderPro('/pro/ganhos');
+    expect(await screen.findByText(g.conta.ativa)).toBeInTheDocument();
+    expect(screen.queryByText(g.conta.direto)).not.toBeInTheDocument();
   });
 
   it('lets a client switch accounts without opening a payment account', async () => {

@@ -17,7 +17,7 @@ vi.mock('../../config/features', async importOriginal => {
   return {
     ...original,
     loadPublicSettings: () =>
-      Promise.resolve({ ...original.DEFAULT_SETTINGS, escrowEnabled: state.on }),
+      Promise.resolve({ ...original.DEFAULT_SETTINGS, escrowEnabled: state.on, receivingAccountsEnabled: true }),
   };
 });
 const { supabase } = await import('../../lib/supabase');

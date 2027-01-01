@@ -56,7 +56,8 @@ select ok(not exists (select from jsonb_array_elements(pg_temp.board() -> 'rides
           'every registered ride domain has a count');
 
 -- The lock and the days of the review ----------------------------------------
-select lives_ok($$select public.admin_set_setting('escrow_enabled', 'true')$$, 'held payment can be turned on since DD240');
+select throws_ok($$select public.admin_set_setting('escrow_enabled', 'true')$$, 'P0001', 'setting_not_authorized',
+                 'the payment company does not allow the held payment (DD257)');
 select lives_ok($$select public.admin_set_setting('escrow_enabled', 'false')$$, 'turning it off always passes');
 select lives_ok($$select public.admin_set_setting('commission_enabled', 'true')$$, 'the lock does not reach the other switches');
 select throws_ok($$select public.admin_set_setting('provider_review_sla_days', '11')$$, '23514', 'invalid_setting', 'the review takes 1 to 10 days');

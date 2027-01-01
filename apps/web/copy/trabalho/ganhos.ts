@@ -45,6 +45,7 @@ export const ganhos = {
     ondeFicaMensagem: 'Olá! Quero passar para o meu banco o dinheiro que recebi no WorkEasy.',
     depoisChave: 'Quando você tiver um trabalho marcado, pedimos aqui a sua chave Pix.',
     depois: 'Quando você tiver um trabalho marcado, pedimos aqui os dados para receber.',
+    direto: 'Por enquanto, o cliente paga direto a você. Combine com ele a forma de pagar.',
     aguarde: 'Quando o seu cadastro for aprovado, os seus ganhos aparecem aqui.',
   },
 
