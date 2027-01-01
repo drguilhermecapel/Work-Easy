@@ -48,6 +48,7 @@ export const inicio = {
     receber: {
       titulo: 'Você tem um serviço marcado',
       texto: 'O cliente só paga pelo app depois que você disser onde quer receber.',
+      emAnalise: 'Os seus dados para receber estão em análise. O cliente só paga pelo app depois da aprovação.',
       botao: 'Cadastrar',
     },
     pedidos: { texto: 'Veja o que o cliente precisa e diga quanto você cobra.' },

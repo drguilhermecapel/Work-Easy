@@ -298,6 +298,10 @@
 // builds of the same code no longer fitted: 756.1 to 757.2 kB in 54 builds with other commits (756.0 to 756.9 before).
 // A build that goes over stops the publication of the site after the database is already updated. The ceiling goes from
 // 757 to 758 kB.
+//
+// DD256 (01/01/2027): the change of account of #303 adds 1.0 kB and the notice of a receiving account in analysis 0.4 kB.
+// Builds of the same code with other commits: 757.6 to 758.2 kB in 12 of #303, 757.8 to 758.6 kB in 14 with both. The
+// ceiling goes from 758 to 760 kB, so that no commit stops the publication halfway. Initial/page limits unchanged.
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -317,8 +321,8 @@ export const BUDGETS_KB = {
   shifts: 105,
   busca: 10,
   // #297: mandatory Asaas identification and support links on payment screens took it from 756 to 757 (756.2 measured in
-  // CI); DD255, above, to 758. Initial/page limits unchanged.
-  total: 758,
+  // CI); DD255 to 758 and DD256 to 760, both above. Initial/page limits unchanged.
+  total: 760,
 };
 
 const LABELS = {

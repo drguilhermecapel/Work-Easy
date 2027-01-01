@@ -75,6 +75,7 @@ const WorkBooking: React.FC<Props> = ({ data, userId, error, reload }) => {
         job={job}
         today={today}
         receives={receives}
+        sent={inAnalysis(account)}
         main
         page
         onMove={(to, reason) => move(job, to, reason)}

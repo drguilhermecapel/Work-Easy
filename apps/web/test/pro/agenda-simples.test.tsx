@@ -302,6 +302,18 @@ describe('the payment', () => {
     expect(list.getByRole('button', { name: textos.comecar })).toBeInTheDocument();
   });
 
+  it('does not ask again for the data that is already in analysis', async () => {
+    account = { status: 'pending_kyc', created_at: new Date().toISOString() };
+    bookings = [booking('b-1', { status: 'accepted' })];
+    renderPro('/pro/agenda');
+    const list = await jobs();
+    expect(list.getByText(inicio.passos.receber.emAnalise)).toBeInTheDocument();
+    expect(screen.queryByText(inicio.passos.receber.texto)).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: inicio.passos.receber.botao })).not.toBeInTheDocument();
+    // The client cannot pay yet, so the job does not wait for the payment
+    expect(list.getByRole('button', { name: textos.comecar })).toBeInTheDocument();
+  });
+
   // payments-create charges an accepted booking only: one tap here would close the way to pay that was just offered
   it('says what is lost before starting, today, a job that the client cannot pay yet', async () => {
     account = null;

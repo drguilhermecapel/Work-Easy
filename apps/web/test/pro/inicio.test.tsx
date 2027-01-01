@@ -210,6 +210,17 @@ describe('/pro', () => {
     expect(screen.queryByRole('link', { name: 'Ver minha página' })).not.toBeInTheDocument();
   });
 
+  it('does not ask again for the data that is already in analysis, nor says that everything is ready', async () => {
+    account = { status: 'pending_kyc', created_at: '2026-12-21T14:00:00Z' };
+    bookings = [booking('b-1', { status: 'accepted' })];
+    fake.rpcs.open_requests_for_me = () => ok([]);
+    renderPro('/pro');
+    const step = await card('Você tem um serviço marcado');
+    expect(step.getByText(inicio.passos.receber.emAnalise)).toBeInTheDocument();
+    expect(step.getByRole('link', { name: inicio.verAgenda })).toHaveAttribute('href', '/pro/agenda');
+    expect(screen.queryByRole('link', { name: inicio.passos.receber.botao })).not.toBeInTheDocument();
+  });
+
   // Audit finding 4: an accepted job said neither where it was nor how to call the client
   describe('the jobs', () => {
     const region = async (name: string) => within(await screen.findByRole('region', { name }));

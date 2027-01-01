@@ -39,8 +39,10 @@ export interface NextStepInput {
   availabilityCount: number;
   services: Pick<ServiceRow, 'active'>[];
   bookings: Pick<BookingView, 'status' | 'origin' | 'price_cents'>[];
-  /** Whether the client can already pay: the receiving account exists. */
+  /** Whether the client can already pay: the receiving account works. */
   canReceive: boolean;
+  /** The data to receive went in and waits for the approval. */
+  inAnalysis?: boolean;
   /** The person's own switch for new requests. */
   acceptsRequests: boolean;
   /** Requests of the area that still take a price of this person. */
@@ -78,7 +80,7 @@ export const nextStep = (input: NextStepInput): NextStep => {
     // Someone is waiting for this person: it comes before anything about the registration
     const waiting = live.filter(item => item.status === 'requested').length;
     if (waiting > 0) return { id: 'responder', title: t.responder.titulo(waiting), text: t.responder.texto, button: t.responder.botao, to: REQUESTS };
-    if (!input.canReceive && live.some(item => waitsForPayment(item))) {
+    if (!input.canReceive && !input.inAnalysis && live.some(item => waitsForPayment(item))) {
       return { id: 'receber', title: t.receber.titulo, text: t.receber.texto, button: t.receber.botao, to: RECEIVING };
     }
   }
@@ -126,6 +128,10 @@ export const nextStep = (input: NextStepInput): NextStep => {
   }
   if (refused) {
     return { id: 'registro', title: t.registro.titulo, text: t.registro.texto(nameOf(refused.occupation_slug)), button: t.registro.botao, to: `${REGISTRATION}?parte=registro` };
+  }
+  // Nothing to do, and still not "everything is ready": the client of a booked job cannot pay yet
+  if (input.inAnalysis && live.some(item => waitsForPayment(item))) {
+    return { id: 'recebimento', title: t.receber.titulo, text: t.receber.emAnalise, button: inicio.verAgenda, to: '/pro/agenda' };
   }
   const id = input.acceptsRequests ? 'pronto' : 'desligado';
   return { id, title: t[id].titulo, text: t[id].texto, button: inicio.verPedidos, to: REQUESTS };
