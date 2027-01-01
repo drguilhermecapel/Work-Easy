@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { atendimento } from '../../copy/cliente/atendimento';
 import { combinado } from '../../copy/cliente/combinado';
+import { ganhos } from '../../copy/trabalho/ganhos';
 import { inicio } from '../../copy/trabalho/inicio';
 import { pedidos as textos } from '../../copy/trabalho/pedidos';
 import { simples } from '../../copy/trabalho/simples';
@@ -13,6 +14,12 @@ import { expectAccessibleScreen } from '../a11y/contract';
 import { CLIENT_ID, PROVIDER_ID, bookingRow, newWorld, noAdmin, paymentRow, worldTables, type FakeSupabase, type World } from '../cliente/fake';
 import { providerRow } from './fake';
 
+// Whether who works can open a receiving account (DD258)
+const receiving = vi.hoisted(() => ({ open: true }));
+vi.mock('../../config/features', async importOriginal => {
+  const original = await importOriginal<typeof import('../../config/features')>();
+  return { ...original, loadPublicSettings: () => Promise.resolve({ ...original.DEFAULT_SETTINGS, receivingAccountsEnabled: receiving.open }) };
+});
 vi.mock('../../lib/supabase', async () => {
   const { createFakeSupabase } = await import('../web/fakeSupabase');
   return { supabase: createFakeSupabase(), backendEnabled: true };
@@ -35,6 +42,7 @@ const job = (overrides: object = {}) => bookingRow({ period: '["2026-12-29 17:00
 const TODAY = { period: '["2026-12-21 17:00:00+00","2026-12-21 19:00:00+00")' };
 
 beforeEach(() => {
+  receiving.open = true;
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-21T15:00:00Z') });
   sessionStorage.clear();
   localStorage.clear();
@@ -167,6 +175,17 @@ describe('/atendimentos/:id for who works', () => {
     expect(screen.getByRole('link', { name: inicio.passos.receber.botao })).toHaveAttribute('href', '/pro/ganhos#recebimento');
     expect(main()).toEqual([inicio.passos.receber.botao]);
     expect(screen.queryByText(textos.esperaPagamento)).not.toBeInTheDocument();
+  });
+
+  it('says that the client pays directly while no account can be opened (DD258)', async () => {
+    receiving.open = false;
+    account = null;
+    await open({ status: 'accepted' });
+    await userEvent.click(screen.getByText(simples.maisOpcoes));
+    expect(screen.getByText(ganhos.conta.direto)).toBeInTheDocument();
+    expect(screen.queryByText(inicio.passos.receber.texto)).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: inicio.passos.receber.botao })).not.toBeInTheDocument();
+    expect(main()).toEqual([textos.comecar]);
   });
 
   it('does not ask again for the data that is already in analysis', async () => {

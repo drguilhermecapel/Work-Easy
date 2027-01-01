@@ -2,18 +2,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { aoVivo } from '../../copy/comum/ao-vivo';
+import { ganhos } from '../../copy/trabalho/ganhos';
 import { inicio } from '../../copy/trabalho/inicio';
 import { pedidos as t } from '../../copy/trabalho/pedidos';
 import { expectAccessibleScreen } from '../a11y/contract';
 import { baseTables, isEq, ok, providerRow, ruleError, signInProvider, type ProFake, type TableCall } from './fake';
 
+// Whether who works can open a receiving account (DD258)
+const receiving = vi.hoisted(() => ({ open: true }));
 vi.mock('../../lib/supabase', async () => {
   const { createProFake } = await import('./fake');
   return { supabase: createProFake(), backendEnabled: true };
 });
 vi.mock('../../config/features', async importOriginal => {
   const original = await importOriginal<typeof import('../../config/features')>();
-  return { ...original, loadPublicSettings: () => Promise.resolve({ ...original.DEFAULT_SETTINGS, callNowEnabled: callNow.on }) };
+  return { ...original, loadPublicSettings: () => Promise.resolve({ ...original.DEFAULT_SETTINGS, receivingAccountsEnabled: receiving.open, callNowEnabled: callNow.on }) };
 });
 const callNow = vi.hoisted(() => ({ on: false }));
 const cue = vi.hoisted(() => vi.fn());
@@ -47,6 +50,7 @@ let account: typeof ACTIVE | null;
 let provider: Record<string, unknown>;
 
 beforeEach(() => {
+  receiving.open = true;
   localStorage.clear();
   callNow.on = false;
   cue.mockReset();
@@ -133,6 +137,17 @@ describe('to accept now', () => {
     // Nothing else asks for attention at that moment
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Para aceitar agora' })).not.toBeInTheDocument());
     expect(screen.queryByText(t.vazioTitulo)).not.toBeInTheDocument();
+  });
+
+  it('says that the client pays directly while no account can be opened (DD258)', async () => {
+    receiving.open = false;
+    account = null;
+    bookings = [booking('b1')];
+    renderPro('/pro/pedidos');
+    await userEvent.click(await screen.findByRole('button', { name: 'Aceitar' }));
+    expect(await screen.findByText(`${t.aceito} ${ganhos.conta.direto}`)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: t.cadastrar })).not.toBeInTheDocument();
+    expect(screen.queryByText(t.aceitoPagar)).not.toBeInTheDocument();
   });
 
   it('keeps the ordinary sentence when the account cannot be read, and never asks for one in a job without a price', async () => {

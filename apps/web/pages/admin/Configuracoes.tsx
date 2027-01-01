@@ -27,8 +27,8 @@ const Configuracoes: React.FC = () => {
           <section aria-labelledby="cfg-dinheiro" className="space-y-3">
             <h2 id="cfg-dinheiro" className="text-lg font-bold text-gray-800">Recursos com dinheiro</h2>
             <p className="text-sm text-gray-600">
-              A comissão depende de parecer jurídico. O pagamento retido depende da resposta por escrito do Asaas de que aceita este uso. Os dois precisam
-              da conta Asaas configurada, começam desligados e só se ligam depois de digitar uma frase de confirmação.
+              A comissão depende de parecer jurídico e da conta Asaas configurada, começa desligada e só se liga depois de digitar uma frase de
+              confirmação. O pagamento retido fica desligado: o Asaas não autoriza este uso.
             </p>
             {BOOLEAN_DEFS.map(def => (
               <BooleanSetting key={`${def.key}:${String(rows.find(r => r.key === def.key)?.value)}`} def={def} rows={rows} onSaved={settings.reload} />

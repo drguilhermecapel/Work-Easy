@@ -11,7 +11,8 @@ Documento O37 · 26/12/2026. O dono decidiu não gastar com advogado. Este docum
 | Recrutar e aprovar diaristas | Segue | Não envolve dinheiro de terceiros |
 | 20 serviços sem taxa, com pagamento direto | Segue | O cliente paga a profissional; nada passa pelo WorkEasy |
 | Receber 10% | Taxa quinzenal, escolhida em 26/12/2026 (DD244, seção 3) | O dinheiro do serviço não passa pelo WorkEasy |
-| Pagamento retido na conta da plataforma | Parado nesta fase | É o desenho com mais dinheiro de terceiros nas mãos do WorkEasy |
+| Pagamento retido na conta da plataforma | Não pode | O Asaas respondeu por escrito em 31/12/2026 que não autoriza receber na conta da plataforma para repassar depois. O banco recusa ligar (DD257) |
+| Abrir conta de recebimento para a profissional | Fechado até o dono ligar | Nesta fase o pagamento é direto. Cada conta aberta é cobrada pelo Asaas e a primeira inicia a avaliação de 60 dias (DD258) |
 | Trava de 2 dias por semana na mesma casa | Fica | Não desligar |
 
 ## 2. As 5 perguntas, com o que há de graça
@@ -30,9 +31,9 @@ Documento O37 · 26/12/2026. O dono decidiu não gastar com advogado. Este docum
 |---|---|---|---|
 | Como funciona | O cliente paga a profissional. A cada 15 dias ela paga ao WorkEasy 10% dos serviços concluídos | O Pix entra na conta do WorkEasy no Asaas e é dividido | O valor fica na conta do WorkEasy até o cliente confirmar |
 | Dinheiro de terceiros | Nenhum | Passa pela conta | Fica guardado |
-| Código novo | Nenhum para começar: cobrança manual | Pronto, desligado | Pronto em rascunho, desligado |
+| Código novo | Nenhum para começar: cobrança manual | Pronto, desligado | Pronto, desligado; o banco recusa ligar |
 | Fraqueza | Ela pode não pagar; exige lembrar | A pergunta 2 fica sem resposta | Idem, com risco maior |
-| Falta antes de ligar | Profissionais de acordo e contador dizer como emitir a nota | Resposta escrita do Asaas e registro do risco assumido | Resposta escrita do Asaas, termos publicados e teste de ponta a ponta |
+| Falta antes de ligar | Profissionais de acordo e contador dizer como emitir a nota | Contrato de BaaS com o Asaas e registro do risco assumido (resposta escrita de 31/12/2026: a cobrança sai pela subconta da profissional, com a parte do WorkEasy no split) | **Descartada:** o Asaas não autoriza |
 
 **Portões que continuam valendo.** B e C só descontam os 10% com `commission_enabled` ligada. Para isso, [DECISOES](../DECISOES.md), seção 4, exige parecer escrito e 20 serviços pagos pelo app, entre outras condições, e os 20 da fase sem taxa são pagos direto e não contam. A escolha do dono ou a resposta do Asaas não substitui esses portões: seria preciso uma decisão nova que mude a regra.
 
@@ -49,7 +50,7 @@ Documento O37 · 26/12/2026. O dono decidiu não gastar com advogado. Este docum
 
 **Antes da primeira conta:** 20 serviços concluídos na plataforma, resposta do contador sobre a nota e o imposto e aceite escrito de cada profissional (textos na seção 5).
 
-**Registro.** O serviço pago direto não aparece como pago no painel. A avaliação abre quando o próprio cliente toca em "Sim, foi feito" (DD245); enquanto o pagamento for direto, a profissional não ativa o recebimento pelo app, porque com ele ativo o botão "Começar" espera o Pix. Anote cada um na planilha do funil: data, profissional, valor e confirmação do cliente. É dessa lista que saem a contagem dos 20 e a conta quinzenal.
+**Registro.** O serviço pago direto não aparece como pago no painel. A avaliação abre quando o próprio cliente toca em "Sim, foi feito" (DD245); enquanto o pagamento for direto, a profissional não ativa o recebimento pelo app, porque com ele ativo o botão "Começar" espera o Pix. Desde a DD258 o app não oferece essa ativação: diz que o cliente paga direto a ela. Anote cada um na planilha do funil: data, profissional, valor e confirmação do cliente. É dessa lista que saem a contagem dos 20 e a conta quinzenal.
 
 ## 4. Quando parar
 
@@ -64,7 +65,7 @@ Nesses casos, o prazo perdido costuma custar mais do que a consulta.
 
 ## 5. Textos prontos (nenhum foi enviado)
 
-**Asaas, para ter resposta por escrito:**
+**Asaas: respondido por escrito em 31/12/2026, não reenviar.** O texto fica como registro do que foi perguntado:
 
 ```text
 Olá! Sobre o protocolo [PROTOCOLO]: somos uma plataforma que conecta clientes a profissionais autônomas de limpeza.

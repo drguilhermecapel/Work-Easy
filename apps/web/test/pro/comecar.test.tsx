@@ -2,13 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { baseTables, ok, providerRow, ruleError, signInProvider, type ProFake } from './fake';
 
+// Whether who works can open a receiving account (DD258)
+const receiving = vi.hoisted(() => ({ open: true }));
 vi.mock('../../lib/supabase', async () => {
   const { createProFake } = await import('./fake');
   return { supabase: createProFake(), backendEnabled: true };
 });
 vi.mock('../../config/features', async importOriginal => {
   const original = await importOriginal<typeof import('../../config/features')>();
-  return { ...original, loadPublicSettings: () => Promise.resolve({ ...original.DEFAULT_SETTINGS }) };
+  return { ...original, loadPublicSettings: () => Promise.resolve({ ...original.DEFAULT_SETTINGS, receivingAccountsEnabled: receiving.open }) };
 });
 
 const { supabase } = await import('../../lib/supabase');
@@ -25,6 +27,7 @@ const booking = (id: string, overrides: Record<string, unknown> = {}) => ({
 });
 
 beforeEach(() => {
+  receiving.open = true;
   localStorage.clear();
   fake.reset();
   signInProvider(fake);

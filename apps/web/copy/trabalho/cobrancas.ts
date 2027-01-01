@@ -9,6 +9,7 @@ const { esperando, pago, recebido, devolvido } = ganhos.situacao;
 
 export const cobrancas = {
   semConta: 'Para cobrar, primeiro diga onde você quer receber.',
+  fechada: 'Ainda não dá para cobrar por aqui',
   cadastrar: 'Cadastrar',
   nada: 'Nada para cobrar agora',
   nadaTexto: 'Marque um atendimento com um cliente seu, ou espere ele aceitar um orçamento.',

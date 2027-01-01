@@ -8,12 +8,14 @@
 // saved even if it still fails (status key_not_stored, which later calls
 // report instead of a misleading already_onboarded), and a claim row keeps two
 // simultaneous calls from creating two subaccounts for the same provider.
+//
+// A new account is opened only while receiving_accounts_enabled is on (DD258): each one is charged to the platform.
 
 import { AsaasError, type AsaasAccountSummary, type AsaasClient, type AsaasWebhookConfig, type CreateAccountInput } from '../_shared/asaas-client.ts';
 import {
   type AuditEntry, type AuthUser, type BaseDeps, auditSafely, callAsaas, corsOf, toHttpError, validated,
 } from '../_shared/handler-kit.ts';
-import { errors, readJson, route } from '../_shared/http.ts';
+import { errors, HttpError, readJson, route } from '../_shared/http.ts';
 import { centsToReais } from '../_shared/money.ts';
 import { type ProviderApproval, requireApprovedProvider } from '../_shared/provider-approval.ts';
 import { deriveSubaccountToken } from '../_shared/secrets.ts';
@@ -40,6 +42,8 @@ export interface OnboardDeps extends BaseDeps {
   /** Pause between Vault attempts; defaults to setTimeout (tests pass a no-op). */
   sleep?(ms: number): Promise<void>;
   admin: {
+    /** platform_settings.receiving_accounts_enabled (DD258); off, no new account is created at Asaas. */
+    receivingAccountsOpen(): Promise<boolean>;
     refreshApproval?(providerId: string): Promise<boolean>;
     getPaymentAccount(providerId: string): Promise<PaymentAccount | null>;
     /**
@@ -113,6 +117,10 @@ export async function subaccountWebhook(
   }];
 }
 
+/** The app reads any `_not_configured` as "Isto ainda não está disponível". */
+const accountsClosed = () =>
+  new HttpError(503, 'receiving_accounts_not_configured', 'A abertura de contas de recebimento está desligada.');
+
 const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 
 export function handler(req: Request, deps: OnboardDeps): Promise<Response> {
@@ -150,6 +158,9 @@ export function handler(req: Request, deps: OnboardDeps): Promise<Response> {
       }
       throw errors.conflict('already_onboarded', 'Já existe uma conta de recebimento cadastrada para este prestador.');
     }
+    const open = await deps.admin.receivingAccountsOpen();
+    // Who has a reservation goes on: the account may already exist there, and it is only linked
+    if (!existing && !open) throw accountsClosed();
     const account: CreateAccountInput = {
       name: input.name,
       email: input.email,
@@ -188,6 +199,11 @@ export function handler(req: Request, deps: OnboardDeps): Promise<Response> {
     }
 
     if (!created) {
+      if (!open) {
+        // The lookup above found nothing at Asaas
+        await deps.admin.releaseOnboarding(provider.id).catch(deps.logError);
+        throw accountsClosed();
+      }
       try {
         created = await asaas.createAccount(account);
       } catch (error) {

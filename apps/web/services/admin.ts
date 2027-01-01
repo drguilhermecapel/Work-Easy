@@ -96,6 +96,9 @@ export const explainAdminError = (err: unknown): AppError => {
   if (/^setting_without_effect\b/.test(app.detail ?? '')) {
     return new AppError('invalid_input', { cause: app.cause, detail: app.detail, message: 'Esta chave ainda não tem efeito no sistema. Por isso não pode ser ligada.' });
   }
+  if (/^setting_not_authorized\b/.test(app.detail ?? '')) {
+    return new AppError('invalid_input', { cause: app.cause, detail: app.detail, message: 'O Asaas não autoriza este uso. Por isso a chave não pode ser ligada.' });
+  }
   if (app.code === 'documents_missing') {
     const steps = stepList(text);
     return new AppError('documents_missing', {
@@ -990,7 +993,7 @@ export const setSetting = async (key: BooleanSettingKey | NumberSettingKey, valu
 export const ENABLE_PHRASES: Record<BooleanSettingKey, string> = {
   commission_enabled: 'ligar comissão',
   service_recurring_commission_enabled: 'ligar comissão recorrente',
-  // Same words as copy/admin/ligado.ts: the switch is on two screens and neither is the easy way in (DD240)
+  // Locked (DD257): the database refuses it with or without these words
   escrow_enabled: 'assumo o risco sem advogado',
 };
 

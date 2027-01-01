@@ -6,6 +6,8 @@ import { inicio } from '../../copy/trabalho/inicio';
 import { simples } from '../../copy/trabalho/simples';
 import { baseTables, isEq, occupationRow, ok, providerRow, signInProvider, USER_ID, verificationPlanOf, type ProFake } from './fake';
 
+// Whether who works can open a receiving account (DD258)
+const receiving = vi.hoisted(() => ({ open: true }));
 vi.mock('../../lib/supabase', async () => {
   const { createProFake } = await import('./fake');
   return { supabase: createProFake(), backendEnabled: true };
@@ -15,7 +17,7 @@ vi.mock('../../config/features', async importOriginal => {
   return {
     ...original,
     loadPublicSettings: () =>
-      Promise.resolve({ ...original.DEFAULT_SETTINGS }),
+      Promise.resolve({ ...original.DEFAULT_SETTINGS, receivingAccountsEnabled: receiving.open }),
   };
 });
 
@@ -49,6 +51,7 @@ const booking = (id: string, overrides: Record<string, unknown> = {}) => ({
 const photo = (part: string, extra: object = {}) => ({ step: 'documento_selfie', part, status: 'accepted', rejection_reason: null, ...extra });
 
 beforeEach(() => {
+  receiving.open = true;
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-21T15:00:00Z') });
   localStorage.clear();
   provider = providerRow();
@@ -208,6 +211,16 @@ describe('/pro', () => {
     expect(screen.getByRole('heading', { name: 'Pedidos' })).toBeInTheDocument();
     expect(screen.getByText('1 pedido espera o seu preço.')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Ver minha página' })).not.toBeInTheDocument();
+  });
+
+  it('never sends anyone to open an account while none can be opened (DD258)', async () => {
+    receiving.open = false;
+    bookings = [booking('b-1', { status: 'accepted' })];
+    fake.rpcs.open_requests_for_me = () => ok([]);
+    renderPro('/pro');
+    await card(inicio.passos.pronto.titulo);
+    expect(screen.queryByText(inicio.passos.receber.texto)).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: inicio.passos.receber.botao })).not.toBeInTheDocument();
   });
 
   it('does not ask again for the data that is already in analysis, nor says that everything is ready', async () => {

@@ -172,6 +172,7 @@ const Content: React.FC = () => {
         {data.account === 'active' && !sent && <p className="text-base text-green-700">{t.conta.ativa}</p>}
         {!offer && !(data.payout && data.account === 'active') && !data.lines.some(item => item.kept) && <AsaasFinancialNotice />}
         {!approved && <p className="text-base text-gray-700">{t.conta.aguarde}</p>}
+        {data.account === 'closed' && <p className="text-base text-gray-700">{t.conta.direto}</p>}
         {canFill && !offer && <p className="text-base text-gray-700">{data.kept ? t.conta.depoisChave : t.conta.depois}</p>}
       </section>
       {data.account === 'active' && !data.payout && <AccountNotice state="active" />}

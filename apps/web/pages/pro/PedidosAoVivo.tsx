@@ -231,6 +231,7 @@ const Live: React.FC<{ provider: ProviderRow }> = ({ provider }) => {
                 booking={booking}
                 fresh={isNews(booking.id)}
                 needsAccount={account === 'none' || account === 'stuck'}
+                direct={account === 'closed'}
                 onAnswered={answered}
               />
             ))}

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { asaasProvider } from '../../supabase/functions/_shared/payment-provider/asaas.ts';
 import { DbError, type AuditEntry } from '../../supabase/functions/_shared/handler-kit.ts';
 import { handler as onboard, type OnboardDeps, type PaymentAccount } from '../../supabase/functions/asaas-onboard/handler.ts';
@@ -884,6 +884,8 @@ describe('asaas-onboard', () => {
     asaasFails?: boolean;
     provider?: ProviderAccount;
     claim?: boolean | 'resumed';
+    /** receiving_accounts_enabled is off (DD258) */
+    closed?: boolean;
     /** extra Asaas routes (GET /v3/accounts, POST .../accessTokens) */
     routes?: Parameters<typeof asaasWith>[0];
     /** whose the account is: of another provider, or the check itself fails */
@@ -911,6 +913,7 @@ describe('asaas-onboard', () => {
       sleep: async ms => void sleeps.push(ms),
       session: async () => ({ user: PROVIDER, getProvider: async () => over.provider ?? APPROVED }),
       admin: {
+        receivingAccountsOpen: async () => !over.closed,
         getPaymentAccount: async () => over.existing ?? null,
         claimOnboarding: async () => (over.busy ? false : over.claim ?? true),
         accountLinkedToOther: async (accountId, providerId) => {
@@ -965,6 +968,33 @@ describe('asaas-onboard', () => {
     expect(orphan?.data).toMatchObject({ asaas_account_id: 'acc_1', asaas_wallet_id: 'wal_1', key_stored: true });
     // the claim is not released: releasing it would let the next attempt create a second account
     expect(released).toEqual([]);
+  });
+
+  it('opens no account while the switch is off, and reserves nothing (DD258)', async () => {
+    const { deps, calls, saved, released } = onboardDeps({ closed: true });
+    const claimed = vi.spyOn(deps.admin, 'claimOnboarding');
+    const res = await read(await onboard(post('asaas-onboard', fiscal), deps));
+    expect(res.status).toBe(503);
+    expect(res.body.error.code).toBe('receiving_accounts_not_configured');
+    expect(calls).toEqual([]);
+    expect(claimed).not.toHaveBeenCalled();
+    expect([...saved, ...released]).toEqual([]);
+  });
+
+  it('with the switch off a reservation left by a dead run links the account that exists, and creates none (DD258)', async () => {
+    const existing = { provider_id: PROVIDER.id, asaas_account_id: null, asaas_wallet_id: null, api_key_secret_id: null, status: 'creating' };
+    const account = { id: 'acc_9', walletId: 'wal_9', cpfCnpj: VALID_CPF, name: 'Ana' };
+    const found = onboardDeps({
+      closed: true, existing, claim: 'resumed',
+      routes: { 'GET /v3/accounts': { body: { object: 'list', hasMore: false, data: [account] } }, 'POST /v3/accounts/acc_9/accessTokens': { body: { id: 'tok_1', apiKey: '$aact_new' } } },
+    });
+    expect((await read(await onboard(post('asaas-onboard', fiscal), found.deps))).status).toBeLessThan(300);
+    expect(found.saved[0]).toMatchObject({ asaas_account_id: 'acc_9' });
+    const none = onboardDeps({ closed: true, existing, claim: 'resumed', routes: { 'GET /v3/accounts': { body: { object: 'list', hasMore: false, data: [] } } } });
+    const res = await read(await onboard(post('asaas-onboard', fiscal), none.deps));
+    expect(res.body.error.code).toBe('receiving_accounts_not_configured');
+    expect(none.released).toEqual([PROVIDER.id]);
+    for (const { calls } of [found, none]) expect(calls.some(call => call.method === 'POST' && call.url.endsWith('/v3/accounts'))).toBe(false);
   });
 
   it('creates the subaccount, registers its own webhook and keeps the key out of the response', async () => {

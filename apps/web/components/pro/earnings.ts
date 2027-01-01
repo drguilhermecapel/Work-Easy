@@ -108,11 +108,11 @@ export const earningTotals = (lines: readonly Earning[], monthStart: Date) => {
 /** asaas-onboard takes over a reservation stuck in `creating` after this long (5 minutes). */
 const CREATING_RESUME_AFTER_MS = 5 * 60 * 1000;
 
-export type AccountState = 'none' | 'stuck' | 'creating' | 'active' | 'help';
+export type AccountState = 'none' | 'closed' | 'stuck' | 'creating' | 'active' | 'help';
 
 export const accountState = (account: { status: string | null; created_at: string | null } | null, now: number): AccountState => {
   if (!account?.status) return 'none';
-  if (account.status === 'active') return 'active';
+  if (account.status === 'active' || account.status === 'closed') return account.status;
   if (account.status === 'pending_kyc') return 'creating';
   if (account.status !== 'creating') return 'help';
   return account.created_at && now - Date.parse(account.created_at) > CREATING_RESUME_AFTER_MS ? 'stuck' : 'creating';

@@ -162,6 +162,7 @@ describe('asaas-onboard takes the body the app sends', () => {
       sleep: async () => undefined,
       session: async () => ({ user: PROVIDER, getProvider: async () => APPROVED }),
       admin: {
+        receivingAccountsOpen: async () => true,
         getPaymentAccount: async () => null,
         claimOnboarding: async () => true,
         accountLinkedToOther: async () => false,
