@@ -189,6 +189,22 @@ describe('/atendimentos/:id for who works', () => {
     expect(screen.queryByRole('button', { name: textos.comecar })).not.toBeInTheDocument();
   });
 
+  it('shows "Começar" 20 seconds after the client pays, for who already receives', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2026-12-21T15:00:00Z') });
+    await open({ status: 'accepted', ...TODAY });
+    expect(screen.getByText(textos.esperaPagamento)).toBeInTheDocument();
+    world.bookings = [job({ status: 'paid', ...TODAY })];
+    await act(() => vi.advanceTimersByTimeAsync(20_000));
+    expect(await screen.findByRole('button', { name: textos.comecar })).toBeInTheDocument();
+  });
+
+  it('waits for the payment when the account could not be read: not knowing counts as having one', async () => {
+    fake.tables.provider_payment_accounts = () => ({ data: null, error: { code: 'P0001', message: 'not_allowed' } });
+    await open({ status: 'accepted', ...TODAY });
+    expect(screen.getByText(textos.esperaPagamento)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: textos.comecar })).not.toBeInTheDocument();
+  });
+
   it('rereads seldom for who has no account: neither a payment nor an approval can arrive', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2026-12-21T15:00:00Z') });
     account = null;

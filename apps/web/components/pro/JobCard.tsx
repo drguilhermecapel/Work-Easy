@@ -85,6 +85,8 @@ const JobCard: React.FC<Props> = ({ job: read, today, receives, sent = false, ma
   const needsAccount = page && unpayable;
   const due = isDue(job.period, today);
   const canStart = status === 'paid' || (status === 'accepted' && !waiting);
+  // The approval of the account can arrive with the question open: "Começar" leaves the card, and the question with it
+  if (asking === 'start' && !canStart) setAsking(null);
   const cancelable = status === 'accepted';
   const chargeable = job.origin === 'own' && (status === 'accepted' || status === 'in_progress' || status === 'completed');
   // Neither starting nor finishing can be undone
