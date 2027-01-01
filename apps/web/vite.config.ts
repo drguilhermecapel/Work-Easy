@@ -50,11 +50,16 @@ export default defineConfig(({ mode }) => ({
     rolldownOptions: {
       output: {
         codeSplitting: {
-          groups: [{
-            name: 'account-actions',
-            test: /[\\/]lucide-react[\\/].*[\\/]icons[\\/](?:badge-check|ban|check|circle-check(?:-big)?|circle-x|clock(?:-3)?|copy|download|external-link|key-round|lock|log-out|message-circle|pencil|phone|printer|send|shield-check|trash|user-round|users)\.m?js$/,
-            includeDependenciesRecursively: false,
-          }],
+          groups: [
+            // Preserve Vite's single startup graph when manual grouping is on.
+            // Splitting it makes each lazy page repeat the same imports.
+            { name: 'initial', tags: ['$initial'], includeDependenciesRecursively: false },
+            {
+              name: 'account-actions',
+              test: /[\\/]lucide-react[\\/].*[\\/]icons[\\/](?:badge-check|ban|check|circle-check(?:-big)?|circle-x|clock(?:-3)?|copy|download|external-link|key-round|lock|log-out|message-circle|pencil|phone|printer|send|shield-check|trash|user-round|users)\.m?js$/,
+              includeDependenciesRecursively: false,
+            },
+          ],
         },
       },
     },
