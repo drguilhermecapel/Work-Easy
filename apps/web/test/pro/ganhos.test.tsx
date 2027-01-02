@@ -342,3 +342,23 @@ describe('where to receive', () => {
     await waitFor(() => expect(screen.getByLabelText('Celular com DDD')).toBeInTheDocument());
   });
 });
+
+it('only requests verification links on demand and clears them on a new lookup', async () => {
+  account = { status: 'pending_kyc', created_at: new Date().toISOString() };
+  fake.functionsHandlers['asaas-onboard'] = () => functionData({ status: 'pending_kyc' });
+  renderPro('/pro/ganhos');
+  const check = await screen.findByRole('button', { name: g.conta.verificar });
+  expect(fake.functionCalls).toHaveLength(1);
+  const url = 'https://www.asaas.com/verify/fake-session';
+  fake.functionsHandlers['asaas-onboard'] = () => functionData({ links: [url], support: true });
+  await userEvent.click(check);
+  expect(fake.functionCalls.at(-1)?.body).toEqual({ action: 'documents' });
+  expect(await screen.findByRole('button', { name: g.conta.abrir(1) })).toBeInTheDocument();
+  expect(screen.getByText(g.conta.suporte)).toBeInTheDocument();
+  expect(document.body.innerHTML).not.toContain(url);
+  fake.functionsHandlers['asaas-onboard'] = () => functionError(502, 'documents_unavailable');
+  await userEvent.click(check);
+  expect(await screen.findByText(g.conta.falha)).toBeInTheDocument();
+  expect(screen.queryByText(g.conta.abrir(1))).not.toBeInTheDocument();
+  expect(screen.queryByText(g.conta.ativa)).not.toBeInTheDocument();
+});

@@ -937,6 +937,62 @@ describe('asaas-onboard', () => {
     return { deps, calls, saved, checked, secrets, released, sleeps, audits, vaultCalls: () => vaultCalls };
   }
 
+  const pendingAccount = {
+    provider_id: PROVIDER.id, asaas_account_id: 'acc', asaas_wallet_id: 'wallet',
+    api_key_secret_id: 'private-key-id', status: 'pending_kyc',
+    created_at: new Date(baseDeps.now().getTime() - 15_000).toISOString(),
+  };
+  const documents = (deps: OnboardDeps) => onboard(post('asaas-onboard', { action: 'documents', provider_id: USER.id }), deps);
+
+  it('only returns actionable document links of the signed-in provider, without caching or changing approval', async () => {
+    const { deps, saved, calls } = onboardDeps({ existing: pendingAccount, closed: true });
+    const url = 'https://www.asaas.com/verify/fictitious';
+    deps.admin.documentGroups = vi.fn(async () => ({ data: [
+      { status: 'NOT_SENT', onboardingUrl: url, description: 'private', documents: ['private'] },
+      { status: 'REJECTED', onboardingUrl: url },
+      { status: 'PENDING', onboardingUrl: url + 'pending' },
+      { status: 'APPROVED', onboardingUrl: url + 'approved' },
+    ] }));
+    const response = await documents(deps);
+    expect(response.headers.get('Cache-Control')).toContain('no-store');
+    expect((await read(response)).body.data).toEqual({ links: [url], support: false });
+    expect(deps.admin.documentGroups).toHaveBeenCalledExactlyOnceWith(PROVIDER.id);
+    expect(saved).toEqual([]);
+    expect(calls).toEqual([]);
+  });
+
+  it('never requests documents before 15s, for another owner, or with missing approval prerequisites', async () => {
+    const readGroups = vi.fn();
+    const { deps } = onboardDeps({ existing: { ...pendingAccount, created_at: new Date(baseDeps.now().getTime() - 14999).toISOString() } });
+    deps.admin.documentGroups = readGroups;
+    expect((await read(await documents(deps))).body.data).toEqual({ wait: true, links: [], support: false });
+    for (const existing of [null, { ...pendingAccount, status: 'active' }, { ...pendingAccount, provider_id: USER.id },
+      { ...pendingAccount, api_key_secret_id: null }]) {
+      const run = onboardDeps({ existing });
+      run.deps.admin.documentGroups = readGroups;
+      expect((await documents(run.deps)).status).toBe(403);
+      expect(run.calls).toEqual([]);
+    }
+    deps.session = async () => null;
+    expect((await documents(deps)).status).toBe(401);
+    expect(readGroups).not.toHaveBeenCalled();
+  });
+
+  it('routes unsupported documents to support and suppresses raw errors and untrusted targets', async () => {
+    const { deps } = onboardDeps({ existing: pendingAccount });
+    for (const onboardingUrl of [null, 'https://asaas.com.fake.test/id', 'http://asaas.com/id', 'https://user@asaas.com/id',
+      'javascript:alert(1)', 'https://asaas.com:999/id', 'bad']) {
+      deps.admin.documentGroups = async () => ({ data: [{ status: 'REJECTED', onboardingUrl }] });
+      expect((await read(await documents(deps))).body.data).toEqual({ links: [], support: true });
+    }
+    deps.admin.documentGroups = async () => { throw new Error('private-url'); };
+    const failure = await documents(deps);
+    expect(failure.status).toBe(502);
+    expect(await failure.text()).not.toContain('private-url');
+    deps.admin.documentGroups = async () => ({});
+    expect((await documents(deps)).status).toBe(502);
+  });
+
   it('refresh only uses the authenticated owner and never creates an account', async () => {
     const { deps, calls, saved } = onboardDeps();
     const ids: string[] = [];

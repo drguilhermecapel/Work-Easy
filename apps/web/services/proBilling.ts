@@ -61,6 +61,15 @@ export interface CancelResult {
 export const cancelPro = (): Promise<CancelResult> =>
   guard(async () => invokeFunction<CancelResult>('subscriptions-manage', { action: 'cancel' }));
 
+export interface VerificationSteps {
+  links: string[];
+  support: boolean;
+  wait?: boolean;
+}
+
+export const getVerificationSteps = () =>
+  guard(() => invokeFunction<VerificationSteps>('asaas-onboard', { action: 'documents' }, 5_000));
+
 export interface ReceivingAccountInput {
   name: string;
   email: string;
