@@ -12,6 +12,7 @@ import MoreOptions from '../../components/pro/MoreOptions';
 import PayoutCard, { KeyForm } from '../../components/pro/PayoutCard';
 import { useProvider } from '../../components/pro/proContext';
 import ProPage from '../../components/pro/ProPage';
+import VerificationStepsPanel from '../../components/pro/VerificationStepsPanel';
 import ReceivingWizard from '../../components/pro/ReceivingWizard';
 import AsaasFinancialNotice from '../../components/AsaasFinancialNotice';
 import Button from '../../components/ui/Button';
@@ -59,6 +60,7 @@ const load = async (providerId: string, approved: boolean, own: boolean) => {
     totals: earningTotals(lines, monthStartSaoPaulo()),
     options,
     account: accountState(account, now),
+    pendingDocuments: account?.status === 'pending_kyc',
     // The client's money waits for the confirmation, and the Pix key is all it takes to receive (DD240)
     kept: settings.escrowEnabled,
     payout: settings.payoutEnabled || settings.escrowEnabled,
@@ -157,7 +159,8 @@ const Content: React.FC = () => {
           <Button variant="simple" onClick={() => navigate('#recebimento')}>{t.conta.botao}</Button>
         </section>
       )}
-      {(data.account === 'creating' || data.account === 'help') && <AccountNotice state={data.account} />}
+      {data.pendingDocuments ? <VerificationStepsPanel key={provider.id} /> :
+        (data.account === 'creating' || data.account === 'help') && <AccountNotice state={data.account} />}
       {((data.payout && data.account === 'active') || data.lines.some(item => item.kept)) && <PayoutCard />}
       <section aria-label={t.titulo} className={`${cardClassRoomy} space-y-3`}>
         <dl className="space-y-3">

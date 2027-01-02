@@ -28,6 +28,7 @@ export interface PaymentAccount {
   asaas_wallet_id: string | null;
   api_key_secret_id: string | null;
   status: string | null;
+  created_at?: string;
 }
 
 export interface OnboardDeps extends BaseDeps {
@@ -44,6 +45,7 @@ export interface OnboardDeps extends BaseDeps {
   admin: {
     /** platform_settings.receiving_accounts_enabled (DD258); off, no new account is created at Asaas. */
     receivingAccountsOpen(): Promise<boolean>;
+    documentGroups?(providerId: string): Promise<unknown>;
     refreshApproval?(providerId: string): Promise<boolean>;
     getPaymentAccount(providerId: string): Promise<PaymentAccount | null>;
     /**
@@ -123,17 +125,55 @@ const accountsClosed = () =>
 
 const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 
-export function handler(req: Request, deps: OnboardDeps): Promise<Response> {
-  return route(req, { methods: ['POST'], ...corsOf(deps), onError: deps.logError }, async () => {
+// A document URL may grant access to the verification flow. Do not store, audit or log it.
+function documentSteps(payload: unknown) {
+  const groups = (payload as { data?: unknown } | null)?.data;
+  if (!Array.isArray(groups)) throw new HttpError(502, 'server_error', 'Consulta indisponível.');
+  const links = new Set<string>();
+  let support = false;
+  for (const group of groups) {
+    if (['APPROVED', 'IGNORED', 'PENDING'].includes(group?.status)) continue;
+    if (['NOT_SENT', 'REJECTED'].includes(group?.status) && typeof group.onboardingUrl === 'string') {
+      try {
+        const url = new URL(group.onboardingUrl);
+        if (url.protocol === 'https:' && !url.port && !url.username && !url.password &&
+            ['asaas.com', 'www.asaas.com', 'sandbox.asaas.com', 'onboarding.asaas.com'].includes(url.hostname)) {
+          links.add(url.href);
+          continue;
+        }
+      } catch { /* A missing or unrecognised destination requires support. */ }
+    }
+    support = true;
+  }
+  return { links: [...links], support };
+}
+
+export async function handler(req: Request, deps: OnboardDeps): Promise<Response> {
+  const response = await route(req, { methods: ['POST'], ...corsOf(deps), onError: deps.logError }, async () => {
     const session = await deps.session(req);
     if (!session) throw errors.unauthorized();
     const asaas = deps.asaas;
     if (!asaas) throw errors.paymentsNotConfigured();
     const raw = await readJson(req);
-    if (raw && typeof raw === 'object' && 'action' in raw && raw.action === 'refresh_approval') {
+    if (raw && typeof raw === 'object' && 'action' in raw && (raw.action === 'refresh_approval' || raw.action === 'documents')) {
       const owner = await session.getProvider();
       if (!owner || owner.id !== session.user.id) throw errors.notAllowed('Acesso restrito ao titular.');
       requireApprovedProvider(owner);
+      if (raw.action === 'documents') {
+        const row = await deps.admin.getPaymentAccount(owner.id);
+        if (!row || row.provider_id !== owner.id || row.status !== 'pending_kyc' ||
+            !row.asaas_account_id || !row.asaas_wallet_id || !row.api_key_secret_id || !deps.admin.documentGroups) {
+          throw errors.notAllowed('Verificação indisponível.');
+        }
+        const age = deps.now().getTime() - Date.parse(row.created_at ?? '');
+        if (!(age >= 15_000)) return { data: { wait: true, links: [], support: false } };
+        try {
+          const groups = await deps.admin.documentGroups(owner.id);
+          return { data: documentSteps(groups) };
+        } catch {
+          throw new HttpError(502, 'server_error', 'Consulta indisponível.');
+        }
+      }
       const approved = await deps.admin.refreshApproval?.(owner.id);
       return { status: 200, data: { status: approved ? 'active' : 'pending_kyc' } };
     }
@@ -284,6 +324,8 @@ export function handler(req: Request, deps: OnboardDeps): Promise<Response> {
       },
     };
   });
+  response.headers.set('Cache-Control', 'private, no-store');
+  return response;
 }
 
 /**

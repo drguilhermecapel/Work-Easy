@@ -1,5 +1,5 @@
 import {
-  asaasClient, audit, authenticate, config, DbError, logError, must, now, readProviderAccount, providerGenerallyApproved, serve, serviceClient, storeSecret,
+  asaasClient, audit, authenticate, config, DbError, logError, must, now, readProviderAccount, providerGenerallyApproved, subaccountAsaas, serve, serviceClient, storeSecret,
 } from '../_runtime/supabase.ts';
 import { isUniqueViolation } from '../_shared/handler-kit.ts';
 import { linkedToAnotherProvider } from '../_shared/receiving-account.ts';
@@ -33,6 +33,11 @@ const deps: OnboardDeps = {
       ) as { value: unknown } | null;
       return row?.value === true;
     },
+    async documentGroups(providerId) {
+      const sub = await subaccountAsaas(providerId);
+      if (!sub) throw new Error('Subaccount unavailable');
+      return sub.request<unknown>('GET', '/myAccount/documents');
+    },
     async refreshApproval(providerId) {
       const db = serviceClient();
       const row = must(await db.from('provider_payment_accounts')
@@ -50,7 +55,7 @@ const deps: OnboardDeps = {
       return must(
         await serviceClient()
           .from('provider_payment_accounts')
-          .select('provider_id, asaas_account_id, asaas_wallet_id, api_key_secret_id, status')
+          .select('provider_id, asaas_account_id, asaas_wallet_id, api_key_secret_id, status, created_at')
           .eq('provider_id', providerId)
           .maybeSingle(),
       ) as PaymentAccount | null;
@@ -91,7 +96,11 @@ const deps: OnboardDeps = {
     },
     storeSecret,
     async savePaymentAccount(row) {
-      must(await serviceClient().from('provider_payment_accounts').upsert(row, { onConflict: 'provider_id' }));
+      must(await serviceClient().from('provider_payment_accounts').upsert({
+        ...row,
+        // The claim may be older than the actual account. Start the document delay after creation.
+        created_at: now().toISOString(),
+      }, { onConflict: 'provider_id' }));
     },
     audit,
   },
