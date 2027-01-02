@@ -947,16 +947,20 @@ describe('asaas-onboard', () => {
   it('only returns actionable document links of the signed-in provider, without caching or changing approval', async () => {
     const { deps, saved, calls } = onboardDeps({ existing: pendingAccount, closed: true });
     const url = 'https://www.asaas.com/verify/fictitious';
-    deps.admin.documentGroups = vi.fn(async () => ({ data: [
-      { status: 'NOT_SENT', onboardingUrl: url, description: 'private', documents: ['private'] },
-      { status: 'REJECTED', onboardingUrl: url },
-      { status: 'PENDING', onboardingUrl: url + 'pending' },
-      { status: 'APPROVED', onboardingUrl: url + 'approved' },
-    ] }));
+    const recipients: string[] = [];
+    deps.admin.documentGroups = async id => {
+      recipients.push(id);
+      return { data: [
+        { status: 'NOT_SENT', onboardingUrl: url, description: 'private', documents: ['private'] },
+        { status: 'REJECTED', onboardingUrl: url },
+        { status: 'PENDING', onboardingUrl: url + 'pending' },
+        { status: 'APPROVED', onboardingUrl: url + 'approved' },
+      ] };
+    };
     const response = await documents(deps);
     expect(response.headers.get('Cache-Control')).toContain('no-store');
     expect((await read(response)).body.data).toEqual({ links: [url], support: false });
-    expect(deps.admin.documentGroups).toHaveBeenCalledExactlyOnceWith(PROVIDER.id);
+    expect(recipients).toEqual([PROVIDER.id]);
     expect(saved).toEqual([]);
     expect(calls).toEqual([]);
   });
