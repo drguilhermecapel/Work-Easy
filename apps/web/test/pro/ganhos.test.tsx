@@ -356,7 +356,7 @@ it('only requests verification links on demand and clears them on a new lookup',
   expect(await screen.findByRole('button', { name: g.conta.abrir(1) })).toBeInTheDocument();
   expect(screen.getByText(g.conta.suporte)).toBeInTheDocument();
   expect(document.body.innerHTML).not.toContain(url);
-  fake.functionsHandlers['asaas-onboard'] = () => functionError(502, 'documents_unavailable');
+  fake.functionsHandlers['asaas-onboard'] = () => functionError(502, 'server_error');
   await userEvent.click(check);
   expect(await screen.findByText(g.conta.falha)).toBeInTheDocument();
   expect(screen.queryByText(g.conta.abrir(1))).not.toBeInTheDocument();

@@ -128,7 +128,7 @@ const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms
 // A document URL may grant access to the verification flow. Do not store, audit or log it.
 function documentSteps(payload: unknown) {
   const groups = (payload as { data?: unknown } | null)?.data;
-  if (!Array.isArray(groups)) throw new HttpError(502, 'documents_unavailable', 'Consulta indisponível.');
+  if (!Array.isArray(groups)) throw new HttpError(502, 'server_error', 'Consulta indisponível.');
   const links = new Set<string>();
   let support = false;
   for (const group of groups) {
@@ -171,7 +171,7 @@ export async function handler(req: Request, deps: OnboardDeps): Promise<Response
           const groups = await deps.admin.documentGroups(owner.id);
           return { data: documentSteps(groups) };
         } catch {
-          throw new HttpError(502, 'documents_unavailable', 'Consulta indisponível.');
+          throw new HttpError(502, 'server_error', 'Consulta indisponível.');
         }
       }
       const approved = await deps.admin.refreshApproval?.(owner.id);
